@@ -9,6 +9,8 @@ use anyhow::{Result, bail};
 use async_trait::async_trait;
 use serde_json::Value;
 
+use crate::util::truncate_end;
+
 /// A tool the model may call, described with a JSON Schema.
 #[derive(Clone, Debug)]
 pub struct ToolSpec {
@@ -28,16 +30,11 @@ pub struct ToolCall {
 #[derive(Clone, Debug)]
 pub enum Msg {
     User(String),
-    /// What the model said; `raw` is the provider's own message, replayed
-    /// verbatim so provider-specific fields (reasoning, signatures) survive.
-    Assistant {
-        text: String,
-        tool_calls: Vec<ToolCall>,
-        raw: Value,
-    },
+    /// What the model said, as the provider's own message ([`Reply::raw`]),
+    /// replayed verbatim so provider-specific fields (reasoning, signatures) survive.
+    Assistant(Value),
     ToolResult {
         call_id: String,
-        name: String,
         content: String,
         is_error: bool,
     },
@@ -47,8 +44,12 @@ pub enum Msg {
 pub struct Reply {
     pub text: String,
     pub tool_calls: Vec<ToolCall>,
+    /// The assistant message to send back on the next turn.
     pub raw: Value,
 }
+
+/// The `anthropic-version` header the Anthropic client and model listing send.
+pub(crate) const ANTHROPIC_VERSION: &str = "2023-06-01";
 
 #[async_trait]
 pub trait ChatModel: Send + Sync {
@@ -80,7 +81,7 @@ pub(crate) async fn send_with_retry(request: reqwest::RequestBuilder) -> Result<
                 let body = response.text().await.unwrap_or_default();
                 let retryable = status.as_u16() == 429 || status.is_server_error();
                 if !retryable || attempt >= delays.len() {
-                    bail!("HTTP {status}: {}", crate::util::truncate_end(&body, 1200));
+                    bail!("HTTP {status}: {}", truncate_end(&body, 1200));
                 }
                 delays[attempt]
             }
@@ -102,7 +103,7 @@ pub async fn list_models(base_url: &str, api_key: Option<&str>, anthropic: bool)
     let mut request = http_client().get(url);
     if let Some(key) = api_key {
         request = if anthropic {
-            request.header("x-api-key", key).header("anthropic-version", "2023-06-01")
+            request.header("x-api-key", key).header("anthropic-version", ANTHROPIC_VERSION)
         } else {
             request.bearer_auth(key)
         };

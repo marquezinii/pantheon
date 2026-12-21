@@ -16,7 +16,7 @@ use tokio_util::sync::CancellationToken;
 use crate::agent::{Activity, ActivitySink};
 use crate::config::{ProviderConfig, ProviderKind};
 use crate::model::Autonomy;
-use crate::util::{one_line, truncate_end};
+use crate::util::{cancelled, hide_console, one_line, truncate_end};
 
 /// Find an executable. On Windows npm installs extensionless shell scripts
 /// next to the `.cmd` shims, so real Windows launchers are tried first.
@@ -76,7 +76,7 @@ fn base_command(program: &Path, workspace: &Path) -> tokio::process::Command {
             }
         }
     }
-    crate::tools::hide_console(&mut command);
+    hide_console(&mut command);
     command
 }
 
@@ -104,7 +104,7 @@ async fn kill_tree(child: &mut tokio::process::Child) {
     if let Some(pid) = child.id() {
         let mut taskkill = tokio::process::Command::new("taskkill");
         taskkill.args(["/T", "/F", "/PID", &pid.to_string()]).stdout(Stdio::null()).stderr(Stdio::null());
-        crate::tools::hide_console(&mut taskkill);
+        hide_console(&mut taskkill);
         let _ = taskkill.status().await;
     }
     let _ = child.kill().await;
@@ -137,17 +137,17 @@ async fn drive(
                 Some(line) => on_line(&line),
                 None => break,
             },
-            _ = cancel.cancelled() => {
+            () = cancel.cancelled() => {
                 kill_tree(&mut child).await;
-                bail!("cancelado pelo usuário");
+                return Err(cancelled());
             }
         }
     }
     let status = tokio::select! {
         status = child.wait() => status?,
-        _ = cancel.cancelled() => {
+        () = cancel.cancelled() => {
             kill_tree(&mut child).await;
-            bail!("cancelado pelo usuário");
+            return Err(cancelled());
         }
     };
     let stderr_text = stderr_task.await.unwrap_or_default();
@@ -231,7 +231,7 @@ impl ClaudeStream {
         if let Some(error) = self.error {
             bail!("Claude Code: {error}");
         }
-        match self.final_text.or((!self.last_text.is_empty()).then_some(self.last_text)) {
+        match self.final_text.or_else(|| (!self.last_text.is_empty()).then_some(self.last_text)) {
             Some(text) => Ok(text),
             None if ok => Ok(String::new()),
             None => bail!("Claude Code terminou com erro: {}", truncate_end(stderr.trim(), 1500)),
@@ -259,9 +259,23 @@ async fn run_codex(cli: CliRun<'_>) -> Result<String> {
     }
     command.arg("-");
     let activity = cli.activity.clone();
-    let mut last_text = String::new();
-    let mut error: Option<String> = None;
-    let outcome = drive(command, cli.prompt, cli.cancel.clone(), |line| {
+    let mut stream = CodexStream::default();
+    let outcome = drive(command, cli.prompt, cli.cancel.clone(), |line| stream.feed(line, &*activity)).await;
+    let written = std::fs::read_to_string(&last_message_file).ok();
+    let _ = std::fs::remove_file(&last_message_file);
+    let (ok, stderr) = outcome?;
+    stream.finish(written, ok, &stderr)
+}
+
+/// What a `codex exec --json` run produced so far.
+#[derive(Default)]
+struct CodexStream {
+    last_text: String,
+    error: Option<String>,
+}
+
+impl CodexStream {
+    fn feed(&mut self, line: &str, activity: &dyn Fn(Activity)) {
         let Ok(event) = serde_json::from_str::<Value>(line) else { return };
         let item = &event["item"];
         match (event["type"].as_str(), item["type"].as_str()) {
@@ -272,16 +286,16 @@ async fn run_codex(cli: CliRun<'_>) -> Result<String> {
             (Some("item.completed"), Some("agent_message")) => {
                 let text = item["text"].as_str().unwrap_or_default();
                 if !text.trim().is_empty() {
-                    last_text = text.to_string();
+                    self.last_text = text.to_string();
                     activity(Activity::Note(one_line(text, 200)));
                 }
             }
             (Some("item.completed"), Some("file_change")) => {
-                let files: Vec<String> = item["changes"]
+                let files: Vec<&str> = item["changes"]
                     .as_array()
                     .into_iter()
                     .flatten()
-                    .filter_map(|change| change["path"].as_str().map(str::to_string))
+                    .filter_map(|change| change["path"].as_str())
                     .collect();
                 activity(Activity::Tool(format!("editou {}", files.join(", "))));
             }
@@ -292,28 +306,28 @@ async fn run_codex(cli: CliRun<'_>) -> Result<String> {
                 activity(Activity::Tool(format!("busca web: {}", item["query"].as_str().unwrap_or(""))));
             }
             (Some("turn.failed"), _) => {
-                error = Some(event["error"]["message"].as_str().unwrap_or("falha no turno").to_string());
+                self.error = Some(event["error"]["message"].as_str().unwrap_or("falha no turno").to_string());
             }
             (Some("error"), _) => {
-                error = Some(event["message"].as_str().unwrap_or("erro").to_string());
+                self.error = Some(event["message"].as_str().unwrap_or("erro").to_string());
             }
             _ => {}
         }
-    })
-    .await;
-    let written = std::fs::read_to_string(&last_message_file).ok();
-    let _ = std::fs::remove_file(&last_message_file);
-    let (ok, stderr) = outcome?;
-    if let Some(text) = written.filter(|t| !t.trim().is_empty()) {
-        return Ok(text);
     }
-    if !last_text.is_empty() {
-        return Ok(last_text);
+
+    /// The answer: the last-message file Codex wrote, else its last message, else its error.
+    fn finish(self, written: Option<String>, ok: bool, stderr: &str) -> Result<String> {
+        if let Some(text) = written.filter(|t| !t.trim().is_empty()) {
+            return Ok(text);
+        }
+        if !self.last_text.is_empty() {
+            return Ok(self.last_text);
+        }
+        if let Some(error) = self.error {
+            bail!("Codex: {error}");
+        }
+        if ok { Ok(String::new()) } else { bail!("Codex terminou com erro: {}", truncate_end(stderr.trim(), 1500)) }
     }
-    if let Some(error) = error {
-        bail!("Codex: {error}");
-    }
-    if ok { Ok(String::new()) } else { bail!("Codex terminou com erro: {}", truncate_end(stderr.trim(), 1500)) }
 }
 
 /// The command a shell wrapper runs (`pwsh.exe -Command '...'`, `bash -lc '...'`),
@@ -380,6 +394,39 @@ mod tests {
         assert_eq!(no_result.finish(false, "").unwrap(), "parcial");
 
         assert!(ClaudeStream::default().finish(false, "boom").unwrap_err().to_string().contains("boom"));
+    }
+
+    #[test]
+    fn parses_codex_json_events() {
+        let lines = [
+            r#"{"type":"thread.started","thread_id":"t"}"#,
+            r#"{"type":"item.started","item":{"type":"command_execution","command":"pwsh.exe -Command 'cargo test'"}}"#,
+            r#"{"type":"item.completed","item":{"type":"file_change","changes":[{"path":"src/a.rs"},{"path":"src/b.rs"}]}}"#,
+            r#"{"type":"item.completed","item":{"type":"agent_message","text":"Feito."}}"#,
+        ];
+        let seen = std::sync::Mutex::new(Vec::new());
+        let sink = |activity: Activity| seen.lock().unwrap().push(format!("{activity:?}"));
+        let mut stream = CodexStream::default();
+        for line in lines {
+            stream.feed(line, &sink);
+        }
+        let seen = seen.into_inner().unwrap();
+        assert!(seen.iter().any(|s| s.contains("$ cargo test")), "{seen:?}");
+        assert!(seen.iter().any(|s| s.contains("editou src/a.rs, src/b.rs")), "{seen:?}");
+        assert_eq!(stream.finish(Some("Relatório".into()), true, "").unwrap(), "Relatório");
+    }
+
+    #[test]
+    fn codex_errors_and_fallbacks() {
+        let mut stream = CodexStream::default();
+        stream.feed(r#"{"type":"item.completed","item":{"type":"agent_message","text":"parcial"}}"#, &|_| {});
+        assert_eq!(stream.finish(Some("  ".into()), false, "").unwrap(), "parcial");
+
+        let mut failed = CodexStream::default();
+        failed.feed(r#"{"type":"turn.failed","error":{"message":"limite de uso"}}"#, &|_| {});
+        assert!(failed.finish(None, false, "").unwrap_err().to_string().contains("limite de uso"));
+
+        assert!(CodexStream::default().finish(None, false, "boom").unwrap_err().to_string().contains("boom"));
     }
 
     #[test]

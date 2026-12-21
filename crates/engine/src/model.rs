@@ -126,6 +126,14 @@ impl Autonomy {
             Autonomy::Workspace => "Restrita à pasta do projeto",
         }
     }
+
+    /// A few words for badges.
+    pub fn short_label(self) -> &'static str {
+        match self {
+            Autonomy::Full => "autonomia total",
+            Autonomy::Workspace => "restrita à pasta",
+        }
+    }
 }
 
 /// What the team is doing right now.
@@ -242,10 +250,6 @@ impl Session {
 
     pub fn task_mut(&mut self, id: &str) -> Option<&mut Task> {
         self.tasks.iter_mut().find(|t| t.id.eq_ignore_ascii_case(id))
-    }
-
-    pub fn is_busy(&self) -> bool {
-        self.run_state != RunState::Idle
     }
 }
 

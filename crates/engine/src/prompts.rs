@@ -77,7 +77,8 @@ pub struct Rework {
 const LANGUAGE_RULE: &str = "Write everything humans will read (messages, reports, summaries) in the \
 user's language: Brazilian Portuguese unless the user writes in another language.";
 
-pub fn environment(workspace: &Path, include_project_notes: bool) -> String {
+/// The machine, the workspace and the project's own agent instructions.
+fn environment(workspace: &Path) -> String {
     let os = if cfg!(windows) {
         "Windows (terminal commands run in PowerShell)"
     } else if cfg!(target_os = "macos") {
@@ -96,13 +97,11 @@ pub fn environment(workspace: &Path, include_project_notes: bool) -> String {
         workspace.display(),
         if tools.is_empty() { "standard shell tools".to_string() } else { tools.join(", ") }
     );
-    if include_project_notes {
-        for name in ["AGENTS.md", "CLAUDE.md"] {
-            if let Some(notes) = crate::tools::read_optional(&workspace.join(name), 6000) {
-                text.push_str(&format!("\n## Project instructions ({name})\n{notes}\n"));
-                break;
-            }
-        }
+    let notes = ["AGENTS.md", "CLAUDE.md"]
+        .into_iter()
+        .find_map(|name| std::fs::read_to_string(workspace.join(name)).ok().map(|notes| (name, notes)));
+    if let Some((name, notes)) = notes {
+        text.push_str(&format!("\n## Project instructions ({name})\n{}\n", truncate_middle(&notes, 6000)));
     }
     text
 }
@@ -121,7 +120,7 @@ fn member_line(config: &AppConfig, member: &Member, lead: &str) -> String {
     format!("- id `{}` — {}{lead_mark} — {} — {model} via {backend}.{persona}", member.id, member.name, member.role)
 }
 
-pub fn roster(session: &Session, config: &AppConfig) -> String {
+fn roster(session: &Session, config: &AppConfig) -> String {
     session
         .members
         .iter()
@@ -136,13 +135,13 @@ fn author_name(session: &Session, config: &AppConfig, author: &Author) -> String
         Author::User => "User".into(),
         Author::System => "Pantheon".into(),
         Author::Member(id) => {
-            let name = config.member(id).map(|m| m.name.clone()).unwrap_or_else(|| id.clone());
+            let name = config.member_name(id);
             if *id == session.lead { format!("{name} (lead)") } else { name }
         }
     }
 }
 
-pub fn task_board(session: &Session, config: &AppConfig) -> String {
+fn task_board(session: &Session, config: &AppConfig) -> String {
     if session.tasks.is_empty() {
         return "(no tasks yet)".into();
     }
@@ -150,7 +149,7 @@ pub fn task_board(session: &Session, config: &AppConfig) -> String {
         .tasks
         .iter()
         .map(|task| {
-            let who = config.member(&task.assignee).map(|m| m.name.clone()).unwrap_or_else(|| task.assignee.clone());
+            let who = config.member_name(&task.assignee);
             let files =
                 if task.files.is_empty() { String::new() } else { format!(" — files: {}", task.files.join(", ")) };
             let deps = if task.depends_on.is_empty() {
@@ -176,7 +175,7 @@ fn status_en(status: TaskStatus) -> &'static str {
 }
 
 /// The recent conversation, oldest first, without tool chatter.
-pub fn recent_channel(session: &Session, config: &AppConfig, exclude: &[u64], limit: usize) -> String {
+fn recent_channel(session: &Session, config: &AppConfig, exclude: &[u64], limit: usize) -> String {
     let items: Vec<_> =
         session.feed.iter().filter(|item| item.kind != FeedKind::Tool && !exclude.contains(&item.id)).collect();
     let start = items.len().saturating_sub(limit);
@@ -199,7 +198,7 @@ pub fn recent_channel(session: &Session, config: &AppConfig, exclude: &[u64], li
     if lines.is_empty() { "(empty)".into() } else { lines.join("\n\n") }
 }
 
-pub fn team_context(session: &Session, config: &AppConfig, exclude: &[u64]) -> String {
+fn team_context(session: &Session, config: &AppConfig, exclude: &[u64]) -> String {
     format!(
         "# Session: {}\n\n## Team\n{}\n\n## Task board\n{}\n\n## Team channel (recent, oldest first)\n{}\n",
         session.title,
@@ -240,11 +239,16 @@ a review or verification task for yourself (asking a different teammate for a pe
 {LANGUAGE_RULE}
 {env}",
         name = lead.name,
-        env = environment(&session.workspace, true),
+        env = environment(&session.workspace),
     )
 }
 
-pub fn member_system(member: &Member, lead: &Member, session: &Session, has_team_tool: bool) -> String {
+/// The system prompt for `member`: the lead's when it is the lead, a teammate's otherwise.
+pub fn system_for(member: &Member, lead: &Member, session: &Session, has_team_tool: bool) -> String {
+    if member.id == lead.id { lead_system(lead, session) } else { member_system(member, lead, session, has_team_tool) }
+}
+
+fn member_system(member: &Member, lead: &Member, session: &Session, has_team_tool: bool) -> String {
     let persona =
         if member.persona.trim().is_empty() { String::new() } else { format!("\n{}\n", member.persona.trim()) };
     let team_tool = if has_team_tool {
@@ -272,7 +276,7 @@ open or risky.
         name = member.name,
         role = if member.role.is_empty() { "an engineer" } else { &member.role },
         lead = lead.name,
-        env = environment(&session.workspace, true),
+        env = environment(&session.workspace),
     )
 }
 
@@ -418,7 +422,7 @@ pub fn review_prompt(
     let mut work = String::new();
     for id in delivered {
         if let Some(task) = session.task(id) {
-            let who = config.member(&task.assignee).map(|m| m.name.clone()).unwrap_or_else(|| task.assignee.clone());
+            let who = config.member_name(&task.assignee);
             work.push_str(&format!(
                 "\n### {} — {} ({who}) — {}\n{}\n",
                 task.id,

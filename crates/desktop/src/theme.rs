@@ -122,6 +122,19 @@ pub fn apply(ctx: &egui::Context) {
     });
 }
 
+/// The filled, high-contrast button for a screen's main action.
+pub fn primary_button(text: &str) -> egui::Button<'static> {
+    egui::Button::new(egui::RichText::new(text).color(ON_BRAND)).fill(BRAND)
+}
+
+/// Decode an embedded PNG into a texture.
+pub fn load_texture(ctx: &egui::Context, name: &str, png: &[u8]) -> Option<egui::TextureHandle> {
+    let image = image::load_from_memory(png).ok()?.to_rgba8();
+    let size = [image.width() as usize, image.height() as usize];
+    let color = egui::ColorImage::from_rgba_unmultiplied(size, image.as_raw());
+    Some(ctx.load_texture(name, color, egui::TextureOptions::LINEAR))
+}
+
 /// A small rounded label, e.g. a status or a role.
 pub fn chip(ui: &mut egui::Ui, text: &str, color: Color32) {
     egui::Frame::new()

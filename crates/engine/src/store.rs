@@ -2,12 +2,13 @@
 
 use std::path::PathBuf;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 
 use crate::config::home_dir;
-use crate::model::Session;
+use crate::model::{Session, TaskStatus};
+use crate::util::write_json_atomic;
 
-pub fn sessions_dir() -> PathBuf {
+fn sessions_dir() -> PathBuf {
     home_dir().join("sessions")
 }
 
@@ -16,13 +17,7 @@ fn session_path(id: &str) -> PathBuf {
 }
 
 pub fn save_session(session: &Session) -> Result<()> {
-    let dir = sessions_dir();
-    std::fs::create_dir_all(&dir)?;
-    let path = session_path(&session.id);
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, serde_json::to_string_pretty(session)?)?;
-    std::fs::rename(&tmp, &path).with_context(|| format!("salvando {}", path.display()))?;
-    Ok(())
+    write_json_atomic(&session_path(&session.id), session)
 }
 
 /// Every saved session, most recently updated first. Unreadable files are skipped.
@@ -31,7 +26,7 @@ pub fn load_sessions() -> Vec<Session> {
         return Vec::new();
     };
     let mut sessions: Vec<Session> = entries
-        .filter_map(|entry| entry.ok())
+        .filter_map(Result::ok)
         .map(|entry| entry.path())
         .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
         .filter_map(|path| std::fs::read_to_string(path).ok())
@@ -40,8 +35,8 @@ pub fn load_sessions() -> Vec<Session> {
     for session in &mut sessions {
         // A session saved mid-run was interrupted; its running tasks did not finish.
         for task in &mut session.tasks {
-            if task.status == crate::model::TaskStatus::Running {
-                task.status = crate::model::TaskStatus::Pending;
+            if task.status == TaskStatus::Running {
+                task.status = TaskStatus::Pending;
             }
         }
     }
@@ -49,7 +44,7 @@ pub fn load_sessions() -> Vec<Session> {
     sessions
 }
 
-/// Move the session file to the trash folder instead of deleting it outright.
+/// Move the session file to `<home>/archived` instead of deleting it outright.
 pub fn archive_session(id: &str) -> Result<()> {
     let path = session_path(id);
     if !path.exists() {

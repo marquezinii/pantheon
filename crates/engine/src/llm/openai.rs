@@ -6,6 +6,7 @@ use async_trait::async_trait;
 use serde_json::{Map, Value, json};
 
 use super::{ChatModel, Msg, Reply, ToolCall, ToolSpec, http_client, send_with_retry};
+use crate::util::truncate_end;
 
 pub struct OpenAiClient {
     http: reqwest::Client,
@@ -29,7 +30,7 @@ impl OpenAiClient {
         for message in messages {
             out.push(match message {
                 Msg::User(text) => json!({"role": "user", "content": text}),
-                Msg::Assistant { raw, .. } => raw.clone(),
+                Msg::Assistant(raw) => raw.clone(),
                 Msg::ToolResult { call_id, content, .. } => {
                     json!({"role": "tool", "tool_call_id": call_id, "content": content})
                 }
@@ -70,7 +71,7 @@ fn content_text(content: &Value) -> String {
 
 pub(crate) fn parse_reply(response: &Value) -> Result<Reply> {
     let Some(message) = response["choices"].get(0).map(|choice| &choice["message"]) else {
-        bail!("resposta sem `choices`: {}", crate::util::truncate_end(&response.to_string(), 600));
+        bail!("resposta sem `choices`: {}", truncate_end(&response.to_string(), 600));
     };
     let mut tool_calls = Vec::new();
     if let Some(calls) = message["tool_calls"].as_array() {

@@ -47,21 +47,10 @@ mod tests {
 
     /// Touches the real OS credential store: run with `cargo test -- --ignored`.
     #[test]
-    #[ignore]
+    #[ignore = "touches the real OS credential store"]
     fn keyring_roundtrip() {
         let id = format!("pantheon-test-{}", uuid::Uuid::new_v4());
-        let provider = ProviderConfig {
-            id: id.clone(),
-            name: "teste".into(),
-            kind: crate::config::ProviderKind::OpenAiCompatible,
-            base_url: String::new(),
-            api_key_env: String::new(),
-            models: vec![],
-            command: String::new(),
-            enabled: true,
-            needs_key: true,
-            notes: String::new(),
-        };
+        let provider = ProviderConfig::new(&id, "teste", crate::config::ProviderKind::OpenAiCompatible);
         assert_eq!(api_key(&provider), None);
         store_api_key(&id, "  sk-test-123  ").unwrap();
         assert!(has_stored_key(&id));

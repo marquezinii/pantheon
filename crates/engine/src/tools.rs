@@ -4,7 +4,6 @@
 //!
 //! CLI-backed members (Claude Code, Codex) use their own built-in tools.
 
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -15,7 +14,9 @@ use tokio_util::sync::CancellationToken;
 
 use crate::llm::ToolSpec;
 use crate::model::Autonomy;
-use crate::util::{is_within_resolved, resolve_in, truncate_middle};
+use crate::util::{
+    cancelled, hide_console, is_within_resolved, looks_binary, one_line, resolve_in, truncate_end, truncate_middle,
+};
 
 const MAX_OUTPUT_CHARS: usize = 30_000;
 
@@ -135,9 +136,9 @@ pub fn describe_call(name: &str, args: &Value) -> String {
         "web_fetch" => format!("baixando {}", arg("url")),
         "write_file" => format!("escrevendo {}", arg("path")),
         "edit_file" => format!("editando {}", arg("path")),
-        "run_command" => format!("$ {}", crate::util::one_line(&arg("command"), 160)),
-        "team_message" => format!("mensagem: {}", crate::util::one_line(&arg("text"), 160)),
-        other => format!("{other} {}", crate::util::truncate_end(&args.to_string(), 120)),
+        "run_command" => format!("$ {}", one_line(&arg("command"), 160)),
+        "team_message" => format!("mensagem: {}", one_line(&arg("text"), 160)),
+        other => format!("{other} {}", truncate_end(&args.to_string(), 120)),
     }
 }
 
@@ -202,7 +203,7 @@ fn writable_path(ctx: &ToolContext, path: &str) -> Result<PathBuf> {
 fn read_file(ctx: &ToolContext, args: &Value) -> Result<String> {
     let path = resolve_in(&ctx.workspace, str_arg(args, "path")?);
     let bytes = std::fs::read(&path).with_context(|| format!("lendo {}", path.display()))?;
-    if bytes.iter().take(8000).any(|&b| b == 0) {
+    if looks_binary(&bytes) {
         bail!("{} parece ser um arquivo binário ({} bytes)", path.display(), bytes.len());
     }
     let text = String::from_utf8_lossy(&bytes);
@@ -211,7 +212,7 @@ fn read_file(ctx: &ToolContext, args: &Value) -> Result<String> {
     let total = text.lines().count();
     let mut out = String::new();
     for (index, line) in text.lines().enumerate().skip(offset - 1).take(limit) {
-        let line = crate::util::truncate_end(line, 2000);
+        let line = truncate_end(line, 2000);
         out.push_str(&format!("{:>6}\t{line}\n", index + 1));
     }
     if offset - 1 + limit < total {
@@ -235,8 +236,8 @@ fn list_dir(ctx: &ToolContext, args: &Value) -> Result<String> {
         if entry.depth() == 0 {
             continue;
         }
-        let relative = entry.path().strip_prefix(&root).unwrap_or(entry.path());
-        if relative.components().any(|c| c.as_os_str() == ".git") {
+        let relative = entry.path().strip_prefix(&root).unwrap_or_else(|_| entry.path());
+        if in_git_dir(relative) {
             continue;
         }
         let mut shown = relative.to_string_lossy().replace('\\', "/");
@@ -275,21 +276,21 @@ fn search(ctx: &ToolContext, args: &Value) -> Result<String> {
             continue;
         }
         let path = entry.path();
-        if path.components().any(|c| c.as_os_str() == ".git") {
+        if in_git_dir(path) {
             continue;
         }
         if std::fs::metadata(path).map(|m| m.len() > 2_000_000).unwrap_or(true) {
             continue;
         }
         let Ok(bytes) = std::fs::read(path) else { continue };
-        if bytes.iter().take(8000).any(|&b| b == 0) {
+        if looks_binary(&bytes) {
             continue;
         }
         let text = String::from_utf8_lossy(&bytes);
         let shown = path.strip_prefix(&base).unwrap_or(path).to_string_lossy().replace('\\', "/");
         for (index, line) in text.lines().enumerate() {
             if regex.is_match(line) {
-                hits.push(format!("{shown}:{}: {}", index + 1, crate::util::truncate_end(line.trim(), 300)));
+                hits.push(format!("{shown}:{}: {}", index + 1, truncate_end(line.trim(), 300)));
                 if hits.len() >= 300 {
                     hits.push("[... resultados cortados em 300 ...]".into());
                     break 'files;
@@ -333,10 +334,7 @@ fn edit_file(ctx: &ToolContext, args: &Value) -> Result<String> {
     let updated = match count {
         0 => bail!("old_text não encontrado em {}; leia o arquivo de novo e copie o trecho exato", path.display()),
         1 => original.replacen(&old, &new, 1),
-        n if replace_all => {
-            let _ = n;
-            original.replace(&old, &new)
-        }
+        _ if replace_all => original.replace(&old, &new),
         n => bail!("old_text aparece {n} vezes em {}; inclua mais contexto ou use replace_all", path.display()),
     };
     std::fs::write(&path, updated)?;
@@ -354,8 +352,13 @@ fn team_message(ctx: &ToolContext, args: &Value) -> Result<String> {
     }
 }
 
+/// Whether `path` is inside a `.git` folder, which listings and searches skip.
+fn in_git_dir(path: &Path) -> bool {
+    path.components().any(|c| c.as_os_str() == ".git")
+}
+
 /// The shell members' commands run in.
-pub fn shell_command(command: &str) -> (PathBuf, Vec<String>) {
+fn shell_command(command: &str) -> (PathBuf, Vec<String>) {
     if cfg!(windows) {
         let shell = which::which("pwsh").unwrap_or_else(|_| PathBuf::from("powershell.exe"));
         (
@@ -372,17 +375,6 @@ pub fn shell_command(command: &str) -> (PathBuf, Vec<String>) {
     } else {
         (PathBuf::from("sh"), vec!["-c".into(), command.into()])
     }
-}
-
-/// Keep child processes from flashing console windows when the app is a GUI.
-pub fn hide_console(command: &mut tokio::process::Command) {
-    #[cfg(windows)]
-    {
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
-    #[cfg(not(windows))]
-    let _ = command;
 }
 
 async fn run_command(ctx: &ToolContext, args: &Value) -> Result<String> {
@@ -408,11 +400,11 @@ async fn run_command(ctx: &ToolContext, args: &Value) -> Result<String> {
             Ok(output) => output?,
             Err(_) => bail!("o comando passou de {timeout}s e foi encerrado"),
         },
-        _ = ctx.cancel.cancelled() => bail!("cancelado pelo usuário"),
+        () = ctx.cancel.cancelled() => return Err(cancelled()),
     };
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
-    let mut text = format!("exit code: {}\n", output.status.code().map_or("?".into(), |c| c.to_string()));
+    let mut text = format!("exit code: {}\n", output.status.code().map_or_else(|| "?".into(), |c| c.to_string()));
     if !stdout.trim().is_empty() {
         text.push_str(&format!("--- stdout ---\n{}\n", truncate_middle(stdout.trim_end(), 20_000)));
     }
@@ -440,7 +432,7 @@ async fn web_fetch(args: &Value) -> Result<String> {
 }
 
 /// Crude HTML → text: drop scripts, styles and tags, collapse blank space.
-pub fn html_to_text(html: &str) -> String {
+fn html_to_text(html: &str) -> String {
     static_regexes()
         .iter()
         .fold(html.to_string(), |text, (regex, replacement)| regex.replace_all(&text, *replacement).into_owned())
@@ -470,14 +462,6 @@ fn static_regexes() -> &'static [(regex::Regex, &'static str)] {
             (regex::Regex::new(r"[ \t]+").unwrap(), " "),
         ]
     })
-}
-
-/// Read a small text file if it exists (used for prompts).
-pub fn read_optional(path: &Path, max_chars: usize) -> Option<String> {
-    let mut file = std::fs::File::open(path).ok()?;
-    let mut text = String::new();
-    file.read_to_string(&mut text).ok()?;
-    Some(truncate_middle(&text, max_chars))
 }
 
 #[cfg(test)]

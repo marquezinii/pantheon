@@ -7,57 +7,56 @@
 use serde::de::DeserializeOwned;
 
 pub fn extract_json<T: DeserializeOwned>(text: &str) -> Option<T> {
-    for candidate in fenced_blocks(text).iter().rev() {
-        if let Ok(value) = serde_json::from_str::<T>(candidate.trim()) {
-            return Some(value);
-        }
-    }
-    for candidate in balanced_objects(text).iter().rev() {
-        if let Ok(value) = serde_json::from_str::<T>(candidate) {
-            return Some(value);
-        }
-    }
-    None
+    let fenced = fences(text).into_iter().rev().map(|fence| fence.body.trim());
+    let bare = balanced_objects(text).into_iter().rev();
+    fenced.chain(bare).find_map(|candidate| serde_json::from_str::<T>(candidate).ok())
 }
 
 /// The text with every fenced block that parses as a JSON object removed,
 /// so the human-readable part can be shown on its own.
 pub fn strip_json_blocks(text: &str) -> String {
     let mut out = String::new();
-    let mut rest = text;
-    while let Some(start) = rest.find("```") {
-        let after = &rest[start + 3..];
-        let Some(end) = after.find("```") else { break };
-        let block = &after[..end];
-        let body = block.strip_prefix("json").or_else(|| block.strip_prefix("JSON")).unwrap_or(block);
-        out.push_str(&rest[..start]);
-        if serde_json::from_str::<serde_json::Value>(body.trim()).map(|v| v.is_object()).unwrap_or(false) {
-            // dropped
-        } else {
-            out.push_str(&rest[start..start + 3 + end + 3]);
+    let mut copied = 0;
+    for fence in fences(text) {
+        let is_object = serde_json::from_str::<serde_json::Value>(fence.body.trim()).is_ok_and(|v| v.is_object());
+        if is_object {
+            out.push_str(&text[copied..fence.start]);
+            copied = fence.end;
         }
-        rest = &after[end + 3..];
     }
-    out.push_str(rest);
+    out.push_str(&text[copied..]);
     out.trim().to_string()
 }
 
-fn fenced_blocks(text: &str) -> Vec<String> {
-    let mut blocks = Vec::new();
-    let mut rest = text;
-    while let Some(start) = rest.find("```") {
-        let after = &rest[start + 3..];
-        let Some(end) = after.find("```") else { break };
-        let block = &after[..end];
-        // Drop an info string such as `json` on the opening line.
-        let body = match block.find('\n') {
-            Some(newline) if !block[..newline].trim_start().starts_with('{') => &block[newline + 1..],
-            _ => block,
-        };
-        blocks.push(body.to_string());
-        rest = &after[end + 3..];
+/// A ```fenced``` block: its byte span in the text (fences included) and its body.
+struct Fence<'a> {
+    start: usize,
+    end: usize,
+    body: &'a str,
+}
+
+fn fences(text: &str) -> Vec<Fence<'_>> {
+    let mut found = Vec::new();
+    let mut offset = 0;
+    while let Some(open) = text[offset..].find("```") {
+        let start = offset + open;
+        let inner = start + 3;
+        let Some(close) = text[inner..].find("```") else { break };
+        let block = &text[inner..inner + close];
+        let end = inner + close + 3;
+        found.push(Fence { start, end, body: fence_body(block) });
+        offset = end;
     }
-    blocks
+    found
+}
+
+/// A block without its info string (`json`, `rust`, ...) on the opening line.
+fn fence_body(block: &str) -> &str {
+    match block.find('\n') {
+        Some(newline) if !block[..newline].trim_start().starts_with('{') => &block[newline + 1..],
+        Some(_) => block,
+        None => block.strip_prefix("json").or_else(|| block.strip_prefix("JSON")).unwrap_or(block),
+    }
 }
 
 /// Every top-level `{ ... }` span with balanced braces, ignoring braces in strings.

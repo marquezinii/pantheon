@@ -2,6 +2,42 @@
 
 use std::path::{Component, Path, PathBuf};
 
+use anyhow::{Context, Result};
+use serde::Serialize;
+
+/// The error every step returns when the user stops the team.
+pub(crate) fn cancelled() -> anyhow::Error {
+    anyhow::anyhow!("cancelado pelo usuário")
+}
+
+/// Write `value` as pretty JSON through a temporary file, so a crash never
+/// leaves a half-written file behind.
+pub(crate) fn write_json_atomic(path: &Path, value: &impl Serialize) -> Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).with_context(|| format!("criando {}", parent.display()))?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, serde_json::to_string_pretty(value)?)
+        .with_context(|| format!("escrevendo {}", tmp.display()))?;
+    std::fs::rename(&tmp, path).with_context(|| format!("salvando {}", path.display()))
+}
+
+/// Whether file contents look binary (a NUL byte near the start).
+pub(crate) fn looks_binary(bytes: &[u8]) -> bool {
+    bytes.iter().take(8000).any(|&b| b == 0)
+}
+
+/// Keep child processes from flashing console windows when the app is a GUI.
+pub(crate) fn hide_console(command: &mut tokio::process::Command) {
+    #[cfg(windows)]
+    {
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    let _ = command;
+}
+
 /// Cut `text` to at most `max_chars` characters, keeping its head and tail.
 pub fn truncate_middle(text: &str, max_chars: usize) -> String {
     let count = text.chars().count();

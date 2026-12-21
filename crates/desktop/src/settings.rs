@@ -69,7 +69,7 @@ impl SettingsWindow {
 
     /// Merge finished model listings into the providers.
     fn collect_fetches(&mut self, config: &mut AppConfig) -> bool {
-        let mut fetches = self.fetches.lock().unwrap_or_else(|p| p.into_inner());
+        let mut fetches = self.fetches.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let finished: Vec<String> =
             fetches.iter().filter(|(_, f)| !matches!(f, Fetch::Loading)).map(|(id, _)| id.clone()).collect();
         let mut changed = false;
@@ -121,13 +121,13 @@ impl SettingsWindow {
                     }
                 });
                 ui.add_space(6.0);
-                if ui.button("+ Adicionar membro").clicked() {
-                    let provider = config
-                        .providers
-                        .iter()
-                        .find(|p| p.enabled)
-                        .cloned()
-                        .unwrap_or_else(|| config.providers[0].clone());
+                let provider = config.providers.iter().find(|p| p.enabled).or_else(|| config.providers.first()).cloned();
+                let add = ui
+                    .add_enabled(provider.is_some(), egui::Button::new("+ Adicionar membro"))
+                    .on_disabled_hover_text("Cadastre um provedor de IA primeiro.");
+                if add.clicked()
+                    && let Some(provider) = provider
+                {
                     let id = config.unique_member_id("novo membro");
                     config.members.push(Member {
                         id: id.clone(),
@@ -194,16 +194,9 @@ impl SettingsWindow {
                 if ui.button("+ Provedor personalizado").clicked() {
                     let id = config.unique_provider_id("personalizado");
                     config.providers.push(ProviderConfig {
-                        id: id.clone(),
-                        name: "Provedor personalizado".into(),
-                        kind: ProviderKind::OpenAiCompatible,
                         base_url: "https://".into(),
-                        api_key_env: String::new(),
-                        models: Vec::new(),
-                        command: String::new(),
-                        enabled: true,
-                        needs_key: true,
                         notes: "Qualquer endpoint compatível com a API da OpenAI.".into(),
+                        ..ProviderConfig::new(&id, "Provedor personalizado", ProviderKind::OpenAiCompatible)
                     });
                     self.selected_provider = Some(id);
                     changed = true;
@@ -423,7 +416,7 @@ impl SettingsWindow {
         changed
     }
 
-    fn fetch_models(&mut self, provider: &ProviderConfig, runtime: &tokio::runtime::Handle, ctx: &egui::Context) {
+    fn fetch_models(&self, provider: &ProviderConfig, runtime: &tokio::runtime::Handle, ctx: &egui::Context) {
         let fetches = self.fetches.clone();
         let id = provider.id.clone();
         let base_url = provider.base_url.clone();
@@ -481,7 +474,7 @@ fn member_editor(ui: &mut egui::Ui, config: &mut AppConfig, id: &str, selected: 
             ui.end_row();
 
             ui.label("Provedor");
-            let current = providers.iter().find(|p| p.id == member.provider);
+            let current = current_provider(&providers, &member.provider);
             egui::ComboBox::from_id_salt("member_provider")
                 .width(280.0)
                 .selected_text(current.map(|p| p.name.clone()).unwrap_or_else(|| "escolha…".into()))
@@ -495,7 +488,7 @@ fn member_editor(ui: &mut egui::Ui, config: &mut AppConfig, id: &str, selected: 
                         if ui.selectable_label(member.provider == provider.id, label).clicked()
                             && member.provider != provider.id
                         {
-                            member.provider = provider.id.clone();
+                            member.provider.clone_from(&provider.id);
                             member.model = provider.models.first().cloned().unwrap_or_default();
                             changed = true;
                         }
@@ -528,7 +521,7 @@ fn member_editor(ui: &mut egui::Ui, config: &mut AppConfig, id: &str, selected: 
                             shown += 1;
                             let label = if model.is_empty() { "(padrão da conta)" } else { model.as_str() };
                             if ui.selectable_label(member.model == *model, label).clicked() {
-                                member.model = model.clone();
+                                member.model.clone_from(model);
                                 changed = true;
                             }
                         }

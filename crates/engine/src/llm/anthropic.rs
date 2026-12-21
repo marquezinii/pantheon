@@ -4,7 +4,9 @@ use anyhow::{Result, bail};
 use async_trait::async_trait;
 use serde_json::{Value, json};
 
-use super::{ChatModel, Msg, Reply, ToolCall, ToolSpec, http_client, send_with_retry};
+use crate::util::truncate_end;
+
+use super::{ANTHROPIC_VERSION, ChatModel, Msg, Reply, ToolCall, ToolSpec, http_client, send_with_retry};
 
 pub struct AnthropicClient {
     http: reqwest::Client,
@@ -37,7 +39,7 @@ pub(crate) fn build_messages(messages: &[Msg]) -> Vec<Value> {
     };
     for message in messages {
         match message {
-            Msg::ToolResult { call_id, content, is_error, .. } => pending_results.push(json!({
+            Msg::ToolResult { call_id, content, is_error } => pending_results.push(json!({
                 "type": "tool_result",
                 "tool_use_id": call_id,
                 "content": content,
@@ -47,7 +49,7 @@ pub(crate) fn build_messages(messages: &[Msg]) -> Vec<Value> {
                 flush(&mut out, &mut pending_results);
                 out.push(json!({"role": "user", "content": text}));
             }
-            Msg::Assistant { raw, .. } => {
+            Msg::Assistant(raw) => {
                 flush(&mut out, &mut pending_results);
                 out.push(raw.clone());
             }
@@ -59,7 +61,7 @@ pub(crate) fn build_messages(messages: &[Msg]) -> Vec<Value> {
 
 pub(crate) fn parse_reply(response: &Value) -> Result<Reply> {
     let Some(blocks) = response["content"].as_array() else {
-        bail!("resposta sem `content`: {}", crate::util::truncate_end(&response.to_string(), 600));
+        bail!("resposta sem `content`: {}", truncate_end(&response.to_string(), 600));
     };
     let mut text = String::new();
     let mut tool_calls = Vec::new();
@@ -100,7 +102,7 @@ impl ChatModel for AnthropicClient {
             .http
             .post(format!("{}/messages", self.base_url))
             .header("x-api-key", &self.api_key)
-            .header("anthropic-version", "2023-06-01")
+            .header("anthropic-version", ANTHROPIC_VERSION)
             .json(&body);
         let response = send_with_retry(request).await?;
         parse_reply(&response)
@@ -115,13 +117,11 @@ mod tests {
     fn groups_tool_results_after_assistant_turn() {
         let messages = vec![
             Msg::User("oi".into()),
-            Msg::Assistant {
-                text: String::new(),
-                tool_calls: vec![],
-                raw: json!({"role": "assistant", "content": [{"type": "tool_use", "id": "a", "name": "x", "input": {}}]}),
-            },
-            Msg::ToolResult { call_id: "a".into(), name: "x".into(), content: "1".into(), is_error: false },
-            Msg::ToolResult { call_id: "b".into(), name: "x".into(), content: "2".into(), is_error: true },
+            Msg::Assistant(
+                json!({"role": "assistant", "content": [{"type": "tool_use", "id": "a", "name": "x", "input": {}}]}),
+            ),
+            Msg::ToolResult { call_id: "a".into(), content: "1".into(), is_error: false },
+            Msg::ToolResult { call_id: "b".into(), content: "2".into(), is_error: true },
         ];
         let built = build_messages(&messages);
         assert_eq!(built.len(), 3);

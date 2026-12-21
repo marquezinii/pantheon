@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
-use crate::util::slugify;
+use crate::util::{slugify, write_json_atomic};
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum ProviderKind {
@@ -83,19 +83,45 @@ fn default_true() -> bool {
     true
 }
 
+fn strings(items: &[&str]) -> Vec<String> {
+    items.iter().map(ToString::to_string).collect()
+}
+
 impl ProviderConfig {
-    fn api(id: &str, name: &str, base_url: &str, env: &str, models: &[&str], notes: &str) -> Self {
+    /// An enabled provider of `kind` that needs an API key, with no models listed yet.
+    pub fn new(id: &str, name: &str, kind: ProviderKind) -> Self {
         ProviderConfig {
             id: id.into(),
             name: name.into(),
-            kind: ProviderKind::OpenAiCompatible,
-            base_url: base_url.into(),
-            api_key_env: env.into(),
-            models: models.iter().map(|m| m.to_string()).collect(),
+            kind,
+            base_url: String::new(),
+            api_key_env: String::new(),
+            models: Vec::new(),
             command: String::new(),
             enabled: true,
             needs_key: true,
+            notes: String::new(),
+        }
+    }
+
+    /// A preset for an OpenAI-compatible endpoint.
+    fn api(id: &str, name: &str, base_url: &str, env: &str, models: &[&str], notes: &str) -> Self {
+        ProviderConfig {
+            base_url: base_url.into(),
+            api_key_env: env.into(),
+            models: strings(models),
             notes: notes.into(),
+            ..ProviderConfig::new(id, name, ProviderKind::OpenAiCompatible)
+        }
+    }
+
+    /// A preset for a subscription CLI, which logs in on its own.
+    fn cli(id: &str, name: &str, kind: ProviderKind, models: &[&str], notes: &str) -> Self {
+        ProviderConfig {
+            models: strings(models),
+            needs_key: false,
+            notes: notes.into(),
+            ..ProviderConfig::new(id, name, kind)
         }
     }
 
@@ -112,44 +138,25 @@ impl ProviderConfig {
 /// "Buscar modelos" refreshes the model list from the provider itself.
 pub fn provider_presets() -> Vec<ProviderConfig> {
     vec![
+        ProviderConfig::cli(
+            "claude-code",
+            "Claude Code (assinatura)",
+            ProviderKind::ClaudeCode,
+            &["opus", "sonnet", "haiku", "claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"],
+            "Usa o login do Claude Code instalado (rode `claude` uma vez para entrar).",
+        ),
+        ProviderConfig::cli(
+            "codex",
+            "Codex (assinatura ChatGPT)",
+            ProviderKind::Codex,
+            &[""],
+            "Usa o login do Codex CLI (rode `codex login`). Modelo vazio = padrão da conta.",
+        ),
         ProviderConfig {
-            id: "claude-code".into(),
-            name: "Claude Code (assinatura)".into(),
-            kind: ProviderKind::ClaudeCode,
-            base_url: String::new(),
-            api_key_env: String::new(),
-            models: ["opus", "sonnet", "haiku", "claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"]
-                .iter()
-                .map(|m| m.to_string())
-                .collect(),
-            command: String::new(),
-            enabled: true,
-            needs_key: false,
-            notes: "Usa o login do Claude Code instalado (rode `claude` uma vez para entrar).".into(),
-        },
-        ProviderConfig {
-            id: "codex".into(),
-            name: "Codex (assinatura ChatGPT)".into(),
-            kind: ProviderKind::Codex,
-            base_url: String::new(),
-            api_key_env: String::new(),
-            models: vec![String::new()],
-            command: String::new(),
-            enabled: true,
-            needs_key: false,
-            notes: "Usa o login do Codex CLI (rode `codex login`). Modelo vazio = padrão da conta.".into(),
-        },
-        ProviderConfig {
-            id: "anthropic".into(),
-            name: "Anthropic API".into(),
-            kind: ProviderKind::Anthropic,
             base_url: "https://api.anthropic.com/v1".into(),
             api_key_env: "ANTHROPIC_API_KEY".into(),
-            models: vec!["claude-opus-5-5".into(), "claude-sonnet-5-5".into(), "claude-haiku-5-5".into()],
-            command: String::new(),
-            enabled: true,
-            needs_key: true,
-            notes: String::new(),
+            models: strings(&["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]),
+            ..ProviderConfig::new("anthropic", "Anthropic API", ProviderKind::Anthropic)
         },
         ProviderConfig::api("openai", "OpenAI API", "https://api.openai.com/v1", "OPENAI_API_KEY", &[], ""),
         ProviderConfig::api(
@@ -290,6 +297,11 @@ impl AppConfig {
         self.members.iter().find(|m| m.id == id)
     }
 
+    /// The member's display name, or the bare id when it is no longer on the team.
+    pub fn member_name(&self, id: &str) -> String {
+        self.member(id).map_or_else(|| id.to_string(), |m| m.name.clone())
+    }
+
     /// A member id derived from `name` that no other member uses.
     pub fn unique_member_id(&self, name: &str) -> String {
         unique_id(&slugify(name), |candidate| self.members.iter().any(|m| m.id == candidate))
@@ -319,14 +331,7 @@ impl AppConfig {
     }
 
     pub fn save(&self) -> Result<()> {
-        let path = config_path();
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        let tmp = path.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_string_pretty(self)?)?;
-        std::fs::rename(&tmp, &path)?;
-        Ok(())
+        write_json_atomic(&config_path(), self)
     }
 }
 
@@ -349,7 +354,7 @@ pub fn home_dir() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from(".pantheon"))
 }
 
-pub fn config_path() -> PathBuf {
+fn config_path() -> PathBuf {
     home_dir().join("config.json")
 }
 

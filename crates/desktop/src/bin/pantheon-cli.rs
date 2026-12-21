@@ -8,12 +8,13 @@
 //! saves the session so it shows up in the app afterwards.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
 use pantheon_engine::agent::DefaultBackend;
-use pantheon_engine::model::{Author, FeedKind, RunState, Session};
+use pantheon_engine::model::{Author, Autonomy, FeedKind, RunState, Session};
+use pantheon_engine::util::truncate_end;
 use pantheon_engine::{AppConfig, Team, store};
 
 fn usage() -> ! {
@@ -78,11 +79,11 @@ async fn run(args: &[String]) -> Result<()> {
         bail!("o membro `{lead}` não existe (veja `pantheon-cli members`)");
     }
     let members = members.unwrap_or_else(|| config.members.iter().map(|m| m.id.clone()).collect());
-    let title = pantheon_engine::util::truncate_end(&message, 48);
+    let title = truncate_end(&message, 48);
     let mut session = Session::new(title, workspace, lead, members);
     session.max_rounds = rounds;
     if restricted {
-        session.autonomy = pantheon_engine::Autonomy::Workspace;
+        session.autonomy = Autonomy::Workspace;
     }
     let id = session.post(Author::User, FeedKind::Chat, message);
     session.unread_by_lead.push(id);
@@ -104,12 +105,12 @@ async fn run(args: &[String]) -> Result<()> {
     loop {
         let done = run.is_finished();
         {
-            let guard = session.lock().unwrap();
+            let guard = lock(&session);
             for item in &guard.feed[printed..] {
                 let who = match &item.author {
                     Author::User => "Você".to_string(),
                     Author::System => "Pantheon".to_string(),
-                    Author::Member(id) => config.member(id).map(|m| m.name.clone()).unwrap_or_else(|| id.clone()),
+                    Author::Member(id) => config.member_name(id),
                 };
                 let tag = format!("{:?}", item.kind).to_uppercase();
                 if item.kind == FeedKind::Tool {
@@ -125,11 +126,15 @@ async fn run(args: &[String]) -> Result<()> {
         }
         tokio::time::sleep(Duration::from_millis(300)).await;
     }
-    let guard = session.lock().unwrap();
-    let _ = store::save_session(&guard);
+    let guard = lock(&session);
+    store::save_session(&guard).context("salvando a sessão")?;
     println!("\n— sessão salva: {} ({} tarefas)", guard.id, guard.tasks.len());
     for task in &guard.tasks {
         println!("  {} [{}] {} → {}", task.id, task.status.label(), task.title, task.assignee);
     }
     Ok(())
+}
+
+fn lock(session: &Mutex<Session>) -> MutexGuard<'_, Session> {
+    session.lock().unwrap_or_else(PoisonError::into_inner)
 }

@@ -16,6 +16,7 @@
 //! review; anything still unread when a run ends starts a new run.
 
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use anyhow::{Result, anyhow};
@@ -28,7 +29,7 @@ use crate::json_extract::{extract_json, strip_json_blocks};
 use crate::model::{Author, FeedKind, RunState, Session, Task, TaskStatus};
 use crate::prompts::{self, LeadPlan, ReviewDecision, TaskSpec};
 use crate::tools::{TeamMessageSink, ToolSet};
-use crate::util::{one_line, truncate_middle};
+use crate::util::{cancelled, hide_console, one_line, truncate_middle};
 
 pub type Notify = Arc<dyn Fn() + Send + Sync>;
 
@@ -66,7 +67,7 @@ impl Team {
     }
 
     fn lock(&self) -> MutexGuard<'_, Session> {
-        self.session.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.session.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// Change the session and tell the UI.
@@ -226,8 +227,7 @@ impl Team {
         };
         (self.notify)();
         let answer = self.ask(&lead_id, system.clone(), prompt, ToolSet::ReadOnly, None).await?;
-        let mut plan: LeadPlan = extract_json(&answer).unwrap_or_default();
-        let reply = if plan.reply.trim().is_empty() { strip_json_blocks(&answer) } else { plan.reply.clone() };
+        let (mut plan, reply) = read_lead_plan(&answer);
         let kind = if plan.tasks.is_empty() && plan.debate.is_none() { FeedKind::Chat } else { FeedKind::Plan };
         if !reply.trim().is_empty() {
             self.post(Author::Member(lead_id.clone()), kind, reply);
@@ -253,17 +253,13 @@ impl Team {
             let delivered = self.execute_tasks().await;
             self.save();
             if self.is_cancelled() {
-                return Err(anyhow!("cancelado"));
+                return Err(cancelled());
             }
             self.set_state(RunState::Reviewing);
             let review = self.review(&lead_id, &system, &delivered, max_rounds - round).await?;
             let pending_left = self.lock().tasks.iter().any(|t| t.status == TaskStatus::Pending);
             if review.done || !pending_left {
-                let report = if review.final_report.trim().is_empty() {
-                    review.summary.clone()
-                } else {
-                    review.final_report.clone()
-                };
+                let report = if review.final_report.trim().is_empty() { review.summary } else { review.final_report };
                 if !report.trim().is_empty() {
                     self.post(Author::Member(lead_id.clone()), FeedKind::Final, report);
                 }
@@ -323,15 +319,14 @@ impl Team {
             }
         }
         if self.is_cancelled() {
-            return Err(anyhow!("cancelado"));
+            return Err(cancelled());
         }
 
         // The lead decides.
         self.set_state(RunState::Planning);
         let prompt = prompts::decide_prompt(&self.lock(), &self.config, topic, &transcript);
         let answer = self.ask(lead_id, lead_system.to_string(), prompt, ToolSet::ReadOnly, None).await?;
-        let plan: LeadPlan = extract_json(&answer).unwrap_or_default();
-        let reply = if plan.reply.trim().is_empty() { strip_json_blocks(&answer) } else { plan.reply.clone() };
+        let (plan, reply) = read_lead_plan(&answer);
         self.post(Author::Member(lead_id.to_string()), FeedKind::Decision, reply);
         Ok(Some(plan))
     }
@@ -342,21 +337,11 @@ impl Team {
         prompt: String,
         lead_id: &str,
     ) -> Vec<(String, String)> {
-        let lead = match self.member(lead_id) {
-            Ok(lead) => lead,
-            Err(_) => return Vec::new(),
-        };
+        let Ok(lead) = self.member(lead_id) else { return Vec::new() };
         let mut set = JoinSet::new();
         for (order, member_id) in participants.iter().enumerate() {
             let Ok(member) = self.member(member_id) else { continue };
-            let system = {
-                let session = self.lock();
-                if member.id == lead.id {
-                    prompts::lead_system(&lead, &session)
-                } else {
-                    prompts::member_system(&member, &lead, &session, false)
-                }
-            };
+            let system = prompts::system_for(&member, &lead, &self.lock(), false);
             let team = self.clone();
             let prompt = prompt.clone();
             set.spawn(async move {
@@ -457,11 +442,7 @@ impl Team {
                         let Ok(member) = self.member(&task.assignee) else { continue };
                         let Ok(lead) = self.member(&session.lead) else { continue };
                         let has_team_tool = self.config.provider(&member.provider).is_some_and(|p| !p.kind.is_cli());
-                        let system = if member.id == lead.id {
-                            prompts::lead_system(&lead, session)
-                        } else {
-                            prompts::member_system(&member, &lead, session, has_team_tool)
-                        };
+                        let system = prompts::system_for(&member, &lead, session, has_team_tool);
                         let prompt = prompts::task_prompt(session, &self.config, &task);
                         busy_members.insert(task.assignee.clone());
                         busy_files.insert(task.id.clone(), task.files.clone());
@@ -472,7 +453,7 @@ impl Team {
                             format!("▶ Começou **{}** — {}", task.id, task.title),
                             Some(task.id.clone()),
                         );
-                        starts.push((task.id.clone(), member.id.clone(), system, prompt));
+                        starts.push((task.id, member.id, system, prompt));
                     }
                     starts
                 });
@@ -531,7 +512,7 @@ impl Team {
         rounds_left: u32,
     ) -> Result<ReviewDecision> {
         let workspace = self.lock().workspace.clone();
-        let git = tokio::task::spawn_blocking(move || git_snapshot(&workspace)).await.ok().flatten();
+        let git = git_snapshot(&workspace).await;
         let prompt = {
             let mut session = self.lock();
             let unread = std::mem::take(&mut session.unread_by_lead);
@@ -587,9 +568,17 @@ impl Team {
     }
 }
 
+/// What the lead's planning answer asks for, and the text to show the user:
+/// its `reply`, or the answer without its JSON block when the reply is empty.
+fn read_lead_plan(answer: &str) -> (LeadPlan, String) {
+    let plan: LeadPlan = extract_json(answer).unwrap_or_default();
+    let reply = if plan.reply.trim().is_empty() { strip_json_blocks(answer) } else { plan.reply.clone() };
+    (plan, reply)
+}
+
 /// Whether two tasks' file scopes could touch the same files. Unscoped tasks
 /// are trusted to stay out of each other's way.
-pub fn scopes_overlap(a: &[String], b: &[String]) -> bool {
+fn scopes_overlap(a: &[String], b: &[String]) -> bool {
     let normalize = |path: &String| path.trim().replace('\\', "/").trim_matches('/').to_lowercase();
     a.iter().map(normalize).any(|left| {
         b.iter().map(normalize).any(|right| {
@@ -605,20 +594,16 @@ pub fn scopes_overlap(a: &[String], b: &[String]) -> bool {
 }
 
 /// `git status` and `git diff --stat` of the workspace, if it is a repository.
-pub fn git_snapshot(workspace: &std::path::Path) -> Option<String> {
-    let run = |args: &[&str]| -> Option<String> {
-        let mut command = std::process::Command::new("git");
-        command.args(args).current_dir(workspace);
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            command.creation_flags(0x0800_0000);
-        }
-        let output = command.output().ok()?;
+async fn git_snapshot(workspace: &Path) -> Option<String> {
+    let run = async |args: &[&str]| -> Option<String> {
+        let mut command = tokio::process::Command::new("git");
+        command.args(args).current_dir(workspace).stdin(std::process::Stdio::null()).kill_on_drop(true);
+        hide_console(&mut command);
+        let output = command.output().await.ok()?;
         output.status.success().then(|| String::from_utf8_lossy(&output.stdout).trim().to_string())
     };
-    let status = run(&["status", "--short"])?;
-    let stat = run(&["diff", "--stat"]).unwrap_or_default();
+    let status = run(&["status", "--short"]).await?;
+    let stat = run(&["diff", "--stat"]).await.unwrap_or_default();
     let text = format!("$ git status --short\n{status}\n\n$ git diff --stat\n{stat}");
     Some(truncate_middle(&text, 6000))
 }

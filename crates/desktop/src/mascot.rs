@@ -16,10 +16,8 @@ pub struct Guardian {
 
 impl Guardian {
     pub fn load(ctx: &egui::Context) -> Option<Self> {
-        let image = image::load_from_memory(include_bytes!("../assets/guardian-sheet.png")).ok()?.to_rgba8();
-        let size = [image.width() as usize, image.height() as usize];
-        let color = egui::ColorImage::from_rgba_unmultiplied(size, image.as_raw());
-        Some(Guardian { sheet: ctx.load_texture("guardian_sheet", color, egui::TextureOptions::LINEAR) })
+        let sheet = crate::theme::load_texture(ctx, "guardian_sheet", include_bytes!("../assets/guardian-sheet.png"))?;
+        Some(Guardian { sheet })
     }
 
     /// Draw the current frame at `size` points square; `animate: false` holds the first frame.

@@ -14,6 +14,7 @@ use crate::llm::openai::OpenAiClient;
 use crate::llm::{ChatModel, Msg};
 use crate::model::Autonomy;
 use crate::tools::{self, TeamMessageSink, ToolContext, ToolSet};
+use crate::util::{cancelled, one_line};
 
 /// Something a member did while working, streamed to the UI.
 #[derive(Clone, Debug)]
@@ -111,7 +112,7 @@ fn chat_model(run: &AgentRun) -> Result<Box<dyn ChatModel>> {
 fn compact(messages: &mut [Msg], budget_chars: usize) {
     let size = |m: &Msg| match m {
         Msg::User(t) => t.len(),
-        Msg::Assistant { raw, .. } => raw.to_string().len(),
+        Msg::Assistant(raw) => raw.to_string().len(),
         Msg::ToolResult { content, .. } => content.len(),
     };
     let mut total: usize = messages.iter().map(size).sum();
@@ -141,28 +142,30 @@ async fn run_api_agent(run: AgentRun) -> Result<String> {
         team_message: run.team_message.clone(),
         cancel: run.cancel.clone(),
     };
+    let chat = async |messages: &[Msg], specs: &[crate::llm::ToolSpec]| {
+        tokio::select! {
+            reply = model.chat(&run.system, messages, specs) => reply,
+            () = run.cancel.cancelled() => Err(cancelled()),
+        }
+    };
     let mut messages = vec![Msg::User(run.prompt.clone())];
     for _ in 0..run.max_steps.max(1) {
         compact(&mut messages, 350_000);
-        let reply = tokio::select! {
-            reply = model.chat(&run.system, &messages, &specs) => reply?,
-            _ = run.cancel.cancelled() => bail!("cancelado pelo usuário"),
-        };
+        let reply = chat(&messages, &specs).await?;
         if reply.tool_calls.is_empty() {
             return Ok(reply.text);
         }
         if !reply.text.trim().is_empty() {
-            (run.activity)(Activity::Note(crate::util::one_line(&reply.text, 200)));
+            (run.activity)(Activity::Note(one_line(&reply.text, 200)));
         }
-        let calls = reply.tool_calls.clone();
-        messages.push(Msg::Assistant { text: reply.text, tool_calls: reply.tool_calls, raw: reply.raw });
-        for call in calls {
+        messages.push(Msg::Assistant(reply.raw));
+        for call in reply.tool_calls {
             if run.cancel.is_cancelled() {
-                bail!("cancelado pelo usuário");
+                return Err(cancelled());
             }
             (run.activity)(Activity::Tool(tools::describe_call(&call.name, &call.arguments)));
             let (content, is_error) = tools::execute(&context, &call.name, &call.arguments).await;
-            messages.push(Msg::ToolResult { call_id: call.id, name: call.name, content, is_error });
+            messages.push(Msg::ToolResult { call_id: call.id, content, is_error });
         }
     }
     messages.push(Msg::User(
@@ -170,8 +173,7 @@ async fn run_api_agent(run: AgentRun) -> Result<String> {
          dizendo o que ficou pronto e o que falta."
             .into(),
     ));
-    let reply = model.chat(&run.system, &messages, &[]).await?;
-    Ok(reply.text)
+    Ok(chat(&messages, &[]).await?.text)
 }
 
 #[cfg(test)]
@@ -183,14 +185,9 @@ mod tests {
     fn compact_blanks_old_tool_results_only() {
         let mut messages = vec![Msg::User("x".into())];
         for i in 0..10 {
-            messages.push(Msg::ToolResult {
-                call_id: i.to_string(),
-                name: "read_file".into(),
-                content: "y".repeat(1000),
-                is_error: false,
-            });
+            messages.push(Msg::ToolResult { call_id: i.to_string(), content: "y".repeat(1000), is_error: false });
         }
-        messages.push(Msg::Assistant { text: String::new(), tool_calls: vec![], raw: json!({}) });
+        messages.push(Msg::Assistant(json!({})));
         compact(&mut messages, 5000);
         let blanked = messages
             .iter()

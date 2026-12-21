@@ -9,9 +9,11 @@ use eframe::egui::{self, Color32, RichText};
 use egui_commonmark::{CommonMarkCache, CommonMarkViewer};
 use pantheon_engine::agent::DefaultBackend;
 use pantheon_engine::model::{Author, Autonomy, FeedItem, FeedKind, RunState, Session, TaskStatus};
+use pantheon_engine::util::truncate_end;
 use pantheon_engine::{AppConfig, Team, store};
 use tokio::task::JoinHandle;
 
+use crate::mascot::Guardian;
 use crate::settings::SettingsWindow;
 use crate::theme;
 
@@ -26,7 +28,7 @@ pub struct PantheonApp {
     composer: String,
     markdown: CommonMarkCache,
     logo: Option<egui::TextureHandle>,
-    guardian: Option<crate::mascot::Guardian>,
+    guardian: Option<Guardian>,
     settings: SettingsWindow,
     new_session: Option<NewSessionDraft>,
     show_tool_steps: bool,
@@ -44,7 +46,7 @@ struct NewSessionDraft {
 }
 
 fn lock(session: &SharedSession) -> std::sync::MutexGuard<'_, Session> {
-    session.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+    session.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 impl PantheonApp {
@@ -57,8 +59,8 @@ impl PantheonApp {
         let sessions: Vec<SharedSession> =
             store::load_sessions().into_iter().map(|s| Arc::new(Mutex::new(s))).collect();
         let selected = sessions.first().map(|s| lock(s).id.clone());
-        let logo = load_logo(&cc.egui_ctx);
-        let guardian = crate::mascot::Guardian::load(&cc.egui_ctx);
+        let logo = theme::load_texture(&cc.egui_ctx, "pantheon_logo", include_bytes!("../assets/logo.png"));
+        let guardian = Guardian::load(&cc.egui_ctx);
         let mut app = PantheonApp {
             runtime,
             settings: SettingsWindow::default(),
@@ -119,7 +121,7 @@ impl PantheonApp {
         self.start_run(ctx, session);
     }
 
-    fn stop(&mut self, session_id: &str) {
+    fn stop(&self, session_id: &str) {
         if let Some((team, _)) = self.running.get(session_id) {
             team.cancel();
         }
@@ -171,13 +173,7 @@ impl PantheonApp {
                         if ui.button("⚙ Equipe e provedores").clicked() {
                             self.settings.open = true;
                         }
-                        if ui
-                            .add(
-                                egui::Button::new(RichText::new("+ Nova sessão").color(theme::ON_BRAND))
-                                    .fill(theme::BRAND),
-                            )
-                            .clicked()
-                        {
+                        if ui.add(theme::primary_button("+ Nova sessão")).clicked() {
                             self.open_new_session();
                         }
                     });
@@ -285,7 +281,7 @@ impl PantheonApp {
     // Right: team and task board
     // -----------------------------------------------------------------------
 
-    fn team_panel(&mut self, ui: &mut egui::Ui, session: &SharedSession) {
+    fn team_panel(&self, ui: &mut egui::Ui, session: &SharedSession) {
         let busy = self.running.contains_key(&lock(session).id);
         egui::Panel::right("team")
             .resizable(true)
@@ -296,8 +292,7 @@ impl PantheonApp {
                 egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
                     let mut guard = lock(session);
                     ui.label(RichText::new("CHEFE DA SESSÃO").small().strong().color(theme::MUTED));
-                    let lead_name =
-                        self.config.member(&guard.lead).map(|m| m.display()).unwrap_or_else(|| guard.lead.clone());
+                    let lead_name = self.config.member(&guard.lead).map_or_else(|| guard.lead.clone(), |m| m.display());
                     ui.add_enabled_ui(!busy, |ui| {
                         egui::ComboBox::from_id_salt("lead_picker")
                             .width(ui.available_width())
@@ -305,9 +300,9 @@ impl PantheonApp {
                             .show_ui(ui, |ui| {
                                 let members = guard.members.clone();
                                 for id in members {
-                                    let label = self.config.member(&id).map(|m| m.display()).unwrap_or(id.clone());
+                                    let label = self.config.member(&id).map_or_else(|| id.clone(), |m| m.display());
                                     if ui.selectable_label(guard.lead == id, label).clicked() {
-                                        guard.lead = id.clone();
+                                        guard.lead = id;
                                         let _ = store::save_session(&guard);
                                     }
                                 }
@@ -353,11 +348,7 @@ impl PantheonApp {
                                 if let Some(activity) = guard.activity.get(&id) {
                                     ui.horizontal(|ui| {
                                         ui.spinner();
-                                        ui.label(
-                                            RichText::new(pantheon_engine::util::truncate_end(activity, 90))
-                                                .small()
-                                                .color(theme::TEXT),
-                                        );
+                                        ui.label(RichText::new(truncate_end(activity, 90)).small().color(theme::TEXT));
                                     });
                                 }
                             });
@@ -386,11 +377,7 @@ impl PantheonApp {
                                     }
                                 });
                                 ui.label(RichText::new(&task.title).color(theme::TEXT));
-                                let who = self
-                                    .config
-                                    .member(&task.assignee)
-                                    .map(|m| m.name.clone())
-                                    .unwrap_or_else(|| task.assignee.clone());
+                                let who = self.config.member_name(&task.assignee);
                                 ui.label(
                                     RichText::new(format!("→ {who}"))
                                         .small()
@@ -492,14 +479,7 @@ impl PantheonApp {
                 let guard = lock(session);
                 ui.horizontal(|ui| {
                     ui.heading(RichText::new(&guard.title).color(theme::TEXT));
-                    theme::chip(
-                        ui,
-                        match guard.autonomy {
-                            Autonomy::Full => "autonomia total",
-                            Autonomy::Workspace => "restrita à pasta",
-                        },
-                        theme::MUTED,
-                    );
+                    theme::chip(ui, guard.autonomy.short_label(), theme::MUTED);
                 });
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(format!("📁 {}", guard.workspace.display())).small().color(theme::MUTED));
@@ -623,10 +603,7 @@ impl PantheonApp {
                 }
                 ui.add_space(6.0);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui
-                        .add(egui::Button::new(RichText::new("Criar sessão").color(theme::ON_BRAND)).fill(theme::BRAND))
-                        .clicked()
-                    {
+                    if ui.add(theme::primary_button("Criar sessão")).clicked() {
                         create = true;
                     }
                 });
@@ -703,12 +680,7 @@ impl eframe::App for PantheonApp {
                         .color(theme::MUTED),
                     );
                     ui.add_space(12.0);
-                    if ui
-                        .add(
-                            egui::Button::new(RichText::new("+ Nova sessão").color(theme::ON_BRAND)).fill(theme::BRAND),
-                        )
-                        .clicked()
-                    {
+                    if ui.add(theme::primary_button("+ Nova sessão")).clicked() {
                         self.open_new_session();
                     }
                     if ui.button("⚙ Configurar equipe e provedores").clicked() {
@@ -728,12 +700,11 @@ impl eframe::App for PantheonApp {
 
 fn status_color(status: TaskStatus) -> Color32 {
     match status {
-        TaskStatus::Pending => theme::MUTED,
+        TaskStatus::Pending | TaskStatus::Cancelled => theme::MUTED,
         TaskStatus::Running => theme::BRAND,
         TaskStatus::Done => theme::INFO,
         TaskStatus::Approved => theme::OK,
         TaskStatus::Failed => theme::ERROR,
-        TaskStatus::Cancelled => theme::MUTED,
     }
 }
 
@@ -748,9 +719,7 @@ fn feed_item(
     let (name, name_color) = match &item.author {
         Author::User => ("Você".to_string(), theme::TEXT),
         Author::System => ("Pantheon".to_string(), theme::MUTED),
-        Author::Member(id) => {
-            (config.member(id).map(|m| m.name.clone()).unwrap_or_else(|| id.clone()), theme::member_color(id))
-        }
+        Author::Member(id) => (config.member_name(id), theme::member_color(id)),
     };
     match item.kind {
         FeedKind::Tool => {
@@ -841,11 +810,4 @@ fn open_folder(path: &std::path::Path) {
 fn logo_size(logo: &egui::TextureHandle, height: f32) -> egui::Vec2 {
     let size = logo.resolution_vec2();
     egui::vec2(size.x * height / size.y, height)
-}
-
-fn load_logo(ctx: &egui::Context) -> Option<egui::TextureHandle> {
-    let image = image::load_from_memory(include_bytes!("../assets/logo.png")).ok()?.to_rgba8();
-    let size = [image.width() as usize, image.height() as usize];
-    let color = egui::ColorImage::from_rgba_unmultiplied(size, image.as_raw());
-    Some(ctx.load_texture("pantheon_logo", color, egui::TextureOptions::LINEAR))
 }
