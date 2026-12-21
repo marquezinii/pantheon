@@ -1,3 +1,8 @@
+> **Nova direção: app nativo em Rust.** O Omnigent está sendo reestruturado como um app desktop
+> nativo e leve (sem navegador, sem Docker), em que várias IAs trabalham juntas como uma equipe
+> de engenharia, com um modelo "chefe" responsável pela sessão. Veja [`native/`](native/README.md).
+> O código Python/web abaixo é a versão anterior e continua no repositório por enquanto.
+
 <div align="center">
 
 # <img src="https://raw.githubusercontent.com/omnigent-ai/omnigent/main/docs/images/omnigent-logo.svg" alt="" height="38" valign="middle" /> Omnigent
