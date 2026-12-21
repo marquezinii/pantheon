@@ -1,28 +1,27 @@
-> **Nova direção: app nativo em Rust.** O Pantheon está sendo reestruturado como um app desktop
-> nativo e leve (sem navegador, sem Docker), em que várias IAs trabalham juntas como uma equipe
-> de engenharia, com um modelo "chefe" responsável pela sessão. Veja [`native/`](native/README.md).
-> O código Python/web abaixo é a versão anterior e continua no repositório por enquanto.
-
 <div align="center">
 
-# <img src="https://raw.githubusercontent.com/marquezinii/pantheon/main/docs/images/pantheon-logo.svg" alt="" height="38" valign="middle" /> Pantheon
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/pantheon-logo-dark.png" />
+  <img src="docs/images/pantheon-logo.png" alt="Pantheon" height="72" />
+</picture>
 
-### The open-source meta-harness for all your AI agents.
-
-Pantheon is an open-source **meta-harness** that gives you a common orchestration layer over Claude Code, Codex, Cursor, OpenCode, Goose, Antigravity, GitHub Copilot, Devin, Kiro, Qwen Code, Kimi Code, Grok Build, Jcode, Hermes, Pi, OpenAI Agents / Open Responses, and the agents you write yourself: swap or combine harnesses without rewriting, enforce policies and sandboxing, and collaborate in real time from any device — terminal, browser, phone, or the native desktop app.
-
-[![PyPI version](https://img.shields.io/pypi/v/pantheon.svg)](https://pypi.org/project/pantheon/)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/marquezinii/pantheon/blob/main/LICENSE)
-[![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/pantheon)
-![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)
-
-[pantheon.invalid](https://pantheon.invalid) · **[⬇️ Download the macOS desktop app](https://pantheon.invalid/quickstart/install#install-the-desktop-app)**
+### Uma equipe de engenharia de IAs, num app nativo e leve.
 
 </div>
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/marquezinii/pantheon/main/docs/images/pantheon-desktop.png" alt="The Pantheon desktop app: starting a new session, with pinned and project-grouped sessions in the sidebar" width="720" />
-</p>
+O **Pantheon** é um app desktop nativo em Rust (sem navegador, sem Docker) em que vários modelos de IA
+trabalham juntos como uma equipe de engenharia de software: dividem tarefas, debatem arquiteturas, se
+ajudam e entregam. Em cada sessão você escolhe o **chefe**, o modelo mais forte, que responde pelo
+resultado: planeja, distribui o trabalho, revisa tudo e devolve o que não estiver bom.
+
+- Assinaturas do **Claude Code** e do **Codex** (pelas CLIs oficiais).
+- APIs de **DeepSeek, Grok, Gemini, OpenAI, Anthropic**, e modelos gratuitos via **OpenRouter,
+  OpenCode Zen, Nous/Hermes, Groq** e **Ollama** local.
+- Acesso real ao computador: arquivos, terminal, `git` e `gh`.
+
+Comece por [`native/`](native/README.md).
+
+> O código Python/web abaixo é a base herdada do projeto original e continua no repositório por enquanto.
 
 ---
 
