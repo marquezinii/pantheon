@@ -10,41 +10,73 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  windows:
+  build:
     name: Windows build
     runs-on: windows-latest
-    env:
-      TAG: ${{ inputs.tag || github.ref_name }}
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Validate tag
+        id: tag
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if ($env:TAG -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') {
+            throw "Tag inválida: '$env:TAG' (esperado vX.Y.Z)"
+          }
+          "tag=$env:TAG" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ env.TAG }}
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+      # Release builds use the runner's rustup and no shared cache.
+      - name: Toolchain
+        run: rustup toolchain install stable --profile minimal && rustup default stable
       - name: Build
         run: cargo build --release --locked -p pantheon
       - name: Package
         shell: pwsh
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           $out = "pantheon-$env:TAG-windows-x64"
           New-Item -ItemType Directory $out | Out-Null
           Copy-Item target/release/pantheon.exe, target/release/pantheon-cli.exe, README.md, LICENSE, NOTICE $out
           Compress-Archive -Path "$out/*" -DestinationPath "$out.zip"
-      - name: Publish
-        shell: pwsh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: pantheon-*-windows-x64.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows
+      - name: Create or update the release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
-          $zip = "pantheon-$env:TAG-windows-x64.zip"
-          gh release view $env:TAG *> $null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload $env:TAG $zip --clobber
-          } else {
-            gh release create $env:TAG $zip --title "Pantheon $env:TAG" --generate-notes
-          }
+          zip="pantheon-${TAG}-windows-x64.zip"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$zip" --clobber
+          else
+            gh release create "$TAG" "$zip" --verify-tag --title "Pantheon $TAG" --generate-notes
+          fi
