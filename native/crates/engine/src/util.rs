@@ -52,6 +52,35 @@ pub fn resolve_in(base: &Path, path: &str) -> PathBuf {
     if candidate.is_absolute() { normalize_path(candidate) } else { normalize_path(&base.join(candidate)) }
 }
 
+/// `path` with symlinks and junctions resolved: the deepest existing ancestor is
+/// canonicalized and the not-yet-existing remainder is appended to it.
+pub fn resolve_links(path: &Path) -> PathBuf {
+    let path = normalize_path(path);
+    let mut existing = path.as_path();
+    let mut rest = Vec::new();
+    loop {
+        if let Ok(mut real) = std::fs::canonicalize(existing) {
+            for part in rest.iter().rev() {
+                real.push(part);
+            }
+            return real;
+        }
+        match (existing.parent(), existing.file_name()) {
+            (Some(parent), Some(name)) => {
+                rest.push(name.to_os_string());
+                existing = parent;
+            }
+            _ => return path.clone(),
+        }
+    }
+}
+
+/// Like [`is_within`], but on the real locations, so a link inside `root`
+/// that points elsewhere does not count as inside.
+pub fn is_within_resolved(root: &Path, path: &Path) -> bool {
+    is_within(&resolve_links(root), &resolve_links(path))
+}
+
 /// Whether `path` is `root` or lies inside it (case-insensitive on Windows).
 pub fn is_within(root: &Path, path: &Path) -> bool {
     let root = normalize_path(root);
@@ -99,6 +128,15 @@ fn fold_accent(ch: char) -> char {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolved_containment_handles_missing_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        assert!(is_within_resolved(root, &root.join("new").join("file.txt")));
+        assert!(is_within_resolved(root, &root.join("a").join("..").join("b.txt")));
+        assert!(!is_within_resolved(&root.join("inner"), &root.join("outside.txt")));
+    }
 
     #[test]
     fn truncate_middle_keeps_short_text() {

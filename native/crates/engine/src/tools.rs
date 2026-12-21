@@ -15,7 +15,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::llm::ToolSpec;
 use crate::model::Autonomy;
-use crate::util::{is_within, resolve_in, truncate_middle};
+use crate::util::{is_within_resolved, resolve_in, truncate_middle};
 
 const MAX_OUTPUT_CHARS: usize = 30_000;
 
@@ -189,7 +189,7 @@ fn opt_u64(args: &Value, key: &str) -> Option<u64> {
 
 fn writable_path(ctx: &ToolContext, path: &str) -> Result<PathBuf> {
     let resolved = resolve_in(&ctx.workspace, path);
-    if ctx.autonomy == Autonomy::Workspace && !is_within(&ctx.workspace, &resolved) {
+    if ctx.autonomy == Autonomy::Workspace && !is_within_resolved(&ctx.workspace, &resolved) {
         bail!(
             "autonomia restrita: só é permitido escrever dentro de {} (pedido: {})",
             ctx.workspace.display(),

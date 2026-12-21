@@ -41,6 +41,8 @@ pub struct CliRun<'a> {
     pub prompt: String,
     pub workspace: &'a Path,
     pub autonomy: Autonomy,
+    /// Planning-only run (the lead's plan step): the CLI may read but not edit or run commands.
+    pub read_only: bool,
     pub activity: ActivitySink,
     pub cancel: CancellationToken,
 }
@@ -168,10 +170,16 @@ async fn run_claude(cli: CliRun<'_>) -> Result<String> {
     if !cli.model.trim().is_empty() {
         command.args(["--model", cli.model.trim()]);
     }
-    match cli.autonomy {
-        Autonomy::Full => command.arg("--dangerously-skip-permissions"),
-        Autonomy::Workspace => command.args(["--permission-mode", "acceptEdits"]),
-    };
+    if cli.read_only {
+        // Headless default mode denies anything that needs approval (Bash, edits);
+        // the edit tools are also blocked outright.
+        command.args(["--permission-mode", "default", "--disallowedTools=Edit,Write,NotebookEdit"]);
+    } else {
+        match cli.autonomy {
+            Autonomy::Full => command.arg("--dangerously-skip-permissions"),
+            Autonomy::Workspace => command.args(["--permission-mode", "acceptEdits"]),
+        };
+    }
     let activity = cli.activity.clone();
     let mut stream = ClaudeStream::default();
     let (ok, stderr) = drive(command, cli.prompt, cli.cancel.clone(), |line| stream.feed(line, &*activity)).await?;
@@ -241,10 +249,14 @@ async fn run_codex(cli: CliRun<'_>) -> Result<String> {
     if !cli.model.trim().is_empty() {
         command.args(["-m", cli.model.trim()]);
     }
-    match cli.autonomy {
-        Autonomy::Full => command.arg("--dangerously-bypass-approvals-and-sandbox"),
-        Autonomy::Workspace => command.args(["-s", "workspace-write"]),
-    };
+    if cli.read_only {
+        command.args(["-s", "read-only"]);
+    } else {
+        match cli.autonomy {
+            Autonomy::Full => command.arg("--dangerously-bypass-approvals-and-sandbox"),
+            Autonomy::Workspace => command.args(["-s", "workspace-write"]),
+        };
+    }
     command.arg("-");
     let activity = cli.activity.clone();
     let mut last_text = String::new();

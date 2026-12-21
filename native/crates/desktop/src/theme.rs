@@ -1,16 +1,18 @@
-//! Pantheon's look: dark surfaces with the brand pink.
+//! Pantheon's look: the monochrome brand (charcoal surfaces, white accent).
 
 use eframe::egui::{self, Color32, CornerRadius, FontFamily, FontId, Stroke, TextStyle};
 
-pub const BRAND: Color32 = Color32::from_rgb(0xdf, 0x3c, 0x85);
-pub const BRAND_SOFT: Color32 = Color32::from_rgb(0x3a, 0x1d, 0x2c);
-pub const BG: Color32 = Color32::from_rgb(0x0f, 0x14, 0x18);
-pub const PANEL: Color32 = Color32::from_rgb(0x14, 0x1a, 0x1f);
-pub const CARD: Color32 = Color32::from_rgb(0x1a, 0x21, 0x27);
-pub const CARD_HOVER: Color32 = Color32::from_rgb(0x22, 0x2a, 0x31);
-pub const BORDER: Color32 = Color32::from_rgb(0x2a, 0x33, 0x3b);
-pub const TEXT: Color32 = Color32::from_rgb(0xe8, 0xec, 0xf0);
-pub const MUTED: Color32 = Color32::from_rgb(0x8b, 0x98, 0xa5);
+pub const BRAND: Color32 = Color32::from_rgb(0xf2, 0xf2, 0xf2);
+/// Text drawn on top of a [`BRAND`] fill.
+pub const ON_BRAND: Color32 = Color32::from_rgb(0x11, 0x11, 0x11);
+pub const BRAND_SOFT: Color32 = Color32::from_rgb(0x2c, 0x2c, 0x2c);
+pub const BG: Color32 = Color32::from_rgb(0x0d, 0x0d, 0x0d);
+pub const PANEL: Color32 = Color32::from_rgb(0x14, 0x14, 0x14);
+pub const CARD: Color32 = Color32::from_rgb(0x1b, 0x1b, 0x1b);
+pub const CARD_HOVER: Color32 = Color32::from_rgb(0x25, 0x25, 0x25);
+pub const BORDER: Color32 = Color32::from_rgb(0x30, 0x30, 0x30);
+pub const TEXT: Color32 = Color32::from_rgb(0xed, 0xed, 0xed);
+pub const MUTED: Color32 = Color32::from_rgb(0x8f, 0x8f, 0x8f);
 pub const OK: Color32 = Color32::from_rgb(0x4c, 0xc3, 0x8a);
 pub const WARN: Color32 = Color32::from_rgb(0xe8, 0xb3, 0x4b);
 pub const ERROR: Color32 = Color32::from_rgb(0xef, 0x5b, 0x5b);
@@ -78,8 +80,8 @@ pub fn apply(ctx: &egui::Context) {
     visuals.window_fill = PANEL;
     visuals.extreme_bg_color = BG;
     visuals.faint_bg_color = CARD;
-    visuals.hyperlink_color = Color32::from_rgb(0xf0, 0x7a, 0xb5);
-    visuals.selection.bg_fill = BRAND;
+    visuals.hyperlink_color = Color32::from_rgb(0xc8, 0xc8, 0xc8);
+    visuals.selection.bg_fill = Color32::from_rgb(0x3d, 0x3d, 0x3d);
     visuals.selection.stroke = Stroke::new(1.0, TEXT);
     visuals.window_stroke = Stroke::new(1.0, BORDER);
     visuals.window_corner_radius = CornerRadius::same(10);
@@ -93,8 +95,8 @@ pub fn apply(ctx: &egui::Context) {
     visuals.widgets.hovered.bg_fill = CARD_HOVER;
     visuals.widgets.hovered.weak_bg_fill = CARD_HOVER;
     visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, BRAND);
-    visuals.widgets.active.bg_fill = BRAND;
-    visuals.widgets.active.weak_bg_fill = BRAND;
+    visuals.widgets.active.bg_fill = BRAND_SOFT;
+    visuals.widgets.active.weak_bg_fill = BRAND_SOFT;
     for widget in [
         &mut visuals.widgets.noninteractive,
         &mut visuals.widgets.inactive,

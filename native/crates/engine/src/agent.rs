@@ -69,6 +69,7 @@ impl AgentBackend for DefaultBackend {
                 prompt,
                 workspace: &run.workspace,
                 autonomy: run.autonomy,
+                read_only: run.toolset == ToolSet::ReadOnly,
                 activity: run.activity.clone(),
                 cancel: run.cancel.clone(),
             })

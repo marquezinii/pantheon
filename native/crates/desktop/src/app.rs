@@ -158,9 +158,11 @@ impl PantheonApp {
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     if let Some(logo) = &self.logo {
-                        ui.add(egui::Image::new((logo.id(), egui::vec2(24.0, 24.0))));
+                        ui.add(egui::Image::new((logo.id(), logo_size(logo, 22.0))));
+                    } else {
+                        ui.label(RichText::new("Pantheon").strong().size(18.0).color(theme::TEXT));
                     }
-                    ui.label(RichText::new("Pantheon").strong().size(18.0).color(theme::TEXT));
+                    ui.add_space(6.0);
                     ui.label(RichText::new("sua equipe de engenharia de IAs").color(theme::MUTED));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.button("⚙ Equipe e provedores").clicked() {
@@ -168,7 +170,7 @@ impl PantheonApp {
                         }
                         if ui
                             .add(
-                                egui::Button::new(RichText::new("+ Nova sessão").color(Color32::WHITE))
+                                egui::Button::new(RichText::new("+ Nova sessão").color(theme::ON_BRAND))
                                     .fill(theme::BRAND),
                             )
                             .clicked()
@@ -459,7 +461,7 @@ impl PantheonApp {
                     if response.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift) {
                         send = true;
                     }
-                    let button = egui::Button::new(RichText::new("Enviar").strong().color(Color32::WHITE))
+                    let button = egui::Button::new(RichText::new("Enviar").strong().color(theme::ON_BRAND))
                         .fill(theme::BRAND)
                         .min_size(egui::vec2(80.0, 56.0));
                     if ui.add(button).clicked() {
@@ -594,7 +596,11 @@ impl PantheonApp {
                     ui.label("Autonomia");
                     ui.vertical(|ui| {
                         ui.radio_value(&mut draft.autonomy, Autonomy::Full, Autonomy::Full.label());
-                        ui.radio_value(&mut draft.autonomy, Autonomy::Workspace, Autonomy::Workspace.label());
+                        ui.radio_value(&mut draft.autonomy, Autonomy::Workspace, Autonomy::Workspace.label())
+                            .on_hover_text(
+                                "Ferramentas de arquivo só escrevem dentro da pasta. O Codex usa o sandbox dele; \
+                                 comandos de terminal dos agentes de API não são isolados.",
+                            );
                     });
                     ui.end_row();
 
@@ -608,7 +614,7 @@ impl PantheonApp {
                 ui.add_space(6.0);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui
-                        .add(egui::Button::new(RichText::new("Criar sessão").color(Color32::WHITE)).fill(theme::BRAND))
+                        .add(egui::Button::new(RichText::new("Criar sessão").color(theme::ON_BRAND)).fill(theme::BRAND))
                         .clicked()
                     {
                         create = true;
@@ -672,7 +678,8 @@ impl eframe::App for PantheonApp {
                 ui.add_space(80.0);
                 ui.vertical_centered(|ui| {
                     if let Some(logo) = &self.logo {
-                        ui.add(egui::Image::new((logo.id(), egui::vec2(96.0, 96.0))));
+                        ui.add(egui::Image::new((logo.id(), logo_size(logo, 72.0))));
+                        ui.add_space(12.0);
                     }
                     ui.label(RichText::new("Bem-vindo ao Pantheon").size(24.0).strong().color(theme::TEXT));
                     ui.label(
@@ -684,7 +691,9 @@ impl eframe::App for PantheonApp {
                     );
                     ui.add_space(12.0);
                     if ui
-                        .add(egui::Button::new(RichText::new("+ Nova sessão").color(Color32::WHITE)).fill(theme::BRAND))
+                        .add(
+                            egui::Button::new(RichText::new("+ Nova sessão").color(theme::ON_BRAND)).fill(theme::BRAND),
+                        )
                         .clicked()
                     {
                         self.open_new_session();
@@ -813,6 +822,12 @@ fn open_folder(path: &std::path::Path) {
         "xdg-open"
     };
     let _ = std::process::Command::new(opener).arg(path).spawn();
+}
+
+/// The horizontal logo scaled to `height`, keeping its aspect ratio.
+fn logo_size(logo: &egui::TextureHandle, height: f32) -> egui::Vec2 {
+    let size = logo.resolution_vec2();
+    egui::vec2(size.x * height / size.y, height)
 }
 
 fn load_logo(ctx: &egui::Context) -> Option<egui::TextureHandle> {

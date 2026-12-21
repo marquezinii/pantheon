@@ -62,6 +62,10 @@ Você pode mandar mensagens enquanto a equipe trabalha. O chefe lê na revisão 
   permissão.
 - *Restrita à pasta*: escritas só dentro da pasta do projeto. O Codex roda no sandbox
   `workspace-write` e o Claude Code em `acceptEdits`.
+  Atenção: nos agentes de API, as ferramentas de arquivo respeitam a pasta (links simbólicos
+  incluídos), mas `run_command` não é um sandbox; um comando de terminal ainda alcança o resto da máquina.
+- No passo de planejamento o chefe roda só com leitura (Claude Code sem edição/terminal,
+  Codex em `read-only`), em qualquer modo.
 
 ## Rodar
 
