@@ -46,7 +46,7 @@ dependencies = [
     # Space collection schemas and action params (pantheon/spaces/); mcp already needs >=4.20.
     "jsonschema>=4.20,<5",
     "starlette>=1.0.1,<2",
-    "uvicorn[standard]>=0.30,<1",
+    "uvicorn[standard]>=0.57.0,<1",
     # websockets >=15 asyncio client hangs on macOS before emitting any handshake
     # bytes; pin below 15 until upstream fixes the regression (see issue #1514).
     "websockets>=10.4,<15",
