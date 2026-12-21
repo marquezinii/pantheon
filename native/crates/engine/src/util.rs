@@ -53,8 +53,10 @@ pub fn resolve_in(base: &Path, path: &str) -> PathBuf {
 }
 
 /// `path` with symlinks and junctions resolved: the deepest existing ancestor is
-/// canonicalized and the not-yet-existing remainder is appended to it.
-pub fn resolve_links(path: &Path) -> PathBuf {
+/// canonicalized and the not-yet-existing remainder is appended to it. `None`
+/// when some component exists but cannot be resolved (e.g. a dangling link),
+/// since its real target is unknown.
+pub fn resolve_links(path: &Path) -> Option<PathBuf> {
     let path = normalize_path(path);
     let mut existing = path.as_path();
     let mut rest = Vec::new();
@@ -63,22 +65,28 @@ pub fn resolve_links(path: &Path) -> PathBuf {
             for part in rest.iter().rev() {
                 real.push(part);
             }
-            return real;
+            return Some(real);
+        }
+        if std::fs::symlink_metadata(existing).is_ok() {
+            return None;
         }
         match (existing.parent(), existing.file_name()) {
             (Some(parent), Some(name)) => {
                 rest.push(name.to_os_string());
                 existing = parent;
             }
-            _ => return path.clone(),
+            _ => return Some(path.clone()),
         }
     }
 }
 
 /// Like [`is_within`], but on the real locations, so a link inside `root`
-/// that points elsewhere does not count as inside.
+/// that points elsewhere (or nowhere) does not count as inside.
 pub fn is_within_resolved(root: &Path, path: &Path) -> bool {
-    is_within(&resolve_links(root), &resolve_links(path))
+    match (resolve_links(root), resolve_links(path)) {
+        (Some(root), Some(path)) => is_within(&root, &path),
+        _ => false,
+    }
 }
 
 /// Whether `path` is `root` or lies inside it (case-insensitive on Windows).

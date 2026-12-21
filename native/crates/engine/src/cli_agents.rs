@@ -171,9 +171,9 @@ async fn run_claude(cli: CliRun<'_>) -> Result<String> {
         command.args(["--model", cli.model.trim()]);
     }
     if cli.read_only {
-        // Headless default mode denies anything that needs approval (Bash, edits);
-        // the edit tools are also blocked outright.
-        command.args(["--permission-mode", "default", "--disallowedTools=Edit,Write,NotebookEdit"]);
+        // Headless default mode denies anything that needs approval; the shell and
+        // edit tools are also denied outright (deny rules beat any project allow rule).
+        command.args(["--permission-mode", "default", "--disallowedTools=Bash,Edit,MultiEdit,Write,NotebookEdit"]);
     } else {
         match cli.autonomy {
             Autonomy::Full => command.arg("--dangerously-skip-permissions"),
