@@ -110,6 +110,7 @@ crates/engine/       pantheon-engine: provedores, ferramentas, orquestração da
   src/prompts.rs       o que cada papel recebe
 crates/desktop/      pantheon: app egui + pantheon-cli
 docs/brand/          logo, ícones e mascote (Guardian)
+.github/             CI, release e Dependabot
 ```
 
 ## Desenvolvimento
