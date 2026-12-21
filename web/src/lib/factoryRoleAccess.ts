@@ -1,6 +1,6 @@
 import { getApiBasePath } from "./basePath";
 import { durableServerScope } from "./durableServerScope";
-import { getOmnigentHostGeneration } from "./host";
+import { getPantheonHostGeneration } from "./host";
 import { getCurrentUserId } from "./identity";
 import { isLastingRefusal } from "./queryRetry";
 import { currentWorkspaceAuthGeneration, subscribeWorkspaceUser } from "./workspaceDraftOwner";
@@ -45,7 +45,7 @@ export function observeFactoryRoleResource(
 ) {
   const scope = accessScope();
   const generation = currentWorkspaceAuthGeneration();
-  const hostGeneration = durableServerScope() === null ? getOmnigentHostGeneration() : null;
+  const hostGeneration = durableServerScope() === null ? getPantheonHostGeneration() : null;
   const started = ++readSequence;
   const key = resourceKey(scope, projectId, resource);
   function record(refused: boolean) {
@@ -54,7 +54,7 @@ export function observeFactoryRoleResource(
       (signal?.aborted ||
         scope !== accessScope() ||
         generation !== currentWorkspaceAuthGeneration() ||
-        (hostGeneration !== null && hostGeneration !== getOmnigentHostGeneration()) ||
+        (hostGeneration !== null && hostGeneration !== getPantheonHostGeneration()) ||
         started < (refusedResources.get(key) ?? 0))
     )
       return;

@@ -10,7 +10,7 @@ describe("iconForTool", () => {
     "bash",
     "run_command",
     "sys_os_shell",
-    "mcp__omnigent__sys_os_shell",
+    "mcp__pantheon__sys_os_shell",
   ])("gives the shell tool %s the terminal icon", (name) => {
     expect(iconForTool(name)).toBe(Terminal);
   });
@@ -26,7 +26,7 @@ describe("iconForTool", () => {
     ["edit_file", FileText],
     ["write_file", FileText],
     ["replace_file_content", FileText],
-    ["mcp__omnigent__sys_os_read", FileText],
+    ["mcp__pantheon__sys_os_read", FileText],
     ["apply_patch", FileText],
     ["Grep", Search],
     ["grep_search", Search],

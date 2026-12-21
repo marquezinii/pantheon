@@ -26,7 +26,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 
-from omnigent.llms.client import Client
+from pantheon.llms.client import Client
 
 
 def _encode_sse(event_type: str, data: dict[str, Any]) -> bytes:
@@ -121,7 +121,7 @@ def _last_input_text(value: object) -> str:
 
 def create_app() -> FastAPI:
     """Harness FastAPI app — the entrypoint HarnessProcessManager spawns."""
-    app = FastAPI(title="omnigent-runner-test-harness")
+    app = FastAPI(title="pantheon-runner-test-harness")
     llm_client = Client()
     injections: dict[str, asyncio.Queue[dict[str, Any]]] = {}
 

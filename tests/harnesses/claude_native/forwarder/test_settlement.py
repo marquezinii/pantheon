@@ -15,8 +15,8 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
+import pantheon.harnesses.claude_native.forwarder as forwarder
+from pantheon.harnesses.claude_native.bridge import (
     ClaudeTranscriptItem,
     prepare_bridge_dir,
     record_hook_event,
@@ -328,7 +328,7 @@ async def test_scheduled_wake_forwards_marker_under_a_new_turn_id(
         Accept every forwarder POST, recording its payload.
 
         :param request: Outbound HTTP request from the forwarder.
-        :returns: HTTP 202 for the mock Omnigent endpoint.
+        :returns: HTTP 202 for the mock Pantheon endpoint.
         """
         payload = json.loads(request.content.decode("utf-8"))
         assert isinstance(payload, dict)
@@ -656,7 +656,7 @@ def _blocked_stop(
 
 
 @dataclass
-class _FakeOmnigent:
+class _FakePantheon:
     events: list[dict[str, Any]] = field(default_factory=list)
     unreachable_once_for: set[str] = field(default_factory=set)
 
@@ -665,7 +665,7 @@ class _FakeOmnigent:
         content = event["data"].get("item_data", {}).get("content") or [{}]
         if (text := content[0].get("text")) in self.unreachable_once_for:
             self.unreachable_once_for.discard(text)
-            raise httpx.ConnectError("Omnigent is unreachable")
+            raise httpx.ConnectError("Pantheon is unreachable")
         self.events.append(event)
         return httpx.Response(200, json={"queued": False})
 
@@ -685,11 +685,11 @@ class _Forwarder:
     """The runner's transcript forwarder for one Claude session, polled by the test."""
 
     def __init__(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, omnigent: _FakeOmnigent
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pantheon: _FakePantheon
     ) -> None:
-        monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+        monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
         monkeypatch.setattr(
-            "omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "claude-native"
+            "pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "claude-native"
         )
         self._bridge_dir = prepare_bridge_dir("conv", workspace=tmp_path)
         self._transcript = tmp_path / "transcript.jsonl"
@@ -705,15 +705,15 @@ class _Forwarder:
         self._hook_retry_tracker = forwarder._PostRetryTracker(
             max_permanent_attempts=1, base_delay_s=0.0
         )
-        self._omnigent = omnigent
+        self._pantheon = pantheon
 
     def claude_writes(self, *records: dict[str, Any]) -> None:
         with self._transcript.open("a", encoding="utf-8") as transcript:
             for record in records:
                 transcript.write(json.dumps(record) + "\n")
 
-    def omnigent_stop_hook_fires(self) -> None:
-        """Omnigent's own Stop hook records its edge, as it does beside any other Stop hooks."""
+    def pantheon_stop_hook_fires(self) -> None:
+        """Pantheon's own Stop hook records its edge, as it does beside any other Stop hooks."""
         record_hook_event(self._bridge_dir, {"hook_event_name": "Stop", "session_id": "claude"})
 
     def restart(self) -> None:
@@ -738,9 +738,9 @@ class _Forwarder:
         async def poll_once() -> None:
             hooks = self._bridge_dir / "hooks.jsonl"
             hooks_cutoff = hooks.stat().st_size if hooks.is_file() else None
-            transport = httpx.MockTransport(self._omnigent.respond)
+            transport = httpx.MockTransport(self._pantheon.respond)
             async with httpx.AsyncClient(
-                base_url="http://omnigent", transport=transport
+                base_url="http://pantheon", transport=transport
             ) as client:
                 self.state = await forwarder._forward_available_items(
                     client=client,
@@ -776,29 +776,29 @@ class _Forwarder:
         assert self.dedupe.settled_response_id == self.state.current_response_id
 
     def turn_ends(self, reply: str) -> None:
-        """Claude replies, Omnigent's Stop hook fires, and a quiet poll settles the turn."""
+        """Claude replies, Pantheon's Stop hook fires, and a quiet poll settles the turn."""
         self.claude_writes(_prompt("Fix the bug."), _reply(reply))
         self.poll()
-        self.omnigent_stop_hook_fires()
+        self.pantheon_stop_hook_fires()
         self.settles()
 
 
 @pytest.fixture
-def omnigent() -> _FakeOmnigent:
-    return _FakeOmnigent()
+def pantheon() -> _FakePantheon:
+    return _FakePantheon()
 
 
 @pytest.fixture
 def stop_forwarder(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, omnigent: _FakeOmnigent
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, pantheon: _FakePantheon
 ) -> _Forwarder:
-    return _Forwarder(tmp_path, monkeypatch, omnigent)
+    return _Forwarder(tmp_path, monkeypatch, pantheon)
 
 
 @pytest.mark.parametrize("continuation_in_same_poll", [False, True])
 def test_a_blocked_stop_continues_the_same_turn(
     stop_forwarder: _Forwarder,
-    omnigent: _FakeOmnigent,
+    pantheon: _FakePantheon,
     continuation_in_same_poll: bool,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -811,11 +811,11 @@ def test_a_blocked_stop_continues_the_same_turn(
         stop_forwarder.poll()
     stop_forwarder.claude_writes(_reply("Committed."))
     stop_forwarder.poll()
-    stop_forwarder.omnigent_stop_hook_fires()
+    stop_forwarder.pantheon_stop_hook_fires()
     stop_forwarder.claude_writes(_stop_hook_summary())
     stop_forwarder.settles()
 
-    items = omnigent.items()
+    items = pantheon.items()
     assert [(role, text) for role, text, _ in items] == [
         ("user", "Fix the bug."),
         ("assistant", "Done."),
@@ -830,24 +830,24 @@ def test_a_blocked_stop_continues_the_same_turn(
     )
 
 
-def test_a_fast_blocking_hook_is_seen_before_omnigent_forwards_its_stop(
-    stop_forwarder: _Forwarder, omnigent: _FakeOmnigent
+def test_a_fast_blocking_hook_is_seen_before_pantheon_forwards_its_stop(
+    stop_forwarder: _Forwarder, pantheon: _FakePantheon
 ) -> None:
     stop_forwarder.claude_writes(_prompt("Fix the bug."), _reply("Done."))
     stop_forwarder.poll()
     # Both land between polls, so the transcript phase reads the feedback before
-    # the hook phase forwards Omnigent's Stop edge.
-    stop_forwarder.omnigent_stop_hook_fires()
+    # the hook phase forwards Pantheon's Stop edge.
+    stop_forwarder.pantheon_stop_hook_fires()
     stop_forwarder.claude_writes(*_blocked_stop())
     stop_forwarder.poll()
     stop_forwarder.poll()
     stop_forwarder.claude_writes(_reply("Committed."))
     stop_forwarder.poll()
-    stop_forwarder.omnigent_stop_hook_fires()
+    stop_forwarder.pantheon_stop_hook_fires()
     stop_forwarder.claude_writes(_stop_hook_summary())
     stop_forwarder.settles()
 
-    items = omnigent.items()
+    items = pantheon.items()
     assert [(role, text) for role, text, _ in items] == [
         ("user", "Fix the bug."),
         ("assistant", "Done."),
@@ -856,12 +856,12 @@ def test_a_fast_blocking_hook_is_seen_before_omnigent_forwards_its_stop(
     assert items[1][2] == items[2][2] == stop_forwarder.dedupe.settled_response_id
 
 
-def test_a_restart_before_omnigent_forwards_a_blocked_stop_keeps_the_turn(
-    stop_forwarder: _Forwarder, omnigent: _FakeOmnigent
+def test_a_restart_before_pantheon_forwards_a_blocked_stop_keeps_the_turn(
+    stop_forwarder: _Forwarder, pantheon: _FakePantheon
 ) -> None:
     stop_forwarder.claude_writes(_prompt("Fix the bug."), _reply("Done."))
     stop_forwarder.poll()
-    stop_forwarder.omnigent_stop_hook_fires()
+    stop_forwarder.pantheon_stop_hook_fires()
     stop_forwarder.claude_writes(*_blocked_stop())
     stop_forwarder.poll(transcript_only=True)
     stop_forwarder.restart()
@@ -870,13 +870,13 @@ def test_a_restart_before_omnigent_forwards_a_blocked_stop_keeps_the_turn(
     stop_forwarder.claude_writes(_reply("Committed."))
     stop_forwarder.poll()
 
-    items = omnigent.items()
+    items = pantheon.items()
     assert [text for _, text, _ in items] == ["Fix the bug.", "Done.", "Committed."]
     assert items[1][2] == items[2][2]
 
 
 def test_a_blocked_stop_survives_a_forwarder_restart(
-    stop_forwarder: _Forwarder, omnigent: _FakeOmnigent
+    stop_forwarder: _Forwarder, pantheon: _FakePantheon
 ) -> None:
     stop_forwarder.turn_ends("Done.")
     stop_forwarder.claude_writes(*_blocked_stop())
@@ -885,7 +885,7 @@ def test_a_blocked_stop_survives_a_forwarder_restart(
     stop_forwarder.claude_writes(_reply("Committed."))
     stop_forwarder.poll()
 
-    assert _WAKE_MARKER not in [text for _, text, _ in omnigent.items()]
+    assert _WAKE_MARKER not in [text for _, text, _ in pantheon.items()]
 
 
 @pytest.mark.parametrize(
@@ -899,7 +899,7 @@ def test_a_blocked_stop_survives_a_forwarder_restart(
     ],
 )
 def test_a_scheduled_wake_after_a_stop_still_opens_a_marked_turn(
-    stop_forwarder: _Forwarder, omnigent: _FakeOmnigent, between_turns: list[dict[str, Any]]
+    stop_forwarder: _Forwarder, pantheon: _FakePantheon, between_turns: list[dict[str, Any]]
 ) -> None:
     stop_forwarder.turn_ends("Done.")
     stop_forwarder.claude_writes(*between_turns)
@@ -907,7 +907,7 @@ def test_a_scheduled_wake_after_a_stop_still_opens_a_marked_turn(
     stop_forwarder.claude_writes(_reply("The timer fired; checking the build."))
     stop_forwarder.poll()
 
-    items = omnigent.items()
+    items = pantheon.items()
     assert [(role, text) for role, text, _ in items] == [
         ("user", "Fix the bug."),
         ("assistant", "Done."),
@@ -918,24 +918,24 @@ def test_a_scheduled_wake_after_a_stop_still_opens_a_marked_turn(
 
 
 def test_a_continuation_retried_after_its_own_stop_stays_in_the_turn(
-    stop_forwarder: _Forwarder, omnigent: _FakeOmnigent
+    stop_forwarder: _Forwarder, pantheon: _FakePantheon
 ) -> None:
     stop_forwarder.turn_ends("Done.")
-    omnigent.unreachable_once_for.add("Committed.")
+    pantheon.unreachable_once_for.add("Committed.")
     stop_forwarder.claude_writes(*_blocked_stop(), _reply("Committed."))
     # The continuation's own Stop is forwarded while its item still waits for a retry.
-    stop_forwarder.omnigent_stop_hook_fires()
+    stop_forwarder.pantheon_stop_hook_fires()
     stop_forwarder.poll()
     stop_forwarder.poll()
 
-    items = omnigent.items()
+    items = pantheon.items()
     assert [text for _, text, _ in items] == ["Fix the bug.", "Done.", "Committed."]
     assert items[1][2] == items[2][2]
 
 
 @pytest.mark.parametrize("wake_in_same_poll", [False, True])
 def test_replayed_old_stop_hook_feedback_keeps_a_later_turn_settled(
-    stop_forwarder: _Forwarder, omnigent: _FakeOmnigent, wake_in_same_poll: bool
+    stop_forwarder: _Forwarder, pantheon: _FakePantheon, wake_in_same_poll: bool
 ) -> None:
     stop_forwarder.turn_ends("Done.")
     # History copied into a new transcript keeps its original timestamps.
@@ -945,7 +945,7 @@ def test_replayed_old_stop_hook_feedback_keeps_a_later_turn_settled(
     stop_forwarder.claude_writes(_reply("The timer fired; checking the build."))
     stop_forwarder.poll()
 
-    assert [text for _, text, _ in omnigent.items()] == [
+    assert [text for _, text, _ in pantheon.items()] == [
         "Fix the bug.",
         "Done.",
         _WAKE_MARKER,
@@ -954,7 +954,7 @@ def test_replayed_old_stop_hook_feedback_keeps_a_later_turn_settled(
 
 
 def test_replayed_feedback_keeps_a_settle_persisted_without_its_stop_time(
-    stop_forwarder: _Forwarder, omnigent: _FakeOmnigent
+    stop_forwarder: _Forwarder, pantheon: _FakePantheon
 ) -> None:
     stop_forwarder.turn_ends("Done.")
     stop_forwarder.restart_from_a_forwarder_without_stop_times()
@@ -964,7 +964,7 @@ def test_replayed_feedback_keeps_a_settle_persisted_without_its_stop_time(
     stop_forwarder.claude_writes(_reply("The timer fired; checking the build."))
     stop_forwarder.poll()
 
-    items = omnigent.items()
+    items = pantheon.items()
     assert [text for _, text, _ in items] == [
         "Fix the bug.",
         "Done.",
@@ -975,15 +975,15 @@ def test_replayed_feedback_keeps_a_settle_persisted_without_its_stop_time(
 
 
 def test_a_retried_batch_still_marks_a_wake_before_a_later_blocked_stop(
-    stop_forwarder: _Forwarder, omnigent: _FakeOmnigent
+    stop_forwarder: _Forwarder, pantheon: _FakePantheon
 ) -> None:
     stop_forwarder.turn_ends("Done.")
-    omnigent.unreachable_once_for.add(_WAKE_MARKER)
+    pantheon.unreachable_once_for.add(_WAKE_MARKER)
     stop_forwarder.claude_writes(_reply("The timer fired; checking the build."), *_blocked_stop())
     stop_forwarder.poll()
     stop_forwarder.poll()
 
-    items = omnigent.items()
+    items = pantheon.items()
     assert [text for _, text, _ in items] == [
         "Fix the bug.",
         "Done.",

@@ -16,22 +16,22 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.inner import bwrap_sandbox
-from omnigent.inner.bwrap_sandbox import BwrapSandboxBackend
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.loader import _parse_os_env_sandbox_spec
-from omnigent.inner.os_env_serialization import (
+from pantheon.errors import PantheonError
+from pantheon.inner import bwrap_sandbox
+from pantheon.inner.bwrap_sandbox import BwrapSandboxBackend
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.loader import _parse_os_env_sandbox_spec
+from pantheon.inner.os_env_serialization import (
     decode_sandbox_spec,
     encode_os_env_spec,
     encode_sandbox_spec,
     resolve_harness_os_env,
 )
-from omnigent.inner.sandbox import SandboxPolicy, resolve_sandbox, with_additional_read_roots
-from omnigent.inner.terminal import _clone_sandbox_spec
-from omnigent.runtime.workflow import _serialize_os_env
-from omnigent.sandbox.docker_build import BuildHost, docker_build_diagnostics, inspect_build_host
-from omnigent.spec.parser import _parse_os_env_sandbox
+from pantheon.inner.sandbox import SandboxPolicy, resolve_sandbox, with_additional_read_roots
+from pantheon.inner.terminal import _clone_sandbox_spec
+from pantheon.runtime.workflow import _serialize_os_env
+from pantheon.sandbox.docker_build import BuildHost, docker_build_diagnostics, inspect_build_host
+from pantheon.spec.parser import _parse_os_env_sandbox
 
 
 # One grid covers transport loss, strict booleans and independently missing host authorities.
@@ -75,7 +75,7 @@ def test_docker_build_configuration(
         invalid = {"string": "false", "number": 1, "null": None, "list": []}[case]
         raw = {"type": "linux_bwrap", "docker_build": invalid}
         for parse in (_parse_os_env_sandbox_spec, _parse_os_env_sandbox, decode_sandbox_spec):
-            with pytest.raises((ValueError, OmnigentError), match=message):
+            with pytest.raises((ValueError, PantheonError), match=message):
                 parse(raw)
         return
 

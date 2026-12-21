@@ -499,7 +499,7 @@ the header menu), and each place is a separate entry point.
   the normal actions. This is a UI convenience: an ordinary nest representative
   can still file its whole family, including a hidden role member; API and CLI
   filing rules are unchanged.
-  `omnigent claude|codex --project NAME` files a new native session at creation,
+  `pantheon claude|codex --project NAME` files a new native session at creation,
   creating the project if missing and keeping the launch directory as workspace.
 - `project-create-run-on`: New project's **Run on** picks a connected host or a
   sandbox provider (behind the `project_repository_creation` release feature, on by
@@ -629,7 +629,7 @@ the header menu), and each place is a separate entry point.
 - `compaction-model-recovery`: a Codex turn that failed while compacting on the
   previous model shows the provider's error and why on a gray error card, with
   **Fork session…**. A spent-budget card is gray for every harness, since it
-  isn't an Omnigent failure. Rate-limit and transient failures keep **Retry**
+  isn't an Pantheon failure. Rate-limit and transient failures keep **Retry**
   instead and point to Fork in the session menu. A fork onto another model
   rebuilds the conversation from its history instead of cloning Codex's rollout,
   and fails rather than starting empty if that rebuild fails; the original is
@@ -712,7 +712,7 @@ the header menu), and each place is a separate entry point.
   Projects, Shared and Sessions with titled groups; the first group's header takes
   the Projects header's place. Select sessions sits beside the filter and selects every list below it at once. Behind
   the `sidebar_grouping_ui` release flag, on by default; with
-  `OMNIGENT_FEATURES=-sidebar_grouping_ui`, the Sessions header keeps Owner and Archived controls and the tooltip keeps its plain layout.
+  `PANTHEON_FEATURES=-sidebar_grouping_ui`, the Sessions header keeps Owner and Archived controls and the tooltip keeps its plain layout.
 - `mobile-drawer-swipe`: on phone layouts, swiping left on the open sidebar
   drawer or the dimmed chat strip beside it drags the drawer shut. In docked
   wide-mobile layouts, the gesture can also start within 24px on the content
@@ -773,7 +773,7 @@ the header menu), and each place is a separate entry point.
   changes and their candidate causes, and answer triage, approval or blocked tasks
   in **Waiting on you**; **Measure now** runs one pass early. In these templates and
   Bug burndown, the session doing the work asks its own question or permission
-  prompt: **Show what to answer** lets the space see which sessions wait (Omnigent
+  prompt: **Show what to answer** lets the space see which sessions wait (Pantheon
   asks first), a waiting task then shows **Awaiting response** and **Answer**, which
   opens that session's own question or approval next to it, and a task whose session
   isn't waiting points to **Open session**. Task-list badges and **Review and
@@ -866,7 +866,7 @@ its own. A subscribe naming a revision a republish replaced closes with 4412,
 naming that revision; the panel subscribes again once it shows the published
 one. With the feature off, sockets are refused at connect and the panel
 polls its collections as before.
-To drive it, run the server with `OMNIGENT_FEATURES` including `spaces` and
+To drive it, run the server with `PANTHEON_FEATURES` including `spaces` and
 `space_owner_cache`. For one server with exclusive storage access set
 `owner_cache_single_process=True`. Custom providers can return true from
 `writers_publish()` once legacy writes drain and all commits reach the owner.
@@ -1029,7 +1029,7 @@ browser.
 - For answering a session's waiting prompt from a space, with the `spaces` feature on, make a
   space from the **Where was I** template, run a scan, and press **Show live status**; choose
   **Allow** when it asks to see your sessions. A session card whose session waits for you
-  shows **Awaiting response** (from the space's own poll) and, when Omnigent has the session
+  shows **Awaiting response** (from the space's own poll) and, when Pantheon has the session
   loaded, **Answer**. **Answer** opens the session's own question or approval card beside the
   button (a sheet on a phone). Its buttons take a mouse press only once the popover has been
   still for a moment; answering there updates the session and the Inbox at once, and the
@@ -1059,7 +1059,7 @@ browser.
 - To move a conversation from the browser to the desktop app, open its link
   (`/c/<id>`) in a desktop browser while the app is running and connected to
   that server. The first time, a toast asks **Open conversations in the
-  Omnigent desktop app?**; **Open in app** opens it there and makes later links
+  Pantheon desktop app?**; **Open in app** opens it there and makes later links
   move on their own. Turn it on or off under Settings → General → Conversation
   links → **Open conversations in the desktop app**. Links to a file or to
   Canvas stay in the browser. On a Databricks account's shared host, which
@@ -1134,7 +1134,7 @@ sessions** on the empty landing. The X beside the landing button dismisses the
 suggestion and keeps it hidden after reload in this browser; Settings → Import
 sessions remains available. Choose a machine, harness, and recent count
 or session ID. If no machine is online, the pickers are replaced by the command
-to run on the machine you want to import from, `omnigent host --server <url>`
+to run on the machine you want to import from, `pantheon host --server <url>`
 with this server's address; a deployment can replace it with its own connect
 command. The pickers return once a machine is online. After starting, go Back to
 the session list; its heading shows progress and links back to Settings.
@@ -1160,8 +1160,8 @@ shows its message, any copyable fix commands, and Details when known.
 On phones, the progress link opens the Import panel directly; its header arrow
 returns to the Settings menu.
 For a local Pi session, the CLI also accepts
-`omnigent import --harness pi --session <id> --server <url>`.
-For a long Claude Code session, `omnigent import --harness claude --session <id>
+`pantheon import --harness pi --session <id> --server <url>`.
+For a long Claude Code session, `pantheon import --harness claude --session <id>
 --full-history` keeps the turns before each compaction, and a resume starts from
 the latest summary and the turns it kept. Past the import caps it keeps the last
 compaction onward and says so.
@@ -1209,7 +1209,7 @@ collaborators on a shared session are unaffected, and a fork starts unmuted.
 Choose Unmute to undo. The item appears only on servers that advertise
 `session_mute` in `/v1/info`.
 An integration can create a session already muted for its creator by sending
-the label `omnigent.muted` set to `"1"` in the create request's `labels`, on
+the label `pantheon.muted` set to `"1"` in the create request's `labels`, on
 servers that advertise `session_create_mute`; the creator unmutes it as above.
 Failed output from a muted automation session is also hidden from Unread;
 its failure remains visible on the automation card and in run history.
@@ -1338,7 +1338,7 @@ turns. The header's Fork action copies the whole session instead. In either
 dialog, keep the agent or choose another built-in or custom agent; for a
 native target, the dialog also shows model, reasoning effort, and permission
 mode pickers. Your custom
-agents (installed with `omnigent agent add`, imported in the Create custom agent
+agents (installed with `pantheon agent add`, imported in the Create custom agent
 dialog, or uploaded by running a session with their spec) stay available until
 you remove them.
 
@@ -1450,7 +1450,7 @@ status and live session updates, including when the app is embedded.
 in the chat. Its **Clone** tab uses the shared fork form, including the searchable
 sandbox-profile picker and source-profile default for participating providers.
 The dialog shows the command for this situation (for example
-`omnigent host` when the host is offline, or the harness's `--resume` command
+`pantheon host` when the host is offline, or the harness's `--resume` command
 when a local session is stranded). In the desktop app, **Reconnect host** acts
 directly for this machine or a recognized Arca host; Arca's connect console
 asks for confirmation before running, and a failed attempt opens the dialog,
@@ -1536,7 +1536,7 @@ on past the minimum width closes it, and it reopens at its earlier width.
 **Databricks Sandbox and Arclet sessions:** Fork is enabled in the header,
 sidebar menus, and message actions, and offers the same destinations as any
 other session: connected hosts and each offered sandbox provider. Sessions
-labelled `omnigent.host_type: managed` fork the same way. The source's own
+labelled `pantheon.host_type: managed` fork the same way. The source's own
 sandbox is offered as **Same sandbox** when shared-sandbox support is available;
 it keeps the working directory and creates a standalone fork with copied history.
 Other sessions' ephemeral sandboxes are omitted, and an offline source cannot
@@ -2263,7 +2263,7 @@ feature overrides cannot enable unavailable ticket routes.
   restarts the same host beyond the ten-second runner grace. The original
   input must complete its file write exactly once on a new runner, without
   resending or persisting a failed turn. Requires `codex`, `tmux`,
-  `OMNIGENT_E2E_CODEX_NATIVE=1`, and live `--llm-api-key` credentials (optionally
+  `PANTHEON_E2E_CODEX_NATIVE=1`, and live `--llm-api-key` credentials (optionally
   `--profile`). Logs and timing evidence remain in pytest's temporary directory.
 - **`message-recovery`, host relaunch (server integration, plain `uv run pytest`):**
   `tests/server/integration/test_session_host_launch.py::test_message_relaunch_classifies_replacement_runner_liveness`
@@ -2428,7 +2428,7 @@ feature overrides cannot enable unavailable ticket routes.
   Custom-order folder listing all sessions", `web/src/pages/SettingsPage.test.tsx`
   (defaults, invalid counts, reload, reset),
   `web/src/lib/projectFolderPaginationPreferences.test.ts` (storage and the
-  legacy `omnigent:project-folder-pagination` migration), and
+  legacy `pantheon:project-folder-pagination` migration), and
   `web/src/lib/settingsPortability.test.ts` (export/import). By hand: create a
   project (`POST /v1/projects`), file six or more sessions into it with
   `PATCH /v1/sessions/{id}` and `project_id`, one second apart so `updated_at`
@@ -2457,7 +2457,7 @@ model. It covers desktop kebab/right-click/header and mobile long-press/header
 composer navigation, shared/fresh compute, pin/project/fork actions, archive/undo,
 and survivor messaging after representative deletion. It also checks that expanded
 family rows hide actions when not hovered, deletion keeps peers nested before the
-server responds, and only the representative offers family-wide pin actions. Set `OMNIGENT_DEMO_DIR`
+server responds, and only the representative offers family-wide pin actions. Set `PANTHEON_DEMO_DIR`
 outside the checkout to retain recordings.
 The component tests in `web/src/shell/HeaderConversationMenu.test.tsx` and
 `web/src/components/KeyboardShortcutsDialog.test.tsx` cover Cmd/Ctrl+Alt+A and
@@ -2467,10 +2467,10 @@ its discoverability.
   (the arming rule and answering), `SpaceFrame.test.tsx` ("the viewer's sessions waiting for
   input": consent, show after a click, confirmed close, mirrored prompts, cancelled calls) and
   `whereWasITemplate.test.ts` (status from the poll, Answer from the report). By hand: with
-  `OMNIGENT_FEATURES=spaces`, follow the Where was I path above with a session waiting on a
+  `PANTHEON_FEATURES=spaces`, follow the Where was I path above with a session waiting on a
   question or an approval, answer it from **Answer**, and check the session and the Inbox;
   then answer another from the session and check **Answer** goes from the space.
-- **Stopped evaluations in the space templates:** `hillClimberTemplate.test.ts`, `bugBurndownTemplate.test.ts` and `kpiKeeperTemplate.test.ts` (recovery shown only after a finished evaluation) and `templateKit.test.ts` (`latest action`). By hand: with `OMNIGENT_FEATURES=spaces`, make a Hill climber and name a target; reload while its evaluation runs, and **Evaluate again** and **Pick a different target** stay unavailable. Then end the evaluation before its verdict and reload: its failure text and **Evaluate again** appear.
+- **Stopped evaluations in the space templates:** `hillClimberTemplate.test.ts`, `bugBurndownTemplate.test.ts` and `kpiKeeperTemplate.test.ts` (recovery shown only after a finished evaluation) and `templateKit.test.ts` (`latest action`). By hand: with `PANTHEON_FEATURES=spaces`, make a Hill climber and name a target; reload while its evaluation runs, and **Evaluate again** and **Pick a different target** stay unavailable. Then end the evaluation before its verdict and reload: its failure text and **Evaluate again** appear.
 - **`spaces`:** `tests/e2e_ui/spaces/` drives Where was I, pending input, and unbuilt
   drafts (Resume building, leave, reload, Discard) and the direct Build
   (`test_space_build_direct.py`: Build starts the session and opens it). `web/src/shell/AppShell.test.tsx`
@@ -2479,10 +2479,10 @@ its discoverability.
   (same name) covers actions staying full screen and the Create session menu;
   `web/src/spaces/ui/SpaceRailTabs.test.tsx` covers the tabs, New → Space and
   full screen, and `web/src/spaces/ui/SpaceOpenSessionButton.test.tsx` the menu.
-  By hand: start a local server with `OMNIGENT_FEATURES=spaces`, create a space
+  By hand: start a local server with `PANTHEON_FEATURES=spaces`, create a space
   from the Spaces page, open it from the sidebar pin (sidebar stays) and from its
   copied link in a new tab (sidebar stays as it was; the space opens in the mode last chosen for it). With
-  `OMNIGENT_FEATURES=spaces,workspace_sidebar_v2` the same steps show the space as a
+  `PANTHEON_FEATURES=spaces,workspace_sidebar_v2` the same steps show the space as a
   tab of the tabs sidebar (`WorkspaceTabsPanel.spaces.test.tsx`,
   `tests/e2e_ui/spaces/test_space_tabs_sidebar.py`). The templates' own buttons send
   actions to the space's session the same way: Data story's **Find stories in my
@@ -2533,7 +2533,7 @@ its discoverability.
   Desktop title placement removes that chevron across sidebar lists; use the
   session title menu to switch family members, including in Archived.
 - Nested creation and same-sandbox fork selection are enabled by default.
-  Set `OMNIGENT_FEATURES=-sibling_sessions` to disable them and reload the UI.
+  Set `PANTHEON_FEATURES=-sibling_sessions` to disable them and reload the UI.
   Opening a saved **Add nested agent** link while disabled or on an older server
   shows an unavailable message instead of a composer that cannot submit.
 - If the source disappears after a rejected create, **Continue in a new session**

@@ -1,6 +1,6 @@
 # Managed app configuration (iOS)
 
-Administrators can preset the server URLs the Omnigent iOS app offers, so people
+Administrators can preset the server URLs the Pantheon iOS app offers, so people
 in an organization pick their server from a list instead of typing it. They can
 also enable managed features for managed installs.
 
@@ -35,10 +35,10 @@ features are disabled.
 
 Notes:
 
-- A bare host is accepted and read as `https://` — `omnigent.corp.example.com`
-  becomes `https://omnigent.corp.example.com`.
+- A bare host is accepted and read as `https://` — `pantheon.corp.example.com`
+  becomes `https://pantheon.corp.example.com`.
 - Include the workspace path if your deployment uses one, for example
-  `https://my-workspace.cloud.databricks.com/ml/omnigents`. The app can discover
+  `https://my-workspace.cloud.databricks.com/ml/pantheons`. The app can discover
   a Databricks workspace mount on its own, but naming it here skips that lookup.
 - Entries that resolve to the same origin are collapsed, keeping the first.
 - `http://` is rejected. iOS App Transport Security blocks plain HTTP in release
@@ -102,25 +102,25 @@ fallback channel still enables it.
 
 Build and install the app in a simulator as described in
 [`../README.md`](../README.md#managed-app-configuration). Without the
-`--omnigent-managed-servers` test override, set the classic configuration:
+`--pantheon-managed-servers` test override, set the classic configuration:
 
 ```sh
-xcrun simctl spawn booted defaults write ai.omnigent.ios com.apple.configuration.managed \
+xcrun simctl spawn booted defaults write ai.pantheon.ios com.apple.configuration.managed \
   '<dict><key>databricksInternalFeaturesEnabled</key><true/></dict>'
-xcrun simctl terminate booted ai.omnigent.ios
-xcrun simctl launch booted ai.omnigent.ios --omnigent-reset-state
+xcrun simctl terminate booted ai.pantheon.ios
+xcrun simctl launch booted ai.pantheon.ios --pantheon-reset-state
 ```
 
 This replaces the simulator's managed configuration dictionary; use a test
 simulator, or preserve any existing entries first. XML is intentional here:
 `<true/>` sends a boolean, not the integer or string `1`.
 
-1. Connect to `https://omnigent-dns-test.invalid`. The connect screen should show
+1. Connect to `https://pantheon-dns-test.invalid`. The connect screen should show
    the JAMF message above after DNS resolution fails.
 2. Replace `<true/>` with `<false/>`, relaunch, and connect to the same URL. The
    standard iOS hostname-not-found message should return.
 3. Remove the test configuration when finished:
-   `xcrun simctl spawn booted defaults delete ai.omnigent.ios com.apple.configuration.managed`.
+   `xcrun simctl spawn booted defaults delete ai.pantheon.ios com.apple.configuration.managed`.
 
 ## Example
 
@@ -134,8 +134,8 @@ simulator, or preserve any existing entries first. XML is intentional here:
     <dict>
         <key>serverUrls</key>
         <array>
-            <string>https://omnigent.corp.example.com</string>
-            <string>https://my-workspace.cloud.databricks.com/ml/omnigents</string>
+            <string>https://pantheon.corp.example.com</string>
+            <string>https://my-workspace.cloud.databricks.com/ml/pantheons</string>
         </array>
     </dict>
 </dict>

@@ -9,7 +9,7 @@ from alembic import command
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache
+from pantheon.db.utils import _build_alembic_config, clear_engine_cache
 
 _REVISION = "oe1a2b3c4d5f"
 _INDEX = "ix_conversation_metadata_external_session_id"
@@ -17,22 +17,22 @@ _INDEX = "ix_conversation_metadata_external_session_id"
 
 def test_external_session_index_preserves_rows_and_serves_lookup() -> None:
     migration = import_module(
-        "omnigent.db.migrations.versions.oe1a2b3c4d5f_index_conversations_by_external_session"
+        "pantheon.db.migrations.versions.oe1a2b3c4d5f_index_conversations_by_external_session"
     )
     engine = sa.create_engine("sqlite://")
     with engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
         connection.execute(
             sa.text(
-                "CREATE TABLE omnigent_conversation_metadata (workspace_id INTEGER, id BLOB, "
+                "CREATE TABLE pantheon_conversation_metadata (workspace_id INTEGER, id BLOB, "
                 "external_session_id VARCHAR(128), PRIMARY KEY (workspace_id, id))"
             )
         )
         connection.execute(
-            sa.text("INSERT INTO omnigent_conversation_metadata VALUES (0, X'01', 'sid')")
+            sa.text("INSERT INTO pantheon_conversation_metadata VALUES (0, X'01', 'sid')")
         )
         migration.upgrade()
         migration.upgrade()  # DDL may commit before the revision stamp on an interrupted upgrade.
-        indexes = sa.inspect(connection).get_indexes("omnigent_conversation_metadata")
+        indexes = sa.inspect(connection).get_indexes("pantheon_conversation_metadata")
         assert indexes == [
             {
                 "name": "ix_conversation_metadata_external_session_id",
@@ -42,15 +42,15 @@ def test_external_session_index_preserves_rows_and_serves_lookup() -> None:
             }
         ]
         plan = connection.exec_driver_sql(
-            "EXPLAIN QUERY PLAN SELECT id FROM omnigent_conversation_metadata "
+            "EXPLAIN QUERY PLAN SELECT id FROM pantheon_conversation_metadata "
             "WHERE workspace_id = 0 AND external_session_id = 'sid'"
         ).all()
         assert "COVERING INDEX ix_conversation_metadata_external_session_id" in str(plan)
         migration.downgrade()
-        assert sa.inspect(connection).get_indexes("omnigent_conversation_metadata") == []
+        assert sa.inspect(connection).get_indexes("pantheon_conversation_metadata") == []
         assert (
             connection.execute(
-                sa.text("SELECT count(*) FROM omnigent_conversation_metadata")
+                sa.text("SELECT count(*) FROM pantheon_conversation_metadata")
             ).scalar()
             == 1
         )
@@ -70,16 +70,16 @@ def _pg_index(conn: sa.Connection, schema: str) -> tuple[int, bool] | None:
 
 
 @pytest.mark.skipif(
-    not os.environ.get("OMNIGENT_TEST_DB_URI", "").startswith("postgresql"),
-    reason="needs PostgreSQL (OMNIGENT_TEST_DB_URI)",
+    not os.environ.get("PANTHEON_TEST_DB_URI", "").startswith("postgresql"),
+    reason="needs PostgreSQL (PANTHEON_TEST_DB_URI)",
 )
 def test_postgres_retry_keeps_valid_index_and_rebuilds_only_its_own_invalid_one() -> None:
     """An unstamped rerun keeps a valid index, rebuilds one a failed concurrent
     build left INVALID, and leaves a same-named index in another schema alone."""
     migration = import_module(
-        "omnigent.db.migrations.versions.oe1a2b3c4d5f_index_conversations_by_external_session"
+        "pantheon.db.migrations.versions.oe1a2b3c4d5f_index_conversations_by_external_session"
     )
-    root = sa.make_url(os.environ["OMNIGENT_TEST_DB_URI"])
+    root = sa.make_url(os.environ["PANTHEON_TEST_DB_URI"])
     name = f"oe1_recovery_{os.getpid()}"
     uri = root.set(database=name).render_as_string(hide_password=False)
     admin = sa.create_engine(root, isolation_level="AUTOCOMMIT")
@@ -99,7 +99,7 @@ def test_postgres_retry_keeps_valid_index_and_rebuilds_only_its_own_invalid_one(
         with setup.connect() as conn:
             conn.execute(
                 sa.text(
-                    "INSERT INTO omnigent_conversation_metadata (id, external_session_id) "
+                    "INSERT INTO pantheon_conversation_metadata (id, external_session_id) "
                     "VALUES (:id, 'sid')"
                 ),
                 {"id": bytes.fromhex("1" * 32)},
@@ -121,7 +121,7 @@ def test_postgres_retry_keeps_valid_index_and_rebuilds_only_its_own_invalid_one(
             assert _pg_index(conn, "other")[1] is False, "another schema's index was touched"
             assert (
                 conn.execute(
-                    sa.text("SELECT count(*) FROM omnigent_conversation_metadata")
+                    sa.text("SELECT count(*) FROM pantheon_conversation_metadata")
                 ).scalar_one()
                 == 1
             )

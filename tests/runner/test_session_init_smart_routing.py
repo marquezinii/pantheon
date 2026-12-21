@@ -10,15 +10,15 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.runner.session_init_protocol import (
+from pantheon.entities import Conversation
+from pantheon.runner.session_init_protocol import (
     SESSION_INIT_PAYLOAD_KEY,
     build_runner_session_init_payload,
     parse_runner_session_init_envelope,
 )
-from omnigent.runtime import _globals
-from omnigent.runtime.caps import RuntimeCaps
-from omnigent.server.routing_backend import RoutingBackends
+from pantheon.runtime import _globals
+from pantheon.runtime.caps import RuntimeCaps
+from pantheon.server.routing_backend import RoutingBackends
 
 SESSION_ID = "conv_smart_routing"
 AGENT_ID = "ag_smart_routing"

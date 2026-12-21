@@ -252,7 +252,7 @@ describe("project file drafts during storage failures", () => {
     const project = "cold-project";
     const scope = [project, "file", owner] as const;
     const key = JSON.stringify([owner, project, "file"]);
-    const storageKey = `omnigent:review-drafts:v1:project-file-comments:${encodeURIComponent(key)}`;
+    const storageKey = `pantheon:review-drafts:v1:project-file-comments:${encodeURIComponent(key)}`;
     const comment = {
       body: "Unseen",
       revision: "original",

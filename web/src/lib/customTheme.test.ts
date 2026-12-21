@@ -11,7 +11,7 @@ import {
 import { PALETTES } from "./themePalette";
 import { setEmbedRoot, setEmbedScopeRoot } from "./host";
 
-const STORAGE_KEY = "omnigent:custom-theme";
+const STORAGE_KEY = "pantheon:custom-theme";
 
 afterEach(() => {
   localStorage.clear();
@@ -138,7 +138,7 @@ describe("customTheme", () => {
     }
   });
 
-  it("keeps Omnigent's selection tint after contrast changes", () => {
+  it("keeps Pantheon's selection tint after contrast changes", () => {
     const theme = createCustomThemeFromPalette(PALETTES[0]);
     const variants = deriveCustomTheme({ ...theme, contrast: 53 });
 
@@ -158,7 +158,7 @@ describe("customTheme", () => {
     expect(variants.dark.selectionForeground).toBe(variants.dark.foreground);
   });
 
-  it("keeps Omnigent's selected-session colors after contrast changes", () => {
+  it("keeps Pantheon's selected-session colors after contrast changes", () => {
     const theme = createCustomThemeFromPalette(PALETTES[0]);
     const variants = deriveCustomTheme({ ...theme, contrast: 53 });
 

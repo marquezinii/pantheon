@@ -6,7 +6,7 @@
 /** How long a note waits for its window's page to subscribe before it is dropped. */
 const FLOATING_LAUNCH_NOTE_TIMEOUT_MS = 15_000;
 /** Sent to a subscribed page with `{ kind: "show", note }` or `{ kind: "withdraw", … }`. */
-const FLOATING_LAUNCH_NOTE_CHANNEL = "omnigent:floating-composer:launch-note";
+const FLOATING_LAUNCH_NOTE_CHANNEL = "pantheon:floating-composer:launch-note";
 
 /**
  * @param {{ timeoutMs?: number, log?: (line: string) => void }} [options]
@@ -151,7 +151,7 @@ function createFloatingLaunchNotes(options = {}) {
       const timer = setTimeout(() => {
         if (notes.get(note.stableId)?.timer !== timer) return;
         notes.delete(note.stableId);
-        log("[omnigent] launch note expired unsent; the panel still delivers its message");
+        log("[pantheon] launch note expired unsent; the panel still delivers its message");
       }, timeoutMs);
       timer.unref?.();
       notes.set(note.stableId, {

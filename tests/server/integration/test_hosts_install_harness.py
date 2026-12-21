@@ -10,7 +10,7 @@ owner-scoped, host-forwarded design.
 These are the executable acceptance criteria for Milestone 1 of the
 "Setup From the UI" project: turning the dead-end "binary missing"
 warning into a working Install action. The route is gated by
-``harness_install`` in ``OMNIGENT_FEATURES``; the fixture enables it so the
+``harness_install`` in ``PANTHEON_FEATURES``; the fixture enables it so the
 happy-path and validation cases can run, and one test asserts the route is 404
 (invisible) when the flag is off.
 """
@@ -29,8 +29,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.errors import OmnigentError
-from omnigent.host.frames import (
+from pantheon.errors import PantheonError
+from pantheon.host.frames import (
     CAP_HARNESS_ACCOUNTS,
     CAP_HARNESS_LOGIN,
     CAP_REFRESH_HARNESSES,
@@ -51,20 +51,20 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.feature_flags import FeatureFlags
-from omnigent.server.host_registry import HarnessLoginState, HostRegistry
-from omnigent.server.routes import hosts as hosts_module
-from omnigent.server.routes.host_tunnel import create_host_tunnel_router
-from omnigent.server.routes.hosts import create_hosts_router
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.feature_flags import FeatureFlags
+from pantheon.server.host_registry import HarnessLoginState, HostRegistry
+from pantheon.server.routes import hosts as hosts_module
+from pantheon.server.routes.host_tunnel import create_host_tunnel_router
+from pantheon.server.routes.hosts import create_hosts_router
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
 from tests._helpers.polling import poll_until_async
 from tests.server.helpers import websocket_scope as _websocket_scope
 
@@ -86,7 +86,7 @@ def _enable_install_flag(monkeypatch: pytest.MonkeyPatch) -> None:
     The route is invisible (404) unless ``harness_install`` is in the enabled
     feature set; the happy-path and validation tests need it on.
     """
-    monkeypatch.setenv("OMNIGENT_FEATURES", "harness_install")
+    monkeypatch.setenv("PANTHEON_FEATURES", "harness_install")
 
 
 def _hello_text(name: str = _HOST_NAME) -> str:
@@ -151,10 +151,10 @@ def install_app(
         prefix="/v1",
     )
 
-    @app.exception_handler(OmnigentError)
-    async def _handle_omnigent_error(
+    @app.exception_handler(PantheonError)
+    async def _handle_pantheon_error(
         request: Request,
-        exc: OmnigentError,
+        exc: PantheonError,
     ) -> JSONResponse:
         """Convert application errors to structured JSON responses."""
         return JSONResponse(
@@ -462,7 +462,7 @@ async def test_install_harness_tolerates_a_garbled_gateway_inference(
         }
 
     monkeypatch.setattr(
-        "omnigent.server.routes.hosts._proxy_install_harness",
+        "pantheon.server.routes.hosts._proxy_install_harness",
         _garbled_reply,
     )
 
@@ -955,7 +955,7 @@ async def test_refresh_harnesses_offline_host_returns_409(
 async def test_refresh_harnesses_non_owner_returns_403(
     install_app: tuple[FastAPI, HostRegistry, HostStore, SqlAlchemyConversationStore],
 ) -> None:
-    from omnigent.server.auth import AuthProvider
+    from pantheon.server.auth import AuthProvider
 
     _app, _registry, host_store, conv_store = install_app
 
@@ -999,7 +999,7 @@ async def test_harness_account_routes_non_owner_return_403(
     method: str,
     path: str,
 ) -> None:
-    from omnigent.server.auth import AuthProvider
+    from pantheon.server.auth import AuthProvider
 
     _app, _registry, host_store, conv_store = install_app
 
@@ -1650,7 +1650,7 @@ async def test_install_harness_non_owner_returns_403(
     comparison is skipped): a host owned by alice, hit with bob's identity, must
     403. Guards the ``host.user_id`` owner check against a field rename.
     """
-    from omnigent.server.auth import AuthProvider
+    from pantheon.server.auth import AuthProvider
 
     _app, _reg, host_store, conv_store = install_app
 

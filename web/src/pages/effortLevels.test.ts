@@ -45,7 +45,7 @@ const CODEX_MODEL_OPTIONS: NativeModelOption[] = [
 
 describe("effortLevelsForConv", () => {
   it("returns the Claude-native effort set for claude-native conversations", () => {
-    const conv = { labels: { "omnigent.wrapper": "claude-code-native-ui" } };
+    const conv = { labels: { "pantheon.wrapper": "claude-code-native-ui" } };
     expect(effortLevelsForConv(conv)).toEqual(["low", "medium", "high", "xhigh", "max"]);
   });
 
@@ -58,7 +58,7 @@ describe("effortLevelsForConv", () => {
   });
 
   it("returns Codex-native efforts from the selected Codex model option", () => {
-    const conv = { labels: { "omnigent.wrapper": "codex-native-ui" } };
+    const conv = { labels: { "pantheon.wrapper": "codex-native-ui" } };
     expect(effortLevelsForConv(conv, CODEX_MODEL_OPTIONS, "gpt-5.4-mini")).toEqual([
       "minimal",
       "low",
@@ -79,7 +79,7 @@ describe("effortLevelsForConv", () => {
     // WHY: sub-agent children report the parent's resolved harness but cannot
     // honor mid-session overrides; the wrapper label stays authoritative.
     const conv = {
-      labels: { "omnigent.wrapper": "codex-native-ui-subagent" },
+      labels: { "pantheon.wrapper": "codex-native-ui-subagent" },
       harness: "codex-native",
     };
     expect(effortLevelsForConv(conv, CODEX_MODEL_OPTIONS, "gpt-5.4-mini")).toEqual([
@@ -98,7 +98,7 @@ describe("effortLevelsForConv", () => {
   });
 
   it("returns an empty Codex-native effort set until Codex options load", () => {
-    const conv = { labels: { "omnigent.wrapper": "codex-native-ui" } };
+    const conv = { labels: { "pantheon.wrapper": "codex-native-ui" } };
     expect(effortLevelsForConv(conv, [], null)).toEqual([]);
   });
 
@@ -109,19 +109,19 @@ describe("effortLevelsForConv", () => {
   });
 
   it("does not match unrelated ui labels", () => {
-    const conv = { labels: { "omnigent.ui": "terminal" } };
+    const conv = { labels: { "pantheon.ui": "terminal" } };
     expect(effortLevelsForConv(conv)).toEqual(["low", "medium", "high"]);
   });
 });
 
 describe("shouldShowModelPicker", () => {
   it("returns true for claude-code-native-ui wrapper", () => {
-    const conv = { labels: { "omnigent.wrapper": "claude-code-native-ui" } };
+    const conv = { labels: { "pantheon.wrapper": "claude-code-native-ui" } };
     expect(shouldShowModelPicker(conv)).toBe(true);
   });
 
   it("returns true for codex-native-ui wrapper", () => {
-    const conv = { labels: { "omnigent.wrapper": "codex-native-ui" } };
+    const conv = { labels: { "pantheon.wrapper": "codex-native-ui" } };
     expect(shouldShowModelPicker(conv)).toBe(true);
   });
 
@@ -132,7 +132,7 @@ describe("shouldShowModelPicker", () => {
   it("returns false for codex sub-agent children despite the resolved harness", () => {
     expect(
       shouldShowModelPicker({
-        labels: { "omnigent.wrapper": "codex-native-ui-subagent" },
+        labels: { "pantheon.wrapper": "codex-native-ui-subagent" },
         harness: "codex-native",
       }),
     ).toBe(false);
@@ -144,10 +144,10 @@ describe("shouldShowModelPicker", () => {
   });
 
   it("returns false for the old terminal-ui gate that was rejected on review", () => {
-    // Pre-review the picker was gated on ``omnigent.ui === "terminal"``,
+    // Pre-review the picker was gated on ``pantheon.ui === "terminal"``,
     // which would surface Anthropic models on any terminal-first wrapper.
     // The fix was to switch to the wrapper label; this pins that decision.
-    const conv = { labels: { "omnigent.ui": "terminal" } };
+    const conv = { labels: { "pantheon.ui": "terminal" } };
     expect(shouldShowModelPicker(conv)).toBe(false);
   });
 
@@ -159,34 +159,34 @@ describe("shouldShowModelPicker", () => {
   });
 
   it("returns false for unrelated wrapper values", () => {
-    const conv = { labels: { "omnigent.wrapper": "some-other-wrapper" } };
+    const conv = { labels: { "pantheon.wrapper": "some-other-wrapper" } };
     expect(shouldShowModelPicker(conv)).toBe(false);
   });
 });
 
 describe("shouldShowEffortPicker", () => {
   it("returns false for terminal-UI sessions without the claude wrapper", () => {
-    const conv = { labels: { "omnigent.ui": "terminal" } };
+    const conv = { labels: { "pantheon.ui": "terminal" } };
     expect(shouldShowEffortPicker(conv)).toBe(false);
   });
 
   it("returns true for claude-native wrapper sessions", () => {
     expect(
-      shouldShowEffortPicker({ labels: { "omnigent.wrapper": "claude-code-native-ui" } }),
+      shouldShowEffortPicker({ labels: { "pantheon.wrapper": "claude-code-native-ui" } }),
     ).toBe(true);
   });
 
   it("returns true for codex-native wrapper sessions", () => {
     // Codex-native uses Codex app-server `thread/settings/update`, not a
     // terminal slash command, but the UI control is now meaningful.
-    expect(shouldShowEffortPicker({ labels: { "omnigent.wrapper": "codex-native-ui" } })).toBe(
+    expect(shouldShowEffortPicker({ labels: { "pantheon.wrapper": "codex-native-ui" } })).toBe(
       true,
     );
     expect(
       shouldShowEffortPicker({
         labels: {
-          "omnigent.ui": "terminal",
-          "omnigent.wrapper": "codex-native-ui",
+          "pantheon.ui": "terminal",
+          "pantheon.wrapper": "codex-native-ui",
         },
       }),
     ).toBe(true);
@@ -199,7 +199,7 @@ describe("shouldShowEffortPicker", () => {
   it("returns false for codex sub-agent children despite the resolved harness", () => {
     expect(
       shouldShowEffortPicker({
-        labels: { "omnigent.wrapper": "codex-native-ui-subagent" },
+        labels: { "pantheon.wrapper": "codex-native-ui-subagent" },
         harness: "codex-native",
       }),
     ).toBe(false);
@@ -218,7 +218,7 @@ describe("shouldShowEffortPicker", () => {
   });
 
   it("returns false for unrelated wrapper values", () => {
-    const conv = { labels: { "omnigent.wrapper": "nessie" } };
+    const conv = { labels: { "pantheon.wrapper": "nessie" } };
     expect(shouldShowEffortPicker(conv)).toBe(false);
   });
 });
@@ -226,14 +226,14 @@ describe("shouldShowEffortPicker", () => {
 describe("shouldShowCodexPlanModeControl", () => {
   it("returns true only for codex-native wrapper sessions", () => {
     expect(
-      shouldShowCodexPlanModeControl({ labels: { "omnigent.wrapper": "codex-native-ui" } }),
+      shouldShowCodexPlanModeControl({ labels: { "pantheon.wrapper": "codex-native-ui" } }),
     ).toBe(true);
     expect(
       shouldShowCodexPlanModeControl({
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        labels: { "pantheon.wrapper": "claude-code-native-ui" },
       }),
     ).toBe(false);
-    expect(shouldShowCodexPlanModeControl({ labels: { "omnigent.ui": "terminal" } })).toBe(false);
+    expect(shouldShowCodexPlanModeControl({ labels: { "pantheon.ui": "terminal" } })).toBe(false);
     expect(shouldShowCodexPlanModeControl(null)).toBe(false);
   });
 });
@@ -241,14 +241,14 @@ describe("shouldShowCodexPlanModeControl", () => {
 describe("shouldShowCodexApprovalModeControl", () => {
   it("returns true only for codex-native wrapper sessions", () => {
     expect(
-      shouldShowCodexApprovalModeControl({ labels: { "omnigent.wrapper": "codex-native-ui" } }),
+      shouldShowCodexApprovalModeControl({ labels: { "pantheon.wrapper": "codex-native-ui" } }),
     ).toBe(true);
     expect(
       shouldShowCodexApprovalModeControl({
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        labels: { "pantheon.wrapper": "claude-code-native-ui" },
       }),
     ).toBe(false);
-    expect(shouldShowCodexApprovalModeControl({ labels: { "omnigent.ui": "terminal" } })).toBe(
+    expect(shouldShowCodexApprovalModeControl({ labels: { "pantheon.ui": "terminal" } })).toBe(
       false,
     );
     expect(shouldShowCodexApprovalModeControl(null)).toBe(false);
@@ -257,8 +257,8 @@ describe("shouldShowCodexApprovalModeControl", () => {
 
 describe("shouldShowGoalControl", () => {
   it("keeps the goal control Codex-only until a generic capability exists", () => {
-    expect(shouldShowGoalControl({ labels: { "omnigent.wrapper": "codex-native-ui" } })).toBe(true);
-    expect(shouldShowGoalControl({ labels: { "omnigent.wrapper": "claude-code-native-ui" } })).toBe(
+    expect(shouldShowGoalControl({ labels: { "pantheon.wrapper": "codex-native-ui" } })).toBe(true);
+    expect(shouldShowGoalControl({ labels: { "pantheon.wrapper": "claude-code-native-ui" } })).toBe(
       false,
     );
     expect(shouldShowGoalControl({ labels: {} })).toBe(false);
@@ -270,11 +270,11 @@ describe("shouldShowClaudeNativeGoalControl", () => {
   it("returns true only for Claude Code native sessions", () => {
     expect(
       shouldShowClaudeNativeGoalControl({
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        labels: { "pantheon.wrapper": "claude-code-native-ui" },
       }),
     ).toBe(true);
     expect(
-      shouldShowClaudeNativeGoalControl({ labels: { "omnigent.wrapper": "codex-native-ui" } }),
+      shouldShowClaudeNativeGoalControl({ labels: { "pantheon.wrapper": "codex-native-ui" } }),
     ).toBe(false);
     expect(shouldShowClaudeNativeGoalControl({ labels: {} })).toBe(false);
     expect(shouldShowClaudeNativeGoalControl(null)).toBe(false);
@@ -370,7 +370,7 @@ describe("effortLevelsForConv with a declared effort family", () => {
   });
 
   it("lets the wrapper label win over a family for native conversations", () => {
-    const conv = { labels: { "omnigent.wrapper": "claude-code-native-ui" } };
+    const conv = { labels: { "pantheon.wrapper": "claude-code-native-ui" } };
     expect(effortLevelsForConv(conv, [], null, "openai")).toEqual([
       "low",
       "medium",

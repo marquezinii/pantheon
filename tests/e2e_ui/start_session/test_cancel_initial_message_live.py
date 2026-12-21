@@ -4,7 +4,7 @@ Run against an isolated local server + host with Claude Code and real Smart
 Routing/inference credentials. No API responses, browser state, or routing
 timing are replaced. Without an explicit live URL these tests skip::
 
-    OMNIGENT_E2E_ALLOW_DEV_BASE_URL=1 uv run --no-sync pytest \
+    PANTHEON_E2E_ALLOW_DEV_BASE_URL=1 uv run --no-sync pytest \
       tests/e2e_ui/start_session/test_cancel_initial_message_live.py \
       --ui-base-url http://127.0.0.1:5173 --video=on --tracing=on \
       --output=/tmp/cancel-initial-message

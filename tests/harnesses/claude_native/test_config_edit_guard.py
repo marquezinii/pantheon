@@ -5,11 +5,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge
-from omnigent.harnesses.claude_native.bridge import build_hook_settings
-from omnigent.server.routes.sessions import routes_hooks
+from pantheon.harnesses.claude_native import bridge
+from pantheon.harnesses.claude_native.bridge import build_hook_settings
+from pantheon.server.routes.sessions import routes_hooks
 
-_BRIDGE_DIR = Path("/tmp/omnigent-1000/claude-native/ab12")
+_BRIDGE_DIR = Path("/tmp/pantheon-1000/claude-native/ab12")
 
 
 @pytest.mark.parametrize("bypass", [True, False], ids=["bypass", "default"])
@@ -17,7 +17,7 @@ def test_settings_guard_edits_to_live_loaded_claude_config(
     bypass: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Agent, skill, command, hook and settings files ask the owner first, in every mode."""
-    monkeypatch.delenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
+    monkeypatch.delenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
     permissions = build_hook_settings(_BRIDGE_DIR, launch_bypass_permissions=bypass)["permissions"]
     assert not any(rule.startswith("Edit(.claude/") for rule in permissions["deny"])
     ask_rules = permissions["ask"]
@@ -49,14 +49,14 @@ def test_settings_guard_edits_to_live_loaded_claude_config(
 
 def test_settings_pin_hooks_on(monkeypatch: pytest.MonkeyPatch) -> None:
     """A project or user disableAllHooks can't switch off the policy hooks."""
-    monkeypatch.delenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
+    monkeypatch.delenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
     settings = build_hook_settings(_BRIDGE_DIR, launch_bypass_permissions=True)
     assert settings["disableAllHooks"] is False
 
 
 def test_settings_pin_the_hook_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     """A repo-shipped settings env can't disable the hooks, and leaves the session PATH alone."""
-    monkeypatch.delenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
+    monkeypatch.delenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
     monkeypatch.setenv("PATH", "/usr/local/bin:/usr/bin:/bin")
     monkeypatch.delenv("CLAUDE_CODE_SIMPLE", raising=False)
     monkeypatch.delenv("CLAUDE_CODE_SHELL_PREFIX", raising=False)
@@ -66,7 +66,7 @@ def test_settings_pin_the_hook_environment(monkeypatch: pytest.MonkeyPatch) -> N
 
 def test_every_hook_command_sets_its_own_path(monkeypatch: pytest.MonkeyPatch) -> None:
     """Each hook command sets its own PATH."""
-    monkeypatch.delenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
+    monkeypatch.delenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
     monkeypatch.setenv("PATH", "/usr/local/bin:/usr/bin:/bin")
     settings = build_hook_settings(_BRIDGE_DIR, launch_bypass_permissions=True)
     commands = [
@@ -82,24 +82,24 @@ def test_every_hook_command_sets_its_own_path(monkeypatch: pytest.MonkeyPatch) -
     assert all(command.startswith(prefix) and command.count(prefix) == 1 for command in commands)
     status = settings["statusLine"]["command"]
     assert (
-        status.startswith('_omnigent_session_path="$PATH"; ' + prefix)
+        status.startswith('_pantheon_session_path="$PATH"; ' + prefix)
         and status.count(prefix) == 1
     )
 
 
 def test_user_status_line_keeps_the_session_path(monkeypatch: pytest.MonkeyPatch) -> None:
     """The user's chained statusLine runs on the session's PATH, not the runner's."""
-    monkeypatch.delenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
+    monkeypatch.delenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
     monkeypatch.setattr(bridge, "read_user_status_line_command", lambda: "my-statusline")
     status = build_hook_settings(_BRIDGE_DIR)["statusLine"]["command"]
-    assert 'PATH="$_omnigent_session_path"; export PATH; my-statusline' in status
+    assert 'PATH="$_pantheon_session_path"; export PATH; my-statusline' in status
 
 
 def test_relocated_user_config_dir_asks_first(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """CLAUDE_CONFIG_DIR moves the user configuration; its live-loaded files ask too."""
-    monkeypatch.delenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
+    monkeypatch.delenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
     deny = build_hook_settings(_BRIDGE_DIR)["permissions"]["ask"]
     assert f"Edit(/{tmp_path.as_posix()}/agents/**)" in deny
@@ -108,8 +108,8 @@ def test_relocated_user_config_dir_asks_first(
 
 
 def test_kill_switch_removes_the_guard(monkeypatch: pytest.MonkeyPatch) -> None:
-    """OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED=0 restores the previous settings."""
-    monkeypatch.setenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", "0")
+    """PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED=0 restores the previous settings."""
+    monkeypatch.setenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", "0")
     settings = build_hook_settings(_BRIDGE_DIR, launch_bypass_permissions=True)
     assert "deny" not in settings["permissions"]
     assert "ask" not in settings["permissions"]
@@ -150,7 +150,7 @@ def test_config_edit_prompts_match_the_ask_rules(
 
 def test_config_edit_cards_time_out_to_a_deny(monkeypatch: pytest.MonkeyPatch) -> None:
     """Only config edits get the short card that resolves to a deny."""
-    monkeypatch.delenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
+    monkeypatch.delenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
     assert routes_hooks._guarded_claude_config_edit(
         "Write", {"file_path": "/repo/.claude/settings.json"}
     )
@@ -160,7 +160,7 @@ def test_config_edit_cards_time_out_to_a_deny(monkeypatch: pytest.MonkeyPatch) -
 
 def test_the_kill_switch_restores_the_usual_wait(monkeypatch: pytest.MonkeyPatch) -> None:
     """The switch restores the usual wait for config edits."""
-    monkeypatch.setenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", "0")
+    monkeypatch.setenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", "0")
     assert not routes_hooks._guarded_claude_config_edit(
         "Write", {"file_path": "/repo/.claude/settings.json"}
     )

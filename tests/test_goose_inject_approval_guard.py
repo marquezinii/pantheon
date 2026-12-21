@@ -17,9 +17,9 @@ from unittest import mock
 
 import pytest
 
-from omnigent.harnesses.goose_native import bridge, forwarder
-from omnigent.inner import goose_native_executor
-from omnigent.inner.executor import ExecutorError
+from pantheon.harnesses.goose_native import bridge, forwarder
+from pantheon.inner import goose_native_executor
+from pantheon.inner.executor import ExecutorError
 
 _SELECTOR = (
     "  > echo example\n"
@@ -820,12 +820,12 @@ class _TerminalPublished(Exception):
 
 def _launched_goose_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     """The env the runner hands to the Goose terminal it launches for ``session-1``."""
-    from omnigent.entities.session_resources import SessionResourceView
-    from omnigent.runner.native import orchestration as native_orchestration
-    from omnigent.runner.resource_registry import SessionResourceRegistry
+    from pantheon.entities.session_resources import SessionResourceView
+    from pantheon.runner.native import orchestration as native_orchestration
+    from pantheon.runner.resource_registry import SessionResourceRegistry
 
     monkeypatch.setattr(
-        "omnigent.harnesses.goose_native.main.resolve_goose_executable", lambda: "goose"
+        "pantheon.harnesses.goose_native.main.resolve_goose_executable", lambda: "goose"
     )
     monkeypatch.setattr(native_orchestration, "_cancel_auto_forwarder_task", mock.AsyncMock())
     monkeypatch.setattr(

@@ -16,7 +16,7 @@ batch would die. The user-visible failures this suite guards against:
 
 Unlike ``test_import_sessions.py`` (which stubs the import endpoints), these
 tests run the REAL path end to end: they spawn an actual host daemon
-(``omnigent.host._daemon_entry``) against the live server, seed real Claude
+(``pantheon.host._daemon_entry``) against the live server, seed real Claude
 Code transcripts under the daemon's ``$HOME/.claude``, and drive the real
 Settings › Import UI. The assertions encode the DESIRED behavior, so they
 fail on a build with the bug and pass once imports survive oversized
@@ -40,7 +40,7 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.runner.transports.ws_tunnel.limits import RUNNER_TUNNEL_MAX_MESSAGE_BYTES
+from pantheon.runner.transports.ws_tunnel.limits import RUNNER_TUNNEL_MAX_MESSAGE_BYTES
 
 pytestmark = pytest.mark.min_server_version("0.16.0")
 
@@ -54,16 +54,16 @@ _NEW_TITLE = "inspect oversized-import NEW.md"
 
 # Ambient env that must not leak into the spawned host daemon: harness config
 # overrides would redirect the transcript scan away from the seeded $HOME,
-# and runner/host identity vars would make omnigent subprocesses take the
+# and runner/host identity vars would make pantheon subprocesses take the
 # wrong startup paths.
-_HOST_ENV_STRIP_PREFIXES = ("OMNIGENT_RUNNER_", "OMNIGENT_HOST_")
+_HOST_ENV_STRIP_PREFIXES = ("PANTHEON_RUNNER_", "PANTHEON_HOST_")
 _HOST_ENV_STRIP = (
     "CLAUDE_CONFIG_DIR",
     "CODEX_HOME",
     "QWEN_HOME",
     "PI_CODING_AGENT_DIR",
-    "OMNIGENT_CONFIG_HOME",
-    "OMNIGENT_DATA_DIR",
+    "PANTHEON_CONFIG_HOME",
+    "PANTHEON_DATA_DIR",
     "RUNNER_SERVER_URL",
 )
 
@@ -193,7 +193,7 @@ def import_host(
 
     host_id = uuid.uuid4().hex
     host_name = f"oversized-import-host-{uuid.uuid4().hex[:8]}"
-    omni_dir = home / ".omnigent"
+    omni_dir = home / ".pantheon"
     omni_dir.mkdir(parents=True, exist_ok=True)
     (omni_dir / "config.yaml").write_text(
         json.dumps({"host": {"host_id": host_id, "name": host_name}}),
@@ -210,7 +210,7 @@ def import_host(
     daemon_log = home / "host-daemon.log"
     with daemon_log.open("w") as log_handle:
         proc = subprocess.Popen(
-            [sys.executable, "-m", "omnigent.host._daemon_entry", "--server", live_server],
+            [sys.executable, "-m", "pantheon.host._daemon_entry", "--server", live_server],
             env=env,
             stdout=log_handle,
             stderr=subprocess.STDOUT,

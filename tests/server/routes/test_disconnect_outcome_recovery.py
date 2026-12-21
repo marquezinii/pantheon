@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.debug_log_helpers import capture_debug_rows
 
 
@@ -25,10 +25,10 @@ async def test_disconnect_failure_outcome_after_reconnect(
 
     Only a passive reconnect keeps the run-interruption marker the Inbox lists.
     """
-    from omnigent.runtime import disconnect_outcome, session_stream
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.schemas import ErrorDetail
-    from omnigent.stores.conversation_store import RUN_INTERRUPTED_AT_LABEL_KEY
+    from pantheon.runtime import disconnect_outcome, session_stream
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.schemas import ErrorDetail
+    from pantheon.stores.conversation_store import RUN_INTERRUPTED_AT_LABEL_KEY
 
     disconnect_outcome.reset_for_tests()
     store = SqlAlchemyConversationStore(db_uri)
@@ -61,7 +61,7 @@ async def test_disconnect_failure_outcome_after_reconnect(
         assert sessions_module._session_status_cache.get(session_id) == "idle"
         recovered = store.get_conversation(session_id)
         assert recovered is not None
-        assert recovered.labels["omnigent.last_task_error_code"] == ""
+        assert recovered.labels["pantheon.last_task_error_code"] == ""
         assert recovered.labels[RUN_INTERRUPTED_AT_LABEL_KEY] == (
             interrupted_at if passive else ""
         )
@@ -80,8 +80,8 @@ async def test_disconnect_failure_outcome_after_reconnect(
 @pytest.mark.asyncio
 async def test_passive_reconnect_keeps_genuine_failure_unwatched(db_uri: str) -> None:
     """A real task failure survives a reconnect and is never marked resumed."""
-    from omnigent.runtime import disconnect_outcome, session_stream
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import disconnect_outcome, session_stream
+    from pantheon.server.routes import sessions as sessions_module
 
     disconnect_outcome.reset_for_tests()
     store = SqlAlchemyConversationStore(db_uri)
@@ -89,8 +89,8 @@ async def test_passive_reconnect_keeps_genuine_failure_unwatched(db_uri: str) ->
     store.set_labels(
         conv.id,
         {
-            "omnigent.last_task_error_code": "native_turn_error",
-            "omnigent.last_task_error_message": "Synthetic provider rejection",
+            "pantheon.last_task_error_code": "native_turn_error",
+            "pantheon.last_task_error_message": "Synthetic provider rejection",
         },
     )
     sessions_module._session_status_cache[conv.id] = "failed"

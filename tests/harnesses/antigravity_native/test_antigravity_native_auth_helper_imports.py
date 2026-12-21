@@ -18,11 +18,11 @@ import sys
 sys.argv = ["databricks_auth", "--profile", "guard", "--host", "https://workspace.example"]
 try:
     runpy.run_module(
-        "omnigent.harnesses.antigravity_native.databricks_auth", run_name="__main__"
+        "pantheon.harnesses.antigravity_native.databricks_auth", run_name="__main__"
     )
 except SystemExit:
     pass
-print("model_catalog_loaded", "omnigent.models.model_catalog" in sys.modules)
+print("model_catalog_loaded", "pantheon.models.model_catalog" in sys.modules)
 """
 
 

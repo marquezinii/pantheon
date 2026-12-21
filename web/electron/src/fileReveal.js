@@ -36,7 +36,7 @@ function registerFileReveal({
   platform = process.platform,
   contentTypes = macContentTypes,
 }) {
-  ipcMain.handle("omnigent:reveal-file", async (event, hostId, rawPath) => {
+  ipcMain.handle("pantheon:reveal-file", async (event, hostId, rawPath) => {
     if (!isPinnedOriginSender(event)) return false;
     if (typeof hostId !== "string" || !hostId || hostId !== localHostId()) return false;
     if (typeof rawPath !== "string" || rawPath.includes("\0") || !path.isAbsolute(rawPath)) {

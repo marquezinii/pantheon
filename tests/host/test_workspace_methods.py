@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from google.protobuf.descriptor_pb2 import MethodOptions
 
-from omnigent.api.workspace.v1alpha1 import workspace_pb2
-from omnigent.host.workspace_methods import (
+from pantheon.api.workspace.v1alpha1 import workspace_pb2
+from pantheon.host.workspace_methods import (
     NON_PULL_REQUEST_METHODS,
     PULL_REQUEST_FIELDS,
     PULL_REQUEST_FINDERS,

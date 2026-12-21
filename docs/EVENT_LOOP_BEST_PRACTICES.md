@@ -1,6 +1,6 @@
 # Event-loop best practices
 
-Each Omnigent server process serves every HTTP request, WebSocket message, SSE
+Each Pantheon server process serves every HTTP request, WebSocket message, SSE
 stream and runner or host connection from one asyncio event loop. While code
 holds that loop, nothing else on the replica runs: other users' requests,
 stream deltas, heartbeats and health checks all wait. Use this guide when
@@ -10,7 +10,7 @@ and its reviewers.
 ## Review contract
 
 **Scope.** Code that runs on the server's event loop: `async def` functions in
-`omnigent/server/**` and `omnigent/runtime/**`, plus every synchronous function
+`pantheon/server/**` and `pantheon/runtime/**`, plus every synchronous function
 they call directly, including stores, registries, routers, policy engines,
 spec loaders and middleware. Coroutines started with `asyncio.create_task`,
 loop callbacks, and ASGI middleware run on the loop too. A call is off the loop
@@ -131,7 +131,7 @@ invariant when:
 - several writes must land in order.
 
 In those cases use `to_thread_joined(work)` from
-`omnigent/inner/_subprocess_lifecycle.py`, which runs `work` in a worker and
+`pantheon/inner/_subprocess_lifecycle.py`, which runs `work` in a worker and
 waits for it even if the caller is cancelled. `await_joined` does the same
 for an awaitable that is already off the loop or asynchronous; it doesn't
 offload anything itself.

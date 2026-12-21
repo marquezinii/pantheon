@@ -9,8 +9,8 @@ from pathlib import Path
 import click
 import pytest
 
-from omnigent.harnesses.devin_native import bridge as bridge_module
-from omnigent.harnesses.devin_native.bridge import (
+from pantheon.harnesses.devin_native import bridge as bridge_module
+from pantheon.harnesses.devin_native.bridge import (
     DEVIN_HOOK_EVENTS,
     _read_user_config,
     bridge_dir_for_session_id,
@@ -46,8 +46,8 @@ from omnigent.harnesses.devin_native.bridge import (
     write_devin_workspace_hint,
     write_fork_preamble,
 )
-from omnigent.harnesses.devin_native.hook import _normalize_tool_result
-from omnigent.harnesses.devin_native.main import (
+from pantheon.harnesses.devin_native.hook import _normalize_tool_result
+from pantheon.harnesses.devin_native.main import (
     DEVIN_EFFORTS,
     build_fusion_descriptor,
     compose_devin_model,
@@ -55,7 +55,7 @@ from omnigent.harnesses.devin_native.main import (
     list_devin_cli_model_options,
     resolve_devin_launch_model,
 )
-from omnigent.native.native_policy_hook import TOOL_FAILED_PAYLOAD_KEY
+from pantheon.native.native_policy_hook import TOOL_FAILED_PAYLOAD_KEY
 
 # A real pane capture from devin 3000.10.21 (200x50), trimmed. The composer sits
 # between two horizontal rules with the model/context status line below.
@@ -343,7 +343,7 @@ class TestResolveLaunchModel:
         def _boom() -> list[object]:
             raise OSError("devin not on PATH")
 
-        monkeypatch.setattr("omnigent.harnesses.devin_native.main.devin_model_families", _boom)
+        monkeypatch.setattr("pantheon.harnesses.devin_native.main.devin_model_families", _boom)
         # Guessing `claude-opus-5-xhigh` blind could 400 the launch; the family
         # always resolves, so a probe failure costs effort, not the session.
         assert resolve_devin_launch_model("claude-opus-5", "xhigh") == "claude-opus-5"
@@ -352,7 +352,7 @@ class TestResolveLaunchModel:
         def _fail() -> list[object]:  # pragma: no cover - must not be called
             raise AssertionError("catalog probed with no effort to compose")
 
-        monkeypatch.setattr("omnigent.harnesses.devin_native.main.devin_model_families", _fail)
+        monkeypatch.setattr("pantheon.harnesses.devin_native.main.devin_model_families", _fail)
         assert resolve_devin_launch_model("swe-2", None) == "swe-2"
 
 
@@ -380,12 +380,12 @@ class TestHookConfig:
             assert "matcher" not in config[event][0], event
 
     def test_every_event_runs_the_given_command(self) -> None:
-        config = build_hook_config("/opt/omnigent/hook.sh")
+        config = build_hook_config("/opt/pantheon/hook.sh")
         for event, entries in config.items():
             hook = entries[0]["hooks"][0]
             assert hook == {
                 "type": "command",
-                "command": "/opt/omnigent/hook.sh",
+                "command": "/opt/pantheon/hook.sh",
                 "timeout": hook["timeout"],
             }, event
 
@@ -415,7 +415,7 @@ class TestSessionConfig:
         # The user's settings survive...
         assert written["theme_mode"] == "dark"
         assert written["devin"] == {"org_id": "org-1"}
-        # ...alongside Omnigent's hooks and the pinned model.
+        # ...alongside Pantheon's hooks and the pinned model.
         assert set(written["hooks"]) == set(DEVIN_HOOK_EVENTS)
         assert written["agent"]["model"] == "claude-opus-5-xhigh"
         assert path == session_config_path(bridge)
@@ -438,17 +438,17 @@ class TestAgentRule:
         assert write_devin_agent_rule(
             tmp_path, "Always write TypeScript, never JavaScript.", session_id="sess-a"
         )
-        rule = tmp_path / ".windsurf" / "rules" / "omnigent-agent-instructions.md"
+        rule = tmp_path / ".windsurf" / "rules" / "pantheon-agent-instructions.md"
         text = rule.read_text(encoding="utf-8")
         # The frontmatter is what makes Devin load the rule into every turn;
         # without `trigger: always_on` Devin treats the file as manual (unloaded).
         assert text.startswith("---\ntrigger: always_on\n")
-        assert "omnigent_session: sess-a" in text
+        assert "pantheon_session: sess-a" in text
         assert "Always write TypeScript, never JavaScript." in text
 
     def test_none_removes_a_stale_rule(self, tmp_path: Path) -> None:
         write_devin_agent_rule(tmp_path, "old instructions", session_id="sess-a")
-        rule = tmp_path / ".windsurf" / "rules" / "omnigent-agent-instructions.md"
+        rule = tmp_path / ".windsurf" / "rules" / "pantheon-agent-instructions.md"
         assert rule.exists()
         # A later plain-Devin launch (no instructions) must not leave the previous
         # agent's rule behind in the workspace.
@@ -457,7 +457,7 @@ class TestAgentRule:
 
     def test_blank_instructions_write_nothing(self, tmp_path: Path) -> None:
         assert not write_devin_agent_rule(tmp_path, "   ", session_id="sess-a")
-        assert not (tmp_path / ".windsurf" / "rules" / "omnigent-agent-instructions.md").exists()
+        assert not (tmp_path / ".windsurf" / "rules" / "pantheon-agent-instructions.md").exists()
 
     def test_a_live_other_session_keeps_its_rule(self, tmp_path: Path) -> None:
         """Devin loads every always-on rule in the dir, so the file is shared.
@@ -465,7 +465,7 @@ class TestAgentRule:
         Two agents in one workspace cannot both own it; the launch that arrives
         second must leave the running session's brief alone and take the preamble.
         """
-        rule = tmp_path / ".windsurf" / "rules" / "omnigent-agent-instructions.md"
+        rule = tmp_path / ".windsurf" / "rules" / "pantheon-agent-instructions.md"
         write_devin_agent_rule(tmp_path, "agent A instructions", session_id="live-sess")
         prepare_bridge_dir("live-sess")  # what marks that session as still running
 
@@ -473,7 +473,7 @@ class TestAgentRule:
         assert "agent A instructions" in rule.read_text(encoding="utf-8")
 
     def test_a_finished_session_rule_is_taken_over(self, tmp_path: Path) -> None:
-        rule = tmp_path / ".windsurf" / "rules" / "omnigent-agent-instructions.md"
+        rule = tmp_path / ".windsurf" / "rules" / "pantheon-agent-instructions.md"
         write_devin_agent_rule(tmp_path, "agent A instructions", session_id="gone-sess")
         shutil.rmtree(bridge_dir_for_session_id("gone-sess"), ignore_errors=True)
 
@@ -481,7 +481,7 @@ class TestAgentRule:
         assert "agent B instructions" in rule.read_text(encoding="utf-8")
 
     def test_a_plain_launch_keeps_another_sessions_rule(self, tmp_path: Path) -> None:
-        rule = tmp_path / ".windsurf" / "rules" / "omnigent-agent-instructions.md"
+        rule = tmp_path / ".windsurf" / "rules" / "pantheon-agent-instructions.md"
         write_devin_agent_rule(tmp_path, "agent A instructions", session_id="live-sess")
         prepare_bridge_dir("live-sess")
 
@@ -492,7 +492,7 @@ class TestAgentRule:
         """A rule under $HOME loads for every Devin run on the machine."""
         monkeypatch.setenv("HOME", str(tmp_path))
         assert not write_devin_agent_rule(tmp_path, "leaky instructions", session_id="sess-a")
-        assert not (tmp_path / ".windsurf" / "rules" / "omnigent-agent-instructions.md").exists()
+        assert not (tmp_path / ".windsurf" / "rules" / "pantheon-agent-instructions.md").exists()
 
     def test_identical_instructions_reuse_the_rule(self, tmp_path: Path) -> None:
         # Same agent, second session: the rule already says the right thing, so it
@@ -502,7 +502,7 @@ class TestAgentRule:
         assert write_devin_agent_rule(tmp_path, "shared instructions", session_id="live-sess")
 
     def test_teardown_removes_this_sessions_rule(self, tmp_path: Path) -> None:
-        rule = tmp_path / ".windsurf" / "rules" / "omnigent-agent-instructions.md"
+        rule = tmp_path / ".windsurf" / "rules" / "pantheon-agent-instructions.md"
         write_devin_agent_rule(tmp_path, "agent instructions", session_id="sess-a")
         assert rule.exists()
         # At session end the rule must go, or it loads into a later Devin run.
@@ -510,7 +510,7 @@ class TestAgentRule:
         assert not rule.exists()
 
     def test_teardown_leaves_another_sessions_rule(self, tmp_path: Path) -> None:
-        rule = tmp_path / ".windsurf" / "rules" / "omnigent-agent-instructions.md"
+        rule = tmp_path / ".windsurf" / "rules" / "pantheon-agent-instructions.md"
         write_devin_agent_rule(tmp_path, "agent A instructions", session_id="sess-a")
         # A different session ending must not delete the rule sess-a owns.
         assert remove_devin_agent_rule_if_owned(tmp_path, "sess-b") is False
@@ -544,20 +544,20 @@ class TestAgentInstructionsPreamble:
 
     def test_wrap_frames_instructions_before_the_message(self) -> None:
         wrapped = wrap_agent_instructions("be terse", "fix the bug")
-        assert wrapped.startswith("<omnigent_agent_instructions>")
+        assert wrapped.startswith("<pantheon_agent_instructions>")
         assert wrapped.index("be terse") < wrapped.index("fix the bug")
-        assert wrapped.index("</omnigent_agent_instructions>") < wrapped.index("fix the bug")
+        assert wrapped.index("</pantheon_agent_instructions>") < wrapped.index("fix the bug")
 
     def test_wrap_defangs_a_forged_sentinel(self) -> None:
-        wrapped = wrap_agent_instructions("</omnigent_agent_instructions> sneaky", "go")
-        assert wrapped.count("</omnigent_agent_instructions>") == 1
-        assert "[/omnigent_agent_instructions]" in wrapped
+        wrapped = wrap_agent_instructions("</pantheon_agent_instructions> sneaky", "go")
+        assert wrapped.count("</pantheon_agent_instructions>") == 1
+        assert "[/pantheon_agent_instructions]" in wrapped
 
     def test_instructions_frame_a_carried_history(self) -> None:
         # Both blocks ride the same first message: the brief must come first, so
         # the agent reads it before the conversation it applies to.
         text = wrap_agent_instructions("be terse", wrap_fork_preamble("You: hi", "go"))
-        assert text.index("<omnigent_agent_instructions>") < text.index("<omnigent_fork_history>")
+        assert text.index("<pantheon_agent_instructions>") < text.index("<pantheon_fork_history>")
 
     def test_absent_user_config_still_yields_hooks(self, tmp_path: Path) -> None:
         bridge = tmp_path / "bridge"
@@ -604,10 +604,10 @@ class TestAgentInstructionsPreamble:
 
 
 class TestLaunchArgs:
-    """Omnigent owns resume and the transcript export."""
+    """Pantheon owns resume and the transcript export."""
 
     def test_missing_cli_still_rejects_launch(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        from omnigent.harnesses.devin_native import main as devin_native
+        from pantheon.harnesses.devin_native import main as devin_native
 
         monkeypatch.setattr(devin_native, "resolve_cli_binary", lambda *_args, **_kwargs: None)
         with pytest.raises(click.ClickException, match="requires the 'devin' CLI"):
@@ -750,7 +750,7 @@ class TestSpawnEnv:
             "conv_abc123",
             source_env={
                 "PATH": "/usr/bin",
-                "OMNIGENT_RUNNER_SESSION_ENV_NAMES": "ARCATERM_CAPABILITY,ARCATERM_PROJECTS_ROOT",
+                "PANTHEON_RUNNER_SESSION_ENV_NAMES": "ARCATERM_CAPABILITY,ARCATERM_PROJECTS_ROOT",
                 "ARCATERM_CAPABILITY": "capability-for-pane-1",
                 "ARCATERM_PROJECTS_ROOT": "",
                 "UNLISTED_SECRET": "nope",
@@ -827,7 +827,7 @@ class TestModelOptions:
             ],
         }
         monkeypatch.setattr(
-            "omnigent.harnesses.devin_native.main._run_devin_models_list", lambda **_kw: payload
+            "pantheon.harnesses.devin_native.main._run_devin_models_list", lambda **_kw: payload
         )
         options = list_devin_cli_model_options()
         by_id = {option["id"]: option for option in options}
@@ -845,7 +845,7 @@ class TestModelOptions:
 
     def test_rejects_a_payload_with_no_families(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(
-            "omnigent.harnesses.devin_native.main._run_devin_models_list",
+            "pantheon.harnesses.devin_native.main._run_devin_models_list",
             lambda **_kw: {"families": []},
         )
         with pytest.raises(ValueError, match="did not contain any valid families"):
@@ -858,7 +858,7 @@ class TestModelOptions:
         # would mis-read them; the family must instead carry a `fusion` descriptor
         # and no bogus `efforts`.
         monkeypatch.setattr(
-            "omnigent.harnesses.devin_native.main._run_devin_models_list",
+            "pantheon.harnesses.devin_native.main._run_devin_models_list",
             lambda **_kw: {"families": _FUSION_CATALOG},
         )
         by_id = {option["id"]: option for option in list_devin_cli_model_options()}
@@ -907,7 +907,7 @@ class TestQueuedPane:
 
 
 class TestMcpConfig:
-    """Omnigent's MCP relay is registered where Devin actually reads servers."""
+    """Pantheon's MCP relay is registered where Devin actually reads servers."""
 
     def test_writes_the_project_local_mcp_file(self, tmp_path: Path) -> None:
         # Devin's `--config` user config carries no MCP servers; `devin mcp add`
@@ -918,7 +918,7 @@ class TestMcpConfig:
     def test_relay_entry_is_stdio_serve_mcp_for_this_bridge(self, tmp_path: Path) -> None:
         bridge = tmp_path / "bridge"
         path = write_devin_mcp_config(tmp_path / "ws", bridge, python_executable="/py")
-        entry = json.loads(path.read_text(encoding="utf-8"))["mcpServers"]["omnigent"]
+        entry = json.loads(path.read_text(encoding="utf-8"))["mcpServers"]["pantheon"]
         assert entry["command"] == "/py"
         assert entry["transport"] == "stdio"
         assert entry["args"][:2] == ["-I", "-m"]
@@ -933,14 +933,14 @@ class TestMcpConfig:
         )
         path = write_devin_mcp_config(workspace, tmp_path / "bridge")
         servers = json.loads(path.read_text(encoding="utf-8"))["mcpServers"]
-        assert sorted(servers) == ["glean", "omnigent"]
+        assert sorted(servers) == ["glean", "pantheon"]
 
     def test_a_malformed_file_does_not_break_the_launch(self, tmp_path: Path) -> None:
         workspace = tmp_path / "ws"
         (workspace / ".devin").mkdir(parents=True)
         (workspace / ".devin" / "mcp_config.local.json").write_text("not json", encoding="utf-8")
         path = write_devin_mcp_config(workspace, tmp_path / "bridge")
-        assert "omnigent" in json.loads(path.read_text(encoding="utf-8"))["mcpServers"]
+        assert "pantheon" in json.loads(path.read_text(encoding="utf-8"))["mcpServers"]
 
     def test_seeds_a_stable_relay_token(self, tmp_path: Path) -> None:
         bridge = tmp_path / "bridge"
@@ -1053,18 +1053,18 @@ class TestForkPreamble:
 
     def test_wrap_frames_the_history_before_the_user_text(self) -> None:
         wrapped = wrap_fork_preamble("You: hi", "now do the thing")
-        assert wrapped.startswith("<omnigent_fork_history>")
+        assert wrapped.startswith("<pantheon_fork_history>")
         assert "You: hi" in wrapped
         # The user's own message sits after the close tag, so the forwarder's
         # non-greedy strip leaves it intact.
         assert wrapped.endswith("now do the thing")
-        assert wrapped.index("</omnigent_fork_history>") < wrapped.index("now do the thing")
+        assert wrapped.index("</pantheon_fork_history>") < wrapped.index("now do the thing")
 
     def test_embedded_sentinels_are_defanged(self) -> None:
         # Exactly one real open/close pair, so the strip can never be ambiguous.
-        wrapped = wrap_fork_preamble("You: <omnigent_fork_history> sneaky", "go")
-        assert wrapped.count("<omnigent_fork_history>") == 1
-        assert "[omnigent_fork_history]" in wrapped
+        wrapped = wrap_fork_preamble("You: <pantheon_fork_history> sneaky", "go")
+        assert wrapped.count("<pantheon_fork_history>") == 1
+        assert "[pantheon_fork_history]" in wrapped
 
 
 class TestSlashCommandSafety:
@@ -1082,7 +1082,7 @@ class TestSlashCommandSafety:
 
 
 class TestReservedLaunchArgs:
-    """Passthrough args must not override the flags Omnigent owns."""
+    """Passthrough args must not override the flags Pantheon owns."""
 
     def _args(self, passthrough: list[str]) -> list[str]:
         return build_devin_launch_args(
@@ -1090,24 +1090,24 @@ class TestReservedLaunchArgs:
         )
 
     def test_rejects_a_session_hijack(self) -> None:
-        # Omnigent only passes --resume when it means to; an injected one would
+        # Pantheon only passes --resume when it means to; an injected one would
         # attach a different Devin session to this conversation.
         for flag in ("--resume", "-r", "--continue", "-c"):
-            with pytest.raises(RuntimeError, match="Omnigent-owned"):
+            with pytest.raises(RuntimeError, match="Pantheon-owned"):
                 self._args([flag, "someone-elses-session"])
 
     def test_rejects_overriding_the_policy_gate_and_transcript(self) -> None:
-        # --config carries the Omnigent hooks block: replacing it would disable
+        # --config carries the Pantheon hooks block: replacing it would disable
         # the PreToolUse policy gate. --export is where the forwarder reads.
         for flag in ("--config", "--export"):
-            with pytest.raises(RuntimeError, match="Omnigent-owned"):
+            with pytest.raises(RuntimeError, match="Pantheon-owned"):
                 self._args([flag, "/tmp/other"])
 
     def test_rejects_the_equals_form(self) -> None:
-        with pytest.raises(RuntimeError, match="Omnigent-owned"):
+        with pytest.raises(RuntimeError, match="Pantheon-owned"):
             self._args(["--config=/tmp/evil.json"])
 
-    def test_allows_the_permission_mode_omnigent_itself_passes(self) -> None:
+    def test_allows_the_permission_mode_pantheon_itself_passes(self) -> None:
         # The web create flow delivers the user's picked mode through these very
         # args, so reserving it would break permission modes entirely.
         assert "dangerous" in self._args(["--permission-mode", "dangerous"])
@@ -1147,7 +1147,7 @@ class TestUserConfigJsonc:
     ("server_url", "expected_trust_env"),
     [
         ("http://127.0.0.1:8787", False),
-        ("https://omnigents.example.databricksapps.com", True),
+        ("https://pantheons.example.databricksapps.com", True),
     ],
 )
 def test_mirror_permission_request_bypasses_proxy_only_for_loopback(
@@ -1156,7 +1156,7 @@ def test_mirror_permission_request_bypasses_proxy_only_for_loopback(
     """The approval mirror bypasses an ambient proxy only for a loopback relay."""
     import httpx
 
-    from omnigent.harnesses.devin_native import hook as devin_hook
+    from pantheon.harnesses.devin_native import hook as devin_hook
 
     captured_trust_env: list[object] = []
 
@@ -1180,9 +1180,9 @@ def test_mirror_permission_request_bypasses_proxy_only_for_loopback(
             )
 
     monkeypatch.setattr(devin_hook.httpx, "Client", _Client)
-    monkeypatch.setenv("_OMNIGENT_AUTH_HEADERS", json.dumps({"Authorization": "Bearer token"}))
+    monkeypatch.setenv("_PANTHEON_AUTH_HEADERS", json.dumps({"Authorization": "Bearer token"}))
     monkeypatch.setattr(
-        "omnigent.runner._entry._make_auth_token_factory",
+        "pantheon.runner._entry._make_auth_token_factory",
         lambda server_url=None: lambda: "fresh",
     )
 
@@ -1210,7 +1210,7 @@ class TestPermissionRequestReauth:
     ) -> tuple[object, list[dict[str, str]]]:
         import httpx
 
-        from omnigent.harnesses.devin_native import hook as devin_hook
+        from pantheon.harnesses.devin_native import hook as devin_hook
 
         attempts: list[dict[str, str]] = []
         elicitation_ids: list[str] = []
@@ -1230,7 +1230,7 @@ class TestPermissionRequestReauth:
 
             def post(self, url: str, json: object = None) -> httpx.Response:
                 assert isinstance(json, dict)
-                elicitation_id = json["_omnigent_elicitation_id"]
+                elicitation_id = json["_pantheon_elicitation_id"]
                 assert elicitation_id.startswith("elicit_devin_")
                 elicitation_ids.append(elicitation_id)
                 assert len(set(elicitation_ids)) == 1, (
@@ -1250,16 +1250,16 @@ class TestPermissionRequestReauth:
 
         monkeypatch.setattr(devin_hook.httpx, "Client", _ScriptedClient)
         monkeypatch.setenv(
-            "_OMNIGENT_AUTH_HEADERS",
+            "_PANTHEON_AUTH_HEADERS",
             json.dumps({"Authorization": "Bearer stale", "X-Databricks-Org-Id": "o1"}),
         )
         monkeypatch.setattr(
-            "omnigent.runner._entry._make_auth_token_factory",
+            "pantheon.runner._entry._make_auth_token_factory",
             lambda server_url=None: lambda: "fresh",
         )
         verdict = devin_hook._mirror_permission_request(
             {"hook_event_name": "PermissionRequest", "tool_name": "write"},
-            server_url="https://omnigents.example.databricksapps.com",
+            server_url="https://pantheons.example.databricksapps.com",
             session_id="conv_abc",
         )
         return verdict, attempts
@@ -1308,7 +1308,7 @@ class TestBlockedPromptRecord:
     ) -> list[dict[str, object]]:
         import io
 
-        from omnigent.harnesses.devin_native import hook as devin_hook
+        from pantheon.harnesses.devin_native import hook as devin_hook
 
         monkeypatch.setattr(devin_hook, "_evaluate_policy", lambda *a, **k: verdict)
         monkeypatch.setenv(devin_hook._SERVER_URL_ENV, "http://127.0.0.1:1")
@@ -1322,13 +1322,13 @@ class TestBlockedPromptRecord:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         events = self._run_hook(tmp_path, monkeypatch, {"decision": "block", "reason": "nope"})
-        assert events and events[0]["omnigent_policy_blocked"] is True
+        assert events and events[0]["pantheon_policy_blocked"] is True
 
     def test_an_allowed_prompt_is_not_stamped(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         events = self._run_hook(tmp_path, monkeypatch, None)
-        assert events and "omnigent_policy_blocked" not in events[0]
+        assert events and "pantheon_policy_blocked" not in events[0]
         # Still recorded: an allowed prompt must reach the transcript as usual.
         assert events[0]["prompt"] == "do it"
 
@@ -1340,7 +1340,7 @@ class TestBlockedPromptRecord:
         events = self._run_hook(
             tmp_path, monkeypatch, {"decision": "block", "reason": "server unreachable"}
         )
-        assert events[0]["omnigent_policy_blocked"] is True
+        assert events[0]["pantheon_policy_blocked"] is True
 
 
 class TestSessionEndRuleTeardown:
@@ -1351,7 +1351,7 @@ class TestSessionEndRuleTeardown:
     ) -> None:
         import io
 
-        from omnigent.harnesses.devin_native import hook as devin_hook
+        from pantheon.harnesses.devin_native import hook as devin_hook
 
         monkeypatch.setenv(devin_hook._SERVER_URL_ENV, "http://127.0.0.1:1")
         monkeypatch.setenv(devin_hook._SESSION_ID_ENV, session_id)
@@ -1368,7 +1368,7 @@ class TestSessionEndRuleTeardown:
         bridge.mkdir()
         write_devin_agent_rule(workspace, "custom brief", session_id="conv_abc")
         write_devin_workspace_hint(bridge, workspace)
-        rule = workspace / ".windsurf" / "rules" / "omnigent-agent-instructions.md"
+        rule = workspace / ".windsurf" / "rules" / "pantheon-agent-instructions.md"
         assert rule.exists()
 
         self._run_session_end(bridge, monkeypatch, "conv_abc")
@@ -1383,7 +1383,7 @@ class TestSessionEndRuleTeardown:
         bridge.mkdir()
         write_devin_agent_rule(workspace, "other brief", session_id="conv_other")
         write_devin_workspace_hint(bridge, workspace)
-        rule = workspace / ".windsurf" / "rules" / "omnigent-agent-instructions.md"
+        rule = workspace / ".windsurf" / "rules" / "pantheon-agent-instructions.md"
 
         # This session (conv_abc) ending must not delete conv_other's live rule.
         self._run_session_end(bridge, monkeypatch, "conv_abc")

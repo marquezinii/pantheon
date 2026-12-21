@@ -14,21 +14,21 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.exc import IntegrityError
 
-from omnigent.db.db_models import SqlAgent, current_workspace_id, workspace_scope
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities import Agent, PagedList
-from omnigent.errors import OmnigentError, StaleCursorError
-from omnigent.server.auth import RESERVED_USER_LOCAL
-from omnigent.stores.agent_store import AgentStore
-from omnigent.stores.agent_store.sqlalchemy_store import (
+from pantheon.db.db_models import SqlAgent, current_workspace_id, workspace_scope
+from pantheon.db.utils import get_or_create_engine
+from pantheon.entities import Agent, PagedList
+from pantheon.errors import PantheonError, StaleCursorError
+from pantheon.server.auth import RESERVED_USER_LOCAL
+from pantheon.stores.agent_store import AgentStore
+from pantheon.stores.agent_store.sqlalchemy_store import (
     _RECOVERY_CURSORS,
     _USER_AGENT_READ_CAP,
     SqlAlchemyAgentStore,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 
 
@@ -113,7 +113,7 @@ def test_get_by_name_and_list_hide_session_scoped_agents(
     """Public agent lookup APIs return only template agents."""
     engine = get_or_create_engine(db_uri)
     with engine.begin() as conn:
-        # kind moved to omnigent_conversation_metadata; conversations no longer has it.
+        # kind moved to pantheon_conversation_metadata; conversations no longer has it.
         conn.execute(
             sa.text(
                 "INSERT INTO conversations "
@@ -260,7 +260,7 @@ def test_list_pages_seek_the_cursor_among_rows_sharing_its_created_at(
     agent_store: SqlAlchemyAgentStore, monkeypatch: pytest.MonkeyPatch, listing: str
 ) -> None:
     """Rows sharing a timestamp page by id, and each page seeks the whole sort key."""
-    monkeypatch.setattr("omnigent.stores.agent_store.sqlalchemy_store.now_epoch", lambda: 1_000)
+    monkeypatch.setattr("pantheon.stores.agent_store.sqlalchemy_store.now_epoch", lambda: 1_000)
     project_id = uuid.uuid4().hex
     if listing == "project":
         SqlAlchemyProjectStore(agent_store.storage_location).create(project_id, "Board", None)
@@ -330,7 +330,7 @@ def test_list_mysql_deep_page_seeks_to_the_cursor(
 
     if agent_store._engine.dialect.name != "mysql":
         pytest.skip("MySQL execution-plan regression")
-    monkeypatch.setattr("omnigent.stores.agent_store.sqlalchemy_store.now_epoch", lambda: 1_000)
+    monkeypatch.setattr("pantheon.stores.agent_store.sqlalchemy_store.now_epoch", lambda: 1_000)
     for i in range(600):
         agent_store.create(uuid.uuid4().hex, f"agent-{i}", f"loc-{i}/hash")
     with agent_store._engine.begin() as connection:
@@ -717,11 +717,11 @@ def test_session_scoped_agent_resolves_to_root_split_db(tmp_path: Path) -> None:
     """Split-DB: the lookup resolves the root when conversations live in the AP DB.
 
     ``conversations`` (agent_id + root_conversation_id) is on the AP DB while the
-    agent row is on the Omnigent DB; the reverse lookup must target the AP engine.
+    agent row is on the Pantheon DB; the reverse lookup must target the AP engine.
     """
-    omnigent_uri = f"sqlite:///{tmp_path}/omnigent.db"
+    pantheon_uri = f"sqlite:///{tmp_path}/pantheon.db"
     conv_uri = f"sqlite:///{tmp_path}/conversations.db"
-    conversation_store = SqlAlchemyConversationStore(omnigent_uri, conv_uri)
+    conversation_store = SqlAlchemyConversationStore(pantheon_uri, conv_uri)
 
     created = conversation_store.create_session_with_agent(
         agent_id="a0000000000000000000000000000004",
@@ -744,7 +744,7 @@ def test_session_scoped_agent_resolves_to_root_split_db(tmp_path: Path) -> None:
         sub_agent_name="worker_b",
     )
 
-    agent_store = SqlAlchemyAgentStore(omnigent_uri, conv_uri)
+    agent_store = SqlAlchemyAgentStore(pantheon_uri, conv_uri)
     fetched = agent_store.get(created.agent.id)
     assert fetched is not None
     assert fetched.session_id == mint_id
@@ -761,7 +761,7 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> None:
     """Give each new row its own created_at so "newest first" is deterministic."""
     ticks = iter(range(1_000, 100_000))
     monkeypatch.setattr(
-        "omnigent.stores.agent_store.sqlalchemy_store.now_epoch", lambda: next(ticks)
+        "pantheon.stores.agent_store.sqlalchemy_store.now_epoch", lambda: next(ticks)
     )
 
 
@@ -1070,8 +1070,8 @@ def _project(db_uri: str, owner: str | None = _OWNER) -> str:
 def _share_left_behind(db_uri: str, project_id: str) -> None:
     """More shares than share cleanup's one batch, so a deletion that reaches
     its final transaction has to come back and try again."""
-    from omnigent.db.db_models import SqlProjectShare
-    from omnigent.db.utils import get_or_create_engine
+    from pantheon.db.db_models import SqlProjectShare
+    from pantheon.db.utils import get_or_create_engine
 
     engine = get_or_create_engine(db_uri)
     with engine.begin() as connection:
@@ -1092,8 +1092,8 @@ def _share_left_behind(db_uri: str, project_id: str) -> None:
 
 def _clear_shares(db_uri: str, project_id: str) -> None:
     """Take the shares away, so the retrying deletion can finish."""
-    from omnigent.db.db_models import SqlProjectShare
-    from omnigent.db.utils import get_or_create_engine
+    from pantheon.db.db_models import SqlProjectShare
+    from pantheon.db.utils import get_or_create_engine
 
     engine = get_or_create_engine(db_uri)
     with engine.begin() as connection:
@@ -1104,7 +1104,7 @@ def _clear_shares(db_uri: str, project_id: str) -> None:
 
 def _turn_on_factory(db_uri: str, project_id: str, *, owner: str | None = _OWNER) -> None:
     """Enable Factory on the project, as its owner's first enable does."""
-    from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
+    from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
 
     SqlAlchemyFactorySettingsStore(db_uri).update(
         project_id, actor_user_id=owner, changes={"enabled": True}
@@ -1237,7 +1237,7 @@ def test_a_deletion_that_fails_leaves_its_agents_project_scoped(
     _share_left_behind(db_uri, project)  # share cleanup cannot finish: the delete retries
 
     with recorded_statements(db_uri) as captured:
-        with pytest.raises(OmnigentError, match="share cleanup is incomplete"):
+        with pytest.raises(PantheonError, match="share cleanup is incomplete"):
             projects.delete(project, user_id=_OWNER)
 
     # No agent statement at all: detachment never ran while the project lived.
@@ -1393,7 +1393,7 @@ def test_recovery_cursors_take_turns_between_threads() -> None:
     step — a read with its touch, a write with its touch — must never
     interleave with another's: a full table's eviction striking between the
     steps would raise straight out of a listing."""
-    from omnigent.stores.agent_store import sqlalchemy_store as module
+    from pantheon.stores.agent_store import sqlalchemy_store as module
 
     table = module._RECOVERY_CURSORS
     original = table.move_to_end

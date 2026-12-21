@@ -7,8 +7,8 @@ import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { RoutingProvider, basenamedRouting, reactRouterRouting } from "@/lib/routing";
 
 vi.mock("@/lib/analytics", () => ({
-  useOmnigentPageView: vi.fn(),
-  useOmnigentAnalytics: () => ({ trackClick: vi.fn() }),
+  usePantheonPageView: vi.fn(),
+  usePantheonAnalytics: () => ({ trackClick: vi.fn() }),
 }));
 vi.mock("@/shell/AppShell", () => ({
   AppShell: () => (
@@ -110,7 +110,7 @@ vi.mock("@/extensions/ExtensionProvider", () => ({
 }));
 
 import App from "./App";
-import { useOmnigentPageView } from "@/lib/analytics";
+import { usePantheonPageView } from "@/lib/analytics";
 
 const chunkError = vi.hoisted(
   () => new TypeError("Failed to fetch dynamically imported module: /assets/old.js"),
@@ -202,7 +202,7 @@ describe("ordinary page render failures", () => {
     { path: "/mount/tasks", basename: "/mount", needsSetup: false },
     { path: "/setup", basename: undefined, needsSetup: true },
   ])("offers recovery at $path without reloading", async ({ path, basename, needsSetup }) => {
-    vi.mocked(useOmnigentPageView).mockClear();
+    vi.mocked(usePantheonPageView).mockClear();
     render(
       <CapabilitiesProvider
         info={{ ...FALLBACK_SERVER_INFO, accounts_enabled: needsSetup, needs_setup: needsSetup }}
@@ -223,7 +223,7 @@ describe("ordinary page render failures", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(reload).not.toHaveBeenCalled();
-    if (!needsSetup) expect(useOmnigentPageView).not.toHaveBeenCalled();
+    if (!needsSetup) expect(usePantheonPageView).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -426,32 +426,32 @@ describe("Extension page routes", () => {
 
 describe("Floating composer route", () => {
   afterEach(() => {
-    delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+    delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
     floatingPage.suspend = false;
   });
 
   it("shows only a quiet background while the panel page's code loads", () => {
-    (window as { omnigentDesktop?: unknown }).omnigentDesktop = { kind: "electron" };
+    (window as { pantheonDesktop?: unknown }).pantheonDesktop = { kind: "electron" };
     floatingPage.suspend = true;
     renderRoute("/compose/floating", { floating_composer: true });
     expect(screen.getByRole("status")).toHaveClass("bg-background");
-    expect(screen.getByText("Loading Omnigent…")).toHaveClass("sr-only");
+    expect(screen.getByText("Loading Pantheon…")).toHaveClass("sr-only");
   });
 
   it("is not found with the flag off, or outside the desktop app", async () => {
-    (window as { omnigentDesktop?: unknown }).omnigentDesktop = { kind: "electron" };
+    (window as { pantheonDesktop?: unknown }).pantheonDesktop = { kind: "electron" };
     renderRoute("/compose/floating");
     expect(await screen.findByText("not found")).toBeInTheDocument();
     cleanup();
 
-    delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+    delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
     renderRoute("/compose/floating", { floating_composer: true });
     expect(await screen.findByText("not found")).toBeInTheDocument();
     expect(screen.queryByText("floating composer page")).toBeNull();
   });
 
   it("shows only a quiet background while the panel's server info loads", () => {
-    (window as { omnigentDesktop?: unknown }).omnigentDesktop = { kind: "electron" };
+    (window as { pantheonDesktop?: unknown }).pantheonDesktop = { kind: "electron" };
     renderRoute("/compose/floating", {}, "loading");
     expect(screen.getByRole("status")).toHaveClass("bg-background");
     expect(screen.queryByLabelText("Loading")).toBeNull();
@@ -463,7 +463,7 @@ describe("Floating composer route", () => {
   });
 
   it("renders the panel page in the desktop app with the flag on, outside the shell", async () => {
-    (window as { omnigentDesktop?: unknown }).omnigentDesktop = { kind: "electron" };
+    (window as { pantheonDesktop?: unknown }).pantheonDesktop = { kind: "electron" };
     renderRoute("/compose/floating", { floating_composer: true });
     expect(await screen.findByText("floating composer page")).toBeInTheDocument();
     expect(screen.queryByText("app shell")).toBeNull();

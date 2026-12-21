@@ -1,9 +1,9 @@
-"""``omnigent host`` boot with a token-less Databricks OAuth profile.
+"""``pantheon host`` boot with a token-less Databricks OAuth profile.
 
 Reconstructs the reported journey: ``~/.databrickscfg`` names an OAuth
 profile (``auth_type = databricks-cli``, no static ``token``) whose session
 cannot mint a token, ucode state exists for that workspace, and the global
-Omnigent auth routes native Claude through that profile. ``omnigent host``
+Pantheon auth routes native Claude through that profile. ``pantheon host``
 run in a real terminal (pexpect PTY — host logging mirrors to stderr exactly
 as for a user) prewarms the native model catalogs at registration; live
 Databricks model discovery fails and falls back to cached ucode models.
@@ -55,7 +55,7 @@ def _stage_home(home: Path) -> None:
     """Seed a host ``$HOME`` that routes native Claude through a token-less
     Databricks OAuth profile the databricks-sdk cannot mint a token for."""
     (home / ".ucode").mkdir(parents=True)
-    (home / ".omnigent").mkdir()
+    (home / ".pantheon").mkdir()
     (home / ".databrickscfg").write_text(
         f"[{_PROFILE}]\nhost      = {_WORKSPACE_URL}\nauth_type = databricks-cli\n"
     )
@@ -85,7 +85,7 @@ def _stage_home(home: Path) -> None:
             }
         )
     )
-    (home / ".omnigent" / "config.yaml").write_text(
+    (home / ".pantheon" / "config.yaml").write_text(
         f"auth:\n  type: databricks\n  profile: {_PROFILE}\n"
     )
 
@@ -99,8 +99,8 @@ def _host_env(home: Path) -> dict[str, str]:
     env["TERM"] = "xterm"
     for var in [name for name in env if name.startswith("DATABRICKS_")]:
         del env[var]
-    env.pop("OMNIGENT_DATA_DIR", None)
-    env["OMNIGENT_CONFIG_HOME"] = str(home / ".omnigent")
+    env.pop("PANTHEON_DATA_DIR", None)
+    env["PANTHEON_CONFIG_HOME"] = str(home / ".pantheon")
     pythonpath = [
         str(_REPO_ROOT),
         str(_REPO_ROOT / "sdks" / "python-client"),
@@ -125,7 +125,7 @@ def test_host_boot_with_tokenless_profile_keeps_terminal_traceback_free(
 
     child = pexpect.spawn(
         sys.executable,
-        ["-m", "omnigent", "host", "--server", live_server, "--non-interactive", "--no-open"],
+        ["-m", "pantheon", "host", "--server", live_server, "--non-interactive", "--no-open"],
         env=_host_env(home),
         encoding=None,
         dimensions=(50, 200),
@@ -166,7 +166,7 @@ def test_host_boot_with_tokenless_profile_keeps_terminal_traceback_free(
 
     output = _ANSI_RE.sub(b"", console.getvalue()).decode("utf-8", "replace")
 
-    host_log_dir = home / ".omnigent" / "logs" / "host"
+    host_log_dir = home / ".pantheon" / "logs" / "host"
     host_logs = (
         "\n".join(p.read_text(errors="replace") for p in sorted(host_log_dir.glob("host-*.log")))
         if host_log_dir.is_dir()
@@ -179,6 +179,6 @@ def test_host_boot_with_tokenless_profile_keeps_terminal_traceback_free(
 
     offending = [marker for marker in _TRACEBACK_MARKERS if marker in output]
     assert not offending, (
-        "`omnigent host` spilled internal credential-resolver tracebacks onto the "
+        "`pantheon host` spilled internal credential-resolver tracebacks onto the "
         f"terminal for a recoverable cached-models fallback ({offending}):\n{output}"
     )

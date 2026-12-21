@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 
-from omnigent.host.workspace_tokens import TOKEN_TTL_S, WorkspaceGrant, mint_token, verify_token
+from pantheon.host.workspace_tokens import TOKEN_TTL_S, WorkspaceGrant, mint_token, verify_token
 
 _KEY = "workspace-token-test-key-0123456789abcdef"
 

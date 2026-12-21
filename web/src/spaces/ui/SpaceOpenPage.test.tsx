@@ -151,7 +151,7 @@ describe("a space's link", () => {
     expect(spaceOpensFullScreen("board")).toBe(false);
   });
 
-  it("restores the space's remembered docked mode when opened from inside Omnigent", async () => {
+  it("restores the space's remembered docked mode when opened from inside Pantheon", async () => {
     rememberSpaceFullScreen("board", false);
     vi.mocked(getSpace).mockResolvedValue(BOARD);
     vi.mocked(openSpaceFullScreen).mockImplementation(async (_space, navigate) =>
@@ -329,7 +329,7 @@ describe("a space's link", () => {
     expect(links()).toHaveLength(1);
   });
 
-  it("opens a space from inside Omnigent without an opening screen", async () => {
+  it("opens a space from inside Pantheon without an opening screen", async () => {
     vi.mocked(getSpace).mockResolvedValue(BOARD);
     let navigate: ((url: string) => void) | undefined;
     vi.mocked(openSpaceFullScreen).mockImplementation(async (_space, go) => {

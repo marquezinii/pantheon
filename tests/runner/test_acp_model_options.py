@@ -8,7 +8,7 @@ import json
 import httpx
 import pytest
 
-from omnigent.runner import acp_model_options
+from pantheon.runner import acp_model_options
 
 
 @pytest.fixture(autouse=True)

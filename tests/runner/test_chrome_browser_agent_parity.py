@@ -18,16 +18,16 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import agent_navigation_policy
-from omnigent.runner.agent_navigation_policy import (
+from pantheon.runner import agent_navigation_policy
+from pantheon.runner.agent_navigation_policy import (
     agent_connection_error,
     agent_navigation_error,
     check_agent_navigation,
     is_internal_address,
 )
-from omnigent.runner.chrome_browser_agent import page_script_builders_js
-from omnigent.runner.chrome_browser_agent_input import BrowserActionError, parse_key_combo
-from omnigent.runner.chrome_browser_design import design_script_builders_js
+from pantheon.runner.chrome_browser_agent import page_script_builders_js
+from pantheon.runner.chrome_browser_agent_input import BrowserActionError, parse_key_combo
+from pantheon.runner.chrome_browser_design import design_script_builders_js
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _ELECTRON_SRC = _REPO_ROOT / "web/electron/src"
@@ -40,9 +40,9 @@ def _fixture(name: str) -> dict[str, Any]:
 
 @pytest.mark.parametrize("name", ["browserActionScript.mjs", "agentActionScripts.mjs"])
 def test_the_packaged_page_script_builders_are_the_desktop_apps(name: str) -> None:
-    packaged = files("omnigent.resources.chrome_browser").joinpath(name).read_text()
+    packaged = files("pantheon.resources.chrome_browser").joinpath(name).read_text()
     assert packaged == (_ELECTRON_SRC / name).read_text(), (
-        f"copy web/electron/src/{name} to omnigent/resources/chrome_browser/"
+        f"copy web/electron/src/{name} to pantheon/resources/chrome_browser/"
     )
     assert "buildAgentActionScript" in page_script_builders_js()
 
@@ -64,7 +64,7 @@ def test_host_chromes_snapshot_lists_a_pages_visible_text(tmp_path: Path) -> Non
         "({ width: 10, height: 10, top: 0, bottom: 10, left: 0, right: 10 });\n"
         "}\n"
         f"dom.window.eval({json.dumps(page_script_builders_js())});\n"
-        "const script = dom.window.__omnigentPageScripts.browser('snapshot', {});\n"
+        "const script = dom.window.__pantheonPageScripts.browser('snapshot', {});\n"
         "console.log(JSON.parse(dom.window.eval(script)).tree);\n",
         encoding="utf-8",
     )
@@ -77,9 +77,9 @@ def test_host_chromes_snapshot_lists_a_pages_visible_text(tmp_path: Path) -> Non
 
 def test_the_packaged_design_tools_page_scripts_are_the_desktop_apps() -> None:
     name = "designToolsPage.mjs"
-    packaged = files("omnigent.resources.chrome_browser").joinpath(name).read_text()
+    packaged = files("pantheon.resources.chrome_browser").joinpath(name).read_text()
     assert packaged == (_ELECTRON_SRC / name).read_text(), (
-        f"copy web/electron/src/{name} to omnigent/resources/chrome_browser/"
+        f"copy web/electron/src/{name} to pantheon/resources/chrome_browser/"
     )
 
 
@@ -92,7 +92,7 @@ def test_the_design_tools_loader_builds_scripts_from_the_desktops_parts(tmp_path
     check.write_text(
         f"const desktop = await import({module});\n"
         f"{design_script_builders_js()};\n"
-        "const tools = globalThis.__omnigentDesignScripts;\n"
+        "const tools = globalThis.__pantheonDesignScripts;\n"
         "const built = [tools.hitTest(12.5, 34), tools.components('e7'), tools.componentProbe];\n"
         # Each is one script that parses, and the hit test is the desktop's describe and keys.
         "for (const script of built) new Function(`return ${script}`);\n"

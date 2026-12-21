@@ -24,10 +24,10 @@ Outside the latency lane the turn makes one target create and nothing is timed.
 The check is behind ``sibling_room_precheck``, which follows ``serving_capacity``. The test
 turns on ``serving_capacity``, a flag every branch knows, so the same test runs everywhere.
 
-The timing assertion runs only in the latency lane (``OMNIGENT_LATENCY_BUDGETS=1``). Set
-``OMNIGENT_TEST_DB_URI`` to a MySQL or PostgreSQL server to run on a durable database::
+The timing assertion runs only in the latency lane (``PANTHEON_LATENCY_BUDGETS=1``). Set
+``PANTHEON_TEST_DB_URI`` to a MySQL or PostgreSQL server to run on a durable database::
 
-    OMNIGENT_LATENCY_BUDGETS=1 .venv/bin/python -m pytest \\
+    PANTHEON_LATENCY_BUDGETS=1 .venv/bin/python -m pytest \\
         tests/e2e/test_orchestrated_create_full_family_e2e.py -q -s
 """
 
@@ -47,8 +47,8 @@ import pytest
 import yaml
 
 from dev.repro_env.runtime import write_model_config
-from omnigent.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS
-from omnigent.stores.conversation_store.sqlalchemy_store import FAMILY_FULL_MESSAGE
+from pantheon.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS
+from pantheon.stores.conversation_store.sqlalchemy_store import FAMILY_FULL_MESSAGE
 from tests._helpers.mock_llm import captured_tool_result
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
@@ -56,8 +56,8 @@ from tests._helpers.session import bundle_files, post_session_bundle, send_user_
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests, set_fallback_mock_llm
 
 _REPO = Path(__file__).resolve().parents[2]
-_LATENCY_LANE = os.environ.get("OMNIGENT_LATENCY_BUDGETS") == "1"
-_SERVER_DB = os.environ.get("OMNIGENT_TEST_DB_URI", "")
+_LATENCY_LANE = os.environ.get("PANTHEON_LATENCY_BUDGETS") == "1"
+_SERVER_DB = os.environ.get("PANTHEON_TEST_DB_URI", "")
 
 # Refused creates per side, after warmup pairs that are not timed.
 _WARMUP_PAIRS = 2
@@ -76,7 +76,7 @@ def _scratch_database(base_uri: str) -> Iterator[str | None]:
         return
     import sqlalchemy as sa
 
-    name = f"omnigent_e2e_{uuid.uuid4().hex[:10]}"
+    name = f"pantheon_e2e_{uuid.uuid4().hex[:10]}"
     uri = re.sub(r"/[^/?]*(\?.*)?$", lambda match: f"/{name}{match.group(1) or ''}", base_uri)
     quote = "`" if base_uri.startswith("mysql") else '"'
     engine = sa.create_engine(base_uri, isolation_level="AUTOCOMMIT")
@@ -156,7 +156,7 @@ def _orchestrated_requests(server_home: Path) -> list[tuple[int, float]]:
 
     The duration is the server's own request timer, which its access log appends.
     """
-    logs = sorted((server_home / ".omnigent" / "logs" / "server").glob("server-*.log"))
+    logs = sorted((server_home / ".pantheon" / "logs" / "server").glob("server-*.log"))
     return [
         (int(match.group(1)), float(match.group(2)))
         for log in logs
@@ -187,13 +187,13 @@ def test_full_family_create_is_refused_before_it_is_stored(
     mock = isolated_mock_llm_server_url
     config = tmp_path / "config"
     write_model_config(config, mock, "claude-sonnet-4-20250514", "gpt-4o")
-    allowed = {"PATH", "LANG", "TMPDIR", "OMNIGENT_HARNESS_TMP_PARENT"}
+    allowed = {"PATH", "LANG", "TMPDIR", "PANTHEON_HARNESS_TMP_PARENT"}
     base_env = {k: v for k, v in os.environ.items() if k in allowed}
     env = {
-        "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_AUTH_PROVIDER": "header",
-        "OMNIGENT_LOCAL_SINGLE_USER": "1",
+        "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_AUTH_PROVIDER": "header",
+        "PANTHEON_LOCAL_SINGLE_USER": "1",
     }
     run = uuid.uuid4().hex[:8]
     with (
@@ -204,8 +204,8 @@ def test_full_family_create_is_refused_before_it_is_stored(
             # Turns on sibling_room_precheck, which follows it.
             server_env={
                 **env,
-                "OMNIGENT_CONFIG_HOME": str(config),
-                "OMNIGENT_FEATURES": "serving_capacity",
+                "PANTHEON_CONFIG_HOME": str(config),
+                "PANTHEON_FEATURES": "serving_capacity",
             },
             base_env=base_env,
             database_uri=database_uri,

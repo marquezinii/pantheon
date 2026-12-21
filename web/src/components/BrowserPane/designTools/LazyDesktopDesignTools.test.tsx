@@ -27,7 +27,7 @@ function chunkFails() {
 // Each test loads the module afresh, so none sees another's failed load.
 beforeEach(() => {
   vi.resetModules();
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = {
+  (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = {
     browserDesignTools: vi.fn(),
     onBrowserDesignToolsEvent: vi.fn(() => () => {}),
   };
@@ -36,7 +36,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.doUnmock("./DesktopDesignTools");
   vi.restoreAllMocks();
-  delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop;
 });
 
 it("leaves the app as it is when the tools' chunk can't load", async () => {

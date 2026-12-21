@@ -19,14 +19,14 @@ from typing import Any
 import pytest
 from sqlalchemy import event
 
-from omnigent.entities import (
+from pantheon.entities import (
     Conversation,
     MessageData,
     NewConversationItem,
     PagedList,
 )
-from omnigent.stores.conversation_store import ARCHIVED_AT_LABEL_KEY, ConversationStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store import ARCHIVED_AT_LABEL_KEY, ConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from tests._helpers.statements import is_write_statement, recorded_statements
@@ -124,14 +124,14 @@ def test_set_labels_clamps_overlong_value_to_column_width(
     the Python-side clamp in ``_upsert_labels`` — not the DB — does the
     trimming, which is exactly what protects the Postgres production path.
     """
-    from omnigent.db.db_models import LABEL_VALUE_MAX_LEN
+    from pantheon.db.db_models import LABEL_VALUE_MAX_LEN
 
     conv = conversation_store.create_conversation()
     overlong = "z" * (LABEL_VALUE_MAX_LEN + 50)
-    conversation_store.set_labels(conv.id, {"omnigent.last_task_error_message": overlong})
+    conversation_store.set_labels(conv.id, {"pantheon.last_task_error_message": overlong})
     got = conversation_store.get_conversation(conv.id)
     assert got is not None
-    stored = got.labels["omnigent.last_task_error_message"]
+    stored = got.labels["pantheon.last_task_error_message"]
     assert len(stored) == LABEL_VALUE_MAX_LEN
     # Head preserved (the clamp keeps the front, not a tail or empty string).
     assert stored == overlong[:LABEL_VALUE_MAX_LEN]
@@ -205,7 +205,7 @@ def test_labels_survive_item_compaction_proxy(
     a cascade pointed the wrong way, or someone routed
     ``delete_items`` through the label table by mistake.
     """
-    from omnigent.db.db_models import SqlConversationItem
+    from pantheon.db.db_models import SqlConversationItem
 
     conv = conversation_store.create_conversation()
     conversation_store.set_labels(conv.id, {"integrity": "1", "confidentiality": "0"})
@@ -269,7 +269,7 @@ async def test_delete_conversation_cascades_to_labels(
     # no label snapshot).
     from sqlalchemy import func, select
 
-    from omnigent.db.db_models import SqlConversationLabel
+    from pantheon.db.db_models import SqlConversationLabel
 
     with conversation_store._session("test_setup") as session:
         count = session.execute(
@@ -382,7 +382,7 @@ def test_set_labels_honors_caller_timestamp(
     """
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlConversationLabel
+    from pantheon.db.db_models import SqlConversationLabel
 
     conv = conversation_store.create_conversation()
     caller_stamp = 1_700_000_042  # arbitrary historical epoch
@@ -416,7 +416,7 @@ def test_upsert_refreshes_timestamp_on_overwrite(
     """
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlConversationLabel
+    from pantheon.db.db_models import SqlConversationLabel
 
     conv = conversation_store.create_conversation()
     # Two deliberate timestamps far enough apart that any
@@ -450,7 +450,7 @@ def test_upsert_refreshes_timestamp_on_overwrite(
 def _label_stamps(store: SqlAlchemyConversationStore, conversation_id: str) -> dict[str, int]:
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlConversationLabel
+    from pantheon.db.db_models import SqlConversationLabel
 
     with store._session("test_setup") as session:
         rows = session.execute(
@@ -471,7 +471,7 @@ def test_set_labels_skips_unchanged_values(
     in one UPSERT. SQLite and PostgreSQL filter inside that UPSERT; MySQL reads
     the keys once first (forced here to cover it on any database) and skips
     the write when nothing changed."""
-    from omnigent.stores.conversation_store import sqlalchemy_store
+    from pantheon.stores.conversation_store import sqlalchemy_store
 
     if force_read_first:
         monkeypatch.setattr(
@@ -516,10 +516,10 @@ def test_set_labels_restamps_keys_read_as_event_times(
 ) -> None:
     """Interruption time and pending scheduled-run staleness read the row
     timestamp, so repeating those values must still refresh it."""
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_PENDING_RUN_LABEL_PREFIX
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_PENDING_RUN_LABEL_PREFIX
 
     pending_key = SCHEDULED_TASK_PENDING_RUN_LABEL_PREFIX + "run_1"
-    updates = {"omnigent.last_task_error_code": "runner_disconnected", pending_key: "[]"}
+    updates = {"pantheon.last_task_error_code": "runner_disconnected", pending_key: "[]"}
     conv = conversation_store.create_conversation()
     # The prefix match is case-sensitive, so a lookalike key is an ordinary label.
     lookalike_key = SCHEDULED_TASK_PENDING_RUN_LABEL_PREFIX.upper() + "run_2"
@@ -527,7 +527,7 @@ def test_set_labels_restamps_keys_read_as_event_times(
     conversation_store.set_labels(conv.id, updates, updated_at=100)
     conversation_store.set_labels(conv.id, updates, updated_at=200)
     assert _label_stamps(conversation_store, conv.id) == {
-        "omnigent.last_task_error_code": 200,
+        "pantheon.last_task_error_code": 200,
         pending_key: 200,
         lookalike_key: 100,
     }
@@ -539,7 +539,7 @@ def test_label_upsert_statement_uses_mysql_duplicate_key_update() -> None:
     compares bytes at write time, keeping the stamp of rows whose value is unchanged."""
     from sqlalchemy.dialects import mysql
 
-    from omnigent.stores.conversation_store.sqlalchemy_store import _label_upsert_statement
+    from pantheon.stores.conversation_store.sqlalchemy_store import _label_upsert_statement
 
     rows = [
         {"workspace_id": 0, "conversation_id": "a" * 32, "key": key, "value": "v", "updated_at": 1}
@@ -564,7 +564,7 @@ def test_label_batch_is_not_split_by_a_write_after_its_read(
 ) -> None:
     """A batch whose read predates another writer's commit still writes every
     key, so fields from two different batches never mix."""
-    from omnigent.stores.conversation_store import sqlalchemy_store
+    from pantheon.stores.conversation_store import sqlalchemy_store
 
     conv = conversation_store.create_conversation()
     first = {"error.code": "A", "error.title": ""}
@@ -640,12 +640,12 @@ def test_fork_does_not_inherit_the_source_turn_actor(
     """A fork's turns stamp their own actor, so the source's current-turn
     actor must not move to the fork's labels."""
     source = conversation_store.create_conversation()
-    conversation_store.set_labels(source.id, {"omnigent.turn_actor": "editor@example.com"})
+    conversation_store.set_labels(source.id, {"pantheon.turn_actor": "editor@example.com"})
 
     fork = conversation_store.fork_conversation(source.id)
     forked = conversation_store.get_conversation(fork.id)
     assert forked is not None
-    assert "omnigent.turn_actor" not in (forked.labels or {})
+    assert "pantheon.turn_actor" not in (forked.labels or {})
 
 
 def test_label_reads_use_exact_projection(
@@ -678,7 +678,7 @@ def test_label_reads_use_exact_projection(
 
 # ── Sub-agent child lookup by label ────────────────────
 
-_WINDOW = "omnigent.stores.conversation_store.sqlalchemy_store._CHILD_LABEL_WINDOW"
+_WINDOW = "pantheon.stores.conversation_store.sqlalchemy_store._CHILD_LABEL_WINDOW"
 
 
 def _label_lookup_parent(
@@ -688,7 +688,7 @@ def _label_lookup_parent(
     # Distinct creation times, so the newest-first order does not rest on a tiebreaker.
     clock = itertools.count(1_000)
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: next(clock)
+        "pantheon.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: next(clock)
     )
     parent = store.create_conversation()
     other_parent = store.create_conversation()
@@ -875,7 +875,7 @@ def test_sub_agent_label_pages_keep_listing_order_through_equal_creation_times(
 ) -> None:
     """Children created in one second keep the listing's order across windows."""
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: 1_000
+        "pantheon.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: 1_000
     )
     parent = conversation_store.create_conversation()
     # The first and last children inserted share a label, and lie in different windows.
@@ -889,7 +889,7 @@ def test_sub_agent_label_pages_keep_listing_order_through_equal_creation_times(
     monkeypatch.setattr(_WINDOW, 3)
     # A window of three matches is hydrated in two batches.
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store._CHILD_LABEL_HYDRATE_BATCH_SIZE", 2
+        "pantheon.stores.conversation_store.sqlalchemy_store._CHILD_LABEL_HYDRATE_BATCH_SIZE", 2
     )
 
     for label_values, count in (({"all": ["x"]}, 20), ({"native.id": ["shared"]}, 2)):

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { FALLBACK_SERVER_INFO } from "@/lib/capabilities";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { authenticatedFetch } from "@/lib/identity";
 import {
   useProactiveAgentSettings,
@@ -48,14 +48,14 @@ function deferred<T>() {
 
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } });
-  setOmnigentHostConfig({ serverIdentity: "server-a" });
+  setPantheonHostConfig({ serverIdentity: "server-a" });
   vi.mocked(authenticatedFetch).mockReset();
 });
 
 afterEach(() => {
   cleanup();
   client.clear();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 it("keeps an accepted toggle when an older settings read lands after it", async () => {

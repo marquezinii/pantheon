@@ -24,7 +24,7 @@ import {
   type SmartRoutingApproval,
 } from "./nativeHarnessModes";
 
-const STORAGE_KEY = "omnigent:last-mode-by-harness";
+const STORAGE_KEY = "pantheon:last-mode-by-harness";
 
 /** A harness's remembered option knobs (e.g. `{ mode, model, effort }`). */
 export type HarnessOptions = Record<string, string>;

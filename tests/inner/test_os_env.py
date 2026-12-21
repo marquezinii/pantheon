@@ -22,9 +22,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.inner._proc import kill_tree, process_alive, spawn_kwargs
-from omnigent.inner.datamodel import CredentialProxySpec, OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.os_env import (
+from pantheon.inner._proc import kill_tree, process_alive, spawn_kwargs
+from pantheon.inner.datamodel import CredentialProxySpec, OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.os_env import (
     CallerProcessOSEnvironment,
     _child_shell_env,
     _handle_helper_request,
@@ -35,10 +35,10 @@ from omnigent.inner.os_env import (
     build_helper_env,
     create_os_environment,
 )
-from omnigent.inner.sandbox import HOST_SANDBOX_BACKEND_ENV, SandboxPolicy
-from omnigent.runner.identity import (
-    OMNIGENT_SESSION_ENV_VALUE,
-    OMNIGENT_SESSION_ENV_VAR,
+from pantheon.inner.sandbox import HOST_SANDBOX_BACKEND_ENV, SandboxPolicy
+from pantheon.runner.identity import (
+    PANTHEON_SESSION_ENV_VALUE,
+    PANTHEON_SESSION_ENV_VAR,
     RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR,
 )
 
@@ -125,24 +125,24 @@ def test_build_helper_env_active_drops_binding_token() -> None:
     assert env["PATH"] == "/usr/bin"  # PATH is in the default allowlist
 
 
-def test_build_helper_env_active_passes_omnigent_session_marker() -> None:
-    """The ``OMNIGENT`` session marker survives the active allowlist.
+def test_build_helper_env_active_passes_pantheon_session_marker() -> None:
+    """The ``PANTHEON`` session marker survives the active allowlist.
 
     The marker (set once on the runner process) must reach an agent's
     sandboxed shell so code running there can detect it is inside an
-    Omnigent session, the way ``CLAUDE_CODE`` / ``CODEX`` are visible in
+    Pantheon session, the way ``CLAUDE_CODE`` / ``CODEX`` are visible in
     their own agents' shells.
 
     :returns: None.
     """
     parent = {
         "PATH": "/usr/bin",
-        OMNIGENT_SESSION_ENV_VAR: OMNIGENT_SESSION_ENV_VALUE,
+        PANTHEON_SESSION_ENV_VAR: PANTHEON_SESSION_ENV_VALUE,
     }
 
     env = build_helper_env(parent, _active_policy())
 
-    assert env[OMNIGENT_SESSION_ENV_VAR] == OMNIGENT_SESSION_ENV_VALUE
+    assert env[PANTHEON_SESSION_ENV_VAR] == PANTHEON_SESSION_ENV_VALUE
 
 
 @pytest.mark.parametrize("active", [False, True])
@@ -211,7 +211,7 @@ def test_shell_impl_empty_stdin_grid(
         pytest.skip(f"{shell_name} is not installed")
     script = (
         "import json, sys; from pathlib import Path; "
-        "from omnigent.inner.os_env import _shell_impl; "
+        "from pantheon.inner.os_env import _shell_impl; "
         "print(json.dumps(_shell_impl(command=sys.argv[1], timeout=2, "
         "shell_path=sys.argv[2], cwd=Path.cwd())))"
     )
@@ -562,7 +562,7 @@ def test_read_impl_nul_byte_file_classified_binary(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# _child_shell_env — omnigent's own package root must not leak onto the
+# _child_shell_env — pantheon's own package root must not leak onto the
 # PYTHONPATH of agent shell commands (it would shadow the project's packages).
 # ---------------------------------------------------------------------------
 
@@ -570,11 +570,11 @@ def test_read_impl_nul_byte_file_classified_binary(tmp_path: Path) -> None:
 def test_child_shell_env_strips_project_root_entry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """omnigent's project root is removed; a project entry is preserved.
+    """pantheon's project root is removed; a project entry is preserved.
 
     The helper prepends its project root to ``PYTHONPATH`` so it can import
-    omnigent at startup. Commands the agent runs must not inherit that entry,
-    or omnigent's ``site-packages`` shadows the project venv's own packages.
+    pantheon at startup. Commands the agent runs must not inherit that entry,
+    or pantheon's ``site-packages`` shadows the project venv's own packages.
 
     :returns: None.
     """
@@ -589,7 +589,7 @@ def test_child_shell_env_strips_project_root_entry(
 def test_child_shell_env_drops_var_when_only_project_root(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """When the sole entry is omnigent's root, ``PYTHONPATH`` is unset.
+    """When the sole entry is pantheon's root, ``PYTHONPATH`` is unset.
 
     Leaving an empty ``PYTHONPATH`` would put the shell command's cwd on
     ``sys.path``; dropping the var entirely avoids that surprise.
@@ -620,21 +620,21 @@ def test_child_shell_env_noop_without_pythonpath(
 
 
 # ---------------------------------------------------------------------------
-# End-to-end: the real helper must not leak omnigent's package root into a
+# End-to-end: the real helper must not leak pantheon's package root into a
 # sys_os_shell command's PYTHONPATH. Guards the wiring in _shell_impl, not
 # just _child_shell_env in isolation.
 # ---------------------------------------------------------------------------
 
 
-def test_shell_command_does_not_see_omnigent_project_root(
+def test_shell_command_does_not_see_pantheon_project_root(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A shell command's ``PYTHONPATH`` drops omnigent's root, keeps the rest.
+    """A shell command's ``PYTHONPATH`` drops pantheon's root, keeps the rest.
 
     Spawns a real ``caller_process`` helper (``sandbox: none`` so it runs on
-    every platform) with omnigent's root pre-seeded on ``PYTHONPATH`` — the
+    every platform) with pantheon's root pre-seeded on ``PYTHONPATH`` — the
     same shape the helper spawn produces — and asserts the agent's command
-    sees the sibling project entry but not omnigent's, so project subprocesses
+    sees the sibling project entry but not pantheon's, so project subprocesses
     resolve their own packages.
 
     :returns: None.
@@ -1075,7 +1075,7 @@ def test_read_is_answered_by_a_new_helper_when_the_first_dies_before_replying(
     config_file_transport: bool,
 ) -> None:
     """Read retries and helper cleanup work with either config transport."""
-    import omnigent.inner.os_env as os_env_module
+    import pantheon.inner.os_env as os_env_module
 
     created_scratch_dirs: list[Path] = []
     create_tmpdir = os_env_module.create_private_tmpdir
@@ -1229,7 +1229,7 @@ def _workspace_with_unresolved_symlink(tmp_path: Path) -> tuple[Path, Path]:
 
 
 def test_contained_realpath_checks_resolved_components(tmp_path: Path) -> None:
-    from omnigent.inner.sandbox import (
+    from pantheon.inner.sandbox import (
         contained_realpath,
         containment_prefix,
         has_unresolved_symlink,
@@ -1272,8 +1272,8 @@ def test_file_operations_refuse_unresolved_components(tmp_path: Path) -> None:
 
 
 def test_workspace_and_grant_reject_unresolved_components(tmp_path: Path) -> None:
-    from omnigent.inner.bwrap_sandbox import _resolve_grant
-    from omnigent.workspace_fs import WorkspaceReaderError, _resolve_workspace_path
+    from pantheon.inner.bwrap_sandbox import _resolve_grant
+    from pantheon.workspace_fs import WorkspaceReaderError, _resolve_workspace_path
 
     _, workspace = _workspace_with_unresolved_symlink(tmp_path)
     with pytest.raises(WorkspaceReaderError):
@@ -1285,10 +1285,10 @@ def test_workspace_and_grant_reject_unresolved_components(tmp_path: Path) -> Non
 
 
 def test_file_readers_refuse_unresolved_components(tmp_path: Path) -> None:
-    from omnigent.inner.loader import _read_contained_file as loader_read
-    from omnigent.spec.parser import _read_contained_file as parser_read
-    from omnigent.tools.builtins.read_skill_file import _read_file_safely
-    from omnigent.tools.builtins.upload_file import safe_resolve
+    from pantheon.inner.loader import _read_contained_file as loader_read
+    from pantheon.spec.parser import _read_contained_file as parser_read
+    from pantheon.tools.builtins.read_skill_file import _read_file_safely
+    from pantheon.tools.builtins.upload_file import safe_resolve
 
     _, workspace = _workspace_with_unresolved_symlink(tmp_path)
     with pytest.raises(ValueError, match="resolves through a symlink loop"):
@@ -1305,10 +1305,10 @@ def test_file_readers_refuse_unresolved_components(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("use_alias", [False, True], ids=["workspace", "symlinked_alias"])
 def test_file_readers_accept_resolved_symlinks(tmp_path: Path, use_alias: bool) -> None:
-    from omnigent.inner.loader import _read_contained_file as loader_read
-    from omnigent.spec.parser import _read_contained_file as parser_read
-    from omnigent.tools.builtins.read_skill_file import _read_file_safely
-    from omnigent.tools.builtins.upload_file import safe_resolve
+    from pantheon.inner.loader import _read_contained_file as loader_read
+    from pantheon.spec.parser import _read_contained_file as parser_read
+    from pantheon.tools.builtins.read_skill_file import _read_file_safely
+    from pantheon.tools.builtins.upload_file import safe_resolve
 
     workspace = tmp_path / "project"
     (workspace / "guides").mkdir(parents=True)

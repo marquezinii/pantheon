@@ -26,10 +26,10 @@ import uvicorn
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import StreamingResponse
 
-from omnigent.onboarding.sandboxes.base import SandboxHostLauncher
-from omnigent.onboarding.sandboxes.types import RepoWorkspace
+from pantheon.onboarding.sandboxes.base import SandboxHostLauncher
+from pantheon.onboarding.sandboxes.types import RepoWorkspace
 
-SLICE_KEY = "x-databricks-omnigent-slice-key"
+SLICE_KEY = "x-databricks-pantheon-slice-key"
 # Startup probes that always carry the browser's own key, never a host's.
 _CLIENT_KEY_PATHS = frozenset({"/v1/info", "/v1/me"})
 _HOP_HEADERS = {"host", "connection", "keep-alive", "transfer-encoding"}
@@ -108,7 +108,7 @@ class LocalManagedHost(SandboxHostLauncher):
                 [
                     sys.executable,
                     "-m",
-                    "omnigent",
+                    "pantheon",
                     "host",
                     "--server",
                     url,
@@ -116,11 +116,11 @@ class LocalManagedHost(SandboxHostLauncher):
                 ],
                 env={
                     **os.environ,
-                    "OMNIGENT_CONFIG_HOME": str(host_root / "config"),
-                    "OMNIGENT_DATA_DIR": str(host_root / "data"),
-                    "OMNIGENT_HOST_ID": host_id,
-                    "OMNIGENT_HOST_NAME": host_name,
-                    "OMNIGENT_HOST_TOKEN": token,
+                    "PANTHEON_CONFIG_HOME": str(host_root / "config"),
+                    "PANTHEON_DATA_DIR": str(host_root / "data"),
+                    "PANTHEON_HOST_ID": host_id,
+                    "PANTHEON_HOST_NAME": host_name,
+                    "PANTHEON_HOST_TOKEN": token,
                 },
                 stdout=log,
                 stderr=subprocess.STDOUT,
@@ -145,19 +145,19 @@ def replica_app(
     host_config: Path | None = None,
 ) -> tuple[FastAPI, LocalManagedHost]:
     """Build the product app with shared durable stores, never shared registries."""
-    from omnigent.runtime import init
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.server.app import create_app
-    from omnigent.server.auth import create_auth_provider
-    from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.runtime import init
+    from pantheon.runtime.agent_cache import AgentCache
+    from pantheon.server.app import create_app
+    from pantheon.server.auth import create_auth_provider
+    from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.artifact_store.local import LocalArtifactStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.host_store import HostStore
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -344,7 +344,7 @@ def main() -> None:
     parser.add_argument("--replica-b", required=True)
     parser.add_argument("--strip-host-id", action="store_true")
     # A sandbox host that keys by its id regardless of the launch (one whose
-    # omnigent predates the per-launch setting, on a sharded mount).
+    # pantheon predates the per-launch setting, on a sharded mount).
     parser.add_argument("--legacy-host", action="store_true")
     # Shortens how long a message waits on an in-flight launch, so a test can
     # outlast it without holding provisioning for minutes.
@@ -355,11 +355,11 @@ def main() -> None:
     parser.add_argument("--host-config", type=Path)
     args = parser.parse_args()
     if args.message_launch_wait_s is not None:
-        import omnigent.server.managed_hosts as managed_hosts
+        import pantheon.server.managed_hosts as managed_hosts
 
         managed_hosts.MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S = args.message_launch_wait_s
     if args.receipt_timeout_s is not None:
-        import omnigent.server.startup_inputs as startup_inputs
+        import pantheon.server.startup_inputs as startup_inputs
 
         startup_inputs._RECEIPT_TIMEOUT_S = args.receipt_timeout_s
     launcher = None

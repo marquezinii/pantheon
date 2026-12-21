@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readWorkspacePickerSort, writeWorkspacePickerSort } from "./workspacePickerPreferences";
 
-const STORAGE_KEY = "omnigent:workspace-picker-preferences";
+const STORAGE_KEY = "pantheon:workspace-picker-preferences";
 
 afterEach(() => {
   localStorage.clear();

@@ -20,9 +20,9 @@ from fastapi import FastAPI, HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import SqlHost
-from omnigent.db.utils import get_or_create_engine, now_epoch
-from omnigent.host.frames import (
+from pantheon.db.db_models import SqlHost
+from pantheon.db.utils import get_or_create_engine, now_epoch
+from pantheon.host.frames import (
     CAP_MCP_TOOLS,
     CAP_SKILL_CONTENT,
     SERVER_CAP_TMUX_READINESS,
@@ -44,25 +44,25 @@ from omnigent.host.frames import (
     encode_import_local_session_frames,
     parse_server_capabilities,
 )
-from omnigent.runner.transports.ws_tunnel.diagnostics import OutboundFrame, TunnelDiagnostics
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.runner.transports.ws_tunnel.diagnostics import OutboundFrame, TunnelDiagnostics
+from pantheon.runner.transports.ws_tunnel.frames import (
     PingFrame,
     PongFrame,
     decode_frame,
     encode_frame,
 )
-from omnigent.server import tunnel_handshake
-from omnigent.server.auth import AuthProvider
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.managed_hosts import (
+from pantheon.server import tunnel_handshake
+from pantheon.server.auth import AuthProvider
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.managed_hosts import (
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
     parse_sandbox_config,
 )
-from omnigent.server.routes.host_tunnel import create_host_tunnel_router
-from omnigent.server.routes.mcp_tools import create_mcp_tools_router
-from omnigent.server.routes.skill_content import create_skill_content_router
-from omnigent.stores.host_store import HostStore
+from pantheon.server.routes.host_tunnel import create_host_tunnel_router
+from pantheon.server.routes.mcp_tools import create_mcp_tools_router
+from pantheon.server.routes.skill_content import create_skill_content_router
+from pantheon.stores.host_store import HostStore
 from tests._helpers.polling import poll_until_async
 from tests.budgets import budget
 from tests.server.helpers import FakeSandboxLauncher, wait_for_tunnel_registration
@@ -194,7 +194,7 @@ async def test_connected_log_line_reports_the_host_process_age(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The connect line reports the host's process age, the hello wait and registration time."""
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.host_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.host_tunnel")
     app, registry, store = host_app
     upsert_on_connect = store.upsert_on_connect
 
@@ -327,7 +327,7 @@ async def test_host_tunnel_ping_loop_persists_heartbeat(
     into the past and assert the heartbeat drags it back while the host
     stays ``online``.
     """
-    import omnigent.server.routes.host_tunnel as tunnel_mod
+    import pantheon.server.routes.host_tunnel as tunnel_mod
 
     monkeypatch.setattr(tunnel_mod, "PING_INTERVAL_S", 0.02)
     # Never trip the ping-timeout path so the only writer of updated_at
@@ -368,7 +368,7 @@ async def test_host_tunnel_heartbeat_failure_does_not_kill_ping_loop(
     failures: int,
 ) -> None:
     """A transient heartbeat-store failure leaves the tunnel alive and recovers."""
-    import omnigent.server.routes.host_tunnel as tunnel_mod
+    import pantheon.server.routes.host_tunnel as tunnel_mod
 
     monkeypatch.setattr(tunnel_mod, "PING_INTERVAL_S", 0.02)
     monkeypatch.setattr(tunnel_mod, "PING_MISS_THRESHOLD", 100_000)
@@ -435,7 +435,7 @@ async def test_host_tunnel_slow_heartbeat_does_not_delay_ping_or_offline_cleanup
     offline_fails: bool,
 ) -> None:
     """A slow store write cannot block pings or race the offline transition."""
-    import omnigent.server.routes.host_tunnel as tunnel_mod
+    import pantheon.server.routes.host_tunnel as tunnel_mod
 
     monkeypatch.setattr(tunnel_mod, "PING_INTERVAL_S", 0.02)
     monkeypatch.setattr(tunnel_mod, "PING_MISS_THRESHOLD", 100_000)
@@ -527,9 +527,9 @@ async def test_host_tunnel_failed_heartbeat_still_times_out_silent_host(
     caplog: pytest.LogCaptureFixture,
     wall_clock_step: float,
 ) -> None:
-    import omnigent.server.routes.host_tunnel as tunnel_mod
-    from omnigent.runner.transports.ws_tunnel import diagnostics
-    from omnigent.server import host_registry
+    import pantheon.server.routes.host_tunnel as tunnel_mod
+    from pantheon.runner.transports.ws_tunnel import diagnostics
+    from pantheon.server import host_registry
 
     monkeypatch.setattr(tunnel_mod, "PING_INTERVAL_S", 0.02)
     monkeypatch.setattr(tunnel_mod, "PING_MISS_THRESHOLD", 3)
@@ -620,8 +620,8 @@ async def test_host_close_retains_blocked_send_before_cleanup(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A stuck ASGI send remains visible after teardown cancels the sender."""
-    from omnigent.runner.transports.ws_tunnel import diagnostics
-    from omnigent.server.routes import host_tunnel
+    from pantheon.runner.transports.ws_tunnel import diagnostics
+    from pantheon.server.routes import host_tunnel
 
     app, registry, _store = host_app
     monkeypatch.setattr(host_tunnel, "PING_INTERVAL_S", 0.02)
@@ -689,7 +689,7 @@ async def test_host_replacement_names_retirement_without_inventing_close_code(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     app, registry, store = host_app
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.host_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.host_tunnel")
     old = await _connect_route(app, _TUNNEL_PATH)
     new = await _connect_route(app, _TUNNEL_PATH)
     try:
@@ -799,7 +799,7 @@ async def test_host_tunnel_cancel_during_connect_callback_cleans_up_workers(
     cancellation: str,
     offline_result: str,
 ) -> None:
-    from omnigent.server.routes import host_tunnel
+    from pantheon.server.routes import host_tunnel
 
     registry = HostRegistry()
     store = HostStore(db_uri)
@@ -857,7 +857,7 @@ async def test_host_tunnel_cancel_during_connect_callback_cleans_up_workers(
     if offline_result == "blocked":
         # Reconnects within one timestamp tick still need protection from a stale write.
         frozen_time = now_epoch()
-        monkeypatch.setattr("omnigent.stores.host_store.now_epoch", lambda: frozen_time)
+        monkeypatch.setattr("pantheon.stores.host_store.now_epoch", lambda: frozen_time)
 
     async def on_connect(_host_id: str, _owner: str | None) -> None:
         entered.set()
@@ -1022,7 +1022,7 @@ async def test_host_tunnel_deregisters_on_disconnect(
     call in the finally block is missing.
     """
     app, registry, _store = host_app
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.host_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.host_tunnel")
     comm = await _connect_route(app, _TUNNEL_PATH)
     await _send_hello_and_wait(comm, registry, connection_id="host-close")
     assert registry.get(_HOST_ID) is not None
@@ -1382,7 +1382,7 @@ async def test_host_tunnel_reassembles_chunked_import_session(
     pending import queue as one whole session, identical to the payload a
     single ``host.import_local_session`` frame would deliver.
     """
-    monkeypatch.setattr("omnigent.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
+    monkeypatch.setattr("pantheon.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
 
     app, registry, _store = host_app
     comm = await _connect_route(app, _TUNNEL_PATH)
@@ -1490,7 +1490,7 @@ async def test_host_tunnel_caps_aggregate_chunk_reassembly_memory(
 ) -> None:
     """Cross-request chunk buffers share one connection-level memory cap."""
     monkeypatch.setattr(
-        "omnigent.server.routes.host_tunnel.IMPORT_SESSION_MAX_CONNECTION_REASSEMBLED_CHARS", 10
+        "pantheon.server.routes.host_tunnel.IMPORT_SESSION_MAX_CONNECTION_REASSEMBLED_CHARS", 10
     )
     app, registry, _store = host_app
     comm = await _connect_route(app, _TUNNEL_PATH)
@@ -1572,7 +1572,7 @@ async def test_host_tunnel_imports_session_after_truncated_chunked_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A session cut off before its final slice fails alone; the next one still imports."""
-    monkeypatch.setattr("omnigent.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
+    monkeypatch.setattr("pantheon.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
     comm, queue = await _pending_import_queue(host_app, "req_cut")
 
     cut = list(
@@ -1601,9 +1601,9 @@ async def test_host_tunnel_imports_session_after_over_cap_chunked_session(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A session rejected for size is counted once, its leftovers skipped, and the next imports."""
-    monkeypatch.setattr("omnigent.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
+    monkeypatch.setattr("pantheon.host.frames.IMPORT_SESSION_CHUNK_CHARS", 64)
     monkeypatch.setattr(
-        "omnigent.server.routes.host_tunnel.IMPORT_SESSION_MAX_CONNECTION_REASSEMBLED_CHARS", 300
+        "pantheon.server.routes.host_tunnel.IMPORT_SESSION_MAX_CONNECTION_REASSEMBLED_CHARS", 300
     )
     comm, queue = await _pending_import_queue(host_app, "req_cap")
 
@@ -1805,7 +1805,7 @@ def _managed_scope(path: str, token: str) -> dict[str, object]:
     :returns: ASGI WebSocket scope with the token header set.
     """
     scope = _websocket_scope(path)
-    scope["headers"] = [(b"x-omnigent-host-token", token.encode("ascii"))]
+    scope["headers"] = [(b"x-pantheon-host-token", token.encode("ascii"))]
     return scope
 
 
@@ -1872,7 +1872,7 @@ async def test_managed_heartbeat_renews_only_when_due_and_retries_failure(
     db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Routine heartbeats skip renewal, and a failed renewal remains due."""
-    import omnigent.server.routes.host_tunnel as tunnel_mod
+    import pantheon.server.routes.host_tunnel as tunnel_mod
 
     clock = 100.0
     monkeypatch.setattr(tunnel_mod, "monotonic", lambda: clock)
@@ -1945,8 +1945,8 @@ async def test_managed_heartbeat_renews_token_for_reconnect(
     launcher_provider: str | None,
 ) -> None:
     """An authenticated live tunnel keeps its token usable beyond launch expiry."""
-    import omnigent.server.routes.host_tunnel as tunnel_mod
-    import omnigent.stores.host_store as store_mod
+    import pantheon.server.routes.host_tunnel as tunnel_mod
+    import pantheon.stores.host_store as store_mod
 
     monkeypatch.setattr(tunnel_mod, "PING_INTERVAL_S", 0.02)
     monkeypatch.setattr(tunnel_mod, "PING_MISS_THRESHOLD", 100_000)
@@ -2156,7 +2156,7 @@ async def test_host_sender_loop_swallows_send_after_close_race() -> None:
 
     from starlette.websockets import WebSocketState
 
-    from omnigent.server.routes import host_tunnel
+    from pantheon.server.routes import host_tunnel
 
     ws = _FakeSenderWebSocket(
         raises=RuntimeError('Cannot call "send" once a close message has been sent.'),
@@ -2176,7 +2176,7 @@ async def test_host_sender_loop_ends_quietly_when_the_peer_close_was_received() 
 
     from starlette.websockets import WebSocketState
 
-    from omnigent.server.routes import host_tunnel
+    from pantheon.server.routes import host_tunnel
 
     ws = _FakeSenderWebSocket(
         raises=RuntimeError(
@@ -2201,7 +2201,7 @@ async def test_host_sender_loop_reraises_send_failure_while_connected() -> None:
 
     from starlette.websockets import WebSocketState
 
-    from omnigent.server.routes import host_tunnel
+    from pantheon.server.routes import host_tunnel
 
     ws = _FakeSenderWebSocket(
         raises=RuntimeError('Cannot call "send" once a close message has been sent.'),
@@ -2220,9 +2220,9 @@ async def startup_app(db_uri):
     import httpx
     from fastapi.responses import JSONResponse
 
-    from omnigent.errors import OmnigentError
-    from omnigent.host.frames import CAP_HARNESS_STARTUP
-    from omnigent.server.routes.harness_startup import create_harness_startup_router
+    from pantheon.errors import PantheonError
+    from pantheon.host.frames import CAP_HARNESS_STARTUP
+    from pantheon.server.routes.harness_startup import create_harness_startup_router
 
     app, registry, store = _owned_app(db_uri, authed_user="owner")
     auth = _FixedAuthProvider("owner")
@@ -2230,7 +2230,7 @@ async def startup_app(db_uri):
         create_harness_startup_router(registry, store, auth_provider=auth), prefix="/v1"
     )
 
-    @app.exception_handler(OmnigentError)
+    @app.exception_handler(PantheonError)
     async def error_handler(request, exc):
         return JSONResponse(status_code=exc.http_status, content={"detail": exc.message})
 
@@ -2308,11 +2308,11 @@ async def test_startup_gates_before_dispatch(
 async def test_startup_http_through_real_tunnel(startup_app, monkeypatch, reply, status):
     import json
 
-    from omnigent.host.frames import HostHarnessStartupFrame
+    from pantheon.host.frames import HostHarnessStartupFrame
 
     client, peer, registry, conn, _ = startup_app
     if reply == "timeout":
-        monkeypatch.setattr("omnigent.server.routes.harness_startup._STARTUP_TIMEOUT_S", 0.05)
+        monkeypatch.setattr("pantheon.server.routes.harness_startup._STARTUP_TIMEOUT_S", 0.05)
     task = asyncio.create_task(client.get(f"/v1/hosts/{_HOST_ID}/harnesses/claude-native/startup"))
     outbound = await peer.receive_output(timeout=budget(2.0))
     frame = decode_host_frame(outbound["text"])
@@ -2552,9 +2552,9 @@ async def test_malformed_mcp_tools_reply_returns_502(
 async def test_host_requests_recovery_without_blocking_tunnel(
     db_uri: str, enabled: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.host.frames import HostRecoverSessionsFrame
+    from pantheon.host.frames import HostRecoverSessionsFrame
 
-    monkeypatch.setattr("omnigent.server.routes.host_tunnel.PING_INTERVAL_S", 0.02)
+    monkeypatch.setattr("pantheon.server.routes.host_tunnel.PING_INTERVAL_S", 0.02)
     registry, store = HostRegistry(), HostStore(db_uri)
     started, cancelled = asyncio.Event(), asyncio.Event()
     calls = []

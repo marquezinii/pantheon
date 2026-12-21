@@ -159,7 +159,7 @@ import type * as HostWorktreesModule from "@/hooks/useHostWorktrees";
 import { useDirectorySessions } from "@/hooks/useDirectorySessions";
 import { useRunnerHealthRegistration } from "@/hooks/RunnerHealthProvider";
 import type { Conversation } from "@/hooks/useConversations";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { COMPOSER_SEND_SHORTCUT_STORAGE_KEY } from "@/lib/composerSendShortcutPreferences";
 import {
   connectArcaHost,
@@ -487,8 +487,8 @@ const PI_MODEL_OPTIONS_RESULT = {
   ...SUCCESS_QUERY_STATE,
   data: [
     {
-      id: "omnigent/system.ai.pi-catalog-model",
-      model: "omnigent/system.ai.pi-catalog-model",
+      id: "pantheon/system.ai.pi-catalog-model",
+      model: "pantheon/system.ai.pi-catalog-model",
       displayName: "system.ai.pi-catalog-model",
       isDefault: true,
     },
@@ -564,13 +564,13 @@ const useDirectorySessionsMock = vi.mocked(useDirectorySessions);
 const useRunnerHealthMock = vi.mocked(useRunnerHealthRegistration);
 const setPendingInitialPromptMock = vi.mocked(setPendingInitialPrompt);
 
-const RECENT_KEY = "omnigent:recent-workspaces";
+const RECENT_KEY = "pantheon:recent-workspaces";
 // Per-harness remembered option knobs (see lib/modePreferences).
-const HARNESS_OPTIONS_KEY = "omnigent:last-mode-by-harness";
+const HARNESS_OPTIONS_KEY = "pantheon:last-mode-by-harness";
 // Last harness pick per agent (see lib/harnessPreferences).
-const LAST_HARNESS_KEY = "omnigent:last-harness-by-agent";
+const LAST_HARNESS_KEY = "pantheon:last-harness-by-agent";
 // Last agent pick (see lib/agentPreferences).
-const LAST_AGENT_KEY = "omnigent:last-agent-id";
+const LAST_AGENT_KEY = "pantheon:last-agent-id";
 
 /**
  * Build a minimal Conversation for the directory-conflict helpers/warning.
@@ -1413,7 +1413,7 @@ function setupLandingMocks() {
     isPending: false,
   } as unknown as ReturnType<typeof useInstallHarness>);
   vi.mocked(useInstallingHarnesses).mockReturnValue(new Set<string>());
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
   resetLandingDraft();
   sessionStorage.clear();
   clearSessionDrafts();
@@ -1615,7 +1615,7 @@ describe("prompt URL handoff", () => {
   beforeEach(setupLandingMocks);
   beforeEach(() => hostNavigationCalls.mockClear());
 
-  it.each(["/omnigent", "/omnigent/", "/tools/omnigent"])(
+  it.each(["/pantheon", "/pantheon/", "/tools/pantheon"])(
     "keeps an embedded prompt link under %s with host navigation",
     (pathname) => {
       const routing = basenamedRouting(pathname.replace(/\/$/, ""), {
@@ -1785,10 +1785,10 @@ describe("prompt URL handoff", () => {
   });
 
   it("preserves a deployment prefix and project context", () => {
-    renderLanding({}, "/omnigent/?project=docs&prompt=Review+this&o=123#composer");
+    renderLanding({}, "/pantheon/?project=docs&prompt=Review+this&o=123#composer");
     expect(screen.getByTestId("new-chat-landing-input")).toHaveValue("Review this");
     expect(screen.getByTestId("landing-location")).toHaveTextContent(
-      "/omnigent/?project=docs&o=123#composer",
+      "/pantheon/?project=docs&o=123#composer",
     );
   });
 });
@@ -2138,7 +2138,7 @@ describe("NewChatLandingScreen initial picker loading", () => {
 
   it("keeps one placeholder through agents, host selection, models, and saved preference seeding", async () => {
     localStorage.setItem(LAST_AGENT_KEY, "a1");
-    localStorage.setItem("omnigent:last-host-choice", "host_1");
+    localStorage.setItem("pantheon:last-host-choice", "host_1");
     localStorage.setItem(
       HARNESS_OPTIONS_KEY,
       JSON.stringify({ "claude-native": { model: "fable", effort: "max" } }),
@@ -2288,7 +2288,7 @@ describe("NewChatLandingScreen initial picker loading", () => {
     "does not wait forever on disabled model queries with %s",
     (scenario) => {
       if (scenario === "a missing remembered host") {
-        localStorage.setItem("omnigent:last-host-choice", "host_missing");
+        localStorage.setItem("pantheon:last-host-choice", "host_missing");
       } else mockHosts([]);
       mockModelQueries(() => pendingModels);
       renderLanding();
@@ -2700,9 +2700,9 @@ describe("NewChatLandingScreen cached picker preview", () => {
       data: [],
     } as unknown as ReturnType<typeof useHostWorktrees>);
     getCurrentUserIdMock.mockReturnValue("picker-user@example.test");
-    setOmnigentHostConfig({ serverIdentity: "picker-test-server" });
+    setPantheonHostConfig({ serverIdentity: "picker-test-server" });
     localStorage.setItem(LAST_AGENT_KEY, "a1");
-    localStorage.setItem("omnigent:last-host-choice", "host_1");
+    localStorage.setItem("pantheon:last-host-choice", "host_1");
     localStorage.setItem(
       HARNESS_OPTIONS_KEY,
       JSON.stringify({ "claude-native": { model: "sonnet", effort: "high" } }),
@@ -2712,7 +2712,7 @@ describe("NewChatLandingScreen cached picker preview", () => {
     cleanup();
     localStorage.clear();
     getCurrentUserIdMock.mockReturnValue(null);
-    setOmnigentHostConfig({});
+    setPantheonHostConfig({});
   });
 
   function seedResolvedPicker() {
@@ -3161,7 +3161,7 @@ describe("NewChatLandingScreen cached picker preview", () => {
       expect(body).toMatchObject({
         model_override: "databricks-gpt-5-6",
         reasoning_effort: "xhigh",
-        labels: { "omnigent.codex_native.bypass_sandbox": "1" },
+        labels: { "pantheon.codex_native.bypass_sandbox": "1" },
       });
     },
   );
@@ -3786,7 +3786,7 @@ describe("Run on this machine (desktop host enrollment)", () => {
       ok: false,
       authError: true,
       error:
-        "Sign-in required — run `omnigent login https://app.example.com` in a terminal, then try again.",
+        "Sign-in required — run `pantheon login https://app.example.com` in a terminal, then try again.",
     });
     renderLanding();
     await clickRunOnThisMachine();
@@ -3862,7 +3862,7 @@ describe("Run on Arca (flag-gated)", () => {
     // The row is recognized by the host id remembered at connect time — a
     // host's name (machine hostname) is deliberately not matched against
     // anything from `arca status`.
-    localStorage.setItem("omnigent:arca-host-id", "arca-1");
+    localStorage.setItem("pantheon:arca-host-id", "arca-1");
     mockHosts([{ host_id: "arca-1", name: "ip-10-0-0-7", owner: "me", status: "online" }]);
     renderLanding();
     await openHostMenu();
@@ -3880,12 +3880,12 @@ describe("Run on Arca (flag-gated)", () => {
     expect(row.querySelector("svg")).toBeNull();
     expect(screen.queryByTestId("new-chat-landing-run-on-arca")).toBeNull();
     fireEvent.click(row);
-    await waitFor(() => expect(localStorage.getItem("omnigent:last-host-choice")).toBe("arca-1"));
+    await waitFor(() => expect(localStorage.getItem("pantheon:last-host-choice")).toBe("arca-1"));
   });
 
   it("keeps Run on Arca visible in an older shell without preview recovery", async () => {
     vi.mocked(getDesktopFeatures).mockResolvedValue({ databricksInternalFeatures: true });
-    localStorage.setItem("omnigent:arca-host-id", "arca-1");
+    localStorage.setItem("pantheon:arca-host-id", "arca-1");
     mockHosts([{ host_id: "arca-1", name: "remote-box", owner: "me", status: "online" }]);
     renderLanding();
     await openHostMenu();
@@ -3902,26 +3902,26 @@ describe("Run on Arca (flag-gated)", () => {
   });
 
   it("recaptures an already-running host through the same reconnect action", async () => {
-    localStorage.setItem("omnigent:arca-host-id", "actual-arca");
+    localStorage.setItem("pantheon:arca-host-id", "actual-arca");
     mockHosts([{ host_id: "actual-arca", name: "remote-box", owner: "me", status: "offline" }]);
     vi.mocked(connectArcaHost).mockResolvedValue({
       ok: true,
       alreadyRunning: true,
-      identity: { serverUrl: "https://server.databricks.com/omnigent", hostId: "actual-arca" },
+      identity: { serverUrl: "https://server.databricks.com/pantheon", hostId: "actual-arca" },
     });
     renderLanding();
     await openHostMenu();
     fireEvent.click(await screen.findByText("Run on Arca"));
     await waitFor(() =>
-      expect(localStorage.getItem("omnigent:last-host-choice")).toBe("actual-arca"),
+      expect(localStorage.getItem("pantheon:last-host-choice")).toBe("actual-arca"),
     );
     expect(connectArcaHost).toHaveBeenCalledTimes(1);
     expect(fetchHosts).not.toHaveBeenCalled();
   });
 
   it("keeps reconnect usable after a console failure without changing host selection", async () => {
-    localStorage.setItem("omnigent:arca-host-id", "arca-1");
-    localStorage.setItem("omnigent:last-host-choice", "arca-1");
+    localStorage.setItem("pantheon:arca-host-id", "arca-1");
+    localStorage.setItem("pantheon:last-host-choice", "arca-1");
     mockHosts([{ host_id: "arca-1", name: "remote-box", owner: "me", status: "offline" }]);
     vi.mocked(connectArcaHost).mockResolvedValue({
       ok: false,
@@ -3935,13 +3935,13 @@ describe("Run on Arca (flag-gated)", () => {
     await openHostMenu();
     fireEvent.click(await screen.findByText("Run on Arca"));
     await waitFor(() => expect(connectArcaHost).toHaveBeenCalledTimes(2));
-    expect(localStorage.getItem("omnigent:last-host-choice")).toBe("arca-1");
+    expect(localStorage.getItem("pantheon:last-host-choice")).toBe("arca-1");
   });
 
   it.each(["missing", "offline"] as const)(
     "shows Run on Arca when the remembered host is %s",
     async (status) => {
-      localStorage.setItem("omnigent:arca-host-id", "arca-1");
+      localStorage.setItem("pantheon:arca-host-id", "arca-1");
       mockHosts(
         status === "missing"
           ? []
@@ -4033,7 +4033,7 @@ describe("Run on Arca (flag-gated)", () => {
     vi.mocked(connectArcaHost).mockResolvedValue({
       ok: true,
       alreadyRunning: true,
-      identity: { serverUrl: "https://server.databricks.com/omnigent", hostId: "actual-arca" },
+      identity: { serverUrl: "https://server.databricks.com/pantheon", hostId: "actual-arca" },
     });
     vi.mocked(fetchHosts).mockResolvedValue([
       { host_id: "unrelated", name: "new-host", owner: "me", status: "online" },
@@ -4042,9 +4042,9 @@ describe("Run on Arca (flag-gated)", () => {
     await openHostMenu();
     fireEvent.click(await screen.findByTestId("new-chat-landing-run-on-arca"));
     await waitFor(() =>
-      expect(localStorage.getItem("omnigent:last-host-choice")).toBe("actual-arca"),
+      expect(localStorage.getItem("pantheon:last-host-choice")).toBe("actual-arca"),
     );
-    expect(localStorage.getItem("omnigent:arca-host-id")).toBe("actual-arca");
+    expect(localStorage.getItem("pantheon:arca-host-id")).toBe("actual-arca");
   });
 
   it("selects the host that newly came online after a successful connect", async () => {
@@ -4058,7 +4058,7 @@ describe("Run on Arca (flag-gated)", () => {
     fireEvent.click(await screen.findByTestId("new-chat-landing-run-on-arca"));
 
     // selectHost persists the pick — the observable effect of auto-selection.
-    await waitFor(() => expect(localStorage.getItem("omnigent:last-host-choice")).toBe("arca-1"));
+    await waitFor(() => expect(localStorage.getItem("pantheon:last-host-choice")).toBe("arca-1"));
     expect(vi.mocked(connectArcaHost)).toHaveBeenCalledTimes(1);
   });
 });
@@ -4110,7 +4110,7 @@ describe("NewChatLandingScreen", () => {
   });
 
   it("does not replace a missing remembered host with the first cached host", async () => {
-    localStorage.setItem("omnigent:last-host-choice", "host_2");
+    localStorage.setItem("pantheon:last-host-choice", "host_2");
     // The shared query cache can render an older host list first while a
     // background refresh is already fetching the continuously-live VM.
     mockHosts([host("online", 1)], { isFetching: true });
@@ -4132,7 +4132,7 @@ describe("NewChatLandingScreen", () => {
   });
 
   it("does not silently replace an unavailable remembered host", async () => {
-    localStorage.setItem("omnigent:last-host-choice", "host_2");
+    localStorage.setItem("pantheon:last-host-choice", "host_2");
     mockHosts([host("online", 1)], { isFetching: false });
     renderLanding();
 
@@ -4144,7 +4144,7 @@ describe("NewChatLandingScreen", () => {
   });
 
   it("does not replace an unavailable remembered host with the managed sandbox", async () => {
-    localStorage.setItem("omnigent:last-host-choice", "host_2");
+    localStorage.setItem("pantheon:last-host-choice", "host_2");
     mockHosts([host("online", 1)], { isFetching: false });
     renderLanding({ managed_sandboxes_enabled: true });
 
@@ -4158,7 +4158,7 @@ describe("NewChatLandingScreen", () => {
   it.each([false, true])(
     "restores an offline remembered host and requires an explicit switch (managed=%s)",
     async (managedSandboxesEnabled) => {
-      localStorage.setItem("omnigent:last-host-choice", "host_2");
+      localStorage.setItem("pantheon:last-host-choice", "host_2");
       localStorage.setItem(
         RECENT_KEY,
         JSON.stringify({ host_1: ["/Users/corey/repo"], host_2: ["/work/repo"] }),
@@ -4177,7 +4177,7 @@ describe("NewChatLandingScreen", () => {
       fireEvent.keyDown(input, { key: "Enter", code: "Enter" });
       fireEvent.submit(screen.getByTestId("new-chat-landing-composer"));
       expect(authenticatedFetchMock).not.toHaveBeenCalled();
-      expect(localStorage.getItem("omnigent:last-host-choice")).toBe("host_2");
+      expect(localStorage.getItem("pantheon:last-host-choice")).toBe("host_2");
 
       fireEvent.pointerDown(chip, { button: 0 });
       expect(screen.getByTestId("new-chat-landing-host-host_2")).toHaveAttribute(
@@ -4196,7 +4196,7 @@ describe("NewChatLandingScreen", () => {
       );
       fireEvent.click(screen.getByTestId("new-chat-landing-host-host_1"));
       await waitFor(() => expect(screen.getByTestId("new-chat-landing-submit")).toBeEnabled());
-      expect(localStorage.getItem("omnigent:last-host-choice")).toBe("host_1");
+      expect(localStorage.getItem("pantheon:last-host-choice")).toBe("host_1");
     },
   );
 
@@ -4306,7 +4306,7 @@ describe("NewChatLandingScreen", () => {
   it.each(["offline", "missing"])(
     "blocks creation when the selected host becomes %s and recovers when it returns",
     async (availability) => {
-      localStorage.setItem("omnigent:last-host-choice", "host_1");
+      localStorage.setItem("pantheon:last-host-choice", "host_1");
       renderLanding();
       const input = screen.getByTestId("new-chat-landing-input");
       fireEvent.change(input, { target: { value: "Work on this repository" } });
@@ -4319,7 +4319,7 @@ describe("NewChatLandingScreen", () => {
       fireEvent.keyDown(input, { key: "Enter", code: "Enter" });
       fireEvent.submit(screen.getByTestId("new-chat-landing-composer"));
       expect(authenticatedFetchMock).not.toHaveBeenCalled();
-      expect(localStorage.getItem("omnigent:last-host-choice")).toBe("host_1");
+      expect(localStorage.getItem("pantheon:last-host-choice")).toBe("host_1");
 
       mockHosts([host("online", 2), host("online", 1)]);
       fireEvent.change(input, { target: { value: "Continue on the same host" } });
@@ -4355,7 +4355,7 @@ describe("NewChatLandingScreen", () => {
   ])(
     "names $state and its connection in the host chip tooltip",
     async ({ remembered, hosts, info, rows }) => {
-      if (remembered) localStorage.setItem("omnigent:last-host-choice", remembered);
+      if (remembered) localStorage.setItem("pantheon:last-host-choice", remembered);
       mockHosts(hosts);
       renderLanding(info);
 
@@ -4375,7 +4375,7 @@ describe("NewChatLandingScreen", () => {
   );
 
   it("names no host in the host chip tooltip when the remembered host is gone", async () => {
-    localStorage.setItem("omnigent:last-host-choice", "host_2");
+    localStorage.setItem("pantheon:last-host-choice", "host_2");
     mockHosts([host("online", 1)]);
     renderLanding();
 
@@ -4767,7 +4767,7 @@ describe("NewChatLandingScreen", () => {
     }
 
     async function selectNewWorktree(autoSeeded = false) {
-      if (autoSeeded) localStorage.setItem("omnigent:always-use-worktree", "true");
+      if (autoSeeded) localStorage.setItem("pantheon:always-use-worktree", "true");
       renderLanding();
       const worktree = screen.getByTestId("new-chat-landing-branch-chip");
       await waitFor(() =>
@@ -5954,11 +5954,11 @@ describe("NewChatLandingScreen", () => {
     // Paste a URL and add it — the chip's accessible name reflects the single
     // pick using the server's clone-dir naming.
     fireEvent.change(screen.getByTestId("new-chat-landing-repo-input"), {
-      target: { value: "https://github.com/omnigent-ai/omnigent.git" },
+      target: { value: "https://github.com/marquezinii/pantheon.git" },
     });
     fireEvent.click(screen.getByTestId("new-chat-landing-repo-add"));
     await screen.findByTestId("new-chat-landing-repo-row");
-    expect(repositoryTrigger).toHaveAccessibleName("Sandbox repositories: omnigent");
+    expect(repositoryTrigger).toHaveAccessibleName("Sandbox repositories: pantheon");
   });
 
   it("names Claude and Codex model and effort details in the harness trigger", () => {
@@ -6084,14 +6084,14 @@ describe("NewChatLandingScreen", () => {
             ...SUCCESS_QUERY_STATE,
             data: [
               {
-                id: "omnigent/system.ai.claude-opus-5",
-                model: "omnigent/system.ai.claude-opus-5",
+                id: "pantheon/system.ai.claude-opus-5",
+                model: "pantheon/system.ai.claude-opus-5",
                 displayName: "system.ai.claude-opus-5",
                 isDefault: false,
               },
               {
-                id: "omnigent-openai/system.ai.gpt-5-5-pro",
-                model: "omnigent-openai/system.ai.gpt-5-5-pro",
+                id: "pantheon-openai/system.ai.gpt-5-5-pro",
+                model: "pantheon-openai/system.ai.gpt-5-5-pro",
                 displayName: "system.ai.gpt-5-5-pro",
                 isDefault: true,
               },
@@ -6359,7 +6359,7 @@ describe("NewChatLandingScreen", () => {
   });
 
   it("waits for worktree discovery when the always-use-worktree default needs it", async () => {
-    localStorage.setItem("omnigent:always-use-worktree", "true");
+    localStorage.setItem("pantheon:always-use-worktree", "true");
     authenticatedFetchMock.mockResolvedValue({
       ok: true,
       json: async () => ({ id: "conv_new" }),
@@ -6774,7 +6774,7 @@ describe("NewChatLandingScreen", () => {
   }
 
   it("keeps a previously-launched secondary harness in Other", () => {
-    localStorage.setItem("omnigent:recent-harnesses", JSON.stringify(["pi-native"]));
+    localStorage.setItem("pantheon:recent-harnesses", JSON.stringify(["pi-native"]));
     mockClaudeAndPi();
     renderLanding();
     fireEvent.pointerDown(screen.getByTestId("new-chat-landing-agent-select"), { button: 0 });
@@ -6796,7 +6796,7 @@ describe("NewChatLandingScreen", () => {
   });
 
   it("keeps the same grouping for a stored reversed harness alias", () => {
-    localStorage.setItem("omnigent:recent-harnesses", JSON.stringify(["native-pi"]));
+    localStorage.setItem("pantheon:recent-harnesses", JSON.stringify(["native-pi"]));
     mockClaudeAndPi();
     renderLanding();
     fireEvent.pointerDown(screen.getByTestId("new-chat-landing-agent-select"), { button: 0 });
@@ -6808,7 +6808,7 @@ describe("NewChatLandingScreen", () => {
   it("ignores a malformed recent-harnesses entry", () => {
     // A corrupted value must not crash the picker — it falls back to the
     // support-level split.
-    localStorage.setItem("omnigent:recent-harnesses", "{not json");
+    localStorage.setItem("pantheon:recent-harnesses", "{not json");
     mockClaudeAndPi();
     renderLanding();
     fireEvent.pointerDown(screen.getByTestId("new-chat-landing-agent-select"), { button: 0 });
@@ -6819,7 +6819,7 @@ describe("NewChatLandingScreen", () => {
   it("keeps the hide-unconfigured preference ahead of a recent harness", () => {
     // Recency promotes within what can launch here; it must not resurrect a
     // harness the host can't run, which is the whole point of the preference.
-    localStorage.setItem("omnigent:recent-harnesses", JSON.stringify(["pi-native"]));
+    localStorage.setItem("pantheon:recent-harnesses", JSON.stringify(["pi-native"]));
     writeHideUnconfiguredHarnesses(true);
     mockClaudeAndPi();
     mockHosts([
@@ -6862,7 +6862,7 @@ describe("NewChatLandingScreen", () => {
   });
 
   it("quotes server URLs in host and Lakebox connect commands", () => {
-    setOmnigentHostConfig({ cliServerUrlSuffix: "/api?profile=dev&glob=*" });
+    setPantheonHostConfig({ cliServerUrlSuffix: "/api?profile=dev&glob=*" });
     renderLanding({ databricks_features: true });
     // Radix dropdowns open on pointerdown (a bare click doesn't in jsdom).
     fireEvent.pointerDown(screen.getByTestId("new-chat-landing-host-chip"), { button: 0 });
@@ -6888,7 +6888,7 @@ describe("NewChatLandingScreen", () => {
     ["a window that offers Run on Arca", sshDesktop, { databricksInternalFeatures: true }, false],
     ["a desktop app with SSH connect", sshDesktop, null, true],
   ])("offers SSH connect in %s only when it can", async (_name, desktop, features, shown) => {
-    (window as { omnigentDesktop?: unknown }).omnigentDesktop = desktop;
+    (window as { pantheonDesktop?: unknown }).pantheonDesktop = desktop;
     vi.mocked(getDesktopFeatures).mockResolvedValue(features);
     try {
       renderLanding();
@@ -6900,12 +6900,12 @@ describe("NewChatLandingScreen", () => {
       expect(screen.queryByTestId("ssh-connect-form") !== null).toBe(shown);
     } finally {
       vi.mocked(getDesktopFeatures).mockResolvedValue(null);
-      delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+      delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
     }
   });
 
   it("closes Connect a host and selects the exact host an SSH connect returns", async () => {
-    localStorage.setItem("omnigent:last-host-choice", "host_1");
+    localStorage.setItem("pantheon:last-host-choice", "host_1");
     mockHosts([host("online", 1), host("online", 2)]);
     const desktop = {
       kind: "electron",
@@ -6916,7 +6916,7 @@ describe("NewChatLandingScreen", () => {
         shownInConsole: true,
       }),
     };
-    (window as { omnigentDesktop?: unknown }).omnigentDesktop = desktop;
+    (window as { pantheonDesktop?: unknown }).pantheonDesktop = desktop;
     try {
       renderLanding();
       const chip = screen.getByTestId("new-chat-landing-host-chip");
@@ -6932,7 +6932,7 @@ describe("NewChatLandingScreen", () => {
       expect(desktop.connectSshHost).toHaveBeenCalledWith("devbox");
       expect(chip).toHaveAccessibleName(expect.stringContaining("machine-2"));
     } finally {
-      delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+      delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
     }
   });
 
@@ -7152,7 +7152,7 @@ describe("NewChatLandingScreen", () => {
       json: async () => ({ id: "conv_new" }),
     } as unknown as Response);
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     renderLanding();
     fireEvent.change(screen.getByTestId("new-chat-landing-input"), {
       target: { value: "run the build" },
@@ -7329,9 +7329,9 @@ describe("NewChatLandingScreen", () => {
     const body = JSON.parse((init as RequestInit).body as string) as Record<string, unknown>;
     const labels = body.labels as Record<string, string>;
     // The label is what the runner reads to launch with the bypass flag.
-    expect(labels["omnigent.codex_native.bypass_sandbox"]).toBe("1");
+    expect(labels["pantheon.codex_native.bypass_sandbox"]).toBe("1");
     // The native wrapper labels still ride alongside it.
-    expect(labels["omnigent.wrapper"]).toBe("codex-native-ui");
+    expect(labels["pantheon.wrapper"]).toBe("codex-native-ui");
   });
 
   it.each([true, false])("requires server support for Codex Plan (%s)", async (supported) => {
@@ -7367,8 +7367,8 @@ describe("NewChatLandingScreen", () => {
     }
     const { body } = await submitAndReadBody();
     const labels = body.labels as Record<string, string>;
-    expect(labels["omnigent.codex_native.collaboration_mode"]).toBe(supported ? "plan" : undefined);
-    expect(labels["omnigent.wrapper"]).toBe("codex-native-ui");
+    expect(labels["pantheon.codex_native.collaboration_mode"]).toBe(supported ? "plan" : undefined);
+    expect(labels["pantheon.wrapper"]).toBe("codex-native-ui");
   });
 
   it.each([
@@ -7419,7 +7419,7 @@ describe("NewChatLandingScreen", () => {
 
     const { body } = await submitAndReadBody();
     expect(
-      (body.labels as Record<string, string>)["omnigent.codex_native.bypass_sandbox"],
+      (body.labels as Record<string, string>)["pantheon.codex_native.bypass_sandbox"],
     ).toBeUndefined();
     expect(body.terminal_launch_args).toEqual(args);
   });
@@ -7677,7 +7677,7 @@ describe("NewChatLandingScreen", () => {
       badgeName: "needs tmux",
       warning:
         "Devin needs tmux 3.3 or newer on machine-1. Install it (macOS: brew install tmux), " +
-        "then check again. If Omnigent still can't find it, quit and reopen the Omnigent app.",
+        "then check again. If Pantheon still can't find it, quit and reopen the Pantheon app.",
     },
     {
       id: "a_polly",
@@ -8530,7 +8530,7 @@ describe("NewChatLandingScreen", () => {
   });
 
   it("shows a disabled sandbox row with host-provided tooltip content when managed sandboxes are unavailable", async () => {
-    setOmnigentHostConfig({
+    setPantheonHostConfig({
       docsLinks: { newSandbox: "Managed sandboxes are disabled in this workspace." },
     });
     renderLanding();
@@ -8844,7 +8844,7 @@ describe("NewChatLandingScreen", () => {
 
     const createCall = authenticatedFetchMock.mock.calls.find(([url]) => url === "/v1/sessions")!;
     const init = createCall[1] as RequestInit;
-    expect(new Headers(init.headers).get("X-Omnigent-Background-Session-Titles")).toBe("off");
+    expect(new Headers(init.headers).get("X-Pantheon-Background-Session-Titles")).toBe("off");
   });
 
   it("files a pre-selected project, and invalidates project sessions", async () => {
@@ -8948,7 +8948,7 @@ describe("NewChatLandingScreen", () => {
 
   it.each([
     {
-      name: "not-configured OmnigentError",
+      name: "not-configured PantheonError",
       status: 400,
       body: { error: { message: "managed hosts are not configured on this server" } },
       expected: "managed hosts are not configured on this server",
@@ -9089,7 +9089,7 @@ describe("NewChatLandingScreen", () => {
     // single-repo provider they're over cap, so submit is blocked (with a
     // warning) rather than 422'd after the session row is created.
     localStorage.setItem(
-      "omnigent:last-sandbox-repos",
+      "pantheon:last-sandbox-repos",
       JSON.stringify([
         { url: "https://github.com/org/api", branch: "" },
         { url: "https://github.com/org/web", branch: "" },
@@ -9542,7 +9542,7 @@ describe("NewChatLandingScreen", () => {
   });
 
   it("shows host-provided git credentials tooltip content in the sandbox repo popover", async () => {
-    setOmnigentHostConfig({
+    setPantheonHostConfig({
       docsLinks: { databricksGitCredentials: "Use Databricks Git credentials before cloning." },
     });
     renderLanding({ managed_sandboxes_enabled: true });
@@ -9745,7 +9745,7 @@ describe("NewChatLandingScreen Cursor launch-time models", () => {
   });
 
   it("replaces the Cursor list and drops a pick the new host does not offer", async () => {
-    localStorage.setItem("omnigent:last-host-choice", "host_1");
+    localStorage.setItem("pantheon:last-host-choice", "host_1");
     localStorage.setItem(
       RECENT_KEY,
       JSON.stringify({ host_1: ["/Users/corey/repo"], host_2: ["/work/repo"] }),
@@ -10889,16 +10889,16 @@ describe("NewChatLandingScreen @-file-mention", () => {
   function file(path: string): HostFilesystemEntry {
     return { name: path.split("/").pop() ?? "", path, type: "file", bytes: 10, modified_at: 0 };
   }
-  // Path-aware listing: the workspace root holds an "omnigent" folder + a
-  // README; drilling into "omnigent" reveals a nested folder + a file. Keyed by
+  // Path-aware listing: the workspace root holds an "pantheon" folder + a
+  // README; drilling into "pantheon" reveals a nested folder + a file. Keyed by
   // the absolute path so drill-down and relative-path mapping are exercised for
   // real (a fixed stub couldn't distinguish the two levels).
   function mockFsByPath() {
     useHostFilesystemMock.mockImplementation(((_hostId: string | null, path: string | null) => {
       let entries: HostFilesystemEntry[] = [];
-      if (path === ROOT) entries = [dir(`${ROOT}/omnigent`), file(`${ROOT}/README.md`)];
-      else if (path === `${ROOT}/omnigent`)
-        entries = [dir(`${ROOT}/omnigent/inner`), file(`${ROOT}/omnigent/cli.py`)];
+      if (path === ROOT) entries = [dir(`${ROOT}/pantheon`), file(`${ROOT}/README.md`)];
+      else if (path === `${ROOT}/pantheon`)
+        entries = [dir(`${ROOT}/pantheon/inner`), file(`${ROOT}/pantheon/cli.py`)];
       return {
         data: { entries, truncated: false },
         isLoading: false,
@@ -10930,7 +10930,7 @@ describe("NewChatLandingScreen @-file-mention", () => {
     );
     fireEvent.change(input(), { target: { value: "@", selectionStart: 1 } });
     // Host absolute paths are shown as workspace-relative rows (folders first).
-    expect(screen.getByTitle("Open omnigent")).toBeInTheDocument();
+    expect(screen.getByTitle("Open pantheon")).toBeInTheDocument();
     expect(screen.getByTitle("Attach README.md")).toBeInTheDocument();
   });
 
@@ -10962,7 +10962,7 @@ describe("NewChatLandingScreen @-file-mention", () => {
     ]);
     renderLanding();
     fireEvent.change(input(), { target: { value: "@", selectionStart: 1 } });
-    expect(screen.queryByTitle("Open omnigent")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("Open pantheon")).not.toBeInTheDocument();
   });
 
   it("opens the menu and delivers [Attached: …] for an acp:<slug> agent when the host advertises workspace_file_mentions", async () => {
@@ -10986,7 +10986,7 @@ describe("NewChatLandingScreen @-file-mention", () => {
       expect(screen.getByTestId("new-chat-landing-workspace-chip").textContent).toContain("repo"),
     );
     fireEvent.change(input(), { target: { value: "Read @", selectionStart: 6 } });
-    expect(screen.getByTitle("Open omnigent")).toBeInTheDocument();
+    expect(screen.getByTitle("Open pantheon")).toBeInTheDocument();
     fireEvent.click(screen.getByTitle("Attach README.md"));
     fireEvent.click(screen.getByTestId("new-chat-landing-submit"));
     await waitFor(() => expect(setPendingInitialPromptMock).toHaveBeenCalled());
@@ -11007,7 +11007,7 @@ describe("NewChatLandingScreen @-file-mention", () => {
       expect(screen.getByTestId("new-chat-landing-workspace-chip").textContent).toContain("repo"),
     );
     fireEvent.change(input(), { target: { value: "@", selectionStart: 1 } });
-    expect(screen.queryByTitle("Open omnigent")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("Open pantheon")).not.toBeInTheDocument();
   });
 
   it("tags a loaded session for any agent and delivers its marker", async () => {
@@ -11034,7 +11034,7 @@ describe("NewChatLandingScreen @-file-mention", () => {
 
     // A bare "@" opens to cached sessions only: no files for an SDK agent, no archived rows.
     fireEvent.change(input(), { target: { value: "@", selectionStart: 1 } });
-    expect(screen.queryByTitle("Open omnigent")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("Open pantheon")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId("session-mention-category-sessions"));
     expect(screen.queryByTitle("Tag session Old")).not.toBeInTheDocument();
     fireEvent.click(screen.getByTitle("Tag session Alpha planning"));
@@ -11065,12 +11065,12 @@ describe("NewChatLandingScreen @-file-mention", () => {
     fireEvent.change(input(), { target: { value: "@", selectionStart: 1 } });
     // Nested files are hidden until the folder is opened (drill-down).
     expect(screen.queryByTitle("Attach cli.py")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTitle("Open omnigent"));
+    fireEvent.click(screen.getByTitle("Open pantheon"));
     fireEvent.click(screen.getByTitle("Attach cli.py"));
     // The token is the workspace-relative path, not the host-absolute one.
-    expect((input() as HTMLTextAreaElement).value).toBe("@omnigent/cli.py ");
+    expect((input() as HTMLTextAreaElement).value).toBe("@pantheon/cli.py ");
 
-    const draft = "@omnigent/cli.py explain this";
+    const draft = "@pantheon/cli.py explain this";
     fireEvent.change(input(), { target: { value: draft, selectionStart: draft.length } });
     fireEvent.click(screen.getByTestId("new-chat-landing-submit"));
 
@@ -11079,7 +11079,7 @@ describe("NewChatLandingScreen @-file-mention", () => {
     // the "/Users/corey/repo/…" absolute path the host filesystem returned.
     await waitFor(() => expect(setPendingInitialPromptMock).toHaveBeenCalled());
     const [, payload] = setPendingInitialPromptMock.mock.calls[0]!;
-    expect((payload as { text: string }).text).toBe("[Attached: omnigent/cli.py] explain this");
+    expect((payload as { text: string }).text).toBe("[Attached: pantheon/cli.py] explain this");
   });
 
   it("keeps a tag when text is typed right after its token", async () => {
@@ -11120,7 +11120,7 @@ describe("NewChatLandingScreen @-file-mention", () => {
     // they lived inside the drilled child, and a click/Enter would attach the
     // wrong entry. The menu must collapse to "Loading…" until the child's own
     // listing arrives.
-    const rootEntries = [dir(`${ROOT}/omnigent`), file(`${ROOT}/README.md`)];
+    const rootEntries = [dir(`${ROOT}/pantheon`), file(`${ROOT}/README.md`)];
     useHostFilesystemMock.mockImplementation(((_hostId: string | null, path: string | null) => {
       // Root resolves normally; the drilled path is still serving the parent's
       // rows as placeholder data (the mid-fetch window we're regression-testing).
@@ -11140,14 +11140,14 @@ describe("NewChatLandingScreen @-file-mention", () => {
 
     fireEvent.change(input(), { target: { value: "@", selectionStart: 1 } });
     // Root listing renders its rows.
-    expect(screen.getByTitle("Open omnigent")).toBeInTheDocument();
-    fireEvent.click(screen.getByTitle("Open omnigent"));
+    expect(screen.getByTitle("Open pantheon")).toBeInTheDocument();
+    fireEvent.click(screen.getByTitle("Open pantheon"));
 
     // Drilled-but-loading: the loading row shows and the parent's stale rows are
     // gone (without the isPlaceholderData guard they'd appear as the child's).
     expect(screen.getByText("Loading…")).toBeInTheDocument();
     expect(screen.queryByTitle("Attach README.md")).not.toBeInTheDocument();
-    expect(screen.queryByTitle("Open omnigent")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("Open pantheon")).not.toBeInTheDocument();
   });
 
   it("attaches a whole folder with a trailing-slash marker", async () => {
@@ -11162,16 +11162,16 @@ describe("NewChatLandingScreen @-file-mention", () => {
 
     fireEvent.change(input(), { target: { value: "@", selectionStart: 1 } });
     // The folder row's "+" button attaches the directory as a unit.
-    fireEvent.click(screen.getByLabelText("Attach whole folder omnigent"));
-    expect(screen.getByTestId("composer-mention-token").textContent).toBe("@omnigent/");
+    fireEvent.click(screen.getByLabelText("Attach whole folder pantheon"));
+    expect(screen.getByTestId("composer-mention-token").textContent).toBe("@pantheon/");
 
-    const draft = "@omnigent/ review it";
+    const draft = "@pantheon/ review it";
     fireEvent.change(input(), { target: { value: draft, selectionStart: draft.length } });
     fireEvent.click(screen.getByTestId("new-chat-landing-submit"));
 
     await waitFor(() => expect(setPendingInitialPromptMock).toHaveBeenCalled());
     const [, payload] = setPendingInitialPromptMock.mock.calls[0]!;
-    expect((payload as { text: string }).text).toBe("[Attached: omnigent/] review it");
+    expect((payload as { text: string }).text).toBe("[Attached: pantheon/] review it");
   });
 
   it("keeps a tagged session when the landing draft is restored after a remount", async () => {
@@ -12834,7 +12834,7 @@ describe("NewChatLandingScreen Smart Routing harness row", () => {
     expect(body.agent_id).toBe("a1");
     // Nothing that describes the placeholder's own CLI may ride along.
     expect(body.labels).toEqual({
-      "omnigent.client_create_token": expect.stringMatching(/^[0-9a-f]{32}$/),
+      "pantheon.client_create_token": expect.stringMatching(/^[0-9a-f]{32}$/),
     });
     expect(body.terminal_launch_args).toBeUndefined();
     expect(body.model_override).toBeUndefined();
@@ -13488,14 +13488,14 @@ describe("NewChatLandingScreen bundle-agent Smart Routing", () => {
       expect(body.reasoning_effort).toBeUndefined();
       expect(body.labels).toEqual(
         expect.objectContaining({
-          "omnigent.client_create_token": expect.stringMatching(/^[0-9a-f]{32}$/),
+          "pantheon.client_create_token": expect.stringMatching(/^[0-9a-f]{32}$/),
         }),
       );
       const labels = body.labels as Record<string, string>;
-      expect(labels["omnigent.composer_context.v1.0"]).toBeTypeOf("string");
+      expect(labels["pantheon.composer_context.v1.0"]).toBeTypeOf("string");
       const composerContextMetadata = JSON.parse(
         Object.entries(labels)
-          .filter(([key]) => key.startsWith("omnigent.composer_context.v1."))
+          .filter(([key]) => key.startsWith("pantheon.composer_context.v1."))
           .sort(([left], [right]) => left.localeCompare(right))
           .map(([, value]) => value)
           .join(""),
@@ -14578,7 +14578,7 @@ describe("managed sandbox gateway preview", () => {
   });
 
   it("keeps a connected host's authoritative discovery when Arclet preview is offered", () => {
-    localStorage.setItem("omnigent:last-host-choice", "host_1");
+    localStorage.setItem("pantheon:last-host-choice", "host_1");
     preview();
     renderGatewaySandbox();
     openAgentModels("a2");

@@ -109,7 +109,7 @@ a behavioral failure.
 Preserve investigation-only reproduction source and logs before omitting a
 test introduced for this task from the final diff. Do not delete existing
 repository coverage just to reduce LOC. Stage evidence in
-`.omnigent/repro-evidence/` with original paths, commands, exact tested revision,
+`.pantheon/repro-evidence/` with original paths, commands, exact tested revision,
 and results, or cite an intact CI repro baseline/bundle. This worktree-local
 directory alone does not survive worktree deletion. Record the retrieval
 location and retention status in `test_audit`:
@@ -189,7 +189,7 @@ than shipping a hollow green.
 **Record the result after the fix.** Use the recovered reproduction test and
 journey to prepare the recording, even if the earlier run left no video.
 See [`dev/recording-lanes.md`](../../../recording-lanes.md) for setup and recording
-steps, including `OMNIGENT_E2E_RECORD_DIR` (`--video on` does not work here).
+steps, including `PANTHEON_E2E_RECORD_DIR` (`--video on` does not work here).
 Burn step-by-step timed captions into each new after-clip with
 `dev/caption_recording.py`, then inspect the rendered actions and final outcome
 before adding it to the handoff or PR Demo. Follow the shared guide's captioning
@@ -199,7 +199,7 @@ fallback if rendering is blocked; keep any usable footage.
   and verify the interaction, but the clip must show the product, not pytest,
   assertions, debug logs, or test source.
 - For CLI or terminal output, record the real command and its output, even if
-  only an error message changes. For example, run `omnigent host` with an
+  only an error message changes. For example, run `pantheon host` with an
   expired login and capture the corrected error message.
 - Record your fix on the author path, or the reviewed PR head on the review
   path. Save the raw capture as `recordings/<slug>/raw/after-<facet>.<ext>`.
@@ -218,6 +218,6 @@ fallback if rendering is blocked; keep any usable footage.
   actually produced.
 
 Build the SPA before starting the recorder. If you are inside a server-spawned
-runner (`OMNIGENT_RUNNER_ID` is set), strip the inherited runner/host variables
+runner (`PANTHEON_RUNNER_ID` is set), strip the inherited runner/host variables
 as described in `dev/recording-lanes.md`. If the recorder reports `online: false`,
 retry with those variables removed before reporting an environment blocker.

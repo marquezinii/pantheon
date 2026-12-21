@@ -3,12 +3,12 @@
 // server's hosts shows under another's. A user switch on the same server keeps it.
 
 import { getApiBasePath } from "@/lib/basePath";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonServerIdentity } from "@/lib/host";
 import { getCurrentUserId } from "@/lib/identity";
 
 /** The server as one key: its identity and API base path, kept apart. */
 function fastTrackServer(): string {
-  return JSON.stringify([getOmnigentServerIdentity(), getApiBasePath()]);
+  return JSON.stringify([getPantheonServerIdentity(), getApiBasePath()]);
 }
 
 let pageServer: string | null = null;

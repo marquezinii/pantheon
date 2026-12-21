@@ -28,18 +28,18 @@ from unittest.mock import Mock
 import psutil
 import pytest
 
-import omnigent
-from omnigent.host.connect import HostProcess
-from omnigent.host.identity import HostIdentity
-from omnigent.host.runner_zygote import (
+import pantheon
+from pantheon.host.connect import HostProcess
+from pantheon.host.identity import HostIdentity
+from pantheon.host.runner_zygote import (
     _ZYGOTE_LOST_EXIT_CODE,
     ZygoteManager,
     ZygoteRunnerProc,
     ZygoteUnavailable,
 )
-from omnigent.inner import _proc
-from omnigent.runner import _zygote
-from omnigent.runner._zygote import (
+from pantheon.inner import _proc
+from pantheon.runner import _zygote
+from pantheon.runner._zygote import (
     _ZYGOTE_TEST_CHILD_EXIT_ENV_VAR,
     _ZYGOTE_TEST_CHILD_SLEEP_ENV_VAR,
     _disk_build_stamp,
@@ -109,7 +109,7 @@ def test_concurrent_start_waits_for_initial_ping(
     executable.write_text(
         f"#!{sys.executable}\n"
         "import os, socket\n"
-        "sock = socket.socket(fileno=int(os.environ['OMNIGENT_RUNNER_ZYGOTE_CONTROL_FD']))\n"
+        "sock = socket.socket(fileno=int(os.environ['PANTHEON_RUNNER_ZYGOTE_CONTROL_FD']))\n"
         "sock.recv(4096)\n"
         f"sock.sendall({(json.dumps({'pong': pong}) + chr(10)).encode()!r})\n"
         "while sock.recv(4096):\n"
@@ -175,16 +175,16 @@ def test_import_graph_is_single_threaded() -> None:
     """
     probe = "\n".join(
         [
-            "from omnigent.runner._zygote import _import_runner_graph",
+            "from pantheon.runner._zygote import _import_runner_graph",
             "import sys",
             "import threading",
             "_import_runner_graph()",
             "print(threading.active_count())",
             "print([t.name for t in threading.enumerate()])",
             "print(all(name in sys.modules for name in (",
-            "    'omnigent.runner.background_titles.claude_native',",
-            "    'omnigent.runner.background_titles.codex_native',",
-            "    'omnigent.runner.background_titles.sdk',",
+            "    'pantheon.runner.background_titles.claude_native',",
+            "    'pantheon.runner.background_titles.codex_native',",
+            "    'pantheon.runner.background_titles.sdk',",
             ")))",
         ]
     )
@@ -212,7 +212,7 @@ def test_deferred_graph_keeps_the_zygote_single_threaded() -> None:
             "import importlib.util",
             "import sys",
             "import threading",
-            "from omnigent.runner._zygote import _import_deferred_graph, _import_runner_graph",
+            "from pantheon.runner._zygote import _import_deferred_graph, _import_runner_graph",
             "_import_runner_graph()",
             "_import_deferred_graph()",
             "print(threading.active_count())",
@@ -355,7 +355,7 @@ def test_threaded_deferred_preload_preserves_children_and_refuses_new_forks(
         [
             "import os, socket, threading",
             "from pathlib import Path",
-            "from omnigent.runner import _zygote as z",
+            "from pantheon.runner import _zygote as z",
             "z._import_runner_graph()",
             "z._exit_unless_single_threaded()",
             "def preload_with_thread():",
@@ -556,7 +556,7 @@ def test_fork_runner_nonzero_exit_is_reported(manager: ZygoteManager, tmp_path) 
 def test_child_systemexit_code_is_preserved(manager: ZygoteManager, tmp_path) -> None:
     """A child raising SystemExit(N) reports code N, not a flattened 1.
 
-    Mirrors ``python -m omnigent.runner._entry`` semantics: main() raises
+    Mirrors ``python -m pantheon.runner._entry`` semantics: main() raises
     SystemExit on a tunnel rejection, and the fork guard must preserve the code
     rather than turning it into a traceback + exit 1.
 
@@ -564,7 +564,7 @@ def test_child_systemexit_code_is_preserved(manager: ZygoteManager, tmp_path) ->
     :param tmp_path: Temp dir for the child's log.
     """
     env = _fork_env(5)
-    env["OMNIGENT_RUNNER_ZYGOTE_TEST_CHILD_RAISE"] = "1"
+    env["PANTHEON_RUNNER_ZYGOTE_TEST_CHILD_RAISE"] = "1"
     proc = manager.fork_runner(env, str(tmp_path / "runner.log"), str(tmp_path))
     assert _wait_exit(proc) == 5
 
@@ -983,7 +983,7 @@ def test_fork_refusal_keeps_control_channel_usable(tmp_path: Path) -> None:
 def test_child_env_is_isolated_between_forks(manager: ZygoteManager, tmp_path) -> None:
     """Each fork's env fully replaces the child environment (no cross-leak).
 
-    The test-seam child echoes its view of ``OMNIGENT_ZYGOTE_MARKER`` to its
+    The test-seam child echoes its view of ``PANTHEON_ZYGOTE_MARKER`` to its
     log; two forks with different markers must each see only their own value.
 
     :param manager: The started manager fixture.
@@ -992,9 +992,9 @@ def test_child_env_is_isolated_between_forks(manager: ZygoteManager, tmp_path) -
     log_a = tmp_path / "a.log"
     log_b = tmp_path / "b.log"
     env_a = _fork_env(0)
-    env_a["OMNIGENT_ZYGOTE_MARKER"] = "aaa"
+    env_a["PANTHEON_ZYGOTE_MARKER"] = "aaa"
     env_b = _fork_env(0)
-    env_b["OMNIGENT_ZYGOTE_MARKER"] = "bbb"
+    env_b["PANTHEON_ZYGOTE_MARKER"] = "bbb"
 
     proc_a = manager.fork_runner(env_a, str(log_a), str(tmp_path))
     assert _wait_exit(proc_a) == 0
@@ -1044,7 +1044,7 @@ def test_runner_setup_failure_lands_in_the_runner_log(manager: ZygoteManager, tm
 
 
 def test_stale_payload_tty_fd_is_cleared_in_child(manager: ZygoteManager, tmp_path) -> None:
-    """A daemon-side OMNIGENT_LOG_TTY_FD in the payload never leaks as-is.
+    """A daemon-side PANTHEON_LOG_TTY_FD in the payload never leaks as-is.
 
     The terminal-mirror fd is only valid as its zygote-local number. With no
     terminal mirror on the zygote, a stale payload value must be cleared in the
@@ -1054,7 +1054,7 @@ def test_stale_payload_tty_fd_is_cleared_in_child(manager: ZygoteManager, tmp_pa
     :param tmp_path: Temp dir for the child's log.
     """
     env = _fork_env(0)
-    env["OMNIGENT_LOG_TTY_FD"] = "999"  # bogus daemon-side number
+    env["PANTHEON_LOG_TTY_FD"] = "999"  # bogus daemon-side number
     log = tmp_path / "runner.log"
     proc = manager.fork_runner(env, str(log), str(tmp_path))
     assert _wait_exit(proc) == 0
@@ -1079,7 +1079,7 @@ def test_malloc_tuning_is_applied_at_the_zygote_exec(monkeypatch, tmp_path) -> N
     :param monkeypatch: Fixture used to force the Linux tuning branch.
     :param tmp_path: Temp dir for the zygote log path.
     """
-    monkeypatch.setattr("omnigent.inner._proc.IS_LINUX", True)
+    monkeypatch.setattr("pantheon.inner._proc.IS_LINUX", True)
     captured: dict[str, str] = {}
 
     class _FakePopen:
@@ -1128,7 +1128,7 @@ def test_operator_malloc_override_wins_at_the_zygote_exec(monkeypatch, tmp_path)
     :param monkeypatch: Fixture used to force Linux and seed the parent env.
     :param tmp_path: Temp dir for the zygote log path.
     """
-    monkeypatch.setattr("omnigent.inner._proc.IS_LINUX", True)
+    monkeypatch.setattr("pantheon.inner._proc.IS_LINUX", True)
     monkeypatch.setenv("MALLOC_ARENA_MAX", "16")
     captured: dict[str, str] = {}
 
@@ -1145,20 +1145,20 @@ def test_operator_malloc_override_wins_at_the_zygote_exec(monkeypatch, tmp_path)
     assert captured["MALLOC_ARENA_MAX"] == "16"
 
 
-def test_zygote_boots_from_inside_an_omnigent_checkout(monkeypatch, tmp_path) -> None:
-    """A daemon whose cwd holds an ``omnigent/`` package still starts a zygote.
+def test_zygote_boots_from_inside_an_pantheon_checkout(monkeypatch, tmp_path) -> None:
+    """A daemon whose cwd holds an ``pantheon/`` package still starts a zygote.
 
     The zygote inherits the daemon's cwd, which ``python -m`` would prepend to
-    ``sys.path``, so a daemon started inside an omnigent checkout would import
+    ``sys.path``, so a daemon started inside an pantheon checkout would import
     that checkout instead of the installed package. Booting against a poisoned
     package proves the spawn keeps cwd off ``sys.path``.
 
     :param monkeypatch: Fixture used to run from the poisoned directory.
     :param tmp_path: Temp dir holding the poisoned package and the zygote log.
     """
-    package = tmp_path / "omnigent"
+    package = tmp_path / "pantheon"
     package.mkdir()
-    (package / "__init__.py").write_text('raise ImportError("poisoned omnigent")\n')
+    (package / "__init__.py").write_text('raise ImportError("poisoned pantheon")\n')
     monkeypatch.chdir(tmp_path)
 
     mgr = ZygoteManager(log_path=tmp_path / "zygote.log")
@@ -1222,7 +1222,7 @@ def test_fork_harness_reports_pid_and_reaps(manager: ZygoteManager, tmp_path) ->
     env = {
         "PATH": os.environ.get("PATH", ""),
         _ZYGOTE_TEST_CHILD_EXIT_ENV_VAR: "0",
-        "OMNIGENT_PROCESS_LOG_FILE": str(tmp_path / "harness.log"),
+        "PANTHEON_PROCESS_LOG_FILE": str(tmp_path / "harness.log"),
     }
     reply = _control_exchange(
         manager,
@@ -1241,7 +1241,7 @@ def test_fork_harness_nonzero_exit_is_reported(manager: ZygoteManager, tmp_path)
     env = {
         "PATH": os.environ.get("PATH", ""),
         _ZYGOTE_TEST_CHILD_EXIT_ENV_VAR: "9",
-        "OMNIGENT_PROCESS_LOG_FILE": str(tmp_path / "harness.log"),
+        "PANTHEON_PROCESS_LOG_FILE": str(tmp_path / "harness.log"),
     }
     reply = _control_exchange(
         manager,
@@ -1263,7 +1263,7 @@ def test_fork_harness_argv_round_trips_to_child(manager: ZygoteManager, tmp_path
     env = {
         "PATH": os.environ.get("PATH", ""),
         _ZYGOTE_TEST_CHILD_EXIT_ENV_VAR: "0",
-        "OMNIGENT_PROCESS_LOG_FILE": str(log),
+        "PANTHEON_PROCESS_LOG_FILE": str(log),
     }
     argv = ["--harness", "claude-native", "--conversation-id", "conv-42"]
     reply = _control_exchange(manager, {"cmd": "fork_harness", "argv": argv, "env": env})
@@ -1290,8 +1290,8 @@ def test_forked_harness_runs_in_the_session_workspace(manager: ZygoteManager, tm
     env = {
         "PATH": os.environ.get("PATH", ""),
         _ZYGOTE_TEST_CHILD_EXIT_ENV_VAR: "0",
-        "OMNIGENT_PROCESS_LOG_FILE": str(log),
-        "OMNIGENT_RUNNER_WORKSPACE": str(workspace),
+        "PANTHEON_PROCESS_LOG_FILE": str(log),
+        "PANTHEON_RUNNER_WORKSPACE": str(workspace),
     }
     reply = _control_exchange(manager, {"cmd": "fork_harness", "argv": [], "env": env})
     assert _wait_harness_exit(manager, reply["pid"]) == 0
@@ -1314,8 +1314,8 @@ def test_forked_harness_survives_a_missing_workspace(manager: ZygoteManager, tmp
     env = {
         "PATH": os.environ.get("PATH", ""),
         _ZYGOTE_TEST_CHILD_EXIT_ENV_VAR: "0",
-        "OMNIGENT_PROCESS_LOG_FILE": str(log),
-        "OMNIGENT_RUNNER_WORKSPACE": str(gone),
+        "PANTHEON_PROCESS_LOG_FILE": str(log),
+        "PANTHEON_RUNNER_WORKSPACE": str(gone),
     }
     reply = _control_exchange(manager, {"cmd": "fork_harness", "argv": [], "env": env})
     assert _wait_harness_exit(manager, reply["pid"]) == 0
@@ -1353,10 +1353,10 @@ def test_disk_build_stamp_reads_the_on_disk_file(tmp_path, content, expected) ->
 
 
 def test_disk_build_stamp_resolves_package_dir_without_top_level_file(monkeypatch) -> None:
-    """The probe finds ``_build_info.py`` even when ``omnigent.__file__`` is None.
+    """The probe finds ``_build_info.py`` even when ``pantheon.__file__`` is None.
 
     The zygote is spawned as ``python -m``, which puts the daemon's cwd on
-    sys.path, so a daemon started from a directory that holds an ``omnigent``
+    sys.path, so a daemon started from a directory that holds an ``pantheon``
     checkout binds the top-level name to a namespace package with no
     ``__file__``. Reading it raised ``TypeError`` and killed the zygote at boot
     before it served a single fork, so the probe keys off its own module path.
@@ -1364,7 +1364,7 @@ def test_disk_build_stamp_resolves_package_dir_without_top_level_file(monkeypatc
     :param monkeypatch: Pytest monkeypatch fixture.
     """
     probed: list[Path] = []
-    monkeypatch.setattr(omnigent, "__file__", None)
+    monkeypatch.setattr(pantheon, "__file__", None)
     monkeypatch.setattr(
         importlib.util,
         "spec_from_file_location",
@@ -1376,7 +1376,7 @@ def test_disk_build_stamp_resolves_package_dir_without_top_level_file(monkeypatc
 
 def test_package_source_stamps_include_lazy_modules(tmp_path) -> None:
     """The source baseline covers modules that the imported graph has not loaded."""
-    package_dir = tmp_path / "omnigent"
+    package_dir = tmp_path / "pantheon"
     lazy_module = package_dir / "provider" / "lazy.py"
     lazy_module.parent.mkdir(parents=True)
     lazy_module.write_text("VALUE = 1\n")
@@ -1427,8 +1427,8 @@ def test_fork_refused_after_in_place_upgrade(monkeypatch, cmd, kind) -> None:
     The child resolves its lazily-imported modules from the NEW on-disk files
     against the OLD pre-imported graph. Both observed failures are this: a
     harness missing ``describe_exception`` from an in-memory
-    ``omnigent.inner.executor`` that predates it, and a runner whose
-    ``create_app`` cannot import ``omnigent.cli_auth`` from the swapped-out
+    ``pantheon.inner.executor`` that predates it, and a runner whose
+    ``create_app`` cannot import ``pantheon.cli_auth`` from the swapped-out
     package directory. Refusing makes the caller fall back to a fresh
     interpreter, which runs the new code coherently.
 
@@ -1549,7 +1549,7 @@ def test_zygote_still_serves_daemon_after_harness_fork(manager: ZygoteManager, t
     env = {
         "PATH": os.environ.get("PATH", ""),
         _ZYGOTE_TEST_CHILD_EXIT_ENV_VAR: "0",
-        "OMNIGENT_PROCESS_LOG_FILE": str(tmp_path / "harness.log"),
+        "PANTHEON_PROCESS_LOG_FILE": str(tmp_path / "harness.log"),
     }
     reply = _control_exchange(manager, {"cmd": "fork_harness", "argv": [], "env": env})
     assert _wait_harness_exit(manager, reply["pid"]) == 0
@@ -1636,7 +1636,7 @@ def test_dropped_runner_harness_exit_codes_do_not_leak(manager: ZygoteManager, t
     harness_env = {
         "PATH": os.environ.get("PATH", ""),
         _ZYGOTE_TEST_CHILD_EXIT_ENV_VAR: "0",
-        "OMNIGENT_PROCESS_LOG_FILE": str(tmp_path / "harness.log"),
+        "PANTHEON_PROCESS_LOG_FILE": str(tmp_path / "harness.log"),
     }
     reply = _control_exchange(manager, {"cmd": "fork_harness", "argv": [], "env": harness_env})
     harness_pid = reply["pid"]
@@ -1746,7 +1746,7 @@ def test_polled_harness_pid_is_released_from_its_owner(manager: ZygoteManager, t
     env = {
         "PATH": os.environ.get("PATH", ""),
         _ZYGOTE_TEST_CHILD_EXIT_ENV_VAR: "0",
-        "OMNIGENT_PROCESS_LOG_FILE": str(tmp_path / "harness.log"),
+        "PANTHEON_PROCESS_LOG_FILE": str(tmp_path / "harness.log"),
     }
     reply = _control_exchange(manager, {"cmd": "fork_harness", "argv": [], "env": env})
     pid = reply["pid"]
@@ -1777,8 +1777,8 @@ def child_sink(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[dict[str, objec
     """
     import logging
 
-    from omnigent import debug_logging as dl
-    from omnigent.runner._entry import _install_crash_logging
+    from pantheon import debug_logging as dl
+    from pantheon.runner._entry import _install_crash_logging
 
     rows: list[dict[str, object]] = []
 
@@ -1789,7 +1789,7 @@ def child_sink(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[dict[str, objec
     monkeypatch.setattr(dl, "_active_sink", None)
     monkeypatch.setattr(sys, "excepthook", sys.__excepthook__)
     monkeypatch.setattr(_zygote.os, "_exit", _raise_child_exited)
-    runner_logger = logging.getLogger("omnigent.runner._entry")
+    runner_logger = logging.getLogger("pantheon.runner._entry")
     dl.attach_debug_log_sink([runner_logger], source="runner", level=logging.INFO, send=_slow_send)
     sink = dl._active_sink
     assert sink is not None
@@ -1798,7 +1798,7 @@ def child_sink(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[dict[str, objec
         yield rows
     finally:
         sink.close()
-        for name in ("omnigent.runner._entry", dl.SSE_LOGGER_NAME, dl.AUDIT_LOGGER_NAME):
+        for name in ("pantheon.runner._entry", dl.SSE_LOGGER_NAME, dl.AUDIT_LOGGER_NAME):
             logging.getLogger(name).removeHandler(sink)
 
 
@@ -1854,7 +1854,7 @@ def test_child_guard_drains_final_rows_before_exit(
     import logging
 
     def _body() -> None:
-        logging.getLogger("omnigent.runner._entry").info("runner exiting: idle timeout reached")
+        logging.getLogger("pantheon.runner._entry").info("runner exiting: idle timeout reached")
         if body_exit is not None:
             raise body_exit
 
@@ -1890,7 +1890,7 @@ def test_child_telemetry_flush_swallows_interrupts(monkeypatch: pytest.MonkeyPat
 
     :param monkeypatch: Makes the sink drain raise KeyboardInterrupt.
     """
-    from omnigent import debug_logging as dl
+    from pantheon import debug_logging as dl
 
     def _interrupted_close(timeout: float = 5.0) -> None:
         raise KeyboardInterrupt

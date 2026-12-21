@@ -24,12 +24,12 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native.bridge import (
+from pantheon.harnesses.claude_native.bridge import (
     BRIDGE_ID_LABEL_KEY,
     bridge_dir_for_bridge_id,
 )
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN, token_bound_runner_id
-from omnigent.terminals.program_status import ProgramStatusReader
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN, token_bound_runner_id
+from pantheon.terminals.program_status import ProgramStatusReader
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.e2e._claude_host_support import (
     _send_user_message,
@@ -209,16 +209,16 @@ def test_claude_web_turn_survives_deleted_runner_cwd(
         PYTHONPATH=os.pathsep.join(
             str(path) for path in (_REPO, _REPO / "sdks/python-client", _REPO / "sdks/ui")
         ),
-        OMNIGENT_CONFIG_HOME=str(tmp_path / "omnigent-config"),
-        OMNIGENT_DATA_DIR=str(tmp_path / "omnigent-data"),
-        OMNIGENT_PROCESS_LOG_FILE=str(tmp_path / "runner.log"),
-        OMNIGENT_AUTH_PROVIDER="header",
-        OMNIGENT_LOCAL_SINGLE_USER="1",
-        OMNIGENT_DISABLE_CATALOG_LOOKUP="1",
-        OMNIGENT_RUNNER_ID=runner_id,
-        OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN=token,
-        OMNIGENT_RUNNER_PARENT_PID=str(os.getpid()),
-        OMNIGENT_RUNNER_WORKSPACE=str(workspace),
+        PANTHEON_CONFIG_HOME=str(tmp_path / "pantheon-config"),
+        PANTHEON_DATA_DIR=str(tmp_path / "pantheon-data"),
+        PANTHEON_PROCESS_LOG_FILE=str(tmp_path / "runner.log"),
+        PANTHEON_AUTH_PROVIDER="header",
+        PANTHEON_LOCAL_SINGLE_USER="1",
+        PANTHEON_DISABLE_CATALOG_LOOKUP="1",
+        PANTHEON_RUNNER_ID=runner_id,
+        PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN=token,
+        PANTHEON_RUNNER_PARENT_PID=str(os.getpid()),
+        PANTHEON_RUNNER_WORKSPACE=str(workspace),
         RUNNER_SERVER_URL=resume_test_server,
         CLAUDE_CONFIG_DIR=str(config_dir),
         ANTHROPIC_AUTH_TOKEN="local-cwd-test",
@@ -238,13 +238,13 @@ def test_claude_web_turn_survives_deleted_runner_cwd(
         log_path.open("w") as log,
         httpx.Client(
             base_url=resume_test_server,
-            headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+            headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
             timeout=90,
             trust_env=False,
         ) as client,
     ):
         runner = subprocess.Popen(
-            [sys.executable, "-m", "omnigent.runner._entry"],
+            [sys.executable, "-m", "pantheon.runner._entry"],
             cwd=runner_cwd,
             env=env,
             stdout=log,
@@ -280,7 +280,7 @@ os_env:
                         "--settings",
                         json.dumps({"env": {"CALLER_SETTINGS_PROBE": sentinel}}),
                     ],
-                    "labels": {"omnigent.wrapper": "claude-code-native-ui"},
+                    "labels": {"pantheon.wrapper": "claude-code-native-ui"},
                 },
             )
             response.raise_for_status()

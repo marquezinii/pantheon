@@ -29,7 +29,7 @@ let listener: CommandListener | null = null;
 
 /** A desktop shell that delivers menu commands to the page, as the Mac app does. */
 function installShell(): void {
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).pantheonDesktop = {
     kind: "electron",
     setBadgeCount: () => {},
     notify: async () => false,
@@ -114,7 +114,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   resetDesktopCommandsForTests();
   resetPanePaletteOwnerForTests();
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
   document.body.replaceChildren();
 });
 

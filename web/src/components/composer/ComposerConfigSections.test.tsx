@@ -238,8 +238,8 @@ const MIXED_CATALOG = [
   { id: "openai/gpt-5.5", displayName: "GPT-5.5" },
   { id: "openai/gpt-5.5-mini", displayName: "GPT-5.5 mini" },
   { id: "openrouter/google/gemini-3-pro", displayName: "Gemini 3 Pro" },
-  { id: "omnigent-openai/system.ai.glm-5-2", displayName: "GLM-5.2" },
-  { id: "omnigent/databricks-kimi-k2-7-code", displayName: "Kimi K2.7 Code" },
+  { id: "pantheon-openai/system.ai.glm-5-2", displayName: "GLM-5.2" },
+  { id: "pantheon/databricks-kimi-k2-7-code", displayName: "Kimi K2.7 Code" },
   { id: "groq/llama-3.3-70b-versatile", displayName: "Llama 3.3 70B" },
   { id: "radius/balanced", displayName: "Balanced" },
 ];
@@ -302,7 +302,7 @@ describe("model catalog browsing", () => {
     const scrollIntoView = vi.spyOn(Element.prototype, "scrollIntoView");
     try {
       const { rerender } = renderSections({
-        models: catalogSection(MIXED_CATALOG, "omnigent/databricks-kimi-k2-7-code"),
+        models: catalogSection(MIXED_CATALOG, "pantheon/databricks-kimi-k2-7-code"),
       });
       expect(scrollIntoView).toHaveBeenCalledTimes(1);
       expect(scrollIntoView.mock.contexts[0]).toBe(modelRow("Kimi K2.7 Code"));
@@ -332,7 +332,7 @@ describe("model catalog browsing", () => {
 
     fireEvent.change(search, { target: { value: "system.ai.glm" } });
     fireEvent.click(modelRow("GLM-5.2")!);
-    expect(onSelect).toHaveBeenCalledWith("omnigent-openai/system.ai.glm-5-2");
+    expect(onSelect).toHaveBeenCalledWith("pantheon-openai/system.ai.glm-5-2");
 
     fireEvent.change(search, { target: { value: "no such model" } });
     expect(screen.getByRole("status")).toHaveTextContent("No matching models");

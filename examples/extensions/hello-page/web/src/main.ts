@@ -1,4 +1,4 @@
-import { defineExtension, type Disposable, type ExtensionContext } from "@omnigent/extension-sdk";
+import { defineExtension, type Disposable, type ExtensionContext } from "@pantheon/extension-sdk";
 import "./style.css";
 
 let themeSubscription: Disposable | null = null;
@@ -9,7 +9,7 @@ function render(context: ExtensionContext, visits: number): void {
   root.innerHTML = `
     <main class="page">
       <section class="card">
-        <span class="eyebrow">Omnigent extension</span>
+        <span class="eyebrow">Pantheon extension</span>
         <h1>Hello from an isolated page</h1>
         <p>This UI runs in an opaque-origin iframe and uses only the permission-checked host API.</p>
         <p class="visits">Opened <strong>${visits}</strong> time${visits === 1 ? "" : "s"} in this browser.</p>
@@ -27,7 +27,7 @@ function render(context: ExtensionContext, visits: number): void {
     });
   });
   root.querySelector<HTMLButtonElement>("#self")!.addEventListener("click", () => {
-    void context.navigation.openPage("omnigent.hello-page.home", { source: "button" });
+    void context.navigation.openPage("pantheon.hello-page.home", { source: "button" });
   });
 }
 

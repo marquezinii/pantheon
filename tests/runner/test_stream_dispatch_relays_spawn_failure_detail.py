@@ -34,8 +34,8 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runner import create_runner_app
-from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
+from pantheon.runner import create_runner_app
+from pantheon.runtime.harnesses.process_manager import HarnessProcessManager
 from tests.runner.conftest import _runner_client
 from tests.runner.helpers import NullServerClient
 
@@ -174,7 +174,7 @@ async def test_stream_spawn_failure_relays_error_detail(
     conv = f"conv_spawn_detail_{uuid.uuid4().hex[:8]}"
 
     async with _runner_client(app) as http:
-        with caplog.at_level(logging.ERROR, logger="omnigent.runner.app"):
+        with caplog.at_level(logging.ERROR, logger="pantheon.runner.app"):
             response = await _post_spawn_failing_turn(http, conv, stream=True)
 
         # Journey sanity: the direct HTTP caller receives the diagnosed

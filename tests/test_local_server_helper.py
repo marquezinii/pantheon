@@ -14,16 +14,16 @@ def test_isolated_process_env_keeps_the_suite_harness_root(tmp_path: Path) -> No
     """Isolated runtimes must not fall back to sweeping the developer's live harness root."""
     base = {
         "PATH": os.defpath,
-        "OMNIGENT_HARNESS_TMP_PARENT": "/tmp/omni-h-suite",
-        "OMNIGENT_RUNNER_ID": "parent-runner",
+        "PANTHEON_HARNESS_TMP_PARENT": "/tmp/omni-h-suite",
+        "PANTHEON_RUNNER_ID": "parent-runner",
     }
 
     env = isolated_process_env(tmp_path, {}, base)
-    assert env["OMNIGENT_HARNESS_TMP_PARENT"] == "/tmp/omni-h-suite"
-    assert "OMNIGENT_RUNNER_ID" not in env
+    assert env["PANTHEON_HARNESS_TMP_PARENT"] == "/tmp/omni-h-suite"
+    assert "PANTHEON_RUNNER_ID" not in env
 
-    removed = isolated_process_env(tmp_path, {"OMNIGENT_HARNESS_TMP_PARENT": None}, base)
-    assert "OMNIGENT_HARNESS_TMP_PARENT" not in removed
+    removed = isolated_process_env(tmp_path, {"PANTHEON_HARNESS_TMP_PARENT": None}, base)
+    assert "PANTHEON_HARNESS_TMP_PARENT" not in removed
 
 
 def test_startup_exit_reports_log_and_reaps_child(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
@@ -56,7 +56,7 @@ def test_host_identity_overrides_are_rejected_before_spawn(monkeypatch: pytest.M
     stack.host = None
     spawn = Mock(side_effect=AssertionError("Host identity overrides must not spawn"))
     monkeypatch.setattr(stack, "_spawn", spawn)
-    for key in ("OMNIGENT_HOST_ID", "OMNIGENT_HOST_NAME"):
+    for key in ("PANTHEON_HOST_ID", "PANTHEON_HOST_NAME"):
         for value in ("invalid", None):
             with pytest.raises(ValueError, match="Host identity is owned"):
                 stack.start_host(env={key: value})
@@ -87,17 +87,17 @@ def test_stack_startup_failure_closes_started_processes(
         return child
 
     monkeypatch.setattr(subprocess, "Popen", record_child)
-    monkeypatch.setenv("OMNIGENT_RUNNER_ID", "parent-must-not-leak")
-    monkeypatch.setenv("OMNIGENT_RUNNER_ZYGOTE_HARNESS_FD", "9999")
-    monkeypatch.setenv("OMNIGENT_PROCESS_LOG_FILE", str(tmp_path / "parent.log"))
+    monkeypatch.setenv("PANTHEON_RUNNER_ID", "parent-must-not-leak")
+    monkeypatch.setenv("PANTHEON_RUNNER_ZYGOTE_HARNESS_FD", "9999")
+    monkeypatch.setenv("PANTHEON_PROCESS_LOG_FILE", str(tmp_path / "parent.log"))
     monkeypatch.setenv("REMOVE_TEST_SETTING", "parent")
     monkeypatch.setenv("OPENAI_API_KEY", "ambient-test-marker")
     monkeypatch.setenv("PYTHONPATH", str(tmp_path / "ambient-imports"))
     fail = f"""
 import os
-assert os.environ.get("OMNIGENT_RUNNER_ID") != "parent-must-not-leak"
-assert "OMNIGENT_RUNNER_ZYGOTE_HARNESS_FD" not in os.environ
-assert "OMNIGENT_PROCESS_LOG_FILE" not in os.environ
+assert os.environ.get("PANTHEON_RUNNER_ID") != "parent-must-not-leak"
+assert "PANTHEON_RUNNER_ZYGOTE_HARNESS_FD" not in os.environ
+assert "PANTHEON_PROCESS_LOG_FILE" not in os.environ
 assert (os.environ.get("OPENAI_API_KEY") == "ambient-test-marker") is {inherit_env}
 assert ("ambient-imports" in os.environ["PYTHONPATH"]) is {inherit_env}
 assert os.environ["EXPLICIT_TEST_SETTING"] == "kept"
@@ -113,7 +113,7 @@ raise SystemExit(23)
             server_env={"EXPLICIT_TEST_SETTING": "kept", "REMOVE_TEST_SETTING": None},
             poll_interval=0.02,
         ) as stack:
-            for key in ("HOME", "OMNIGENT_DATA_DIR"):
+            for key in ("HOME", "PANTHEON_DATA_DIR"):
                 with pytest.raises(ValueError, match="owned by the isolated stack"):
                     stack.start_runner(env={key: str(tmp_path / "outside")})
             stack.start_runner(
@@ -136,7 +136,7 @@ def test_host_failed_readiness_reaps_child_and_retains_isolated_diagnostics(
 
     from tests._helpers.host import isolated_host
 
-    for key in ("HOME", "OMNIGENT_HOST_ID"):
+    for key in ("HOME", "PANTHEON_HOST_ID"):
         with pytest.raises(ValueError):
             with isolated_host(tmp_path, "http://127.0.0.1:1", env={key: "invalid"}):
                 pytest.fail("owned environment must be rejected before starting a host")
@@ -158,12 +158,12 @@ import os, pathlib, time, yaml
 assert 'REMOVE_TEST_SETTING' not in os.environ
 assert os.environ['EXPLICIT_TEST_SETTING'] == 'kept'
 assert pathlib.Path(os.environ['HOME']).is_relative_to(pathlib.Path.cwd())
-config_path = pathlib.Path(os.environ['OMNIGENT_CONFIG_HOME'], 'config.yaml')
+config_path = pathlib.Path(os.environ['PANTHEON_CONFIG_HOME'], 'config.yaml')
 config = yaml.safe_load(config_path.read_text())
-assert config['host']['host_id'] == os.environ['OMNIGENT_HOST_ID']
+assert config['host']['host_id'] == os.environ['PANTHEON_HOST_ID']
 assert config['auto_open_conversation'] is False
 print('isolated-host-startup-marker', flush=True)
-with open(os.environ['OMNIGENT_PROCESS_LOG_FILE'], 'a') as log:
+with open(os.environ['PANTHEON_PROCESS_LOG_FILE'], 'a') as log:
     print('secondary-writer-marker', file=log)
 print('stdout-after-logger-marker', flush=True)
 """ + ("raise SystemExit(23)" if exit_early else "time.sleep(60)")

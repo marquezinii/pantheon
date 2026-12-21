@@ -160,7 +160,7 @@ export const OPEN_IN_DESKTOP_APP_ENTRY = settingsEntry({
   section: "general",
   label: "Open conversations in the desktop app",
   description:
-    "When a conversation link opens in this browser and the Omnigent desktop app is running, open it there. Your browser may ask once to let this site reach apps on this device.",
+    "When a conversation link opens in this browser and the Pantheon desktop app is running, open it there. Your browser may ask once to let this site reach apps on this device.",
   keywords: ["desktop", "app", "links", "browser", "open", "conversation", "hand off"],
 });
 
@@ -171,8 +171,8 @@ export const PULL_REQUEST_OPEN_DESTINATION_ENTRY = settingsEntry({
   label: "Open pull requests in",
   description: `Where a click on a pull request link opens it: in its own tab of the chat's workspace sidebar, or on its code host. ${MOD_KEY}+click or Shift+click opens the link as usual.`,
   keywords: ["links", "pull requests", "sidebar", "workspace", "click", "github", "destination"],
-  // The select's base labels; it shows Automatic with what it gives now, e.g. "Automatic (Omnigent)".
-  choices: ["Automatic", "Omnigent", "GitHub"],
+  // The select's base labels; it shows Automatic with what it gives now, e.g. "Automatic (Pantheon)".
+  choices: ["Automatic", "Pantheon", "GitHub"],
 });
 
 export const PULL_REQUEST_REFRESH_ENTRY = settingsEntry({
@@ -301,9 +301,9 @@ export const GLOBAL_SHORTCUT_ENTRY = settingsEntry({
   id: "global-shortcut",
   available: (availability) => availability.globalShortcut,
   section: "general",
-  label: "Show Omnigent from anywhere",
+  label: "Show Pantheon from anywhere",
   description:
-    "A system-wide shortcut: it brings Omnigent to the front from any app, even when Omnigent is in the background.",
+    "A system-wide shortcut: it brings Pantheon to the front from any app, even when Pantheon is in the background.",
   keywords: [
     "shortcut",
     "hotkey",
@@ -333,7 +333,7 @@ export const FLOATING_COMPOSER_SHORTCUT_ENTRY = settingsEntry({
   section: "general",
   label: "Open New Agent from anywhere",
   description:
-    "A system-wide shortcut: it opens the New Agent panel from any app, even when Omnigent is in the background.",
+    "A system-wide shortcut: it opens the New Agent panel from any app, even when Pantheon is in the background.",
   keywords: [
     "shortcut",
     "hotkey",

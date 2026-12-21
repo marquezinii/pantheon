@@ -19,13 +19,13 @@ try:
     import tomllib
 except ImportError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # type: ignore[no-redef]
-from omnigent.errors import ErrorCategory, ErrorImpact, classify_exception
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.errors import ErrorCategory, ErrorImpact, classify_exception
+from pantheon.harnesses.codex_native.app_server import (
     CodexDatabricksProfileMissingError,
     build_codex_native_server,
     codex_terminal_env,
 )
-from omnigent.runner.native.orchestration import _native_terminal_start_error_payload
+from pantheon.runner.native.orchestration import _native_terminal_start_error_payload
 from tests.harnesses.codex_native.app_server._support import (
     _disable_codex_startup_rpc,
     _test_app_server,
@@ -101,11 +101,11 @@ def test_build_codex_native_server_profile_error_names_profile(
     stale/missing runner env apart from a generic Codex startup failure.
     """
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._find_codex_cli",
+        "pantheon.harnesses.codex_native.app_server._find_codex_cli",
         lambda: sys.executable,
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._databricks_gateway_host",
+        "pantheon.harnesses.codex_native.app_server._databricks_gateway_host",
         lambda _profile: None,
     )
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(tmp_path / "missing-databrickscfg"))
@@ -139,13 +139,13 @@ def test_build_codex_native_server_uses_profile_host_without_static_token(
     """
     Native Codex accepts Databricks CLI OAuth profiles without static tokens.
 
-    A default Omnigent install may not include ``databricks-sdk`` in the
+    A default Pantheon install may not include ``databricks-sdk`` in the
     runner process. In that case a bearer cannot be minted at startup, but the
     profile's host is still enough: Codex gets an ``auth.command`` that runs
     ``databricks auth token --profile`` at request time.
     """
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._find_codex_cli",
+        "pantheon.harnesses.codex_native.app_server._find_codex_cli",
         lambda: sys.executable,
     )
     cfg_path = tmp_path / "databrickscfg"
@@ -170,7 +170,7 @@ def test_build_codex_native_server_uses_profile_host_without_static_token(
         raise RuntimeError("model discovery is offline in this test")
 
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "pantheon.runtime.credentials.databricks.resolve_databricks_workspace",
         _discovery_offline,
     )
 
@@ -209,7 +209,7 @@ def _ucode_codex_overrides(
     :returns: The server's config overrides joined by newlines.
     """
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._find_codex_cli",
+        "pantheon.harnesses.codex_native.app_server._find_codex_cli",
         lambda: sys.executable,
     )
     cfg_path = tmp_path / "databrickscfg"
@@ -221,13 +221,13 @@ def _ucode_codex_overrides(
     if codex is not None:
         state = {"workspaces": {_UCODE_HOST: {"agents": {"codex": codex}}}}
         state_path.write_text(json.dumps(state), encoding="utf-8")
-    monkeypatch.setattr("omnigent.onboarding.ucode_state._STATE_PATH", state_path)
+    monkeypatch.setattr("pantheon.onboarding.ucode_state._STATE_PATH", state_path)
 
     def _discovery_offline(_profile: str | None) -> object:
         raise RuntimeError("model discovery is offline in this test")
 
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "pantheon.runtime.credentials.databricks.resolve_databricks_workspace",
         _discovery_offline,
     )
     app_server = build_codex_native_server(
@@ -299,7 +299,7 @@ def test_build_codex_native_server_preserves_structured_ucode_auth(
         monkeypatch,
         {"base_url": _UCODE_BASE_URL, "auth_command": _UCODE_AUTH, "auth": auth},
     )
-    provider = tomllib.loads(overrides)["model_providers"]["omnigent_databricks"]
+    provider = tomllib.loads(overrides)["model_providers"]["pantheon_databricks"]
     assert provider["auth"] == auth
     assert provider["base_url"] == _UCODE_BASE_URL
 
@@ -317,7 +317,7 @@ def test_build_codex_native_server_preserves_legacy_auth_timeout(
             "auth": {"timeout_ms": 180000},
         },
     )
-    auth = tomllib.loads(overrides)["model_providers"]["omnigent_databricks"]["auth"]
+    auth = tomllib.loads(overrides)["model_providers"]["pantheon_databricks"]["auth"]
     assert auth == {
         "command": "sh",
         "args": ["-c", _UCODE_AUTH],
@@ -340,7 +340,7 @@ def test_build_codex_native_server_defaults_invalid_ucode_auth_timeout(
             "auth": {"timeout_ms": timeout},
         },
     )
-    auth = tomllib.loads(overrides)["model_providers"]["omnigent_databricks"]["auth"]
+    auth = tomllib.loads(overrides)["model_providers"]["pantheon_databricks"]["auth"]
     assert auth["timeout_ms"] == 15000
 
 
@@ -362,7 +362,7 @@ def test_build_codex_native_server_falls_back_from_malformed_auth_argv(
         monkeypatch,
         {"base_url": _UCODE_BASE_URL, "auth_command": _UCODE_AUTH, "auth": structured},
     )
-    auth = tomllib.loads(overrides)["model_providers"]["omnigent_databricks"]["auth"]
+    auth = tomllib.loads(overrides)["model_providers"]["pantheon_databricks"]["auth"]
     assert auth["command"] == "sh"
     assert auth["args"] == ["-c", _UCODE_AUTH]
 
@@ -377,8 +377,8 @@ def test_build_codex_native_server_keeps_profile_path_when_ucode_state_is_unread
     def _unreadable(_workspace_url: str) -> object:
         raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
 
-    monkeypatch.setattr("omnigent.onboarding.ucode_state.read_ucode_state", _unreadable)
-    with caplog.at_level(logging.INFO, logger="omnigent.harnesses.codex_native.app_server"):
+    monkeypatch.setattr("pantheon.onboarding.ucode_state.read_ucode_state", _unreadable)
+    with caplog.at_level(logging.INFO, logger="pantheon.harnesses.codex_native.app_server"):
         overrides = _ucode_codex_overrides(tmp_path, monkeypatch, None)
 
     assert f"{_UCODE_HOST}/ai-gateway/codex/v1" in overrides
@@ -423,7 +423,7 @@ def test_build_codex_native_server_carries_the_configured_app_server_command(
     _no_configured_codex_app_server_command: Callable[[], tuple[str, ...]],
 ) -> None:
     """The user config's wrapper reaches the session server; Codex stays its binary."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     monkeypatch.setattr(codex_native_app_server, "_find_codex_cli", lambda: sys.executable)
     monkeypatch.setattr(
@@ -437,7 +437,7 @@ def test_build_codex_native_server_carries_the_configured_app_server_command(
         "harness:\n  codex-native:\n    app_server:\n      command: ucode\n      args: [codex]\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(config_home))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(config_home))
 
     app_server = build_codex_native_server(
         socket_path=tmp_path / "codex.sock",
@@ -490,7 +490,7 @@ def test_build_codex_native_server_without_bypass_emits_no_bypass_config(
     native Codex session.
     """
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._find_codex_cli",
+        "pantheon.harnesses.codex_native.app_server._find_codex_cli",
         lambda: sys.executable,
     )
     app_server = build_codex_native_server(
@@ -526,7 +526,7 @@ def test_build_codex_native_server_bypass_emits_full_access_config(
     keep prompting / keep the sandbox even though the TUI bypassed it.
     """
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._find_codex_cli",
+        "pantheon.harnesses.codex_native.app_server._find_codex_cli",
         lambda: sys.executable,
     )
     app_server = build_codex_native_server(
@@ -571,10 +571,10 @@ def test_build_codex_native_server_pins_profile_resolved_model(
     ``config.toml`` and every reader of it — including the web catalog's
     row ids — compare in.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._find_codex_cli",
+        "pantheon.harnesses.codex_native.app_server._find_codex_cli",
         lambda: sys.executable,
     )
     monkeypatch.setattr(
@@ -634,11 +634,11 @@ def test_launch_argv_and_config_pin_name_the_same_model(
     compare in) while argv carries the wire spelling; the guard asserts
     they name the same model, and byte-identity everywhere else.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.models.codex_model_vocabulary import comparable_model_id
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.models.codex_model_vocabulary import comparable_model_id
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._find_codex_cli",
+        "pantheon.harnesses.codex_native.app_server._find_codex_cli",
         lambda: sys.executable,
     )
     monkeypatch.setattr(
@@ -762,8 +762,8 @@ async def test_start_with_a_launcher_leaves_its_launch_catalog_in_place(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A configured launcher owns the launch catalog; the probe does not run."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.inner import _proc
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.inner import _proc
 
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "source"))
     _disable_codex_startup_rpc(monkeypatch)
@@ -803,8 +803,8 @@ async def test_start_launches_a_unity_catalog_pin_with_its_launch_catalog(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Without a launcher, the catalog is probed on the Codex binary and overrides launches."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.inner import _proc
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.inner import _proc
 
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "source"))
     _disable_codex_startup_rpc(monkeypatch)
@@ -919,7 +919,7 @@ async def test_start_without_catalog_snapshot_checks_the_live_models(
     """Startup repairs the private config without touching the source, locally if the RPC fails."""
     from unittest.mock import AsyncMock, call
 
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     source_home = tmp_path / "source"
     source_home.mkdir()
@@ -1044,7 +1044,7 @@ class TestPinCodexConfigModel:
         "model", and keys inside tables must never be touched — both were
         plausible regressions for a line-match implementation.
         """
-        from omnigent.harnesses.codex_native.app_server import _pin_codex_config_model
+        from pantheon.harnesses.codex_native.app_server import _pin_codex_config_model
 
         config = tmp_path / "config.toml"
         config.write_text(
@@ -1065,7 +1065,7 @@ class TestPinCodexConfigModel:
 
     def test_inserts_model_when_absent(self, tmp_path: Path) -> None:
         """A config with no top-level ``model`` gains one as the first line."""
-        from omnigent.harnesses.codex_native.app_server import _pin_codex_config_model
+        from pantheon.harnesses.codex_native.app_server import _pin_codex_config_model
 
         config = tmp_path / "config.toml"
         config.write_text("[profiles.default]\nx = 1\n", encoding="utf-8")
@@ -1077,7 +1077,7 @@ class TestPinCodexConfigModel:
     def test_materializes_symlink_without_touching_source(self, tmp_path: Path) -> None:
         """A symlinked config.toml is copied per-session; the shared source
         keeps its own model line (the live-caught clobber scenario)."""
-        from omnigent.harnesses.codex_native.app_server import _pin_codex_config_model
+        from pantheon.harnesses.codex_native.app_server import _pin_codex_config_model
 
         shared = tmp_path / "shared-config.toml"
         shared.write_text('model = "gpt-5.5"\n', encoding="utf-8")
@@ -1098,8 +1098,8 @@ class TestPinCodexConfigModel:
         reported the shared file's stale model and overwrote the child's
         ``model_override``.
         """
-        from omnigent.harnesses.codex_native.app_server import _pin_codex_config_model
-        from omnigent.harnesses.codex_native.bridge import read_codex_config_model
+        from pantheon.harnesses.codex_native.app_server import _pin_codex_config_model
+        from pantheon.harnesses.codex_native.bridge import read_codex_config_model
 
         home = tmp_path / "codex-home"
         home.mkdir()
@@ -1115,7 +1115,7 @@ class TestPinCodexConfigEffort:
 
     def test_replaces_top_level_effort_only(self, tmp_path: Path) -> None:
         """The copied effort line is replaced; model and table-scoped keys survive."""
-        from omnigent.harnesses.codex_native.app_server import _pin_codex_config_effort
+        from pantheon.harnesses.codex_native.app_server import _pin_codex_config_effort
 
         config = tmp_path / "config.toml"
         config.write_text(
@@ -1151,7 +1151,7 @@ class TestPinCodexConfigEffort:
         codex rejects as invalid TOML — the same regex the model pin uses to clamp
         this line already tolerates it.
         """
-        from omnigent.harnesses.codex_native.app_server import _pin_codex_config_effort
+        from pantheon.harnesses.codex_native.app_server import _pin_codex_config_effort
 
         config = tmp_path / "config.toml"
         config.write_text(f"{existing}\n[profiles.default]\nx = 1\n", encoding="utf-8")
@@ -1165,7 +1165,7 @@ class TestPinCodexConfigEffort:
 
     def test_inserts_effort_when_absent(self, tmp_path: Path) -> None:
         """A config with no top-level effort gains one before the first table."""
-        from omnigent.harnesses.codex_native.app_server import _pin_codex_config_effort
+        from pantheon.harnesses.codex_native.app_server import _pin_codex_config_effort
 
         config = tmp_path / "config.toml"
         config.write_text("[profiles.default]\nx = 1\n", encoding="utf-8")
@@ -1176,7 +1176,7 @@ class TestPinCodexConfigEffort:
 
     def test_clamps_to_the_pinned_models_ladder(self, tmp_path: Path) -> None:
         """A level the pinned model rejects is coerced so the first turn cannot 400."""
-        from omnigent.harnesses.codex_native.app_server import _pin_codex_config_effort
+        from pantheon.harnesses.codex_native.app_server import _pin_codex_config_effort
 
         _pin_codex_config_effort(tmp_path, "ultra", "glm-5-2")
         assert (tmp_path / "config.toml").read_text(encoding="utf-8") == (
@@ -1187,7 +1187,7 @@ class TestPinCodexConfigEffort:
 @pytest.mark.parametrize(
     ("labels", "harness_override", "expected"),
     [
-        ({"omnigent.routing.auto_harness": "1"}, None, True),
+        ({"pantheon.routing.auto_harness": "1"}, None, True),
         # The sentinel survives until first-message routing resolves a harness.
         ({}, "auto", True),
         ({}, "codex-native", False),
@@ -1205,10 +1205,10 @@ async def test_codex_native_launch_config_reads_the_auto_harness_flag(
     """Only an auto-harness codex session gets the routed-spawn instructions."""
     import httpx
 
-    from omnigent.runner.native.orchestration import _codex_native_launch_config
-    from omnigent.runner.subagent_routing import AUTO_HARNESS_LABEL_KEY
+    from pantheon.runner.native.orchestration import _codex_native_launch_config
+    from pantheon.runner.subagent_routing import AUTO_HARNESS_LABEL_KEY
 
-    assert AUTO_HARNESS_LABEL_KEY == "omnigent.routing.auto_harness"
+    assert AUTO_HARNESS_LABEL_KEY == "pantheon.routing.auto_harness"
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://127.0.0.1:9999")
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -1243,7 +1243,7 @@ async def test_codex_native_launch_config_reads_reasoning_effort(
     """The persisted effort reaches the launch; an unsupported one is dropped, not fatal."""
     import httpx
 
-    from omnigent.runner.native.orchestration import _codex_native_launch_config
+    from pantheon.runner.native.orchestration import _codex_native_launch_config
 
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://127.0.0.1:9999")
 

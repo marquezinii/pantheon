@@ -77,7 +77,7 @@ def test_session_changes_refetch_only_the_folders_they_touch(
             folder_fetches.append(project[0])
 
     page.add_init_script(
-        "window.localStorage.setItem('omnigent:expanded-project-sections', "
+        "window.localStorage.setItem('pantheon:expanded-project-sections', "
         f"{json.dumps(json.dumps(names))});"
     )
     enable_grouping_ui(page)

@@ -20,7 +20,7 @@ function removeDirectory(directory) {
   try {
     fs.rmSync(directory, { recursive: true, force: true });
   } catch (error) {
-    console.warn("[omnigent] couldn't remove an SSH forward directory:", error);
+    console.warn("[pantheon] couldn't remove an SSH forward directory:", error);
   }
 }
 

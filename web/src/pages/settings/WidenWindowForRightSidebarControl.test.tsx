@@ -16,7 +16,7 @@ function installBridge(saved: boolean) {
     opened: vi.fn(),
     closed: vi.fn(),
   };
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).pantheonDesktop = {
     kind: "electron",
     setBadgeCount: vi.fn(),
     notify: vi.fn(),
@@ -31,7 +31,7 @@ const renderControl = () =>
 afterEach(() => {
   cleanup();
   toastError.mockReset();
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
 });
 
 describe("WidenWindowForRightSidebarControl", () => {

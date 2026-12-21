@@ -1,5 +1,5 @@
 """
-Tests for :func:`omnigent.runtime.tool_output.cap_tool_output` — the canonical
+Tests for :func:`pantheon.runtime.tool_output.cap_tool_output` — the canonical
 size cap applied to every ``function_call_output`` producer's ``output`` field.
 Each assertion is chosen so the corresponding production breakage turns it red.
 """
@@ -11,15 +11,15 @@ from typing import Any
 
 import pytest
 
-from omnigent.runtime.mcp_tool_result import encode_mcp_image_result
-from omnigent.runtime.tool_output import MAX_TOOL_OUTPUT_BYTES, cap_tool_output
-from omnigent.runtime.tool_result_replay import (
+from pantheon.runtime.mcp_tool_result import encode_mcp_image_result
+from pantheon.runtime.tool_output import MAX_TOOL_OUTPUT_BYTES, cap_tool_output
+from pantheon.runtime.tool_result_replay import (
     image_omitted_placeholder,
     tool_result_content_blocks,
 )
 from tests._image_fixtures import _TINY_JPEG_BASE64, _TINY_PNG_BASE64
 
-_TRUNCATION_MARKER = "[output truncated by omnigent:"
+_TRUNCATION_MARKER = "[output truncated by pantheon:"
 
 
 def test_cap_tool_output_passes_through_when_within_cap() -> None:
@@ -82,7 +82,7 @@ def test_ascii_tool_output_does_not_allocate_an_encoded_copy(length: int) -> Non
     expected = "x" * min(length, MAX_TOOL_OUTPUT_BYTES)
     if length > MAX_TOOL_OUTPUT_BYTES:
         expected += (
-            f"\n\n[output truncated by omnigent: {length - MAX_TOOL_OUTPUT_BYTES} "
+            f"\n\n[output truncated by pantheon: {length - MAX_TOOL_OUTPUT_BYTES} "
             f"of {length} bytes omitted]"
         )
 
@@ -97,7 +97,7 @@ def test_plain_tool_output_preserves_exact_utf8_cap(output: str, max_bytes: int)
     expected = output
     if len(encoded) > max_bytes:
         expected = encoded[:max_bytes].decode("utf-8", errors="ignore") + (
-            f"\n\n[output truncated by omnigent: {len(encoded) - max_bytes} "
+            f"\n\n[output truncated by pantheon: {len(encoded) - max_bytes} "
             f"of {len(encoded)} bytes omitted]"
         )
 

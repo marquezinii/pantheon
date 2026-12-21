@@ -60,10 +60,10 @@ permissions:
   contents: read
 
 env:
-  OMNIGENT_CI_PIPELINE: e2e
+  PANTHEON_CI_PIPELINE: e2e
   # No web SPA build during `uv sync`: this job never serves the
   # bundle and the build hits public npm with no registry mirror.
-  OMNIGENT_SKIP_WEB_UI: "true"
+  PANTHEON_SKIP_WEB_UI: "true"
   # Never let the test server pick up the runner's own credentials.
   ANTHROPIC_API_KEY: ""
   OPENAI_API_KEY: ""
@@ -232,11 +232,11 @@ jobs:
       - name: Run harness e2e tests
         env:
           TESTS: ${{ matrix.tests }}
-          E2E_TMP_BASE: /tmp/omnigent-e2e-${{ github.run_id }}-${{ matrix.harness }}
+          E2E_TMP_BASE: /tmp/pantheon-e2e-${{ github.run_id }}-${{ matrix.harness }}
           # Fail rather than skip when the installed CLI is missing or unsupported.
-          OMNIGENT_E2E_OPENCODE_REQUIRED: "1"
+          PANTHEON_E2E_OPENCODE_REQUIRED: "1"
           # Enables the credential-free wire-contract test.
-          OMNIGENT_E2E_OPENCODE_NATIVE: "1"
+          PANTHEON_E2E_OPENCODE_NATIVE: "1"
         run: |
           mkdir -p "$E2E_TMP_BASE"
           read -r -a test_args <<<"$TESTS"
@@ -254,8 +254,8 @@ jobs:
         with:
           name: e2e-harness-logs-${{ github.run_id }}-${{ matrix.harness }}
           path: |
-            /tmp/omnigent-e2e-${{ github.run_id }}-${{ matrix.harness }}/**/*.log
-            /tmp/omnigent-e2e-${{ github.run_id }}-${{ matrix.harness }}/junit.xml
+            /tmp/pantheon-e2e-${{ github.run_id }}-${{ matrix.harness }}/**/*.log
+            /tmp/pantheon-e2e-${{ github.run_id }}-${{ matrix.harness }}/junit.xml
           retention-days: 7
           if-no-files-found: warn
           include-hidden-files: true

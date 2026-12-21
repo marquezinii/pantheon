@@ -87,18 +87,18 @@ delivery, database schema, or release flags.
 
 ## Evidence and when to reconsider
 
-The approval finding came from [review of the proposed unification](https://github.com/omnigent-ai/omnigent/pull/11802#issuecomment-6521147539).
+The approval finding came from [review of the proposed unification](https://github.com/marquezinii/pantheon/pull/11802#issuecomment-6521147539).
 It was a source-based finding, not a reproduced exploit. Source references below
 were checked against `695db899f` on `main`.
 
 | Contract | Source |
 | --- | --- |
-| Child-only by-ID dispatch | [`_send_to_existing_session`](../omnigent/runner/tool_dispatch.py) |
-| Claude routed-tool exemption | [`_ROUTED_SPAWN_ALLOWED_TOOLS`](../omnigent/runner/native/orchestration.py) |
-| Codex routed-tool exemption | [`framework_approved_tools`](../omnigent/harnesses/codex_native/app_server.py) |
-| Cursor MCP and CLI exemptions, independent of Smart Routing | [`_CURSOR_AUTO_APPROVE_TOOLS`, `build_mcp_config`, `allow_mcp_tools_in_cli_config`](../omnigent/harnesses/cursor_native/bridge.py) |
-| Server ALLOW leaves native consent independent | [`evaluation_response_to_hook_output`](../omnigent/native/native_policy_hook.py) |
-| Peer delivery and server authorization | [Peer helper](../omnigent/runner/session_message.py), [server gate](../omnigent/server/session_orchestration.py) |
+| Child-only by-ID dispatch | [`_send_to_existing_session`](../pantheon/runner/tool_dispatch.py) |
+| Claude routed-tool exemption | [`_ROUTED_SPAWN_ALLOWED_TOOLS`](../pantheon/runner/native/orchestration.py) |
+| Codex routed-tool exemption | [`framework_approved_tools`](../pantheon/harnesses/codex_native/app_server.py) |
+| Cursor MCP and CLI exemptions, independent of Smart Routing | [`_CURSOR_AUTO_APPROVE_TOOLS`, `build_mcp_config`, `allow_mcp_tools_in_cli_config`](../pantheon/harnesses/cursor_native/bridge.py) |
+| Server ALLOW leaves native consent independent | [`evaluation_response_to_hook_output`](../pantheon/native/native_policy_hook.py) |
+| Peer delivery and server authorization | [Peer helper](../pantheon/runner/session_message.py), [server gate](../pantheon/server/session_orchestration.py) |
 
 The natural-language smoke on the unification branch initially failed because
 Codex chose standalone CLI/server setup to **create** a top-level worker. A

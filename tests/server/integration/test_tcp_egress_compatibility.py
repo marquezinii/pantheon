@@ -9,14 +9,14 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.host.frames import CAP_MCP_REGISTRY, CAP_TCP_EGRESS
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TcpEgressRoute, TerminalEnvSpec
-from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-from omnigent.runtime import get_agent_store, get_conversation_store
-from omnigent.server.auth import RESERVED_USER_LOCAL
-from omnigent.server.runtime_compatibility import uses_tcp_egress
-from omnigent.spec.types import AgentSpec
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.host.frames import CAP_MCP_REGISTRY, CAP_TCP_EGRESS
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TcpEgressRoute, TerminalEnvSpec
+from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
+from pantheon.runtime import get_agent_store, get_conversation_store
+from pantheon.server.auth import RESERVED_USER_LOCAL
+from pantheon.server.runtime_compatibility import uses_tcp_egress
+from pantheon.spec.types import AgentSpec
 from tests.server.helpers import build_agent_bundle, create_test_session, echo_runner_client
 from tests.server.integration.test_mcp_registry import launch_registry as launch_registry
 from tests.server.integration.test_session_host_launch import app as app
@@ -261,15 +261,15 @@ async def test_old_runner_cannot_bind_initialize_or_dispatch_then_recovers(
             get_conversation_store().get_conversation(sid), runner_id="old-runner"
         )
         initializer = app.state.runner_session_initializer
-        with pytest.raises(OmnigentError, match=message):
+        with pytest.raises(PantheonError, match=message):
             await initializer.initialize(conv, runner, timeout=1)
         runner.post.assert_not_awaited()
-        from omnigent.server.routes._sessions.orchestration import (
+        from pantheon.server.routes._sessions.orchestration import (
             _dispatch_session_event_to_runner_impl,
         )
-        from omnigent.server.schemas import SessionEventInput
+        from pantheon.server.schemas import SessionEventInput
 
-        with pytest.raises(OmnigentError, match=message):
+        with pytest.raises(PantheonError, match=message):
             await _dispatch_session_event_to_runner_impl(
                 sid,
                 conv,
@@ -286,7 +286,7 @@ async def test_old_runner_cannot_bind_initialize_or_dispatch_then_recovers(
         assert (await initializer.initialize(conv, runner, timeout=1)).status_code == 200
         runner.post.assert_awaited_once()
         connection.hello.capabilities.remove(capability)
-        with pytest.raises(OmnigentError, match=message):
+        with pytest.raises(PantheonError, match=message):
             await initializer.initialize(conv, runner, timeout=1)
         runner.post.assert_awaited_once()
     finally:
@@ -308,7 +308,7 @@ async def test_old_host_cannot_relaunch_or_admit_saved_tcp_session(
     assert response.status_code == 503, response.text
     assert store.get_conversation(sid).runner_id == "previous-runner"
     assert not capture.launches
-    with pytest.raises(OmnigentError, match="TCP egress support"):
+    with pytest.raises(PantheonError, match="TCP egress support"):
         await app.state.host_registry.admit_launch(app.state.host_registry.get(_HOST_ID), sid)
     assert not capture.launches
 
@@ -349,7 +349,7 @@ async def test_bound_old_runner_cannot_serve_shell_or_terminal_attach(client, ap
     runner = AsyncMock()
     client_factory = Mock(return_value=runner)
     router = app.state.runner_router
-    from omnigent.runtime import _globals
+    from pantheon.runtime import _globals
 
     monkeypatch.setattr(_globals, "_runner_router", router)
     monkeypatch.setattr(router, "_client_for_runner", client_factory)
@@ -359,7 +359,7 @@ async def test_bound_old_runner_cannot_serve_shell_or_terminal_attach(client, ap
             lambda: router.client_for_existing_conversation(sid),
             lambda: router.client_for_conversation(conversation_id=sid, harness="claude-sdk"),
         ):
-            with pytest.raises(OmnigentError, match="TCP egress support"):
+            with pytest.raises(PantheonError, match="TCP egress support"):
                 route()
         response = await client.post(
             f"/v1/sessions/{sid}/resources/environments/default/shell",
@@ -367,11 +367,11 @@ async def test_bound_old_runner_cannot_serve_shell_or_terminal_attach(client, ap
         )
         assert response.status_code == 503, response.text
         assert response.json()["error"]["code"] == ErrorCode.RUNNER_CAPABILITY_MISMATCH
-        from omnigent.server.routes._sessions.helpers import _get_runner_client_impl
+        from pantheon.server.routes._sessions.helpers import _get_runner_client_impl
 
-        with pytest.raises(OmnigentError, match="TCP egress support"):
+        with pytest.raises(PantheonError, match="TCP egress support"):
             await _get_runner_client_impl(sid, router)
-        from omnigent.server._runner_ws_tunnel import (
+        from pantheon.server._runner_ws_tunnel import (
             make_direct_attach_resolver,
             make_tunnel_ws_factory,
         )
@@ -390,8 +390,8 @@ async def test_bound_old_runner_cannot_serve_shell_or_terminal_attach(client, ap
 async def test_plain_agent_requirement_reads_in_resource_helpers_run_off_loop(
     client, app, monkeypatch
 ):
-    from omnigent.runtime import _globals
-    from omnigent.server.routes._sessions.helpers import (
+    from pantheon.runtime import _globals
+    from pantheon.server.routes._sessions.helpers import (
         _get_runner_client_for_resource_access_impl,
         _get_runner_client_impl,
     )
@@ -426,9 +426,9 @@ async def test_plain_agent_requirement_reads_in_resource_helpers_run_off_loop(
         assert all(
             threads and all(t != loop_thread for t in threads) for threads in reads.values()
         )
-        failure = OmnigentError("invalid saved spec", code=ErrorCode.INVALID_INPUT)
+        failure = PantheonError("invalid saved spec", code=ErrorCode.INVALID_INPUT)
         monkeypatch.setattr(router._agent_cache, "load", Mock(side_effect=failure))
-        with pytest.raises(OmnigentError) as error:
+        with pytest.raises(PantheonError) as error:
             await _get_runner_client_impl(sid, router)
         assert error.value.code == failure.code and error.value.__cause__ is failure
         assert await _get_runner_client_impl(sid, router, for_control=True) is not None

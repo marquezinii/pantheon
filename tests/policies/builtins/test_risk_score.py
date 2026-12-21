@@ -1,6 +1,6 @@
 """
 Tests for the built-in session-risk-score policy
-(:mod:`omnigent.policies.builtins.risk_score`) — the single configurable
+(:mod:`pantheon.policies.builtins.risk_score`) — the single configurable
 factory ``risk_score_policy``.
 
 Layers:
@@ -26,22 +26,22 @@ from typing import Any
 
 import pytest
 
-from omnigent.policies.builtins import risk_score
-from omnigent.policies.builtins.risk_score import (
+from pantheon.policies.builtins import risk_score
+from pantheon.policies.builtins.risk_score import (
     DEFAULT_RISK_STATE_KEY,
     risk_score_policy,
 )
-from omnigent.policies.function import FunctionPolicy, resolve_function_policy
-from omnigent.policies.registry import get_registry, load_registry, validate_factory_params
-from omnigent.policies.schema import PolicyEvent
-from omnigent.policies.types import EvaluationContext
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.policies.function import FunctionPolicy, resolve_function_policy
+from pantheon.policies.registry import get_registry, load_registry, validate_factory_params
+from pantheon.policies.schema import PolicyEvent
+from pantheon.policies.types import EvaluationContext
+from pantheon.runtime.policies.engine import PolicyEngine
+from pantheon.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.policies.builtins.helpers import tool_call_event as tc
 from tests.policies.builtins.helpers import tool_result_event as tr
 
-_HANDLER = "omnigent.policies.builtins.risk_score.risk_score_policy"
+_HANDLER = "pantheon.policies.builtins.risk_score.risk_score_policy"
 
 
 def _tc_actor(tool: str, run_as: str, session_state: dict[str, Any] | None = None) -> PolicyEvent:

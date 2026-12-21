@@ -7,9 +7,9 @@ import time
 
 
 def _read_timeout_scale() -> float:
-    """Read OMNIGENT_TEST_TIMEOUT_SCALE, ignoring an unusable value."""
+    """Read PANTHEON_TEST_TIMEOUT_SCALE, ignoring an unusable value."""
     try:
-        scale = float(os.environ.get("OMNIGENT_TEST_TIMEOUT_SCALE", "1"))
+        scale = float(os.environ.get("PANTHEON_TEST_TIMEOUT_SCALE", "1"))
     except ValueError:
         return 1.0
     return scale if scale > 0 else 1.0
@@ -20,7 +20,7 @@ _TIMEOUT_SCALE = _read_timeout_scale()
 
 def budget(seconds: float) -> float:
     """
-    Scale a test wall-clock budget by ``OMNIGENT_TEST_TIMEOUT_SCALE``.
+    Scale a test wall-clock budget by ``PANTHEON_TEST_TIMEOUT_SCALE``.
 
     These budgets are hang guards, not latency assertions: they exist so a
     never-arriving message fails one test instead of hanging the suite. A

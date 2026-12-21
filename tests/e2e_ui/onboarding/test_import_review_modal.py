@@ -3,7 +3,7 @@
 ``/v1/hosts``, host-scoped ``/v1/skills``, and the host MCP inventory are
 stubbed so the test controls exactly what the host's harnesses report while
 the rest of the real UI runs against the live e2e server. A minimal
-``window.omnigentDesktop`` stub stands in for the shell's one-time onboarding
+``window.pantheonDesktop`` stub stands in for the shell's one-time onboarding
 handoff.
 """
 
@@ -56,7 +56,7 @@ _MCP_SERVERS = {
 
 # Like the shell, hand over the onboarding runner once; later loads get null.
 _ONBOARDING_HANDOFF = f"""
-window.omnigentDesktop = {{
+window.pantheonDesktop = {{
   kind: "electron",
   takeOnboardingRunner: async () => {{
     if (sessionStorage.getItem("e2e-onboarding-taken")) return null;
@@ -133,7 +133,7 @@ async def _drive(base_url: str) -> None:
             await expect(page.get_by_role("heading", name="Harnesses", exact=True)).to_be_visible()
             await expect(dialog).to_be_hidden()
             reviewed = await page.evaluate(
-                f"window.localStorage.getItem('omnigent:imports-reviewed:{_HOST_ID}')"
+                f"window.localStorage.getItem('pantheon:imports-reviewed:{_HOST_ID}')"
             )
             assert reviewed is not None
 

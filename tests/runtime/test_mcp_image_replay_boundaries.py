@@ -6,13 +6,13 @@ import json
 import pytest
 from PIL import Image
 
-from omnigent.llms.adapters._content import redact_binary_payloads
-from omnigent.runtime.mcp_tool_result import (
+from pantheon.llms.adapters._content import redact_binary_payloads
+from pantheon.runtime.mcp_tool_result import (
     decode_mcp_image_result,
     encode_mcp_image_result,
     native_image_payload,
 )
-from omnigent.runtime.tool_result_replay import tool_result_content_blocks
+from pantheon.runtime.tool_result_replay import tool_result_content_blocks
 from tests._image_fixtures import (
     _TINY_GIF_BASE64,
     _TINY_JPEG_BASE64,
@@ -103,7 +103,7 @@ def test_container_validation_preserves_supported_image_bytes(
 def test_native_validation_enforces_encoded_byte_limit(
     headroom: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.runtime import content_resolver
+    from pantheon.runtime import content_resolver
 
     monkeypatch.setattr(
         content_resolver,

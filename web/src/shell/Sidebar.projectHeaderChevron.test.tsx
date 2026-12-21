@@ -66,7 +66,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllTimers();
   vi.useRealTimers();
-  delete window.__OMNIGENT_BASE_PATH__;
+  delete window.__PANTHEON_BASE_PATH__;
   window.history.replaceState({}, "", "/");
 });
 
@@ -277,7 +277,7 @@ function NavigationPath() {
 
 function renderBrowserSidebar(path = "/c/conv_a", basePath = "", embedPath = "") {
   localStorage.clear();
-  window.__OMNIGENT_BASE_PATH__ = basePath;
+  window.__PANTHEON_BASE_PATH__ = basePath;
   window.history.replaceState({}, "", `${basePath}${embedPath}${path}`);
   mockConversations([conversation("conv_a"), conversation("conv_b")]);
   const acknowledgements: (() => void)[] = [];
@@ -288,7 +288,7 @@ function renderBrowserSidebar(path = "/c/conv_a", basePath = "", embedPath = "")
         })
       : Promise.resolve({ ok: true }),
   );
-  vi.stubGlobal("omnigentDesktop", { browserSetActive });
+  vi.stubGlobal("pantheonDesktop", { browserSetActive });
   const browserView = document.createElement("div");
   browserView.dataset.nativeBrowserView = "conv_a";
   document.body.append(browserView);
@@ -417,7 +417,7 @@ it.each([
 
 it("leaves web navigation synchronous without the native bridge", () => {
   const { browserSetActive } = renderBrowserSidebar();
-  vi.stubGlobal("omnigentDesktop", undefined);
+  vi.stubGlobal("pantheonDesktop", undefined);
   fireEvent.click(screen.getByRole("link", { name: "Inbox" }));
   expect(screen.getByTestId("navigation-path")).toHaveTextContent("/inbox");
   expect(browserSetActive).not.toHaveBeenCalled();

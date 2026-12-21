@@ -12,9 +12,9 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent.inner import bwrap_sandbox
-from omnigent.inner.credential_proxy import prepare_credential_proxy_runtime
-from omnigent.inner.datamodel import (
+from pantheon.inner import bwrap_sandbox
+from pantheon.inner.credential_proxy import prepare_credential_proxy_runtime
+from pantheon.inner.datamodel import (
     CredentialProxyEntry,
     CredentialProxySpec,
     CredentialSourceSpec,
@@ -27,10 +27,10 @@ from omnigent.inner.datamodel import (
     TcpEgressRoute,
     WritePathSpec,
 )
-from omnigent.inner.os_env import _build_credential_proxy_parent_env
-from omnigent.inner.os_env_serialization import resolve_harness_os_env
-from omnigent.inner.sandbox import HarnessSandboxValidationError, resolve_sandbox
-from omnigent.runtime.workflow import _serialize_os_env
+from pantheon.inner.os_env import _build_credential_proxy_parent_env
+from pantheon.inner.os_env_serialization import resolve_harness_os_env
+from pantheon.inner.sandbox import HarnessSandboxValidationError, resolve_sandbox
+from pantheon.runtime.workflow import _serialize_os_env
 
 _HARNESSES = {
     "acp": None,
@@ -51,7 +51,7 @@ _HARNESSES = {
 def decode_sandbox(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> Callable[[OSEnvSandboxSpec], OSEnvSandboxSpec]:
-    harness = importlib.import_module(f"omnigent.inner.{request.param}_harness")
+    harness = importlib.import_module(f"pantheon.inner.{request.param}_harness")
 
     def decode(sandbox: OSEnvSandboxSpec) -> OSEnvSandboxSpec:
         payload = _serialize_os_env(OSEnvSpec(sandbox=sandbox))
@@ -189,7 +189,7 @@ def test_harness_preserves_host_write_grant_marker(
 def test_harness_rejects_invalid_nested_credential_policy(
     harness_name: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    harness = importlib.import_module(f"omnigent.inner.{harness_name}_harness")
+    harness = importlib.import_module(f"pantheon.inner.{harness_name}_harness")
     monkeypatch.setenv(
         harness._ENV_OS_ENV,
         '{"sandbox": {"type": "linux_bwrap", "credential_proxy": {"entries": "invalid"}}}',
@@ -240,7 +240,7 @@ def test_shared_decoder_rejects_malformed_os_policy(
 def test_harness_rejects_malformed_os_policy(
     harness_name: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    harness = importlib.import_module(f"omnigent.inner.{harness_name}_harness")
+    harness = importlib.import_module(f"pantheon.inner.{harness_name}_harness")
     for name in list(os.environ):
         if name.startswith(f"HARNESS_{harness_name.upper()}_"):
             monkeypatch.delenv(name)
@@ -260,7 +260,7 @@ def test_harness_rejects_malformed_os_policy(
 def test_harness_preserves_complete_os_policy(
     harness_name: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    harness = importlib.import_module(f"omnigent.inner.{harness_name}_harness")
+    harness = importlib.import_module(f"pantheon.inner.{harness_name}_harness")
     spec = OSEnvSpec(
         cwd="/workspace",
         start_in_scratch=True,
@@ -276,7 +276,7 @@ def test_harness_preserves_complete_os_policy(
 def test_harness_default_requires_absent_policy(
     harness_name: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    harness = importlib.import_module(f"omnigent.inner.{harness_name}_harness")
+    harness = importlib.import_module(f"pantheon.inner.{harness_name}_harness")
     monkeypatch.delenv(harness._ENV_OS_ENV, raising=False)
     resolved = harness._resolve_os_env()
     assert resolved.type == "caller_process"

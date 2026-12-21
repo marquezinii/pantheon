@@ -8,7 +8,7 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from omnigent.runner.tool_dispatch import execute_tool
+from pantheon.runner.tool_dispatch import execute_tool
 
 _HOST_ID = re.compile(r"[0-9a-f]{32}")
 _REPO_ROOT = Path(__file__).resolve().parents[2]

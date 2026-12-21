@@ -160,7 +160,7 @@ def test_workspace_coverage_maps_to_real_jobs_and_steps():
         (".github/actions/setup-uv/action.yml", True),
         (".github/workflows/ci.yml", True),
         (".github/workflows/ui-snapshot-update.yml", True),
-        (".github/workflows/release-omnigent.yml", False),
+        (".github/workflows/release-pantheon.yml", False),
         (".github/workflows/benchmark-pr.yml", False),
     ],
 )

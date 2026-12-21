@@ -464,7 +464,7 @@ function useHeaderConversation(conversationId: string | undefined, conversations
   const hasRoleIdentity = !isChildSession && isFactoryRoleSession(activeSession);
   const hasLeadIdentity =
     hasRoleIdentity &&
-    apiRoleId(activeSession?.labels?.["omnigent.project_identity_id"] ?? "") === LEAD_IDENTITY_ID;
+    apiRoleId(activeSession?.labels?.["pantheon.project_identity_id"] ?? "") === LEAD_IDENTITY_ID;
   const sessionRole = useFactorySessionRole({
     sessionId:
       hasRoleIdentity &&
@@ -1159,7 +1159,7 @@ function AppShellImpl() {
   // sessions OR the per-session snapshot (``activeSession``) for ALL
   // sessions including children. The sidebar list omits child (sub-agent)
   // rows, so for a user-added agent ``activeConv`` is null and only the
-  // snapshot carries ``omnigent.ui``/``omnigent.wrapper`` — without
+  // snapshot carries ``pantheon.ui``/``pantheon.wrapper`` — without
   // this merge an added claude-native agent loses its terminal-first
   // toggle. Snapshot wins on conflict; spreading undefined is a no-op.
   const sessionLabels = useMemo(
@@ -1180,7 +1180,7 @@ function AppShellImpl() {
     undefined,
     !chatIsRouteSession || approvalsReadOnly || !isEditorLevel(permissionLevel),
   );
-  const terminalFirst = sessionLabels["omnigent.ui"] === "terminal";
+  const terminalFirst = sessionLabels["pantheon.ui"] === "terminal";
   const {
     terminals,
     agentTerminal,
@@ -1197,12 +1197,12 @@ function AppShellImpl() {
     terminalFirst,
     terminalPending,
   });
-  const isClaudeNative = sessionLabels["omnigent.wrapper"] === "claude-code-native-ui";
+  const isClaudeNative = sessionLabels["pantheon.wrapper"] === "claude-code-native-ui";
   // Native-CLI wrapper of either family. Keys harness behavior gates
   // (composer slash commands, `/model`); terminal-first SDK sessions
-  // (embedded Omnigent REPL terminal) have NO wrapper label and must
+  // (embedded Pantheon REPL terminal) have NO wrapper label and must
   // keep regular chat behavior. See TerminalFirstContext.tsx.
-  const isNativeWrapper = isNativeWrapperLabel(sessionLabels["omnigent.wrapper"]);
+  const isNativeWrapper = isNativeWrapperLabel(sessionLabels["pantheon.wrapper"]);
   const isChildSession = activeSession?.parentSessionId != null;
   // A sub-agent runs in its parent's working directory but records no
   // host/workspace of its own (the parent owns the tmux pane), which would drop
@@ -1503,7 +1503,7 @@ function AppShellImpl() {
   useEffect(() => {
     if (!supportsBrowser()) return;
     const w = window as unknown as {
-      omnigentDesktop?: {
+      pantheonDesktop?: {
         onBrowserElementSelected?: (
           cb: (p: { conversationId?: string; screenshot?: string | null }) => void,
         ) => () => void;
@@ -1524,7 +1524,7 @@ function AppShellImpl() {
         ) => Promise<{ ok: boolean; error?: string }>;
       };
     };
-    const desktop = w.omnigentDesktop;
+    const desktop = w.pantheonDesktop;
     if (!desktop) return;
 
     const unsubSelected = desktop.onBrowserElementSelected?.((payload) => {
@@ -1610,7 +1610,7 @@ function AppShellImpl() {
     (key: string | null) => {
       setPanelInitialKeyState(key);
       if (conversationId) {
-        const storageKey = `omnigent.web.panel-key:${conversationId}`;
+        const storageKey = `pantheon.web.panel-key:${conversationId}`;
         sessionStorage.setItem(storageKey, key === null ? CHAT_VIEW_STORAGE_VALUE : key);
       }
       if (terminalFirst) {
@@ -1673,7 +1673,7 @@ function AppShellImpl() {
       const persisted = readSessionWorkspaceState(conversationId);
       const showAgents = searchParams.get("panel") === "agents";
 
-      const storageKey = `omnigent.web.panel-key:${conversationId}`;
+      const storageKey = `pantheon.web.panel-key:${conversationId}`;
       const stored = sessionStorage.getItem(storageKey);
       const requestedView = terminalFirst ? searchParams.get("view") : null;
       const terminalKey =
@@ -1900,7 +1900,7 @@ function AppShellImpl() {
   useEffect(() => {
     if (!conversationId || !terminalFirst) return;
     const requestedView = searchParams.get("view");
-    const stored = sessionStorage.getItem(`omnigent.web.panel-key:${conversationId}`);
+    const stored = sessionStorage.getItem(`pantheon.web.panel-key:${conversationId}`);
     const terminalKey =
       agentTerminal === null ? PANEL_NO_TERMINAL_KEY : terminalTabKey(agentTerminal);
     if (requestedView === "chat") {
@@ -1961,7 +1961,7 @@ function AppShellImpl() {
       return;
     }
     setPanelInitialKeyState(null);
-    sessionStorage.setItem(`omnigent.web.panel-key:${conversationId}`, CHAT_VIEW_STORAGE_VALUE);
+    sessionStorage.setItem(`pantheon.web.panel-key:${conversationId}`, CHAT_VIEW_STORAGE_VALUE);
     setSelectedFilePath(null);
     setSelectedTerminalKey(null);
     setExecutionLogsKey(null);
@@ -3827,7 +3827,7 @@ function AppShellImpl() {
                 style={
                   {
                     "--workspace-panel-offset": headerRightOffset,
-                    "--omnigent-header-height": headerClearanceHidden ? "0px" : undefined,
+                    "--pantheon-header-height": headerClearanceHidden ? "0px" : undefined,
                   } as CSSProperties
                 }
               >

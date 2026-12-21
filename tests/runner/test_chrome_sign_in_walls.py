@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from omnigent.runner.chrome_sign_in_walls import (
+from pantheon.runner.chrome_sign_in_walls import (
     OKTA_VERIFY_SCHEME,
     SIGN_IN_WALLS,
     is_okta_verify_link,

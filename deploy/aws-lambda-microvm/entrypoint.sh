@@ -11,4 +11,4 @@ set -euo pipefail
 # The hooks server is the container's main process: it serves /ready and the
 # runtime lifecycle probes for the life of the microVM, and on /run it spawns
 # start_host.sh with the identity payload.
-exec python3 /opt/omnigent/hooks_server.py
+exec python3 /opt/pantheon/hooks_server.py

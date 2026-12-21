@@ -58,8 +58,8 @@ def _pending_elicitations(base_url: str, session_id: str) -> list[dict]:
 def _permission_hook_payload(elicitation_id: str, command: str) -> dict:
     """Build a Claude PermissionRequest hook body that pins a stable id.
 
-    Mirrors the ``omnigent claude`` wrapper's hook subprocess: the
-    ``_omnigent_elicitation_id`` is minted once per prompt and re-sent on
+    Mirrors the ``pantheon claude`` wrapper's hook subprocess: the
+    ``_pantheon_elicitation_id`` is minted once per prompt and re-sent on
     every retry POST, so the server re-parks the SAME elicitation. A plain
     tool name (``Bash``) with no ``requestedSchema`` renders the binary
     Approve/Reject ``ApprovalCard`` (not a form / plan / question card).
@@ -77,7 +77,7 @@ def _permission_hook_payload(elicitation_id: str, command: str) -> dict:
         "tool_name": "Bash",
         "tool_input": {"command": command},
         "tool_use_id": "tool_use_e2e",
-        "_omnigent_elicitation_id": elicitation_id,
+        "_pantheon_elicitation_id": elicitation_id,
     }
 
 

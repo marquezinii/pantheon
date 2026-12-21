@@ -11,11 +11,11 @@ import httpx
 import jwt
 from fastapi import FastAPI
 
-from omnigent.server.admin_list import AdminList
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.device_grant_store import DeviceGrantStore
-from omnigent.server.oidc import OIDCConfig, derive_code_challenge
-from omnigent.server.routes.auth import create_auth_router
+from pantheon.server.admin_list import AdminList
+from pantheon.server.auth import UnifiedAuthProvider
+from pantheon.server.device_grant_store import DeviceGrantStore
+from pantheon.server.oidc import OIDCConfig, derive_code_challenge
+from pantheon.server.routes.auth import create_auth_router
 
 # 32-byte HMAC key the tests sign and verify session JWTs with.
 TEST_SIGNING_KEY = b"a" * 32

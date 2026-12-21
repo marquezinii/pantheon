@@ -23,7 +23,7 @@ from tests._helpers.live_server import isolated_local_server
 from tests._helpers.polling import poll_until
 from tests.e2e_ui.conftest import _BUILD_OUTPUT, _REPO_ROOT
 
-_STOPPED_ALERT = "This space tried to leave its page, so Omnigent stopped it"
+_STOPPED_ALERT = "This space tried to leave its page, so Pantheon stopped it"
 _SETTLE_S = 5.0
 
 
@@ -78,8 +78,8 @@ def spaces_server(built_spa: None, tmp_path_factory: pytest.TempPathFactory) -> 
     with isolated_local_server(
         tmp_path_factory.mktemp("space_frame_isolation"),
         env={
-            "OMNIGENT_FEATURES": "spaces",
-            "OMNIGENT_WEB_UI_DIST": str(_BUILD_OUTPUT),
+            "PANTHEON_FEATURES": "spaces",
+            "PANTHEON_WEB_UI_DIST": str(_BUILD_OUTPUT),
             "PYTHONPATH": server_pythonpath(_REPO_ROOT),
         },
         executable=server_executable(),

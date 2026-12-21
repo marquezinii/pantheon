@@ -1,4 +1,4 @@
-"""PTY e2e: ``omnigent run --resume`` must replay a tool call whose arguments look
+"""PTY e2e: ``pantheon run --resume`` must replay a tool call whose arguments look
 like Rich markup (``echo '[/dim]'``) literally and reach the prompt instead of crashing.
 Runs the real CLI in local-daemon mode against the mock LLM."""
 
@@ -14,13 +14,13 @@ from typing import Any
 
 import pytest
 
-from omnigent.testing.process_reaper import reap_leaked_omnigent_processes
-from tests.e2e._native_resume_helpers import cli_env, omnigent_console_script
+from pantheon.testing.process_reaper import reap_leaked_pantheon_processes
+from tests.e2e._native_resume_helpers import cli_env, pantheon_console_script
 from tests.e2e.conftest import configure_mock_llm, reset_mock_llm
 
 pexpect = pytest.importorskip("pexpect")
 
-from tests.e2e.omnigent._pexpect_harness import (  # noqa: E402
+from tests.e2e.pantheon._pexpect_harness import (  # noqa: E402
     STATE_SLEEPING,
     await_turn_complete,
     clean_exit,
@@ -45,24 +45,24 @@ _PTY_ROWS, _PTY_COLS = 40, 160
 
 @pytest.fixture
 def repl_env(mock_llm_server_url: str, tmp_path: Path) -> Iterator[dict[str, str]]:
-    """Isolated HOME/config/data for a local-daemon ``omnigent run`` pointed at the mock LLM."""
+    """Isolated HOME/config/data for a local-daemon ``pantheon run`` pointed at the mock LLM."""
     home = tmp_path / "home"
-    config_home = home / ".omnigent"
+    config_home = home / ".pantheon"
     config_home.mkdir(parents=True)
     (config_home / "config.yaml").write_text(
         f"auto_open_conversation: false\ntui:\n  theme: light\ndefault_agent: {_AGENT_YAML}\n",
         encoding="utf-8",
     )
     env = cli_env()
-    # This process may itself run inside an Omnigent session; keep its database
+    # This process may itself run inside an Pantheon session; keep its database
     # and session ids away from the isolated local daemon.
-    for stale in ("OMNIGENT_DATABASE_URI", "OMNIGENT_SESSION_ID"):
+    for stale in ("PANTHEON_DATABASE_URI", "PANTHEON_SESSION_ID"):
         env.pop(stale, None)
     env.update(
         {
             "HOME": str(home),
-            "OMNIGENT_CONFIG_HOME": str(config_home),
-            "OMNIGENT_DATA_DIR": str(config_home),
+            "PANTHEON_CONFIG_HOME": str(config_home),
+            "PANTHEON_DATA_DIR": str(config_home),
             "OPENAI_API_KEY": "mock-key",
             "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
             "PROMPT_TOOLKIT_NO_CPR": "1",
@@ -73,13 +73,13 @@ def repl_env(mock_llm_server_url: str, tmp_path: Path) -> Iterator[dict[str, str
     try:
         yield env
     finally:
-        _, survivors = reap_leaked_omnigent_processes(config_home)
+        _, survivors = reap_leaked_pantheon_processes(config_home)
         assert not survivors, f"REPL test processes survived cleanup: {survivors}"
 
 
 def _spawn(args: list[str], env: dict[str, str], transcript: io.StringIO) -> Any:
     child = pexpect.spawn(
-        str(omnigent_console_script()),
+        str(pantheon_console_script()),
         args,
         env=env,
         cwd=str(_REPO_ROOT),
@@ -143,7 +143,7 @@ def test_resume_replays_tool_call_with_markup_like_args(
                 child.expect(pexpect.EOF, timeout=30)
         plain = strip_ansi(transcript.getvalue())
         assert idx in (0, 1), (
-            f"`omnigent run --resume {conversation_id}` never reached the prompt. "
+            f"`pantheon run --resume {conversation_id}` never reached the prompt. "
             f"Output tail:\n{plain[-3000:]}"
         )
         assert "MarkupError" not in plain, f"resume raised MarkupError:\n{plain[-3000:]}"

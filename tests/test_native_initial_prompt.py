@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.claude_native import main as claude_native
+from pantheon.harnesses.claude_native import main as claude_native
 
 _MULTILINE = "line one\nline two\n\n  indented third"
 

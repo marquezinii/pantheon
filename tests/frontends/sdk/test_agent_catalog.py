@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from omnigent_client import OmnigentError, RegisteredAgentCatalog
+from pantheon_client import PantheonError, RegisteredAgentCatalog
 
 
 @pytest.mark.parametrize(
@@ -27,14 +27,14 @@ def test_catalog_rejects_malformed_rows_before_selecting(row: object, scope: str
     catalog = RegisteredAgentCatalog(stop_at="good")
     if scope == "user":
         catalog.add_page({"data": []})
-    with pytest.raises(OmnigentError, match="malformed agent row"):
+    with pytest.raises(PantheonError, match="malformed agent row"):
         catalog.add_page({"data": [{"id": "ag_good", "name": "good"}, row]})
     assert not catalog.done
 
 
 @pytest.mark.parametrize("page", [{}, {"data": None}, {"data": {}}])
 def test_catalog_requires_a_data_list(page: dict[str, object]) -> None:
-    with pytest.raises(OmnigentError, match="unexpected body shape"):
+    with pytest.raises(PantheonError, match="unexpected body shape"):
         RegisteredAgentCatalog().add_page(page)
 
 
@@ -47,7 +47,7 @@ def test_catalog_rejects_missing_or_repeated_cursors(scope: str, cursor: object)
     for previous in ("first", "second"):
         catalog.add_page({"data": [], "has_more": True, "last_id": previous})
         assert catalog.params["after"] == previous
-    with pytest.raises(OmnigentError, match="no usable cursor"):
+    with pytest.raises(PantheonError, match="no usable cursor"):
         catalog.add_page({"data": [], "has_more": True, "last_id": cursor})
 
 

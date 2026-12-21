@@ -9,7 +9,7 @@ const {
   withConnectLabel,
 } = require("../src/server_labels");
 
-const PICKED = "https://accounts.cloud.databricks.com/omnigent?o=123";
+const PICKED = "https://accounts.cloud.databricks.com/pantheon?o=123";
 const WORKSPACE = "https://dbc-1234.cloud.databricks.com";
 const OTHER = "https://dbc-5678.cloud.databricks.com";
 
@@ -30,7 +30,7 @@ describe("server labels", () => {
 
   it("names any URL on a labeled host by its pick", () => {
     const labels = { [WORKSPACE]: PICKED };
-    assert.equal(serverLabel(labels, `${WORKSPACE}/omnigent`), PICKED);
+    assert.equal(serverLabel(labels, `${WORKSPACE}/pantheon`), PICKED);
     assert.equal(serverLabel(labels, "https://other.example.com/"), null);
     assert.equal(serverLabel(labels, "not a url"), null);
     assert.equal(serverLabel(labels, 42), null);
@@ -48,24 +48,24 @@ describe("server labels", () => {
     );
     assert.equal(labeledWorkspace(labels, "https://accounts.cloud.databricks.com/?o=456"), OTHER);
     // No workspace named, another workspace, or another account host.
-    assert.equal(labeledWorkspace(labels, "https://accounts.cloud.databricks.com/omnigent"), null);
+    assert.equal(labeledWorkspace(labels, "https://accounts.cloud.databricks.com/pantheon"), null);
     assert.equal(labeledWorkspace(labels, "https://accounts.cloud.databricks.com/?o=789"), null);
     assert.equal(labeledWorkspace(labels, "https://other.cloud.databricks.com/?o=123"), null);
     assert.equal(labeledWorkspace(labels, "not a url"), null);
   });
 
   it("labels a host sign-in moved to, and drops the label on a direct connect", () => {
-    const recents = [`${WORKSPACE}/omnigent`, `${OTHER}/omnigent`];
-    const moved = withConnectLabel({ [OTHER]: PICKED }, PICKED, `${WORKSPACE}/omnigent`, recents);
+    const recents = [`${WORKSPACE}/pantheon`, `${OTHER}/pantheon`];
+    const moved = withConnectLabel({ [OTHER]: PICKED }, PICKED, `${WORKSPACE}/pantheon`, recents);
     assert.deepEqual(moved, { [OTHER]: PICKED, [WORKSPACE]: PICKED });
-    assert.deepEqual(withConnectLabel(moved, WORKSPACE, `${WORKSPACE}/omnigent`, recents), {
+    assert.deepEqual(withConnectLabel(moved, WORKSPACE, `${WORKSPACE}/pantheon`, recents), {
       [OTHER]: PICKED,
     });
   });
 
   it("keeps labels only for hosts still in the recents", () => {
     const labels = { [OTHER]: PICKED };
-    assert.deepEqual(withConnectLabel(labels, PICKED, `${WORKSPACE}/omnigent`, [WORKSPACE]), {
+    assert.deepEqual(withConnectLabel(labels, PICKED, `${WORKSPACE}/pantheon`, [WORKSPACE]), {
       [WORKSPACE]: PICKED,
     });
   });

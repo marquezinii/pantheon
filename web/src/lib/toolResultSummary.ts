@@ -3,7 +3,7 @@
 
 import { stripAnsi } from "@/lib/ansi";
 import type { ToolState } from "@/lib/renderItems";
-import { stripOmnigentPrefix } from "@/lib/toolTitle";
+import { stripPantheonPrefix } from "@/lib/toolTitle";
 import {
   contentEnvelopeText,
   editErrorMessage,
@@ -32,7 +32,7 @@ export interface LineCounts {
 // say whether the patch applied, so it gets no counts.
 const CODEX_PATCH_APPLIED = "File change applied.";
 // First lines of each harness's successful edit or write: Claude and Qwen,
-// Claude MultiEdit, Omnigent's built-in Edit, Pi, OpenCode, a new Qwen file,
+// Claude MultiEdit, Pantheon's built-in Edit, Pi, OpenCode, a new Qwen file,
 // then Claude, Pi and OpenCode (released and newer) writes.
 const EDIT_APPLIED_RE =
   /^(?:The file:? .+ has been updated|Applied \d+ edits? to |Replaced \d+ occurrence|Successfully replaced |Edit applied successfully|Created new file: |File created successfully at: |Successfully wrote \d+ bytes to |Wrote file successfully|Created file successfully: )/;
@@ -59,7 +59,7 @@ export function fileEditLineCounts(call: ToolCall): LineCounts | null {
  */
 export function editApplied(name: string, output: string): boolean {
   const parsed = parseToolOutput(output);
-  const tool = stripOmnigentPrefix(name);
+  const tool = stripPantheonPrefix(name);
   if (tool === "apply_patch") return firstLine(parsed.text) === CODEX_PATCH_APPLIED;
   const record = parsed.kind === "json" && isRecord(parsed.value) ? parsed.value : null;
   if (tool === "sys_os_edit") {

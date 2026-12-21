@@ -9,8 +9,8 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from omnigent.runner.tool_dispatch import _execute_skill_tool, _granted_tool_names, execute_tool
-from omnigent.spec.types import AgentSpec, ToolGroupsConfig
+from pantheon.runner.tool_dispatch import _execute_skill_tool, _granted_tool_names, execute_tool
+from pantheon.spec.types import AgentSpec, ToolGroupsConfig
 
 SKILL_MD = (
     "---\nname: example\ndescription: An example skill.\n---\n\nBody of the example skill.\n"
@@ -84,7 +84,7 @@ async def test_framework_skills_load_only_when_server_and_tool_group_enable_them
 def test_the_space_skill_loads_exactly_when_the_space_tools_are_offered(
     tmp_path: Path, isolated_home: Path, workflows_enabled: bool, spaces: bool
 ) -> None:
-    from omnigent.automations_availability import without_space_tools
+    from pantheon.automations_availability import without_space_tools
 
     spec = AgentSpec(spec_version=1, skills_filter="none")
     if not spaces:
@@ -196,7 +196,7 @@ def test_read_skill_file_resolves_bundled_skill(
     name: str,
 ) -> None:
     """Bundled skills keep working — the fix must not regress them."""
-    from omnigent.spec.types import SkillSpec
+    from pantheon.spec.types import SkillSpec
 
     skill_dir = tmp_path / "bundle" / "skills" / name
     skill_dir.mkdir(parents=True)

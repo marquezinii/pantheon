@@ -27,19 +27,19 @@ from typing import Any
 import pytest
 import yaml
 
-from omnigent.entities.session_resources import SessionResourceView
-from omnigent.runner import create_runner_app
-from omnigent.runner import tool_dispatch as _tool_dispatch
-from omnigent.runner.app import _resolve_harness_config, _spec_with_workdir_paths
-from omnigent.runner.native.orchestration import (
+from pantheon.entities.session_resources import SessionResourceView
+from pantheon.runner import create_runner_app
+from pantheon.runner import tool_dispatch as _tool_dispatch
+from pantheon.runner.app import _resolve_harness_config, _spec_with_workdir_paths
+from pantheon.runner.native.orchestration import (
     ResolvedSpec,
     _ensure_orchestrator_skills_in_bundle,
     _resolve_sub_agent_spec_entry,
 )
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.spec.parser import parse
-from omnigent.spec.types import AgentSpec, LocalToolInfo
-from omnigent.terminals import TerminalRegistry
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.spec.parser import parse
+from pantheon.spec.types import AgentSpec, LocalToolInfo
+from pantheon.terminals import TerminalRegistry
 from tests.runner.conftest import (
     _FakeProcessManager,
     _runner_client,
@@ -70,7 +70,7 @@ def _write_agent(
     config: dict[str, Any] = {
         "spec_version": 1,
         "name": name,
-        "executor": {"type": "omnigent", "config": {"harness": harness}},
+        "executor": {"type": "pantheon", "config": {"harness": harness}},
     }
     config.update(extra or {})
     (directory / "config.yaml").write_text(yaml.dump(config))
@@ -262,7 +262,7 @@ async def test_native_terminal_ensure_launches_against_child_bundle(
     # launch adapter, which forwards ``ctx.bundle_dir`` to the builder — so the
     # builder is patched where the adapter looks it up.
     monkeypatch.setattr(
-        f"omnigent.runner.native.orchestration.{target}", _capture_auto_create(calls)
+        f"pantheon.runner.native.orchestration.{target}", _capture_auto_create(calls)
     )
     monkeypatch.setattr(SessionResourceRegistry, "get_terminal_resource", _no_terminal)
 
@@ -319,7 +319,7 @@ def test_isolated_framework_bundle_carries_only_the_framework_skill(
 
     Pins the native auto-create fallback: when no bundle dir resolves, the
     runner mints an EMPTY temp dir and seeds at most the framework-owned
-    skills: ``build-omnigent``, which every agent gets unconditionally,
+    skills: ``build-pantheon``, which every agent gets unconditionally,
     ``workflow`` and ``save-workflow`` for agents with the journal tools,
     ``import-memory`` for agents with the memory tools, and ``space`` for agents
     with the space tools. It
@@ -328,7 +328,7 @@ def test_isolated_framework_bundle_carries_only_the_framework_skill(
     parent bundle.
 
     The seeding is a no-op in a source checkout (its skill source resolves
-    under ``omnigent/runner/onboarding``, which does not exist), so the
+    under ``pantheon/runner/onboarding``, which does not exist), so the
     upper bound is asserted as a subset rather than an exact match.
     """
     root, _child = _bundle_with_child(tmp_path)
@@ -339,7 +339,7 @@ def test_isolated_framework_bundle_carries_only_the_framework_skill(
 
     skills_dir = isolated / "skills"
     seeded = {p.name for p in skills_dir.iterdir()} if skills_dir.is_dir() else set()
-    assert seeded <= {"build-omnigent", "workflow", "save-workflow", "import-memory", "space"}
+    assert seeded <= {"build-pantheon", "workflow", "save-workflow", "import-memory", "space"}
     # No parent asset reached the isolated bundle by any route.
     assert not list(isolated.rglob("parent-only"))
     assert not list(isolated.rglob("config.yaml"))
@@ -486,7 +486,7 @@ def _write_python_tool(root: Path, rel_path: str) -> None:
     target = root / rel_path
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(
-        "from omnigent_client.tools import tool\n\n"
+        "from pantheon_client.tools import tool\n\n"
         "@tool\n"
         "def bundle_tool(text: str) -> str:\n"
         "    return text\n"

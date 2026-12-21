@@ -5,7 +5,7 @@ import * as SelectPrimitive from "radix-ui/select";
 
 import { getEmbedRoot } from "@/lib/host";
 import { cn } from "@/lib/utils";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { usePantheonAnalytics } from "@/lib/analytics";
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react";
 import { MobileMenuGlassSurface } from "@/components/MobileMenuGlassSurface";
 
@@ -21,7 +21,7 @@ function Select({
   componentId?: string;
   valueHasNoPii?: boolean;
 }) {
-  const { trackValueChange } = useOmnigentAnalytics();
+  const { trackValueChange } = usePantheonAnalytics();
   const handleValueChange = componentId
     ? (value: string) => {
         trackValueChange(componentId, "select", value, { valueHasNoPii });

@@ -21,15 +21,15 @@ from typing import Any
 
 import pytest
 
-from omnigent.policies.types import EvaluationContext
-from omnigent.runtime.policies import build_policy_engine
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec.parser import parse
-from omnigent.spec.types import (
+from pantheon.policies.types import EvaluationContext
+from pantheon.runtime.policies import build_policy_engine
+from pantheon.runtime.policies.engine import PolicyEngine
+from pantheon.spec.parser import parse
+from pantheon.spec.types import (
     Phase,
     PolicyAction,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 
@@ -111,7 +111,7 @@ guardrails:
       type: function
       on: [request]
       function:
-        path: omnigent.policies.function.make_fixed_action_callable
+        path: pantheon.policies.function.make_fixed_action_callable
         arguments:
           action: allow
           set_labels:
@@ -155,7 +155,7 @@ guardrails:
       type: function
       on: [request]
       function:
-        path: omnigent.policies.function.make_fixed_action_callable
+        path: pantheon.policies.function.make_fixed_action_callable
         arguments:
           action: deny
           reason: "nope"
@@ -243,18 +243,18 @@ guardrails:
       type: function
       on: [request]
       function:
-        path: omnigent.policies.builtins.prompt.prompt_policy
+        path: pantheon.policies.builtins.prompt.prompt_policy
         arguments:
           prompt: "Deny if mentions Canada."
 """,
     )
-    from omnigent.spec.types import FunctionPolicySpec
+    from pantheon.spec.types import FunctionPolicySpec
 
     check_spec = engine.spec_for("check")
     assert check_spec is not None
     assert isinstance(check_spec, FunctionPolicySpec)
     assert check_spec.function is not None
-    assert check_spec.function.path == "omnigent.policies.builtins.prompt.prompt_policy"
+    assert check_spec.function.path == "pantheon.policies.builtins.prompt.prompt_policy"
     assert check_spec.function.arguments is not None
     assert check_spec.function.arguments["prompt"] == "Deny if mentions Canada."
 
@@ -268,7 +268,7 @@ async def test_yaml_on_key_stays_string(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
     """YAML 1.1 parses `on:` as boolean True by default.
-    Omnigent' custom loader keeps it as a string. If
+    Pantheon' custom loader keeps it as a string. If
     this regresses, every policy's `on:` key disappears
     and all policies silently stop firing.
 
@@ -287,7 +287,7 @@ guardrails:
       type: function
       on: [request]
       function:
-        path: omnigent.policies.function.make_fixed_action_callable
+        path: pantheon.policies.function.make_fixed_action_callable
         arguments:
           action: deny
 """,
@@ -324,7 +324,7 @@ guardrails:
       type: function
       on: [tool_call:web]
       function:
-        path: omnigent.policies.function.make_fixed_action_callable
+        path: pantheon.policies.function.make_fixed_action_callable
         arguments:
           action: allow
           set_labels:
@@ -338,7 +338,7 @@ guardrails:
       type: function
       on: [request]
       function:
-        path: omnigent.policies.builtins.prompt.prompt_policy
+        path: pantheon.policies.builtins.prompt.prompt_policy
         arguments:
           prompt: "check"
 """,
@@ -353,10 +353,10 @@ guardrails:
         "__ask_on_scheduled_task_change",
     ]
 
-    from omnigent.spec.types import FunctionPolicySpec
+    from pantheon.spec.types import FunctionPolicySpec
 
     # prompt_check is a FunctionPolicySpec backed by the builtin.
     prompt_spec = engine.spec_for("prompt_check")
     assert isinstance(prompt_spec, FunctionPolicySpec)
     assert prompt_spec.function is not None
-    assert prompt_spec.function.path == "omnigent.policies.builtins.prompt.prompt_policy"
+    assert prompt_spec.function.path == "pantheon.policies.builtins.prompt.prompt_policy"

@@ -69,7 +69,7 @@ export type ParsedToolOutput =
 /**
  * Parse a tool output for display. Wrapped text is unwrapped first, so a tool
  * that returns JSON reads as that JSON rather than as escaped text: MCP
- * content blocks (`[{"type": "text", "text": "..."}]`) and Omnigent's
+ * content blocks (`[{"type": "text", "text": "..."}]`) and Pantheon's
  * `{"result": "..."}` wrapper for a harness's non-JSON tool output.
  */
 export function parseToolOutput(output: string): ParsedToolOutput {

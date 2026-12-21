@@ -1,4 +1,4 @@
-const RELOAD_KEY = "omnigent:chunk-reload-at";
+const RELOAD_KEY = "pantheon:chunk-reload-at";
 const RELOAD_COOLDOWN_MS = 60_000;
 
 /** Browser/Vite and webpack/rspack errors for missing lazy JS or CSS chunks. */

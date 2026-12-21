@@ -130,7 +130,7 @@ author_is_maintainer() {
   return 1
 }
 
-# Trusted CI bots (omni-resolve-agent, omnigent-ci) open SAME-REPO PRs from a
+# Trusted CI bots (omni-resolve-agent, pantheon-ci) open SAME-REPO PRs from a
 # trusted internal pipeline via their GitHub App, and every such PR is still
 # gated by Maintainer Approval + human review before merge. The PR author login
 # is set by GitHub and is not settable from PR contents, and a fork PR's author
@@ -139,7 +139,7 @@ author_is_maintainer() {
 # just the scan -- sparing the shared GITHUB_TOKEN budget their high PR volume
 # was exhausting. Add a login here only for a bot whose PRs are trusted to skip
 # the diff scan.
-TRUSTED_BOTS="omni-resolve-agent[bot] omnigent-ci[bot]"
+TRUSTED_BOTS="omni-resolve-agent[bot] pantheon-ci[bot]"
 if [[ -n "${PR_AUTHOR:-}" ]]; then
   for bot in $TRUSTED_BOTS; do
     [[ "$PR_AUTHOR" == "$bot" ]] && { emit false "trusted CI bot ($PR_AUTHOR)"; exit 0; }

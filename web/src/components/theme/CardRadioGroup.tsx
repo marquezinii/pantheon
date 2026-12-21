@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from "react";
 import { CheckIcon } from "lucide-react";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { usePantheonAnalytics } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { useSettingsOwnership } from "@/pages/settings/search/settingsOwnership";
 
@@ -30,7 +30,7 @@ export function CardRadioGroup<T extends string>({
   cardClassName?: string;
   compact?: boolean;
 }) {
-  const { trackValueChange } = useOmnigentAnalytics();
+  const { trackValueChange } = usePantheonAnalytics();
   const select = componentId
     ? (next: T) => {
         trackValueChange(componentId, "select", next, { valueHasNoPii: true });

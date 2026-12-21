@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.inner.executor import ToolCallStatus, classify_tool_result
-from omnigent.inner.openai_agents_sdk_executor import OpenAIAgentsSDKExecutor
-from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
-from omnigent.runtime.mcp_tool_result import encode_mcp_image_result
+from pantheon.inner.executor import ToolCallStatus, classify_tool_result
+from pantheon.inner.openai_agents_sdk_executor import OpenAIAgentsSDKExecutor
+from pantheon.runtime.harnesses._executor_adapter import ExecutorAdapter
+from pantheon.runtime.mcp_tool_result import encode_mcp_image_result
 from tests._image_fixtures import _TINY_PNG_BASE64
 
 
@@ -47,7 +47,7 @@ async def _tool_turn(
     from agents.items import ItemHelpers
     from openai.types.responses import ResponseFunctionToolCall
 
-    from omnigent.inner.openai_agents_sdk_executor import _ensure_agents_sdk
+    from pantheon.inner.openai_agents_sdk_executor import _ensure_agents_sdk
 
     executor = OpenAIAgentsSDKExecutor(client=object())
     executor._tool_executor = tool_executor  # type: ignore[assignment]

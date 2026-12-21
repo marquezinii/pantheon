@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from omnigent.spaces.service import _SCHEMA_KEYS
+from pantheon.spaces.service import _SCHEMA_KEYS
 
 _KEYWORDS_FILE = (
     Path(__file__).resolve().parents[2] / "web/src/spaces/templates/spaceSchemaKeywords.json"

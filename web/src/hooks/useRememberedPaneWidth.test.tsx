@@ -53,7 +53,7 @@ const SPECS = [
   CHANGES_REVIEW_TREE_WIDTH,
   PULL_REQUEST_REVIEW_TREE_WIDTH,
 ];
-const LEGACY_CHANGES_KEY = "omnigent:changes-review-tree-width";
+const LEGACY_CHANGES_KEY = "pantheon:changes-review-tree-width";
 
 beforeEach(() => {
   for (const spec of SPECS) resetRememberedPaneWidthForTesting(spec);

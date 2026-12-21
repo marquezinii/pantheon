@@ -20,8 +20,8 @@ import os
 import time
 from pathlib import Path
 
-from omnigent.db import utils
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.db import utils
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 _init_store = SqlAlchemyConversationStore.__init__
 _read_engines = {}
@@ -34,7 +34,7 @@ def _single_connection_store(self, *args, **kwargs):
         _read_engines[uri] = utils.create_small_pool_engine(uri, pool_size=1, pool_timeout=0.5)
     self._conv_engine = _read_engines[uri]
     self._conv_session = utils.make_named_managed_session_maker(
-        self._conv_engine, query_name_prefix="omnigent.conversation_store"
+        self._conv_engine, query_name_prefix="pantheon.conversation_store"
     )
 
 
@@ -70,7 +70,7 @@ def _decode(self, stored):
 SqlAlchemyConversationStore._encode_item_data = _encode
 SqlAlchemyConversationStore._decode_item_data_batch = _decode
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -82,7 +82,7 @@ def test_a_slow_snapshot_codec_releases_the_read_connection(tmp_path: Path) -> N
         isolated_local_server(
             tmp_path / "server",
             bootstrap=_BOOTSTRAP,
-            env={"E2E_CODEC_GATE": str(gate), "OMNIGENT_SKIP_WEB_UI": "true"},
+            env={"E2E_CODEC_GATE": str(gate), "PANTHEON_SKIP_WEB_UI": "true"},
         ) as base_url,
         httpx.Client(base_url=base_url, trust_env=False, timeout=45) as client,
     ):

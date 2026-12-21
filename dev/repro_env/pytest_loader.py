@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def pytest_configure(config):
-    directory = os.environ.get("OMNIGENT_REPRO_ATTEMPT_DIR")
+    directory = os.environ.get("PANTHEON_REPRO_ATTEMPT_DIR")
     if not directory:
         return
     try:

@@ -187,7 +187,7 @@ function createSshConnectFlow({
       askInstall: async () =>
         (await ask(
           "install",
-          `Omnigent isn't installed on ${destination}. Install it now? This runs the Omnigent installer there, which also installs uv and the Databricks CLI.`,
+          `Pantheon isn't installed on ${destination}. Install it now? This runs the Pantheon installer there, which also installs uv and the Databricks CLI.`,
         )) === "yes",
     };
 

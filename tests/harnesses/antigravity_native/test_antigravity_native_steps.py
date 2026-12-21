@@ -1,6 +1,6 @@
 """Tests for the pure RPC step→item mapper.
 
-These exercise :func:`omnigent.harnesses.antigravity_native.steps.map_step_to_events`
+These exercise :func:`pantheon.harnesses.antigravity_native.steps.map_step_to_events`
 using the real recorded fixtures captured from live agy sessions — from BOTH
 RPC shapes, since they differ (``stream_*`` fixtures are verbatim
 ``StreamAgentStateUpdates`` frames, the rest are ``GetCascadeTrajectorySteps``
@@ -26,7 +26,7 @@ import json
 from pathlib import Path
 from typing import Any, cast
 
-from omnigent.harnesses.antigravity_native.steps import (
+from pantheon.harnesses.antigravity_native.steps import (
     OutboundEvent,
     _execution_discriminator,
     map_step_to_events,
@@ -1279,7 +1279,7 @@ class TestStreamProjection:
                     "id": "call-1",
                     "name": "create_pull_request",
                     "argumentsJson": json.dumps(
-                        {"owner": "omnigent-ai", "repo": "omnigent", "toolSummary": "Create PR"}
+                        {"owner": "marquezinii", "repo": "pantheon", "toolSummary": "Create PR"}
                     ),
                 },
                 "resultString": '{"number": 42}',
@@ -1287,7 +1287,7 @@ class TestStreamProjection:
         }
         call, output = self._pair_step(step, label="streamed_mcp_tool")
         assert call["name"] == "mcp__github__create_pull_request"
-        assert json.loads(str(call["arguments"])) == {"owner": "omnigent-ai", "repo": "omnigent"}
+        assert json.loads(str(call["arguments"])) == {"owner": "marquezinii", "repo": "pantheon"}
         assert output["output"] == '{"number": 42}'
 
     def test_polled_call_mcp_tool_uses_canonical_mcp_name_and_inner_args(self) -> None:
@@ -1302,7 +1302,7 @@ class TestStreamProjection:
                     "name": "call_mcp_tool",
                     "argumentsJson": json.dumps(
                         {
-                            "ServerName": "omnigent",
+                            "ServerName": "pantheon",
                             "ToolName": "sys_session_list",
                             "Arguments": "{}",
                         }
@@ -1311,13 +1311,13 @@ class TestStreamProjection:
                 "sourceTrajectoryStepInfo": {"trajectoryId": _TRAJ, "stepIndex": 22},
             },
             "mcpTool": {
-                "serverName": "omnigent",
+                "serverName": "pantheon",
                 "toolCall": {"id": "inner-1", "name": "sys_session_list", "argumentsJson": "{}"},
                 "resultString": "[]",
             },
         }
         call, output = self._pair_step(step, label="polled_call_mcp_tool")
-        assert call["name"] == "mcp__omnigent__sys_session_list"
+        assert call["name"] == "mcp__pantheon__sys_session_list"
         assert json.loads(str(call["arguments"])) == {}
         assert output["output"] == "[]"
 

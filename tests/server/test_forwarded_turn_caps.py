@@ -12,10 +12,10 @@ import pytest
 from sqlalchemy import event as db_event
 from starlette.datastructures import Headers
 
-from omnigent.db.db_models import current_workspace_id
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ
-from omnigent.server.factory_turn_cap import (
+from pantheon.db.db_models import current_workspace_id
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_READ
+from pantheon.server.factory_turn_cap import (
     MAX_OUTSTANDING_INPUTS,
     close_request_for_continuation,
     collapse_inputs,
@@ -26,18 +26,18 @@ from omnigent.server.factory_turn_cap import (
     reserve_input,
     terminal_input,
 )
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.startup_inputs import (
+from pantheon.server.schemas import SessionEventInput
+from pantheon.server.startup_inputs import (
     STARTUP_LABEL,
     ManagedStartupInputs,
     StartupInputContext,
 )
-from omnigent.session_level_cap import (
+from pantheon.session_level_cap import (
     FORWARDED_INPUT_CAP_LABEL,
     FORWARDED_INPUTS_CLOSED_LABEL,
     TURN_LEVEL_CAP_LABEL,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.statements import recorded_statements
 
 
@@ -68,7 +68,7 @@ def test_one_effective_cap_preserves_every_lower_level(session_cap, actor_cap):
     ],
 )
 def test_damaged_outstanding_metadata_refuses(written: str):
-    with pytest.raises(OmnigentError, match="cannot be saved or read"):
+    with pytest.raises(PantheonError, match="cannot be saved or read"):
         effective_level_cap({FORWARDED_INPUT_CAP_LABEL: written}, forwarded=True)
     assert effective_level_cap({FORWARDED_INPUT_CAP_LABEL: written}, forwarded=False) is None
 
@@ -121,7 +121,7 @@ def test_stale_entries_count_toward_the_bound(capped_input):
     written = json.dumps(full, separators=(",", ":"))
     assert MAX_OUTSTANDING_INPUTS == 6 and len(written) <= 256
     store.set_labels(sid, {FORWARDED_INPUT_CAP_LABEL: written})
-    with pytest.raises(OmnigentError, match="Starting the Lead again"):
+    with pytest.raises(PantheonError, match="Starting the Lead again"):
         reserve_input(store, sid, "f" * 32, LEVEL_EDIT)
     assert (
         entries(store.get_labels(sid, (FORWARDED_INPUT_CAP_LABEL,))[FORWARDED_INPUT_CAP_LABEL])
@@ -132,11 +132,11 @@ def test_stale_entries_count_toward_the_bound(capped_input):
 def test_a_serialized_size_overflow_is_retryable_without_a_partial_write(
     capped_input, monkeypatch
 ):
-    from omnigent.server import factory_turn_cap
+    from pantheon.server import factory_turn_cap
 
     store, sid = capped_input
     monkeypatch.setattr(factory_turn_cap, "LABEL_VALUE_MAX_LEN", 1)
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         reserve_input(store, sid, "a" * 32, LEVEL_EDIT)
     assert refused.value.code == ErrorCode.FACTORY_ROUTER_UNAVAILABLE
     assert store.get_labels(sid, (FORWARDED_INPUT_CAP_LABEL,)) == {}
@@ -156,7 +156,7 @@ def test_a_candidate_keeps_the_lowest_cap_and_makes_room_for_another_forward(cap
         reserve_input(store, sid, f"{n:032x}", LEVEL_EDIT)
     written = store.get_labels(sid, (FORWARDED_INPUT_CAP_LABEL,))[FORWARDED_INPUT_CAP_LABEL]
     assert len(written) <= 256 and len(entries(written)) == MAX_OUTSTANDING_INPUTS
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         reserve_input(store, sid, "f" * 32, LEVEL_EDIT)
     finish_input(store, sid, "a" * 32)  # A receipt for an old full id proves no finality.
     assert marker in entries(
@@ -259,7 +259,7 @@ async def test_unsavable_cap_refuses_before_the_input_is_saved(capped_input, mon
         type="message",
         data={"role": "user", "content": [{"type": "input_text", "text": "Investigate."}]},
     )
-    with pytest.raises(OmnigentError, match="cannot be saved or read"):
+    with pytest.raises(PantheonError, match="cannot be saved or read"):
         await inputs.enqueue(
             sid, event, user_id=None, headers=Headers(), first=False, factory_level_cap=LEVEL_EDIT
         )
@@ -365,7 +365,7 @@ async def test_a_failed_enqueue_keeps_a_reservation_only_for_a_saved_input(
     """A reservation whose input was never saved would cap the session and hold a slot for
     good, since no terminal event can remove it. A saved input stays capped, even when it
     was sent, and its queue row replaced, before the caller learned about the failure."""
-    from omnigent.entities.conversation import MessageData, NewConversationItem
+    from pantheon.entities.conversation import MessageData, NewConversationItem
 
     store, sid = capped_input
     inputs = ManagedStartupInputs(store, None)
@@ -493,7 +493,7 @@ async def test_a_full_set_drops_the_entries_of_inputs_never_saved(capped_input):
 async def test_claim_preserves_concurrent_legacy_postgres_reservation(capped_input):
     from sqlalchemy import event, insert
 
-    from omnigent.db.db_models import SqlConversationLabel
+    from pantheon.db.db_models import SqlConversationLabel
 
     store, sid = capped_input
     engine = store._conv_engine
@@ -682,7 +682,7 @@ async def test_conflicting_retry_preserves_original_cap(capped_input, original_c
     options = {"user_id": None, "headers": Headers(), "first": False}
     await inputs.enqueue(sid, event, factory_level_cap=original_cap, **options)
     before = store.get_labels(sid, (FORWARDED_INPUT_CAP_LABEL,))
-    with pytest.raises(OmnigentError, match="different message"):
+    with pytest.raises(PantheonError, match="different message"):
         await inputs.enqueue(sid, event, factory_level_cap=LEVEL_READ, **options)
     assert store.get_labels(sid, (FORWARDED_INPUT_CAP_LABEL,)) == before
 
@@ -760,8 +760,8 @@ async def test_an_input_that_ends_before_its_enqueue_returns_is_not_capped_again
 async def test_saved_cap_survives_a_queue_restart_and_is_bound_before_dispatch(
     capped_input, db_uri, requester
 ):
-    from omnigent.server.auth import LEVEL_OWNER
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.server.auth import LEVEL_OWNER
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     store, sid = capped_input
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -829,7 +829,7 @@ async def test_saved_cap_survives_a_queue_restart_and_is_bound_before_dispatch(
     assert replica.transition_pending_input(sid, saved.id, expected="incomplete", status="failed")
     assert (await recovered.retry(sid)).changed
     store.set_labels(sid, {FORWARDED_INPUT_CAP_LABEL: "damaged"})
-    with pytest.raises(OmnigentError, match="cannot be saved or read"):
+    with pytest.raises(PantheonError, match="cannot be saved or read"):
         await retried.claim(SqlAlchemyConversationStore(db_uri), sid)
     assert store.get_item(sid, saved.id).status == "in_progress"
 
@@ -916,7 +916,7 @@ async def test_a_cancelled_close_still_records_what_reopens_the_queue(capped_inp
 
 @pytest.mark.parametrize("session_cap", [None, LEVEL_READ])
 def test_a_fork_drops_stale_inputs_but_keeps_the_immutable_session_cap(capped_input, session_cap):
-    from omnigent.server.session_level_cap import continuation_level_cap
+    from pantheon.server.session_level_cap import continuation_level_cap
 
     store, sid = capped_input
     reserve_input(store, sid, "a" * 32, LEVEL_EDIT)
@@ -939,8 +939,8 @@ async def test_only_an_exact_native_mirror_can_attribute_a_receipt(capped_input,
     from unittest.mock import AsyncMock
     from uuid import uuid4
 
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes._sessions.orchestration import _persist_external_conversation_item
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.routes._sessions.orchestration import _persist_external_conversation_item
 
     store, sid = capped_input
     input_id = uuid4().hex
@@ -997,11 +997,11 @@ async def test_only_an_exact_native_mirror_can_attribute_a_receipt(capped_input,
 
 @pytest.mark.asyncio
 async def test_client_input_options_cannot_introduce_a_cap(capped_input):
-    from omnigent.server.routes._sessions.helpers import _build_new_item
-    from omnigent.session_level_cap import reject_level_cap_labels
+    from pantheon.server.routes._sessions.helpers import _build_new_item
+    from pantheon.session_level_cap import reject_level_cap_labels
 
     store, sid = capped_input
-    with pytest.raises(OmnigentError, match="server-internal"):
+    with pytest.raises(PantheonError, match="server-internal"):
         reject_level_cap_labels([FORWARDED_INPUT_CAP_LABEL])
     event = SessionEventInput(
         type="message",
@@ -1035,7 +1035,7 @@ async def test_the_installed_relay_hook_distinguishes_native_receipts_and_does_n
 ):
     from unittest.mock import Mock
 
-    from omnigent.server.routes._sessions import helpers, orchestration
+    from pantheon.server.routes._sessions import helpers, orchestration
 
     store, sid = capped_input
     monkeypatch.setattr(
@@ -1062,9 +1062,9 @@ async def test_the_installed_relay_hook_distinguishes_native_receipts_and_does_n
     assert bool(store.get_labels(sid, (FORWARDED_INPUT_CAP_LABEL,))) is (harness != "claude-sdk")
     reserve_input(store, sid, "a" * 32, LEVEL_EDIT)
     monkeypatch.setattr(app.state, "factory_forwarded_caps_enabled", lambda: False)
-    from omnigent.inner.executor import NativeTurnAcceptance
-    from omnigent.native.input_completion import arm, disarm, observe
-    from omnigent.runner.native_input_completion import NativeInputCompletions
+    from pantheon.inner.executor import NativeTurnAcceptance
+    from pantheon.native.input_completion import arm, disarm, observe
+    from pantheon.runner.native_input_completion import NativeInputCompletions
 
     # A previously armed runner cannot observe the flag flip, but the server can.
     mappings = NativeInputCompletions()
@@ -1101,7 +1101,7 @@ async def test_the_installed_relay_hook_distinguishes_native_receipts_and_does_n
     assert store.get_labels(sid, (FORWARDED_INPUT_CAP_LABEL,)) == {}
 
     store.set_labels(sid, {FORWARDED_INPUT_CAP_LABEL: "unreadable"})
-    with pytest.raises(OmnigentError, match="cannot be saved or read"):
+    with pytest.raises(PantheonError, match="cannot be saved or read"):
         await hook(
             sid,
             receipt
@@ -1123,9 +1123,9 @@ async def test_a_receipt_callback_requires_the_loaded_cap_and_both_gates(
     from unittest.mock import AsyncMock
     from uuid import uuid4
 
-    from omnigent.runtime import pending_inputs
-    from omnigent.server import factory_turn_cap
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import pending_inputs
+    from pantheon.server import factory_turn_cap
+    from pantheon.server.routes.sessions import routes_events
 
     store, sid = capped_input
     input_id = uuid4().hex

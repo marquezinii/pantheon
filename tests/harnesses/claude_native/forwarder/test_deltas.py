@@ -11,12 +11,12 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
+import pantheon.harnesses.claude_native.forwarder as forwarder
+from pantheon.harnesses.claude_native.bridge import (
     ClaudeMessageDelta,
     prepare_bridge_dir,
 )
-from omnigent.util.http_retry import RateLimitGate
+from pantheon.util.http_retry import RateLimitGate
 from tests.harnesses.claude_native.forwarder._support import _ForwarderClock
 
 
@@ -75,7 +75,7 @@ async def test_forward_available_deltas_batches_and_advances_offset(tmp_path: Pa
     Chunks available in one poll are POSTed in one ordered batch.
 
     Proves the forwarder turns deltas-file lines into the exact event
-    shape the Omnigent route expects (delta + message_id + index + final) and
+    shape the Pantheon route expects (delta + message_id + index + final) and
     advances+persists the byte offset so the next poll resumes after
     them. Fails if a field is dropped (UI can't scope/order the buffer)
     or the offset doesn't persist (chunks re-POST on restart).
@@ -330,7 +330,7 @@ async def test_forward_available_deltas_drops_on_http_error(tmp_path: Path) -> N
 
     Deltas are an ephemeral preview; the authoritative final message
     arrives via ``external_conversation_item`` regardless, so a transient
-    Omnigent blip must not raise or wedge the tail. Fails if the error
+    Pantheon blip must not raise or wedge the tail. Fails if the error
     propagates (would crash the forwarder loop) or the offset stalls
     (would re-POST the failed chunk forever).
     """
@@ -397,8 +397,8 @@ async def test_a_rate_limited_session_drops_previews_instead_of_posting_them(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A 429 closes the session's gate, and later previews are dropped until it opens."""
-    monkeypatch.setattr("omnigent.util.http_retry.random.random", lambda: 1.0)
-    monkeypatch.setattr("omnigent.util.http_retry._clock", lambda: 100.0)
+    monkeypatch.setattr("pantheon.util.http_retry.random.random", lambda: 1.0)
+    monkeypatch.setattr("pantheon.util.http_retry._clock", lambda: 100.0)
     bridge_dir = prepare_bridge_dir("conv_x", bridge_id="b1", workspace=tmp_path)
     gate = RateLimitGate()
     captured: list[_CapturedDeltaPost] = []
@@ -430,9 +430,9 @@ async def test_a_failed_preview_does_not_restart_the_rate_limit_backoff(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A 503 between two 429s isn't a success, so the shared backoff keeps growing."""
-    monkeypatch.setattr("omnigent.util.http_retry.random.random", lambda: 1.0)
+    monkeypatch.setattr("pantheon.util.http_retry.random.random", lambda: 1.0)
     now = [100.0]
-    monkeypatch.setattr("omnigent.util.http_retry._clock", lambda: now[0])
+    monkeypatch.setattr("pantheon.util.http_retry._clock", lambda: now[0])
     bridge_dir = prepare_bridge_dir("conv_x", bridge_id="b1", workspace=tmp_path)
     gate = RateLimitGate()
     statuses = iter([429, 503, 429])

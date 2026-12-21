@@ -33,7 +33,7 @@ type LinkClick = Pick<
 
 /** The command that opens a pull request at each destination, the same one its menu and ⌘K run. */
 const DESTINATION_COMMANDS: Record<PullRequestOpenDestination, PullRequestCommandId> = {
-  omnigent: "open-in-workspace",
+  pantheon: "open-in-workspace",
   github: "open-on-provider",
 };
 
@@ -58,7 +58,7 @@ export interface PullRequestLinkOpeningFacts {
 
 /**
  * Where a PR link opens, from the user's choice, Automatic's policy and what the view can show:
- * Omnigent where its sidebar shows PR tabs. Null for a link that isn't a PR's.
+ * Pantheon where its sidebar shows PR tabs. Null for a link that isn't a PR's.
  */
 export function pullRequestLinkOpening(
   pullRequest: CodeHostPullRequest,
@@ -237,6 +237,6 @@ export function pullRequestLinkBehavior({
       ) : null;
     },
     clickDescription: (pullRequest) =>
-      opening(pullRequest)?.destination === "omnigent" ? OPENS_IN_SIDEBAR_DESCRIPTION : undefined,
+      opening(pullRequest)?.destination === "pantheon" ? OPENS_IN_SIDEBAR_DESCRIPTION : undefined,
   };
 }

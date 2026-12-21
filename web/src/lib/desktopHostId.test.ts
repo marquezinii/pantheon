@@ -19,7 +19,7 @@ function installShell(): FakeShell {
         resolveRead = resolve;
       }),
   );
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).pantheonDesktop = {
     kind: "electron",
     getHostIdentity,
     onHostStatusChanged: (listener: () => void) => {
@@ -35,7 +35,7 @@ function installShell(): FakeShell {
 }
 
 afterEach(() => {
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
   resetDesktopHostIdForTests();
 });
 

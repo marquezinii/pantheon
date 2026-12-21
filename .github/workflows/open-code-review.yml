@@ -22,7 +22,7 @@ on:
         default: false
         type: boolean
       source_session_id:
-        description: Optional originating Omnigent session for usage attribution.
+        description: Optional originating Pantheon session for usage attribution.
         required: false
         type: string
 
@@ -33,7 +33,7 @@ jobs:
   request:
     name: Validate review request
     if: >-
-      github.repository == 'omnigent-ai/omnigent' &&
+      github.repository == 'marquezinii/pantheon' &&
       (github.event_name != 'issue_comment' ||
        (github.event.issue.pull_request != null &&
         contains(github.event.comment.body, '/ocr')))
@@ -123,8 +123,8 @@ jobs:
       cancel-in-progress: false
     env:
       OCR_NO_UPDATE: '1'
-      OMNIGENT_CI_PIPELINE: open-code-review
-      OMNIGENT_CI_SOURCE_SESSION_ID: ${{ inputs.source_session_id }}
+      PANTHEON_CI_PIPELINE: open-code-review
+      PANTHEON_CI_SOURCE_SESSION_ID: ${{ inputs.source_session_id }}
     steps:
       - name: Resolve PR and skip reviewed commits
         id: pr
@@ -206,17 +206,17 @@ jobs:
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           GATEWAY_BASE_URL: ${{ secrets.GATEWAY_BASE_URL }}
-          REVIEW_MODEL: ${{ vars.OMNIGENT_CI_REVIEW_ANTHROPIC_MODEL || vars.OMNIGENT_CI_ANTHROPIC_MODEL }}
-          OMNIGENT_CI_PR_NUMBER: ${{ needs.request.outputs.pr }}
-          OMNIGENT_CI_REVIEWED_SHA: ${{ steps.pr.outputs.head }}
+          REVIEW_MODEL: ${{ vars.PANTHEON_CI_REVIEW_ANTHROPIC_MODEL || vars.PANTHEON_CI_ANTHROPIC_MODEL }}
+          PANTHEON_CI_PR_NUMBER: ${{ needs.request.outputs.pr }}
+          PANTHEON_CI_REVIEWED_SHA: ${{ steps.pr.outputs.head }}
         run: |
           set -euo pipefail
           : "${LLM_API_KEY:?Set the LLM_API_KEY repository secret}"
           : "${GATEWAY_BASE_URL:?Set the GATEWAY_BASE_URL repository secret}"
-          : "${REVIEW_MODEL:?Set OMNIGENT_CI_REVIEW_ANTHROPIC_MODEL or OMNIGENT_CI_ANTHROPIC_MODEL}"
+          : "${REVIEW_MODEL:?Set PANTHEON_CI_REVIEW_ANTHROPIC_MODEL or PANTHEON_CI_ANTHROPIC_MODEL}"
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import os
-          from omnigent.databricks_ai_gateway import ci_gateway_base_url
+          from pantheon.databricks_ai_gateway import ci_gateway_base_url
           from dev.ci_usage import ocr_request_headers
           print('url=' + ci_gateway_base_url(os.environ['GATEWAY_BASE_URL'], 'anthropic'))
           print('headers=' + ocr_request_headers())
@@ -239,11 +239,11 @@ jobs:
           llm_use_anthropic: 'true'
           # The gateway model requires adaptive thinking; the action defaults to disabled.
           llm_extra_body: '{"thinking":{"type":"adaptive"},"output_config":{"effort":"medium"}}'
-          llm_model: ${{ vars.OMNIGENT_CI_REVIEW_ANTHROPIC_MODEL || vars.OMNIGENT_CI_ANTHROPIC_MODEL }}
+          llm_model: ${{ vars.PANTHEON_CI_REVIEW_ANTHROPIC_MODEL || vars.PANTHEON_CI_ANTHROPIC_MODEL }}
           ocr_version: '1.12.0'
           rule: .github/open-code-review/rules.json
           background: >-
-            Review Omnigent changes for correctness, security, broken contracts,
+            Review Pantheon changes for correctness, security, broken contracts,
             race conditions, and failure paths, including the tests. Verify
             findings against surrounding code. Omit cosmetic feedback except
             for this explicit code-comment policy: review added or modified

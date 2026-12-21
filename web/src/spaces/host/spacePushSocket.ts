@@ -214,7 +214,7 @@ export class SpacePushHub {
       options.url ??
       ((appId, routingKey) =>
         resolveWebSocketUrl(
-          `/v1/spaces/${encodeURIComponent(appId)}/updates?omnigent_slice_key=${encodeURIComponent(routingKey)}`,
+          `/v1/spaces/${encodeURIComponent(appId)}/updates?pantheon_slice_key=${encodeURIComponent(routingKey)}`,
         ));
     this.open = options.open ?? ((url) => new WebSocket(url) as unknown as SpacePushSocket);
     this.routingKeyOf = options.routingKeyOf ?? spaceRoutingKey;

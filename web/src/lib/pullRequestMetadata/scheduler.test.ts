@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { PullRequestListField } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import { PullRequestListField } from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 
 import { PullRequestMetadataClient } from "./client";
 import type { ChannelFactory, LeaderLocks, SchedulerChannel } from "./leadership";
@@ -30,7 +30,7 @@ const SESSION = "conv_1";
 const GITHUB = "github.com";
 const URL = "https://github.com/example-org/example-repo/pull/7";
 const HEAD = "a".repeat(40);
-const SCOPE = JSON.stringify(["https://omnigent.example.com", "/api"]);
+const SCOPE = JSON.stringify(["https://pantheon.example.com", "/api"]);
 const NAMESPACE: Namespace = {
   id: JSON.stringify(["v1", SCOPE, "user-1"]),
   scope: SCOPE,
@@ -1280,7 +1280,7 @@ describe("the shared rate window", () => {
     expect(leader.client.persisting).toBe(true);
 
     await new Promise<void>((resolve) => {
-      const request = indexedDB.deleteDatabase("omnigent-pr-metadata");
+      const request = indexedDB.deleteDatabase("pantheon-pr-metadata");
       request.onsuccess = () => resolve();
     });
     for (let number = 1; number <= 200; number += 1)

@@ -12,9 +12,9 @@ from alembic.runtime.migration import HeadMaintainer
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 
-from omnigent.db.beta_factory_models import SqlBetaFactoryDoc, SqlBetaFactoryEvent
-from omnigent.db.db_models import SqlProjectTicketSession
-from omnigent.db.utils import _get_current_db_revision
+from pantheon.db.beta_factory_models import SqlBetaFactoryDoc, SqlBetaFactoryEvent
+from pantheon.db.db_models import SqlProjectTicketSession
+from pantheon.db.utils import _get_current_db_revision
 from tests.db.test_migration_beta_events_purge_index import _migrate
 from tests.db.test_migration_beta_events_purge_index import engine as engine
 

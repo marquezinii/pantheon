@@ -58,7 +58,7 @@ describe("canCreateAutomationFromSession", () => {
     ["the row is a client-only placeholder", { conversation: { ...SESSION, provisional: true } }],
     [
       "the session is a side chat",
-      { conversation: { ...SESSION, labels: { "omnigent.side_chat": "1" } } },
+      { conversation: { ...SESSION, labels: { "pantheon.side_chat": "1" } } },
     ],
     [
       "an automation already runs from the session",

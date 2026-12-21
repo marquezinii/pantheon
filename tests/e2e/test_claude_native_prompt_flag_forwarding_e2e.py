@@ -14,7 +14,7 @@ config path and exits ``1`` with::
     Error: Invalid MCP configuration:
     MCP config file not found: <cwd>/hello
 
-The omnigent side then surfaces only a generic 60s terminal-creation timeout
+The pantheon side then surfaces only a generic 60s terminal-creation timeout
 (``The runner did not create the Claude terminal ... within 60s.``), so the
 real cause is invisible on the user's TTY (it lands only in the runner log).
 The reported workaround is the equals form ``--mcp-config=mcp.json`` (which
@@ -107,8 +107,8 @@ def _forwarded_launch_kwargs(
         ``None`` selects the local-server launch path.
     :returns: Keyword arguments passed to the selected launch function.
     """
-    import omnigent.cli as _cli
-    import omnigent.harnesses.claude_native.main as claude_native
+    import pantheon.cli as _cli
+    import pantheon.harnesses.claude_native.main as claude_native
 
     captured: dict[str, Any] = {}
 
@@ -205,7 +205,7 @@ def test_daemon_launch_sends_prompt_outside_persisted_launch_args(
     :param use_native_config: Whether to pass ``--use-native-config`` (both
         forms are reported affected).
     """
-    from omnigent.runner.native.orchestration import _build_claude_native_base_args
+    from pantheon.runner.native.orchestration import _build_claude_native_base_args
 
     launch = _forwarded_launch_kwargs(
         use_native_config, _PROMPT_SENTINEL, server="https://example.test"
@@ -267,7 +267,7 @@ def test_local_launch_prompt_is_not_forwarded_as_a_value_flags_argument(
     [(False, True), (True, False), (True, True)],
     ids=["inline-only", "file-only", "file-and-inline"],
 )
-def test_caller_prompt_file_and_inline_prompt_reach_claude_with_omnigent(
+def test_caller_prompt_file_and_inline_prompt_reach_claude_with_pantheon(
     isolated_mock_llm_server_url: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -275,19 +275,19 @@ def test_caller_prompt_file_and_inline_prompt_reach_claude_with_omnigent(
     with_caller_inline: bool,
 ) -> None:
     """
-    Real Claude receives caller instructions and Omnigent's startup guidance once.
+    Real Claude receives caller instructions and Pantheon's startup guidance once.
 
-    Caller files remain native CLI inputs with Omnigent context in SessionStart.
+    Caller files remain native CLI inputs with Pantheon context in SessionStart.
     Inline-only input uses a generated file with the combined prompt ordering.
 
     :param isolated_mock_llm_server_url: Messages API that records Claude's requests.
-    :param tmp_path: Holds the caller's file and Omnigent's bridge directory.
+    :param tmp_path: Holds the caller's file and Pantheon's bridge directory.
     :param monkeypatch: Points the bridge root at ``tmp_path``.
     :param with_caller_file: Whether the caller supplies a prompt file.
     :param with_caller_inline: Whether the caller supplies inline prompt text.
     """
-    from omnigent.harnesses.claude_native import bridge
-    from omnigent.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
+    from pantheon.harnesses.claude_native import bridge
+    from pantheon.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
 
     if with_caller_file and with_caller_inline:
         version = _run_real_claude(["--version"]).split()[0]
@@ -313,7 +313,7 @@ def test_caller_prompt_file_and_inline_prompt_reach_claude_with_omnigent(
         workspace=tmp_path,
         python_executable=sys.executable,
         append_system_prompt=(
-            f"OMNIGENT-MARKER session instructions\n\n{WORKSPACE_IMAGE_INSTRUCTION}"
+            f"PANTHEON-MARKER session instructions\n\n{WORKSPACE_IMAGE_INSTRUCTION}"
         ),
     )
 
@@ -331,7 +331,7 @@ def test_caller_prompt_file_and_inline_prompt_reach_claude_with_omnigent(
         prompt_path = Path(prompt_args[1])
         assert prompt_path == bridge_root / "bridge" / bridge.CLAUDE_STARTUP_PROMPT_FILE
         assert prompt_path.read_text(encoding="utf-8") == (
-            f"OMNIGENT-MARKER session instructions\n\n{WORKSPACE_IMAGE_INSTRUCTION}"
+            f"PANTHEON-MARKER session instructions\n\n{WORKSPACE_IMAGE_INSTRUCTION}"
             "\n\nINLINE-MARKER caller prompt"
         )
     settings_index = augmented.index("--settings")
@@ -360,9 +360,9 @@ def test_caller_prompt_file_and_inline_prompt_reach_claude_with_omnigent(
     )
     assert body is not None, f"Claude sent no request carrying the prompt flags:\n{output}"
     request_text = json.dumps(body)
-    for text in (*caller_markers, "OMNIGENT-MARKER", WORKSPACE_IMAGE_INSTRUCTION):
+    for text in (*caller_markers, "PANTHEON-MARKER", WORKSPACE_IMAGE_INSTRUCTION):
         assert request_text.count(text) == 1, f"missing or repeated {text}:\n{body}\n{output}"
     if with_caller_inline:
         system_text = json.dumps(body["system"])
-        preceding_marker = "FILE-MARKER" if with_caller_file else "OMNIGENT-MARKER"
+        preceding_marker = "FILE-MARKER" if with_caller_file else "PANTHEON-MARKER"
         assert system_text.index(preceding_marker) < system_text.index("INLINE-MARKER")

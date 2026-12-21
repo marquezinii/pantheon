@@ -192,7 +192,7 @@ describe("Run a Chrome browser on this host", () => {
     ]);
 
     expect(await screen.findByRole("switch", SWITCH)).toBeDisabled();
-    expect(row().getByText(/OMNIGENT_CHROME_BROWSER_CDP_URL names/)).toBeInTheDocument();
+    expect(row().getByText(/PANTHEON_CHROME_BROWSER_CDP_URL names/)).toBeInTheDocument();
     expect(row().getByText(/started with --chrome-browser/)).toBeInTheDocument();
   });
 
@@ -202,7 +202,7 @@ describe("Run a Chrome browser on this host", () => {
       hostChromeRoute("h1", { status: "not_supported", error: "Update it." }, { status: 409 }),
       profileSetupRoute("h1"),
     ]);
-    expect(await row().findByRole("alert")).toHaveTextContent("host's Omnigent is too old");
+    expect(await row().findByRole("alert")).toHaveTextContent("host's Pantheon is too old");
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
 
     // A server without the route answers FastAPI's bare 404; read again after a reconnect.

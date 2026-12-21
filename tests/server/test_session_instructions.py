@@ -14,15 +14,15 @@ import httpx
 import pytest
 from pydantic import create_model
 
-from omnigent.entities import Conversation
-from omnigent.runner.session_init_protocol import (
+from pantheon.entities import Conversation
+from pantheon.runner.session_init_protocol import (
     SESSION_INIT_PAYLOAD_KEY,
     RunnerSessionInitEnvelope,
     build_runner_session_init_payload,
     parse_runner_session_init_envelope,
 )
-from omnigent.server import session_instructions
-from omnigent.server.session_instructions import (
+from pantheon.server import session_instructions
+from pantheon.server.session_instructions import (
     current_session_instructions,
     has_session_instructions_providers,
     register_session_instructions_provider,
@@ -138,7 +138,7 @@ async def test_reconnect_init_clears_only_on_a_successful_read(
     Any failed read leaves the field out, so the runner keeps its last complete text,
     and the skills offered with it.
     """
-    from omnigent.runner import session_instructions as runner_instructions
+    from pantheon.runner import session_instructions as runner_instructions
 
     monkeypatch.setattr(runner_instructions, "_latest", {"conv_instr": "Earlier text."})
     earlier_skills = frozenset({"setup-project"})
@@ -216,16 +216,16 @@ def _recording_runner(bodies: list[dict[str, Any]]) -> httpx.AsyncClient:
 async def _ensure_initialized(
     conv: Conversation, runner: httpx.AsyncClient, monkeypatch: Any
 ) -> None:
-    from omnigent.server.routes._sessions.orchestration import _ensure_runner_session_initialized
+    from pantheon.server.routes._sessions.orchestration import _ensure_runner_session_initialized
 
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._publish_runner_recovered_status", AsyncMock()
+        "pantheon.server.routes.sessions._publish_runner_recovered_status", AsyncMock()
     )
     await _ensure_runner_session_initialized(conv.id, conv, runner, Mock())
 
 
 async def _initializer(conv: Conversation, runner: httpx.AsyncClient, monkeypatch: Any) -> None:
-    from omnigent.server.runner_session_init import RunnerSessionInitializer
+    from pantheon.server.runner_session_init import RunnerSessionInitializer
 
     registry = SimpleNamespace(get=lambda _runner_id: SimpleNamespace(generation=1))
     initializer = RunnerSessionInitializer(registry, server_version="1.0")  # type: ignore[arg-type]
@@ -233,7 +233,7 @@ async def _initializer(conv: Conversation, runner: httpx.AsyncClient, monkeypatc
 
 
 async def _bundled_child(conv: Conversation, runner: httpx.AsyncClient, monkeypatch: Any) -> None:
-    from omnigent.server.routes._sessions import helpers
+    from pantheon.server.routes._sessions import helpers
 
     monkeypatch.setattr(helpers, "_get_runner_client", AsyncMock(return_value=runner))
     await helpers._notify_runner_of_bundled_child(conv.id, "agent_instr", None, conversation=conv)
@@ -298,7 +298,7 @@ async def test_create_and_bind_init_messages_carry_text_only_with_a_provider(
     registered: bool,
     register: _Register,
 ) -> None:
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     provider = register(lambda: "Project guidance.") if registered else None
     bodies: list[dict[str, Any]] = []
@@ -425,7 +425,7 @@ async def test_transient_store_read_grid(register, monkeypatch, tmp_path, persis
 
     from sqlalchemy import create_engine, event
 
-    from omnigent.runner import session_instructions as runner_instructions
+    from pantheon.runner import session_instructions as runner_instructions
 
     path = tmp_path / "instructions.db"
     engine = create_engine(f"sqlite:///{path}", connect_args={"timeout": 0})
@@ -501,7 +501,7 @@ async def test_transient_store_read_grid(register, monkeypatch, tmp_path, persis
 
 async def test_slow_uncached_read_keeps_its_slot_until_complete(register, monkeypatch):
     # A slow uncached launch must keep its mandate and store slot throughout the read.
-    from omnigent.runner import session_instructions as runner_instructions
+    from pantheon.runner import session_instructions as runner_instructions
 
     entered, release = threading.Event(), threading.Event()
 

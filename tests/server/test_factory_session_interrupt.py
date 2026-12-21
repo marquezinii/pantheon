@@ -11,29 +11,29 @@ import httpx
 import pytest
 from fastapi import Request
 
-from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-from omnigent.entities import NewConversationItem
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, ROUTER_SETTING
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.role_launch import ROLE_APPROVAL_REQUIRED_LABEL_KEY
-from omnigent.factory.tools import FactoryTools
-from omnigent.mcp_selection import FACTORY_MCP_SERVICE
-from omnigent.runner import create_runner_app, pending_approvals
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.runner.proxy_mcp_manager import ProxyMcpManager
-from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-from omnigent.runtime import pending_elicitations, pending_inputs, session_stream
-from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
-from omnigent.server.routes._sessions.common import _interrupt_fenced_sessions
-from omnigent.server.schemas import SessionEventInput
-from omnigent.session_host import SessionRoutingTransport, set_session_host
-from omnigent.spec.types import AgentSpec, MCPServerConfig
-from omnigent.stores.conversation_store import (
+from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
+from pantheon.entities import NewConversationItem
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID, ROUTER_SETTING
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.role_launch import ROLE_APPROVAL_REQUIRED_LABEL_KEY
+from pantheon.factory.tools import FactoryTools
+from pantheon.mcp_selection import FACTORY_MCP_SERVICE
+from pantheon.runner import create_runner_app, pending_approvals
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from pantheon.runner.proxy_mcp_manager import ProxyMcpManager
+from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
+from pantheon.runtime import pending_elicitations, pending_inputs, session_stream
+from pantheon.runtime.harnesses.process_manager import HarnessProcessManager
+from pantheon.server.routes._sessions.common import _interrupt_fenced_sessions
+from pantheon.server.schemas import SessionEventInput
+from pantheon.session_host import SessionRoutingTransport, set_session_host
+from pantheon.spec.types import AgentSpec, MCPServerConfig
+from pantheon.stores.conversation_store import (
     CREATED_BY_SESSION_LABEL_KEY,
     PROJECT_IDENTITY_LABEL_KEY,
     SIDE_CHAT_SOURCE_LABEL_KEY,
 )
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.host_store import HostStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import recorded_statements
 from tests.runner.test_routing import _FakeWebSocket
@@ -64,14 +64,14 @@ async def _board(
             client,
             name="interrupt-router",
             user=HEADERS["X-Forwarded-Email"],
-            executor={"type": "omnigent", "config": {"harness": "claude-sdk"}},
+            executor={"type": "pantheon", "config": {"harness": "claude-sdk"}},
             guardrails={
                 "policies": {
                     "approve_interrupt": {
                         "type": "function",
                         "on": ["tool_call"],
                         "function": {
-                            "path": "omnigent.policies.builtins.cel.cel_policy",
+                            "path": "pantheon.policies.builtins.cel.cel_policy",
                             "arguments": {
                                 "expression": (
                                     'event.type == "tool_call" ? '
@@ -184,7 +184,7 @@ async def test_lead_interrupt_matches_a_persons_stop(
 
     async def ingress(request: httpx.Request) -> httpx.Response:
         destination = (
-            target_client if request.headers.get(OMNIGENT_SLICE_KEY_HEADER) == host_id else client
+            target_client if request.headers.get(PANTHEON_SLICE_KEY_HEADER) == host_id else client
         )
         response = await destination._transport.handle_async_request(request)
         if destination is client and request.method == "POST":
@@ -278,7 +278,7 @@ async def test_lead_interrupt_matches_a_persons_stop(
                                         (k.lower().encode(), v.encode())
                                         for k, v in {
                                             **lead,
-                                            "X-Omnigent-Session-Id": source,
+                                            "X-Pantheon-Session-Id": source,
                                         }.items()
                                     ],
                                 }
@@ -308,7 +308,7 @@ async def test_lead_interrupt_matches_a_persons_stop(
                             ), label_reads
                             response = await sender.post(
                                 "/v1/factory/mcp",
-                                headers={"X-Omnigent-Session-Id": source},
+                                headers={"X-Pantheon-Session-Id": source},
                                 json={
                                     "jsonrpc": "2.0",
                                     "id": 1,

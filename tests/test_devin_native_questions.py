@@ -11,8 +11,8 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
-from omnigent.harnesses.devin_native import hook
-from omnigent.harnesses.devin_native.questions import answered_question_input, question_payload
+from pantheon.harnesses.devin_native import hook
+from pantheon.harnesses.devin_native.questions import answered_question_input, question_payload
 
 _COLOR = "Which color should the demo use?"
 _FEATURES = "Which features should the demo include?"

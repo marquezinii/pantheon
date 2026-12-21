@@ -7,16 +7,16 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities.conversation import Conversation
-from omnigent.policies.types import EvaluationContext, PolicyResult
-from omnigent.runner.mcp_execution_registry import (
+from pantheon.entities.conversation import Conversation
+from pantheon.policies.types import EvaluationContext, PolicyResult
+from pantheon.runner.mcp_execution_registry import (
     MCP_OPERATION_ID_PARAM,
     RUNNER_MCP_EXECUTION_DETACHED_CODE,
     RUNNER_MCP_EXECUTION_DETACHED_MESSAGE,
 )
-from omnigent.server.routes import sessions as sessions_mod
-from omnigent.server.routes.sessions import _handle_mcp_tools_call
-from omnigent.spec.types import PolicyAction
+from pantheon.server.routes import sessions as sessions_mod
+from pantheon.server.routes.sessions import _handle_mcp_tools_call
+from pantheon.spec.types import PolicyAction
 
 _SESSION_ID = "conv_mcp_detach"
 

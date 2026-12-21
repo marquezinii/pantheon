@@ -36,7 +36,7 @@ def test_readiness_probes_leave_terminal_input_unchanged(
             [
                 sys.executable,
                 "-c",
-                "from omnigent.onboarding import harness_install as hi; "
+                "from pantheon.onboarding import harness_install as hi; "
                 f"assert hi.{probe}('anthropic')",
             ],
             stdin=slave,

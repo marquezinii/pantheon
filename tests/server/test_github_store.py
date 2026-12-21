@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnigent.connections.github import GithubConnectionStore
-from omnigent.server.github_app import GitHubTokenSet
+from pantheon.connections.github import GithubConnectionStore
+from pantheon.server.github_app import GitHubTokenSet
 
 
 class SecretBox:  # test double for the KMS SecretCipher: key- and context-bound

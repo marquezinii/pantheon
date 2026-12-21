@@ -16,7 +16,7 @@ pytestmark = pytest.mark.posix_only
 
 _WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/polly-review.yml"
 _BOOTSTRAP_ENDPOINT = (
-    "repos/omnigent-ai/omnigent/contents/docs/DATABASE_BEST_PRACTICES.md"
+    "repos/marquezinii/pantheon/contents/docs/DATABASE_BEST_PRACTICES.md"
     "?ref=2a3657c2e8081c37cc6741fe062c0ac50a02934f"
 )
 _BOOTSTRAP_SHA256 = "a8c4c1237aad86004f47475f81a3fb8bde672e095fa4e6f87ad79c89a5b381c4"
@@ -301,8 +301,8 @@ def test_bootstrap_failure_does_not_publish_guidance_or_prompt(
     ("changed_path", "expected"),
     [
         ("web/src/shell/Sidebar.tsx", True),
-        ("omnigent/cli.py", True),
-        ("omnigent/harnesses/pi_native/launch.py", True),
+        ("pantheon/cli.py", True),
+        ("pantheon/harnesses/pi_native/launch.py", True),
         ("web/src/shell/Sidebar.test.tsx", False),
         ("docs/guide.md", False),
     ],

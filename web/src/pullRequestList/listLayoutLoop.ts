@@ -50,7 +50,7 @@ export function formatListLayoutLoop(report: {
       .map(([name, count]) => `${name}:${count}`)
       .join(",") || "none";
   return (
-    `[omnigent] pr list layout loop where=${shape.where} measures=${report.measures} ` +
+    `[pantheon] pr list layout loop where=${shape.where} measures=${report.measures} ` +
     `changed=${changed} tops=${report.tops.join(">")} grouping=${shape.grouping} ` +
     `rows=${shape.rows} groups=${shape.groups} items=${shape.items} ` +
     `selected=${shape.selected} collapsed=${shape.collapsed} windowing=${shape.windowing} ` +

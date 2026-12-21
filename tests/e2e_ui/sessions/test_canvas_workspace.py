@@ -53,7 +53,7 @@ def test_canvas_controls_clear_the_macos_titlebar(
         Object.defineProperty(navigator, 'userAgent', {
           value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0)', configurable: true,
         });
-        window.omnigentDesktop = {
+        window.pantheonDesktop = {
           kind: 'electron',
           setBadgeCount() {},
           notify: () => Promise.resolve(false),

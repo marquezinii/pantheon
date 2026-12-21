@@ -369,7 +369,7 @@ describe("Factory files", () => {
       Object.assign(state.file, { filename, content_type: mime, kind });
       if (large) state.content = "Release checklist. ".repeat(15000);
       window.localStorage.setItem(
-        "omnigent:file-view-preferences",
+        "pantheon:file-view-preferences",
         '{"previewableViewMode":"editor"}',
       );
       mount(view(level));
@@ -1020,7 +1020,7 @@ describe("Factory files", () => {
         link_url:
           destination === savedFileUrl ? `${destination}?${SLICE_KEY_PARAM}=project` : destination,
         description: "Keep description",
-        content_type: "application/x.omnigent-link",
+        content_type: "application/x.pantheon-link",
       });
       state.onRequest = (r) => {
         if (r.method !== "PATCH") return undefined;
@@ -1075,7 +1075,7 @@ describe("Factory files", () => {
         type: "link",
         link_url: "https://example.com/doc",
         description: "Protected description",
-        content_type: "application/x.omnigent-link",
+        content_type: "application/x.pantheon-link",
       });
       state.onRequest = (r) => {
         if (r.method === "PATCH") {
@@ -1403,7 +1403,7 @@ describe("Factory files", () => {
 
       async function openViewer({ initialComment = "linked", paginate = false } = {}) {
         const state = await serve();
-        vi.stubGlobal("__OMNIGENT_BASE_PATH__", deploymentBase);
+        vi.stubGlobal("__PANTHEON_BASE_PATH__", deploymentBase);
         userEvent.setup();
         const opened: string[] = [];
         vi.spyOn(window, "open").mockImplementation((url) => {
@@ -1970,7 +1970,7 @@ describe("project comment draft lifetimes", () => {
       if (refusal === "storage") {
         const projectId = "cold-project";
         const draftKey = JSON.stringify([OWNER, projectId, "file"]);
-        const storageKey = `omnigent:review-drafts:v1:project-file-comments:${encodeURIComponent(draftKey)}`;
+        const storageKey = `pantheon:review-drafts:v1:project-file-comments:${encodeURIComponent(draftKey)}`;
         const unseen = {
           edits: { [comment.id]: "Stored edit" },
           editRevisions: { [comment.id]: "stored-revision" },
@@ -2114,7 +2114,7 @@ describe("project comment draft lifetimes", () => {
       await waitFor(() => expect(readProjectFileDraft("project", "file", OWNER)).toBeNull());
     },
   );
-  const storageKey = `omnigent:review-drafts:v1:project-file-comments:${encodeURIComponent(JSON.stringify([OWNER, "project", "file"]))}`;
+  const storageKey = `pantheon:review-drafts:v1:project-file-comments:${encodeURIComponent(JSON.stringify([OWNER, "project", "file"]))}`;
   function limitDraftWrites(maxLength: number) {
     const nativeWrite = Storage.prototype.setItem;
     return vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (

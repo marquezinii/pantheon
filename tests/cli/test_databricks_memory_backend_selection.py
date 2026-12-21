@@ -8,9 +8,9 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from omnigent.cli import _create_memory_store, cli
-from omnigent.stores.memory_store.databricks_store import DatabricksManagedMemoryStore
-from omnigent.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
+from pantheon.cli import _create_memory_store, cli
+from pantheon.stores.memory_store.databricks_store import DatabricksManagedMemoryStore
+from pantheon.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
 from tests.stores.managed_memory_api import (
     HOST,
     SERVICE_TOKEN,
@@ -170,7 +170,7 @@ def test_optional_sdk_is_only_required_for_the_selected_backend(
     assert isinstance(
         _create_memory_store("sqlalchemy", db_uri, memory_config), SqlAlchemyMemoryStore
     )
-    with pytest.raises(click.ClickException, match=r"omnigent\[databricks\]"):
+    with pytest.raises(click.ClickException, match=r"pantheon\[databricks\]"):
         _create_memory_store(None, db_uri, memory_config)
 
 

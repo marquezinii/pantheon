@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native.bridge import (
+from pantheon.harnesses.claude_native.bridge import (
     record_hook_event,
 )
-from omnigent.harnesses.claude_native.forwarder import (
+from pantheon.harnesses.claude_native.forwarder import (
     forward_claude_transcript_to_session,
 )
 from tests.harnesses.claude_native.forwarder._support import (
@@ -24,11 +24,11 @@ from tests.harnesses.claude_native.forwarder._support import (
 @pytest.mark.asyncio
 async def test_forwarder_posts_visible_transcript_items(tmp_path: Path) -> None:
     """
-    The background forwarder reads Claude JSONL and posts Omnigent items.
+    The background forwarder reads Claude JSONL and posts Pantheon items.
 
     This catches the real-Claude failure where a terminal-originated
     prompt/tool/output sequence was written to Claude's transcript
-    but no process tailed that transcript into the Omnigent session
+    but no process tailed that transcript into the Pantheon session
     stream.
     """
     bridge_dir = tmp_path / "bridge"
@@ -206,7 +206,7 @@ async def test_forwarder_posts_web_injected_terminal_transcript_items(tmp_path: 
     Web-injected messages still surface only after Claude records them.
 
     The ``claude-native`` executor no longer owns transcript streaming
-    for Omnigent turns. This fails if a leftover pause/cursor path suppresses
+    for Pantheon turns. This fails if a leftover pause/cursor path suppresses
     terminal-originated output after a web message was typed into Claude.
     """
     bridge_dir = tmp_path / "bridge"

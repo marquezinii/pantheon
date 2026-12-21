@@ -15,7 +15,7 @@ export function FloatingBannerStack({ children }: { children: ReactNode }) {
       // Below the h-14 (56px) header; z-40 clears the z-30 header, matching
       // JumpToTopButton. The inset var (0px off the iOS shell) keeps it aligned
       // when the header shifts down by the safe-area inset. Right-aligned.
-      style={{ top: "calc(56px + var(--omnigent-inset-top, 0px))" }}
+      style={{ top: "calc(56px + var(--pantheon-inset-top, 0px))" }}
       className="pointer-events-none absolute inset-x-0 z-40 flex flex-col items-end gap-2 px-3"
     >
       {children}
@@ -52,7 +52,7 @@ export function StreamBudgetBanner() {
     >
       <AlertTriangleIcon className="size-4 shrink-0" aria-hidden="true" />
       <span className="min-w-0 flex-1">
-        You have Omnigent open across a lot of browser tabs. If you experience any slowness, please
+        You have Pantheon open across a lot of browser tabs. If you experience any slowness, please
         close a few tabs.
       </span>
       <button

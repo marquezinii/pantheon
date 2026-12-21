@@ -89,7 +89,7 @@ const NEW_CHANGE = {
 /** The host's refusal of an action that comes too long after a click. */
 function gateRefusal() {
   return Object.assign(
-    new Error("Omnigent runs an action only right after a click in the space."),
+    new Error("Pantheon runs an action only right after a click in the space."),
     {
       code: "PERMISSION_DENIED",
       operationId: "gate-operation",
@@ -179,7 +179,7 @@ function startKeeper({
   let actionListener: TemplateListener | null = null;
   /** Each request, with how many records the page had written before it. */
   const requests: { action: string; params: unknown; writesBefore: number }[] = [];
-  /** Omnigent's report of the sessions waiting for the viewer, and each Answer it was asked for. */
+  /** Pantheon's report of the sessions waiting for the viewer, and each Answer it was asked for. */
   const pendingInput = {
     listener: null as
       ((items: { sessionId: string }[], change: { answeredSessionIds: string[] }) => void) | null,
@@ -592,7 +592,7 @@ describe("kpi keeper template", () => {
     await waitFor(() => expect(button("Ignore")?.disabled).toBe(true));
     // Guards are per change: the first change's completion must not unlock the second.
     const changeButton = (changeId: string, label: string) =>
-      [...document.querySelectorAll(`[data-omnigent-ref="changes/${changeId}"] button`)].find(
+      [...document.querySelectorAll(`[data-pantheon-ref="changes/${changeId}"] button`)].find(
         (candidate) => candidate.textContent?.trim() === label,
       ) as HTMLButtonElement | undefined;
     const expectDisabled = (changeId: string, label: string, disabled: boolean) =>
@@ -761,12 +761,12 @@ describe("kpi keeper template", () => {
     );
     // The restored suggestion reappears in the picker and can be selected again.
     await waitFor(() => {
-      const card = document.querySelector('[data-omnigent-ref="suggestions/g1"]');
+      const card = document.querySelector('[data-pantheon-ref="suggestions/g1"]');
       expect(card?.textContent).toContain("Saved");
       expect(card?.textContent).toContain(SUGGESTION.title);
     });
     const again = [
-      ...document.querySelectorAll('[data-omnigent-ref="suggestions/g1"] button'),
+      ...document.querySelectorAll('[data-pantheon-ref="suggestions/g1"] button'),
     ].find((candidate) => candidate.textContent?.trim() === "Watch this") as HTMLButtonElement;
     expect(again.disabled).toBe(false);
     again.click();

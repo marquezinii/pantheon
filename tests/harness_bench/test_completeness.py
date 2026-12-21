@@ -99,7 +99,7 @@ def test_cli_complete_results_through_orchestration(
         "--harness",
         "codex",
         "--dimension",
-        {"not-applicable": "omnigent_mcp", "p1-unobserved": "reasoning"}.get(
+        {"not-applicable": "pantheon_mcp", "p1-unobserved": "reasoning"}.get(
             scenario, "streaming"
         ),
         "--no-rich",
@@ -138,8 +138,8 @@ def test_missing_cli_real_process(require_complete, tmp_path):
         "PATH": str(tmp_path),
         "HOME": str(tmp_path),
         "USERPROFILE": str(tmp_path),
-        "OMNIGENT_DATA_DIR": str(tmp_path / "data"),
-        "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
+        "PANTHEON_DATA_DIR": str(tmp_path / "data"),
+        "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
         "OPENAI_API_KEY": "local-fake-key",
         "OPENAI_BASE_URL": "http://127.0.0.1:1/v1",
         **{key: os.environ[key] for key in ("SYSTEMROOT", "WINDIR") if key in os.environ},

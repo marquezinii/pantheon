@@ -7,13 +7,13 @@ import json
 import httpx
 import pytest
 
-from omnigent.runner.tool_dispatch import (
+from pantheon.runner.tool_dispatch import (
     build_native_relay_tool_schemas,
     dispatch_tool_locally,
     execute_tool,
 )
-from omnigent.spec.types import AgentSpec
-from omnigent.tools.builtins.session_rename import SysSessionRenameTool
+from pantheon.spec.types import AgentSpec
+from pantheon.tools.builtins.session_rename import SysSessionRenameTool
 
 _TITLE_MAX_CHARS: int = SysSessionRenameTool().get_schema()["function"]["parameters"][
     "properties"

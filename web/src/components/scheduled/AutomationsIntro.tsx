@@ -22,7 +22,7 @@ import { useServerInfo } from "@/lib/CapabilitiesContext";
 import { isFeatureEnabled, type ServerInfo } from "@/lib/capabilities";
 import { withBasePath } from "@/lib/basePath";
 import { useAppName } from "@/lib/branding";
-import { getOmnigentHostGeneration, getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonHostGeneration, getPantheonServerIdentity } from "@/lib/host";
 import { useRebasePath } from "@/lib/routing";
 import { describeSchedule } from "@/lib/scheduleText";
 import { cn } from "@/lib/utils";
@@ -99,15 +99,15 @@ export function AutomationsIntro({
   const viewerId = useViewerId();
   const rebasePath = useRebasePath();
   if (info === "loading" || viewerId === null) return null;
-  const server = getOmnigentServerIdentity();
+  const server = getPantheonServerIdentity();
   const mountPath = withBasePath(rebasePath("/"));
   const storageKey =
     server === null
       ? null
-      : `omnigent:automations-intro:v1:${JSON.stringify([server, mountPath, viewerId])}`;
+      : `pantheon:automations-intro:v1:${JSON.stringify([server, mountPath, viewerId])}`;
   return (
     <IntroDialog
-      key={`${storageKey ?? JSON.stringify([getOmnigentHostGeneration(), mountPath, viewerId])}:${openCount}`}
+      key={`${storageKey ?? JSON.stringify([getPantheonHostGeneration(), mountPath, viewerId])}:${openCount}`}
       storageKey={storageKey}
       reopened={openCount > 0}
       info={info}

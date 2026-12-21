@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.db import enum_codecs as ec
-from omnigent.entities.conversation import ITEM_TYPE_TO_DATA_CLS
+from pantheon.db import enum_codecs as ec
+from pantheon.entities.conversation import ITEM_TYPE_TO_DATA_CLS
 
 # Each entry: (name→code table, encode fn, decode fn).
 _CODECS = [
@@ -171,6 +171,6 @@ def test_shipped_codes_are_stable() -> None:
 
 def test_journal_entry_kinds_match_the_entity_kinds() -> None:
     """Every journal kind has a code, and every code names a journal kind."""
-    from omnigent.entities.session_journal import JOURNAL_KINDS
+    from pantheon.entities.session_journal import JOURNAL_KINDS
 
     assert set(ec.JOURNAL_ENTRY_KIND) == set(JOURNAL_KINDS)

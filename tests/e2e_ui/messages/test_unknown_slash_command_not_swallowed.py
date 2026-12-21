@@ -2,7 +2,7 @@ r"""UI journey: an unrecognized slash command sent from the web composer.
 
 A claude-native session is terminal-first: a web-composer message is injected
 into the real Claude Code TUI by the native bridge
-(``omnigent/claude_native_bridge.py``). The bridge escapes *known* built-in
+(``pantheon/claude_native_bridge.py``). The bridge escapes *known* built-in
 commands it cannot drive (``/help``, ``/exit``, ...) but passes any *unknown*
 ``/name`` through verbatim on the assumption it is a skill. Claude Code
 rejects a slash command it does not recognize ("Unknown command: /<name>")
@@ -34,7 +34,7 @@ from .test_native_claude_render_parity import (
     _wait_terminal_connected,
 )
 
-# A slash command that is neither a Claude Code built-in, an Omnigent-allowed
+# A slash command that is neither a Claude Code built-in, an Pantheon-allowed
 # command, nor a plausible skill name -- Claude Code cannot recognize it.
 _UNKNOWN_COMMAND = "/definitely-not-a-real-command"
 

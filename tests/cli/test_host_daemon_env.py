@@ -10,13 +10,13 @@ from unittest.mock import patch
 import keyring.errors
 import pytest
 
-from omnigent.cli import _build_host_daemon_env
-from omnigent.host.connect import (
+from pantheon.cli import _build_host_daemon_env
+from pantheon.host.connect import (
     RUNNER_ENV_PASSTHROUGH_ENV_VAR,
     _build_runner_env,
 )
-from omnigent.onboarding.provider_config import resolve_secret
-from omnigent.runner.identity import (
+from pantheon.onboarding.provider_config import resolve_secret
+from pantheon.runner.identity import (
     RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR,
     strip_runner_auth_secrets,
 )
@@ -43,7 +43,7 @@ _PROXY_ENV: Final = {
 @pytest.mark.parametrize("server_url", [None, _REMOTE_SERVER_URL])
 @pytest.mark.parametrize(
     "path_env",
-    ["OMNIGENT_CLAUDE_PATH", "OMNIGENT_CODEX_PATH", "OMNIGENT_GENIE_PATH", "OMNIGENT_PI_PATH"],
+    ["PANTHEON_CLAUDE_PATH", "PANTHEON_CODEX_PATH", "PANTHEON_GENIE_PATH", "PANTHEON_PI_PATH"],
 )
 @pytest.mark.parametrize("executable_path", [None, "/selected install/bin/harness"])
 def test_executable_selection_survives_daemon_and_runner_boundaries(
@@ -57,9 +57,9 @@ def test_executable_selection_survives_daemon_and_runner_boundaries(
     monkeypatch.delenv(RUNNER_ENV_PASSTHROUGH_ENV_VAR, raising=False)
     if executable_path is not None:
         monkeypatch.setenv(path_env, executable_path)
-    monkeypatch.setenv("OMNIGENT_UNRELATED_SECRET", "synthetic-secret")
+    monkeypatch.setenv("PANTHEON_UNRELATED_SECRET", "synthetic-secret")
     monkeypatch.setenv("UNRELATED_SECRET", "synthetic-secret")
-    monkeypatch.setattr("omnigent.onboarding.provider_config.load_config", dict)
+    monkeypatch.setattr("pantheon.onboarding.provider_config.load_config", dict)
 
     daemon_env = _build_host_daemon_env(server_url=server_url)
     runner_env = _build_runner_env(
@@ -75,9 +75,9 @@ def test_executable_selection_survives_daemon_and_runner_boundaries(
     for env in (daemon_env, runner_env, terminal_env):
         assert env.get(path_env) == executable_path
         assert "UNRELATED_SECRET" not in env
-    assert "OMNIGENT_UNRELATED_SECRET" not in runner_env
+    assert "PANTHEON_UNRELATED_SECRET" not in runner_env
     if server_url:
-        assert "OMNIGENT_UNRELATED_SECRET" not in daemon_env
+        assert "PANTHEON_UNRELATED_SECRET" not in daemon_env
     assert runner_env[RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR] == "synthetic-binding-token"
     assert RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR not in terminal_env
 
@@ -89,9 +89,9 @@ def test_pi_env_denylist_reaches_runner_through_host_daemon(
 ) -> None:
     """Pi's denylist crosses both hops without forwarding the named secrets."""
     denylist = "ANTHROPIC_AUTH_TOKEN, UNRELATED_SECRET"
-    monkeypatch.setenv("OMNIGENT_PI_ENV_UNSET", denylist)
+    monkeypatch.setenv("PANTHEON_PI_ENV_UNSET", denylist)
     monkeypatch.setenv("UNRELATED_SECRET", "synthetic-unrelated-secret")
-    monkeypatch.setattr("omnigent.onboarding.provider_config.load_config", dict)
+    monkeypatch.setattr("pantheon.onboarding.provider_config.load_config", dict)
 
     daemon_env = _build_host_daemon_env(server_url=server_url)
     runner_env = _build_runner_env(
@@ -104,7 +104,7 @@ def test_pi_env_denylist_reaches_runner_through_host_daemon(
     )
 
     for env in (daemon_env, runner_env):
-        assert env["OMNIGENT_PI_ENV_UNSET"] == denylist
+        assert env["PANTHEON_PI_ENV_UNSET"] == denylist
         assert "UNRELATED_SECRET" not in env
 
 
@@ -118,8 +118,8 @@ def test_runner_can_read_keyring_from_cli_desktop_session(
         "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
         "XDG_RUNTIME_DIR": "/run/user/1000",
     }
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.delenv("OMNIGENT_DISABLE_KEYRING", raising=False)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("PANTHEON_DISABLE_KEYRING", raising=False)
     for name, value in session_env.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setenv("UNRELATED_SECRET", "must-not-forward")
@@ -127,7 +127,7 @@ def test_runner_can_read_keyring_from_cli_desktop_session(
     monkeypatch.setenv("XDG_UNRELATED_SECRET", "must-not-forward")
 
     def get_password(service: str, username: str) -> str:
-        assert (service, username) == ("omnigent", "openrouter")
+        assert (service, username) == ("pantheon", "openrouter")
         if any(os.environ.get(name) != value for name, value in session_env.items()):
             raise keyring.errors.KeyringError("desktop session unavailable")
         return "test-openrouter-key"
@@ -166,7 +166,7 @@ def test_host_daemon_env_preserves_proxy_vars_and_provider_secret_split(
 ) -> None:
     """Proxy selectors reach both daemon modes without widening provider secrets."""
     # Given
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     monkeypatch.delenv(RUNNER_ENV_PASSTHROUGH_ENV_VAR, raising=False)
     for name, value in _PROXY_ENV.items():
         monkeypatch.setenv(name, value)
@@ -236,13 +236,13 @@ def test_runner_env_explicit_proxy_passthrough_remains_available() -> None:
 @pytest.mark.parametrize(
     ("name", "value", "expected_osc"),
     [
-        ("OMNIGENT_HOST_SLICE_KEY_ENABLED", "0", True),
-        ("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1", True),
-        ("OMNIGENT_FEATURES", None, True),
-        ("OMNIGENT_FEATURES", "", True),
-        ("OMNIGENT_FEATURES", "usage_page,claude_osc_status", True),
-        ("OMNIGENT_FEATURES", "usage_page,-claude_osc_status", False),
-        ("OMNIGENT_FEATURES", "-claude_osc_status,claude_osc_status", False),
+        ("PANTHEON_HOST_SLICE_KEY_ENABLED", "0", True),
+        ("PANTHEON_HOST_SLICE_KEY_ENABLED", "1", True),
+        ("PANTHEON_FEATURES", None, True),
+        ("PANTHEON_FEATURES", "", True),
+        ("PANTHEON_FEATURES", "usage_page,claude_osc_status", True),
+        ("PANTHEON_FEATURES", "usage_page,-claude_osc_status", False),
+        ("PANTHEON_FEATURES", "-claude_osc_status,claude_osc_status", False),
     ],
 )
 def test_release_controls_reach_daemon_and_runner(
@@ -269,9 +269,9 @@ def test_release_controls_reach_daemon_and_runner(
 
     assert daemon_env.get(name) == value
     assert runner_env.get(name) == value
-    if name == "OMNIGENT_FEATURES":
-        from omnigent.runner.resource_registry import SessionResourceRegistry
-        from omnigent.server.feature_flags import Feature
+    if name == "PANTHEON_FEATURES":
+        from pantheon.runner.resource_registry import SessionResourceRegistry
+        from pantheon.server.feature_flags import Feature
 
         with patch.dict(os.environ, runner_env, clear=True):
             registry = SessionResourceRegistry()
@@ -286,11 +286,11 @@ def test_idle_poll_backoff_switch_reaches_daemon_and_runner(
     """The native idle-poll backoff kill switch survives both env strips.
 
     Operators roll the watcher back to its pre-backoff cadence by exporting
-    ``OMNIGENT_TERMINAL_IDLE_POLL_BACKOFF=0``; the watcher runs in the runner,
+    ``PANTHEON_TERMINAL_IDLE_POLL_BACKOFF=0``; the watcher runs in the runner,
     so the switch must reach it through both the host->daemon and
     daemon->runner allowlists.
     """
-    monkeypatch.setenv("OMNIGENT_TERMINAL_IDLE_POLL_BACKOFF", "0")
+    monkeypatch.setenv("PANTHEON_TERMINAL_IDLE_POLL_BACKOFF", "0")
 
     daemon_env = _build_host_daemon_env(server_url=server_url)
     runner_env = _build_runner_env(
@@ -302,8 +302,8 @@ def test_idle_poll_backoff_switch_reaches_daemon_and_runner(
         parent_pid=12345,
     )
 
-    assert daemon_env["OMNIGENT_TERMINAL_IDLE_POLL_BACKOFF"] == "0"
-    assert runner_env["OMNIGENT_TERMINAL_IDLE_POLL_BACKOFF"] == "0"
+    assert daemon_env["PANTHEON_TERMINAL_IDLE_POLL_BACKOFF"] == "0"
+    assert runner_env["PANTHEON_TERMINAL_IDLE_POLL_BACKOFF"] == "0"
 
 
 _CLAUDE_CODE_FLAG_ENV: Final = {
@@ -497,9 +497,9 @@ def test_runner_env_preserves_claude_telemetry_opt_in() -> None:
 
 
 _IDLE_TIMEOUT_KNOBS: Final = {
-    "OMNIGENT_NATIVE_PANE_IDLE_TIMEOUT_S": "0",
-    "OMNIGENT_HARNESS_IDLE_TIMEOUT_S": "0",
-    "OMNIGENT_RUNNER_HUMAN_WAIT_HOLD_S": "0",
+    "PANTHEON_NATIVE_PANE_IDLE_TIMEOUT_S": "0",
+    "PANTHEON_HARNESS_IDLE_TIMEOUT_S": "0",
+    "PANTHEON_RUNNER_HUMAN_WAIT_HOLD_S": "0",
 }
 
 
@@ -512,20 +512,20 @@ def test_host_daemon_env_preserves_idle_timeout_knobs(
     # Given
     for name, value in _IDLE_TIMEOUT_KNOBS.items():
         monkeypatch.setenv(name, value)
-    monkeypatch.setenv("OMNIGENT_LOG_LEVEL", "INFO")
+    monkeypatch.setenv("PANTHEON_LOG_LEVEL", "INFO")
 
     # When
     env = _build_host_daemon_env(server_url=server_url)
 
-    # Then: the knobs travel with the other non-secret OMNIGENT_ tuning vars.
-    assert env.get("OMNIGENT_LOG_LEVEL") == "INFO"
+    # Then: the knobs travel with the other non-secret PANTHEON_ tuning vars.
+    assert env.get("PANTHEON_LOG_LEVEL") == "INFO"
     assert {name: env.get(name) for name in _IDLE_TIMEOUT_KNOBS} == _IDLE_TIMEOUT_KNOBS
 
 
 def test_runner_env_preserves_idle_timeout_knobs() -> None:
     """The idle windows set on the host reach the runner that reads them."""
     # Given
-    base_env = {"PATH": "/usr/bin", "OMNIGENT_LOG_LEVEL": "INFO", **_IDLE_TIMEOUT_KNOBS}
+    base_env = {"PATH": "/usr/bin", "PANTHEON_LOG_LEVEL": "INFO", **_IDLE_TIMEOUT_KNOBS}
 
     # When
     env = _build_runner_env(
@@ -538,14 +538,14 @@ def test_runner_env_preserves_idle_timeout_knobs() -> None:
     )
 
     # Then
-    assert env.get("OMNIGENT_LOG_LEVEL") == "INFO"
+    assert env.get("PANTHEON_LOG_LEVEL") == "INFO"
     assert {name: env.get(name) for name in _IDLE_TIMEOUT_KNOBS} == _IDLE_TIMEOUT_KNOBS
 
 
 def test_runner_env_preserves_policy_unavailable_action() -> None:
     """The policy-server outage fallback set on the host reaches the runner."""
     # Given
-    base_env = {"PATH": "/usr/bin", "OMNIGENT_POLICY_UNAVAILABLE_ACTION": "deny"}
+    base_env = {"PATH": "/usr/bin", "PANTHEON_POLICY_UNAVAILABLE_ACTION": "deny"}
 
     # When
     env = _build_runner_env(
@@ -558,7 +558,7 @@ def test_runner_env_preserves_policy_unavailable_action() -> None:
     )
 
     # Then
-    assert env.get("OMNIGENT_POLICY_UNAVAILABLE_ACTION") == "deny"
+    assert env.get("PANTHEON_POLICY_UNAVAILABLE_ACTION") == "deny"
 
 
 _TELEMETRY_OPTOUTS = [
@@ -577,8 +577,8 @@ _TELEMETRY_OPTOUTS = [
     ("TEAMCITY_VERSION", "2026.1"),
     ("DO_NOT_TRACK", "1"),
     ("DISABLE_TELEMETRY", "true"),
-    ("OMNIGENT_ANALYTICS", "0"),
-    ("OMNIGENT_DISABLE_TELEMETRY", "yes"),
+    ("PANTHEON_ANALYTICS", "0"),
+    ("PANTHEON_DISABLE_TELEMETRY", "yes"),
 ]
 
 
@@ -592,14 +592,14 @@ def test_local_server_preserves_usage_telemetry_opt_out(
     via_daemon: bool,
 ) -> None:
     """Daemon-backed and direct server launches preserve startup suppression."""
-    import omnigent.telemetry.client as telemetry
-    from omnigent.host import local_server
+    import pantheon.telemetry.client as telemetry
+    from pantheon.host import local_server
 
     source = {
         "PATH": os.defpath,
-        "OMNIGENT_DATA_DIR": str(tmp_path / "data"),
-        "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-        "OMNIGENT_AUTH_PROVIDER": "header",
+        "PANTHEON_DATA_DIR": str(tmp_path / "data"),
+        "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
+        "PANTHEON_AUTH_PROVIDER": "header",
         name: value,
         "UNRELATED_SECRET": "private-value",
     }
@@ -608,8 +608,8 @@ def test_local_server_preserves_usage_telemetry_opt_out(
     assert server_parent_env[name] == value
     if via_daemon:
         assert "UNRELATED_SECRET" not in server_parent_env
-    if name != "OMNIGENT_DISABLE_TELEMETRY":
-        assert "OMNIGENT_DISABLE_TELEMETRY" not in server_parent_env
+    if name != "PANTHEON_DISABLE_TELEMETRY":
+        assert "PANTHEON_DISABLE_TELEMETRY" not in server_parent_env
 
     with (
         patch.dict(os.environ, server_parent_env, clear=True),
@@ -624,7 +624,7 @@ def test_local_server_preserves_usage_telemetry_opt_out(
     with (
         patch.dict(os.environ, server_env, clear=True),
         patch.object(telemetry, "TelemetryClient") as client,
-        patch("omnigent.telemetry.installation_id.get_installation_id") as installation_id,
+        patch("pantheon.telemetry.installation_id.get_installation_id") as installation_id,
     ):
         telemetry.init_client(config={"telemetry": True})
         assert telemetry.get_client() is None
@@ -638,11 +638,11 @@ def test_ci_detection_stays_on_the_local_server(
     server_url: str | None,
 ) -> None:
     """CI markers reach a local server without changing runner suppression."""
-    monkeypatch.setattr("omnigent.onboarding.provider_config.load_config", dict)
+    monkeypatch.setattr("pantheon.onboarding.provider_config.load_config", dict)
     with patch.dict(os.environ, {"PATH": os.defpath, "CI": "true"}, clear=True):
         daemon_env = _build_host_daemon_env(server_url=server_url)
     assert ("CI" in daemon_env) == (server_url is None)
-    assert "OMNIGENT_DISABLE_TELEMETRY" not in daemon_env
+    assert "PANTHEON_DISABLE_TELEMETRY" not in daemon_env
     runner_env = _build_runner_env(
         daemon_env,
         server_url=server_url or "http://localhost:6767",
@@ -652,11 +652,11 @@ def test_ci_detection_stays_on_the_local_server(
         parent_pid=12345,
     )
     assert "CI" not in runner_env
-    assert "OMNIGENT_DISABLE_TELEMETRY" not in runner_env
+    assert "PANTHEON_DISABLE_TELEMETRY" not in runner_env
 
 
 def test_gemini_gateway_survives_local_daemon_and_runner(monkeypatch, tmp_path) -> None:
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     monkeypatch.setenv("GEMINI_API_KEY", "fake-gateway-key")
     monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", "https://gateway.example/gemini")
     daemon = _build_host_daemon_env(server_url=None)
@@ -677,12 +677,12 @@ def test_remote_daemon_and_runners_are_pinned_to_the_selected_workspace(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """One account host can front many workspaces; each daemon keeps its own."""
-    from omnigent.cli_auth import PINNED_DATABRICKS_ORG_ENV_VAR, store_databricks_org_id
+    from pantheon.cli_auth import PINNED_DATABRICKS_ORG_ENV_VAR, store_databricks_org_id
 
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path", lambda: tmp_path / "auth_tokens.json"
+        "pantheon.cli_auth._token_file_path", lambda: tmp_path / "auth_tokens.json"
     )
-    server = "https://acct.example.com/api/2.0/omnigent"
+    server = "https://acct.example.com/api/2.0/pantheon"
 
     store_databricks_org_id(server, "111")
     prod_env = _build_host_daemon_env(server_url=server)

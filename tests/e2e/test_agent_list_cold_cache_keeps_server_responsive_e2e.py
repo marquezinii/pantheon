@@ -41,7 +41,7 @@ import time
 
 import uvicorn.server
 
-from omnigent.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
 
 _DELAY_FILE = os.environ["E2E_ARTIFACT_READ_DELAY_FILE"]
 _HITS_FILE = os.environ["E2E_ARTIFACT_READ_HITS_FILE"]
@@ -75,7 +75,7 @@ async def _serve_noting_loop_thread(self, *args, **kwargs):
 
 uvicorn.server.Server.serve = _serve_noting_loop_thread
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """

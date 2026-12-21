@@ -29,7 +29,7 @@ mirrored, the tool result never arrives, the card never clears.
 
 Environment fidelity
 --------------------
-Real ``omnigent server`` subprocess, a real claude-native session, the hook
+Real ``pantheon server`` subprocess, a real claude-native session, the hook
 settings the runner really writes (``build_hook_settings``), the real hook
 subprocesses those settings name (the observer hook and the
 ``permission-request`` long-poll), and the real
@@ -363,7 +363,7 @@ async def _replay_terminal_approved_enter_worktree(
         returned, the pending elicitations left, and how many items carry the
         EnterWorktree result.
     """
-    import omnigent.harnesses.claude_native.forwarder as fwd
+    import pantheon.harnesses.claude_native.forwarder as fwd
 
     old_dir = _project_dir(claude_home, cwd)
     new_dir = _project_dir(claude_home, worktree)
@@ -640,7 +640,7 @@ def test_terminal_approved_enter_worktree_clears_the_web_approval_card(
     :param tmp_path: Per-test temp dir (server DB, artifacts, fake Claude home).
     :param start_at_end: Reattach skips pre-existing history before the new turn.
     """
-    from omnigent.harnesses.claude_native.bridge import build_hook_settings, prepare_bridge_dir
+    from pantheon.harnesses.claude_native.bridge import build_hook_settings, prepare_bridge_dir
 
     claude_home = tmp_path / "home" / ".claude"
     # The reporter's layout: an original checkout and a sibling worktree,
@@ -665,7 +665,7 @@ def test_terminal_approved_enter_worktree_clears_the_web_approval_card(
                 ap_auth_headers={},
             )
             # Hook subprocesses run with ``python -I`` (no PYTHONPATH), so they
-            # import the installed omnigent, as in production.
+            # import the installed pantheon, as in production.
             # A conflicting TMPDIR reproduces the runner/hook bridge-root mismatch.
             hook_tmpdir = tmp_path / "hook-tmp"
             hook_tmpdir.mkdir()

@@ -10,8 +10,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.util import http_retry
+from pantheon.runner.tool_dispatch import execute_tool
+from pantheon.util import http_retry
 
 
 class _TimerPostRecorder:
@@ -172,7 +172,7 @@ async def test_timer_delivery_logs_http_error_status(caplog: pytest.LogCaptureFi
     responder = _ErrorResponder()
     transport = httpx.MockTransport(responder)
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.runner.tool_dispatch"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.runner.tool_dispatch"):
         async with httpx.AsyncClient(
             transport=transport, base_url="http://server"
         ) as server_client:
@@ -221,7 +221,7 @@ async def test_a_rate_limited_timer_wake_waits_out_the_limit(
         done.set()
         return httpx.Response(202, json={"queued": True})
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.runner.tool_dispatch"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.runner.tool_dispatch"):
         async with httpx.AsyncClient(
             transport=httpx.MockTransport(respond), base_url="http://server"
         ) as server_client:
@@ -363,7 +363,7 @@ async def test_a_timer_the_server_wont_save_stays_in_the_runner_and_says_so(
 async def test_a_failed_save_is_reported_and_starts_no_runner_timer(
     server: _TimerServer, error: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
     registered: list[tuple[Any, ...]] = []
     monkeypatch.setattr(runner_app, "register_timer", lambda *args: registered.append(args))

@@ -10,8 +10,8 @@ from dataclasses import replace as dataclass_replace
 
 import pytest
 
-from omnigent.server.spaces import _collection_records
-from omnigent.spaces.service import SpaceService
+from pantheon.server.spaces import _collection_records
+from pantheon.spaces.service import SpaceService
 from tests.spaces.conftest import ON_PRODUCTION_HANDLES, Fixture
 from tests.spaces.test_space_service import publish_board, rpc
 
@@ -46,7 +46,7 @@ def _board_after_deleted_history(
 ) -> tuple[SpaceService, dict, dict]:
     """A board whose live record follows *deleted* deleted entries, listed two entries per
     page by the scan budget, and that record."""
-    from omnigent.spaces import service as service_module
+    from pantheon.spaces import service as service_module
 
     monkeypatch.setattr(
         service_module,
@@ -87,8 +87,8 @@ def test_deleted_history_is_walked_to_the_live_records(
 def test_the_walk_stops_at_its_page_budget_and_reports_it(
     spaces: Fixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server import spaces as spaces_routes
-    from omnigent.stores.space_store import CapacityExceeded
+    from pantheon.server import spaces as spaces_routes
+    from pantheon.stores.space_store import CapacityExceeded
 
     monkeypatch.setattr(spaces_routes, "SPACE_UPDATES_MAX_SNAPSHOT_LIST_PAGES", 5)
     service, app, _stays = _board_after_deleted_history(spaces, monkeypatch, deleted=12)

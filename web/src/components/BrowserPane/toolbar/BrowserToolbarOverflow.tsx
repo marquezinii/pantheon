@@ -134,8 +134,8 @@ type DesignToolsBridge = (args: Record<string, unknown>) => Promise<unknown>;
 /** A still of the row's page from the desktop app, or null (an older app, or no page). */
 async function stillOf(row: Element): Promise<Still | null> {
   const bridge = (
-    window as unknown as { omnigentDesktop?: { browserDesignTools?: DesignToolsBridge } }
-  ).omnigentDesktop?.browserDesignTools;
+    window as unknown as { pantheonDesktop?: { browserDesignTools?: DesignToolsBridge } }
+  ).pantheonDesktop?.browserDesignTools;
   const conversationId = row
     .closest("[data-browser-pane-conversation]")
     ?.getAttribute("data-browser-pane-conversation");
@@ -163,8 +163,8 @@ async function stillOf(row: Element): Promise<Still | null> {
  * it would cover the menu, so the tools stay in the row there.
  */
 function pageCoversMenu(): boolean {
-  const bridge = (window as unknown as { omnigentDesktop?: Record<string, unknown> })
-    .omnigentDesktop;
+  const bridge = (window as unknown as { pantheonDesktop?: Record<string, unknown> })
+    .pantheonDesktop;
   return !!bridge && typeof bridge.browserSetSuppressed !== "function";
 }
 

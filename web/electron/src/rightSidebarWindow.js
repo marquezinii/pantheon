@@ -68,7 +68,7 @@ function createRightSidebarWindow({ loadSettings, saveSettings, workAreaFor, ani
       saveSettings(Object.fromEntries(others));
       return true;
     } catch (error) {
-      console.warn("[omnigent] couldn't save the right sidebar window setting:", error);
+      console.warn("[pantheon] couldn't save the right sidebar window setting:", error);
       return false;
     }
   }

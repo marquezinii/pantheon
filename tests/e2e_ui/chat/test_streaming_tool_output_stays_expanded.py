@@ -17,8 +17,8 @@ from typing import Any
 import httpx
 from playwright.sync_api import Page, expect
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
-from omnigent.harnesses.codex_native.bridge import CodexNativeBridgeState, write_bridge_state
+from pantheon.harnesses.codex_native import forwarder as codex_native_forwarder
+from pantheon.harnesses.codex_native.bridge import CodexNativeBridgeState, write_bridge_state
 
 _THREAD_ID = "thread_output_expand"
 _TURN_ID = "turn_output_expand"

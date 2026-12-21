@@ -55,12 +55,12 @@ describe("resolveIdentity", () => {
       fetchMock.mockResolvedValueOnce(mockJsonResponse({ user_id: "alice", is_admin: eligible }));
       const identity = await import("./identity");
       await identity.resolveIdentity();
-      document.cookie = "omnigent_admin_view=off; Path=/";
+      document.cookie = "pantheon_admin_view=off; Path=/";
       try {
         expect(identity.getCurrentIsAdmin()).toBe(expectedAdmin);
         expect(identity.getCurrentAdminEligibility()).toBe(eligible);
       } finally {
-        document.cookie = "omnigent_admin_view=; Max-Age=0; Path=/";
+        document.cookie = "pantheon_admin_view=; Max-Age=0; Path=/";
       }
     },
   );
@@ -432,7 +432,7 @@ describe("resolveIdentity base-path login redirect", () => {
 
   afterEach(() => {
     Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
-    delete window.__OMNIGENT_BASE_PATH__;
+    delete window.__PANTHEON_BASE_PATH__;
   });
 
   function mockLocation(pathname: string): void {
@@ -450,7 +450,7 @@ describe("resolveIdentity base-path login redirect", () => {
   }
 
   it("redirects to the base-prefixed login URL on 401", async () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__PANTHEON_BASE_PATH__ = "/proxy/6767";
     mockLocation("/proxy/6767/c/abc");
     fetchMock.mockResolvedValueOnce(
       mockJsonResponse({ user_id: null, login_url: "/login" }, { ok: false, status: 401 }),
@@ -465,7 +465,7 @@ describe("resolveIdentity base-path login redirect", () => {
   });
 
   it("does not redirect when already on the base-prefixed login path", async () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__PANTHEON_BASE_PATH__ = "/proxy/6767";
     mockLocation("/proxy/6767/login");
     fetchMock.mockResolvedValueOnce(
       mockJsonResponse({ user_id: null, login_url: "/login" }, { ok: false, status: 401 }),
@@ -585,7 +585,7 @@ describe("authenticatedFetch", () => {
         setSessionHost("other-b", "host_modal");
         if (mode === "known") setSessionHost("session-a", "host_target");
         vi.doMock("./host", () => ({
-          getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+          getPantheonHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
           hostFetch: fetchMock,
           isDatabricksWorkspace: vi.fn(() => true),
           isHostRoutingEnabled: vi.fn(() => true),
@@ -596,9 +596,9 @@ describe("authenticatedFetch", () => {
         });
         setSessionHostResolver(resolve);
         fetchMock.mockResolvedValueOnce(mockJsonResponse({ skills: [] }));
-        await authenticatedFetch(`/api/2.0/omnigent/v1/skills?${query}`);
+        await authenticatedFetch(`/api/2.0/pantheon/v1/skills?${query}`);
         const headers = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
-        expect(headers.get("X-Databricks-Omnigent-Slice-Key")).toEqual(expected);
+        expect(headers.get("X-Databricks-Pantheon-Slice-Key")).toEqual(expected);
         if (mode === "resolve" || mode === "unknown") {
           expect(resolve).toHaveBeenCalledExactlyOnceWith("session-a");
         } else {
@@ -624,7 +624,7 @@ describe("authenticatedFetch", () => {
         isModalHostResolved: vi.fn(() => true),
       }));
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getPantheonHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -636,7 +636,7 @@ describe("authenticatedFetch", () => {
       await authenticatedFetch("/v1/hosts/host_123/runners");
 
       const [, init, options] = fetchMock.mock.calls[0] as [string, RequestInit, unknown];
-      expect(new Headers(init.headers).get("X-Databricks-Omnigent-Slice-Key")).toBe(key);
+      expect(new Headers(init.headers).get("X-Databricks-Pantheon-Slice-Key")).toBe(key);
       expect(options).toEqual({ unkeyed: keyless });
     });
 
@@ -669,7 +669,7 @@ describe("authenticatedFetch", () => {
         isModalHostResolved: vi.fn(() => true),
       }));
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getPantheonHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -681,7 +681,7 @@ describe("authenticatedFetch", () => {
         body: JSON.stringify({ host_id: "host_target", source: "all", limit: 5 }),
       });
       const keys = fetchMock.mock.calls.map((call) =>
-        new Headers((call[1] as RequestInit).headers).get("X-Databricks-Omnigent-Slice-Key"),
+        new Headers((call[1] as RequestInit).headers).get("X-Databricks-Pantheon-Slice-Key"),
       );
       return { response, keys, clearHostKeyless, markHostKeyless };
     }
@@ -723,7 +723,7 @@ describe("authenticatedFetch", () => {
         isModalHostResolved: vi.fn(() => true),
       }));
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getPantheonHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -739,7 +739,7 @@ describe("authenticatedFetch", () => {
       });
 
       const keys = fetchMock.mock.calls.map((call) =>
-        new Headers((call[1] as RequestInit).headers).get("X-Databricks-Omnigent-Slice-Key"),
+        new Headers((call[1] as RequestInit).headers).get("X-Databricks-Pantheon-Slice-Key"),
       );
       expect(keys).toEqual(["host_target", null]);
       expect(response.status).toBe(400);
@@ -762,7 +762,7 @@ describe("authenticatedFetch", () => {
         isModalHostResolved: vi.fn(() => true),
       }));
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({})),
+        getPantheonHostConfig: vi.fn(() => ({})),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -774,7 +774,7 @@ describe("authenticatedFetch", () => {
       await authenticatedFetch("/v1/hosts/host_abc/runners", { method: "POST" });
 
       const headers = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
-      expect(headers.get("X-Databricks-Omnigent-Slice-Key")).toBe("host_abc");
+      expect(headers.get("X-Databricks-Pantheon-Slice-Key")).toBe("host_abc");
     });
 
     it("keys a clone by its original's host, not the modal host, and retries keyless", async () => {
@@ -789,7 +789,7 @@ describe("authenticatedFetch", () => {
         isModalHostResolved: vi.fn(() => true),
       }));
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getPantheonHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -806,7 +806,7 @@ describe("authenticatedFetch", () => {
       });
 
       const keys = fetchMock.mock.calls.map(([, init]) =>
-        new Headers((init as RequestInit).headers).get("X-Databricks-Omnigent-Slice-Key"),
+        new Headers((init as RequestInit).headers).get("X-Databricks-Pantheon-Slice-Key"),
       );
       expect(keys).toEqual(["host_task", null]);
       expect(fetchMock.mock.calls[1][2]).toEqual({ unkeyed: true });
@@ -817,7 +817,7 @@ describe("authenticatedFetch", () => {
       const { setSessionHost } = await import("./sessionHost");
       setSessionHost("sess_xyz", "host_789");
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getPantheonHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -844,12 +844,12 @@ describe("authenticatedFetch", () => {
       // First call should have the slice key
       const firstInit = fetchMock.mock.calls[0][1] as RequestInit;
       const firstHeaders = new Headers(firstInit.headers);
-      expect(firstHeaders.get("X-Databricks-Omnigent-Slice-Key")).toBe("host_789");
+      expect(firstHeaders.get("X-Databricks-Pantheon-Slice-Key")).toBe("host_789");
       // Second call (retry) should NOT have the slice key
       const secondInit = fetchMock.mock.calls[1][1] as RequestInit;
       expect(fetchMock.mock.calls[1][2]).toEqual({ unkeyed: true });
       const secondHeaders = new Headers(secondInit.headers);
-      expect(secondHeaders.get("X-Databricks-Omnigent-Slice-Key")).toBeNull();
+      expect(secondHeaders.get("X-Databricks-Pantheon-Slice-Key")).toBeNull();
       expect(response.status).toBe(200);
     });
 
@@ -861,7 +861,7 @@ describe("authenticatedFetch", () => {
         setSessionHost("parent", "host_parent");
         setSessionParent("child", "parent");
         vi.doMock("./host", () => ({
-          getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+          getPantheonHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
           hostFetch: fetchMock,
           isDatabricksWorkspace: vi.fn(() => true),
           isHostRoutingEnabled: vi.fn(() => true),
@@ -900,7 +900,7 @@ describe("authenticatedFetch", () => {
         const subsequentKey = fallbackStatus === 200 ? null : "host_parent";
         expect(
           fetchMock.mock.calls.map(([, init]) =>
-            new Headers((init as RequestInit).headers).get("X-Databricks-Omnigent-Slice-Key"),
+            new Headers((init as RequestInit).headers).get("X-Databricks-Pantheon-Slice-Key"),
           ),
         ).toEqual(["host_parent", null, subsequentKey, subsequentKey]);
       },
@@ -919,7 +919,7 @@ describe("authenticatedFetch", () => {
       // host-less read from the workspace on one replica.
       vi.doUnmock("./sessionHost");
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getPantheonHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -933,7 +933,7 @@ describe("authenticatedFetch", () => {
       await authenticatedFetch(url);
 
       const keys = fetchMock.mock.calls.map(([, init]) =>
-        new Headers((init as RequestInit).headers).get("X-Databricks-Omnigent-Slice-Key"),
+        new Headers((init as RequestInit).headers).get("X-Databricks-Pantheon-Slice-Key"),
       );
       expect(keys[0]).toMatch(/^[0-9a-f]{32}$/);
       expect(keys[1]).toBe(keys[0]);
@@ -946,7 +946,7 @@ describe("authenticatedFetch", () => {
       fetchMock.mockResolvedValueOnce(mockJsonResponse({}));
       await getFactorySettings("proj_1");
       const headers = new Headers(fetchMock.mock.calls[0][1].headers);
-      expect(headers.get("X-Databricks-Omnigent-Slice-Key")).toBe("proj_1");
+      expect(headers.get("X-Databricks-Pantheon-Slice-Key")).toBe("proj_1");
     });
 
     it("keys project reads and discovery-publishing writes by the modal host", async () => {
@@ -955,7 +955,7 @@ describe("authenticatedFetch", () => {
       setSessionHost("session-a", "host_modal");
       resolveModalHost(["host_modal"]);
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getPantheonHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -979,7 +979,7 @@ describe("authenticatedFetch", () => {
       });
 
       const keys = fetchMock.mock.calls.map(([, init]) =>
-        new Headers((init as RequestInit).headers).get("X-Databricks-Omnigent-Slice-Key"),
+        new Headers((init as RequestInit).headers).get("X-Databricks-Pantheon-Slice-Key"),
       );
       expect(keys).toEqual(["host_modal", "host_modal", "host_modal", "host_modal", "host_task"]);
 
@@ -997,14 +997,14 @@ describe("authenticatedFetch", () => {
       for (const [, path, expected] of requests) {
         const init = fetchMock.mock.calls.find(([url]) => url === project + path)?.[1];
         const headers = new Headers(init?.headers);
-        expect(headers.get("X-Databricks-Omnigent-Slice-Key"), path).toBe(expected);
+        expect(headers.get("X-Databricks-Pantheon-Slice-Key"), path).toBe(expected);
       }
     });
 
     it("keys a session sub-path with an unknown host by the client key", async () => {
       vi.doUnmock("./sessionHost");
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getPantheonHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -1015,7 +1015,7 @@ describe("authenticatedFetch", () => {
       await authenticatedFetch("/v1/sessions/sess_unknown/items");
 
       const headers = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
-      expect(headers.get("X-Databricks-Omnigent-Slice-Key")).toEqual(CLIENT_KEY);
+      expect(headers.get("X-Databricks-Pantheon-Slice-Key")).toEqual(CLIENT_KEY);
     });
 
     it.each(["import", "bundle", "hostless_bundle"])(
@@ -1034,7 +1034,7 @@ describe("authenticatedFetch", () => {
           isModalHostResolved: vi.fn(() => true),
         }));
         vi.doMock("./host", () => ({
-          getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+          getPantheonHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
           hostFetch: fetchMock,
           isDatabricksWorkspace: vi.fn(() => true),
           isHostRoutingEnabled: vi.fn(() => true),
@@ -1053,7 +1053,7 @@ describe("authenticatedFetch", () => {
         });
 
         const headers = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
-        expect(headers.get("X-Databricks-Omnigent-Slice-Key")).toEqual(
+        expect(headers.get("X-Databricks-Pantheon-Slice-Key")).toEqual(
           kind === "hostless_bundle" ? CLIENT_KEY : "host_target",
         );
       },
@@ -1073,7 +1073,7 @@ describe("authenticatedFetch", () => {
       setSessionHost("conv_src", "host_source");
       resolveModalHost(["host_modal"]);
       vi.doMock("./host", () => ({
-        getOmnigentHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
+        getPantheonHostConfig: vi.fn(() => ({ fetcher: () => fetch })),
         hostFetch: fetchMock,
         isDatabricksWorkspace: vi.fn(() => true),
         isHostRoutingEnabled: vi.fn(() => true),
@@ -1089,14 +1089,14 @@ describe("authenticatedFetch", () => {
       });
 
       const headers = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
-      expect(headers.get("X-Databricks-Omnigent-Slice-Key")).toEqual(key);
+      expect(headers.get("X-Databricks-Pantheon-Slice-Key")).toEqual(key);
     });
   });
 });
 
 describe("OSS host routing", () => {
   beforeEach(() => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
   });
 
   it("resolves a cold session's host before sending a runner request", async () => {
@@ -1114,7 +1114,7 @@ describe("OSS host routing", () => {
 
     expect(fetchMock.mock.calls[0][0]).toBe("/v1/sessions/sess_oss");
     const headers = new Headers((fetchMock.mock.calls[1][1] as RequestInit).headers);
-    expect(headers.get("X-Databricks-Omnigent-Slice-Key")).toBe("host_oss");
+    expect(headers.get("X-Databricks-Pantheon-Slice-Key")).toBe("host_oss");
   });
 
   it("retries a failed OSS host lookup on the next request", async () => {
@@ -1126,7 +1126,7 @@ describe("OSS host routing", () => {
       .mockImplementationOnce(async (id: string) => setSessionHost(id, "host_oss"));
     setSessionHostResolver(resolve);
     fetchMock.mockImplementation(async (_url, init: RequestInit) =>
-      new Headers(init.headers).get("X-Databricks-Omnigent-Slice-Key") === "host_oss"
+      new Headers(init.headers).get("X-Databricks-Pantheon-Slice-Key") === "host_oss"
         ? Response.json({})
         : Response.json({ error: { code: "wrong_replica" } }, { status: 400 }),
     );
@@ -1165,7 +1165,7 @@ describe("OSS host routing", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(isHostKeyless("host_oss")).toBe(false);
     const headers = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
-    expect(headers.get("X-Databricks-Omnigent-Slice-Key")).toBe("host_oss");
+    expect(headers.get("X-Databricks-Pantheon-Slice-Key")).toBe("host_oss");
   });
 });
 
@@ -1290,7 +1290,7 @@ describe("login redirect", () => {
   it("leaves an embedded host in control when a recovered probe requires login", async () => {
     vi.doMock("./host", async (importOriginal) => ({
       ...(await importOriginal<typeof HostApi>()),
-      getOmnigentHostConfig: () => ({ fetcher: fetchMock }),
+      getPantheonHostConfig: () => ({ fetcher: fetchMock }),
       hostFetch: fetchMock,
     }));
     fetchMock.mockRejectedValueOnce(new Error("offline"));

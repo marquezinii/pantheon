@@ -88,7 +88,7 @@ describe("isSubagentRoutingSession", () => {
       isSubagentRoutingSession({
         ...top,
         harness: "pi",
-        labels: { "omnigent.wrapper": "cursor-native-ui" },
+        labels: { "pantheon.wrapper": "cursor-native-ui" },
       }),
     ).toBe(false);
   });

@@ -10,7 +10,7 @@ function installShell(operations: string[]) {
     ok: false,
     error: { code: "signed_out", message: "The host's account isn't signed in on this Mac." },
   }));
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).pantheonDesktop = {
     kind: "electron",
     githubQuery,
     getDesktopFeatures: async () => ({
@@ -27,7 +27,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 afterEach(() => {
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
 });
 
 const SUGGESTIONS = {

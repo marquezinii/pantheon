@@ -14,25 +14,25 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from omnigent.factory import board_reads
-from omnigent.factory.beta.store import day_of
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
-from omnigent.factory.tools import FactoryTools
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
-from omnigent.stores.conversation_store import (
+from pantheon.factory import board_reads
+from pantheon.factory.beta.store import day_of
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.runtime import FactoryRuntime
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
+from pantheon.factory.tools import FactoryTools
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL
+from pantheon.stores.conversation_store import (
     PROJECT_IDENTITY_LABEL_KEY,
     SIDE_CHAT_SOURCE_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.server.routes.test_factory_identity_sessions import (
     _agent_in,
@@ -98,7 +98,7 @@ async def board(
     db_uri: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> AsyncIterator[Board]:
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "0")
+    monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "0")
     client = client_for("factory")
     app = client._transport.app
     ids = []
@@ -362,7 +362,7 @@ async def test_cold_gate_checks_precede_factory_and_beta_tables(
         monkeypatch.setattr(
             board.client._transport.app.state,
             "feature_flags",
-            resolve_feature_flags({"OMNIGENT_FEATURES": ""}),
+            resolve_feature_flags({"PANTHEON_FEATURES": ""}),
         )
     factory._gate_cache.clear()
     assert "beta" not in factory._stores
@@ -373,10 +373,10 @@ async def test_cold_gate_checks_precede_factory_and_beta_tables(
         else:
             session_id, token = board.session_id, board.agent[RUNNER_TUNNEL_TOKEN_HEADER]
             response = await board.client.post(
-                "/v1/mcp/_omnigent_factory",
+                "/v1/mcp/_pantheon_factory",
                 headers={
                     **AS_ALICE,
-                    "X-Omnigent-Session-Id": session_id,
+                    "X-Pantheon-Session-Id": session_id,
                     RUNNER_TUNNEL_TOKEN_HEADER: token,
                 },
                 json={
@@ -681,7 +681,7 @@ async def test_a_present_source_cap_label_refuses_foreign_reads(
     board: Board, db_uri: str, transport: str, value: str
 ) -> None:
     SqlAlchemyConversationStore(db_uri).set_labels(
-        board.session_id, {"omnigent.turn_level_cap": value}
+        board.session_id, {"pantheon.turn_level_cap": value}
     )
     if transport == "http":
         response = await board.client.get(board.url("get"), headers=board.agent)
@@ -801,7 +801,7 @@ async def test_project_authentication_hides_project_state(
     monkeypatch.setattr(
         board.client._transport.app.state,
         "feature_flags",
-        resolve_feature_flags({"OMNIGENT_FEATURES": ""}),
+        resolve_feature_flags({"PANTHEON_FEATURES": ""}),
     )
     with recorded_statements(db_uri) as statements:
         for headers in ({}, AS_ALICE):
@@ -828,7 +828,7 @@ async def test_an_outstanding_slack_input_refuses_the_otherwise_allowed_intake_r
     db_uri: str,
     transport: str,
 ) -> None:
-    from omnigent.server.factory_turn_cap import finish_input, reserve_input
+    from pantheon.server.factory_turn_cap import finish_input, reserve_input
 
     board.client._transport.app.state.factory_forwarded_caps_enabled = lambda: True
     store = SqlAlchemyConversationStore(db_uri)

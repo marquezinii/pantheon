@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.tools.base import ToolContext
-from omnigent.tools.builtins.upload_file import (
+from pantheon.tools.base import ToolContext
+from pantheon.tools.builtins.upload_file import (
     _OPEN_BENEATH_SUPPORTED,
     UploadFileTool,
     safe_open,
@@ -110,14 +110,14 @@ def test_upload_file_stores_and_returns_file_id(
             """
             stored_artifacts.append((key, data))
 
-    # _upload() does: from omnigent.runtime import get_file_store, get_artifact_store
+    # _upload() does: from pantheon.runtime import get_file_store, get_artifact_store
     # The import resolves at call time, so patch the runtime module.
     monkeypatch.setattr(
-        "omnigent.runtime.get_file_store",
+        "pantheon.runtime.get_file_store",
         lambda: _FakeFileStore(),
     )
     monkeypatch.setattr(
-        "omnigent.runtime.get_artifact_store",
+        "pantheon.runtime.get_artifact_store",
         lambda: _FakeArtifactStore(),
     )
 
@@ -236,5 +236,5 @@ def test_upload_file_reports_open_failure(
     def unavailable(*args: object) -> None:
         raise OSError("file unavailable")
 
-    monkeypatch.setattr("omnigent.tools.builtins.upload_file.safe_open", unavailable)
+    monkeypatch.setattr("pantheon.tools.builtins.upload_file.safe_open", unavailable)
     assert UploadFileTool().invoke('{"path": "chart.png"}', tool_ctx) == "Error: file unavailable"

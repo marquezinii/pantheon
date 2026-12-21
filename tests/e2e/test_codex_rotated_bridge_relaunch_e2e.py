@@ -22,12 +22,12 @@ import psutil
 import pytest
 
 from dev.repro_env.runtime import write_model_config
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native.bridge import (
     CODEX_NATIVE_BRIDGE_ID_LABEL_KEY,
     codex_terminal_interactive,
     read_bridge_state,
 )
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.native_session import create_native_session
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import send_user_text
@@ -98,11 +98,11 @@ def test_rotated_codex_session_relaunches_into_its_bridge_directory(
         if key in {"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     }
     native_env = {
-        "OMNIGENT_CONFIG_HOME": str(config),
+        "PANTHEON_CONFIG_HOME": str(config),
         "CODEX_HOME": str(tmp_path / "codex-config"),
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_SKIP_WEB_UI": "true",
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_WEB_UI": "true",
         "TERM": "xterm-256color",
     }
     Path(native_env["CODEX_HOME"]).mkdir()
@@ -113,7 +113,7 @@ def test_rotated_codex_session_relaunches_into_its_bridge_directory(
             tmp_path / "stack",
             server_cwd=_REPO,
             base_env=base_env,
-            server_env={**native_env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": None},
+            server_env={**native_env, "PANTHEON_RUNNER_TUNNEL_TOKEN": None},
             poll_interval=0.1,
         ) as stack,
         httpx.Client(
@@ -121,8 +121,8 @@ def test_rotated_codex_session_relaunches_into_its_bridge_directory(
             trust_env=False,
             timeout=90,
             headers={
-                "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                "x-omnigent-background-session-titles": "off",
+                "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
+                "x-pantheon-background-session-titles": "off",
             },
         ) as client,
     ):
@@ -146,7 +146,7 @@ def test_rotated_codex_session_relaunches_into_its_bridge_directory(
             },
         )
         original_id = created["session_id"]
-        state_root = stack.runner_home / ".omnigent" / "codex-native"
+        state_root = stack.runner_home / ".pantheon" / "codex-native"
         bridge_dir = state_root / hashlib.sha256(original_id.encode()).hexdigest()[:32]
         evidence: dict = {
             "commit": subprocess.check_output(
@@ -221,7 +221,7 @@ def test_rotated_codex_session_relaunches_into_its_bridge_directory(
                 and s.session_id != original_id
                 and s
             ),
-            "native /new to rotate the Omnigent session",
+            "native /new to rotate the Pantheon session",
         )
         rotated_id = rotated.session_id
         assert rotated.thread_id != original.thread_id

@@ -27,12 +27,12 @@ alongside, not asserted. The budgets were set from calibration runs before the p
 and are not retuned per run.
 
 The timed bursts and the latency budget run only in the latency lane
-(``OMNIGENT_LATENCY_BUDGETS=1``), since wall time on a shared runner isn't a stable measure.
+(``PANTHEON_LATENCY_BUDGETS=1``), since wall time on a shared runner isn't a stable measure.
 The SQL budgets don't depend on the machine, so they always run.
 
 No turn runs, so no LLM credentials are needed::
 
-    OMNIGENT_LATENCY_BUDGETS=1 .venv/bin/python -m pytest \\
+    PANTHEON_LATENCY_BUDGETS=1 .venv/bin/python -m pytest \\
         tests/e2e/test_bulk_archive_burst_cost_e2e.py -v
 """
 
@@ -64,13 +64,13 @@ HEALTH_PER_BURST = 400
 WARMUP_BATCHES = 2
 BATCHES = 10
 SETTLE_S = 0.3
-_LATENCY_LANE = os.environ.get("OMNIGENT_LATENCY_BUDGETS") == "1"
+_LATENCY_LANE = os.environ.get("PANTHEON_LATENCY_BUDGETS") == "1"
 ARCHIVE_QUERY = {"include_usage": "false"}
 OPEN_QUERY = {"include_items": "false", "include_usage": "false"}
 SERVER_ENV = {
-    "OMNIGENT_LOCAL_SINGLE_USER": "0",
+    "PANTHEON_LOCAL_SINGLE_USER": "0",
     # Read grants on every request, as for sessions nobody touched in the last few seconds.
-    "OMNIGENT_ACL_RESOLVE_CACHE_TTL_S": "0",
+    "PANTHEON_ACL_RESOLVE_CACHE_TTL_S": "0",
 }
 
 # Budgets set before the proof runs: calibration on main ran 3.59-3.83 and with this change

@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.server.feature_flags import FEATURE_DEFINITIONS, Feature
+from pantheon.server.feature_flags import FEATURE_DEFINITIONS, Feature
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 _OVERRIDES_SOURCE = _REPO_ROOT / "web" / "src" / "lib" / "uiFeatureOverrides.ts"
-_SERVER_SOURCE = _REPO_ROOT / "omnigent"
+_SERVER_SOURCE = _REPO_ROOT / "pantheon"
 _DEFINITIONS_FILE = Path("server/feature_flags.py")
 # Mentions that name a feature without gating anything: (feature, file, line text).
 _NOT_GATES = {

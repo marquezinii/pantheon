@@ -39,7 +39,7 @@ test("a UI change with media satisfies the policy", () => {
     bodyNeedsDemo(
       body(
         "UI / frontend change",
-        "![updated layout](https://github.com/omnigent-ai/omnigent/assets/1/layout.png)"
+        "![updated layout](https://github.com/marquezinii/pantheon/assets/1/layout.png)"
       )
     ),
     false

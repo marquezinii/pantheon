@@ -24,34 +24,34 @@ import pytest_asyncio
 from fastapi import FastAPI
 from starlette.datastructures import Headers
 
-from omnigent.db.db_models import current_workspace_id
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.host.frames import CAP_MCP_REGISTRY, HostHelloFrame
-from omnigent.mcp_selection import FACTORY_MCP_SELECTION, MCP_SELECTION_PREFIX
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, RESERVED_USER_PUBLIC
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.routes import sessions as sessions_module
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
-from omnigent.server.routes._sessions.helpers import _HostLaunchAttempt
-from omnigent.server.routes.sessions import routes_events
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.sharing_settings import DefaultPublicSessions
-from omnigent.server.startup_inputs import ManagedStartupInputs
-from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.tools.browser_agent_tools import BROWSER_AGENT_TOOLS_LABEL
+from pantheon.db.db_models import current_workspace_id
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.host.frames import CAP_MCP_REGISTRY, HostHelloFrame
+from pantheon.mcp_selection import FACTORY_MCP_SELECTION, MCP_SELECTION_PREFIX
+from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, RESERVED_USER_PUBLIC
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.routes import sessions as sessions_module
+from pantheon.server.routes._sessions import orchestration
+from pantheon.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
+from pantheon.server.routes._sessions.helpers import _HostLaunchAttempt
+from pantheon.server.routes.sessions import routes_events
+from pantheon.server.schemas import SessionEventInput
+from pantheon.server.sharing_settings import DefaultPublicSessions
+from pantheon.server.startup_inputs import ManagedStartupInputs
+from pantheon.session_level_cap import FORWARDED_INPUT_CAP_LABEL
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.tools.browser_agent_tools import BROWSER_AGENT_TOOLS_LABEL
 from tests._helpers.polling import poll_until_async
 from tests.budgets import budget
 from tests.server.helpers import all_session_ids, register_test_runner
@@ -207,7 +207,7 @@ async def test_deleting_the_original_during_the_handoff_never_strands_the_contin
 
         async def reject_the_continuation(session_id: str, *args: Any, **kwargs: Any) -> Any:
             if session_id != source_id:
-                raise OmnigentError(
+                raise PantheonError(
                     "the runner rejected the new session", code=ErrorCode.RUNNER_UNAVAILABLE
                 )
             return await resolve_runner(session_id, *args, **kwargs)
@@ -353,7 +353,7 @@ async def test_a_continuation_that_fails_once_sent_to_the_runner_leaves_nothing_
         monkeypatch.setattr(
             SqlAlchemyConversationStore,
             "clear_runner_id",
-            Mock(side_effect=OmnigentError("detach failed", code=ErrorCode.INTERNAL_ERROR)),
+            Mock(side_effect=PantheonError("detach failed", code=ErrorCode.INTERNAL_ERROR)),
         )
     else:
         save_inference_snapshot(
@@ -902,7 +902,7 @@ async def factory_app(
     request: pytest.FixtureRequest,
 ) -> AsyncIterator[tuple[FastAPI, httpx.AsyncClient, LiveRunner]]:
     """An app with Factory enabled and a live runner for continuation."""
-    from omnigent.server.auth import UnifiedAuthProvider
+    from pantheon.server.auth import UnifiedAuthProvider
 
     authenticated = getattr(request, "param", False)
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
@@ -915,7 +915,7 @@ async def factory_app(
         project_store=SqlAlchemyProjectStore(db_uri),
         auth_provider=UnifiedAuthProvider(source="header") if authenticated else None,
         permission_store=SqlAlchemyPermissionStore(db_uri) if authenticated else None,
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": "factory"}),
+        feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": "factory"}),
     )
     async with (
         install_live_runner(app, monkeypatch) as runner,
@@ -1034,10 +1034,10 @@ async def test_a_capped_native_continuation_transfers_its_terminal_and_replays_a
     _app.state.host_store.upsert_on_connect(host_id=_HOST_ID, name="laptop", user_id=_OWNER)
     new_id = await create_placed_session(client, store)
     store.set_labels(new_id, {_TURN_LEVEL_CAP_LABEL: str(LEVEL_EDIT)})
-    from omnigent.factory.role_launch import ROLE_CONTINUATION_SOURCE_LABEL_KEY
-    from omnigent.native._native_supersession import clear_replacement_create_body
-    from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-    from omnigent.server.sandbox_profiles import SandboxProfileCatalog
+    from pantheon.factory.role_launch import ROLE_CONTINUATION_SOURCE_LABEL_KEY
+    from pantheon.native._native_supersession import clear_replacement_create_body
+    from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+    from pantheon.server.sandbox_profiles import SandboxProfileCatalog
     from tests.server.test_provider_sandbox_profiles import _BUILD, _Profiles, _Provider
 
     profiles = _Profiles(allowed={(_OWNER, current_workspace_id()): [_BUILD]})
@@ -1100,13 +1100,13 @@ async def test_a_capped_native_continuation_transfers_its_terminal_and_replays_a
     # With forwarded caps on, a Slack request that may still run refuses the move, so it runs
     # and settles capped in the old session. A candidate end, which the /clear itself proves
     # final, is dropped rather than refusing the move or capping the new session.
-    from omnigent.server.factory_turn_cap import (
+    from pantheon.server.factory_turn_cap import (
         collapse_inputs,
         entries,
         reserve_input,
     )
-    from omnigent.server.startup_inputs import StartupInputContext
-    from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL, FORWARDED_INPUTS_CLOSED_LABEL
+    from pantheon.server.startup_inputs import StartupInputContext
+    from pantheon.session_level_cap import FORWARDED_INPUT_CAP_LABEL, FORWARDED_INPUTS_CLOSED_LABEL
 
     _app.state.factory_forwarded_caps_enabled = lambda: True
     forwarded = ManagedStartupInputs(store, None)
@@ -1159,7 +1159,7 @@ async def test_a_capped_native_continuation_transfers_its_terminal_and_replays_a
     assert forwarded_caps(old_id) == {waiting_id: LEVEL_EDIT}
     # A move refused after it closed the queue, here on a copied internal label, reopens
     # the queue: a capped input then claims normally, and the next valid move goes ahead.
-    from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
+    from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL
 
     refused_move = await client.post(
         "/v1/sessions",
@@ -1180,8 +1180,8 @@ async def test_a_capped_native_continuation_transfers_its_terminal_and_replays_a
     )
     assert await reopened.claim(store, old_id)
     assert store.transition_pending_input(old_id, reopened_id, expected="incomplete", status=None)
-    from omnigent.harnesses.claude_native import forwarder
-    from omnigent.harnesses.claude_native.bridge import (
+    from pantheon.harnesses.claude_native import forwarder
+    from pantheon.harnesses.claude_native.bridge import (
         BRIDGE_ID_LABEL_KEY,
         prepare_bridge_dir,
         read_active_session_id,
@@ -1189,7 +1189,7 @@ async def test_a_capped_native_continuation_transfers_its_terminal_and_replays_a
     )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     bridge_dir = prepare_bridge_dir(old_id, bridge_id=old_id, workspace=tmp_path)
     record_hook_event(bridge_dir, {"hook_event_name": "SessionStart", "source": "clear"})

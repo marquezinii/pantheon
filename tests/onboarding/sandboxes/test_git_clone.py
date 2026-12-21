@@ -5,8 +5,8 @@ import shlex
 import click
 import pytest
 
-from omnigent.onboarding.sandboxes.kubernetes import _render_workspace_prep_command
-from omnigent.onboarding.sandboxes.types import GitCloneOptions, RepoWorkspace
+from pantheon.onboarding.sandboxes.kubernetes import _render_workspace_prep_command
+from pantheon.onboarding.sandboxes.types import GitCloneOptions, RepoWorkspace
 from tests.onboarding.sandboxes.test_base import _RecordingLauncher
 
 

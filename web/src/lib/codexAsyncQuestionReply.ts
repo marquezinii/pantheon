@@ -22,7 +22,7 @@ function isAsyncQuestionItemId(id: unknown): boolean {
 
 /**
  * A Codex async question reply shown as the Codex TUI shows it, or the text
- * unchanged. The TUI picker and Omnigent's question card both reply with a
+ * unchanged. The TUI picker and Pantheon's question card both reply with a
  * user message holding only
  * ``<send_user_message_question_reply>[{"answer":"Blue",...}]</send_user_message_question_reply>``.
  *

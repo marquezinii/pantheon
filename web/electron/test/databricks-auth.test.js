@@ -15,7 +15,7 @@ const {
 } = require("../src/databricks-auth");
 
 const ORIGIN = "https://workspace.cloud.databricks.com";
-const TARGET = `${ORIGIN}/omnigent/c/chat`;
+const TARGET = `${ORIGIN}/pantheon/c/chat`;
 const NOW = 1_800_000_000_000;
 const cookie = () => ({
   name: "DBAUTH",
@@ -161,7 +161,7 @@ describe("Databricks authentication mode", () => {
     for (const url of [
       ORIGIN,
       "https://accounts.cloud.databricks.com",
-      "https://adb-1.2.azuredatabricks.net/omnigent",
+      "https://adb-1.2.azuredatabricks.net/pantheon",
     ]) {
       assert.equal(usesDatabricksBrowserAuth(url, "browser"), true);
       assert.equal(usesDatabricksBrowserAuth(url, "embedded"), false);
@@ -199,7 +199,7 @@ describe("Databricks browser session lifecycle", () => {
     const h = harness();
     t.after(() => h.auth.dispose());
     const win = h.window();
-    await h.auth.attach(win, `${ORIGIN}/omnigent`, TARGET);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`, TARGET);
     assert.equal(h.calls.renew.length, 0);
     const scheduled = [...h.timers.values()][0];
     assert.equal(scheduled.delay, 3_540_000);
@@ -212,8 +212,8 @@ describe("Databricks browser session lifecycle", () => {
   it("renews a removed cookie once for concurrent windows, without reloading them", async (t) => {
     const h = harness();
     t.after(() => h.auth.dispose());
-    await h.auth.attach(h.window(), `${ORIGIN}/omnigent`);
-    await h.auth.attach(h.window(), `${ORIGIN}/omnigent`);
+    await h.auth.attach(h.window(), `${ORIGIN}/pantheon`);
+    await h.auth.attach(h.window(), `${ORIGIN}/pantheon`);
     h.removeCookie();
     await drain();
     assert.equal(h.calls.renew.length, 1);
@@ -223,7 +223,7 @@ describe("Databricks browser session lifecycle", () => {
   it("does not renew merely because a cookie is being overwritten", async (t) => {
     const h = harness();
     t.after(() => h.auth.dispose());
-    await h.auth.attach(h.window(), `${ORIGIN}/omnigent`);
+    await h.auth.attach(h.window(), `${ORIGIN}/pantheon`);
     h.removeCookie("overwrite");
     h.setCookie(cookie());
     await drain();
@@ -233,7 +233,7 @@ describe("Databricks browser session lifecycle", () => {
     const h = harness();
     t.after(() => h.auth.dispose());
     const win = h.window();
-    await h.auth.attach(win, `${ORIGIN}/omnigent`, TARGET);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`, TARGET);
     assert.deepEqual(h.request(win, `${ORIGIN}/login/sso`), { cancel: true });
     assert.deepEqual(h.request(win, `${ORIGIN}/login.html`, "xhr"), { cancel: true });
     await drain();
@@ -248,7 +248,7 @@ describe("Databricks browser session lifecycle", () => {
     });
     t.after(() => h.auth.dispose());
     const win = h.window();
-    await h.auth.attach(win, `${ORIGIN}/omnigent`);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`);
     h.removeCookie();
     await drain();
     assert.equal(h.calls.errors.length, 1);
@@ -269,7 +269,7 @@ describe("Databricks browser session lifecycle", () => {
     t.after(() => h.auth.dispose());
     const win = h.window();
     assert.equal(h.auth.checkSession(win, "test"), null);
-    await h.auth.attach(win, `${ORIGIN}/omnigent`, TARGET);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`, TARGET);
     assert.equal(await h.auth.checkSession(win, "test"), true);
     blocked = true;
     assert.equal(await h.auth.checkSession(win, "test", () => true), true);
@@ -280,7 +280,7 @@ describe("Databricks browser session lifecycle", () => {
     assert.deepEqual(h.calls.load, []);
     assert.deepEqual(
       h.calls.errors.map(({ url, error }) => [url, error.errorCode]),
-      [[`${ORIGIN}/omnigent`, IP_ACL_BLOCKED]],
+      [[`${ORIGIN}/pantheon`, IP_ACL_BLOCKED]],
     );
   });
   it("keeps a newer page when a superseded check cannot reschedule after cookie removal", async (t) => {
@@ -294,7 +294,7 @@ describe("Databricks browser session lifecycle", () => {
     });
     t.after(() => h.auth.dispose());
     const win = h.window();
-    await h.auth.attach(win, `${ORIGIN}/omnigent`, TARGET);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`, TARGET);
     let superseded = false;
     const checked = h.auth.checkSession(win, "test", () => superseded);
     await drain();
@@ -318,7 +318,7 @@ describe("Databricks browser session lifecycle", () => {
     });
     t.after(() => h.auth.dispose());
     const win = h.window();
-    await h.auth.attach(win, `${ORIGIN}/omnigent`, TARGET);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`, TARGET);
     const checked = h.auth.checkSession(win, "test", () => true);
     h.request(win, `${ORIGIN}/login`);
     await drain();
@@ -339,7 +339,7 @@ describe("Databricks browser session lifecycle", () => {
       });
       t.after(() => h.auth.dispose());
       const win = h.window();
-      await h.auth.attach(win, `${ORIGIN}/omnigent`, TARGET);
+      await h.auth.attach(win, `${ORIGIN}/pantheon`, TARGET);
       const readCookies = h.session.cookies.get;
       let releaseCookies;
       h.session.cookies.get = (...args) =>
@@ -368,7 +368,7 @@ describe("Databricks browser session lifecycle", () => {
     });
     t.after(() => h.auth.dispose());
     const win = h.window();
-    await h.auth.attach(win, `${ORIGIN}/omnigent`);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`);
     h.removeCookie();
     await drain();
     h.auth.detach(win);
@@ -416,7 +416,7 @@ describe("Databricks browser session lifecycle", () => {
       const h = harness({ loadRejection });
       t.after(() => h.auth.dispose());
       const win = h.window();
-      await h.auth.attach(win, `${ORIGIN}/omnigent`, TARGET);
+      await h.auth.attach(win, `${ORIGIN}/pantheon`, TARGET);
       h.request(win, `${ORIGIN}/login`);
       await drain();
       assert.equal(h.calls.renew.length, 1);
@@ -435,7 +435,7 @@ describe("Databricks browser session lifecycle", () => {
     const h = harness();
     t.after(() => h.auth.dispose());
     const win = h.window();
-    await h.auth.attach(win, `${ORIGIN}/omnigent`);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`);
     h.request(win, `${ORIGIN}/login`);
     await drain();
     h.request(win, `${ORIGIN}/login`);
@@ -448,7 +448,7 @@ describe("Databricks browser session lifecycle", () => {
     const h = harness();
     t.after(() => h.auth.dispose());
     const win = h.window();
-    await h.auth.attach(win, `${ORIGIN}/omnigent`);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`);
     assert.deepEqual(h.request(win, "https://another.example/"), { cancel: true });
     await drain();
     assert.equal(h.calls.renew.length, 0);
@@ -458,7 +458,7 @@ describe("Databricks browser session lifecycle", () => {
     const h = harness();
     t.after(() => h.auth.dispose());
     const win = h.window();
-    await h.auth.attach(win, `${ORIGIN}/omnigent`);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`);
     assert.deepEqual(h.request(win, "https://another.example/image.png", "image"), {});
     h.windows.set(win, "https://app.databricksapps.com");
     assert.deepEqual(h.request(win, "https://identity.example/login"), {});
@@ -477,10 +477,10 @@ describe("Databricks browser session lifecycle", () => {
     });
     t.after(() => h.auth.dispose());
     const win = h.window();
-    await h.auth.attach(win, `${ORIGIN}/omnigent`, TARGET);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`, TARGET);
     h.request(win, `${ORIGIN}/login`);
     await drain();
-    win.webContents.emit("did-navigate", {}, `${ORIGIN}/omnigent/c/another-chat`);
+    win.webContents.emit("did-navigate", {}, `${ORIGIN}/pantheon/c/another-chat`);
     resolve(ORIGIN);
     await drain();
     assert.deepEqual(h.calls.load, []);
@@ -489,7 +489,7 @@ describe("Databricks browser session lifecycle", () => {
     const h = harness();
     t.after(() => h.auth.dispose());
     const win = h.window();
-    await h.auth.attach(win, `${ORIGIN}/omnigent`);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`);
     const wc = win.webContents;
     win.isDestroyed = () => true;
     win.webContents = null;
@@ -508,7 +508,7 @@ describe("Databricks browser session lifecycle", () => {
     });
     t.after(() => h.auth.dispose());
     const win = h.window();
-    await h.auth.attach(win, `${ORIGIN}/omnigent`);
+    await h.auth.attach(win, `${ORIGIN}/pantheon`);
     h.request(win, `${ORIGIN}/login`);
     await drain();
     h.auth.detach(win);

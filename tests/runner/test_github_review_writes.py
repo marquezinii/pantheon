@@ -14,9 +14,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import github_failures, pr_actions, pr_resource
-from omnigent.runner import github_resource as github
-from omnigent.runner.pull_request_errors import (
+from pantheon.runner import github_failures, pr_actions, pr_resource
+from pantheon.runner import github_resource as github
+from pantheon.runner.pull_request_errors import (
     PULL_REQUEST_CHANGED_MESSAGE,
     CommentChangedError,
     InvalidPullRequestInput,
@@ -25,7 +25,7 @@ from omnigent.runner.pull_request_errors import (
     RateLimitedError,
     UnknownOutcomeError,
 )
-from omnigent.runner.session_prs import PullRequestRef
+from pantheon.runner.session_prs import PullRequestRef
 
 # The real write path, before FakeGitHub stands in for it.
 _REAL_GH = github._gh

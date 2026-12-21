@@ -3,7 +3,7 @@
 // lands on that view after a reload. A stored "unread" from the removed Unread
 // tab is unknown now and falls back to "All".
 
-const STORAGE_KEY = "omnigent:inbox-filter";
+const STORAGE_KEY = "pantheon:inbox-filter";
 
 /** Which slice of the Inbox is shown. */
 export type InboxFilter = "all" | "awaiting" | "advisor";

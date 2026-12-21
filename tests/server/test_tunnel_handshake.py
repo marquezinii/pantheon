@@ -6,7 +6,7 @@ import logging
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
-from omnigent.server import tunnel_handshake
+from pantheon.server import tunnel_handshake
 
 
 class _Socket:

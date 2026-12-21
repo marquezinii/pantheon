@@ -7,16 +7,16 @@ import json
 
 import pytest
 
-from omnigent.inner import model_signer
-from omnigent.inner.codex_executor import (
+from pantheon.inner import model_signer
+from pantheon.inner.codex_executor import (
     _build_initial_prompt,
     _parse_codex_gateway_error,
     _refuse_remote_latest_image,
     _to_codex_input_items,
 )
-from omnigent.inner.model_egress import FrozenModelRoute
-from omnigent.inner.model_signer_service import _SignerRelay
-from omnigent.inner.model_signing import (
+from pantheon.inner.model_egress import FrozenModelRoute
+from pantheon.inner.model_signer_service import _SignerRelay
+from pantheon.inner.model_signing import (
     SIGNER_EVENT_PREFIX,
     SIGNING_REJECTED_BODY,
     SIGNING_REJECTED_ERROR_CODE,
@@ -28,7 +28,7 @@ from omnigent.inner.model_signing import (
     reject_claude_provider_side_fetches,
 )
 
-_PLACEHOLDER = "omnigent-session-placeholder"
+_PLACEHOLDER = "pantheon-session-placeholder"
 _OTHER_HOST = "https://other-host.example.test/secret"
 _ROUTE = FrozenModelRoute(method="POST", host="gateway.example.com", path="/v1/responses")
 

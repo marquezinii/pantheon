@@ -2,7 +2,7 @@
 
 A native usage report whose cost grows writes both in one transaction, so it commits once. Its
 lock order follows ``add_daily_cost``: the account rows first (``require_active_account``), then
-the session's usage row, then the user's day row. Run these with ``OMNIGENT_TEST_DB_URI`` set to
+the session's usage row, then the user's day row. Run these with ``PANTHEON_TEST_DB_URI`` set to
 exercise MySQL or PostgreSQL row locks, as the stores-mysql CI job does.
 """
 
@@ -16,13 +16,13 @@ from typing import Any, Literal
 import pytest
 from sqlalchemy import event
 
-from omnigent.db import utils as db_utils
-from omnigent.db.account_authority import target_account_scope
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.db.utils import get_or_create_engine
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.stores.conversation_store import DailyCostDelta
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.db import utils as db_utils
+from pantheon.db.account_authority import target_account_scope
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.db.utils import get_or_create_engine
+from pantheon.server.accounts_store import SqlAlchemyAccountStore
+from pantheon.stores.conversation_store import DailyCostDelta
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 USER = "alice@example.com"
 DAY = "2026-06-05"

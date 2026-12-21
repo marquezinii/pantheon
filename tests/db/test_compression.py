@@ -1,4 +1,4 @@
-"""Tests for the opaque-column compression codec (``omnigent.db.compression``).
+"""Tests for the opaque-column compression codec (``pantheon.db.compression``).
 
 Covers the frame format, the raw/zstd threshold, and — critically — that
 values written before a column was migrated (unframed ``TEXT``) still decode
@@ -15,7 +15,7 @@ import pytest
 from sqlalchemy.dialects import mysql, sqlite
 from sqlalchemy.dialects.postgresql import psycopg, psycopg2
 
-from omnigent.db.compression import (
+from pantheon.db.compression import (
     _MIN_COMPRESS_BYTES,
     CompressedText,
     EncryptedTextPayload,

@@ -44,7 +44,7 @@ def long_sidebar_server(
     with isolated_local_server(
         server_tmp,
         env={
-            "OMNIGENT_WEB_UI_DIST": str(_BUILD_OUTPUT),
+            "PANTHEON_WEB_UI_DIST": str(_BUILD_OUTPUT),
             "PYTHONPATH": server_pythonpath(_REPO_ROOT),
         },
         extra_args=["--agent", str(agent_yaml)],

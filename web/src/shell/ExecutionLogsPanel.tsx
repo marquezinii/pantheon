@@ -41,7 +41,7 @@ import {
 } from "@/hooks/useChildSessions";
 import { useResizablePanel } from "@/hooks/useResizablePanel";
 import { useSessionItems, type RawSessionItem } from "@/hooks/useSessionItems";
-import { getOmnigentPollIntervals } from "@/lib/host";
+import { getPantheonPollIntervals } from "@/lib/host";
 import { useSseEventLog } from "@/hooks/useSseEventLog";
 import type { SseLogEntry } from "@/lib/sseEventLog";
 import { cn } from "@/lib/utils";
@@ -260,9 +260,9 @@ function buildLogEntries(conversationId: string, children: ChildSessionInfo[]): 
 function SessionItemsList({ sessionId }: { sessionId: string }) {
   const sessionActive = useFocusedSessionActive();
   // Poll cadence while the panel is open: an embedding host can override it
-  // via OmnigentHostConfig; absent that (standalone, or the value unset) it
+  // via PantheonHostConfig; absent that (standalone, or the value unset) it
   // falls back to ITEMS_POLL_MS.
-  const itemsPollSeconds = getOmnigentPollIntervals()?.items;
+  const itemsPollSeconds = getPantheonPollIntervals()?.items;
   const itemsPollMs =
     itemsPollSeconds && itemsPollSeconds > 0 ? itemsPollSeconds * 1000 : ITEMS_POLL_MS;
   const { items, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage } =

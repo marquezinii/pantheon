@@ -28,7 +28,7 @@ function wrapper({ children }: { children: ReactNode }) {
 /** A shell that would look the PR up on this device, which the preview never asks. */
 function installShell() {
   const codeHostQuery = vi.fn(async () => ({ ok: false, error: { code: "unsupported" } }));
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).pantheonDesktop = {
     kind: "electron",
     codeHostQuery,
     getDesktopFeatures: async () => ({
@@ -43,7 +43,7 @@ beforeEach(() => {
   host.lookUp.mockReset();
 });
 afterEach(() => {
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
 });
 
 describe("usePullRequestPreview", () => {

@@ -7,7 +7,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { SidebarDataContext } from "@/hooks/useSidebarData";
 import { SpaceFrame } from "./SpaceFrame";
-import { buildOmnigentSdkBootstrapScript } from "../sdk/omnigentSdkRuntimeSource";
+import { buildPantheonSdkBootstrapScript } from "../sdk/pantheonSdkRuntimeSource";
 import { WHERE_WAS_I_HTML } from "../templates/whereWasITemplate";
 import type { Space } from "../api/spaceApi";
 
@@ -239,7 +239,7 @@ it.each(["redraw-first", "focus-first", "focus-moved", "host-focus-moved"])(
       await settle();
     };
     await act(async () => {
-      runInContext(buildOmnigentSdkBootstrapScript({ frameId, nonce }), context);
+      runInContext(buildPantheonSdkBootstrapScript({ frameId, nonce }), context);
       for (const script of scripts) runInContext(script, context);
     });
     await settle();

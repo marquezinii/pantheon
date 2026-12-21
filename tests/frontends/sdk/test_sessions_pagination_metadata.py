@@ -9,7 +9,7 @@ from collections.abc import Callable
 
 import httpx
 import pytest
-from omnigent_client._sessions import SessionsNamespace
+from pantheon_client._sessions import SessionsNamespace
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -214,7 +214,7 @@ async def test_resolve_agent_raises_on_has_more_without_cursor() -> None:
 
     # The bug: raises LookupError after a single request, silently treating
     # the stalled pagination as "not found".
-    # The fix: raises a non-LookupError (e.g. OmnigentError or RuntimeError)
+    # The fix: raises a non-LookupError (e.g. PantheonError or RuntimeError)
     # that indicates the pagination stall, so the caller can distinguish
     # "not found" from "couldn't finish listing".
     assert not isinstance(exc_info.value, LookupError), (

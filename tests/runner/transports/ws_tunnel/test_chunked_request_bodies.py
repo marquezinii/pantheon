@@ -20,7 +20,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.websockets import WebSocketState
 
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.runner.transports.ws_tunnel.frames import (
     BODY_CHUNK_MAX_BYTES,
     CAP_REQUEST_BODY_CHUNKS,
     CHUNKED_BODY_ENCODING,
@@ -36,10 +36,10 @@ from omnigent.runner.transports.ws_tunnel.frames import (
     encode_body_chunks,
     encode_frame,
 )
-from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-from omnigent.runner.transports.ws_tunnel.serve import PendingRequestBody, _handle_tunnel_frame
-from omnigent.runner.transports.ws_tunnel.transport import WSTunnelTransport
-from omnigent.server.routes.runner_tunnel import _sender_loop
+from pantheon.runner.transports.ws_tunnel.registry import TunnelRegistry
+from pantheon.runner.transports.ws_tunnel.serve import PendingRequestBody, _handle_tunnel_frame
+from pantheon.runner.transports.ws_tunnel.transport import WSTunnelTransport
+from pantheon.server.routes.runner_tunnel import _sender_loop
 
 _RUNNER_ID = "runner-chunks-1"
 # Just over two chunks, so a body splits into three messages.

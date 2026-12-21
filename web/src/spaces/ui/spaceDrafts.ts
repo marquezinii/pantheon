@@ -5,7 +5,7 @@ import { create } from "zustand";
 
 import type { Space } from "@/spaces/api/spaceApi";
 
-const STORAGE_KEY = "omnigent:space-drafts";
+const STORAGE_KEY = "pantheon:space-drafts";
 // Keeps the store small if many sessions leave a draft open.
 const MAX_DRAFTS = 20;
 

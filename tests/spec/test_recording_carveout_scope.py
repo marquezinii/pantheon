@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from omnigent.spec import load
+from pantheon.spec import load
 
 _DEV = Path(__file__).resolve().parents[2] / "dev"
 _REPRO_AGENT = _DEV / "repro-agent"
@@ -22,7 +22,7 @@ def test_lane_rules_distinguish_cli_output_from_internal_results() -> None:
 
     assert "record the real command and its output" in lanes
     assert "output is only an error message, hint, or status line" in lanes
-    assert "`omnigent host` prints the wrong error after login expires" in lanes
+    assert "`pantheon host` prints the wrong error after login expires" in lanes
     assert "written evidence is enough when no user interface shows the result" in lanes
     assert "an error string, a value, a log line" not in lanes
 

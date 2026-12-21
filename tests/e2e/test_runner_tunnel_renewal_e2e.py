@@ -36,7 +36,7 @@ def _write_gated_tool_agent(directory: Path) -> None:
             spec_version: 1
             name: renewal-test
             executor:
-              type: omnigent
+              type: pantheon
               config:
                 harness: openai-agents
             prompt: Call the requested tool and report its result.
@@ -49,7 +49,7 @@ def _write_gated_tool_agent(directory: Path) -> None:
         textwrap.dedent('''\
             import asyncio
             from pathlib import Path
-            from omnigent_client.tools import tool
+            from pantheon_client.tools import tool
 
             @tool
             async def gated_increment(counter_path: str, release_path: str) -> str:
@@ -70,7 +70,7 @@ def test_scheduled_renewal_preserves_an_inflight_tool_and_session(
     tmp_path: Path,
     other_replica: bool,
 ) -> None:
-    from omnigent.server.routes.sessions import RUNNER_DISCONNECT_GRACE_S
+    from pantheon.server.routes.sessions import RUNNER_DISCONNECT_GRACE_S
 
     # The old replica must reconcile this renewal before another is scheduled.
     renewal_interval_s = RUNNER_DISCONNECT_GRACE_S + 30 if other_replica else 20
@@ -78,9 +78,9 @@ def test_scheduled_renewal_preserves_an_inflight_tool_and_session(
         mock_llm_server_url,
         tmp_path,
         runner_environment={
-            "OMNIGENT_RUNNER_TUNNEL_RENEWAL_S": str(renewal_interval_s),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "runner-data"),
-            "OMNIGENT_PROCESS_LOG_FILE": str(tmp_path / "runner-process.log"),
+            "PANTHEON_RUNNER_TUNNEL_RENEWAL_S": str(renewal_interval_s),
+            "PANTHEON_DATA_DIR": str(tmp_path / "runner-data"),
+            "PANTHEON_PROCESS_LOG_FILE": str(tmp_path / "runner-process.log"),
         },
     )
     replica = None

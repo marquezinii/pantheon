@@ -1,6 +1,6 @@
 """Tests for the Claude Code ``sessions/<pid>.json`` status reader.
 
-Covers :mod:`omnigent.harnesses.claude_native.status_file` — resolving the status
+Covers :mod:`pantheon.harnesses.claude_native.status_file` — resolving the status
 file for a launched Claude, mapping its interactive status to the runner
 vocabulary, and the per-tick poller that turns it into status edges and
 falls back to the PTY watcher when the file never appears or vanishes.
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native.status_file import (
+from pantheon.harnesses.claude_native.status_file import (
     IDLE,
     RUNNING,
     WAITING,

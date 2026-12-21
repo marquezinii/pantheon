@@ -7,9 +7,9 @@ use std::sync::{Arc, Mutex};
 
 use eframe::egui::{self, Color32, RichText};
 use egui_commonmark::{CommonMarkCache, CommonMarkViewer};
-use omnigent_engine::agent::DefaultBackend;
-use omnigent_engine::model::{Author, Autonomy, FeedItem, FeedKind, RunState, Session, TaskStatus};
-use omnigent_engine::{AppConfig, Team, store};
+use pantheon_engine::agent::DefaultBackend;
+use pantheon_engine::model::{Author, Autonomy, FeedItem, FeedKind, RunState, Session, TaskStatus};
+use pantheon_engine::{AppConfig, Team, store};
 use tokio::task::JoinHandle;
 
 use crate::settings::SettingsWindow;
@@ -17,7 +17,7 @@ use crate::theme;
 
 type SharedSession = Arc<Mutex<Session>>;
 
-pub struct OmnigentApp {
+pub struct PantheonApp {
     runtime: tokio::runtime::Handle,
     config: AppConfig,
     sessions: Vec<SharedSession>,
@@ -46,7 +46,7 @@ fn lock(session: &SharedSession) -> std::sync::MutexGuard<'_, Session> {
     session.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-impl OmnigentApp {
+impl PantheonApp {
     pub fn new(cc: &eframe::CreationContext<'_>, runtime: tokio::runtime::Handle) -> Self {
         theme::apply(&cc.egui_ctx);
         let (config, load_error) = match AppConfig::load() {
@@ -57,7 +57,7 @@ impl OmnigentApp {
             store::load_sessions().into_iter().map(|s| Arc::new(Mutex::new(s))).collect();
         let selected = sessions.first().map(|s| lock(s).id.clone());
         let logo = load_logo(&cc.egui_ctx);
-        let mut app = OmnigentApp {
+        let mut app = PantheonApp {
             runtime,
             settings: SettingsWindow::default(),
             config,
@@ -160,7 +160,7 @@ impl OmnigentApp {
                     if let Some(logo) = &self.logo {
                         ui.add(egui::Image::new((logo.id(), egui::vec2(24.0, 24.0))));
                     }
-                    ui.label(RichText::new("Omnigent").strong().size(18.0).color(theme::TEXT));
+                    ui.label(RichText::new("Pantheon").strong().size(18.0).color(theme::TEXT));
                     ui.label(RichText::new("sua equipe de engenharia de IAs").color(theme::MUTED));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.button("⚙ Equipe e provedores").clicked() {
@@ -349,7 +349,7 @@ impl OmnigentApp {
                                     ui.horizontal(|ui| {
                                         ui.spinner();
                                         ui.label(
-                                            RichText::new(omnigent_engine::util::truncate_end(activity, 90))
+                                            RichText::new(pantheon_engine::util::truncate_end(activity, 90))
                                                 .small()
                                                 .color(theme::TEXT),
                                         );
@@ -652,7 +652,7 @@ impl OmnigentApp {
     }
 }
 
-impl eframe::App for OmnigentApp {
+impl eframe::App for PantheonApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.reap_runs(&ctx);
@@ -674,7 +674,7 @@ impl eframe::App for OmnigentApp {
                     if let Some(logo) = &self.logo {
                         ui.add(egui::Image::new((logo.id(), egui::vec2(96.0, 96.0))));
                     }
-                    ui.label(RichText::new("Bem-vindo ao Omnigent").size(24.0).strong().color(theme::TEXT));
+                    ui.label(RichText::new("Bem-vindo ao Pantheon").size(24.0).strong().color(theme::TEXT));
                     ui.label(
                         RichText::new(
                             "Monte uma equipe com Claude Code, Codex, DeepSeek, Grok, Gemini, modelos gratuitos do \
@@ -725,7 +725,7 @@ fn feed_item(
     let time = item.at.with_timezone(&chrono::Local).format("%H:%M").to_string();
     let (name, name_color) = match &item.author {
         Author::User => ("Você".to_string(), theme::TEXT),
-        Author::System => ("Omnigent".to_string(), theme::MUTED),
+        Author::System => ("Pantheon".to_string(), theme::MUTED),
         Author::Member(id) => {
             (config.member(id).map(|m| m.name.clone()).unwrap_or_else(|| id.clone()), theme::member_color(id))
         }
@@ -819,5 +819,5 @@ fn load_logo(ctx: &egui::Context) -> Option<egui::TextureHandle> {
     let image = image::load_from_memory(include_bytes!("../assets/logo.png")).ok()?.to_rgba8();
     let size = [image.width() as usize, image.height() as usize];
     let color = egui::ColorImage::from_rgba_unmultiplied(size, image.as_raw());
-    Some(ctx.load_texture("omnigent_logo", color, egui::TextureOptions::LINEAR))
+    Some(ctx.load_texture("pantheon_logo", color, egui::TextureOptions::LINEAR))
 }

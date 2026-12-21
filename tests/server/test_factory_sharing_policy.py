@@ -10,17 +10,17 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities import Project
-from omnigent.errors import OmnigentError
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.sharing_policy import SharingPolicyProvider
-from omnigent.server import session_sharing
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ, SharingMode
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.access import DefaultProjectAccessProvider, Page
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.entities import Project
+from pantheon.errors import PantheonError
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.factory.sharing_policy import SharingPolicyProvider
+from pantheon.server import session_sharing
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ, SharingMode
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.access import DefaultProjectAccessProvider, Page
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests.server.test_factory_access import AS_BOB, _app, _client, _level, _seed
 from tests.server.test_project_access_provider import AGENT_ID, ALICE, BOB
 
@@ -80,7 +80,7 @@ def _policy(
 def _granted(policy: SharingPolicyProvider, project: Project, level: int) -> bool:
     try:
         policy.grant(project, CAROL, level, actor=ALICE)
-    except OmnigentError:
+    except PantheonError:
         return False
     return True
 

@@ -99,7 +99,7 @@ export function SettingsNotificationsSection() {
       )}
       {settings === null && (
         <p className="mt-6 text-sm text-muted-foreground">
-          These controls require an up-to-date Omnigent desktop app on macOS.
+          These controls require an up-to-date Pantheon desktop app on macOS.
         </p>
       )}
       {settings && (
@@ -227,7 +227,7 @@ export function SettingsNotificationsSection() {
                   void run(async () => {
                     const sent = await nativeNotify({
                       title: "Test notification",
-                      body: "This is how Omnigent will notify you.",
+                      body: "This is how Pantheon will notify you.",
                       navigatePath: "/settings/notifications",
                     });
                     if (!sent) throw new Error("Notification unavailable");
@@ -258,7 +258,7 @@ export function SettingsNotificationsSection() {
             </SettingsGroup>
           </SettingsItem>
           <p className="text-sm text-muted-foreground">
-            Applies to all Omnigent windows on this Mac.
+            Applies to all Pantheon windows on this Mac.
           </p>
         </fieldset>
       )}

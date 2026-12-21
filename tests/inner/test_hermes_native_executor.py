@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner import hermes_native_executor as hne
-from omnigent.inner.executor import ExecutorError, TurnComplete
+from pantheon.inner import hermes_native_executor as hne
+from pantheon.inner.executor import ExecutorError, TurnComplete
 
 
 def test_supports_flags(tmp_path: Path) -> None:
@@ -89,7 +89,7 @@ async def test_interrupt_session_failure(tmp_path: Path, monkeypatch) -> None:
 
 
 async def test_ambiguous_steering_uses_shared_no_replay_contract(tmp_path: Path, monkeypatch):
-    from omnigent.inner.executor import InjectionDeliveryAmbiguous
+    from pantheon.inner.executor import InjectionDeliveryAmbiguous
 
     sent = []
     interrupted = []
@@ -116,15 +116,15 @@ async def test_unconfirmed_delivery_preserves_native_work_and_late_input_matchin
     import uuid
     from unittest.mock import Mock
 
-    from omnigent.runtime import pending_inputs, session_stream
-    from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
-    from omnigent.runtime.harnesses._scaffold import TurnContext
-    from omnigent.server.routes._sessions.orchestration import _persist_external_conversation_item
-    from omnigent.server.schemas import (
+    from pantheon.runtime import pending_inputs, session_stream
+    from pantheon.runtime.harnesses._executor_adapter import ExecutorAdapter
+    from pantheon.runtime.harnesses._scaffold import TurnContext
+    from pantheon.server.routes._sessions.orchestration import _persist_external_conversation_item
+    from pantheon.server.schemas import (
         CreateResponseRequest,
         SessionEventInput,
     )
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     sent = []
     interrupted = []
@@ -144,7 +144,7 @@ async def test_unconfirmed_delivery_preserves_native_work_and_late_input_matchin
     )
     request = CreateResponseRequest(model="test-agent", input="delayed first input")
     store = SqlAlchemyConversationStore(db_uri)
-    conv = store.create_conversation(title="Test", labels={"omnigent.wrapper": "hermes-native"})
+    conv = store.create_conversation(title="Test", labels={"pantheon.wrapper": "hermes-native"})
     first = pending_inputs.record(
         conv.id,
         [{"type": "input_text", "text": "delayed first input"}],
@@ -189,7 +189,7 @@ async def test_unconfirmed_delivery_preserves_native_work_and_late_input_matchin
         saved = store.list_items(conv.id).data
         expected_ids = [
             uuid.uuid5(
-                uuid.NAMESPACE_URL, f"omnigent-external-item:{conv.id}:hermes:late-row:{index}"
+                uuid.NAMESPACE_URL, f"pantheon-external-item:{conv.id}:hermes:late-row:{index}"
             ).hex
             for index in range(2)
         ]

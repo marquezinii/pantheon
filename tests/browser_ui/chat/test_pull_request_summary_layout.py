@@ -103,9 +103,9 @@ def test_summary_chips_keep_names_and_actions_inside(
         }
     ]
     page.add_init_script(
-        "localStorage.setItem('omnigent:session-workspace-state', "
+        "localStorage.setItem('pantheon:session-workspace-state', "
         f"{json.dumps(json.dumps(rail_state))});"
-        f"localStorage.setItem('omnigent:ui-font-size', '{font_size}');"
+        f"localStorage.setItem('pantheon:ui-font-size', '{font_size}');"
     )
     page.set_viewport_size({"width": 1600, "height": 900})
     page.goto(chat.url)

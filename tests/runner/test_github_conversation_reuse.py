@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import github_resource, pr_resource
+from pantheon.runner import github_resource, pr_resource
 
 _URL = "https://ghe.example.com/example/app/pull/7"
 

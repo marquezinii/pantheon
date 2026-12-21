@@ -2462,43 +2462,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "omnigent"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "eframe",
- "egui_commonmark",
- "image",
- "omnigent-engine",
- "rfd",
- "serde_json",
- "tokio",
- "winresource",
-]
-
-[[package]]
-name = "omnigent-engine"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "async-trait",
- "chrono",
- "directories",
- "ignore",
- "keyring",
- "regex",
- "reqwest",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-util",
- "uuid",
- "which",
-]
-
-[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2534,6 +2497,43 @@ checksum = "7e27344bab6bd370563c941d3bc338c1af8c6b93245abbe4a9a75f7c03a8c41f"
 dependencies = [
  "futures-core",
  "pin-project-lite",
+]
+
+[[package]]
+name = "pantheon"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "eframe",
+ "egui_commonmark",
+ "image",
+ "pantheon-engine",
+ "rfd",
+ "serde_json",
+ "tokio",
+ "winresource",
+]
+
+[[package]]
+name = "pantheon-engine"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "chrono",
+ "directories",
+ "ignore",
+ "keyring",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "uuid",
+ "which",
 ]
 
 [[package]]

@@ -26,16 +26,16 @@ import sqlalchemy as sa
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from omnigent.db.utils import get_or_create_engine
-from omnigent.runner.identity import (
+from pantheon.db.utils import get_or_create_engine
+from pantheon.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.spaces import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.spaces import (
     SPACE_UPDATES_MAX_IDS_PER_COLLECTION,
     SPACE_UPDATES_MAX_LIMIT,
     SPACE_UPDATES_MAX_SNAPSHOT_ITEMS,
@@ -43,10 +43,10 @@ from omnigent.server.spaces import (
     _Close,
     _parse_subscribe,
 )
-from omnigent.spaces.ownership import SpaceOwnership
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.space_store.cache import SpaceCache
+from pantheon.spaces.ownership import SpaceOwnership
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.space_store.cache import SpaceCache
 from tests._helpers.file_access import posix_path, record_file_access
 from tests._helpers.polling import poll_until, poll_until_async
 from tests._helpers.statements import is_write_statement, recorded_statements
@@ -67,7 +67,7 @@ _TWO_COLLECTIONS_SCHEMA = {
 @pytest.fixture(autouse=True)
 def _no_flag_warmup(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> None:
     # Most cases exercise the cache right after the flag is on; the warm-up has its own test.
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     if "rollout_clock" not in request.fixturenames:
         monkeypatch.setattr(spaces_routes, "SPACE_OWNER_FLAG_WARMUP_SECONDS", 0.0)
@@ -108,7 +108,7 @@ _TOKEN = "runner-binding-token"
 def _shifted_clock(monkeypatch: pytest.MonkeyPatch, *, process_wide: bool = False) -> list[float]:
     """Seconds added to the monotonic clock the space routes read; a test moves time forward by
     adding to it. With *process_wide*, every module's clock moves, the cache's max age too."""
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     real = time.monotonic
     offset = [0.0]
@@ -404,7 +404,7 @@ async def test_the_off_path_makes_no_ownership_call(
     stores: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, history: str
 ) -> None:
     # Off requests perform no ownership calls or fencing, including after an earlier attestation.
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     monkeypatch.setattr(spaces_routes, "SPACE_WRITE_DEADLINE_SECONDS", 0.0)
     owner = _Ownership(True) if history == "always-off" else _Ownership(True, epoch=None)
@@ -418,7 +418,7 @@ async def test_the_off_path_makes_no_ownership_call(
         if history != "always-off":
             off = app.state.feature_flags
             app.state.feature_flags = resolve_feature_flags(
-                {"OMNIGENT_FEATURES": "spaces,space_owner_cache"}
+                {"PANTHEON_FEATURES": "spaces,space_owner_cache"}
             )
             for attested in (False, True):
                 owner.attested = attested
@@ -527,7 +527,7 @@ async def test_a_refusal_keeps_the_event_loop_running_while_another_thread_holds
             await client.post(path, json=body, headers=_as(ALICE))  # warm
             if case == "resetting":
                 features = app.state.feature_flags
-                app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+                app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
                 await client.post(path, json=body, headers=_as(ALICE))  # the drain starts
                 app.state.feature_flags = features
         else:
@@ -833,7 +833,7 @@ async def test_a_replaced_account_loses_its_old_space_at_once_with_a_warm_owner_
     # account is then deleted and its name registered again: the new account is someone else,
     # and its reads of the old space are refused at once, whatever the cache holds. The real
     # account registrations and owner check decide it; no grant is involved.
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
 
     accounts = SqlAlchemyAccountStore(stores.db_uri)
     owned_app = _app(stores, tmp_path / "owner", features="spaces,space_owner_cache")
@@ -868,8 +868,8 @@ async def test_a_replaced_account_loses_its_old_space_at_once_with_a_warm_owner_
 
 def _route_gate(app: Any) -> Callable[..., Any]:
     """The owner gate *app*'s spaces router installed on its routes."""
-    from omnigent.planes.routes import iter_effective_routes, original_route
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.planes.routes import iter_effective_routes, original_route
+    from pantheon.server import spaces as spaces_routes
 
     [gate] = {
         type(original_route(route))._owner_gate
@@ -901,7 +901,7 @@ def _gate_bookkeeping(app: Any) -> dict[str, int]:
     """How many entries each container *app*'s spaces router keeps per space holds, by name:
     the dictionaries, sets and queues its route gate reaches through closures, and those of its
     ownership inbox. Found by inspection, as :func:`_owner_cache_of` finds the cache."""
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     sizes: dict[str, int] = {}
     seen: set[int] = set()
@@ -1036,7 +1036,7 @@ async def test_uncached_write_spanning_cache_activation(
         try:
             await _reached(entered, write)
             if transition == "enable":
-                app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": enabled})
+                app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": enabled})
                 await read()  # start the flag warm-up
                 rollout_clock[0] += 301
             else:
@@ -1168,7 +1168,7 @@ async def test_requests_overlapping_a_drain_completion_do_not_start_another_drai
     offset = _shifted_clock(monkeypatch)
     owner = _Ownership(True)
     app = _app(stores, tmp_path, features="spaces,space_owner_cache", ownership=owner)
-    off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+    off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as client:
@@ -1460,8 +1460,8 @@ async def test_a_cache_from_before_a_flag_off_period_is_not_served_after_it_is_o
     stores: SimpleNamespace, tmp_path: Path, rollout_clock: list[float]
 ) -> None:
     owner = _Ownership(True)
-    on = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces,space_owner_cache"})
-    off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+    on = resolve_feature_flags({"PANTHEON_FEATURES": "spaces,space_owner_cache"})
+    off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
     app = _app(stores, tmp_path, features="spaces,space_owner_cache", ownership=owner)
     elsewhere_app = _app(stores, tmp_path / "elsewhere", features="spaces")
     transport = httpx.ASGITransport(app=app)
@@ -1890,8 +1890,8 @@ async def test_turning_the_cache_off_keeps_fencing_writes_through_the_drain(
     offset = _shifted_clock(monkeypatch)  # the drain lasts its default 300 s
     owner = _Ownership(True)
     app = _app(stores, tmp_path, features="spaces,space_owner_cache", ownership=owner)
-    off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
-    on = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces,space_owner_cache"})
+    off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
+    on = resolve_feature_flags({"PANTHEON_FEATURES": "spaces,space_owner_cache"})
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as client:
@@ -1929,7 +1929,7 @@ async def test_an_ownership_loss_during_a_drain_refuses_the_accepted_write(
     # While the cache drains, a write runs under the ownership fence. Ownership is lost after the
     # write has staged its file and before its commit: the commit is refused and nothing is stored.
     owner = _Ownership(True)
-    off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+    off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
     losing = {"armed": False}
     real_fdopen = os.fdopen
 
@@ -2053,7 +2053,7 @@ async def test_a_write_admitted_as_owner_is_refused_after_ownership_becomes_unkn
         )
         record = created.json()["result"]
 
-        off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+        off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
         if flag_off == "during-admission":
             # The admission reads the flag, then asks the provider for its attestation: the flag
             # is turned off at that moment, after the reading, as a live flag change lands.
@@ -2123,7 +2123,7 @@ async def test_a_delayed_body_uses_up_the_deadline_the_write_was_admitted_with(
     admitted: str,
 ) -> None:
     # The deadline starts at admission, including creates and requests that start the drain.
-    from omnigent.stores.space_store import deadline as deadline_module
+    from pantheon.stores.space_store import deadline as deadline_module
 
     real_monotonic = time.monotonic
     late = [0.0]
@@ -2165,7 +2165,7 @@ async def test_a_delayed_body_uses_up_the_deadline_the_write_was_admitted_with(
             path, body = f"/v1/spaces/templates/{space['template_id']}/use", {}
         listed_before = await client.get("/v1/spaces", headers=_as(ALICE))
         if admitted == "first-after-it-turns-off":
-            app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+            app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
         request = asyncio.create_task(
             client.post(path, json=body, headers={**_as(ALICE), "X-Delay-Body": "1"})
         )
@@ -2308,7 +2308,7 @@ async def test_a_notifier_stalled_part_way_leaves_the_loop_serving_and_the_fence
         if (
             event == "call"
             and frame.f_code.co_name == "_post"
-            and frame.f_code.co_filename.endswith(os.path.join("omnigent", "server", "spaces.py"))
+            and frame.f_code.co_filename.endswith(os.path.join("pantheon", "server", "spaces.py"))
         ):
             stalled.set()
             resume.wait(10)
@@ -2688,7 +2688,7 @@ def _published_sync(
 def _short_grace(monkeypatch: pytest.MonkeyPatch) -> None:
     # A handover the tests can step through: a 3 s grace over a 2 s write deadline, which the
     # setup's own writes meet on a loaded machine.
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     monkeypatch.setattr(spaces_routes, "SPACE_WRITE_DEADLINE_SECONDS", 2.0)
     monkeypatch.setattr(spaces_routes, "WRITE_DEADLINE_MARGIN_SECONDS", 0.0)
@@ -2714,11 +2714,11 @@ def test_the_socket_is_closed_with_4404_while_the_feature_is_off(
     # Off at the handshake, the socket is closed before any frame. Once on, a malformed
     # subscribe is closed with 1008, a binary frame with 1003, and a live socket is closed with
     # 4404 at its next heartbeat after the feature turns off again.
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     monkeypatch.setattr(spaces_routes, "SPACE_UPDATES_HEARTBEAT_SECONDS", 0.05)
-    on = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces,space_owner_cache"})
-    off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+    on = resolve_feature_flags({"PANTHEON_FEATURES": "spaces,space_owner_cache"})
+    off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
     with _one_loop_client(stores, tmp_path, features="spaces") as client:
         space = _published_sync(client)
         with pytest.raises(WebSocketDisconnect) as closed_at_the_handshake:
@@ -2750,7 +2750,7 @@ def test_the_socket_is_closed_with_4404_while_the_feature_is_off(
 def test_a_subscribe_gets_a_snapshot_of_the_listed_records_then_the_pushed_write(
     stores: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     monkeypatch.setattr(spaces_routes, "SPACE_UPDATES_HEARTBEAT_SECONDS", 0.05)
     opened, scanned = record_file_access(monkeypatch, tmp_path, binary_reads_only=True)
@@ -2817,7 +2817,7 @@ def test_a_later_subscribe_replaces_the_set_and_is_answered_with_its_own_snapsho
 def test_alternating_snapshots_skip_large_defaults(
     stores: SimpleNamespace, tmp_path: Path
 ) -> None:
-    from omnigent.spaces.service import _described_revisions
+    from pantheon.spaces.service import _described_revisions
 
     before = _described_revisions.held_bytes
     defaults = {"cards": [{"id": f"card{i}", "value": {"title": "x" * 3800}} for i in range(500)]}
@@ -2838,7 +2838,7 @@ def test_a_warm_subscribe_never_decodes_its_revision_s_frontend(
     # without it, kept per process once a data call has read it (the setup's creates here), so
     # a subscribe decodes no frontend, however many list calls it makes, while each subscriber
     # is still authorized. The service's real decoder is only observed.
-    from omnigent.spaces import service as service_module
+    from pantheon.spaces import service as service_module
 
     real_json = service_module.json
     decodes: list[int] = []
@@ -2968,7 +2968,7 @@ def test_losing_the_space_closes_its_socket_and_refuses_the_next_with_the_routin
 
         monkeypatch.setattr(io, "open", held_open)
     elif phase == "before-subscribe":
-        from omnigent.server import spaces as spaces_routes
+        from pantheon.server import spaces as spaces_routes
 
         # Only a registered socket sends heartbeats: the first shows it is past its handshake.
         monkeypatch.setattr(spaces_routes, "SPACE_UPDATES_HEARTBEAT_SECONDS", 0.2)
@@ -3018,7 +3018,7 @@ def test_an_overflowing_collection_is_reconciled_with_a_snapshot(
     # a socket subscribing to the new revision gets its snapshot.
     from starlette.websockets import WebSocket
 
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     released = threading.Event()
     original_send = WebSocket.send
@@ -3251,7 +3251,7 @@ def test_a_socket_s_snapshot_waits_only_for_a_write_that_cannot_push_its_change(
         "attested": None,
         "unattested": _Ownership(True, attested=False),
     }[provider]
-    on = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces,space_owner_cache"})
+    on = resolve_feature_flags({"PANTHEON_FEATURES": "spaces,space_owner_cache"})
     real_link = os.link
     armed = {"on": False}
     entered = threading.Event()
@@ -3360,8 +3360,8 @@ def test_a_commit_made_while_the_flag_flickers_off_reaches_a_live_socket_by_a_re
     # flag on whose commit lands while it is off. Without the close it would wait for its
     # heartbeat and never see the change. Left off, the close is 4409 at once, a new socket is
     # refused with 4404, and the record is stored.
-    on = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces,space_owner_cache"})
-    off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+    on = resolve_feature_flags({"PANTHEON_FEATURES": "spaces,space_owner_cache"})
+    off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
     real_link = os.link
     armed = {"on": False}
     entered, resume = threading.Event(), threading.Event()
@@ -3570,7 +3570,7 @@ def test_a_commit_during_a_shared_load_reaches_its_joiner_after_it(
 def test_a_socket_from_unknown_ownership_is_rechecked_when_the_space_is_acquired(
     stores: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     _short_grace(monkeypatch)
     owner = _Ownership(True, epoch=None)
@@ -3617,9 +3617,9 @@ def test_a_grant_backed_socket_handshake_authenticates_off_the_event_loop(
     # every check; the socket handshake must not run that read on the event loop.
     import secrets as secrets_module
 
-    from omnigent.runtime import init as init_runtime
-    from omnigent.runtime import telemetry
-    from omnigent.runtime.caps import RuntimeCaps
+    from pantheon.runtime import init as init_runtime
+    from pantheon.runtime import telemetry
+    from pantheon.runtime.caps import RuntimeCaps
 
     telemetry.init()
     init_runtime(
@@ -3631,9 +3631,9 @@ def test_a_grant_backed_socket_handshake_authenticates_off_the_event_loop(
             cache_dir=tmp_path / "oidc-cache",
         ),
     )
-    from omnigent.server.device_grant_store import DeviceGrantStore
-    from omnigent.server.oidc import OIDCConfig
-    from omnigent.server.routes.device_auth import issue_login_grant
+    from pantheon.server.device_grant_store import DeviceGrantStore
+    from pantheon.server.oidc import OIDCConfig
+    from pantheon.server.routes.device_auth import issue_login_grant
 
     secret = secrets_module.token_bytes(32)
     issuer = "https://issuer.example"
@@ -3710,7 +3710,7 @@ def test_a_grant_backed_socket_handshake_authenticates_off_the_event_loop(
             assert socket.receive_json()["type"] == "snapshot"
 
             assert sql_threads and all(thread != loop_thread for thread in sql_threads)
-            from omnigent.server.oidc import mint_session_token
+            from pantheon.server.oidc import mint_session_token
 
             token = mint_session_token(ALICE, secret, 7 * 86400, "oidc")
             if ending == "revoke":
@@ -3745,7 +3745,7 @@ def test_a_grant_backed_socket_handshake_authenticates_off_the_event_loop(
 def test_turning_the_feature_off_stops_a_snapshot_between_its_collections(
     stores: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+    off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
     real_open = io.open
     armed = {"on": False}
     opened: list[str] = []
@@ -3860,9 +3860,9 @@ def test_a_viewers_http_read_refused_after_its_grant_left_storage_revokes_its_so
 def test_a_snapshot_waits_out_the_flag_warm_up(
     stores: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
-    on = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces,space_owner_cache"})
+    on = resolve_feature_flags({"PANTHEON_FEATURES": "spaces,space_owner_cache"})
     monkeypatch.setattr(spaces_routes, "SPACE_OWNER_FLAG_WARMUP_SECONDS", 1.0)
     with _one_loop_client(stores, tmp_path, features="spaces") as client:
         # Setup runs with the feature off, so the warm-up starts only at the flip below.
@@ -3886,7 +3886,7 @@ def test_a_socket_resuming_from_its_epoch_drop_leaves_a_drain_started_meanwhile_
     # finds the feature off and closes with 4404; the drain is left as it was and ends when due,
     # so an unknown owner's write is then accepted rather than fenced by a drain restarted later.
     offset = _shifted_clock(monkeypatch)
-    off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+    off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
     owner = _Ownership(True)
     answers: list[Any] = []
     with _one_loop_client(
@@ -3959,8 +3959,8 @@ def test_a_snapshot_waits_out_a_whole_cache_reset_and_starts_once_it_reports(
     # next heartbeat.
     from concurrent.futures import ThreadPoolExecutor
 
-    on = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces,space_owner_cache"})
-    off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+    on = resolve_feature_flags({"PANTHEON_FEATURES": "spaces,space_owner_cache"})
+    off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
     owner = _Ownership(True)
     pool = ThreadPoolExecutor(max_workers=1)
     release_blocker, blocker_running, queued = (
@@ -4117,8 +4117,8 @@ def test_a_revoke_with_the_feature_off_schedules_no_recheck(
     # reads the store or the database after the requests.
     grants = SpaceGrantStore(stores.db_uri)
     grouped = SimpleNamespace(**{**vars(stores), "permissions": grants})
-    off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
-    monkeypatch.setattr("omnigent.server.spaces.SPACE_UPDATES_HEARTBEAT_SECONDS", 0.2)
+    off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
+    monkeypatch.setattr("pantheon.server.spaces.SPACE_UPDATES_HEARTBEAT_SECONDS", 0.2)
     with _one_loop_client(grouped, tmp_path, features="spaces,space_owner_cache") as client:
         space = _published_sync(client)
         _grant_read(client, space, BOB)
@@ -4211,13 +4211,13 @@ def test_a_revoke_pass_stops_when_the_feature_turns_off_mid_pass(
     # The pass is held between its viewers; the feature goes off. The remaining viewer
     # checks stop: their sockets are closed by the flag watcher anyway, and the checks
     # would only add database work after them.
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     # The flag has no notification: an idle socket sees it off at its next heartbeat.
     monkeypatch.setattr(spaces_routes, "SPACE_UPDATES_HEARTBEAT_SECONDS", 0.2)
     grants = SpaceGrantStore(stores.db_uri)
     grouped = SimpleNamespace(**{**vars(stores), "permissions": grants})
-    off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+    off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
     watchers = (BOB, "carol@example.com")
     armed = {"on": False}
     first_check = threading.Event()
@@ -4658,7 +4658,7 @@ def test_an_agent_connection_is_refused_while_the_owner_s_own_socket_works(
     # An agent's source session can be shared with an editor after it connects, which only a
     # check on every read would see. So an agent's socket is refused, even from its owner's
     # private session, and the agent reads through HTTP, which checks its session each time.
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+    from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
 
     session = stores.conversations.create_conversation(runner_id=token_bound_runner_id(_TOKEN))
     stores.permissions.grant(ALICE, session.id, LEVEL_OWNER)
@@ -4691,7 +4691,7 @@ def test_an_agent_connection_is_refused_while_the_owner_s_own_socket_works(
 async def test_encoding_a_frame_of_the_admitted_size_leaves_the_event_loop_running(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.spaces import SPACE_UPDATES_MAX_SNAPSHOT_ITEMS, _encode_frame
+    from pantheon.server.spaces import SPACE_UPDATES_MAX_SNAPSHOT_ITEMS, _encode_frame
 
     records = [
         {"id": f"{index:064d}", "version": "v1." + "A" * 116}
@@ -4730,7 +4730,7 @@ def test_a_socket_lifetime_that_is_not_a_finite_positive_number_is_refused(
 ) -> None:
     # The lifetime bounds how long a socket outlives an access change it is never told of, so
     # one that never ends, or that no timer can schedule, is refused before the router is built.
-    from omnigent.server.spaces import SPACE_MAX_LIFETIME_ENV, _socket_lifetime_seconds
+    from pantheon.server.spaces import SPACE_MAX_LIFETIME_ENV, _socket_lifetime_seconds
 
     monkeypatch.setenv(SPACE_MAX_LIFETIME_ENV, environment)
     with pytest.raises(ValueError):
@@ -4749,7 +4749,7 @@ def test_a_socket_admission_reads_the_viewers_registration_once(
     # admitted this way gets its snapshot. Each check (admission, before the load and after it)
     # reads the space's record from storage at most once, and the two after admission read it
     # from the owner cache when the provider attests.
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     # Only an admitted socket sends heartbeats, and a heartbeat runs no statement: the first
     # one marks the end of admission.
@@ -4813,7 +4813,7 @@ def test_a_socket_being_denied_pins_no_stream_capacity(
         return real_open(file, *args, **keywords)
 
     monkeypatch.setattr(io, "open", held_record_read)
-    monkeypatch.setenv("OMNIGENT_SPACES_MAX_SOCKETS_PER_SPACE", "1")
+    monkeypatch.setenv("PANTHEON_SPACES_MAX_SOCKETS_PER_SPACE", "1")
     with _one_loop_client(stores, tmp_path, features="spaces,space_owner_cache") as client:
         space = _published_sync(client)  # ALICE's private space; BOB holds no grant
         armed.set()
@@ -4856,7 +4856,7 @@ def test_a_socket_waiting_for_its_space_polls_nothing_between_heartbeats(
 ) -> None:
     # While its space's ownership is unknown, a socket waits on events, not a timer: the
     # provider is asked again only when the space's ownership changes or the heartbeat ticks.
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     monkeypatch.setattr(spaces_routes, "SPACE_UPDATES_HEARTBEAT_SECONDS", 1.5)
     owner = _Ownership(True)
@@ -5251,7 +5251,7 @@ def test_a_cancelled_revoke_still_invalidates_the_sockets(
     # affected socket. A revoke that fails once its caller is gone is logged, not lost.
     import logging
 
-    caplog.set_level(logging.WARNING, logger="omnigent.server.routes.space_permissions")
+    caplog.set_level(logging.WARNING, logger="pantheon.server.routes.space_permissions")
     caplog.set_level(logging.WARNING, logger="asyncio")
     grants = SpaceGrantStore(stores.db_uri)
     grouped = SimpleNamespace(**{**vars(stores), "permissions": grants})
@@ -5366,13 +5366,13 @@ def test_a_socket_closes_with_4409_at_its_lifetime_bound(
     # Exercise the real lifetime timer alone. For the tie, release both sleepers in one
     # loop turn on an idle socket. A sender finishing a snapshot can also observe disable,
     # so subscribing would race the very timers this case is intended to exercise.
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     together = ending != "alone"
     deadline = 1.0 if together else 0.05
     monkeypatch.setattr(spaces_routes, "SPACE_UPDATES_MAX_LIFETIME_SECONDS", deadline)
     monkeypatch.setattr(spaces_routes, "SPACE_UPDATES_LIFETIME_JITTER_SECONDS", 0.0)
-    off = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces"})
+    off = resolve_feature_flags({"PANTHEON_FEATURES": "spaces"})
     with _one_loop_client(stores, tmp_path, features="spaces,space_owner_cache") as client:
         space = _published_sync(client)
         if together:
@@ -5420,7 +5420,7 @@ def test_a_delete_closes_its_sockets_only_once_the_space_is_gone(
     # passes while it reads the metadata) leaves the space intact, so it is not reported gone:
     # the owner's socket keeps receiving changes. The grants are gone, so the former reader's
     # socket is revoked and receives no change metadata.
-    from omnigent.stores.space_store import deadline as deadline_module
+    from pantheon.stores.space_store import deadline as deadline_module
 
     late = {"armed": False, "offset": 0.0}
     real_monotonic = time.monotonic
@@ -5507,7 +5507,7 @@ def test_mixed_fleet_keeps_polling(stores: SimpleNamespace, tmp_path: Path) -> N
 def test_publisher_withdrawal_closes_live_socket(
     stores: SimpleNamespace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server import spaces as spaces_routes
+    from pantheon.server import spaces as spaces_routes
 
     monkeypatch.setattr(spaces_routes, "SPACE_UPDATES_HEARTBEAT_SECONDS", 0.1)
     owner = _Ownership(True)

@@ -29,7 +29,7 @@ import {
   type TicketEvent,
   type TicketPullRequestRead,
 } from "@/lib/factoryApi";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { resolveIdentity } from "@/lib/identity";
 import { COMPOSER_SEND_SHORTCUT_STORAGE_KEY } from "@/lib/composerSendShortcutPreferences";
 import { LEVEL_MANAGE, LEVEL_READ } from "@/lib/permissionsApi";
@@ -244,8 +244,8 @@ function serve({
       method,
       path,
       body,
-      sliceKey: new Headers(init?.headers).get("x-databricks-omnigent-slice-key"),
-      replay: new Headers(init?.headers).get("x-omnigent-manager-setup-replay"),
+      sliceKey: new Headers(init?.headers).get("x-databricks-pantheon-slice-key"),
+      replay: new Headers(init?.headers).get("x-pantheon-manager-setup-replay"),
     });
     if (method === "POST" && path.startsWith(LINKS) && remainingRoutingRefusals-- > 0)
       return json({ error: { code: "wrong_replica", slice_key: "owner-host" } }, 400);
@@ -694,7 +694,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
   clients.splice(0).forEach((client) => client.clear());
   clearFactoryDraftsForTests();
   localStorage.removeItem(COMPOSER_SEND_SHORTCUT_STORAGE_KEY);
@@ -2541,7 +2541,7 @@ it.each(["standalone", "host", "host with member"])(
     });
     let rejectEmptySearch = true;
     if (hostSearch) {
-      setOmnigentHostConfig({
+      setPantheonHostConfig({
         searchUsers: async (query) => {
           if (query === "stranger@example.test") {
             await emptySearch;

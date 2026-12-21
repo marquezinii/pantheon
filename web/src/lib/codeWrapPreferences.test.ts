@@ -134,7 +134,7 @@ it("drops an unsaved choice on another window's write even with no reader mounte
 
   // sessionStorage and other keys are not this preference.
   window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: sessionStorage }));
-  window.dispatchEvent(new StorageEvent("storage", { key: "omnigent:another-preference" }));
+  window.dispatchEvent(new StorageEvent("storage", { key: "pantheon:another-preference" }));
   expect(renderHook(() => useCodeBlockWordWrap()).result.current).toBe(false);
   cleanup();
 

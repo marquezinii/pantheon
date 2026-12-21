@@ -66,7 +66,7 @@ def _issue(author: str = "community") -> BronzeIssue:
         20,
         "Runner reconnect crashes after network disconnect",
         "The runner drops its active session and cannot reconnect after the network returns.",
-        "https://github.com/omnigent-ai/omnigent/issues/20",
+        "https://github.com/marquezinii/pantheon/issues/20",
         author,
         (),
         datetime(2026, 9, 1, tzinfo=UTC),

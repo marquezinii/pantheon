@@ -179,10 +179,10 @@ describe("update overlay", () => {
     const overlay = controller.ensureOverlay(parent);
     assert.equal(windows[0], overlay);
 
-    onHandlers.get("omnigent:overlay-height")({ sender: overlay.webContents }, 180.4);
+    onHandlers.get("pantheon:overlay-height")({ sender: overlay.webContents }, 180.4);
 
     assert.deepEqual(parent.webContents.sent.at(-1), {
-      channel: "omnigent:update-overlay-height",
+      channel: "pantheon:update-overlay-height",
       payload: 180,
     });
     assert.deepEqual(overlay.bounds, {
@@ -193,13 +193,13 @@ describe("update overlay", () => {
     });
     assert.deepEqual(overlay.ignoreMouse.at(-1), { ignore: false, options: undefined });
     assert.equal(
-      await handleHandlers.get("omnigent:get-update-overlay-height")({
+      await handleHandlers.get("pantheon:get-update-overlay-height")({
         sender: parent.webContents,
       }),
       180,
     );
     assert.equal(
-      await handleHandlers.get("omnigent:get-update-overlay-height")({
+      await handleHandlers.get("pantheon:get-update-overlay-height")({
         sender: new FakeWebContents(),
       }),
       0,
@@ -207,7 +207,7 @@ describe("update overlay", () => {
 
     overlay.destroy();
     assert.deepEqual(parent.webContents.sent.at(-1), {
-      channel: "omnigent:update-overlay-height",
+      channel: "pantheon:update-overlay-height",
       payload: 0,
     });
   });
@@ -227,10 +227,10 @@ describe("update overlay", () => {
     const parent = new FakeWindow();
     const overlay = controller.ensureOverlay(parent);
 
-    onHandlers.get("omnigent:overlay-height")({ sender: overlay.webContents }, 0);
+    onHandlers.get("pantheon:overlay-height")({ sender: overlay.webContents }, 0);
 
     assert.deepEqual(parent.webContents.sent.at(-1), {
-      channel: "omnigent:update-overlay-height",
+      channel: "pantheon:update-overlay-height",
       payload: 0,
     });
     assert.equal(overlay.bounds.height, 1);
@@ -244,7 +244,7 @@ describe("update overlay", () => {
     const { controller, onHandlers } = makeOverlay();
     const parent = new FakeWindow();
     const overlay = controller.ensureOverlay(parent);
-    onHandlers.get("omnigent:overlay-height")({ sender: overlay.webContents }, 0);
+    onHandlers.get("pantheon:overlay-height")({ sender: overlay.webContents }, 0);
 
     parent.emit("resize");
     assert.equal(overlay.bounds.height, 1);
@@ -260,7 +260,7 @@ describe("update overlay", () => {
     parent.emit("move");
     assert.equal(overlay.bounds.height, 1);
 
-    onHandlers.get("omnigent:overlay-height")({ sender: overlay.webContents }, 180);
+    onHandlers.get("pantheon:overlay-height")({ sender: overlay.webContents }, 180);
     parent.emit("resize");
     assert.equal(overlay.bounds.height, 180);
   });
@@ -270,7 +270,7 @@ describe("update overlay", () => {
     const parent = new FakeWindow();
     const overlay = controller.ensureOverlay(parent);
 
-    await handleHandlers.get("omnigent:overlay-update-download")({ sender: overlay.webContents });
+    await handleHandlers.get("pantheon:overlay-update-download")({ sender: overlay.webContents });
 
     assert.deepEqual(calls, [{ openAbout: parent }, "download"]);
     assert.equal(overlay.bounds.height, 1);
@@ -279,7 +279,7 @@ describe("update overlay", () => {
       options: { forward: true },
     });
     assert.deepEqual(parent.webContents.sent.at(-1), {
-      channel: "omnigent:update-overlay-height",
+      channel: "pantheon:update-overlay-height",
       payload: 0,
     });
   });
@@ -288,7 +288,7 @@ describe("update overlay", () => {
     const { calls, controller, handleHandlers } = makeOverlay();
     const parent = new FakeWindow();
     const overlay = controller.ensureOverlay(parent);
-    const download = handleHandlers.get("omnigent:overlay-update-download");
+    const download = handleHandlers.get("pantheon:overlay-update-download");
 
     await assert.rejects(download({ sender: new FakeWebContents() }), /shell overlay page/);
     overlay.webContents.url = "https://evil.example/";
@@ -303,7 +303,7 @@ describe("update overlay", () => {
     const { controller, onHandlers } = makeOverlay();
     const parent = new FakeWindow();
     const overlay = controller.ensureOverlay(parent);
-    onHandlers.get("omnigent:overlay-height")({ sender: overlay.webContents }, 180);
+    onHandlers.get("pantheon:overlay-height")({ sender: overlay.webContents }, 180);
 
     controller.suppress(parent);
     assert.equal(overlay.bounds.height, 1);
@@ -312,7 +312,7 @@ describe("update overlay", () => {
     assert.equal(overlay.bounds.height, 180);
     assert.deepEqual(overlay.ignoreMouse.at(-1), { ignore: false, options: undefined });
     assert.deepEqual(parent.webContents.sent.at(-1), {
-      channel: "omnigent:update-overlay-height",
+      channel: "pantheon:update-overlay-height",
       payload: 180,
     });
   });

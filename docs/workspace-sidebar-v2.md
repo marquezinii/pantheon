@@ -1,7 +1,7 @@
 # Workspace sidebar v2
 
 Sidebar v2 rebuilds the workspace sidebar around tabs that behave the way
-browser tabs do. We want Omnigent to work for general knowledge work as well as
+browser tabs do. We want Pantheon to work for general knowledge work as well as
 coding, and browser-style navigation is something every new user already knows.
 
 ## Principles
@@ -50,21 +50,21 @@ side chats, agents, tasks and text search.
 
 ## Links
 
-A link is `omnigent://<kind>[/<id>]?<parameters>`, and a plain `https://`
+A link is `pantheon://<kind>[/<id>]?<parameters>`, and a plain `https://`
 address opens in a browser tab. Some examples:
 
 | Link | Shows |
 | --- | --- |
-| `omnigent://files?path=src/parser.ts&line=42` | A file at a line. `line=40-48` cites a range, and `column` a column. |
-| `omnigent://changes?path=src/parser.ts&line=42` | That file in the session's diff. |
-| `omnigent://changes?base=main&head=feature` | Another comparison: `base` against `head`, or against the working copy without `head`. |
-| `omnigent://pull?url=<pull request URL>&view=changes` | A pull request's changes. `view` is `summary`, `comments`, `commits` or `changes`. The link can also name a `path`, `line` and `commit`, but the page can't show those yet: it shows the whole view with a note saying so. |
-| `omnigent://terminal/<key>`, `omnigent://agent/<id>`, `omnigent://chat/<id>` | A terminal, an agent or a side chat. |
-| `omnigent://search?q=<text>` | Text search. |
+| `pantheon://files?path=src/parser.ts&line=42` | A file at a line. `line=40-48` cites a range, and `column` a column. |
+| `pantheon://changes?path=src/parser.ts&line=42` | That file in the session's diff. |
+| `pantheon://changes?base=main&head=feature` | Another comparison: `base` against `head`, or against the working copy without `head`. |
+| `pantheon://pull?url=<pull request URL>&view=changes` | A pull request's changes. `view` is `summary`, `comments`, `commits` or `changes`. The link can also name a `path`, `line` and `commit`, but the page can't show those yet: it shows the whole view with a note saying so. |
+| `pantheon://terminal/<key>`, `pantheon://agent/<id>`, `pantheon://chat/<id>` | A terminal, an agent or a side chat. |
+| `pantheon://search?q=<text>` | Text search. |
 
-An `omnigent://` link can add `session=<id>` to open in another session's
+An `pantheon://` link can add `session=<id>` to open in another session's
 sidebar, or `tab=<id>` to open in a specific tab. A web page addressed that way
-is `omnigent://web?url=<encoded URL>&session=<id>`. A pull request is named by its URL, and a
+is `pantheon://web?url=<encoded URL>&session=<id>`. A pull request is named by its URL, and a
 sub-page URL such as `…/pull/12/files` becomes the matching view. Each link has
 one canonical text, so the same place always gets the same link.
 
@@ -93,7 +93,7 @@ What's settled and what's open:
   agents emitting these links in chat and having them open in the sidebar; and
   a way for an agent to open a place directly.
 - **Open:** how these links sit beside the existing session links
-  (`omnigent://<host>/c/<id>`), which use the same scheme; whether code-host
+  (`pantheon://<host>/c/<id>`), which use the same scheme; whether code-host
   URLs and absolute paths in chat resolve to places; and whether the syntax
   becomes a stable, documented contract.
 
@@ -114,8 +114,8 @@ then to `README.md`.
 ## Flag
 
 The change that routes the sidebar to v2 adds one server feature flag,
-`workspace_sidebar_v2`, in `omnigent/server/feature_flags.py`. It is off by
-default and listed in `/v1/info`; `OMNIGENT_FEATURES=workspace_sidebar_v2`
+`workspace_sidebar_v2`, in `pantheon/server/feature_flags.py`. It is off by
+default and listed in `/v1/info`; `PANTHEON_FEATURES=workspace_sidebar_v2`
 turns it on. With it off, the sidebar is unchanged.
 
 Sidebar v2 shows a session's chat and workspace sidebar edge to edge, with sharp
@@ -124,7 +124,7 @@ corners.
 ## Data
 
 The sidebar reads through the workspace API
-(`omnigent/api/workspace/v1alpha1/workspace.proto`), which the session's host
+(`pantheon/api/workspace/v1alpha1/workspace.proto`), which the session's host
 serves over the routes described in `docs/workspace-fast-track.md`. Clients ask
 the host which methods it serves before calling one. Until hosts serve search
 and the git methods, search uses the existing REST routes and Diffs shows only

@@ -1,6 +1,6 @@
 """A foreground host's terminal hangup must let an in-flight turn finish.
 
-``omnigent host`` runs in the foreground of a real terminal (a pty), a session
+``pantheon host`` runs in the foreground of a real terminal (a pty), a session
 on that host has a turn waiting on the model, and the terminal closes. The
 kernel delivers SIGHUP to the host, which dies by it. The reply should still
 reach the session before the runner exits. SIGTERM and Ctrl-C controls stop
@@ -25,8 +25,8 @@ import pexpect
 import pytest
 import yaml
 
-from omnigent.inner import _proc
-from omnigent.process_logging import PROCESS_LOG_FILE_ENV_VAR
+from pantheon.inner import _proc
+from pantheon.process_logging import PROCESS_LOG_FILE_ENV_VAR
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests._helpers.live_server import isolated_local_server, isolated_process_env
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -56,11 +56,11 @@ executor:
 
 
 class _ForegroundHostTerminal:
-    """``omnigent host`` as the session leader of a pty, drained like a terminal."""
+    """``pantheon host`` as the session leader of a pty, drained like a terminal."""
 
     def __init__(self, root: Path, base_url: str, mock_url: str, *, use_zygote: bool) -> None:
         home = root / "home"
-        config = home / ".omnigent"
+        config = home / ".pantheon"
         config.mkdir(parents=True)
         self.host_id = uuid.uuid4().hex
         name = f"hangup-{self.host_id[:8]}"
@@ -73,20 +73,20 @@ class _ForegroundHostTerminal:
             {
                 "OPENAI_BASE_URL": f"{mock_url}/v1",
                 "OPENAI_API_KEY": "mock-key",
-                "OMNIGENT_RUNNER_ZYGOTE": str(int(use_zygote)),
+                "PANTHEON_RUNNER_ZYGOTE": str(int(use_zygote)),
             },
             None,
         )
         env.update(
-            OMNIGENT_CONFIG_HOME=str(config),
-            OMNIGENT_HOST_ID=self.host_id,
-            OMNIGENT_HOST_NAME=name,
+            PANTHEON_CONFIG_HOME=str(config),
+            PANTHEON_HOST_ID=self.host_id,
+            PANTHEON_HOST_NAME=name,
             TERM="xterm-256color",
         )
         env[PROCESS_LOG_FILE_ENV_VAR] = str(self.log_path)
         self.child = pexpect.spawn(
             runner_executable(),
-            ["-m", "omnigent", "host", "--server", base_url, "--non-interactive", "--no-open"],
+            ["-m", "pantheon", "host", "--server", base_url, "--non-interactive", "--no-open"],
             env=apply_runner_env(env),
             cwd=compat_runner_cwd() or str(root),
             encoding="utf-8",

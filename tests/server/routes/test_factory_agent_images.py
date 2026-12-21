@@ -11,15 +11,15 @@ import httpx
 import pytest
 from PIL import Image
 
-from omnigent.factory import files
-from omnigent.mcp_selection import FACTORY_MCP_SELECTION, selected_mcp_spec
-from omnigent.planes.routes import iter_effective_routes, retain_routes, route_identity
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.runner.tool_dispatch import _execute_file_tool, build_native_relay_tool_schemas
-from omnigent.server.auth import LEVEL_READ
-from omnigent.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
-from omnigent.spec.types import AgentSpec
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.factory import files
+from pantheon.mcp_selection import FACTORY_MCP_SELECTION, selected_mcp_spec
+from pantheon.planes.routes import iter_effective_routes, retain_routes, route_identity
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.runner.tool_dispatch import _execute_file_tool, build_native_relay_tool_schemas
+from pantheon.server.auth import LEVEL_READ
+from pantheon.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
+from pantheon.spec.types import AgentSpec
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.server.routes.test_factory_file_routes import board  # noqa: F401
 from tests.server.routes.test_factory_routes import AS_ALICE, AS_BOB, _from_agent, _share
 from tests.server.test_project_access_provider import ALICE, BOB
@@ -224,7 +224,7 @@ async def test_ticket_destination_errors_never_fall_back_to_session_upload(
 async def test_factory_selection_exposes_only_the_extended_uploader() -> None:
     from dataclasses import replace
 
-    from omnigent.spec.types import ToolGroupsConfig
+    from pantheon.spec.types import ToolGroupsConfig
 
     factory_tools = {tool["name"]: tool for tool in build_native_relay_tool_schemas(_spec())}
     upload = factory_tools["sys_files_upload"]
@@ -244,8 +244,8 @@ async def test_factory_upload_has_a_distinct_runner_execution_name(
     db_uri: str,
     tmp_path: Path,
 ) -> None:
-    from omnigent.runner.tool_dispatch import execute_tool, should_dispatch_locally
-    from omnigent.tools.builtins.upload_file import upload_execution_name
+    from pantheon.runner.tool_dispatch import execute_tool, should_dispatch_locally
+    from pantheon.tools.builtins.upload_file import upload_execution_name
 
     client, _app, project_id = board
     ticket_id = await _ticket(client, project_id)
@@ -280,10 +280,10 @@ async def test_factory_selection_does_not_grant_session_uploads(
 ) -> None:
     from dataclasses import replace
 
-    from omnigent.runner.tool_dispatch import execute_tool
-    from omnigent.spec.types import ToolGroupsConfig
-    from omnigent.tools.base import ToolContext
-    from omnigent.tools.manager import ToolManager
+    from pantheon.runner.tool_dispatch import execute_tool
+    from pantheon.spec.types import ToolGroupsConfig
+    from pantheon.tools.base import ToolContext
+    from pantheon.tools.manager import ToolManager
 
     client, app, project_id = board
     ticket_id = await _ticket(client, project_id)

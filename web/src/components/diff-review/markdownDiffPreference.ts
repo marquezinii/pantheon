@@ -9,8 +9,8 @@ import { createScopedReviewMemory } from "./scopedReviewMemory";
 export const MAX_REMEMBERED_RICH_DIFFS = 200;
 
 const memory = createScopedReviewMemory({
-  storageKey: "omnigent.diffReview.richMarkdownFiles",
-  changeEvent: "omnigent:rich-markdown-files-change",
+  storageKey: "pantheon.diffReview.richMarkdownFiles",
+  changeEvent: "pantheon:rich-markdown-files-change",
   maxEntries: MAX_REMEMBERED_RICH_DIFFS,
 });
 

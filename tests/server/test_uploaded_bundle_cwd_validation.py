@@ -7,8 +7,8 @@ import json
 import tarfile
 import unittest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.bundles import validate_agent_bundle
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.bundles import validate_agent_bundle
 
 _LOCATIONS = ("root", "terminal", "grandchild", "grandchild_terminal")
 _BAD_CWDS = (
@@ -25,7 +25,7 @@ def _config(name: str) -> dict[str, object]:
     return {
         "spec_version": 1,
         "name": name,
-        "executor": {"type": "omnigent", "config": {"harness": "claude-sdk"}},
+        "executor": {"type": "pantheon", "config": {"harness": "claude-sdk"}},
         "prompt": "hello",
     }
 
@@ -82,7 +82,7 @@ class UploadedBundleCwdValidationTest(unittest.TestCase):
             for bad_cwd in _BAD_CWDS:
                 with self.subTest(location=location, cwd=bad_cwd):
                     with self.assertRaisesRegex(
-                        OmnigentError,
+                        PantheonError,
                         r"os_env\.cwd must be a relative path within the workspace",
                     ) as raised:
                         validate_agent_bundle(_bundle_with_cwd(location, bad_cwd))

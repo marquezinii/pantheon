@@ -13,15 +13,15 @@ _COLD_PROCESS_CHECK = textwrap.dedent(
     import sys
     import threading
 
-    import omnigent.server.app  # loaded before the server handles a request
-    from omnigent.server.routes._sessions.orchestration import (
+    import pantheon.server.app  # loaded before the server handles a request
+    from pantheon.server.routes._sessions.orchestration import (
         _automatic_approval_launch_args,
     )
-    from omnigent.server.schemas import SessionCreateRequest
+    from pantheon.server.schemas import SessionCreateRequest
 
     BRIDGES = (
-        "omnigent.harnesses.claude_native.bridge",
-        "omnigent.harnesses.codex_native.bridge",
+        "pantheon.harnesses.claude_native.bridge",
+        "pantheon.harnesses.codex_native.bridge",
     )
     assert not [name for name in BRIDGES if name in sys.modules]
 
@@ -43,8 +43,8 @@ _COLD_PROCESS_CHECK = textwrap.dedent(
             ({}, None, True),
             ({}, None, False),
             ({}, True, False),
-            ({"omnigent.claude_native.bridge_id": "bridge_a"}, None, True),
-            ({"omnigent.codex_native.bridge_id": "bridge_b"}, None, True),
+            ({"pantheon.claude_native.bridge_id": "bridge_a"}, None, True),
+            ({"pantheon.codex_native.bridge_id": "bridge_b"}, None, True),
         ]
         for labels, automatic_approval, smart_routing in cases:
             body = SessionCreateRequest(

@@ -12,12 +12,12 @@ Opt-in and run manually before merging opencode-native changes (needs
 ``@opencode/cli`` 2.0.x on PATH). OpenCode's free models need no credentials::
 
     npm install -g @opencode/cli@2.0.32
-    OMNIGENT_E2E_OPENCODE_NATIVE=1 OMNIGENT_E2E_OPENCODE_MODEL=opencode/big-pickle \
+    PANTHEON_E2E_OPENCODE_NATIVE=1 PANTHEON_E2E_OPENCODE_MODEL=opencode/big-pickle \
     uv run pytest tests/e2e/test_host_opencode_native_e2e.py -v
 
 With gateway credentials instead::
 
-    OMNIGENT_E2E_OPENCODE_NATIVE=1 \
+    PANTHEON_E2E_OPENCODE_NATIVE=1 \
     HOME=/tmp/omni-isolated DATABRICKS_CONFIG_FILE=$REAL_HOME/.databrickscfg \
     uv run pytest tests/e2e/test_host_opencode_native_e2e.py \
         --profile ai-devtools-prod \
@@ -26,7 +26,7 @@ With gateway credentials instead::
         -v
 
 Every test deletes the sessions it creates (which removes their
-``~/.omnigent/opencode-native`` bridge dirs) and the module fixture stops the
+``~/.pantheon/opencode-native`` bridge dirs) and the module fixture stops the
 host daemon, so a run under the real ``$HOME`` leaves nothing behind.
 """
 
@@ -44,46 +44,46 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.entities.session_resources import terminal_resource_id
-from omnigent.harnesses.opencode_native.bridge import (
+from pantheon.entities.session_resources import terminal_resource_id
+from pantheon.harnesses.opencode_native.bridge import (
     opencode_db_path_for_bridge_dir,
     read_bridge_state,
 )
-from omnigent.native.native_coding_agents import OPENCODE_NATIVE_AGENT_NAME
-from omnigent.onboarding.opencode_auth import opencode_db_path
+from pantheon.native.native_coding_agents import OPENCODE_NATIVE_AGENT_NAME
+from pantheon.onboarding.opencode_auth import opencode_db_path
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests.e2e import _opencode_native_helpers as oc
 from tests.e2e._native_resume_helpers import (
     cli_env,
-    omnigent_console_script,
+    pantheon_console_script,
     poll_for_pending_elicitation,
     resolve_elicitation,
 )
 from tests.e2e.helpers import POLL_INTERVAL_S
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("OMNIGENT_E2E_OPENCODE_NATIVE") != "1" or shutil.which("opencode") is None,
+    os.environ.get("PANTHEON_E2E_OPENCODE_NATIVE") != "1" or shutil.which("opencode") is None,
     reason=(
         "opencode-native host e2e needs `opencode` 2.x (npm @opencode/cli@2.0.32) + LLM creds; "
-        "set OMNIGENT_E2E_OPENCODE_NATIVE=1 (and pass --profile/--llm-api-key) to run"
+        "set PANTHEON_E2E_OPENCODE_NATIVE=1 (and pass --profile/--llm-api-key) to run"
     ),
 )
 
 # Default: a gateway-valid model via opencode's openai provider. Override with a
 # free model such as opencode/big-pickle.
-_MODEL = os.environ.get("OMNIGENT_E2E_OPENCODE_MODEL", "openai/databricks-claude-sonnet-4-6")
+_MODEL = os.environ.get("PANTHEON_E2E_OPENCODE_MODEL", "openai/databricks-claude-sonnet-4-6")
 _SHELL_PROMPT = "Run the shell command: ls -la and summarize the output."
 
 
 def _spawn_host_daemon(*, log_dir: Path, live_server: str) -> subprocess.Popen[bytes]:
-    """Spawn an ``omnigent host`` daemon pointed at the test server."""
+    """Spawn an ``pantheon host`` daemon pointed at the test server."""
     repo_root = Path(__file__).resolve().parents[2]
     env = os.environ.copy()
     env["PYTHONPATH"] = f"{repo_root}{os.pathsep}{env.get('PYTHONPATH', '')}"
     daemon_log = log_dir / "host-daemon.log"
     with open(daemon_log, "w") as log_fh:
         return subprocess.Popen(
-            [runner_executable(), "-m", "omnigent.host._daemon_entry", "--server", live_server],
+            [runner_executable(), "-m", "pantheon.host._daemon_entry", "--server", live_server],
             env=apply_runner_env(env),
             cwd=compat_runner_cwd(),
             stdout=subprocess.DEVNULL,
@@ -207,7 +207,7 @@ def test_opencode_native_host_session_auto_creates_terminal(
 ) -> None:
     """A host-bound session registers the tmux-backed ``terminal_opencode_main``.
 
-    The ``omnigent opencode`` CLI launcher attaches its TTY to the runner-owned
+    The ``pantheon opencode`` CLI launcher attaches its TTY to the runner-owned
     tmux pane, so the resource must expose the socket and target.
     """
     session_id = opencode_host.create_session(opencode_host.workspace("terminal"))
@@ -262,7 +262,7 @@ def test_opencode_native_shell_approval_approve(opencode_host: oc.OpenCodeHost) 
         )
         items = oc.wait_for_idle_after(client, session_id, min_assistant=1)
 
-    assert any("omnigent_marker.txt" in out for out in oc.outputs(items)), (
+    assert any("pantheon_marker.txt" in out for out in oc.outputs(items)), (
         f"no tool output listing the workspace:\n{oc.transcript(items)}"
     )
     last_output = max(i for i, it in enumerate(items) if it.get("type") == "function_call_output")
@@ -305,7 +305,7 @@ def test_opencode_native_shell_approval_deny(opencode_host: oc.OpenCodeHost) -> 
     outputs = oc.outputs(items)
     # A reject without a message ends the OpenCode turn; the call reports an error.
     assert outputs and all(out.startswith("[error]") for out in outputs), oc.transcript(items)
-    assert not any("omnigent_marker.txt" in out for out in outputs), oc.transcript(items)
+    assert not any("pantheon_marker.txt" in out for out in outputs), oc.transcript(items)
 
     after = oc.turn(client, session_id, "Reply with the single word PONG.")
     assert "PONG" in oc.assistant_texts(after)[-1].upper(), oc.transcript(after)
@@ -488,7 +488,7 @@ def _session_ids(client: httpx.Client) -> set[str]:
 def test_opencode_native_import_last_session(
     http_client: httpx.Client, live_server: str, tmp_path: Path
 ) -> None:
-    """``omnigent import --harness opencode --last 1`` imports from the user's store.
+    """``pantheon import --harness opencode --last 1`` imports from the user's store.
 
     Import snapshots the user's ``opencode.db`` before reading it, so the store
     is never modified.
@@ -498,7 +498,7 @@ def test_opencode_native_import_last_session(
     before = _session_ids(http_client)
     result = subprocess.run(
         [
-            str(omnigent_console_script()),
+            str(pantheon_console_script()),
             "import",
             "--harness",
             "opencode",
@@ -509,7 +509,7 @@ def test_opencode_native_import_last_session(
         ],
         # An empty config home: the machine's own host identity, unknown to this
         # server, would otherwise bind the import to a missing host.
-        env={**cli_env(), "OMNIGENT_CONFIG_HOME": str(tmp_path / "config")},
+        env={**cli_env(), "PANTHEON_CONFIG_HOME": str(tmp_path / "config")},
         capture_output=True,
         text=True,
         timeout=180,

@@ -49,10 +49,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  OMNIGENT_CI_PIPELINE: e2e-ui
+  PANTHEON_CI_PIPELINE: e2e-ui
   # No SPA build during `uv sync`: this workflow builds the bundle in a
   # dedicated step, so the setup.py build would be a redundant npm hit.
-  OMNIGENT_SKIP_WEB_UI: "true"
+  PANTHEON_SKIP_WEB_UI: "true"
   # Scrub harness credentials the test server must not pick up.
   # OPENAI_API_KEY / OPENAI_BASE_URL are NOT scrubbed here — the
   # conftest's live_server fixture overrides them to mock values
@@ -198,11 +198,11 @@ jobs:
       - name: Install project + test dependencies
         run: uv sync --locked --extra all --extra openshell --extra kubernetes --group test
 
-      # ci.yml skips UI-only changes, so check here that the verify-omnigent
+      # ci.yml skips UI-only changes, so check here that the verify-pantheon
       # feature map still names tests that exist after UI test renames.
-      - name: Check verify-omnigent feature map
+      - name: Check verify-pantheon feature map
         if: matrix.shard_id == 0
-        run: uv run pytest tests/dev/test_verify_omnigent_feature_map.py -q
+        run: uv run pytest tests/dev/test_verify_pantheon_feature_map.py -q
 
       - name: Cache Playwright browsers
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -363,13 +363,13 @@ jobs:
         if: matrix.shard_id == 0 && needs.setup.outputs.ui == 'full'
         env:
           NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
-          OMNIGENT_PW_NO_SANDBOX: "1"
-          OMNIGENT_DESKTOP_RECORD_DIR: ${{ runner.temp }}/desktop-ssh-preview
+          PANTHEON_PW_NO_SANDBOX: "1"
+          PANTHEON_DESKTOP_RECORD_DIR: ${{ runner.temp }}/desktop-ssh-preview
         run: |
           pnpm install --frozen-lockfile --filter ./web/electron
-          pnpm --filter omnigent-desktop-electron run build:overlay
-          OMNIGENT_PYTHON="$PWD/.venv/bin/python" xvfb-run -a node --test web/electron/e2e/desktop_ssh_preview.e2e.js
-          node -e 'const fs = require("node:fs"); const path = require("node:path"); const evidence = JSON.parse(fs.readFileSync(path.join(process.env.OMNIGENT_DESKTOP_RECORD_DIR, "evidence.json"))); require("node:assert/strict").equal(evidence.result, "passed", "Desktop preview must execute, not skip");'
+          pnpm --filter pantheon-desktop-electron run build:overlay
+          PANTHEON_PYTHON="$PWD/.venv/bin/python" xvfb-run -a node --test web/electron/e2e/desktop_ssh_preview.e2e.js
+          node -e 'const fs = require("node:fs"); const path = require("node:path"); const evidence = JSON.parse(fs.readFileSync(path.join(process.env.PANTHEON_DESKTOP_RECORD_DIR, "evidence.json"))); require("node:assert/strict").equal(evidence.result, "passed", "Desktop preview must execute, not skip");'
 
       - name: Upload desktop SSH preview evidence
         if: always() && matrix.shard_id == 0 && needs.setup.outputs.ui == 'full'
@@ -385,12 +385,12 @@ jobs:
       # native render-parity tests boot a real Claude Code / Codex CLI. The
       # rest of the e2e-ui suite (openai-agents) ignores them.
       - name: Install Claude Code CLI
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: claude
 
       - name: Install Codex CLI
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: codex
 
@@ -406,7 +406,7 @@ jobs:
         # openai-agents harness and policy classifier both hit the mock — no
         # real credentials needed. Native render-parity tests write their own
         # mock provider config via native_*_mock_session at terminal-creation
-        # time, so no ~/.omnigent/config.yaml is written in CI either.
+        # time, so no ~/.pantheon/config.yaml is written in CI either.
         env:
           # Scheduled / manually dispatched runs are the full pass;
           # PR and push runs exclude @pytest.mark.nightly tests.
@@ -417,7 +417,7 @@ jobs:
           # Dispatch input, else the E2E_UI_PARALLELISM repository variable, else 2.
           # Fork PRs can't read repository variables, so the fallback matches it.
           PARALLELISM_INPUT: ${{ inputs.parallelism || vars.E2E_UI_PARALLELISM || '2' }}
-          OMNIGENT_E2E_ANTIGRAVITY: mock
+          PANTHEON_E2E_ANTIGRAVITY: mock
           # Prebuilt sidecar from build-sidecar; the codex goal-mode fixture
           # uses this instead of running cargo build. Absolute path: the
           # fixture runs with cwd at the repo root but be explicit.
@@ -511,12 +511,12 @@ jobs:
 
       - name: Dump Codex transcript on failure
         # Codex's per-session rollout JSONLs live under the bridged CODEX_HOME
-        # at ~/.omnigent/codex-native/<hash>/codex-home/sessions; stage only
+        # at ~/.pantheon/codex-native/<hash>/codex-home/sessions; stage only
         # the *.jsonl. NOT copying config.toml: its auth command embeds the token.
         if: failure()
         run: |
           mkdir -p /tmp/codex-home-dump
-          find "$HOME/.omnigent/codex-native" -name '*.jsonl' -print0 2>/dev/null \
+          find "$HOME/.pantheon/codex-native" -name '*.jsonl' -print0 2>/dev/null \
             | xargs -0 -I{} cp --parents {} /tmp/codex-home-dump/ 2>/dev/null || true
 
       - name: Upload server logs on failure
@@ -540,7 +540,7 @@ jobs:
             /tmp/pytest-of-runner/**/test_managed_first_message_reb*/*.log
             /tmp/pytest-of-runner/**/test_managed_first_message_reb*/network.json
             /tmp/pytest-of-runner/**/test_managed_first_message_reb*/first-response.json
-            /tmp/omnigent-*/claude-native/**
+            /tmp/pantheon-*/claude-native/**
             /tmp/claude-home-dump/**
             /tmp/codex-home-dump/**
           retention-days: 3
@@ -565,7 +565,7 @@ jobs:
               echo "- 🎬 Playwright trace: _no artifact uploaded (test-results/ was empty)_"
             fi
             if [ -n "${SERVER_LOGS_URL}" ]; then
-              echo "- 📜 [omnigent server log](${SERVER_LOGS_URL})"
+              echo "- 📜 [pantheon server log](${SERVER_LOGS_URL})"
             else
               echo "- 📜 server.log: _no artifact uploaded (glob matched nothing)_"
             fi

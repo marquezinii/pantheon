@@ -19,14 +19,14 @@ from contextlib import contextmanager
 import pytest
 from sqlalchemy import text, update
 
-from omnigent.db.db_models import SqlHost
-from omnigent.db.enum_codecs import encode_host_status
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities import MessageData
-from omnigent.entities.conversation import NewConversationItem
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
+from pantheon.db.db_models import SqlHost
+from pantheon.db.enum_codecs import encode_host_status
+from pantheon.db.utils import get_or_create_engine
+from pantheon.entities import MessageData
+from pantheon.entities.conversation import NewConversationItem
+from pantheon.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
 
 _OFFLINE_BEFORE_S = 1800
 _LOCK_WAIT_TIMEOUT_S = 15.0
@@ -124,11 +124,11 @@ def test_a_child_approval_written_mid_check_waits_for_the_retirement(postgres_ur
     def hold_at_the_commit_point(**_: object) -> bool:
         # Runs after every lock is taken and every check has passed, just before the commit.
         writer.start()
-        _wait_until_blocked_on_a_lock(postgres_uri, "omnigent_conversation_metadata")
+        _wait_until_blocked_on_a_lock(postgres_uri, "pantheon_conversation_metadata")
         assert not approval_done.is_set(), "the approval committed under the retirement's lock"
         return True
 
-    with _blocked_writer(postgres_uri, approve, "omnigent_conversation_metadata") as writer:
+    with _blocked_writer(postgres_uri, approve, "pantheon_conversation_metadata") as writer:
         tombstone = SqlAlchemyConversationStore(postgres_uri).retire_idle_run_sandbox(
             host.host_id,
             expected_host=host,

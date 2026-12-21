@@ -5,8 +5,8 @@ from pathlib import Path
 import sqlalchemy as sa
 from alembic import command
 
-from omnigent.db.compression import CompressedText
-from omnigent.db.utils import _build_alembic_config
+from pantheon.db.compression import CompressedText
+from pantheon.db.utils import _build_alembic_config
 
 
 def test_comment_anchor_upgrade_and_downgrade(tmp_path: Path) -> None:

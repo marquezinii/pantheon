@@ -15,9 +15,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities.agent import Agent
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.auth import (
+from pantheon.entities.agent import Agent
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
@@ -26,18 +26,18 @@ from omnigent.server.auth import (
     UnifiedAuthProvider,
     delegated_path_allowed,
 )
-from omnigent.server.routes import _auth_helpers
-from omnigent.server.routes._auth_helpers import (
+from pantheon.server.routes import _auth_helpers
+from pantheon.server.routes._auth_helpers import (
     can_mutate_session_agent,
     is_session_owner,
     require_access,
     require_access_and_level,
     require_agent_owner,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.permission_store.sqlalchemy_store import (
+from pantheon.stores.permission_store.sqlalchemy_store import (
     SqlAlchemyPermissionStore,
 )
 
@@ -117,7 +117,7 @@ async def test_no_access_raises_404_not_403(
     perm_store.ensure_user(BOB)
     perm_store.grant(ALICE, conv.id, LEVEL_OWNER)
 
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         await require_access_and_level(BOB, conv.id, LEVEL_READ, perm_store, conv_store)
 
     assert exc.value.code == ErrorCode.NOT_FOUND, f"no-access must be 404, got {exc.value.code}"
@@ -132,7 +132,7 @@ async def test_insufficient_level_raises_403(
     perm_store.ensure_user(BOB)
     perm_store.grant(BOB, conv.id, LEVEL_READ)
 
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         await require_access_and_level(BOB, conv.id, LEVEL_EDIT, perm_store, conv_store)
 
     assert exc.value.code == ErrorCode.FORBIDDEN, (
@@ -167,7 +167,7 @@ async def test_public_edit_elevates_displayed_level_without_granting_owner(
     perm_store: SqlAlchemyPermissionStore, conv_store: SqlAlchemyConversationStore
 ) -> None:
     """The displayed level agrees with authorization after capping a public grant."""
-    from omnigent.server.sharing_settings import PublicSharingMaxLevel, public_sharing_policy_scope
+    from pantheon.server.sharing_settings import PublicSharingMaxLevel, public_sharing_policy_scope
 
     conv = conv_store.create_conversation()
     perm_store.ensure_user(ALICE)
@@ -248,7 +248,7 @@ async def test_access_check_returns_its_row_without_changing_a_decision(
                             conv_store,
                             read_conversation=read_conversation,
                         )
-                    except OmnigentError as exc:
+                    except PantheonError as exc:
                         outcomes.append(exc.code)
                         continue
                     outcomes.append(None)
@@ -352,7 +352,7 @@ async def test_unauthenticated_with_store_raises_401(
     """An anonymous caller against an enabled store is rejected with 401."""
     conv = conv_store.create_conversation()
 
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         await require_access_and_level(None, conv.id, LEVEL_READ, perm_store, conv_store)
 
     assert exc.value.code == ErrorCode.UNAUTHORIZED
@@ -365,7 +365,7 @@ async def test_missing_conversation_raises_404(
     """A non-admin asking for a conversation that does not exist gets 404."""
     perm_store.ensure_user(ALICE)
 
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         await require_access_and_level(
             ALICE, "1d0b12236c77f69f5073a53583de1a3f", LEVEL_READ, perm_store, conv_store
         )
@@ -392,7 +392,7 @@ async def test_provisional_session_never_reaches_stores(
     monkeypatch.setattr(conv_store, "get_conversation", unexpected_lookup)
     monkeypatch.setattr(_auth_helpers, "check_session_access", unexpected_lookup)
     check = require_access_and_level if combined else require_access
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         await check(
             ALICE,
             "temp:0123456789abcdef0123456789abcdef",
@@ -459,7 +459,7 @@ def test_agent_owner_rejects_non_creator(
     """A different user (e.g. a shared editor) is refused with 403."""
     monkeypatch.setattr(_auth_helpers, "local_single_user_enabled", lambda: False)
     perm_store.ensure_user(BOB)
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         require_agent_owner(BOB, _session_agent(created_by=ALICE), perm_store)
     assert exc.value.code == ErrorCode.FORBIDDEN
 
@@ -508,7 +508,7 @@ def test_agent_owner_legacy_null_is_admin_only(
 
     agent = _session_agent(created_by=None, session_id=conv.id)
     # Even the owning session's owner is refused for a NULL row.
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         require_agent_owner(ALICE, agent, perm_store)
     assert exc.value.code == ErrorCode.FORBIDDEN
 

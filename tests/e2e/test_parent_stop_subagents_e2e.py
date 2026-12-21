@@ -29,10 +29,10 @@ import pytest
 import yaml
 
 from dev.repro_env.runtime import write_model_config
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
-from omnigent.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
-from omnigent.server.routes.sessions import RUNNER_DISCONNECT_GRACE_S
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
+from pantheon.server.routes.sessions import RUNNER_DISCONNECT_GRACE_S
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.e2e.conftest import get_mock_requests, set_fallback_mock_llm
@@ -188,25 +188,25 @@ def test_native_parent_teardown_preserves_child_outcome(
         # Before "$@": Codex ignores top-level -c once the subcommand has its own.
         launcher.write_text(
             f"#!/bin/sh\nexec {shlex.quote(codex)} "
-            '-c mcp_servers.omnigent.startup_timeout_sec=60 "$@"\n'
+            '-c mcp_servers.pantheon.startup_timeout_sec=60 "$@"\n'
         )
         launcher.chmod(0o755)
         base_env["PATH"] = f"{bin_dir}{os.pathsep}{base_env['PATH']}"
     env = {
-        "OMNIGENT_CONFIG_HOME": str(config),
+        "PANTHEON_CONFIG_HOME": str(config),
         "CLAUDE_CONFIG_DIR": str(tmp_path / "claude-config"),
         "CODEX_HOME": str(tmp_path / "codex-config"),
-        "OMNIGENT_CODEX_NATIVE_STATE_DIR": str(tmp_path / "codex-state"),
+        "PANTHEON_CODEX_NATIVE_STATE_DIR": str(tmp_path / "codex-state"),
         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_SKIP_WEB_UI": "true",
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_WEB_UI": "true",
     }
     dispatch_prompt = "PARENT_TEARDOWN_PROBE: delegate the research to the worker."
     child_prompt = "CHILD_TEARDOWN_PROBE: research the requested topic."
     # Child turns can precede MCP discovery; built-in tools still exclude title requests.
     tool_guard = "Bash" if harness == "claude" else "exec_command"
-    dispatch_guard = "mcp__omnigent__sys_session_send" if harness == "claude" else "mcp__omnigent"
+    dispatch_guard = "mcp__pantheon__sys_session_send" if harness == "claude" else "mcp__pantheon"
     httpx.post(
         f"{mock_url}/mock/configure",
         trust_env=False,
@@ -219,10 +219,10 @@ def test_native_parent_teardown_preserves_child_outcome(
                     "tool_calls": [
                         {
                             "call_id": "dispatch_worker",
-                            "name": "mcp__omnigent__sys_session_send"
+                            "name": "mcp__pantheon__sys_session_send"
                             if harness == "claude"
                             else "sys_session_send",
-                            **({"namespace": "mcp__omnigent"} if harness == "codex" else {}),
+                            **({"namespace": "mcp__pantheon"} if harness == "codex" else {}),
                             "arguments": json.dumps(
                                 {"agent": "worker", "title": "research", "args": child_prompt}
                             ),
@@ -247,7 +247,7 @@ def test_native_parent_teardown_preserves_child_outcome(
                 tmp_path,
                 server_cwd=_REPO,
                 base_env=base_env,
-                server_env={**env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": None},
+                server_env={**env, "PANTHEON_RUNNER_TUNNEL_TOKEN": None},
                 workspace=workspace,
                 poll_interval=0.2,
             )
@@ -260,8 +260,8 @@ def test_native_parent_teardown_preserves_child_outcome(
                 trust_env=False,
                 timeout=60,
                 headers={
-                    "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                    "x-omnigent-background-session-titles": "off",
+                    "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
+                    "x-pantheon-background-session-titles": "off",
                 },
             )
         )
@@ -300,7 +300,7 @@ def test_native_parent_teardown_preserves_child_outcome(
             metadata={
                 "host_id": host["host_id"],
                 "workspace": str(workspace),
-                # Codex's own default asks before each Omnigent tool call; the
+                # Codex's own default asks before each Pantheon tool call; the
                 # mocked automatic reviewer approves the dispatch instead.
                 **(
                     {

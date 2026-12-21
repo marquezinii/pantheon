@@ -1,13 +1,13 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: omnigent-to-openshell-gateway
+  name: pantheon-to-openshell-gateway
   labels:
-    app: omnigent
+    app: pantheon
 spec:
   podSelector:
     matchLabels:
-      app: omnigent
+      app: pantheon
   policyTypes:
     - Egress
   egress:

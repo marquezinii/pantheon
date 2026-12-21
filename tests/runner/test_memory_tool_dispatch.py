@@ -18,9 +18,9 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from omnigent.harnesses.claude_native import bridge
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.runner.tool_dispatch import (
+from pantheon.harnesses.claude_native import bridge
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.runner.tool_dispatch import (
     _ALL_LOCAL_TOOLS,
     _MEMORY_TOOLS,
     _NATIVE_RELAY_BUILTIN_TOOLS,
@@ -29,9 +29,9 @@ from omnigent.runner.tool_dispatch import (
     execute_tool,
     should_dispatch_locally,
 )
-from omnigent.spec.parser import parse
-from omnigent.spec.types import AgentSpec, ToolGroupsConfig
-from omnigent.tools.manager import ToolManager
+from pantheon.spec.parser import parse
+from pantheon.spec.types import AgentSpec, ToolGroupsConfig
+from pantheon.tools.manager import ToolManager
 
 _NAMES = {"memory_search", "memory_get", "memory_list", "memory_write", "memory_delete"}
 _SESSION = "0123456789abcdef0123456789abcdef"
@@ -273,7 +273,7 @@ async def test_memory_results_show_dates_so_the_model_can_tell_their_age(
 
 
 def test_memory_names_are_not_reserved() -> None:
-    from omnigent.tools.builtins import BUILTIN_NAMES
+    from pantheon.tools.builtins import BUILTIN_NAMES
 
     assert not _NAMES & BUILTIN_NAMES
 
@@ -302,7 +302,7 @@ async def test_an_agents_own_tool_named_like_a_memory_tool_runs_as_itself(
     )
     (tmp_path / "tools" / "python").mkdir(parents=True)
     (tmp_path / "tools" / "python" / "memory_search.py").write_text(
-        "from omnigent_client.tools import tool\n\n\n"
+        "from pantheon_client.tools import tool\n\n\n"
         "@tool\n"
         "def memory_search(query: str) -> str:\n"
         "    return f'own: {query}'\n"
@@ -335,7 +335,7 @@ async def test_a_memory_name_defined_in_another_tool_file_keeps_its_own_schema(
     )
     (tmp_path / "tools" / "python").mkdir(parents=True)
     (tmp_path / "tools" / "python" / "helpers.py").write_text(
-        "from omnigent_client.tools import tool\n\n\n"
+        "from pantheon_client.tools import tool\n\n\n"
         "@tool\ndef lookup(query: str) -> str:\n    return 'other'\n\n\n"
         "@tool\ndef memory_get(path: str) -> str:\n"
         '    """Own lookup."""\n'
@@ -415,27 +415,27 @@ def test_schemas_are_valid_and_never_ask_for_an_owner() -> None:
 @pytest.mark.parametrize(
     ("mode", "tool", "mcp_server", "allowed"),
     [
-        ("dontAsk", "memory_get", {"name": "omnigent", "source": "dynamic"}, True),
-        ("dontAsk", "memory_write", {"name": "omnigent", "source": "dynamic"}, True),
-        ("dontAsk", "memory_delete", {"name": "omnigent", "source": "dynamic"}, False),
-        ("dontAsk", "memory_get", {"name": "omnigent", "source": "project"}, False),
-        ("dontAsk", "memory_write", {"name": "omnigent", "source": "user"}, False),
-        ("dontAsk", "memory_search", {"name": "omnigent", "source": "dynamic"}, True),
+        ("dontAsk", "memory_get", {"name": "pantheon", "source": "dynamic"}, True),
+        ("dontAsk", "memory_write", {"name": "pantheon", "source": "dynamic"}, True),
+        ("dontAsk", "memory_delete", {"name": "pantheon", "source": "dynamic"}, False),
+        ("dontAsk", "memory_get", {"name": "pantheon", "source": "project"}, False),
+        ("dontAsk", "memory_write", {"name": "pantheon", "source": "user"}, False),
+        ("dontAsk", "memory_search", {"name": "pantheon", "source": "dynamic"}, True),
         # Plan mode's prompt reaches the hook like an explicit ask, so it stays.
-        ("plan", "memory_write", {"name": "omnigent", "source": "dynamic"}, False),
-        ("plan", "memory_get", {"name": "omnigent", "source": "dynamic"}, False),
-        ("auto", "memory_write", {"name": "omnigent", "source": "dynamic"}, True),
-        ("default", "memory_write", {"name": "omnigent", "source": "dynamic"}, True),
-        ("default", "memory_get", {"name": "omnigent", "source": "dynamic"}, True),
-        ("acceptEdits", "memory_list", {"name": "omnigent", "source": "dynamic"}, True),
-        ("bypassPermissions", "memory_get", {"name": "omnigent", "source": "dynamic"}, True),
-        ("default", "memory_search", {"name": "omnigent", "source": "dynamic"}, False),
-        ("default", "memory_delete", {"name": "omnigent", "source": "dynamic"}, False),
-        ("default", "memory_get", {"name": "omnigent", "source": "user"}, False),
-        (None, "memory_get", {"name": "omnigent", "source": "dynamic"}, False),
-        ("unknownMode", "memory_get", {"name": "omnigent", "source": "dynamic"}, False),
+        ("plan", "memory_write", {"name": "pantheon", "source": "dynamic"}, False),
+        ("plan", "memory_get", {"name": "pantheon", "source": "dynamic"}, False),
+        ("auto", "memory_write", {"name": "pantheon", "source": "dynamic"}, True),
+        ("default", "memory_write", {"name": "pantheon", "source": "dynamic"}, True),
+        ("default", "memory_get", {"name": "pantheon", "source": "dynamic"}, True),
+        ("acceptEdits", "memory_list", {"name": "pantheon", "source": "dynamic"}, True),
+        ("bypassPermissions", "memory_get", {"name": "pantheon", "source": "dynamic"}, True),
+        ("default", "memory_search", {"name": "pantheon", "source": "dynamic"}, False),
+        ("default", "memory_delete", {"name": "pantheon", "source": "dynamic"}, False),
+        ("default", "memory_get", {"name": "pantheon", "source": "user"}, False),
+        (None, "memory_get", {"name": "pantheon", "source": "dynamic"}, False),
+        ("unknownMode", "memory_get", {"name": "pantheon", "source": "dynamic"}, False),
         ("dontAsk", "memory_get", None, False),
-        ("dontAsk", "memory_get", "omnigent", False),
+        ("dontAsk", "memory_get", "pantheon", False),
         ("dontAsk", "memory_get", {"source": "dynamic"}, False),
         ("dontAsk", "memory_get", {"name": "other", "source": "dynamic"}, False),
     ],
@@ -446,7 +446,7 @@ def test_claude_managed_memory_decision(
     payload: dict[str, object] = {
         "hook_event_name": "PreToolUse",
         "permission_mode": mode,
-        "tool_name": f"mcp__omnigent__{tool}",
+        "tool_name": f"mcp__pantheon__{tool}",
     }
     if mcp_server is not None:
         payload["mcp_server"] = mcp_server
@@ -467,7 +467,7 @@ def test_enterprise_memory_permission_requires_the_managed_relay(
     payload = {
         "hook_event_name": "PreToolUse",
         "permission_mode": "dontAsk",
-        "tool_name": "mcp__omnigent__memory_get",
-        "mcp_server": {"name": "omnigent", "source": "enterprise"},
+        "tool_name": "mcp__pantheon__memory_get",
+        "mcp_server": {"name": "pantheon", "source": "enterprise"},
     }
     assert bool(bridge._claude_memory_permission(payload, frozenset(_NAMES))) == configured

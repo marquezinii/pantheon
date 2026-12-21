@@ -89,17 +89,17 @@
   </head>
   <body>
     <div id="card">
-      <span id="msg">If you are stuck, return to Omnigent here.</span>
+      <span id="msg">If you are stuck, return to Pantheon here.</span>
       <button id="go">Go back</button>
       <button id="dismiss" title="Dismiss">&#10005;</button>
     </div>
     <script>
       // Uses the banner preload bridge (electron/src/return_banner_preload.js).
       document.getElementById("go").addEventListener("click", () => {
-        window.omnigentReturnBanner.goBack();
+        window.pantheonReturnBanner.goBack();
       });
       document.getElementById("dismiss").addEventListener("click", () => {
-        window.omnigentReturnBanner.dismiss();
+        window.pantheonReturnBanner.dismiss();
       });
     </script>
   </body>

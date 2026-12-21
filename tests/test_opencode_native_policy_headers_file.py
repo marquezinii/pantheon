@@ -14,8 +14,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from omnigent.harnesses.opencode_native import bridge as opencode_bridge
-from omnigent.runner.native import orchestration
+from pantheon.harnesses.opencode_native import bridge as opencode_bridge
+from pantheon.runner.native import orchestration
 
 
 class PolicyHeadersFileTest(unittest.TestCase):
@@ -60,9 +60,9 @@ class PolicyPluginGuardTest(unittest.TestCase):
 
     def test_plugin_reads_headers_from_the_file_only(self) -> None:
         source = opencode_bridge._OPENCODE_POLICY_PLUGIN_JS
-        self.assertIn("process.env.OMNIGENT_POLICY_HEADERS_FILE", source)
-        self.assertNotIn("process.env.OMNIGENT_POLICY_HEADERS ", source)
-        self.assertNotIn("process.env.OMNIGENT_POLICY_HEADERS)", source)
+        self.assertIn("process.env.PANTHEON_POLICY_HEADERS_FILE", source)
+        self.assertNotIn("process.env.PANTHEON_POLICY_HEADERS ", source)
+        self.assertNotIn("process.env.PANTHEON_POLICY_HEADERS)", source)
 
     def test_headers_are_loaded_once_at_plugin_load(self) -> None:
         # A rewrite of policy_headers.json by the agent after load must have no effect,
@@ -88,9 +88,9 @@ class PolicyPluginGuardTest(unittest.TestCase):
 
     def test_runner_sets_the_path_only_when_headers_exist(self) -> None:
         source = inspect.getsource(orchestration)
-        self.assertNotIn('policy_env["OMNIGENT_POLICY_HEADERS"]', source)
+        self.assertNotIn('policy_env["PANTHEON_POLICY_HEADERS"]', source)
         self.assertIn(
-            'if _policy_headers:\n            policy_env["OMNIGENT_POLICY_HEADERS_FILE"]', source
+            'if _policy_headers:\n            policy_env["PANTHEON_POLICY_HEADERS_FILE"]', source
         )
 
 

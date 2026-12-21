@@ -839,7 +839,7 @@ describe("SharedSessionUpdates", () => {
 
   it("opens the tab's own socket when no tab answers in time", async () => {
     // Another tab holds the lock but never answers, e.g. it is frozen.
-    void locks.request("omnigent:session-updates:v1:leader:server-a|user-a", {}, () => {
+    void locks.request("pantheon:session-updates:v1:leader:server-a|user-a", {}, () => {
       return new Promise(() => {});
     });
     const tab = openTab(["a"]);

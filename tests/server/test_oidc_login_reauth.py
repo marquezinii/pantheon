@@ -38,10 +38,10 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.oidc import OIDCConfig, parse_reauth_max_age
-from omnigent.server.routes.auth import create_auth_router
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.server.auth import UnifiedAuthProvider
+from pantheon.server.oidc import OIDCConfig, parse_reauth_max_age
+from pantheon.server.routes.auth import create_auth_router
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 _ISSUER = "https://sso.example.test"
 _CLIENT_ID = "omni-oidc-client"
@@ -83,7 +83,7 @@ def login_client(
 
 def _login_client(tmp_path, db_uri: str, config: OIDCConfig) -> TestClient:
     """Mount the OIDC auth router for *config*; return a TestClient."""
-    from omnigent.server.admin_list import AdminList
+    from pantheon.server.admin_list import AdminList
 
     admins = tmp_path / "admins"
     admins.write_text("")
@@ -155,7 +155,7 @@ def test_login_with_reauth_forces_prompt_login_at_idp(login_client: TestClient) 
 @pytest.fixture
 def github_client(tmp_path, db_uri: str) -> TestClient:
     """Mount the auth router for a GitHub OAuth provider."""
-    from omnigent.server.admin_list import AdminList
+    from pantheon.server.admin_list import AdminList
 
     admins = tmp_path / "admins"
     admins.write_text("")
@@ -253,7 +253,7 @@ def test_reauth_login_sends_the_configured_max_age(tmp_path, db_uri: str) -> Non
 def test_reauth_max_age_parses_positive_seconds_and_falls_back(
     raw: str | None, expected: int, warned: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
-    with caplog.at_level(logging.WARNING, logger="omnigent.server.oidc"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.server.oidc"):
         assert parse_reauth_max_age(raw) == expected
 
-    assert ("OMNIGENT_OIDC_REAUTH_MAX_AGE must be a positive" in caplog.text) is warned
+    assert ("PANTHEON_OIDC_REAUTH_MAX_AGE must be a positive" in caplog.text) is warned

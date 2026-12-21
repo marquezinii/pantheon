@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from omnigent.harnesses.pi_native import credentials
-from omnigent.models import model_catalog
-from omnigent.models.model_metadata import ModelWireAPI
-from omnigent.models.pi_model_compatibility import DatabricksPiSurface
+from pantheon.harnesses.pi_native import credentials
+from pantheon.models import model_catalog
+from pantheon.models.model_metadata import ModelWireAPI
+from pantheon.models.pi_model_compatibility import DatabricksPiSurface
 
 
 def test_pi_catalog_routes_only_advertised_gemini_natively(monkeypatch) -> None:
     """Mix native and chat models under one provider without changing other families."""
-    from omnigent.models.model_catalog import ModelEntry
-    from omnigent.models.model_metadata import ModelMetadata
+    from pantheon.models.model_catalog import ModelEntry
+    from pantheon.models.model_metadata import ModelMetadata
 
     def entry(name: str, *apis: ModelWireAPI) -> ModelEntry:
         return ModelEntry(
@@ -73,19 +73,19 @@ def test_uncataloged_gemini_joins_existing_mlflow_provider() -> None:
         api_type="openai-completions",
     )
     config = credentials.PiProviderConfig(
-        provider_id="omnigent",
+        provider_id="pantheon",
         base_url="https://example.test/ai-gateway/anthropic",
         api="anthropic-messages",
         model="system.ai.gemini-test",
         api_key="test-token",
         auth_header=True,
-        additional_providers={"omnigent-mlflow": provider},
+        additional_providers={"pantheon-mlflow": provider},
         databricks_surfaces={
             DatabricksPiSurface.GEMINI: "https://example.test/ai-gateway/gemini/v1beta",
             DatabricksPiSurface.MLFLOW: "https://example.test/ai-gateway/mlflow/v1",
         },
     )
-    result = config.to_models_config()["providers"]["omnigent-mlflow"]
+    result = config.to_models_config()["providers"]["pantheon-mlflow"]
     assert result["api"] == "openai-completions"
     assert result["models"][0] == chat
     assert result["models"][1]["api"] == "google-generative-ai"
@@ -96,7 +96,7 @@ def test_uncataloged_gemini_joins_existing_mlflow_provider() -> None:
 def test_gemini_fallback_keeps_mlflow_provider_default() -> None:
     """A later chat model must not inherit Gemini's native API."""
     config = credentials.PiProviderConfig(
-        provider_id="omnigent",
+        provider_id="pantheon",
         base_url="https://example.test/ai-gateway/anthropic",
         api="anthropic-messages",
         model="system.ai.gemini-test",
@@ -112,7 +112,7 @@ def test_gemini_fallback_keeps_mlflow_provider_default() -> None:
     config._register_on_surface(
         additional, DatabricksPiSurface.MLFLOW, {"id": "system.ai.llama-test"}
     )
-    provider = additional["omnigent-mlflow"]
+    provider = additional["pantheon-mlflow"]
     assert provider["api"] == "openai-completions"
     assert provider["baseUrl"] == "https://example.test/ai-gateway/mlflow/v1"
     assert provider["models"][0]["api"] == "google-generative-ai"
@@ -125,7 +125,7 @@ def test_gemini_fallback_keeps_mlflow_provider_default() -> None:
 def test_unlisted_gemini_falls_back_to_available_mlflow() -> None:
     """Retain the prior chat fallback when the native endpoint is unavailable."""
     config = credentials.PiProviderConfig(
-        provider_id="omnigent",
+        provider_id="pantheon",
         base_url="https://example.test/ai-gateway/anthropic",
         api="anthropic-messages",
         model="system.ai.gemini-test",
@@ -136,7 +136,7 @@ def test_unlisted_gemini_falls_back_to_available_mlflow() -> None:
         },
     )
     assert config._fallback_surface() is DatabricksPiSurface.MLFLOW
-    provider = config.to_models_config()["providers"]["omnigent-mlflow"]
+    provider = config.to_models_config()["providers"]["pantheon-mlflow"]
     assert provider["api"] == "openai-completions"
     assert provider["baseUrl"] == "https://example.test/ai-gateway/mlflow/v1"
     assert provider["models"][0]["id"] == "system.ai.gemini-test"

@@ -174,7 +174,7 @@ from tests import conftest as progress
 
 progress._PROGRESS_LOG_PATH = str(Path(__file__).parent / "progress.log")
 Path(__file__).with_name("owned-directories.json").write_text(json.dumps([
-    str(progress._TEST_OMNIGENT_DATA_DIR), str(progress._TEST_HARNESS_TMP_PARENT),
+    str(progress._TEST_PANTHEON_DATA_DIR), str(progress._TEST_HARNESS_TMP_PARENT),
 ]))
 contexts = []
 

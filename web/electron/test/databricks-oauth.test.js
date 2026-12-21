@@ -65,12 +65,12 @@ const ok = (obj) => ({ ok: true, status: 200, text: async () => JSON.stringify(o
 const httpErr = (status, obj) => ({ ok: false, status, text: async () => JSON.stringify(obj) });
 
 function loopbackConfig(t) {
-  const previous = process.env.OMNIGENT_DATABRICKS_OAUTH_REDIRECT;
-  process.env.OMNIGENT_DATABRICKS_OAUTH_REDIRECT = "http://127.0.0.1";
+  const previous = process.env.PANTHEON_DATABRICKS_OAUTH_REDIRECT;
+  process.env.PANTHEON_DATABRICKS_OAUTH_REDIRECT = "http://127.0.0.1";
   t.after(() => {
     if (previous === undefined)
-      Reflect.deleteProperty(process.env, "OMNIGENT_DATABRICKS_OAUTH_REDIRECT");
-    else process.env.OMNIGENT_DATABRICKS_OAUTH_REDIRECT = previous;
+      Reflect.deleteProperty(process.env, "PANTHEON_DATABRICKS_OAUTH_REDIRECT");
+    else process.env.PANTHEON_DATABRICKS_OAUTH_REDIRECT = previous;
   });
 }
 
@@ -124,7 +124,7 @@ describe("loopback callback response", () => {
       );
       assert.equal(response.status, 200);
       assert.doesNotMatch(response.body, /Signed in/i);
-      assert.match(response.body, /Return to Omnigent/i);
+      assert.match(response.body, /Return to Pantheon/i);
       assert.equal(result.value.tokens.access_token, "exchanged");
       // The browser flow and its preflight must agree on the one fixed redirect.
       assert.equal(new URL(calls[0].url).pathname, "/oidc/v1/authorize");
@@ -139,8 +139,8 @@ describe("loopback callback response", () => {
   );
 
   it("ignores a redirect override from the environment", { timeout: 5000 }, async (t) => {
-    process.env.OMNIGENT_DATABRICKS_OAUTH_REDIRECT = "http://127.0.0.1:8765/callback";
-    t.after(() => Reflect.deleteProperty(process.env, "OMNIGENT_DATABRICKS_OAUTH_REDIRECT"));
+    process.env.PANTHEON_DATABRICKS_OAUTH_REDIRECT = "http://127.0.0.1:8765/callback";
+    t.after(() => Reflect.deleteProperty(process.env, "PANTHEON_DATABRICKS_OAUTH_REDIRECT"));
     const { result, authorize, calls } = await runLoopbackCallback(t, (callback, state) => {
       callback.searchParams.set("state", state);
       callback.searchParams.set("code", "local-test-code");

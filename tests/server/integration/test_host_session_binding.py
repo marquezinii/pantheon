@@ -20,53 +20,53 @@ from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-from omnigent.entities import Conversation
-from omnigent.entities.conversation import ErrorData
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.host.frames import (
+from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
+from pantheon.entities import Conversation
+from pantheon.entities.conversation import ErrorData
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.host.frames import (
     HostHelloFrame,
     HostLaunchRunnerFrame,
     HostLaunchRunnerResultFrame,
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.onboarding.sandboxes.base import render_host_config_write_command
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.onboarding.sandboxes.base import render_host_config_write_command
+from pantheon.runner.transports.ws_tunnel.frames import (
     RequestFrame,
     ResponseEndFrame,
     ResponseHeadFrame,
     decode_frame,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import RESERVED_USER_LOCAL
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.managed_hosts import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import RESERVED_USER_LOCAL
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.managed_hosts import (
     ManagedHostLaunch,
     ManagedLaunchTracker,
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
     parse_sandbox_config,
 )
-from omnigent.server.routes.host_tunnel import create_host_tunnel_router
-from omnigent.server.routes.hosts import create_hosts_router
-from omnigent.server.sharing_settings import SiblingSessionDestinations
-from omnigent.server.startup_inputs import (
+from pantheon.server.routes.host_tunnel import create_host_tunnel_router
+from pantheon.server.routes.hosts import create_hosts_router
+from pantheon.server.sharing_settings import SiblingSessionDestinations
+from pantheon.server.startup_inputs import (
     STARTUP_LABEL,
     STARTUP_SETTLED_BY_LABEL,
     STARTUP_WITHDRAWN,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY, ConversationNotFoundError
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store import SIDE_CHAT_LABEL_KEY, ConversationNotFoundError
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import recorded_statements
 from tests.budgets import budget
@@ -294,8 +294,8 @@ def _claude_source(conv_store: SqlAlchemyConversationStore, host_id: str) -> Con
             "plan",
         ],
         labels={
-            "omnigent.wrapper": "claude-code-native-ui",
-            "omnigent.claude_native.permission_mode": "plan",
+            "pantheon.wrapper": "claude-code-native-ui",
+            "pantheon.claude_native.permission_mode": "plan",
         },
     )
 
@@ -357,7 +357,7 @@ async def test_sandbox_fork_cannot_launch_on_ordinary_host(
     monkeypatch.setattr(registry, "send_text", send)
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            with pytest.raises(OmnigentError, match="saved sandbox inference profile") as error:
+            with pytest.raises(PantheonError, match="saved sandbox inference profile") as error:
                 await client.post(
                     f"/v1/hosts/{_HOST_ID}/runners",
                     json={"session_id": fork.id, "workspace": "/tmp"},
@@ -470,7 +470,7 @@ def _managed_app(
             {
                 "provider": "modal",
                 "server_url": "https://managed-test.example.com",
-                "modal": {"image": "docker.io/test/omnigent-host:latest"},
+                "modal": {"image": "docker.io/test/pantheon-host:latest"},
             }
         ),
     )
@@ -507,7 +507,7 @@ async def _fake_sandbox_host(
     Connects to the app's real host tunnel authenticating ONLY with
     the launch token (exactly what a sandbox has), sends hello with
     the server-injected host name (the real host reads it from
-    ``OMNIGENT_HOST_NAME``; the name must match the pre-registered
+    ``PANTHEON_HOST_NAME``; the name must match the pre-registered
     row's ``(owner, name)`` key), then answers the launch frame with a
     launched result — the full protocol a real managed host performs.
 
@@ -521,10 +521,10 @@ async def _fake_sandbox_host(
         dropping it garbage-collects the ASGI task, which tears the
         tunnel down and flips the host offline.
     """
-    from omnigent.runner.identity import token_bound_runner_id
+    from pantheon.runner.identity import token_bound_runner_id
 
     scope = _websocket_scope(f"/v1/hosts/{host_id}/tunnel")
-    scope["headers"] = [(b"x-omnigent-host-token", token.encode("ascii"))]
+    scope["headers"] = [(b"x-pantheon-host-token", token.encode("ascii"))]
     comm = ApplicationCommunicator(app, scope)
     await comm.send_input({"type": "websocket.connect"})
     accepted = await comm.receive_output(timeout=5.0)
@@ -608,19 +608,19 @@ async def test_managed_session_create_end_to_end(
     the minted token, and the session ends up bound to that host with
     a runner launched on it — everything but the sandbox is production
     code. A create that names the host's id gets a host registered under
-    it, recorded in the ``omnigent.sandbox.requested_host_id`` label until
+    it, recorded in the ``pantheon.sandbox.requested_host_id`` label until
     the host binds.
     """
     env = managed_session_env
     # A healthy fake host registers in well under a second; shrink the
     # online-poll budget so a registration regression fails the test in
     # seconds instead of hanging into the pytest timeout.
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     # No real runner ever connects in this harness; shrink the
     # background task's runner-tunnel wait so it settles (and the
     # task finishes) within the test instead of lingering 30s.
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
     loop = asyncio.get_running_loop()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
@@ -649,7 +649,7 @@ async def test_managed_session_create_end_to_end(
     # the session by the requested-host label until the host binds, so the
     # label must already be on the row when the push goes out: a row read
     # without it would clear that routing in the tab that created it.
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     labels_when_announced: dict[str, list[dict[str, str]]] = {}
     real_announce = routes_core._announce_session_added
@@ -684,13 +684,13 @@ async def test_managed_session_create_end_to_end(
     # The non-blocking contract: the create response carries no host
     # binding — provisioning is still running in the background.
     assert resp.json()["host_id"] is None
-    assert resp.json()["labels"].get("omnigent.sandbox.requested_host_id") == requested_host_id
+    assert resp.json()["labels"].get("pantheon.sandbox.requested_host_id") == requested_host_id
     session_id = resp.json()["id"]
-    assert labels_at_insert[session_id].get("omnigent.sandbox.requested_host_id") == (
+    assert labels_at_insert[session_id].get("pantheon.sandbox.requested_host_id") == (
         requested_host_id
     )
     assert [
-        labels.get("omnigent.sandbox.requested_host_id")
+        labels.get("pantheon.sandbox.requested_host_id")
         for labels in labels_when_announced[session_id]
     ] == [requested_host_id]
 
@@ -704,7 +704,7 @@ async def test_managed_session_create_end_to_end(
     assert conv.host_id is not None
     if requested_host_id is not None:
         assert conv.host_id == requested_host_id
-    assert conv.labels.get("omnigent.sandbox.requested_host_id") == requested_host_id
+    assert conv.labels.get("pantheon.sandbox.requested_host_id") == requested_host_id
     assert conv.workspace == "/root/workspace"
     assert conv.runner_id is not None
     assert conv.runner_id.startswith("runner_token_")
@@ -748,7 +748,7 @@ async def test_deleting_one_session_keeps_a_shared_sandbox_host(
     the others; deleting the last tears it down.
     """
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     # No runner connects here. Keep the runner-connect wait at its default so the
     # launch can't fail (and tear the sandbox down) before the second session binds.
     loop = asyncio.get_running_loop()
@@ -806,10 +806,10 @@ async def test_managed_session_create_with_repo_workspace_binds_cloned_dir(
     env = managed_session_env
     # Same shrunken online-poll budget as the e2e golden path: a
     # registration regression should fail in seconds.
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     # No real runner connects; settle the background task quickly.
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
     loop = asyncio.get_running_loop()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
@@ -919,15 +919,15 @@ async def test_managed_create_without_host_id_keys_the_host_for_a_keyed_sharded_
     server, so its host keys by it instead of joining the default replica.
     A keyless create keeps an unkeyed host, the only one its requests reach.
     """
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-    from omnigent.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
-    from omnigent.server.routes import _host_launch
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
+    from pantheon.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
+    from pantheon.server.routes import _host_launch
 
     env = managed_session_env
     monkeypatch.setattr(_host_launch, "_host_sharded", sharded)
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
     loop = asyncio.get_running_loop()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
@@ -948,7 +948,7 @@ async def test_managed_create_without_host_id_keys_the_host_for_a_keyed_sharded_
     resp = await env.client.post(
         "/v1/sessions",
         json={"agent_id": agent["id"], "host_type": "managed"},
-        headers={OMNIGENT_SLICE_KEY_HEADER: slice_key} if slice_key else {},
+        headers={PANTHEON_SLICE_KEY_HEADER: slice_key} if slice_key else {},
     )
 
     assert resp.status_code == 201, resp.text
@@ -984,9 +984,9 @@ async def test_managed_multipart_bundle_create_end_to_end(
     metadata ``host_id`` names the sandbox host, as on the JSON create.
     """
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
     loop = asyncio.get_running_loop()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
@@ -1025,7 +1025,7 @@ async def test_managed_multipart_bundle_create_end_to_end(
     assert conv.host_id is not None
     if requested_host_id is not None:
         assert conv.host_id == requested_host_id
-    assert conv.labels.get("omnigent.sandbox.requested_host_id") == requested_host_id
+    assert conv.labels.get("pantheon.sandbox.requested_host_id") == requested_host_id
     assert conv.workspace == "/root/workspace"
     assert conv.runner_id is not None
     assert conv.runner_id.startswith("runner_token_")
@@ -1217,10 +1217,10 @@ async def test_managed_create_returns_during_provision_and_message_rendezvouses(
     # Replicas without this tracker entry see the failure on the session.
     for _ in range(50):
         conv = env.conv_store.get_conversation(session_id)
-        if conv is not None and conv.labels.get("omnigent.startup") == "failed":
+        if conv is not None and conv.labels.get("pantheon.startup") == "failed":
             break
         await asyncio.sleep(0.1)
-    assert conv is not None and conv.labels.get("omnigent.startup") == "failed"
+    assert conv is not None and conv.labels.get("pantheon.startup") == "failed"
 
     # A later message hits the retained failure record immediately; the
     # launch failed at host start, so it reports that reason rather than
@@ -1286,12 +1286,12 @@ async def test_late_create_failure_preserves_sandbox_recovery(
     from sqlalchemy import event
     from starlette.datastructures import Headers
 
-    from omnigent.db.query_context import current_query_name
-    from omnigent.runtime import session_stream
-    from omnigent.server.routes._sessions.common import _managed_launch_tasks
-    from omnigent.server.schemas import SessionEventInput
-    from omnigent.server.startup_inputs import StartupInputContext
-    from omnigent.stores.conversation_store import STARTUP_FAILURE_DETAIL_LABEL_KEYS
+    from pantheon.db.query_context import current_query_name
+    from pantheon.runtime import session_stream
+    from pantheon.server.routes._sessions.common import _managed_launch_tasks
+    from pantheon.server.schemas import SessionEventInput
+    from pantheon.server.startup_inputs import StartupInputContext
+    from pantheon.stores.conversation_store import STARTUP_FAILURE_DETAIL_LABEL_KEYS
 
     env = managed_session_env
     agent = await create_test_agent(env.client, name="retry-launch-agent")
@@ -1315,7 +1315,7 @@ async def test_late_create_failure_preserves_sandbox_recovery(
     def pause_create(*_args: Any) -> None:
         if (
             not settling.is_set()
-            and current_query_name() == "omnigent.conversation_store.settle_launch_failure"
+            and current_query_name() == "pantheon.conversation_store.settle_launch_failure"
         ):
             settling.set()
             assert resume.wait(10)
@@ -1492,8 +1492,8 @@ _LAPTOP_HOST_ID = "4b1f2e3d4c5b6a798877665544332211"
 _MOVED_SANDBOX_HOST_ID = "0123456789abcdef0123456789abcdef"
 # Left by a sandbox the session ran in before it was resumed on the laptop.
 _STALE_SANDBOX_LABELS = {
-    "omnigent.sandbox.repo.0": "https://github.com/org/old-repo",
-    "omnigent.sandbox.requested_host_id": "feedfacefeedfacefeedfacefeedface",
+    "pantheon.sandbox.repo.0": "https://github.com/org/old-repo",
+    "pantheon.sandbox.requested_host_id": "feedfacefeedfacefeedfacefeedface",
 }
 
 
@@ -1529,9 +1529,9 @@ async def test_factory_move_resolves_provider_before_profile_admission(
     env, db_uri, allowed_profiles
 ):
     # Guards Factory move admission; missed because provider selection followed capability checks.
-    from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-    from omnigent.server.sandbox_profiles import SandboxProfileCatalog
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+    from pantheon.server.sandbox_profiles import SandboxProfileCatalog
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
     def launcher(provider, profiles):
         instance = (_ProviderLauncher if profiles else _Launcher)(
@@ -1611,9 +1611,9 @@ async def test_factory_move_resolves_provider_before_profile_admission(
 async def test_scheduled_launch_after_move_records_its_own_failure(
     managed_session_env: ManagedSessionEnv, monkeypatch: pytest.MonkeyPatch, db_uri: str
 ) -> None:
-    from omnigent.server.routes._sessions.common import _managed_launch_tasks
-    from omnigent.server.scheduled import fire
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.server.routes._sessions.common import _managed_launch_tasks
+    from pantheon.server.scheduled import fire
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests.server.scheduled.test_claimed_fire import _claim, _deps, _runs
 
     env = managed_session_env
@@ -1699,9 +1699,9 @@ async def test_session_moves_from_its_host_onto_a_new_managed_sandbox(
     import threading
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
     _start_fake_sandbox_host, host_futures = _fake_host_connector(env, asyncio.get_running_loop())
 
@@ -1722,9 +1722,9 @@ async def test_session_moves_from_its_host_onto_a_new_managed_sandbox(
     assert body["host_id"] is None
     assert body["workspace"] is None
     assert body["sandbox_status"]["stage"] == "provisioning"
-    assert body["labels"]["omnigent.sandbox.requested_host_id"] == _MOVED_SANDBOX_HOST_ID
+    assert body["labels"]["pantheon.sandbox.requested_host_id"] == _MOVED_SANDBOX_HOST_ID
     # No repository was asked for, so a relaunch must not clone the old one.
-    assert "omnigent.sandbox.repo.0" not in body["labels"]
+    assert "pantheon.sandbox.repo.0" not in body["labels"]
     moving = env.conv_store.get_conversation(session_id)
     assert moving is not None and moving.runner_id is not None
     provisioned.set()
@@ -1818,7 +1818,7 @@ async def test_concurrent_sandbox_moves_launch_one_sandbox(
     """
     import threading
 
-    from omnigent.server.managed_hosts import is_move_claim
+    from pantheon.server.managed_hosts import is_move_claim
 
     env = managed_session_env
     gate = threading.Event()
@@ -1942,9 +1942,9 @@ async def test_host_launch_while_the_sandbox_provisions_is_refused(
     import threading
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
     start, host_futures = _fake_host_connector(env, asyncio.get_running_loop())
     provisioned = threading.Event()
@@ -1988,7 +1988,7 @@ async def test_released_claim_lets_another_host_keep_the_session(
     import threading
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     start, host_futures = _fake_host_connector(env, asyncio.get_running_loop())
     provisioned = threading.Event()
     fake = FakeSandboxLauncher(on_host_start=start, provision_gate=provisioned)
@@ -2041,8 +2041,8 @@ async def test_released_claim_keeps_the_winner_when_the_old_sandbox_fails_to_sta
     """
     import threading
 
-    from omnigent.server.managed_hosts import is_move_claim
-    from omnigent.server.routes._sessions.common import _managed_launch_tasks
+    from pantheon.server.managed_hosts import is_move_claim
+    from pantheon.server.routes._sessions.common import _managed_launch_tasks
 
     env = managed_session_env
     provisioned = threading.Event()
@@ -2122,8 +2122,8 @@ async def test_relaunch_that_reads_a_move_claim_is_refused(
     """
     from typing import cast
 
-    from omnigent.server.managed_hosts import new_move_claim
-    from omnigent.server.routes._sessions.helpers import (
+    from pantheon.server.managed_hosts import new_move_claim
+    from pantheon.server.routes._sessions.helpers import (
         _launch_runner_on_host_impl,
         _launch_runner_on_host_locked,
     )
@@ -2173,8 +2173,8 @@ async def test_message_relaunching_as_a_move_claims_waits_for_the_sandbox(
     as a move claims it, is held for the sandbox like one sent after the claim,
     rather than waiting on the claim as if it were a runner and failing.
     """
-    from omnigent.server.managed_hosts import is_move_claim, new_move_claim
-    from omnigent.server.routes import sessions as sessions_facade
+    from pantheon.server.managed_hosts import is_move_claim, new_move_claim
+    from pantheon.server.routes import sessions as sessions_facade
 
     env = managed_session_env
     session_id = await _session_released_from_laptop(
@@ -2235,8 +2235,8 @@ async def test_move_launch_queued_behind_a_refused_relaunch_still_starts(
     import threading
     from typing import cast
 
-    from omnigent.server.managed_hosts import is_move_claim, new_move_claim
-    from omnigent.server.routes._sessions.helpers import _launch_runner_on_host_impl
+    from pantheon.server.managed_hosts import is_move_claim, new_move_claim
+    from pantheon.server.routes._sessions.helpers import _launch_runner_on_host_impl
 
     env = managed_session_env
     session_id = await _session_released_from_laptop(env, agent_name="move-relaunch-memo-agent")
@@ -2318,12 +2318,12 @@ async def test_runner_change_waits_for_a_move_to_release_its_claim(
 
     from starlette.datastructures import Headers
 
-    from omnigent.server.managed_hosts import (
+    from pantheon.server.managed_hosts import (
         MOVE_CLAIM_LEASE_S,
         MOVE_CLAIM_RUNNER_ID_PREFIX,
         new_move_claim,
     )
-    from omnigent.server.schemas import SessionEventInput
+    from pantheon.server.schemas import SessionEventInput
 
     env = managed_session_env
     session_id = await _session_released_from_laptop(env, agent_name="move-claim-patch-agent")
@@ -2395,7 +2395,7 @@ async def test_runner_release_racing_a_move_keeps_its_claim(
     A runner release or rebind that read the session just before a move claimed
     it is refused as a conflict rather than overwriting the move's claim.
     """
-    from omnigent.server.managed_hosts import new_move_claim
+    from pantheon.server.managed_hosts import new_move_claim
     from tests.server.helpers import register_test_runner
 
     env = managed_session_env
@@ -2487,8 +2487,8 @@ async def test_message_saved_after_its_move_settled_settles_itself(
     """
     from starlette.datastructures import Headers
 
-    from omnigent.server.managed_hosts import new_move_claim
-    from omnigent.server.schemas import SessionEventInput
+    from pantheon.server.managed_hosts import new_move_claim
+    from pantheon.server.schemas import SessionEventInput
 
     env = managed_session_env
     session_id = await _session_released_from_laptop(env, agent_name="move-late-input-agent")
@@ -2576,9 +2576,9 @@ async def test_keyed_move_failing_at_detach_leaves_no_requested_host_id(
     Clients route a host-less session by that label, so one left behind would
     steer them to a sandbox host that never launched.
     """
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-    from omnigent.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
-    from omnigent.server.routes import _host_launch
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
+    from pantheon.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
+    from pantheon.server.routes import _host_launch
 
     env = managed_session_env
     monkeypatch.setattr(_host_launch, "_host_sharded", True)
@@ -2596,7 +2596,7 @@ async def test_keyed_move_failing_at_detach_leaves_no_requested_host_id(
         await env.client.post(
             f"/v1/sessions/{session_id}/managed-host",
             json={},
-            headers={OMNIGENT_SLICE_KEY_HEADER: _LAPTOP_HOST_ID},
+            headers={PANTHEON_SLICE_KEY_HEADER: _LAPTOP_HOST_ID},
         )
 
     conv = env.conv_store.get_conversation(session_id)
@@ -2621,7 +2621,7 @@ async def test_relaunch_admitted_before_a_move_claims_keeps_the_claim(
     """
     from typing import cast
 
-    from omnigent.server.routes._sessions.helpers import _launch_runner_on_host_locked
+    from pantheon.server.routes._sessions.helpers import _launch_runner_on_host_locked
 
     env = managed_session_env
     session_id = await _session_released_from_laptop(env, agent_name="move-relaunch-race-agent")
@@ -2661,7 +2661,7 @@ async def test_message_after_the_move_claims_waits_for_the_sandbox(
     """
     import threading
 
-    from omnigent.server.managed_hosts import is_move_claim, new_move_claim
+    from pantheon.server.managed_hosts import is_move_claim, new_move_claim
 
     env = managed_session_env
     gate = threading.Event()
@@ -2720,8 +2720,8 @@ async def test_delayed_sandbox_move_leaves_the_winners_startup_alone(
     """
     from starlette.datastructures import Headers
 
-    from omnigent.server.managed_hosts import is_move_claim
-    from omnigent.server.schemas import SessionEventInput
+    from pantheon.server.managed_hosts import is_move_claim
+    from pantheon.server.schemas import SessionEventInput
 
     env = managed_session_env
     session_id = await _session_released_from_laptop(env, agent_name="move-delayed-loser-agent")
@@ -2829,7 +2829,7 @@ async def test_message_admitted_while_a_launch_is_withdrawn_is_settled(
     """
     from starlette.datastructures import Headers
 
-    from omnigent.server.schemas import SessionEventInput
+    from pantheon.server.schemas import SessionEventInput
 
     env = managed_session_env
     session_id = await _session_released_from_laptop(env, agent_name="move-withdraw-race-agent")
@@ -2878,12 +2878,12 @@ async def test_shutdown_after_the_sandbox_runner_starts_keeps_held_messages(
     """
     import threading
 
-    from omnigent.server.routes.sessions import cancel_managed_launch_tasks
+    from pantheon.server.routes.sessions import cancel_managed_launch_tasks
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
     start, host_futures = _fake_host_connector(env, asyncio.get_running_loop())
     provisioned = threading.Event()
@@ -2938,10 +2938,10 @@ async def test_sandbox_bound_on_another_replica_hands_over_without_the_claim(
     """
     import threading
 
-    from omnigent.server.managed_hosts import is_move_claim
+    from pantheon.server.managed_hosts import is_move_claim
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     started: list[str] = []
 
     def online_elsewhere(invocation: HostStartInvocation) -> None:
@@ -3228,7 +3228,7 @@ async def test_sandbox_move_failing_right_after_its_claim_releases_it(
     the claim, so the session stays on its host and a later move or launch
     isn't refused for a runner nothing holds.
     """
-    from omnigent.server.managed_hosts import is_move_claim
+    from pantheon.server.managed_hosts import is_move_claim
 
     env = managed_session_env
     session_id = await _session_released_from_laptop(env, agent_name="move-claim-leak-agent")
@@ -3373,7 +3373,7 @@ async def test_sandbox_move_refuses_without_touching_the_session(
     if reason == "runner still bound":
         assert env.conv_store.set_runner_id(session_id, "runner_laptop")
     elif reason == "mid-move: no host, claim held":
-        from omnigent.server.managed_hosts import new_move_claim
+        from pantheon.server.managed_hosts import new_move_claim
 
         # What an in-flight move leaves: the host detached, its claim still held.
         env.conv_store.replace_runner_id(session_id, new_move_claim())
@@ -3468,9 +3468,9 @@ async def test_hostless_session_attaches_a_new_managed_sandbox(
     import threading
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
     _start_fake_sandbox_host, host_futures = _fake_host_connector(env, asyncio.get_running_loop())
     provisioned = threading.Event()
@@ -3490,11 +3490,11 @@ async def test_hostless_session_attaches_a_new_managed_sandbox(
     body = resp.json()
     assert body["host_id"] is None
     assert body["sandbox_status"]["stage"] == "provisioning"
-    assert body["labels"]["omnigent.sandbox.requested_host_id"] == _MOVED_SANDBOX_HOST_ID
+    assert body["labels"]["pantheon.sandbox.requested_host_id"] == _MOVED_SANDBOX_HOST_ID
     claimed = env.conv_store.get_conversation(session_id)
     assert claimed is not None and claimed.runner_id is not None
     provisioned.set()
-    assert not any(key.startswith("omnigent.startup.failure.") for key in claimed.labels)
+    assert not any(key.startswith("pantheon.startup.failure.") for key in claimed.labels)
     await _wait_for_managed_binding(env, session_id)
     await poll_until_async(
         lambda: (
@@ -3570,11 +3570,11 @@ async def test_message_that_outwaits_a_sandbox_launch_is_refused_without_being_r
     expected_code: str,
 ) -> None:
     """Only a client that holds sends gets sandbox_starting for a launch that is still running."""
-    from omnigent.server.managed_hosts import new_move_claim
+    from pantheon.server.managed_hosts import new_move_claim
 
     env = managed_session_env
     session_id = await _hostless_session(env, agent_name="outwaited-launch-agent")
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S", 0.2)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S", 0.2)
     tracker = env.app.state.managed_launches
     tracker.begin(session_id)
     cause = "provider quota exceeded: " + "diagnostic detail " * 20
@@ -3637,7 +3637,7 @@ async def test_message_that_outwaits_a_sandbox_launch_is_refused_without_being_r
                 f"/v1/sessions/{session_id}/events", json={"type": "interrupt"}
             )
             assert interrupt.status_code == 202, interrupt.text
-    headers = {"x-omnigent-hold-when-host-offline": "on"} if client_holds else {}
+    headers = {"x-pantheon-hold-when-host-offline": "on"} if client_holds else {}
 
     try:
         resp = await env.client.post(
@@ -3680,7 +3680,7 @@ async def test_message_that_outwaits_a_sandbox_launch_is_refused_without_being_r
     assert env.conv_store.list_items(session_id, type="message").data == []
 
     if launch_state == "restarted":
-        from omnigent.server.routes._sessions.common import _managed_launch_tasks
+        from pantheon.server.routes._sessions.common import _managed_launch_tasks
 
         install_fake_modal_launcher(monkeypatch, FakeSandboxLauncher(fail_on_host_start=True))
         moved = await env.client.post(f"/v1/sessions/{session_id}/managed-host", json={})
@@ -3691,7 +3691,7 @@ async def test_message_that_outwaits_a_sandbox_launch_is_refused_without_being_r
         assert source.labels[STARTUP_SETTLED_BY_LABEL]
         fork = env.conv_store.fork_conversation(session_id)
         assert STARTUP_SETTLED_BY_LABEL not in fork.labels
-        assert not any(key.startswith("omnigent.startup.failure.") for key in fork.labels)
+        assert not any(key.startswith("pantheon.startup.failure.") for key in fork.labels)
         await env.app.state.startup_inputs.record_launch_failure(fork.id, "fork launch failed")
         snapshot = await env.client.get(f"/v1/sessions/{fork.id}")
         assert snapshot.json()["sandbox_status"]["error"] == "fork launch failed"
@@ -3725,7 +3725,7 @@ async def test_sandbox_starting_refusal_keeps_the_provider_recovery_hint(
         session_id = env.conv_store.create_conversation(
             agent_id=agent["id"], host_id=host_id, workspace="/root/workspace"
         ).id
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S", 0.2)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S", 0.2)
     tracker = env.app.state.managed_launches
     tracker.begin(session_id)
     loop = asyncio.get_running_loop()
@@ -3742,7 +3742,7 @@ async def test_sandbox_starting_refusal_keeps_the_provider_recovery_hint(
     tracker.get(session_id).host_online_failure_hint = provider_hint
     resp = await env.client.post(
         f"/v1/sessions/{session_id}/events",
-        headers={"x-omnigent-hold-when-host-offline": "on"},
+        headers={"x-pantheon-hold-when-host-offline": "on"},
         json={
             "type": "message",
             "data": {"role": "user", "content": [{"type": "input_text", "text": "hello"}]},
@@ -3802,12 +3802,12 @@ async def test_attach_whose_launch_ends_leaves_the_session_hostless_and_usable(
     """
     import threading
 
-    from omnigent.server.routes.sessions import cancel_managed_launch_tasks
+    from pantheon.server.routes.sessions import cancel_managed_launch_tasks
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
     _start_fake_sandbox_host, host_futures = _fake_host_connector(env, asyncio.get_running_loop())
     gate = threading.Event()
@@ -3911,7 +3911,7 @@ async def test_refused_attach_leaves_the_session_without_a_host_or_claim(
     env.conv_store.set_labels(session_id, _STALE_SANDBOX_LABELS)
     cause = "provider quota exceeded: " + "diagnostic detail " * 20
     if ending.startswith("failed"):
-        from omnigent.server.managed_hosts import new_move_claim
+        from pantheon.server.managed_hosts import new_move_claim
 
         claim = new_move_claim()
         env.conv_store.set_labels(
@@ -3931,7 +3931,7 @@ async def test_refused_attach_leaves_the_session_without_a_host_or_claim(
             Mock(side_effect=RuntimeError("failure restoration unavailable")),
         )
 
-    from omnigent.runtime import session_stream
+    from pantheon.runtime import session_stream
 
     published = Mock(wraps=session_stream.publish)
     monkeypatch.setattr(session_stream, "publish", published)
@@ -4025,10 +4025,10 @@ async def test_managed_launch_progress_surfaces_on_snapshot_and_stream(
     """
     import threading
 
-    from omnigent.runtime import session_stream
+    from pantheon.runtime import session_stream
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     # This test asserts the happy-path "ready" progress edge; fake the
     # runner tunnel connect so settlement is driven by progress ordering,
     # not by the runner WebSocket harness.
@@ -4145,8 +4145,8 @@ async def test_managed_launch_action_required_reaches_snapshot_and_stream(
     """
     from fastapi import HTTPException
 
-    from omnigent.runtime import session_stream
-    from omnigent.server.managed_hosts import SandboxStageObserver
+    from pantheon.runtime import session_stream
+    from pantheon.server.managed_hosts import SandboxStageObserver
 
     env = managed_session_env
     details = "Refresh your dbcert on your laptop."
@@ -4163,7 +4163,7 @@ async def test_managed_launch_action_required_reaches_snapshot_and_stream(
         raise HTTPException(status_code=502, detail="managed sandbox launch failed: test over")
 
     monkeypatch.setattr(
-        "omnigent.server.managed_hosts.launch_managed_host", _launch_needing_action
+        "pantheon.server.managed_hosts.launch_managed_host", _launch_needing_action
     )
     agent = await create_test_agent(env.client, name="managed-action-required-agent")
     resp = await env.client.post(
@@ -4233,9 +4233,9 @@ async def test_subagent_session_reuses_managed_sandbox_runner(
     the sub-agent runs nowhere.
     """
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
     loop = asyncio.get_running_loop()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
@@ -4347,11 +4347,11 @@ async def test_message_relaunches_dead_managed_sandbox(
     503s and none of the generation-2 effects below happen.
     """
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     # A host-keyed request is what a client sends on a host-sharded deployment; a keyless
     # one exercises the single-replica path, where the guard doesn't refuse it.
     keyed_request = request_kind == "host-keyed"
-    monkeypatch.setattr("omnigent.server.routes._host_launch._host_sharded", keyed_request)
+    monkeypatch.setattr("pantheon.server.routes._host_launch._host_sharded", keyed_request)
     # Let the initial create settle successfully; after that this test switches
     # the relaunch generation back to a runner-connect timeout.
     monkeypatch.setattr(
@@ -4361,9 +4361,9 @@ async def test_message_relaunches_dead_managed_sandbox(
     )
     # Shrink relaunch waits so the message POST and background task settle fast.
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
-    monkeypatch.setattr("omnigent.server.routes.sessions._HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.1)
+    monkeypatch.setattr("pantheon.server.routes.sessions._HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.1)
     loop = asyncio.get_running_loop()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
 
@@ -4431,7 +4431,7 @@ async def test_message_relaunches_dead_managed_sandbox(
                 "content": [{"type": "input_text", "text": "wake up"}],
             },
         },
-        headers={OMNIGENT_SLICE_KEY_HEADER: conv.host_id} if keyed_request else {},
+        headers={PANTHEON_SLICE_KEY_HEADER: conv.host_id} if keyed_request else {},
         # The POST rides the relaunch (provision + host registration);
         # generous bound, resolves in ~a second with the fake.
         timeout=30.0,
@@ -4442,7 +4442,7 @@ async def test_message_relaunches_dead_managed_sandbox(
     if request_kind == "subagent-wake":
         from httpx import Response
 
-        from omnigent.runner import subagent_work
+        from pantheon.runner import subagent_work
 
         # Replay the server's refusal, then accept the retry after reconnect.
         client = AsyncMock(spec=AsyncClient)
@@ -4492,7 +4492,7 @@ async def test_resumable_managed_wake_ignores_stale_db_liveness(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A paused Islo host wakes and signals re-address when online cross-replica."""
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     host_store = HostStore(db_uri)
     conv_store = SqlAlchemyConversationStore(db_uri)
@@ -4543,7 +4543,7 @@ async def test_resumable_managed_wake_ignores_stale_db_liveness(
     )
 
     assert host_store.is_online("40bb7200abc8ed27d5b2fcbfad8e89d2") is True
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         await sessions_module._maybe_relaunch_managed_sandbox(
             session_id=conv.id,
             conv=conv,
@@ -4559,7 +4559,7 @@ async def test_resumable_managed_wake_drops_fresh_local_tunnels_when_provider_pa
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A paused Islo host wakes stale tunnels and signals re-address when online cross-replica."""
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     host_store = HostStore(db_uri)
     conv_store = SqlAlchemyConversationStore(db_uri)
@@ -4634,7 +4634,7 @@ async def test_resumable_managed_wake_drops_fresh_local_tunnels_when_provider_pa
         ),
     )
 
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         await sessions_module._maybe_wake_stale_resumable_managed_sandbox(
             session_id=conv.id,
             conv=conv,
@@ -4670,7 +4670,7 @@ def _register_managed_wake_host(host_store: HostStore, host_id: str, *, connecte
 
 def _managed_wake_session(host_id: str, *, keyed: bool) -> SimpleNamespace:
     """A session bound to *host_id*; keyed hosts carry the create's requested-host label."""
-    from omnigent.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
+    from pantheon.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
 
     return SimpleNamespace(
         id=_WAKE_SESSION_ID,
@@ -4704,7 +4704,7 @@ async def test_wake_on_the_owning_replica_launches_the_runner_before_ready(
     bound_runner: str,
 ) -> None:
     """When this replica holds the woken host's tunnel, the wake launches a runner, then ready."""
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     host_store = HostStore(db_uri)
     _register_managed_wake_host(host_store, _KEYED_HOST_ID, connected=True)
@@ -4735,7 +4735,7 @@ async def test_wake_on_the_owning_replica_launches_the_runner_before_ready(
     ) -> None:
         stages.append((stage, error))
 
-    monkeypatch.setattr("omnigent.server.managed_hosts.resume_managed_host", _resume_noop)
+    monkeypatch.setattr("pantheon.server.managed_hosts.resume_managed_host", _resume_noop)
     monkeypatch.setattr(sessions_module, "_launch_runner_on_host", _launch_runner)
     monkeypatch.setattr(sessions_module, "_publish_sandbox_status", _record_stage)
 
@@ -4766,7 +4766,7 @@ async def test_managed_wake_fails_when_runner_never_reconnects(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A wake cannot publish ready if the launched runner tunnel times out."""
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     session_id = "1a9de2e74d453be7cd665c5290b481b9"
     conv = SimpleNamespace(
@@ -4796,7 +4796,7 @@ async def test_managed_wake_fails_when_runner_never_reconnects(
         async def wait_for_runner(self, _runner_id: str, *, timeout_s: float) -> None:
             del timeout_s
 
-    monkeypatch.setattr("omnigent.server.managed_hosts.resume_managed_host", _resume_noop)
+    monkeypatch.setattr("pantheon.server.managed_hosts.resume_managed_host", _resume_noop)
     monkeypatch.setattr(sessions_module, "_launch_runner_on_host", _launch_runner)
     monkeypatch.setattr(
         sessions_module,
@@ -4839,8 +4839,8 @@ async def test_managed_wake_waits_longer_for_a_runner_the_host_spawned(
     acknowledged: bool,
 ) -> None:
     """A woken host's confirmed runner gets the message relaunch's connect budget."""
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     session_id = "6d0c1f9e2b7a4c58a3e1f0b9d2c7e416"
     conv = SimpleNamespace(
@@ -4880,7 +4880,7 @@ async def test_managed_wake_waits_longer_for_a_runner_the_host_spawned(
             timeouts.append(timeout_s)
             return object() if timeout_s >= runner_connects_after_s else None
 
-    monkeypatch.setattr("omnigent.server.managed_hosts.resume_managed_host", _resume_noop)
+    monkeypatch.setattr("pantheon.server.managed_hosts.resume_managed_host", _resume_noop)
     monkeypatch.setattr(sessions_module, "_launch_runner_on_host", _launch_runner)
     monkeypatch.setattr(
         sessions_module,
@@ -4929,8 +4929,8 @@ async def test_managed_launch_fails_when_runner_never_connects(
     started_sandbox_id: str | None,
 ) -> None:
     """Runner failure releases the launched generation, preserving any replacement."""
-    from omnigent.server.managed_hosts import launch_managed_host
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.managed_hosts import launch_managed_host
+    from pantheon.server.routes import sessions as sessions_module
 
     host_store = HostStore(db_uri)
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -5020,9 +5020,9 @@ async def test_managed_launch_waits_for_runner_a_message_relaunched(
     already_replaced: bool,
 ) -> None:
     """A message that replaces a slow first runner leaves the fresh sandbox serving it."""
-    from omnigent.server.managed_hosts import launch_managed_host
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.managed_hosts import launch_managed_host
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     host_store = HostStore(db_uri)
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -5115,9 +5115,9 @@ async def test_managed_launch_waits_longer_for_a_runner_the_host_spawned(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A fresh sandbox's confirmed runner gets the longer budget before any rollback."""
-    from omnigent.server.managed_hosts import launch_managed_host
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.managed_hosts import launch_managed_host
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     host_store = HostStore(db_uri)
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -5212,9 +5212,9 @@ async def test_managed_runner_wait_does_not_follow_a_binding_it_cannot_serve(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Only a new runner on the launch's host, read before the deadline, takes over."""
-    from omnigent.server.managed_hosts import new_move_claim
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import helpers as helpers_module
+    from pantheon.server.managed_hosts import new_move_claim
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes._sessions import helpers as helpers_module
 
     bound = {
         "other_host": SimpleNamespace(host_id="host_other", runner_id="runner_elsewhere"),
@@ -5260,8 +5260,8 @@ async def test_managed_runner_wait_does_not_follow_a_binding_it_cannot_serve(
 
 async def test_managed_runner_wait_follows_a_relaunch_at_once() -> None:
     """A relaunch on this replica moves the wait to the new runner at once."""
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import helpers as helpers_module
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes._sessions import helpers as helpers_module
 
     bound = SimpleNamespace(host_id="host_launch", runner_id="runner_launched")
     waiting = asyncio.Event()
@@ -5312,8 +5312,8 @@ async def test_managed_runner_wait_follows_a_relaunch_at_once() -> None:
 
 async def test_cancelling_the_managed_runner_wait_releases_its_tunnel_wait_and_signal() -> None:
     """A cancelled launch leaves no parked tunnel wait and no rebind registration."""
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import helpers as helpers_module
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes._sessions import helpers as helpers_module
 
     waiting = asyncio.Event()
     tunnel_wait_cancelled = asyncio.Event()
@@ -5353,10 +5353,10 @@ async def test_managed_launch_stops_following_relaunched_runners_at_its_deadline
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Runners that never connect, however often relaunched, still fail the launch."""
-    from omnigent.server.managed_hosts import launch_managed_host
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import helpers as helpers_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.managed_hosts import launch_managed_host
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes._sessions import helpers as helpers_module
+    from pantheon.server.routes.sessions import routes_events
 
     host_store = HostStore(db_uri)
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -5440,7 +5440,7 @@ async def test_managed_launch_fails_and_tears_down_when_harness_not_configured(
     serve this session, so it must be torn down the same as the
     delete-during-provisioning branch already is.
     """
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     session_id = "3f3aa440b7274531a889fa4c25f4bb1b"
     host_id = "b4e372ad19634c62966a2c56aab8cfab"
@@ -5476,7 +5476,7 @@ async def test_managed_launch_fails_and_tears_down_when_harness_not_configured(
         "_publish_sandbox_status",
         lambda _sid, stage, error=None, details=None: stages.append((stage, error)),
     )
-    monkeypatch.setattr("omnigent.server.managed_hosts.terminate_managed_host", _fake_terminate)
+    monkeypatch.setattr("pantheon.server.managed_hosts.terminate_managed_host", _fake_terminate)
 
     await sessions_module._bind_and_launch_managed_runner(
         session_id=session_id,
@@ -5520,7 +5520,7 @@ async def test_managed_relaunch_failure_leaves_the_host_identity_alone(
     attempt. Deleting it on a slow connect would destroy the user's host
     binding, not just clean up an orphaned Job.
     """
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     session_id = "d3a6e13f0dbf4b6ea4b6e37f4a76f2a9"
     host_id = "9e6cf6f52ebb4a2c9c9a1a5f8e8f5f42"
@@ -5557,7 +5557,7 @@ async def test_managed_relaunch_failure_leaves_the_host_identity_alone(
 
     monkeypatch.setattr(sessions_module, "_launch_runner_on_host", _launch_runner)
     monkeypatch.setattr(sessions_module, "_publish_sandbox_status", lambda *_a, **_kw: None)
-    monkeypatch.setattr("omnigent.server.managed_hosts.terminate_managed_host", _fake_terminate)
+    monkeypatch.setattr("pantheon.server.managed_hosts.terminate_managed_host", _fake_terminate)
 
     await sessions_module._bind_and_launch_managed_runner(
         session_id=session_id,
@@ -5604,7 +5604,7 @@ async def test_cancel_managed_launch_tasks_returns_while_provision_parked(
     """
     import threading
 
-    from omnigent.server.routes.sessions import cancel_managed_launch_tasks
+    from pantheon.server.routes.sessions import cancel_managed_launch_tasks
 
     env = managed_session_env
     gate = threading.Event()
@@ -5638,7 +5638,7 @@ async def test_lifespan_shutdown_drains_for_the_configured_time(
         drains.append(drain_s)
 
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.cancel_managed_launch_tasks", record_drain
+        "pantheon.server.routes.sessions.cancel_managed_launch_tasks", record_drain
     )
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     app = create_app(
@@ -5652,7 +5652,7 @@ async def test_lifespan_shutdown_drains_for_the_configured_time(
             {
                 "provider": "modal",
                 "server_url": "https://managed-test.example.com",
-                "modal": {"image": "docker.io/test/omnigent-host:latest"},
+                "modal": {"image": "docker.io/test/pantheon-host:latest"},
                 "shutdown_drain_s": 7,
             }
         ),
@@ -5675,10 +5675,10 @@ async def test_shutdown_waits_for_an_in_flight_launch_to_bind_its_host(
     """
     import threading
 
-    from omnigent.server.routes.sessions import cancel_managed_launch_tasks
+    from pantheon.server.routes.sessions import cancel_managed_launch_tasks
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     loop = asyncio.get_running_loop()
     gate = threading.Event()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
@@ -5733,10 +5733,10 @@ async def test_shutdown_cancelling_the_bind_write_keeps_the_session_startable(
     """
     import threading
 
-    from omnigent.server.routes.sessions import cancel_managed_launch_tasks
+    from pantheon.server.routes.sessions import cancel_managed_launch_tasks
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     loop = asyncio.get_running_loop()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
 
@@ -5815,10 +5815,10 @@ async def test_shutdown_hands_a_launch_to_the_host_it_started(
     is gone, and the replica it reaches starts the session's runner. Failing the
     launch instead would leave a running sandbox with nothing to run.
     """
-    from omnigent.server.routes.sessions import cancel_managed_launch_tasks
+    from pantheon.server.routes.sessions import cancel_managed_launch_tasks
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     started: list[HostStartInvocation] = []
     # The host starts but doesn't reach this replica before it shuts down.
     fake = FakeSandboxLauncher(on_host_start=started.append)
@@ -5834,9 +5834,9 @@ async def test_shutdown_hands_a_launch_to_the_host_it_started(
     await poll_until_async(lambda: launch.handoff_host is not None)
 
     if restart:
-        from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-        from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-        from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+        from pantheon.factory.identity_store import SqlAlchemyProjectIdentityStore
+        from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+        from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
         project = SqlAlchemyProjectStore(db_uri).create(uuid.uuid4().hex, "Board", None)
         identities = SqlAlchemyProjectIdentityStore(db_uri)
@@ -5928,10 +5928,10 @@ async def test_shutdown_fails_a_launch_whose_host_is_still_starting(
     """
     import threading
 
-    from omnigent.server.routes.sessions import cancel_managed_launch_tasks
+    from pantheon.server.routes.sessions import cancel_managed_launch_tasks
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     starting = threading.Event()
     release = threading.Event()
 
@@ -5965,9 +5965,9 @@ async def test_shutdown_joins_failure_write_before_releasing_the_move_claim(
     """A cancelled settlement finishes its real write before another move can reset it."""
     import threading
 
-    from omnigent.server.routes._sessions.common import _managed_launch_tasks
-    from omnigent.server.routes.sessions import cancel_managed_launch_tasks
-    from omnigent.stores.conversation_store import STARTUP_FAILURE_DETAIL_LABEL_KEYS
+    from pantheon.server.routes._sessions.common import _managed_launch_tasks
+    from pantheon.server.routes.sessions import cancel_managed_launch_tasks
+    from pantheon.stores.conversation_store import STARTUP_FAILURE_DETAIL_LABEL_KEYS
 
     env = managed_session_env
     session_id = await _hostless_session(env, agent_name="shutdown-failure-write-agent")
@@ -5981,7 +5981,7 @@ async def test_shutdown_joins_failure_write_before_releasing_the_move_claim(
 
     install_fake_modal_launcher(monkeypatch, FakeSandboxLauncher(on_host_start=start_host))
     monkeypatch.setattr(
-        "omnigent.server.routes._sessions.helpers._MANAGED_LAUNCH_FAILURE_RECORD_TIMEOUT_S", 1.0
+        "pantheon.server.routes._sessions.helpers._MANAGED_LAUNCH_FAILURE_RECORD_TIMEOUT_S", 1.0
     )
     initial = set(_managed_launch_tasks)
     attached = await env.client.post(f"/v1/sessions/{session_id}/managed-host", json={})
@@ -6054,14 +6054,14 @@ async def test_shutdown_during_a_failed_launch_rollback_does_not_hand_off_the_ho
     """
     import threading
 
-    from omnigent.server.routes._sessions.common import _managed_launch_tasks
-    from omnigent.server.routes.sessions import cancel_managed_launch_tasks
+    from pantheon.server.routes._sessions.common import _managed_launch_tasks
+    from pantheon.server.routes.sessions import cancel_managed_launch_tasks
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     # The host launches the runner, which never connects, so the launch rolls back.
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
     loop = asyncio.get_running_loop()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
@@ -6128,11 +6128,11 @@ async def test_managed_session_deleted_during_provision_terminates_sandbox(
 
     from sqlalchemy import func, select
 
-    from omnigent.db.db_models import SqlConversationLabel, current_workspace_id
-    from omnigent.server.routes._sessions.common import _managed_launch_tasks
+    from pantheon.db.db_models import SqlConversationLabel, current_workspace_id
+    from pantheon.server.routes._sessions.common import _managed_launch_tasks
 
     env = managed_session_env
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     loop = asyncio.get_running_loop()
     gate = threading.Event()
     host_futures: list[asyncio.Future[ApplicationCommunicator]] = []
@@ -6249,7 +6249,7 @@ async def test_delete_managed_session_forwards_capture_logs(
     expected_capture: bool,
 ) -> None:
     """``DELETE ?capture_logs=true`` asks managed teardown for the sandbox logs."""
-    from omnigent.server import managed_hosts
+    from pantheon.server import managed_hosts
 
     env = managed_session_env
     host = env.host_store.register_managed_host(
@@ -6313,7 +6313,7 @@ async def _report_runner_exited(
     :param runner_id: Runner the host reports dead.
     :returns: The live tunnel communicator; keep it referenced while asserting.
     """
-    from omnigent.host.frames import HostRunnerExitedFrame
+    from pantheon.host.frames import HostRunnerExitedFrame
 
     comm = ApplicationCommunicator(app, _websocket_scope(f"/v1/hosts/{_HOST_ID}/tunnel"))
     await comm.send_input({"type": "websocket.connect"})
@@ -6355,7 +6355,7 @@ async def test_runner_exited_logs_one_event_per_bound_session(
     )
     conv_store.create_conversation(agent_id=None, runner_id="runner_other")
 
-    caplog.set_level("WARNING", logger="omnigent.server.routes.host_tunnel")
+    caplog.set_level("WARNING", logger="pantheon.server.routes.host_tunnel")
     _comm = await _report_runner_exited(app, "runner_crashed")
     await poll_until_async(lambda: len(_runner_exited_events(caplog)) >= 2)
 
@@ -6375,7 +6375,7 @@ async def test_runner_exited_without_bound_sessions_logs_sessionless_event(
     """A crash of a runner with no bound session still emits one session-less row."""
     app, _conv_store = _runner_exited_app(db_uri, tmp_path)
 
-    caplog.set_level("WARNING", logger="omnigent.server.routes.host_tunnel")
+    caplog.set_level("WARNING", logger="pantheon.server.routes.host_tunnel")
     _comm = await _report_runner_exited(app, "runner_orphan")
     await poll_until_async(lambda: _runner_exited_events(caplog))
     # Let any (incorrect) extra rows from the same frame land before counting.
@@ -6407,7 +6407,7 @@ async def test_runner_exited_lookup_failure_logs_event_and_keeps_tunnel(
         raise RuntimeError("db unavailable")
 
     monkeypatch.setattr(conv_store, "list_conversations_by_runner_id", _raise)
-    caplog.set_level("WARNING", logger="omnigent.server.routes.host_tunnel")
+    caplog.set_level("WARNING", logger="pantheon.server.routes.host_tunnel")
     _comm = await _report_runner_exited(app, "runner_crashed")
 
     def _callback_failures() -> list[logging.LogRecord]:
@@ -6451,7 +6451,7 @@ def _persisted_task_error(
     conv_store: SqlAlchemyConversationStore, session_id: str
 ) -> dict[str, str] | None:
     """Return the session's persisted failure-cause labels, if any."""
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     refreshed = conv_store.get_conversation(session_id)
     assert refreshed is not None
@@ -6474,7 +6474,7 @@ async def test_runner_exited_after_connect_keeps_idle_session_idle(
     ``failed_before_start`` painted a red crash banner on an idle session.
     The runner's absence is already surfaced through liveness.
     """
-    from omnigent.server import session_live_state
+    from pantheon.server import session_live_state
 
     app, conv_store = _runner_exited_app(db_uri, tmp_path)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -6488,7 +6488,7 @@ async def test_runner_exited_after_connect_keeps_idle_session_idle(
     else:
         assert session_live_state.last_liveness_stamp("runner_ran_idle") is None
 
-    caplog.set_level("WARNING", logger="omnigent")
+    caplog.set_level("WARNING", logger="pantheon")
     _comm = await _report_runner_exited(
         app, "runner_ran_idle", had_connected=True if connection_source == "host" else None
     )
@@ -6531,7 +6531,7 @@ async def test_runner_exited_before_connect_fails_idle_session(
     conv = conv_store.create_conversation(agent_id=None, runner_id="runner_never_connected")
     conv_store.set_session_live_status(conv.id, "idle")
 
-    caplog.set_level("WARNING", logger="omnigent")
+    caplog.set_level("WARNING", logger="pantheon")
     _comm = await _report_runner_exited(app, "runner_never_connected", had_connected=had_connected)
     async with asyncio.timeout(budget(5.0)):
         while _persisted_task_error(conv_store, conv.id) is None:
@@ -6562,7 +6562,7 @@ async def test_runner_exited_after_connect_fails_mid_turn_session(
     The host dying interrupts in-flight work, so the turn fails with the
     daemon-reported crash cause.
     """
-    from omnigent.server import session_live_state
+    from pantheon.server import session_live_state
 
     app, conv_store = _runner_exited_app(db_uri, tmp_path)
     conv = conv_store.create_conversation(agent_id=None, runner_id="runner_ran_mid_turn")
@@ -6574,7 +6574,7 @@ async def test_runner_exited_after_connect_fails_mid_turn_session(
     else:
         assert session_live_state.last_liveness_stamp("runner_ran_mid_turn") is None
 
-    caplog.set_level("WARNING", logger="omnigent")
+    caplog.set_level("WARNING", logger="pantheon")
     _comm = await _report_runner_exited(
         app, "runner_ran_mid_turn", had_connected=True if connection_source == "host" else None
     )
@@ -6596,7 +6596,7 @@ _CONCRETE_FAILURE = "Claude Code could not continue: the project settings file i
 
 async def _answer_host_launch(comm: ApplicationCommunicator) -> None:
     """Acknowledge one launch (and any workspace stat) without spawning a runner."""
-    from omnigent.host.frames import HostStatFrame, HostStatResultFrame
+    from pantheon.host.frames import HostStatFrame, HostStatResultFrame
 
     for _ in range(40):
         # No receive timeout: asgiref cancels the app (the host tunnel) when a receive times out.
@@ -6633,7 +6633,7 @@ async def _failed_native_session_on_never_connected_runner(
     :returns: Session id, bound runner id, the persisted ``last_task_error``, and
         the scripted host's tunnel (keep it referenced while asserting).
     """
-    from omnigent._wrapper_labels import (
+    from pantheon._wrapper_labels import (
         CLAUDE_NATIVE_WRAPPER_VALUE,
         UI_MODE_LABEL_KEY,
         UI_MODE_TERMINAL_VALUE,
@@ -6703,7 +6703,7 @@ async def test_runner_exited_keeps_existing_failure_cause(
         assert _persisted_task_error(conv_store, session_id) == original_error
 
         collector = await start_session_stream_collector(session_id)
-        caplog.set_level("WARNING", logger="omnigent")
+        caplog.set_level("WARNING", logger="pantheon")
         _comm = await _report_runner_exited(app, runner_id)
         async with asyncio.timeout(budget(5.0)):
             while not _disconnect_decisions(caplog, session_id):
@@ -6748,7 +6748,7 @@ async def test_session_response_keeps_existing_failure_cause_while_exit_report_i
             _host,
         ) = await _failed_native_session_on_never_connected_runner(app, client)
 
-        caplog.set_level("WARNING", logger="omnigent")
+        caplog.set_level("WARNING", logger="pantheon")
         _comm = await _report_runner_exited(app, runner_id, had_connected=True)
         async with asyncio.timeout(5.0):
             while not _disconnect_decisions(caplog, session_id):

@@ -13,19 +13,19 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import DBAPIError
 from starlette.requests import HTTPConnection
 
-from omnigent.db.account_authority import account_authority_scope
-from omnigent.db.db_models import SqlUser
-from omnigent.db.utils import get_or_create_engine
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import AccountAuthorityMiddleware, AuthProvider, UnifiedAuthProvider
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.db.account_authority import account_authority_scope
+from pantheon.db.db_models import SqlUser
+from pantheon.db.utils import get_or_create_engine
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import AccountAuthorityMiddleware, AuthProvider, UnifiedAuthProvider
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
 
 class ExternalAuthProvider(AuthProvider):
@@ -47,7 +47,7 @@ async def test_custom_auth_project_routes_without_users(
     runtime_init, db_uri, tmp_path, monkeypatch, without_users
 ):
     # Embedders pass their provider directly, regardless of the environment default.
-    monkeypatch.setenv("OMNIGENT_AUTH_PROVIDER", "accounts")
+    monkeypatch.setenv("PANTHEON_AUTH_PROVIDER", "accounts")
     artifacts = LocalArtifactStore(str(tmp_path / "artifacts"))
     app = create_app(
         agent_store=SqlAlchemyAgentStore(db_uri),

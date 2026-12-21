@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from omnigent.harnesses.codex_native import forwarder as fwd
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native import forwarder as fwd
+from pantheon.harnesses.codex_native.bridge import (
     codex_home_for_bridge_dir,
 )
 from tests.harnesses.codex_native.forwarder._support import (
@@ -196,7 +196,7 @@ def test_read_developer_instructions_collapsed_wrapper_matches_tri_state_value(
     a confirmed ABSENT read, not just never-overwrite-on-falsy; the runner
     must refuse/503 on UNREADABLE rather than guess). The subject here is the
     wrapper's own remaining collapsing behavior in isolation."""
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         read_codex_config_developer_instructions_from_home,
     )
 
@@ -208,7 +208,7 @@ def test_read_developer_instructions_collapsed_wrapper_matches_tri_state_value(
 def test_read_developer_instructions_state_unreadable_bad_encoding(tmp_path: Path) -> None:
     """Non-UTF-8 bytes read UNREADABLE, not ABSENT — the failure this whole
     tri-state exists to distinguish from genuine absence."""
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         DeveloperInstructionsReadState,
         read_codex_config_developer_instructions_state_from_home,
     )
@@ -232,7 +232,7 @@ def test_read_developer_instructions_state_absent_missing_file(tmp_path: Path) -
     Reading it as UNREADABLE refused every plan-mode toggle on a bridge whose
     config had not been written yet.
     """
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         DeveloperInstructionsReadState,
         read_codex_config_developer_instructions_state_from_home,
     )
@@ -253,7 +253,7 @@ def test_read_developer_instructions_state_whitespace_only_is_unreadable(
     hazard ``AgentSpec.instructions`` has to handle. The PRESENT check must
     use ``.strip()``, not truthiness.
     """
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         DeveloperInstructionsReadState,
         read_codex_config_developer_instructions_state_from_home,
     )
@@ -270,7 +270,7 @@ def test_read_developer_instructions_state_empty_string_is_unreadable(
 ) -> None:
     """An empty-string ``developer_instructions`` also reads UNREADABLE —
     the writer never writes this shape either, so it's malformed too."""
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         DeveloperInstructionsReadState,
         read_codex_config_developer_instructions_state_from_home,
     )
@@ -296,7 +296,7 @@ def test_read_developer_instructions_state_malformed_shape_is_unreadable(
     it as ABSENT would let a plan-mode settings send serialize
     developer_instructions: null over a value that might still be real.
     """
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         DeveloperInstructionsReadState,
         read_codex_config_developer_instructions_state_from_home,
     )
@@ -310,7 +310,7 @@ def test_read_developer_instructions_state_malformed_shape_is_unreadable(
 
 def test_read_developer_instructions_state_absent(tmp_path: Path) -> None:
     """A config with no top-level key reads ABSENT, distinct from unreadable."""
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         DeveloperInstructionsReadState,
         read_codex_config_developer_instructions_state_from_home,
     )
@@ -324,7 +324,7 @@ def test_read_developer_instructions_state_absent(tmp_path: Path) -> None:
 
 def test_read_developer_instructions_state_present(tmp_path: Path) -> None:
     """A config with the key set reads PRESENT with the value."""
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         DeveloperInstructionsRead,
         DeveloperInstructionsReadState,
         read_codex_config_developer_instructions_state_from_home,
@@ -391,7 +391,7 @@ def test_refresh_developer_instructions_from_config_clears_on_genuine_absence(
 
     Genuine absence (the top-level key is genuinely gone — a real, distinct
     tri-state result, not a collapsed truthy check) is real, actionable
-    information — e.g. the user's Omnigent-appended directive was removed —
+    information — e.g. the user's Pantheon-appended directive was removed —
     and must be reflected, not preserved as stale. This is the corrected
     expectation: a naive "no-op unless truthy" implementation cannot tell
     genuine absence apart from a transient read failure and would keep

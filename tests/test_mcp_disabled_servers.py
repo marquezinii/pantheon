@@ -7,8 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from omnigent.config import global_config_path
-from omnigent.mcp_disabled_servers import (
+from pantheon.config import global_config_path
+from pantheon.mcp_disabled_servers import (
     FILENAME,
     DisabledServerWriteError,
     McpStrictModeError,
@@ -23,7 +23,7 @@ from tests._helpers.mcp_disabled_servers import isolate_claude_settings, write_m
 
 @pytest.fixture(autouse=True)
 def config_home(tmp_path, monkeypatch):
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     return tmp_path / FILENAME
 
 
@@ -64,7 +64,7 @@ def test_round_trip_exact_keys_no_pruning(config_home):
     "key,code",
     [
         (ServerKey("other", "ok"), "unsupported_harness"),
-        (ServerKey("claude", "omnigent"), "reserved_name"),
+        (ServerKey("claude", "pantheon"), "reserved_name"),
         (ServerKey("claude", ""), "invalid_name"),
         (ServerKey("codex", "ok", "plugin"), "invalid_name"),
         (ServerKey("claude", "ok", ""), "invalid_name"),
@@ -139,7 +139,7 @@ def test_read_normalization(config_home):
                     None,
                     {},
                     {"harness": "other", "server": "github"},
-                    {"harness": "claude", "server": "omnigent"},
+                    {"harness": "claude", "server": "pantheon"},
                     {"harness": "claude", "server": "github"},
                     {"harness": "claude", "server": "github"},
                 ],
@@ -183,7 +183,7 @@ def test_claude_merge_order_plugins_and_identity(executor):
     assert len(original["deniedMcpServers"]) == 2
     assert apply_claude_settings(result, executor=executor, active_harnesses=["claude"]) is result
     assert claude_loaded_anyway(
-        ["github", "notion", "plugin:tools:notion", "omnigent"], active_harnesses=["claude"]
+        ["github", "notion", "plugin:tools:notion", "pantheon"], active_harnesses=["claude"]
     ) == ("github", "plugin:tools:notion")
     assert claude_loaded_anyway(["github"], active_harnesses=None) == ()
 
@@ -200,7 +200,7 @@ def test_malformed_sdk_settings_fail_open(settings):
 @pytest.mark.parametrize("executor", ["claude-native", "claude-sdk"])
 @pytest.mark.parametrize("active", [None, ["claude"]])
 def test_claude_strict_allowlist_replaces_caller_allowlist(executor, active):
-    write_mcp_inheritance({"inherit": False, "allow": ["zeta", "alpha", "omnigent"]})
+    write_mcp_inheritance({"inherit": False, "allow": ["zeta", "alpha", "pantheon"]})
     set_disabled(ServerKey("claude", "github"), True)
     original = {"allowedMcpServers": [{"serverName": "caller"}], "other": [1]}
     settings = original if executor == "claude-native" else json.dumps(original)
@@ -209,7 +209,7 @@ def test_claude_strict_allowlist_replaces_caller_allowlist(executor, active):
     expected = {
         "other": [1],
         "allowedMcpServers": [
-            {"serverName": "omnigent"},
+            {"serverName": "pantheon"},
             {"serverName": "alpha"},
             {"serverName": "zeta"},
         ],
@@ -224,7 +224,7 @@ def test_claude_strict_allowlist_replaces_caller_allowlist(executor, active):
 def test_claude_strict_starts_from_empty_sdk_settings():
     write_mcp_inheritance({"inherit": False})
     result = apply_claude_settings(None, executor="claude-sdk", active_harnesses=None)
-    assert json.loads(result) == {"allowedMcpServers": [{"serverName": "omnigent"}]}
+    assert json.loads(result) == {"allowedMcpServers": [{"serverName": "pantheon"}]}
 
 
 def test_claude_strict_follows_executor_override():
@@ -243,7 +243,7 @@ def test_claude_loaded_anyway_reports_names_outside_strict_allowlist():
     write_mcp_inheritance({"inherit": False, "allow": ["kept"]})
     set_disabled(ServerKey("claude", "kept"), True)
     assert claude_loaded_anyway(
-        ["omnigent", "kept", "extra", "plugin:tools:notion", "extra"], active_harnesses=["claude"]
+        ["pantheon", "kept", "extra", "plugin:tools:notion", "extra"], active_harnesses=["claude"]
     ) == ("kept", "extra", "plugin:tools:notion")
 
 
@@ -261,7 +261,7 @@ def test_claude_strict_denies_inherited_allow_entries(
     executor, tmp_path, claude_project, managed_only
 ):
     """Claude unions allowlists across sources, so inherited entries must become denies."""
-    from omnigent.onboarding import ambient
+    from pantheon.onboarding import ambient
 
     write_mcp_inheritance({"inherit": False, "allow": ["kept"]})
     managed = ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS[0]
@@ -296,7 +296,7 @@ def test_claude_strict_denies_inherited_allow_entries(
             "allowedMcpServers": [
                 {"serverName": "user_only"},
                 {"serverName": "kept"},
-                {"serverName": "omnigent"},
+                {"serverName": "pantheon"},
                 url,
                 "not-an-entry",
                 {"serverName": 3, "serverCommand": "not-a-list"},
@@ -324,7 +324,7 @@ def test_claude_strict_denies_inherited_allow_entries(
     # Servers in managed-mcp.json skip the allowlist, so only a deny stops them.
     _write_json(
         managed.with_name("managed-mcp.json"),
-        {"mcpServers": {"omnigent": {}, "kept": {}, "pinned": {"command": "pinned"}}},
+        {"mcpServers": {"pantheon": {}, "kept": {}, "pinned": {"command": "pinned"}}},
     )
     _write_json(
         managed.with_name("managed-settings.d") / "10-team.json",
@@ -365,7 +365,7 @@ def test_claude_strict_denies_inherited_allow_entries(
             {"serverName": "drop_in_policy"},
             {"serverName": "pinned"},
         ],
-        "allowedMcpServers": [{"serverName": "omnigent"}, {"serverName": "kept"}],
+        "allowedMcpServers": [{"serverName": "pantheon"}, {"serverName": "kept"}],
     }
     hermetic = apply_claude_settings(
         settings,
@@ -430,13 +430,13 @@ def test_claude_strict_refuses_inherited_command_entries(claude_project, executo
         "managed": claude_project.parent / "managed/managed-settings.json",
     }[source]
     _write_json(settings, {"allowedMcpServers": [{"serverCommand": ["npx", "server"]}]})
-    with pytest.raises(McpStrictModeError, match="including for the omnigent relay") as raised:
+    with pytest.raises(McpStrictModeError, match="including for the pantheon relay") as raised:
         apply_claude_settings(
             {} if executor == "claude-native" else None, executor=executor, active_harnesses=None
         )
     assert raised.value.path == settings
     if source == "managed":
-        with pytest.raises(McpStrictModeError, match="including for the omnigent relay"):
+        with pytest.raises(McpStrictModeError, match="including for the pantheon relay"):
             apply_claude_settings(
                 {} if executor == "claude-native" else None,
                 executor=executor,
@@ -454,7 +454,7 @@ def test_claude_strict_refuses_inherited_command_entries(claude_project, executo
             )
             parsed = json.loads(result) if isinstance(result, str) else result
             assert parsed == {
-                "allowedMcpServers": [{"serverName": "omnigent"}, {"serverName": "kept"}]
+                "allowedMcpServers": [{"serverName": "pantheon"}, {"serverName": "kept"}]
             }
 
 
@@ -478,7 +478,7 @@ def test_claude_strict_refuses_url_admissions_with_allowlisted_remote_servers(
     claude_project, caplog, pattern, source, transport, monkeypatch
 ):
     """URL admissions override name-based admission even when their patterns differ."""
-    from omnigent.onboarding import ambient
+    from pantheon.onboarding import ambient
 
     write_mcp_inheritance({"inherit": False, "allow": ["kept"]})
     servers = {"mcpServers": {"kept": {"type": transport, "url": "https://mcp.example.com/kept"}}}
@@ -520,7 +520,7 @@ def test_claude_strict_refuses_url_admissions_with_allowlisted_remote_servers(
             return apply_claude_settings(
                 {}, executor="claude-native", active_harnesses=None, cwd=launch
             )
-        from omnigent.harnesses.claude_native import bridge
+        from pantheon.harnesses.claude_native import bridge
 
         root = claude_project / "bridge-root"
         monkeypatch.setattr(bridge, "_BRIDGE_ROOT", root)
@@ -547,7 +547,7 @@ def test_claude_strict_refuses_url_admissions_with_allowlisted_remote_servers(
     assert pattern not in caplog.text
     _write_json(settings, {"allowedMcpServers": [{"serverName": "kept"}]})
     result = apply()
-    assert result["allowedMcpServers"] == [{"serverName": "omnigent"}, {"serverName": "kept"}]
+    assert result["allowedMcpServers"] == [{"serverName": "pantheon"}, {"serverName": "kept"}]
     assert "deniedMcpServers" not in result
 
 
@@ -574,8 +574,8 @@ def test_claude_strict_reads_settings_for_the_launch_environment(
     tmp_path, claude_project, monkeypatch, context
 ):
     """Discovery uses the settings path and account home of the selected launch."""
-    from omnigent.harnesses.claude_native import bridge
-    from omnigent.onboarding import ambient
+    from pantheon.harnesses.claude_native import bridge
+    from pantheon.onboarding import ambient
 
     write_mcp_inheritance({"inherit": False, "allow": ["kept"]})
     _write_json(
@@ -639,7 +639,7 @@ def test_claude_strict_reads_settings_for_the_launch_environment(
 def test_unreadable_claude_settings_refuse_only_strict_launches(
     source, content, claude_project, caplog, monkeypatch
 ):
-    from omnigent.onboarding import ambient
+    from pantheon.onboarding import ambient
 
     path = claude_project / ".claude/settings.local.json"
     managed = ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS[0]
@@ -686,7 +686,7 @@ def test_writer_waits_for_the_shared_file_lock(config_home):
 
     from filelock import FileLock
 
-    from omnigent.config import global_config_path
+    from pantheon.config import global_config_path
 
     key = ServerKey("claude", "lock_fixture")
     lock_path = (global_config_path().parent / FILENAME).with_suffix(".lock")
@@ -706,7 +706,7 @@ def test_writer_waits_for_the_shared_file_lock(config_home):
 def _process_write(config_home, barrier, index):
     import os
 
-    os.environ["OMNIGENT_CONFIG_HOME"] = config_home
+    os.environ["PANTHEON_CONFIG_HOME"] = config_home
     barrier.wait(timeout=10)
     for suffix in range(5):
         set_disabled(ServerKey("codex", f"process_{index}_{suffix}"), True)
@@ -740,7 +740,7 @@ def test_process_writers_do_not_lose_updates(tmp_path):
 
 
 def test_failed_replace_preserves_previous_file(config_home, monkeypatch):
-    from omnigent import mcp_disabled_servers
+    from pantheon import mcp_disabled_servers
 
     set_disabled(ServerKey("claude", "keep"), True)
     before = config_home.read_bytes()
@@ -770,18 +770,18 @@ def test_default_config_home(tmp_path, monkeypatch):
     import sys
 
     env = {**os.environ, "HOME": str(tmp_path), "USERPROFILE": str(tmp_path)}
-    env.pop("OMNIGENT_CONFIG_HOME", None)
+    env.pop("PANTHEON_CONFIG_HOME", None)
     subprocess.run(
         [
             sys.executable,
             "-c",
-            "from omnigent.mcp_disabled_servers import ServerKey, set_disabled; "
+            "from pantheon.mcp_disabled_servers import ServerKey, set_disabled; "
             'set_disabled(ServerKey("claude", "fixture"), True)',
         ],
         env=env,
         check=True,
     )
-    assert json.loads((tmp_path / ".omnigent" / FILENAME).read_text())["disabled"] == [
+    assert json.loads((tmp_path / ".pantheon" / FILENAME).read_text())["disabled"] == [
         {"harness": "claude", "server": "fixture"}
     ]
 

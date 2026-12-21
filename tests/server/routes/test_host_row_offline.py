@@ -7,9 +7,9 @@ from dataclasses import replace
 
 import pytest
 
-from omnigent.db.utils import now_epoch
-from omnigent.server.routes._sessions.orchestration import _host_row_offline
-from omnigent.stores.host_store import Host
+from pantheon.db.utils import now_epoch
+from pantheon.server.routes._sessions.orchestration import _host_row_offline
+from pantheon.stores.host_store import Host
 
 _HOST_ID = "host_0123456789abcdef"
 

@@ -1,7 +1,7 @@
 node_modules
 dist
 storybook-static
-../omnigent/server/static/web-ui
+../pantheon/server/static/web-ui
 src/components/ui
 package-lock.json
 

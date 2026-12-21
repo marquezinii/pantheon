@@ -177,7 +177,7 @@ def test_custom_order_keeps_the_list_and_commits_on_drop(
     with page.expect_popup() as popup:
         page.evaluate("window.open('about:blank')")
     popup.value.evaluate("""() => {
-        const key = 'omnigent:sidebar-view';
+        const key = 'pantheon:sidebar-view';
         const view = JSON.parse(localStorage.getItem(key));
         localStorage.setItem(key, JSON.stringify({ ...view, ordering: 'updated' }));
     }""")
@@ -230,7 +230,7 @@ def test_family_chevron_keeps_top_level_rows_in_one_column(
     if show_harness:
         appearance_features["sidebar_grouping_ui"] = True
         page.add_init_script(
-            "localStorage.setItem('omnigent:sidebar-view', JSON.stringify("
+            "localStorage.setItem('pantheon:sidebar-view', JSON.stringify("
             "{grouping: 'default', ordering: 'updated', show: ['harness']}))"
         )
 
@@ -438,7 +438,7 @@ def _wait_session_ready(page: Page) -> None:
 
 
 def _stored_size(page: Page) -> str | None:
-    return page.evaluate("() => localStorage.getItem('omnigent:ui-font-size')")
+    return page.evaluate("() => localStorage.getItem('pantheon:ui-font-size')")
 
 
 def _desktop_ui_font_size(page: Page) -> str:
@@ -449,7 +449,7 @@ def _desktop_ui_font_size(page: Page) -> str:
 
 
 def _stored_family(page: Page) -> str | None:
-    return page.evaluate("() => localStorage.getItem('omnigent:ui-font-family')")
+    return page.evaluate("() => localStorage.getItem('pantheon:ui-font-family')")
 
 
 def _ui_font_family(page: Page) -> str:
@@ -460,7 +460,7 @@ def _ui_font_family(page: Page) -> str:
 
 
 def _stored_default(page: Page) -> str | None:
-    return page.evaluate("() => localStorage.getItem('omnigent:default-workspace-panel')")
+    return page.evaluate("() => localStorage.getItem('pantheon:default-workspace-panel')")
 
 
 def _pick_workspace_panel_default(page: Page, value: str) -> None:
@@ -490,7 +490,7 @@ def test_appearance_reset_restores_defaults(page: Page, appearance_url: str) -> 
     # Fresh context: the defaults are applied and nothing is persisted yet.
     expect(font_size_input).to_have_value("14")
     expect(page.get_by_test_id("terminal-theme-auto")).to_have_attribute("aria-checked", "true")
-    stored_font_size = page.evaluate("() => window.localStorage.getItem('omnigent:ui-font-size')")
+    stored_font_size = page.evaluate("() => window.localStorage.getItem('pantheon:ui-font-size')")
     assert stored_font_size is None, "expected no persisted font size on a fresh load"
 
     # Change two unrelated appearance preferences away from their defaults.
@@ -501,8 +501,8 @@ def test_appearance_reset_restores_defaults(page: Page, appearance_url: str) -> 
     expect(page.get_by_test_id("terminal-theme-dark")).to_have_attribute("aria-checked", "true")
 
     # Confirm both changes were persisted.
-    assert page.evaluate("() => window.localStorage.getItem('omnigent:ui-font-size')") == "18"
-    assert page.evaluate("() => window.localStorage.getItem('omnigent:terminal-theme')") == "dark"
+    assert page.evaluate("() => window.localStorage.getItem('pantheon:ui-font-size')") == "18"
+    assert page.evaluate("() => window.localStorage.getItem('pantheon:terminal-theme')") == "dark"
 
     # Reset, confirming through the dialog.
     page.get_by_test_id("reset-appearance-button").click()
@@ -512,8 +512,8 @@ def test_appearance_reset_restores_defaults(page: Page, appearance_url: str) -> 
     # Both choices are back to the product defaults.
     expect(font_size_input).to_have_value("14")
     expect(page.get_by_test_id("terminal-theme-auto")).to_have_attribute("aria-checked", "true")
-    assert page.evaluate("() => window.localStorage.getItem('omnigent:ui-font-size')") is None
-    assert page.evaluate("() => window.localStorage.getItem('omnigent:terminal-theme')") is None
+    assert page.evaluate("() => window.localStorage.getItem('pantheon:ui-font-size')") is None
+    assert page.evaluate("() => window.localStorage.getItem('pantheon:terminal-theme')") is None
 
 
 def test_ui_font_family_applies_and_persists(page: Page, appearance_url: str) -> None:
@@ -556,7 +556,7 @@ def test_ui_font_family_reset_restores_system_default(page: Page, appearance_url
     # Seed a family before the app boots so the override is applied on load.
     page.goto(base_url)
     page.evaluate(
-        f"() => window.localStorage.setItem('{'omnigent:ui-font-family'}', '\"Georgia\"')"
+        f"() => window.localStorage.setItem('{'pantheon:ui-font-family'}', '\"Georgia\"')"
     )
     _open_appearance(page, base_url)
 
@@ -615,7 +615,7 @@ def test_ui_font_size_steppers_clamp_at_bounds(page: Page, appearance_url: str) 
 
     # Seed the max before the app boots so the "+" button renders disabled.
     page.goto(base_url)
-    page.evaluate(f"() => window.localStorage.setItem('{'omnigent:ui-font-size'}', '18')")
+    page.evaluate(f"() => window.localStorage.setItem('{'pantheon:ui-font-size'}', '18')")
     _open_appearance(page, base_url)
 
     value = page.get_by_test_id("ui-font-size-input")
@@ -649,7 +649,7 @@ def test_ui_font_size_input_allows_free_editing(page: Page, appearance_url: str)
 
     # Seed a two-digit size so deleting a digit lands on a below-min "1".
     page.goto(base_url)
-    page.evaluate(f"() => window.localStorage.setItem('{'omnigent:ui-font-size'}', '13')")
+    page.evaluate(f"() => window.localStorage.setItem('{'pantheon:ui-font-size'}', '13')")
     _open_appearance(page, base_url)
 
     value = page.get_by_test_id("ui-font-size-input")
@@ -681,7 +681,7 @@ def test_code_font_size_steppers_clamp_at_bounds(page: Page, appearance_url: str
 
     # Seed the max before the app boots so the "+" button renders disabled.
     page.goto(base_url)
-    page.evaluate(f"() => window.localStorage.setItem('{'omnigent:code-font-size'}', '24')")
+    page.evaluate(f"() => window.localStorage.setItem('{'pantheon:code-font-size'}', '24')")
     _open_appearance(page, base_url)
 
     value = page.get_by_test_id("code-font-size-input")

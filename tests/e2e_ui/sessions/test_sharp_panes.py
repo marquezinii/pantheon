@@ -1,7 +1,7 @@
 """E2E: with workspace sidebar v2 a session's panes sit edge to edge, with sharp corners.
 
 Sidebar v2 is turned on by answering ``/v1/info`` with it added to the server's own features.
-Set ``OMNIGENT_E2E_CAPTURES`` to a directory to keep the screenshots.
+Set ``PANTHEON_E2E_CAPTURES`` to a directory to keep the screenshots.
 """
 
 from __future__ import annotations
@@ -118,7 +118,7 @@ def test_one_collapse_right_icon_in_the_corner_opens_and_closes_the_workspace_si
     expect(header_toggles).to_have_count(0)
     expect(collapse.locator("svg.lucide-panel-right-close")).to_have_count(1)
     expect(collapse.locator("svg.lucide-x")).to_have_count(0)
-    if target := os.environ.get("OMNIGENT_E2E_CAPTURES"):
+    if target := os.environ.get("PANTHEON_E2E_CAPTURES"):
         clip = {"x": _VIEWPORT["width"] - 420, "y": 0, "width": 420, "height": 90}
         for scheme in ("light", "dark"):
             page.emulate_media(color_scheme=scheme)
@@ -134,7 +134,7 @@ def test_one_collapse_right_icon_in_the_corner_opens_and_closes_the_workspace_si
     expect(expand).to_be_visible()
     expect(header_toggles).to_have_count(1)
     expect(collapse).not_to_be_visible()
-    if target := os.environ.get("OMNIGENT_E2E_CAPTURES"):
+    if target := os.environ.get("PANTHEON_E2E_CAPTURES"):
         clip = {"x": _VIEWPORT["width"] - 420, "y": 0, "width": 420, "height": 90}
         page.screenshot(
             path=str(Path(target, "sidebar-collapse-closed-light.png")),

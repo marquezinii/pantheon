@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createStoredChoicePreference } from "./storedChoicePreference";
 
-const STORAGE_KEY = "omnigent:test-choice-preference";
+const STORAGE_KEY = "pantheon:test-choice-preference";
 const preference = createStoredChoicePreference(
   STORAGE_KEY,
   ["small", "medium", "large"],
@@ -76,7 +76,7 @@ it("updates mounted readers on a local write and on another window's write", () 
     window.dispatchEvent(
       new StorageEvent("storage", { key: STORAGE_KEY, storageArea: sessionStorage }),
     );
-    window.dispatchEvent(new StorageEvent("storage", { key: "omnigent:another-preference" }));
+    window.dispatchEvent(new StorageEvent("storage", { key: "pantheon:another-preference" }));
   });
   expect(result.current).toBe("medium");
 

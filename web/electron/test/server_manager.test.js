@@ -2,7 +2,7 @@
 // with `node --test`: the decision logic (loopback skip → /v1/me probe →
 // (idempotent) login → error), then the login failure copy against fixture CLIs.
 //
-// `server_manager` captures the `omnigent_cli` module object once at require
+// `server_manager` captures the `pantheon_cli` module object once at require
 // time, so mocking methods on that same shared object (via `mock.method`) is
 // seen by the code under test.
 
@@ -13,18 +13,18 @@ const os = require("os");
 const path = require("path");
 const { setImmediate: setImmediatePromise } = require("node:timers/promises");
 
-const cli = require("../src/omnigent_cli");
+const cli = require("../src/pantheon_cli");
 const { ensureServerAuth, runningWork, _hostChildren } = require("../src/server_manager");
 
 const SERVER = "https://app.example.com";
-const CLI_PATH = "/bin/omnigent";
+const CLI_PATH = "/bin/pantheon";
 
 describe("ensureServerAuth", () => {
   it("prepares managed-host credentials even when a legacy token passes the probe", async () => {
     mock.method(cli, "probeServerAuth", async () => ({ authed: true, reachable: true }));
     const login = mock.method(cli, "loginServer", async () => ({ ok: false, output: "SECRET" }));
     const command = { executable: "/bin/isaac", prefixArgs: ["omni"], displayName: "Custom label" };
-    const result = await ensureServerAuth(command, "https://account.databricks.com/omnigent?o=123");
+    const result = await ensureServerAuth(command, "https://account.databricks.com/pantheon?o=123");
     assert.equal(result.authError, true);
     assert.equal(login.mock.callCount(), 1);
     assert.doesNotMatch(result.error, /SECRET/);
@@ -114,7 +114,7 @@ describe("ensureServerAuth", () => {
   it("returns an authError with a generic message and does NOT surface raw login output", async () => {
     mock.method(cli, "isLoopbackServer", () => false);
     mock.method(cli, "probeServerAuth", async () => ({ authed: false, reachable: true }));
-    // `omnigent login` stdout on the OIDC path can carry the login-ticket URL
+    // `pantheon login` stdout on the OIDC path can carry the login-ticket URL
     // (auth material); it must never reach the renderer via the error string.
     mock.method(cli, "loginServer", async () => ({
       ok: false,
@@ -131,11 +131,11 @@ describe("ensureServerAuth", () => {
     );
     assert.equal(
       res.errorAction,
-      "Finish signing in and try again (or run `omnigent login https://app.example.com` in a terminal).",
+      "Finish signing in and try again (or run `pantheon login https://app.example.com` in a terminal).",
     );
     assert.equal(res.error, `${res.errorMessage} ${res.errorAction}`);
     assert.doesNotMatch(res.error, /ticket=|SECRET123/);
-    assert.match(res.error, /omnigent login https:\/\/app\.example\.com/);
+    assert.match(res.error, /pantheon login https:\/\/app\.example\.com/);
   });
 
   it("uses the same generic message when login fails with no output", async () => {
@@ -147,7 +147,7 @@ describe("ensureServerAuth", () => {
 
     assert.equal(res.ok, false);
     assert.equal(res.authError, true);
-    assert.match(res.error, /omnigent login https:\/\/app\.example\.com/);
+    assert.match(res.error, /pantheon login https:\/\/app\.example\.com/);
   });
 
   for (const [name, probe] of [
@@ -225,7 +225,7 @@ describe("ensureServerAuth", () => {
     assertLoginFailure(res, {
       errorMessage: "Sign-in to https://app.example.com didn't complete.",
       errorAction:
-        "Run `omnigent login https://app.example.com` in a terminal to see the details, then try again.",
+        "Run `pantheon login https://app.example.com` in a terminal to see the details, then try again.",
       failure: { kind: "failed" },
     });
   });
@@ -275,7 +275,7 @@ describe("ensureServerAuth with a real login subprocess", () => {
   });
 
   before(() => {
-    fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-login-fixture-"));
+    fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-login-fixture-"));
     for (const [name, source] of Object.entries(FIXTURE_SCRIPTS)) {
       fs.writeFileSync(path.join(fixtureDir, name), source);
     }
@@ -364,7 +364,7 @@ describe("ensureServerAuth with a real login subprocess", () => {
 
       assertLoginFailure(res, {
         errorMessage:
-          "Couldn't start sign-in to https://app.example.com: `omnigent` couldn't be run (EACCES).",
+          "Couldn't start sign-in to https://app.example.com: `pantheon` couldn't be run (EACCES).",
         errorAction:
           "Check that it's installed and executable, on your PATH or at the configured CLI path, then try again.",
         failure: { kind: "spawn-failed", errorCode: "EACCES" },

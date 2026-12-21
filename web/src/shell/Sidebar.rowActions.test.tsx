@@ -514,7 +514,7 @@ describe("quick pin/unpin hover button", () => {
       "Unpin conversation",
     );
 
-    // Persisted server-side (the `omnigent.pinned` label) so the pin follows the
+    // Persisted server-side (the `pantheon.pinned` label) so the pin follows the
     // user across devices — same contract as the kebab's Pin item.
     expect(mocks.pinnedStore.ids).toContain("conv_1");
 
@@ -926,7 +926,7 @@ describe("rename under the iOS soft keyboard", () => {
     const nativeListeners = new Set<() => void>();
     vi.stubGlobal("innerHeight", 844);
     vi.stubGlobal("visualViewport", viewport);
-    vi.stubGlobal("omnigentNative", {
+    vi.stubGlobal("pantheonNative", {
       kind: "ios",
       ...(source === "native" && {
         getKeyboardViewport: () => nativeViewport,
@@ -2043,7 +2043,7 @@ describe("two-step move menu", () => {
     "does not offer project filing for a Factory role (mobile=%s)",
     (mobile) => {
       mocks.isMobile = mobile;
-      mockConversations([{ ...CONV, labels: { "omnigent.project_identity_id": "reviewer-role" } }]);
+      mockConversations([{ ...CONV, labels: { "pantheon.project_identity_id": "reviewer-role" } }]);
       renderSidebar(
         undefined,
         serverInfo({ factory_available: true, sibling_sessions: true, session_nest_moves: true }),
@@ -2075,7 +2075,7 @@ describe("two-step move menu", () => {
       {
         ...CONV,
         family: { id: "current", representative_id: CONV.id, pinned: false },
-        labels: factoryRole ? { "omnigent.project_identity_id": "reviewer-role" } : {},
+        labels: factoryRole ? { "pantheon.project_identity_id": "reviewer-role" } : {},
       },
       destination,
     ]);
@@ -2475,7 +2475,7 @@ describe("right-click context menu", () => {
   });
 
   it("offers Fork for a managed source", () => {
-    mockConversations([{ ...CONV, labels: { "omnigent.host_type": "managed" } }]);
+    mockConversations([{ ...CONV, labels: { "pantheon.host_type": "managed" } }]);
     renderSidebar();
     fireEvent.contextMenu(screen.getByRole("link", { name: /My Session/ }));
     expect(screen.getByRole("menu")).toHaveClass("menu-surface");
@@ -2587,7 +2587,7 @@ describe("right-click context menu", () => {
 
         expect(open).toHaveBeenCalledWith(
           "",
-          "omnigent-session-conv_1",
+          "pantheon-session-conv_1",
           "popup,width=960,height=820",
         );
         expect(popup.location.href).toBe("/c/conv_1?window=session");
@@ -2811,7 +2811,7 @@ describe("create automation from a session", () => {
     [
       "an automation already runs from the session",
       serverInfo(AUTOMATION_INFO),
-      { ...AGENT_SESSION, labels: { "omnigent.scheduled_task_source": "st_1" } },
+      { ...AGENT_SESSION, labels: { "pantheon.scheduled_task_source": "st_1" } },
     ],
     [
       "the viewer doesn't own the session",

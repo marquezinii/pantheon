@@ -273,7 +273,7 @@ uv run --no-sync pytest tests/server/test_account_revocation.py tests/stores/tes
 ```
 
 Run the store suite against isolated PostgreSQL, MySQL, and CockroachDB instances
-using `OMNIGENT_TEST_DB_URI` as well. SQLite skips snapshot-before-lock races
+using `PANTHEON_TEST_DB_URI` as well. SQLite skips snapshot-before-lock races
 because its immediate transaction already holds the database-wide writer lock.
 The launch tests use real orchestration, stores, and outbound frames with a
 simulated host response. They do not start a runner process or an external

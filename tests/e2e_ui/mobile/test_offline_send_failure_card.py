@@ -122,7 +122,7 @@ def test_failure_card_clears_once_reconnect_recovers_the_delivered_send(
                 live_server,
                 env={
                     # Spawn runners directly, so a relaunch can be held before it connects.
-                    "OMNIGENT_RUNNER_ZYGOTE": "0",
+                    "PANTHEON_RUNNER_ZYGOTE": "0",
                     "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
                     "OPENAI_API_KEY": "mock-key",
                 },

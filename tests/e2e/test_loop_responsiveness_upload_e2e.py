@@ -65,7 +65,7 @@ def _slow_upload_writes(conn, cursor, statement, parameters, context, executeman
         pass
 
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """

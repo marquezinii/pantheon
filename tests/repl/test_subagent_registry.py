@@ -1,5 +1,5 @@
 """
-Unit tests for the REPL's sub-agent tree plumbing in ``omnigent.repl._repl``.
+Unit tests for the REPL's sub-agent tree plumbing in ``pantheon.repl._repl``.
 
 Covers the two testable seams of the ``↓`` sub-agents feature:
 
@@ -22,13 +22,13 @@ import inspect
 from typing import Any
 
 import pytest
-from omnigent_client import PaginatedList
-from omnigent_client._sessions import SessionsNamespace
-from omnigent_ui_sdk.terminal._host import TerminalHost
+from pantheon_client import PaginatedList
+from pantheon_client._sessions import SessionsNamespace
+from pantheon_ui_sdk.terminal._host import TerminalHost
 
-from omnigent.repl import _repl
-from omnigent.repl._repl import _apply_child_session_event, _refresh_subagent_tree
-from omnigent.server.schemas import (
+from pantheon.repl import _repl
+from pantheon.repl._repl import _apply_child_session_event, _refresh_subagent_tree
+from pantheon.server.schemas import (
     SessionChildSessionUpdatedEvent,
     SessionCreatedEvent,
 )

@@ -1,4 +1,4 @@
-"""``omnigent agent add|list|remove`` against a mocked ``/v1/agents``."""
+"""``pantheon agent add|list|remove`` against a mocked ``/v1/agents``."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import httpx
 import pytest
 from click.testing import CliRunner
 
-from omnigent import cli as cli_mod
+from pantheon import cli as cli_mod
 
 
 class _FakeServer:
@@ -66,16 +66,16 @@ class _FakeServer:
 @pytest.fixture()
 def server(monkeypatch: pytest.MonkeyPatch) -> _FakeServer:
     """Route the CLI's real API client to :class:`_FakeServer`."""
-    from omnigent.server_rejection import RateLimitRetryingClient
-    from omnigent.util.server_url import ServerUrl
+    from pantheon.server_rejection import RateLimitRetryingClient
+    from pantheon.util.server_url import ServerUrl
 
     fake = _FakeServer()
     monkeypatch.setattr(
         cli_mod, "_resolve_attach_server_url", lambda server, configured: ServerUrl("http://t")
     )
-    monkeypatch.setattr("omnigent.chat._remote_headers", lambda **kwargs: {})
+    monkeypatch.setattr("pantheon.chat._remote_headers", lambda **kwargs: {})
     monkeypatch.setattr(
-        "omnigent.server_rejection.RateLimitRetryingClient",
+        "pantheon.server_rejection.RateLimitRetryingClient",
         lambda **kwargs: RateLimitRetryingClient(
             transport=httpx.MockTransport(fake), base_url=kwargs["base_url"]
         ),
@@ -208,7 +208,7 @@ def test_add_github_repo_refuses_symlinks(fake_repo: _FakeRepo, server: _FakeSer
 def test_add_github_clone_failure_hints_a_missing_local_path(
     source: str, hinted: bool, server: _FakeServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.cli_diagnostics import suppresses_recovery_hint
+    from pantheon.cli_diagnostics import suppresses_recovery_hint
 
     def fail_clone(url: str, ref: str | None, dest: Path) -> None:
         raise cli_mod._agent_cli_error(f"Could not clone {url}.")
@@ -434,7 +434,7 @@ def test_server_local_means_the_local_server(
     server: _FakeServer, monkeypatch: pytest.MonkeyPatch, configured: str | None
 ) -> None:
     """``local`` (the flag, or the configured default) is the local server, as for
-    ``omnigent run``, not a remote URL to reject."""
+    ``pantheon run``, not a remote URL to reject."""
     from types import SimpleNamespace
 
     def refuse(_server: str | None, _configured: object) -> None:
@@ -444,7 +444,7 @@ def test_server_local_means_the_local_server(
     monkeypatch.setattr(cli_mod, "_load_effective_config", lambda: {"server": configured})
     monkeypatch.setattr(
         cli_mod,
-        "ensure_local_omnigent_server",
+        "ensure_local_pantheon_server",
         lambda: SimpleNamespace(url="http://127.0.0.1:6767"),
     )
     args = ["agent", "list"] + (["--server", "local"] if configured is None else [])
@@ -457,7 +457,7 @@ def test_list_without_agents_says_how_to_add_one(server: _FakeServer) -> None:
     server.pages = [{"data": [], "has_more": False, "last_id": None}]
     result = CliRunner().invoke(cli_mod.cli, ["agent", "list"])
     assert result.exit_code == 0, result.output
-    assert "No agents yet. Install one with: omnigent agent add <path>" in result.output
+    assert "No agents yet. Install one with: pantheon agent add <path>" in result.output
 
 
 def test_agent_is_a_registered_subcommand() -> None:
@@ -524,7 +524,7 @@ def test_older_server_is_reported_not_treated_as_empty(
 
 def test_agent_errors_skip_the_stale_host_hint(server: _FakeServer) -> None:
     """A 409 or unknown name has nothing to do with stale host processes."""
-    from omnigent.cli_diagnostics import suppresses_recovery_hint
+    from pantheon.cli_diagnostics import suppresses_recovery_hint
 
     result = CliRunner().invoke(cli_mod.cli, ["agent", "remove", "polly"], standalone_mode=False)
     assert isinstance(result.exception, click.ClickException)
@@ -546,7 +546,7 @@ def test_rejected_capability_probe_is_reported_not_called_an_old_server(
     exit_code: int,
 ) -> None:
     """A ban or a long rate limit on ``/v1/info`` keeps its own message and exit code."""
-    from omnigent.server_rejection import ServerRejectionError
+    from pantheon.server_rejection import ServerRejectionError
 
     real = server.__call__
     monkeypatch.setattr(
@@ -562,7 +562,7 @@ def test_add_github_repo_stops_at_a_ban(
     fake_repo: _FakeRepo, server: _FakeServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The ban ends a multi-agent install at once; the other agents aren't uploaded."""
-    from omnigent.server_rejection import ServerRejectionError
+    from pantheon.server_rejection import ServerRejectionError
 
     real = server.__call__
     uploads: list[httpx.Request] = []

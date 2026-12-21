@@ -21,7 +21,7 @@ import json
 import os
 import time
 
-from omnigent.server import session_pull_requests
+from pantheon.server import session_pull_requests
 
 _init = session_pull_requests.PullRequestRefresher.__init__
 _request = session_pull_requests.PullRequestRefresher.request
@@ -55,7 +55,7 @@ def _recorded_request(self, session_id):
 session_pull_requests.PullRequestRefresher.__init__ = _seeded_init
 session_pull_requests.PullRequestRefresher.request = _recorded_request
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -79,7 +79,7 @@ def test_session_list_refreshes_prs_with_a_full_fresh_admission_window(tmp_path:
         "name": "session-list-pr-refresh",
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": "unused",
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "unused", "base_url": "http://127.0.0.1:9/v1"},

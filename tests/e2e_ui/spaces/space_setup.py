@@ -113,7 +113,7 @@ KEPT_PAGE_HTML = (
     '<input id="draft" aria-label="Draft">'
     "<script>"
     'document.getElementById("loaded").textContent = String(Math.random());'
-    "window.omnigent.connect().then(function (client) {"
+    "window.pantheon.connect().then(function (client) {"
     'client.data.collection("notes").watch(function () {}, { intervalMs: 1000 });'
     "});"
     "</script></body></html>"

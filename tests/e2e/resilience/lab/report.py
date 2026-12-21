@@ -3,8 +3,8 @@
 A scenario records each UX-contract expectation as a :class:`Check` instead
 of asserting one at a time, so a run reports all of them (the matrix needs
 the whole row) together with the session timeline that explains them.
-Reports are kept under ``OMNIGENT_RESILIENCE_REPORT_DIR``, by default
-``.omnigent/resilience/`` in the checkout, after the lab root is deleted.
+Reports are kept under ``PANTHEON_RESILIENCE_REPORT_DIR``, by default
+``.pantheon/resilience/`` in the checkout, after the lab root is deleted.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from tests.e2e.resilience.lab.lab import Lab
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-REPORT_DIR_ENV = "OMNIGENT_RESILIENCE_REPORT_DIR"
+REPORT_DIR_ENV = "PANTHEON_RESILIENCE_REPORT_DIR"
 
 
 @dataclass(frozen=True)
@@ -229,7 +229,7 @@ class ScenarioReport:
 
 def report_dir() -> Path:
     """Where scenario reports are written."""
-    return Path(os.environ.get(REPORT_DIR_ENV, _REPO_ROOT / ".omnigent" / "resilience"))
+    return Path(os.environ.get(REPORT_DIR_ENV, _REPO_ROOT / ".pantheon" / "resilience"))
 
 
 def matrix(directory: Path | None = None) -> str:

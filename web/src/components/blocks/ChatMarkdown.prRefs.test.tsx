@@ -66,7 +66,7 @@ afterEach(() => {
   client.clear();
   vi.unstubAllGlobals();
   nativeShell.native = false;
-  delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
   window.localStorage.clear();
 });
 
@@ -123,11 +123,11 @@ function hrefs(): string[] {
 describe("pull request references in chat markdown", () => {
   it("links bare references to the session's linked PRs and explicit ones to their own repo", () => {
     seed(githubInfo());
-    renderMarkdown("Landed in #4242; upstream: omnigent-ai/omnigent#9882.");
+    renderMarkdown("Landed in #4242; upstream: marquezinii/pantheon#9882.");
 
     expect(hrefs()).toEqual([
       "https://github.com/acme/app/pull/4242",
-      "https://github.com/omnigent-ai/omnigent/pull/9882",
+      "https://github.com/marquezinii/pantheon/pull/9882",
     ]);
     const link = screen.getByRole("link", { name: /#4242/ });
     expect(link).toHaveAttribute("target", "_blank");
@@ -282,8 +282,8 @@ describe("pull request references in chat markdown", () => {
 
   it.each([true, false])("leaves a hand-written parked fragment alone (opted in: %s)", (optIn) => {
     seed(githubInfo());
-    renderMarkdown("[section](#omnigent-pr-4242)", optIn);
-    expect(hrefs()).toEqual(["#omnigent-pr-4242"]);
+    renderMarkdown("[section](#pantheon-pr-4242)", optIn);
+    expect(hrefs()).toEqual(["#pantheon-pr-4242"]);
   });
 
   it("keeps references as text when GitHub info fails, without refetching per message", async () => {
@@ -306,7 +306,7 @@ describe("pull request references in chat markdown", () => {
     nativeShell.native = true;
     const openOrNavigate = vi.fn().mockResolvedValue({ ok: true });
     Object.assign(window, {
-      omnigentDesktop: { kind: "electron", browserOpenOrNavigate: openOrNavigate },
+      pantheonDesktop: { kind: "electron", browserOpenOrNavigate: openOrNavigate },
     });
     writeOpenLinksInApp(true);
     seed(githubInfo());

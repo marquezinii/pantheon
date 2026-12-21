@@ -72,7 +72,7 @@ def test_policy_allows_subagent_dispatch(
                     "type": "function",
                     "on": ["tool_call"],
                     "function": {
-                        "path": "omnigent.policies.builtins.cel.cel_policy",
+                        "path": "pantheon.policies.builtins.cel.cel_policy",
                         "arguments": {"expression": expression},
                     },
                 }

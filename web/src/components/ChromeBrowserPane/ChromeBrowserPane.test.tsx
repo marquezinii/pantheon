@@ -903,7 +903,7 @@ describe("ChromeBrowserPane", () => {
     setSessionHost("conv_routed", "host-a");
     try {
       render(<ChromeBrowserPane conversationId="conv_routed" />);
-      expect(socket(0).url).toContain("omnigent_slice_key=host-a");
+      expect(socket(0).url).toContain("pantheon_slice_key=host-a");
 
       act(() => socket(0).drop(4400));
 
@@ -1386,7 +1386,7 @@ describe("ChromeBrowserPane", () => {
     fireEvent.click(screen.getByRole("button", { name: "Set up browser" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This host's Omnigent is too old to set up the browser.",
+      "This host's Pantheon is too old to set up the browser.",
     );
     expect(screen.queryByRole("button", { name: "Set up browser" })).toBeNull();
   });
@@ -1398,7 +1398,7 @@ describe("ChromeBrowserPane", () => {
     await showProfile({ status: "needs_setup" });
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "This server's Omnigent is too old to set up the browser.",
+      "This server's Pantheon is too old to set up the browser.",
     );
     expect(screen.queryByRole("button", { name: "Set up browser" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Browser menu" })).toBeNull();

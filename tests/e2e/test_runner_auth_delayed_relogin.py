@@ -58,16 +58,16 @@ import httpx
 import pytest
 from websockets.asyncio.server import serve
 
-import omnigent.runner._entry as runner_entry
-from omnigent.runner._entry import (
+import pantheon.runner._entry as runner_entry
+from pantheon.runner._entry import (
     _InitialAuthTokenFactory,
     _RunnerDatabricksAuth,
 )
-from omnigent.runner.identity import (
+from pantheon.runner.identity import (
     RUNNER_DELEGATED_AUTH_ENV_VAR,
     RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR,
 )
-from omnigent.runner.transports.ws_tunnel.serve import serve_tunnel
+from pantheon.runner.transports.ws_tunnel.serve import serve_tunnel
 from tests._helpers.live_server import find_free_port
 
 _BOOTSTRAP_BEARER = "expired-host-bootstrap-bearer"
@@ -83,19 +83,19 @@ def isolated_credentials(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Ite
     """Isolate every credential-discovery source into a temp directory.
 
     Scrubs ambient Databricks and runner-auth environment variables, points
-    the Omnigent token store (``auth_tokens.json``) at a temp state dir, and
+    the Pantheon token store (``auth_tokens.json``) at a temp state dir, and
     points the Databricks SDK at an empty config file — so credential
     discovery genuinely returns ``None`` until a test writes a stored token
-    (simulating the user completing ``omnigent login`` minutes later).
+    (simulating the user completing ``pantheon login`` minutes later).
 
     :param tmp_path: pytest-provided temp directory.
     :param monkeypatch: pytest monkeypatch fixture.
-    :yields: The isolated Omnigent state directory holding
+    :yields: The isolated Pantheon state directory holding
         ``auth_tokens.json``.
     """
-    state_dir = tmp_path / "omnigent-state"
+    state_dir = tmp_path / "pantheon-state"
     state_dir.mkdir()
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(state_dir))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(state_dir))
     import os as _os
 
     for name in list(_os.environ):
@@ -106,11 +106,11 @@ def isolated_credentials(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Ite
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(empty_cfg))
     for name in (
         "RUNNER_SERVER_URL",
-        "OMNIGENT_RUNNER_INITIAL_AUTH_TOKEN",
-        "OMNIGENT_RUNNER_DELEGATED_AUTH",
-        "OMNIGENT_RUNNEL_TUNNEL_BINDING_TOKEN",
-        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN",
-        "OMNIGENT_RUNNER_SLICE_KEY",
+        "PANTHEON_RUNNER_INITIAL_AUTH_TOKEN",
+        "PANTHEON_RUNNER_DELEGATED_AUTH",
+        "PANTHEON_RUNNEL_TUNNEL_BINDING_TOKEN",
+        "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN",
+        "PANTHEON_RUNNER_SLICE_KEY",
     ):
         monkeypatch.delenv(name, raising=False)
     # The runner-process singleton must not shadow per-test factories.
@@ -119,13 +119,13 @@ def isolated_credentials(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Ite
 
 
 def _write_stored_oidc_token(state_dir: Path, server_url: str, token: str) -> None:
-    """Simulate the user completing ``omnigent login`` for *server_url*.
+    """Simulate the user completing ``pantheon login`` for *server_url*.
 
     Writes a valid stored OIDC session token (1 h of remaining life) into the
     isolated ``auth_tokens.json`` — exactly what a completed login leaves on
     disk for credential discovery to find.
 
-    :param state_dir: The isolated Omnigent state directory.
+    :param state_dir: The isolated Pantheon state directory.
     :param server_url: Server URL the token is stored under.
     :param token: The session token string to store.
     :returns: None.
@@ -149,12 +149,12 @@ def test_delayed_relogin_is_rediscovered_after_bootstrap_invalidation(
     Journey: the host-bootstrapped runner's bearer expires and the server
     rejects it (the auth flow invalidates the bootstrap bearer); credential
     discovery finds nothing because the user's re-login is still in progress;
-    the user completes ``omnigent login`` a few minutes later. The factory
+    the user completes ``pantheon login`` a few minutes later. The factory
     must then return the fresh credential — pre-fix it permanently cached the
     missing fallback and returns ``None`` forever, bricking the runner until
     process restart.
 
-    :param isolated_credentials: Isolated Omnigent state directory fixture.
+    :param isolated_credentials: Isolated Pantheon state directory fixture.
     :returns: None.
     """
     server_url = "http://127.0.0.1:59999"
@@ -480,7 +480,7 @@ async def test_launched_runner_waits_for_a_pending_sign_in_then_connects() -> No
 
 
 class _Ok200Handler(BaseHTTPRequestHandler):
-    """Answer 200 OK to every GET, standing in for an Omnigent endpoint."""
+    """Answer 200 OK to every GET, standing in for an Pantheon endpoint."""
 
     def log_message(self, format: str, *args: object) -> None:
         """Suppress default request logging.
@@ -664,7 +664,7 @@ def test_rejection_after_bootstrap_fallback_reaches_the_resolved_provider(
     forwarding to the provider, so every retry re-sends the same revoked
     token and the runner's callbacks 401 forever.
 
-    :param isolated_credentials: Isolated Omnigent state directory fixture.
+    :param isolated_credentials: Isolated Pantheon state directory fixture.
     :param monkeypatch: pytest monkeypatch fixture.
     :param mint_server: Base URL of the mint + resource server fixture.
     :returns: None.

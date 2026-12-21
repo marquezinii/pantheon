@@ -868,7 +868,7 @@ describe("ErrorBanner", () => {
           "Terminal diagnostics:",
           "pid: 42",
           "",
-          "Last captured output: unavailable. The process exited before Omnigent captured a pane snapshot.",
+          "Last captured output: unavailable. The process exited before Pantheon captured a pane snapshot.",
         ].join("\n")}
         source="execution"
         code="required_terminal_exited"
@@ -1497,7 +1497,7 @@ describe("ErrorBanner sign-in notice", () => {
 });
 
 const SAFETY_CHECK_MESSAGE =
-  "Waiting for Claude Code's auto-mode safety check to approve mcp__omnigent__sys_os_read; " +
+  "Waiting for Claude Code's auto-mode safety check to approve mcp__pantheon__sys_os_read; " +
   "the check is temporarily unavailable (for example, rate limited).";
 
 describe("RetryIndicator", () => {
@@ -1505,7 +1505,7 @@ describe("RetryIndicator", () => {
     const { container } = render(
       <RetryIndicator
         source="tool"
-        toolName="mcp__omnigent__sys_os_read"
+        toolName="mcp__pantheon__sys_os_read"
         attempt={2}
         maxAttempts={4}
         delaySeconds={2}
@@ -1515,7 +1515,7 @@ describe("RetryIndicator", () => {
     );
     const line = container.firstElementChild as HTMLElement;
     expect(line.textContent).toBe(
-      "Waiting for the safety check · attempt 2/4 · retrying in 2.0s · mcp__omnigent__sys_os_read",
+      "Waiting for the safety check · attempt 2/4 · retrying in 2.0s · mcp__pantheon__sys_os_read",
     );
     expect(line.title).toBe(SAFETY_CHECK_MESSAGE);
     expect(line.querySelector(".lucide-shield-ellipsis")).not.toBeNull();
@@ -1571,7 +1571,7 @@ describe("RetryIndicator", () => {
       `data: ${JSON.stringify({
         type: "response.retry",
         source: "tool",
-        tool_name: "mcp__omnigent__sys_os_read",
+        tool_name: "mcp__pantheon__sys_os_read",
         attempt: 2,
         max_attempts: 4,
         delay_seconds: 2.0,
@@ -1592,7 +1592,7 @@ describe("RetryIndicator", () => {
 
     const line = container.querySelector(".lucide-shield-ellipsis")?.parentElement;
     expect(line?.textContent).toBe(
-      "Waiting for the safety check · attempt 2/4 · retrying in 2.0s · mcp__omnigent__sys_os_read",
+      "Waiting for the safety check · attempt 2/4 · retrying in 2.0s · mcp__pantheon__sys_os_read",
     );
     expect(line?.title).toBe(SAFETY_CHECK_MESSAGE);
   });

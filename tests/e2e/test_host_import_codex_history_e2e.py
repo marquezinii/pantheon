@@ -19,8 +19,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
-from omnigent.inner.databricks_executor import DatabricksAuthError
+from pantheon.harnesses.codex_native import forwarder as codex_native_forwarder
+from pantheon.inner.databricks_executor import DatabricksAuthError
 from tests._helpers.codex_rollout import (
     CodexRollout,
     CodexThreadRow,
@@ -121,16 +121,16 @@ def test_codex_user_post_recovers_before_assistant_is_persisted(tmp_path: Path) 
     """A credential lookup fault cannot let an assistant overtake its owned user item."""
     base_env = {
         name: os.environ[name]
-        for name in ("PATH", "LANG", "TMPDIR", "OMNIGENT_HARNESS_TMP_PARENT")
+        for name in ("PATH", "LANG", "TMPDIR", "PANTHEON_HARNESS_TMP_PARENT")
         if name in os.environ
     }
     # Keep real Host registration while suppressing unrelated inventories and native prewarm.
     host_bootstrap = """
-from omnigent.host import connect
+from pantheon.host import connect
 connect.configured_harness_map = dict
 connect.gateway_inference_map = dict
 connect.HostProcess._ensure_model_options_prewarm = lambda self: None
-from omnigent.host._daemon_entry import main
+from pantheon.host._daemon_entry import main
 main()
 """
     workspace = tmp_path / "workspace"
@@ -293,13 +293,13 @@ main()
                 [assistant_text],
             ]
             expected_id = uuid.uuid5(
-                uuid.NAMESPACE_URL, f"omnigent-external-item:{session_id}:{source_id}"
+                uuid.NAMESPACE_URL, f"pantheon-external-item:{session_id}:{source_id}"
             )
             assert uuid.UUID(messages[0]["id"]) == expected_id
             assert fault.failed and len(fault.user_attempts) == 2
             assert fault.user_attempts[0] == fault.user_attempts[1]
             assert not (bridge_dir / "dead_letter.jsonl").exists()
         finally:
-            cache_dir = host.home / ".omnigent" / "cache"
+            cache_dir = host.home / ".pantheon" / "cache"
             for name in ("codex-model-probe", "model-catalogs"):
                 assert not (cache_dir / name).exists()

@@ -724,7 +724,7 @@ export function PullRequestActivity({
       {sort === "oldest" && addComment}
       {commentsPartial && (
         <p className="comments-truncated">
-          This pull request has more comments than Omnigent shows.{" "}
+          This pull request has more comments than Pantheon shows.{" "}
           <a href={pullRequestUrl} target="_blank" rel="noreferrer">
             See them on {providerLabel}
           </a>

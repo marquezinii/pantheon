@@ -12,7 +12,7 @@ import pytest
 from tests.e2e.resilience.lab.lab import Lab, LabConfig, LabMode
 
 #: Set to ``1`` to keep every lab root, not only failing ones.
-KEEP_ENV = "OMNIGENT_RESILIENCE_KEEP"
+KEEP_ENV = "PANTHEON_RESILIENCE_KEEP"
 
 
 @pytest.hookimpl(hookwrapper=True)
@@ -36,7 +36,7 @@ def require_tmux() -> None:
 def lab_factory(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[Callable[..., Lab]]:
     """Start labs on demand; stop them after the test and delete passing runs.
 
-    A failing run (or any run with ``OMNIGENT_RESILIENCE_KEEP=1``) keeps its
+    A failing run (or any run with ``PANTHEON_RESILIENCE_KEEP=1``) keeps its
     root (logs, database, proxy events) and prints it. Failed runs also export
     allowlisted diagnostics beneath pytest's artifact directory.
     """

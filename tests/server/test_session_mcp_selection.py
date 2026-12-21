@@ -7,11 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-from omnigent.server.mcp_registry import McpRegistry, McpRegistryConfig, McpService
-from omnigent.server.routes._sessions.orchestration import _inherited_mcp_labels
-from omnigent.server.session_mcp_selection import (
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+from pantheon.server.mcp_registry import McpRegistry, McpRegistryConfig, McpService
+from pantheon.server.routes._sessions.orchestration import _inherited_mcp_labels
+from pantheon.server.session_mcp_selection import (
     MAX_SESSION_MCP_SERVICES,
     RegistryMcpSelection,
     host_sandbox,
@@ -20,8 +20,8 @@ from omnigent.server.session_mcp_selection import (
     session_mcp_services,
     task_sandbox,
 )
-from omnigent.spec.types import AgentSpec, MCPServerConfig
-from omnigent.stores.credential_store.sqlalchemy_store import CredentialStore
+from pantheon.spec.types import AgentSpec, MCPServerConfig
+from pantheon.stores.credential_store.sqlalchemy_store import CredentialStore
 from tests.server.test_credential_store import _FakeCipher
 
 
@@ -30,7 +30,7 @@ def _request(service_ids: set[str]) -> SimpleNamespace:
         services = {service_id: object() for service_id in service_ids}
 
         def service(self, service_id: str, user_id: str) -> object:
-            from omnigent.server.routes.connections_base import ConnectionError
+            from pantheon.server.routes.connections_base import ConnectionError
 
             if service_id not in service_ids:
                 raise ConnectionError(f"MCP service {service_id!r} is not available")
@@ -45,9 +45,9 @@ def _request(service_ids: set[str]) -> SimpleNamespace:
 def test_labels_round_trip_through_the_registry_prefix() -> None:
     selection = RegistryMcpSelection()
     labels = selection.session_labels(["github", "linear"])
-    assert labels == {"omnigent.mcp_service.github": "1", "omnigent.mcp_service.linear": "1"}
+    assert labels == {"pantheon.mcp_service.github": "1", "pantheon.mcp_service.linear": "1"}
     # A "0" removes a spec-declared service, so it is not part of the selection.
-    labels["omnigent.mcp_service.slack"] = "0"
+    labels["pantheon.mcp_service.slack"] = "0"
     labels["other.label"] = "1"
     assert selection.selected_services(labels) == ("github", "linear")
 
@@ -58,11 +58,11 @@ def test_validate_deduplicates_and_checks_each_service() -> None:
     assert selection.validate(
         request, ["github", "linear", "github"], spec=None, user_id="alice"
     ) == ("github", "linear")
-    with pytest.raises(OmnigentError, match="not available"):
+    with pytest.raises(PantheonError, match="not available"):
         selection.validate(request, ["slack"], spec=None, user_id="alice")
-    with pytest.raises(OmnigentError, match="Invalid MCP service id"):
+    with pytest.raises(PantheonError, match="Invalid MCP service id"):
         selection.validate(request, ["System.AI.github"], spec=None, user_id="alice")
-    with pytest.raises(OmnigentError, match="at most"):
+    with pytest.raises(PantheonError, match="at most"):
         selection.validate(
             request,
             [f"s{i}" for i in range(MAX_SESSION_MCP_SERVICES + 1)],
@@ -77,7 +77,7 @@ def test_validate_rejects_a_name_the_agent_uses_for_a_custom_server() -> None:
         name="agent",
         mcp_servers=[MCPServerConfig(name="github", transport="http")],
     )
-    with pytest.raises(OmnigentError, match="custom transport"):
+    with pytest.raises(PantheonError, match="custom transport"):
         RegistryMcpSelection().validate(
             _request({"github"}), ["github"], spec=spec, user_id="alice"
         )
@@ -85,7 +85,7 @@ def test_validate_rejects_a_name_the_agent_uses_for_a_custom_server() -> None:
 
 def _provider(name: str, selection: object | None = None) -> ManagedSandboxConfig:
     return ManagedSandboxConfig(
-        server_url="https://omnigent.example.com",
+        server_url="https://pantheon.example.com",
         launcher_factory=lambda: None,  # type: ignore[arg-type, return-value]
         token_ttl_s=60,
         provider=name,
@@ -153,7 +153,7 @@ def test_validate_rejects_an_account_the_owner_has_not_connected(db_uri) -> None
     store.upsert("alice", "mcp:tracker", secret={"access_token": "t"}, metadata={})
     assert selection.validate(request, ["tracker"], spec=None, user_id="alice") == ("tracker",)
     store.delete("alice", "mcp:tracker")
-    with pytest.raises(OmnigentError, match="Connect your tracker account") as raised:
+    with pytest.raises(PantheonError, match="Connect your tracker account") as raised:
         selection.validate(request, ["tracker"], spec=None, user_id="alice")
     assert raised.value.code == ErrorCode.FORBIDDEN
 
@@ -166,7 +166,7 @@ class _PerServiceSelection:
 
     def validate(self, request, services, *, spec, user_id):
         if self.rejected & set(services):
-            raise OmnigentError("revoked", code=ErrorCode.FORBIDDEN)
+            raise PantheonError("revoked", code=ErrorCode.FORBIDDEN)
         return tuple(services)
 
     def session_labels(self, services):
@@ -296,7 +296,7 @@ async def test_worker_drops_a_selection_it_cannot_check(selection, spec) -> None
 
 @pytest.mark.asyncio
 async def test_worker_of_a_hostless_side_chat_inherits_on_its_sources_sandbox() -> None:
-    from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+    from pantheon.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
 
     run = _session("run", host_id="source-host", runner_id="runner")
     side_chat = _session(
@@ -318,7 +318,7 @@ async def test_worker_of_a_hostless_side_chat_inherits_on_its_sources_sandbox() 
 async def test_worker_reads_the_source_one_way_and_writes_the_other() -> None:
     # A registry-selected source on a connected host, and a worker in a new "box"
     # sandbox, whose selection accepts the service and records it its own way.
-    source = _session("source", host_id="laptop", labels={"omnigent.mcp_service.linear": "1"})
+    source = _session("source", host_id="laptop", labels={"pantheon.mcp_service.linear": "1"})
     assert await _inherit(
         _PerServiceSelection(), {}, source=source, new_sandbox=True, new_sandbox_provider="box"
     ) == {"deployment.mcp.linear": "1"}
@@ -329,12 +329,12 @@ def test_a_sessions_services_are_read_whichever_selection_wrote_them() -> None:
         configs=(_provider("box", _PerServiceSelection()), _provider("plain"))
     )
     provider_labels = {"deployment.mcp.slack": "1", "other": "x"}
-    registry_labels = {"omnigent.mcp_service.github": "1"}
+    registry_labels = {"pantheon.mcp_service.github": "1"}
 
     assert session_mcp_services(deployment, provider_labels) == ("slack",)
     assert session_mcp_services(deployment, registry_labels) == ("github",)
     assert session_mcp_label_keys(deployment, provider_labels) == {"deployment.mcp.slack"}
-    assert session_mcp_label_keys(deployment, registry_labels) == {"omnigent.mcp_service.github"}
+    assert session_mcp_label_keys(deployment, registry_labels) == {"pantheon.mcp_service.github"}
     # Without a provider of its own, only the registry's labels are read.
     assert session_mcp_services(None, provider_labels) == ()
 
@@ -373,4 +373,4 @@ async def test_worker_on_a_connected_host_gets_the_registry_form_of_a_usable_ser
     # too, so a worker on a connected host gets the registry's labels instead.
     assert await _inherit(
         _PerServiceSelection(), {}, worker_host_id="laptop", registry_services={"source-only"}
-    ) == {"omnigent.mcp_service.source-only": "1"}
+    ) == {"pantheon.mcp_service.source-only": "1"}

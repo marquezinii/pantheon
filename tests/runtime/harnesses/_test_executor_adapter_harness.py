@@ -30,7 +30,7 @@ from collections.abc import AsyncIterator, Callable
 
 from fastapi import FastAPI
 
-from omnigent.inner.executor import (
+from pantheon.inner.executor import (
     Executor,
     ExecutorConfig,
     ExecutorError,
@@ -46,10 +46,10 @@ from omnigent.inner.executor import (
     TurnCancelled,
     TurnComplete,
 )
-from omnigent.inner.model_auth import ProviderAuthRequired
-from omnigent.inner.os_env_serialization import resolve_harness_os_env
-from omnigent.inner.sandbox import harness_sandbox_preparation, validate_harness_sandbox
-from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
+from pantheon.inner.model_auth import ProviderAuthRequired
+from pantheon.inner.os_env_serialization import resolve_harness_os_env
+from pantheon.inner.sandbox import harness_sandbox_preparation, validate_harness_sandbox
+from pantheon.runtime.harnesses._executor_adapter import ExecutorAdapter
 
 _SCRIPT_ENV_VAR = "MOCK_EXECUTOR_SCRIPT"
 _CAPTURE_PATH_ENV_VAR = "MOCK_EXECUTOR_CAPTURE_PATH"
@@ -277,7 +277,7 @@ def _build_provider_auth_failure() -> Executor:
 
 
 def _build_claude_preparation_auth_failure() -> Executor:
-    from omnigent.inner.claude_model_access import ClaudeAuthRequired
+    from pantheon.inner.claude_model_access import ClaudeAuthRequired
 
     with harness_sandbox_preparation():
         raise ClaudeAuthRequired()

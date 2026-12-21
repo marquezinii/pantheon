@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host.plugins import MAX_PLUGIN_DESCRIPTION, discover_plugins
-from omnigent.spec.skill_sources import _plugin_asset_id
+from pantheon.host.plugins import MAX_PLUGIN_DESCRIPTION, discover_plugins
+from pantheon.spec.skill_sources import _plugin_asset_id
 
 
 def _json(path: Path, value: object) -> None:

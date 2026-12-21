@@ -289,7 +289,7 @@ describe("GoalDialog", () => {
   it.each(["reopen", "session switch", "server switch", "base path switch"])(
     "discards old drafts on %s even when the new read fails",
     async (boundary) => {
-      const server = vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue("server-a");
+      const server = vi.spyOn(host, "getPantheonServerIdentity").mockReturnValue("server-a");
       const path = vi.spyOn(basePath, "getBasePath").mockReturnValue("/first");
       const { props, rerender } = renderDialog();
       await waitFor(() => expect(screen.getByTestId("goal-save")).toBeEnabled());
@@ -327,9 +327,9 @@ describe("GoalDialog", () => {
   );
 
   it("retains anonymous embed drafts and pending writes when its fetcher is recreated", async () => {
-    vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue(null);
+    vi.spyOn(host, "getPantheonServerIdentity").mockReturnValue(null);
     const config = vi
-      .spyOn(host, "getOmnigentHostConfig")
+      .spyOn(host, "getPantheonHostConfig")
       .mockReturnValue({ fetcher: vi.fn<() => Promise<Response>>() });
     const pending = deferred<{ goal: Goal | null }>();
     mockSetGoal.mockReturnValueOnce(pending.promise);
@@ -520,7 +520,7 @@ describe("GoalDialog", () => {
       .mockImplementation(async (_url, init) => {
         if ((init?.method ?? "GET") !== "GET") throw new Error("Unexpected goal write");
         return strictFailure &&
-          new Headers(init?.headers).get("X-Omnigent-Codex-Goal-Read") === "strict"
+          new Headers(init?.headers).get("X-Pantheon-Codex-Goal-Read") === "strict"
           ? Response.json(
               { error: "codex_native_goal_failed", detail: "runner unavailable" },
               { status: 503 },
@@ -865,7 +865,7 @@ describe("GoalDialog", () => {
         expect(
           fetch.mock.calls
             .filter(([, init]) => (init?.method ?? "GET") === "GET")
-            .map(([, init]) => new Headers(init?.headers).get("X-Omnigent-Codex-Goal-Read")),
+            .map(([, init]) => new Headers(init?.headers).get("X-Pantheon-Codex-Goal-Read")),
         ).toEqual(["strict", "strict", "strict"]);
         expect(screen.getByTestId("goal-save")).toBeDisabled();
         await act(() => vi.advanceTimersByTimeAsync(59_999));
@@ -1053,7 +1053,7 @@ describe("GoalDialog", () => {
       fireEvent.click(screen.getByTestId("goal-clear"));
       rerender(<ManagedDialog open={false} />);
       fetch.mockImplementation(async (_url, init) =>
-        new Headers(init?.headers).get("X-Omnigent-Codex-Goal-Read") === "strict"
+        new Headers(init?.headers).get("X-Pantheon-Codex-Goal-Read") === "strict"
           ? Response.json(
               { error: "codex_native_goal_failed", detail: "Legacy goal availability is unknown" },
               { status: 503 },
@@ -1090,7 +1090,7 @@ describe("GoalDialog", () => {
       it.each(mutations)(
         "ignores an old $action response without erasing current drafts",
         async ({ action, button }) => {
-          const server = vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue("server-a");
+          const server = vi.spyOn(host, "getPantheonServerIdentity").mockReturnValue("server-a");
           const path = vi.spyOn(basePath, "getBasePath").mockReturnValue("/first");
           const pending = deferred<{ goal: Goal | null; cleared: boolean }>();
           const currentRequest = deferred<GoalMutationResponse>();

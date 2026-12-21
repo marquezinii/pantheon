@@ -1,4 +1,4 @@
-"""Operational endpoint wrappers on :class:`OmnigentClient`.
+"""Operational endpoint wrappers on :class:`PantheonClient`.
 
 Server info, the usage report and the hosts list are plain GETs; each
 wrapper must hit its route and hand back the server's data without the
@@ -12,16 +12,16 @@ from typing import Any
 
 import httpx
 import pytest
-from omnigent_client._client import OmnigentClient
-from omnigent_client._errors import OmnigentError
+from pantheon_client._client import PantheonClient
+from pantheon_client._errors import PantheonError
 
-from omnigent.server.schemas import UsageReport
+from pantheon.server.schemas import UsageReport
 
 
 def _mock_client(
     handler: Callable[[httpx.Request], httpx.Response],
-) -> tuple[OmnigentClient, httpx.AsyncBaseTransport, httpx.MockTransport]:
-    """Build an :class:`OmnigentClient` whose transport is *handler*.
+) -> tuple[PantheonClient, httpx.AsyncBaseTransport, httpx.MockTransport]:
+    """Build an :class:`PantheonClient` whose transport is *handler*.
 
     The loopback base URL makes the client ignore ambient proxy settings,
     which would otherwise route requests around the swapped transport.
@@ -29,7 +29,7 @@ def _mock_client(
     :returns: The client, its original transport (restore before closing)
         and the mock transport (close in teardown).
     """
-    client = OmnigentClient("http://127.0.0.1")
+    client = PantheonClient("http://127.0.0.1")
     original = client._http._transport
     mock_transport = httpx.MockTransport(handler)
     client._http._transport = mock_transport
@@ -37,7 +37,7 @@ def _mock_client(
 
 
 async def _close(
-    client: OmnigentClient,
+    client: PantheonClient,
     original: httpx.AsyncBaseTransport,
     mock_transport: httpx.MockTransport,
 ) -> None:
@@ -114,7 +114,7 @@ async def test_usage_returns_usage_report() -> None:
 
 
 @pytest.mark.asyncio
-async def test_usage_401_raises_omnigent_error() -> None:
+async def test_usage_401_raises_pantheon_error() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         del request
         return httpx.Response(
@@ -123,7 +123,7 @@ async def test_usage_401_raises_omnigent_error() -> None:
 
     client, original, mock_transport = _mock_client(handler)
     try:
-        with pytest.raises(OmnigentError) as exc_info:
+        with pytest.raises(PantheonError) as exc_info:
             await client.usage()
     finally:
         await _close(client, original, mock_transport)
@@ -132,14 +132,14 @@ async def test_usage_401_raises_omnigent_error() -> None:
 
 
 @pytest.mark.asyncio
-async def test_usage_malformed_body_raises_omnigent_error() -> None:
+async def test_usage_malformed_body_raises_pantheon_error() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         del request
         return httpx.Response(200, json={"object": "usage_report", "cost_today": "lots"})
 
     client, original, mock_transport = _mock_client(handler)
     try:
-        with pytest.raises(OmnigentError, match="GET /v1/usage returned an unexpected body"):
+        with pytest.raises(PantheonError, match="GET /v1/usage returned an unexpected body"):
             await client.usage()
     finally:
         await _close(client, original, mock_transport)
@@ -181,7 +181,7 @@ async def test_list_hosts_returns_hosts() -> None:
         pytest.param({"hosts": ["host_a1"]}, id="host-not-an-object"),
     ],
 )
-async def test_list_hosts_malformed_body_raises_omnigent_error(body: dict[str, Any]) -> None:
+async def test_list_hosts_malformed_body_raises_pantheon_error(body: dict[str, Any]) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         del request
         return httpx.Response(200, json=body)
@@ -189,7 +189,7 @@ async def test_list_hosts_malformed_body_raises_omnigent_error(body: dict[str, A
     client, original, mock_transport = _mock_client(handler)
     try:
         with pytest.raises(
-            OmnigentError, match="GET /v1/hosts returned a malformed 'hosts' array"
+            PantheonError, match="GET /v1/hosts returned a malformed 'hosts' array"
         ):
             await client.list_hosts()
     finally:

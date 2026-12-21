@@ -105,7 +105,7 @@ async def _serve_noting_loop_thread(self, *args, **kwargs):
 
 uvicorn.server.Server.serve = _serve_noting_loop_thread
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -190,14 +190,14 @@ def server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[_Server]:
             "E2E_ACCOUNTS_DELAY_FILE": str(accounts_delay),
             "E2E_PASSWORD_WRITE_DELAY_FILE": str(password_write_delay),
             "E2E_ACCOUNTS_HITS_FILE": str(hits),
-            "OMNIGENT_AUTH_PROVIDER": "accounts",
-            "OMNIGENT_LOCAL_SINGLE_USER": None,
-            "OMNIGENT_ACCOUNTS_BASE_URL": "http://127.0.0.1",
-            "OMNIGENT_ACCOUNTS_COOKIE_SECRET": "ab" * 32,
-            "OMNIGENT_ACCOUNTS_INIT_ADMIN_USERNAME": _ADMIN["username"],
-            "OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD": _ADMIN["password"],
-            "OMNIGENT_ACCOUNTS_AUTO_OPEN": "0",
-            "OMNIGENT_ADMIN_CREDENTIALS_PATH": str(root / "admin-creds"),
+            "PANTHEON_AUTH_PROVIDER": "accounts",
+            "PANTHEON_LOCAL_SINGLE_USER": None,
+            "PANTHEON_ACCOUNTS_BASE_URL": "http://127.0.0.1",
+            "PANTHEON_ACCOUNTS_COOKIE_SECRET": "ab" * 32,
+            "PANTHEON_ACCOUNTS_INIT_ADMIN_USERNAME": _ADMIN["username"],
+            "PANTHEON_ACCOUNTS_INIT_ADMIN_PASSWORD": _ADMIN["password"],
+            "PANTHEON_ACCOUNTS_AUTO_OPEN": "0",
+            "PANTHEON_ADMIN_CREDENTIALS_PATH": str(root / "admin-creds"),
         },
         cwd=_REPO,
     ) as base_url:

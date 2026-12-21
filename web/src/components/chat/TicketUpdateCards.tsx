@@ -60,7 +60,7 @@ function useTicketUpdateProject(sessionId: string | null) {
   const featureOn = useFactoryFeature();
   const { session, isLoading: sessionLoading } = useSession(featureOn ? sessionId : null);
   const projectId =
-    featureOn && session?.labels?.["omnigent.project_identity_id"] ? session.projectId : null;
+    featureOn && session?.labels?.["pantheon.project_identity_id"] ? session.projectId : null;
   const settings = useQuery({
     queryKey: factoryKeys.settings(projectId ?? ""),
     queryFn: () => readFactorySettings(projectId!),

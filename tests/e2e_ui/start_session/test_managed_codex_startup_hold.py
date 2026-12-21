@@ -16,10 +16,10 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native.bridge import (
     CODEX_NATIVE_CONFIGURED_COMMAND_STARTUP_TIMEOUT_SECONDS,
 )
-from omnigent.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
+from pantheon.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 from tests._helpers.async_thread import run_in_fresh_loop
 from tests.e2e_ui.start_session.test_managed_first_message_routing import (
     ManagedReplicas,

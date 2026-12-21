@@ -44,9 +44,9 @@ def test_codex_mcp_session_approval_round_trip(
         "params": {
             "threadId": "thread_e2e",
             "turnId": "turn_e2e",
-            "serverName": "omnigent",
+            "serverName": "pantheon",
             "mode": "form",
-            "message": 'Allow the omnigent MCP server to run tool "sys_read_inbox"?',
+            "message": 'Allow the pantheon MCP server to run tool "sys_read_inbox"?',
             "requestedSchema": {"type": "object", "properties": {}},
             "_meta": {
                 "codex_approval_kind": "mcp_tool_call",

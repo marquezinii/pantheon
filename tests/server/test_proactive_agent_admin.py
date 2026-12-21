@@ -15,9 +15,9 @@ import pytest
 import pytest_asyncio
 import yaml
 
-from omnigent.server.proactive_agent import PROACTIVE_AGENT_ID, proactive_task_id
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
+from pantheon.server.proactive_agent import PROACTIVE_AGENT_ID, proactive_task_id
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
 from tests.server.test_proactive_agent import _app, _create_session
 
 
@@ -125,9 +125,9 @@ async def test_run_now_finds_the_local_users_task_under_a_local_auth_provider(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A local single-user provider owns the task as the reserved local name, not ``None``."""
-    from omnigent.server.auth import UnifiedAuthProvider
+    from pantheon.server.auth import UnifiedAuthProvider
 
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
+    monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "1")
     app = _app(
         db_uri,
         tmp_path,
@@ -175,7 +175,7 @@ async def test_run_now_for_everyone(client: httpx.AsyncClient) -> None:
 async def test_run_now_for_everyone_stops_scanning_after_the_page_cap() -> None:
     from types import SimpleNamespace
 
-    from omnigent.server.routes import proactive_agent_admin as admin
+    from pantheon.server.routes import proactive_agent_admin as admin
 
     pages = {"read": 0}
 
@@ -210,18 +210,18 @@ async def test_admin_routes_require_an_admin(
 
     The CLI gives that server a permission store too, in which its user is no admin.
     """
-    from omnigent.server.app import create_app
-    from omnigent.server.auth import UnifiedAuthProvider
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.server.app import create_app
+    from pantheon.server.auth import UnifiedAuthProvider
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     if local_single_user:
-        monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
+        monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "1")
     else:
-        monkeypatch.delenv("OMNIGENT_LOCAL_SINGLE_USER", raising=False)
+        monkeypatch.delenv("PANTHEON_LOCAL_SINGLE_USER", raising=False)
     permissions = SqlAlchemyPermissionStore(db_uri)
     permissions.ensure_user("admin@example.com")
     permissions.set_admin("admin@example.com", True)
@@ -258,14 +258,14 @@ async def test_admin_routes_authenticate_without_a_permission_store(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """With no permission store everyone who signs in is the admin, but they must sign in."""
-    from omnigent.server.app import create_app
-    from omnigent.server.auth import UnifiedAuthProvider
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
+    from pantheon.server.app import create_app
+    from pantheon.server.auth import UnifiedAuthProvider
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
 
-    monkeypatch.delenv("OMNIGENT_LOCAL_SINGLE_USER", raising=False)
+    monkeypatch.delenv("PANTHEON_LOCAL_SINGLE_USER", raising=False)
     settings = ProactiveAgentSettingsStore(db_uri)
     app = create_app(
         agent_store=SqlAlchemyAgentStore(db_uri),
@@ -296,7 +296,7 @@ async def test_admin_routes_authenticate_without_a_permission_store(
 
 @pytest.mark.parametrize("limit", [0, 501])
 def test_list_for_agent_bounds_its_page(db_uri: str, limit: int) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -305,7 +305,7 @@ def test_list_for_agent_bounds_its_page(db_uri: str, limit: int) -> None:
 
 
 def test_list_for_agent_pages_one_agents_live_tasks(db_uri: str) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 

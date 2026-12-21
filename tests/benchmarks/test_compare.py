@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from dev.benchmarks.omnigent.compare import (
+from dev.benchmarks.pantheon.compare import (
     build_markdown,
     compare_reports,
     main,

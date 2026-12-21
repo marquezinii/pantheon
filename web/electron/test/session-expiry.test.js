@@ -41,7 +41,7 @@ describe("isLoginRedirect", () => {
       isLoginRedirect({
         statusCode: 303,
         redirectURL:
-          "https://ws.cloud.databricks.com/login/sso?accountId=abc&next_url=%2Fomnigent&ssoType=OPENID_CONNECT",
+          "https://ws.cloud.databricks.com/login/sso?accountId=abc&next_url=%2Fpantheon&ssoType=OPENID_CONNECT",
       }),
       true,
     );
@@ -95,7 +95,7 @@ function fakeSession() {
 
 describe("registerSessionExpiryReload", () => {
   const LOGIN_REDIRECT = {
-    url: "https://ws.databricks.com/ajax-api/2.0/omnigents/v1/sessions",
+    url: "https://ws.databricks.com/ajax-api/2.0/pantheons/v1/sessions",
     statusCode: 303,
     redirectURL: "https://ws.databricks.com/login.html?next_url=%2Fajax-api",
   };

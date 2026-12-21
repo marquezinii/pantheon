@@ -27,7 +27,7 @@ describe("packaged app fuses", () => {
   it("turns only the main-process debugger back on, and only for the dev app", () => {
     for (const name of ["build", "build:mac", "build:linux", "build:win"]) {
       const script = packageConfig.scripts[name];
-      assert.match(script, /-c\.appId=ai\.omnigent\.desktop-dev /, name);
+      assert.match(script, /-c\.appId=ai\.pantheon\.desktop-dev /, name);
       assert.deepEqual(script.match(/-c\.electronFuses\.\S+/g), [INSPECTOR_OVERRIDE], name);
     }
   });

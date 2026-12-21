@@ -10,10 +10,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.antigravity_native.interactions import bridge_interaction
-from omnigent.harnesses.antigravity_native.reader import _request_agy_elicitation
-from omnigent.harnesses.antigravity_native.steps import pending_interaction
-from omnigent.server.schemas import ElicitationRequestParams, ElicitationResult
+from pantheon.harnesses.antigravity_native.interactions import bridge_interaction
+from pantheon.harnesses.antigravity_native.reader import _request_agy_elicitation
+from pantheon.harnesses.antigravity_native.steps import pending_interaction
+from pantheon.server.schemas import ElicitationRequestParams, ElicitationResult
 from tests.server.helpers import create_test_session, start_session_stream_collector
 
 

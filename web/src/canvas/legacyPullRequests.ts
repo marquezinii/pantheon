@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Conversation } from "@/hooks/useConversations";
 import { fetchPullRequestInfo } from "@/hooks/usePullRequests";
-import { getOmnigentPollIntervals } from "@/lib/host";
+import { getPantheonPollIntervals } from "@/lib/host";
 import type { CanvasPullRequest, CanvasPullRequests } from "./pullRequests";
 
 export const PULL_REQUEST_REFRESH_MS = 300_000;
@@ -88,7 +88,7 @@ export function useLivePullRequests(
   enabled = true,
 ): CanvasPullRequests {
   const queryClient = useQueryClient();
-  const pollIntervals = getOmnigentPollIntervals();
+  const pollIntervals = getPantheonPollIntervals();
   const canvasPullRequestsPollSeconds = pollIntervals?.canvasPullRequests;
   const refreshMs =
     canvasPullRequestsPollSeconds && canvasPullRequestsPollSeconds > 0

@@ -33,7 +33,7 @@ describe("sendTerminalFile", () => {
       body: file,
       headers: {
         "Content-Type": "application/octet-stream",
-        "X-Omnigent-Filename": "a%20b%2B(1).png",
+        "X-Pantheon-Filename": "a%20b%2B(1).png",
       },
       signal: controller.signal,
       onUploadProgress,
@@ -49,7 +49,7 @@ describe("sendTerminalFile", () => {
       string,
       string
     >;
-    expect(headers["X-Omnigent-Filename"]).toBe("image.png");
+    expect(headers["X-Pantheon-Filename"]).toBe("image.png");
   });
 
   // A refusal the server gave a code says what happened: certain, never `uncertain`.

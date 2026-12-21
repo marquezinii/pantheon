@@ -14,10 +14,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from omnigent.inner import copilot_harness
-from omnigent.inner.executor import TurnComplete
-from omnigent.runtime.workflow import _build_copilot_spawn_env
-from omnigent.spec.types import AgentSpec, ExecutorSpec, LLMConfig, ProviderAuth
+from pantheon.inner import copilot_harness
+from pantheon.inner.executor import TurnComplete
+from pantheon.runtime.workflow import _build_copilot_spawn_env
+from pantheon.spec.types import AgentSpec, ExecutorSpec, LLMConfig, ProviderAuth
 from tests._helpers.providers import isolate_provider_resolution
 from tests.e2e.conftest import get_mock_requests, set_fallback_mock_llm
 
@@ -65,7 +65,7 @@ async def test_copilot_answers_through_a_compatible_provider(
         name="copilot-provider-e2e",
         instructions="Answer briefly.",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="pantheon",
             config={"harness": "copilot", "model": _MODEL},
             model=_MODEL,
             auth=ProviderAuth(name="local-gateway"),

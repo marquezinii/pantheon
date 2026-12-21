@@ -2,10 +2,10 @@
 
 /**
  * The floating New Agent panel: one per server, floating over every app and Space without
- * making Omnigent the active app (macOS).
+ * making Pantheon the active app (macOS).
  *
  * - It shows as the key window while another app stays frontmost.
- * - Switching to another app never hides it; focusing one of Omnigent's own windows does.
+ * - Switching to another app never hides it; focusing one of Pantheon's own windows does.
  *   Escape, its X and ⌘W hide it too.
  * - Hiding keeps the renderer, so the draft, caret and undo survive.
  *
@@ -16,7 +16,7 @@ const { FLOATING_COMPOSER_SIZE, placeFloatingComposer } = require("./floating_co
 
 const FLOATING_COMPOSER_PATH = "/compose/floating";
 /** Sent to the panel's page each time the panel takes the keyboard, so its prompt does too. */
-const FLOATING_COMPOSER_SHOWN_CHANNEL = "omnigent:floating-composer:shown";
+const FLOATING_COMPOSER_SHOWN_CHANNEL = "pantheon:floating-composer:shown";
 const FRAME_SETTINGS_KEY = "floating_composer_frames";
 const SESSION_PATH = /^\/c\/[A-Za-z0-9_-]{1,128}$/;
 /** App pages the panel's own links lead to; they open in a main window. */
@@ -204,7 +204,7 @@ function createFloatingComposerController(deps) {
   const pendingReveals = new Map();
   /**
    * Panels the user has open, on screen or waiting for their page, in the order opened. An open
-   * ends three ways: putting the panel away, launching from it, or clicking an Omnigent window.
+   * ends three ways: putting the panel away, launching from it, or clicking an Pantheon window.
    */
   const open = new Set();
 
@@ -235,7 +235,7 @@ function createFloatingComposerController(deps) {
     try {
       deps.saveFrames(nextFrames(readFrames()));
     } catch (err) {
-      console.warn("[omnigent] could not save the floating panel's frame:", err);
+      console.warn("[pantheon] could not save the floating panel's frame:", err);
     }
   }
 
@@ -330,7 +330,7 @@ function createFloatingComposerController(deps) {
 
   /**
    * Give the panel the keyboard. For a panel-type window this makes it key without activating
-   * the app, so no other Omnigent window comes forward; putting it away hands the keyboard back
+   * the app, so no other Pantheon window comes forward; putting it away hands the keyboard back
    * to whatever app had it.
    */
   function takeKeyboard(panel) {
@@ -545,7 +545,7 @@ function createFloatingComposerController(deps) {
       }
     },
 
-    /** One of Omnigent's own windows took focus: visible panels hide, like a click-away. */
+    /** One of Pantheon's own windows took focus: visible panels hide, like a click-away. */
     mainWindowFocused() {
       // An open still waiting on its page is dropped too: the user moved on.
       for (const panel of [...pendingReveals.keys()]) {

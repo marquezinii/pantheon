@@ -4,8 +4,8 @@
 import { useSyncExternalStore } from "react";
 import type { CodeEditor } from "@/lib/editorLinks";
 
-const PREFERENCE_EVENT = "omnigent:open-in-app-changed";
-const PREFERENCE_KEY = "omnigent:default-code-editor";
+const PREFERENCE_EVENT = "pantheon:open-in-app-changed";
+const PREFERENCE_KEY = "pantheon:default-code-editor";
 
 function readPreferredEditor(): string {
   try {

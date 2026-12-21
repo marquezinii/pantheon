@@ -3,17 +3,17 @@ import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Textarea } from "./textarea";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 
 afterEach(() => {
   cleanup();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 describe("Textarea analytics (componentId)", () => {
   it("reports a value-change with the value redacted and still calls onChange", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     const onChange = vi.fn();
     render(<Textarea componentId="plan.feedback" onChange={onChange} aria-label="Feedback" />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "some private text" } });
@@ -29,7 +29,7 @@ describe("Textarea analytics (componentId)", () => {
 
   it("emits nothing when componentId is absent", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     render(<Textarea aria-label="Feedback" />);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "x" } });
     expect(analytics).not.toHaveBeenCalled();

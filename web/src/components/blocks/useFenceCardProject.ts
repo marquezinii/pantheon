@@ -34,7 +34,7 @@ export function useFenceCardProject() {
   const sessionId = useScopedConversationId();
   const { session, isLoading: sessionLoading } = useSession(featureOn ? sessionId : null);
   const projectId =
-    featureOn && session?.labels?.["omnigent.project_identity_id"]
+    featureOn && session?.labels?.["pantheon.project_identity_id"]
       ? (session.projectId ?? null)
       : null;
   const settings = useQuery({

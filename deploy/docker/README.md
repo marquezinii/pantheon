@@ -1,4 +1,4 @@
-# Omnigent — docker-compose stack
+# Pantheon — docker-compose stack
 
 Run the server as a self-contained Docker stack on any host: your
 laptop, a VPS, an EC2 instance, a home server, anywhere `docker
@@ -6,7 +6,7 @@ compose` runs.
 
 The stack:
 - `postgres` — persistent DB on a Docker volume
-- `omnigent` — the server image (built from `../Dockerfile`)
+- `pantheon` — the server image (built from `../Dockerfile`)
 
 Auth is in-process — the server has both header-proxy and native
 OIDC modes built in (see [Multi-user mode](#multi-user-mode-oidc)
@@ -18,19 +18,19 @@ below). There is no separate auth-proxy container.
 cd deploy/docker
 ./bootstrap.sh                          # mints POSTGRES_PASSWORD + cookie secret into .env
 docker compose up -d
-docker compose logs -f omnigent       # ctrl-c when boot is clean
+docker compose logs -f pantheon       # ctrl-c when boot is clean
 ```
 
 `bootstrap.sh` is idempotent — re-running it leaves already-set secrets
 alone. If you prefer to manage `.env` yourself, just `cp .env.example
-.env` and edit `POSTGRES_PASSWORD` (and `OMNIGENT_OIDC_COOKIE_SECRET`
+.env` and edit `POSTGRES_PASSWORD` (and `PANTHEON_OIDC_COOKIE_SECRET`
 if you're enabling OIDC) by hand.
 
 Server is on http://localhost:8000. The web UI prints the CLI command
 to launch a local runner against it. From your laptop:
 
 ```bash
-omnigent run path/to/agent.yaml --server http://localhost:8000
+pantheon run path/to/agent.yaml --server http://localhost:8000
 ```
 
 Reset everything (drops the DB and the artifact store):
@@ -42,11 +42,11 @@ docker compose down -v
 ## Release features
 
 Override release-feature defaults with comma-separated names in
-`OMNIGENT_FEATURES` in `.env`: a name enables a feature, and `-name` disables
+`PANTHEON_FEATURES` in `.env`: a name enables a feature, and `-name` disables
 it. Empty or unset uses the defaults. Then recreate the server container:
 
 ```dotenv
-OMNIGENT_FEATURES=usage_page
+PANTHEON_FEATURES=usage_page
 ```
 
 ```bash
@@ -63,7 +63,7 @@ separately running hosts; restart their host/runners and launch fresh terminals.
 
 ## Extra built-in agents
 
-`OMNIGENT_BUILTIN_AGENT_DIRS` seeds extra agents that are always available
+`PANTHEON_BUILTIN_AGENT_DIRS` seeds extra agents that are always available
 to every user. They are registered after the server's packaged native agents,
 configured or locally available ACP agents, Debby, and Polly. It's a
 colon-separated (`os.pathsep`) list of paths; each entry is either a
@@ -76,9 +76,9 @@ path, not the host path. Neither the mount nor the env var is wired into
 `docker-compose.yaml` by default — add both yourself:
 
 ```yaml
-# In docker-compose.yaml, on the omnigent service:
+# In docker-compose.yaml, on the pantheon service:
     environment:
-      OMNIGENT_BUILTIN_AGENT_DIRS: "${OMNIGENT_BUILTIN_AGENT_DIRS:-}"
+      PANTHEON_BUILTIN_AGENT_DIRS: "${PANTHEON_BUILTIN_AGENT_DIRS:-}"
     volumes:
       - artifact-data:/data
       - ./agents:/agents:ro    # host directory holding your agent spec(s)
@@ -86,12 +86,12 @@ path, not the host path. Neither the mount nor the env var is wired into
 
 ```dotenv
 # In .env:
-OMNIGENT_BUILTIN_AGENT_DIRS=/agents/my-agent.yaml
+PANTHEON_BUILTIN_AGENT_DIRS=/agents/my-agent.yaml
 ```
 
 ```bash
 docker compose up -d
-docker compose logs omnigent | grep "built-in agent"
+docker compose logs pantheon | grep "built-in agent"
 ```
 
 A bad or missing path is logged and skipped rather than failing startup —
@@ -100,38 +100,38 @@ the packaged built-ins still seed. Registration runs once, at startup only
 restart the service so startup seeding runs again:
 
 ```bash
-docker compose restart omnigent
+docker compose restart pantheon
 ```
 
 After adding or changing the mount, environment variable, or other Compose
 configuration, recreate the service instead:
 
 ```bash
-docker compose up -d --force-recreate omnigent
+docker compose up -d --force-recreate pantheon
 ```
 
 ## Trimming the packaged built-in agents
 
-`OMNIGENT_SEEDED_AGENTS` is a comma-separated allowlist naming which packaged
+`PANTHEON_SEEDED_AGENTS` is a comma-separated allowlist naming which packaged
 built-ins the deployment keeps — the native CLI harnesses (`claude-native-ui`,
 `codex-native-ui`, …), the builtin ACP rows, `polly` and `debby`. Leave it
 unset to keep them all (the default). Set it to keep only what you name:
 
 ```dotenv
 # Keep Claude Code, drop everything else packaged:
-OMNIGENT_SEEDED_AGENTS=claude-native-ui
+PANTHEON_SEEDED_AGENTS=claude-native-ui
 
 # Keep nothing packaged — the picker offers only your own agents:
-OMNIGENT_SEEDED_AGENTS=
+PANTHEON_SEEDED_AGENTS=
 ```
 
 Names are the agent's slug, not its display label (`claude-native-ui`, not
 "Claude Code"). `docker-compose.yaml` forwards the variable from `.env`
 without a default, so leaving it out of `.env` keeps it unset (keep all)
-rather than empty (keep none). Use `docker compose logs omnigent | grep
+rather than empty (keep none). Use `docker compose logs pantheon | grep
 Suppressing` to see what a given value trimmed.
 
-Agents from `OMNIGENT_BUILTIN_AGENT_DIRS` are never filtered — pairing an
+Agents from `PANTHEON_BUILTIN_AGENT_DIRS` are never filtered — pairing an
 empty allowlist with your own specs is the supported way to run a picker that
 offers only your agents.
 
@@ -177,10 +177,10 @@ external URL so the printed link and invite links resolve correctly:
 
 ```bash
 # Add to .env (bootstrap.sh already minted the cookie secret for you):
-OMNIGENT_ACCOUNTS_BASE_URL=https://omnigent.example.com
+PANTHEON_ACCOUNTS_BASE_URL=https://pantheon.example.com
 
 docker compose up -d
-docker compose logs omnigent      # shows the "No admin yet" line with your base URL
+docker compose logs pantheon      # shows the "No admin yet" line with your base URL
 ```
 
 Once you've created the admin and signed in:
@@ -195,10 +195,10 @@ Create-admin form? Pre-seed the admin password so first boot creates
 the admin directly:
 
 ```bash
-OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD=<your-strong-password>
+PANTHEON_ACCOUNTS_INIT_ADMIN_PASSWORD=<your-strong-password>
 ```
 
-`OMNIGENT_ADMIN_CREDENTIALS_PATH` (set to `/data/admin-credentials`
+`PANTHEON_ADMIN_CREDENTIALS_PATH` (set to `/data/admin-credentials`
 in `docker-compose.yaml`) anchors the persistent state directory on
 the `artifact-data` volume — it survives `docker compose restart` and
 is deleted by `docker compose down -v`.
@@ -220,18 +220,18 @@ shim, no oauth2-proxy.
    strongly recommended; GitHub permits HTTP for testing but warns).
 
 2. **Mint a cookie secret.** `./bootstrap.sh` already did this on the
-   quickstart path — `OMNIGENT_OIDC_COOKIE_SECRET` is set in your
+   quickstart path — `PANTHEON_OIDC_COOKIE_SECRET` is set in your
    `.env`. If you skipped it, run `openssl rand -hex 32` and paste the
    value yourself.
 
 3. **Edit `.env`:**
    ```bash
-   OMNIGENT_AUTH_PROVIDER=oidc
-   OMNIGENT_OIDC_ISSUER=https://github.com
-   OMNIGENT_OIDC_CLIENT_ID=Iv1.abc123…
-   OMNIGENT_OIDC_CLIENT_SECRET=…
-   OMNIGENT_OIDC_REDIRECT_URI=https://omnigent.example.com/auth/callback
-   # OMNIGENT_OIDC_COOKIE_SECRET is already set by bootstrap.sh — leave it alone.
+   PANTHEON_AUTH_PROVIDER=oidc
+   PANTHEON_OIDC_ISSUER=https://github.com
+   PANTHEON_OIDC_CLIENT_ID=Iv1.abc123…
+   PANTHEON_OIDC_CLIENT_SECRET=…
+   PANTHEON_OIDC_REDIRECT_URI=https://pantheon.example.com/auth/callback
+   # PANTHEON_OIDC_COOKIE_SECRET is already set by bootstrap.sh — leave it alone.
    ```
 
 4. **Bring it up.**
@@ -240,7 +240,7 @@ shim, no oauth2-proxy.
    ```
 
    The server will fail loud at startup if any required OIDC env var
-   is missing — check `docker compose logs omnigent` if it doesn't
+   is missing — check `docker compose logs pantheon` if it doesn't
    come up.
 
 5. **Visit the URL** → you should be redirected to GitHub to log in,
@@ -249,13 +249,13 @@ shim, no oauth2-proxy.
 ### Walkthrough: Google Workspace (with domain allowlist)
 
 ```bash
-OMNIGENT_AUTH_PROVIDER=oidc
-OMNIGENT_OIDC_ISSUER=https://accounts.google.com
-OMNIGENT_OIDC_CLIENT_ID=…apps.googleusercontent.com
-OMNIGENT_OIDC_CLIENT_SECRET=…
-OMNIGENT_OIDC_REDIRECT_URI=https://omnigent.example.com/auth/callback
-OMNIGENT_OIDC_COOKIE_SECRET=<64-hex-chars>
-OMNIGENT_OIDC_ALLOWED_DOMAINS=example.com,subsidiary.example.com
+PANTHEON_AUTH_PROVIDER=oidc
+PANTHEON_OIDC_ISSUER=https://accounts.google.com
+PANTHEON_OIDC_CLIENT_ID=…apps.googleusercontent.com
+PANTHEON_OIDC_CLIENT_SECRET=…
+PANTHEON_OIDC_REDIRECT_URI=https://pantheon.example.com/auth/callback
+PANTHEON_OIDC_COOKIE_SECRET=<64-hex-chars>
+PANTHEON_OIDC_ALLOWED_DOMAINS=example.com,subsidiary.example.com
 ```
 
 `ALLOWED_DOMAINS` is critical when the OAuth consent screen is
@@ -263,23 +263,23 @@ OMNIGENT_OIDC_ALLOWED_DOMAINS=example.com,subsidiary.example.com
 
 ### Generic OIDC (Okta, Auth0, Keycloak, Entra ID)
 
-For standard discovery, set `OMNIGENT_OIDC_ISSUER` to your provider's issuer;
+For standard discovery, set `PANTHEON_OIDC_ISSUER` to your provider's issuer;
 the server fetches `/.well-known/openid-configuration` at startup.
 
 ```bash
-OMNIGENT_AUTH_PROVIDER=oidc
-OMNIGENT_OIDC_ISSUER=https://your-tenant.okta.com
-OMNIGENT_OIDC_CLIENT_ID=…
-OMNIGENT_OIDC_CLIENT_SECRET=…
-OMNIGENT_OIDC_REDIRECT_URI=https://omnigent.example.com/auth/callback
-OMNIGENT_OIDC_COOKIE_SECRET=<64-hex-chars>
+PANTHEON_AUTH_PROVIDER=oidc
+PANTHEON_OIDC_ISSUER=https://your-tenant.okta.com
+PANTHEON_OIDC_CLIENT_ID=…
+PANTHEON_OIDC_CLIENT_SECRET=…
+PANTHEON_OIDC_REDIRECT_URI=https://pantheon.example.com/auth/callback
+PANTHEON_OIDC_COOKIE_SECRET=<64-hex-chars>
 ```
 
 #### Public PKCE clients and explicit endpoints
 
 For an IdP application registered as a **public client**, set
-`OMNIGENT_OIDC_TOKEN_ENDPOINT_AUTH_METHOD=none` and **unset**
-`OMNIGENT_OIDC_CLIENT_SECRET`. Omnigent still sends its client ID, redirect URI,
+`PANTHEON_OIDC_TOKEN_ENDPOINT_AUTH_METHOD=none` and **unset**
+`PANTHEON_OIDC_CLIENT_SECRET`. Pantheon still sends its client ID, redirect URI,
 and PKCE verifier, but omits the client-secret field entirely. This is an
 explicit opt-in: the default `client_secret_post` continues to require a secret,
 including for GitHub login. PKCE S256 is used in both modes.
@@ -288,14 +288,14 @@ If discovery is unavailable or advertises endpoints unsuitable for your
 deployment, configure **all three** endpoint overrides:
 
 ```dotenv
-OMNIGENT_OIDC_ISSUER=https://identity.example.com
-OMNIGENT_OIDC_CLIENT_ID=omnigent
-OMNIGENT_OIDC_TOKEN_ENDPOINT_AUTH_METHOD=none
-OMNIGENT_OIDC_AUTHORIZATION_ENDPOINT=https://login.example.com/authorize
-OMNIGENT_OIDC_TOKEN_ENDPOINT=https://tokens.example.com/token
-OMNIGENT_OIDC_JWKS_URI=https://keys.example.com/jwks
-OMNIGENT_OIDC_REDIRECT_URI=https://omnigent.example.com/auth/callback
-OMNIGENT_OIDC_COOKIE_SECRET=<64-hex-chars>
+PANTHEON_OIDC_ISSUER=https://identity.example.com
+PANTHEON_OIDC_CLIENT_ID=pantheon
+PANTHEON_OIDC_TOKEN_ENDPOINT_AUTH_METHOD=none
+PANTHEON_OIDC_AUTHORIZATION_ENDPOINT=https://login.example.com/authorize
+PANTHEON_OIDC_TOKEN_ENDPOINT=https://tokens.example.com/token
+PANTHEON_OIDC_JWKS_URI=https://keys.example.com/jwks
+PANTHEON_OIDC_REDIRECT_URI=https://pantheon.example.com/auth/callback
+PANTHEON_OIDC_COOKIE_SECRET=<64-hex-chars>
 ```
 
 With all three overrides, discovery is skipped. Partial overrides fail at
@@ -305,7 +305,7 @@ also works with discovery. Overrides do not apply to GitHub's special OAuth
 login flow.
 
 Authorization URL query parameters (for example, `?p=policy`) are preserved.
-Omnigent-generated OAuth parameters take precedence on name collisions.
+Pantheon-generated OAuth parameters take precedence on name collisions.
 
 Only trusted operators should configure these addresses: the token endpoint
 receives authorization codes and, for confidential clients, the client secret;
@@ -313,23 +313,23 @@ the JWKS endpoint determines which signing keys are trusted. Overrides must
 use HTTPS without embedded credentials or fragments. HTTP is allowed only for
 `localhost`, `127.0.0.1`, or `[::1]` for local testing. Endpoint hosts may differ
 from the issuer, but the token's issuer must still match
-`OMNIGENT_OIDC_ISSUER` exactly, and its audience must match the client ID.
+`PANTHEON_OIDC_ISSUER` exactly, and its audience must match the client ID.
 
 PS256-signed identity tokens are supported alongside the existing RSA and EC
 algorithms. These options do not disable signature, expiration, email
-verification, admission, or reauthentication checks. They configure **Omnigent
+verification, admission, or reauthentication checks. They configure **Pantheon
 login**, not upstream MCP credentials or shared-session credential ownership.
 
 When migrating from a custom integration that inferred public-client mode from
-an absent secret, explicitly add `OMNIGENT_OIDC_TOKEN_ENDPOINT_AUTH_METHOD=none`.
+an absent secret, explicitly add `PANTHEON_OIDC_TOKEN_ENDPOINT_AUTH_METHOD=none`.
 If your trusted enterprise directory omits `email_verified`, the existing
-`OMNIGENT_OIDC_SKIP_EMAIL_VERIFICATION=1` remains a separate operator choice;
+`PANTHEON_OIDC_SKIP_EMAIL_VERIFICATION=1` remains a separate operator choice;
 these compatibility options never enable it automatically. Likewise, if CLI or
 device sign-in fails with "IdP did not confirm re-authentication" because the
 IdP omits `auth_time` (for example, Cloudflare Access), opt out with
-`OMNIGENT_OIDC_REQUIRE_REAUTH=0`; see `.env.example` for the trade-off. If the
+`PANTHEON_OIDC_REQUIRE_REAUTH=0`; see `.env.example` for the trade-off. If the
 IdP fails the sign-in itself when asked to re-authenticate (for example,
-self-managed GitLab), also set `OMNIGENT_OIDC_REAUTH_PROMPT=0`.
+self-managed GitLab), also set `PANTHEON_OIDC_REAUTH_PROMPT=0`.
 
 ### Forced re-authentication window
 
@@ -340,7 +340,7 @@ the id_token's `auth_time` to be at or after the moment it demanded
 re-authentication, so this value is a bound the provider must be able to honour
 rather than the security gate itself.
 
-`OMNIGENT_OIDC_REAUTH_MAX_AGE` changes the window for a provider that needs a
+`PANTHEON_OIDC_REAUTH_MAX_AGE` changes the window for a provider that needs a
 different one. A value that is not a positive number of seconds is ignored and
 logged, because zero is a known incompatibility: Microsoft Entra ID caps the
 id_token's `exp` at `auth_time + max_age`, so a zero window returns a token
@@ -349,9 +349,9 @@ clock-skew allowance, and some providers, such as Authelia, cannot complete
 consent when asked for `max_age=0`.
 
 To verify a deployment, restart with the settings above, sign in from a private
-browser window, then run `omnigent login <server-url>` and finish the browser
+browser window, then run `pantheon login <server-url>` and finish the browser
 flow. Confirm both identify the expected account. The identity provider must
-enforce PKCE and one-time authorization codes; Omnigent supplies the verifier.
+enforce PKCE and one-time authorization codes; Pantheon supplies the verifier.
 
 ### HTTPS for the callback URL
 
@@ -364,34 +364,34 @@ accept over HTTPS. Three options:
 
    ```bash
    # In .env:
-   OMNIGENT_DOMAIN=omnigent.example.com
-   OMNIGENT_ACME_EMAIL=you@example.com      # optional, for Let's Encrypt notices
+   PANTHEON_DOMAIN=pantheon.example.com
+   PANTHEON_ACME_EMAIL=you@example.com      # optional, for Let's Encrypt notices
 
    # Point DNS A/AAAA records at the host, then:
    docker compose -f docker-compose.yaml -f docker-compose.https.yaml up -d
    ```
 
    Caddy auto-provisions and renews a Let's Encrypt cert; the
-   omnigent container stops being directly exposed and only :80 +
+   pantheon container stops being directly exposed and only :80 +
    :443 are published. Requires Docker Compose 2.24+ for the overlay's
    `!reset` directive. See `Caddyfile` for the (3-line) config.
 
 2. **Behind an existing reverse proxy** — point your proxy at
-   `omnigent:8000` over the docker network (or `127.0.0.1:8000`
+   `pantheon:8000` over the docker network (or `127.0.0.1:8000`
    from the host). Examples: AWS ALB with ACM cert, Cloudflare in
    "Full" SSL mode, Fly.io / Cloud Run / Render platform certs.
 
-## Serving under a subpath (`OMNIGENT_WEB_BASE_PATH`)
+## Serving under a subpath (`PANTHEON_WEB_BASE_PATH`)
 
 By default the Web UI is served from the origin root (`/`). To serve it
 under a path prefix instead — e.g. behind code-server's port proxy at
-`https://<host>/proxy/6767/`, or an nginx/Traefik `location /omnigent/`
+`https://<host>/proxy/6767/`, or an nginx/Traefik `location /pantheon/`
 block — set the base path:
 
 ```bash
-OMNIGENT_WEB_BASE_PATH=/proxy/6767 omnigent server
+PANTHEON_WEB_BASE_PATH=/proxy/6767 pantheon server
 # or, equivalently:
-omnigent server --base-path /proxy/6767
+pantheon server --base-path /proxy/6767
 ```
 
 The Web UI then prefixes its API, SSE, WebSocket, and asset URLs with that
@@ -409,10 +409,10 @@ Notes:
 - Leading slash, no trailing slash (`/proxy/6767`). Empty/unset = root
   deployment (unchanged).
 - The root deployment (`http://localhost:6767/`) is unaffected.
-- For accounts login behind a subpath, also set `OMNIGENT_ACCOUNTS_BASE_URL`
+- For accounts login behind a subpath, also set `PANTHEON_ACCOUNTS_BASE_URL`
   to the full public URL including the prefix (e.g.
   `https://<host>/proxy/6767`) so login/invite redirects and cookies resolve
-  correctly. For OIDC login, set `OMNIGENT_OIDC_REDIRECT_URI` to the full
+  correctly. For OIDC login, set `PANTHEON_OIDC_REDIRECT_URI` to the full
   public callback URL including the prefix (e.g.
   `https://<host>/proxy/6767/auth/callback`).
 
@@ -420,32 +420,32 @@ Notes:
 
 If you already have oauth2-proxy, Databricks Apps, AWS ALB OIDC,
 Cloudflare Access, Tailscale Funnel, or any other proxy that injects
-an identity header, set `OMNIGENT_AUTH_PROVIDER=header`. The
+an identity header, set `PANTHEON_AUTH_PROVIDER=header`. The
 server will reject requests without the header.
 
 ```bash
-OMNIGENT_AUTH_PROVIDER=header
+PANTHEON_AUTH_PROVIDER=header
 ```
 
 The header read is `X-Forwarded-Email` by default. Proxies that use
-a different header name set `OMNIGENT_AUTH_HEADER` to point the
+a different header name set `PANTHEON_AUTH_HEADER` to point the
 server at it — for example, Cloudflare Access supplies the
 authenticated email in `Cf-Access-Authenticated-User-Email`:
 
 ```bash
-OMNIGENT_AUTH_PROVIDER=header
-OMNIGENT_AUTH_HEADER=Cf-Access-Authenticated-User-Email
+PANTHEON_AUTH_PROVIDER=header
+PANTHEON_AUTH_HEADER=Cf-Access-Authenticated-User-Email
 ```
 
 Some proxies namespace the value they inject. Google IAP forwards the
 email in `X-Goog-Authenticated-User-Email` prefixed with
-`accounts.google.com:`; set `OMNIGENT_AUTH_HEADER_STRIP_PREFIX` to drop
+`accounts.google.com:`; set `PANTHEON_AUTH_HEADER_STRIP_PREFIX` to drop
 it and recover the bare email:
 
 ```bash
-OMNIGENT_AUTH_PROVIDER=header
-OMNIGENT_AUTH_HEADER=X-Goog-Authenticated-User-Email
-OMNIGENT_AUTH_HEADER_STRIP_PREFIX=accounts.google.com:
+PANTHEON_AUTH_PROVIDER=header
+PANTHEON_AUTH_HEADER=X-Goog-Authenticated-User-Email
+PANTHEON_AUTH_HEADER_STRIP_PREFIX=accounts.google.com:
 ```
 
 **Security note:** in this mode the proxy is responsible for
@@ -458,16 +458,16 @@ trusts whatever value reaches it.
 | Variable | Default | Purpose |
 |---|---|---|
 | `POSTGRES_PASSWORD` | *required* | DB password for the bundled Postgres container. |
-| `POSTGRES_USER` / `POSTGRES_DB` | `omnigent` | DB user + database name. |
-| `OMNIGENT_PORT` | `8000` | Host port the server is published on. |
-| `OMNIGENT_AUTH_ENABLED` | `1` (in compose) | Master auth switch. `1` → accounts (or oidc if `OMNIGENT_OIDC_ISSUER` is set); `0` → single-user local mode (every request is the shared `local` user — local dev only, never shared deploys). |
-| `OMNIGENT_AUTH_PROVIDER` | unset | Escape hatch to pin a mode explicitly: `header` / `accounts` / `oidc`. Overrides the `AUTH_ENABLED` auto-selection. |
-| `OMNIGENT_AUTH_HEADER` | `X-Forwarded-Email` | Header-mode only: name of the trusted identity header. Set for proxies that use another name, e.g. `Cf-Access-Authenticated-User-Email` (Cloudflare Access). |
-| `OMNIGENT_AUTH_HEADER_STRIP_PREFIX` | unset (strip nothing) | Header-mode only: prefix removed from the identity header value. Set to `accounts.google.com:` for Google IAP's `X-Goog-Authenticated-User-Email`. |
-| `OMNIGENT_OIDC_*` | unset | OIDC config — required in oidc mode (issuer set, or `AUTH_PROVIDER=oidc`). See `.env.example`. |
-| `OMNIGENT_BUILTIN_AGENT_DIRS` | unset | Colon-separated paths (in-container) to extra always-available built-in agents, seeded once at startup. See [Extra built-in agents](#extra-built-in-agents). |
-| `OMNIGENT_SEEDED_AGENTS` | unset (keep all) | Comma-separated allowlist of packaged built-in agent names to keep. Empty value keeps none. Never filters `OMNIGENT_BUILTIN_AGENT_DIRS` agents. See [Trimming the packaged built-in agents](#trimming-the-packaged-built-in-agents). |
-| `OMNIGENT_HIDE_COST` | unset (show cost) | `1` reports sessions as unpriced in the session view (agent-info popover, per-model breakdown): token counts stay, USD cost is hidden. For deployments where neither the model catalog nor the harness cost is authoritative. Cost-budget policies still enforce against the recorded cost, and the `omnigent usage` / `/v1/usage` spend report is unchanged. |
+| `POSTGRES_USER` / `POSTGRES_DB` | `pantheon` | DB user + database name. |
+| `PANTHEON_PORT` | `8000` | Host port the server is published on. |
+| `PANTHEON_AUTH_ENABLED` | `1` (in compose) | Master auth switch. `1` → accounts (or oidc if `PANTHEON_OIDC_ISSUER` is set); `0` → single-user local mode (every request is the shared `local` user — local dev only, never shared deploys). |
+| `PANTHEON_AUTH_PROVIDER` | unset | Escape hatch to pin a mode explicitly: `header` / `accounts` / `oidc`. Overrides the `AUTH_ENABLED` auto-selection. |
+| `PANTHEON_AUTH_HEADER` | `X-Forwarded-Email` | Header-mode only: name of the trusted identity header. Set for proxies that use another name, e.g. `Cf-Access-Authenticated-User-Email` (Cloudflare Access). |
+| `PANTHEON_AUTH_HEADER_STRIP_PREFIX` | unset (strip nothing) | Header-mode only: prefix removed from the identity header value. Set to `accounts.google.com:` for Google IAP's `X-Goog-Authenticated-User-Email`. |
+| `PANTHEON_OIDC_*` | unset | OIDC config — required in oidc mode (issuer set, or `AUTH_PROVIDER=oidc`). See `.env.example`. |
+| `PANTHEON_BUILTIN_AGENT_DIRS` | unset | Colon-separated paths (in-container) to extra always-available built-in agents, seeded once at startup. See [Extra built-in agents](#extra-built-in-agents). |
+| `PANTHEON_SEEDED_AGENTS` | unset (keep all) | Comma-separated allowlist of packaged built-in agent names to keep. Empty value keeps none. Never filters `PANTHEON_BUILTIN_AGENT_DIRS` agents. See [Trimming the packaged built-in agents](#trimming-the-packaged-built-in-agents). |
+| `PANTHEON_HIDE_COST` | unset (show cost) | `1` reports sessions as unpriced in the session view (agent-info popover, per-model breakdown): token counts stay, USD cost is hidden. For deployments where neither the model catalog nor the harness cost is authoritative. Cost-budget policies still enforce against the recorded cost, and the `pantheon usage` / `/v1/usage` spend report is unchanged. |
 | `PYPI_INDEX_URL` | `https://pypi.org/simple` | Build-time PyPI index — override only behind a corporate proxy. |
 
 `DATABASE_URL` and `ARTIFACT_DIR` are computed by compose and
@@ -475,10 +475,10 @@ injected into the container.
 
 ## Host image (`--target host`)
 
-The same Dockerfile publishes a second image: the official Omnigent
+The same Dockerfile publishes a second image: the official Pantheon
 **host** image, which remote sandboxes boot from so they start in
 seconds instead of paying an in-sandbox dependency install. It bakes
-the full omnigent install (all three packages + deps, `python` and
+the full pantheon install (all three packages + deps, `python` and
 `pip` on PATH), `git` (workspaces / worktrees), `tmux` (terminal
 sessions spawned by native harnesses), and the coding-harness CLIs —
 `claude`, `codex`, `pi`, and `kiro-cli`, with the runtime they need — so
@@ -488,16 +488,16 @@ included (no SPA bundle, no psycopg, no uvicorn entrypoint).
 
 CI publishes it next to the server image, with the same tag scheme:
 
-- `ghcr.io/omnigent-ai/omnigent-host:latest` — tracks main HEAD
-  (the default for `omnigent sandbox create --provider modal`)
-- `ghcr.io/omnigent-ai/omnigent-host:sha-<short>` — immutable
+- `ghcr.io/marquezinii/pantheon-host:latest` — tracks main HEAD
+  (the default for `pantheon sandbox create --provider modal`)
+- `ghcr.io/marquezinii/pantheon-host:sha-<short>` — immutable
   per-commit pin
-- `ghcr.io/omnigent-ai/omnigent-host:vX.Y.Z` — release tags
+- `ghcr.io/marquezinii/pantheon-host:vX.Y.Z` — release tags
 
 Build it locally from the repo root:
 
 ```bash
-docker build -t omnigent-host:latest --target host \
+docker build -t pantheon-host:latest --target host \
              -f deploy/docker/Dockerfile .
 ```
 
@@ -511,7 +511,7 @@ with an optional `@version` pin, whether the CLI ships on npm or via a
 vendor installer:
 
 ```bash
-docker build -t omnigent-host:latest --target host \
+docker build -t pantheon-host:latest --target host \
              -f deploy/docker/Dockerfile \
              --build-arg EXTRA_HARNESS_CLIS="goose jcode opencode" .
 ```
@@ -531,8 +531,8 @@ smoke check — confirm the binary yourself. UBI has no baked `agy`; use
 
 ### Using it with the Modal sandbox provider
 
-`omnigent sandbox create --provider modal` boots sandboxes from
-`ghcr.io/omnigent-ai/omnigent-host:latest` by default. Your local
+`pantheon sandbox create --provider modal` boots sandboxes from
+`ghcr.io/marquezinii/pantheon-host:latest` by default. Your local
 checkout's wheels are still built and overlaid on top at create time
 (`pip install --force-reinstall --no-deps`), so the sandbox runs
 exactly your code — the baked image just supplies the dependency
@@ -544,18 +544,18 @@ Two environment variables tune the pull:
 
 | Variable | Purpose |
 |---|---|
-| `OMNIGENT_MODAL_HOST_IMAGE` | Override the image ref, e.g. an org-internal copy (`ghcr.io/<your-org>/omnigent-host:latest`) or a `:sha-<short>` pin. |
-| `OMNIGENT_MODAL_REGISTRY_SECRET` | Name of a [Modal secret](https://modal.com/secrets) holding registry credentials for private pulls. Create it with keys `REGISTRY_USERNAME` (your registry username) and `REGISTRY_PASSWORD` (for GHCR: a personal access token with `read:packages`). Unset = anonymous pull. |
+| `PANTHEON_MODAL_HOST_IMAGE` | Override the image ref, e.g. an org-internal copy (`ghcr.io/<your-org>/pantheon-host:latest`) or a `:sha-<short>` pin. |
+| `PANTHEON_MODAL_REGISTRY_SECRET` | Name of a [Modal secret](https://modal.com/secrets) holding registry credentials for private pulls. Create it with keys `REGISTRY_USERNAME` (your registry username) and `REGISTRY_PASSWORD` (for GHCR: a personal access token with `read:packages`). Unset = anonymous pull. |
 
 ### Using it with the Daytona sandbox provider
 
 The same host image backs Daytona sandboxes, both CLI-launched
-(`omnigent sandbox create --provider daytona --server https://omnigent.example.com`) and server-managed
+(`pantheon sandbox create --provider daytona --server https://pantheon.example.com`) and server-managed
 (server config `sandbox.provider: daytona`). Daytona ingests
 the registry image into an internal snapshot on first use (the first
 launch from a given image takes minutes; later launches reuse the
 snapshot and take seconds). Override the ref with
-`OMNIGENT_DAYTONA_HOST_IMAGE` or the server config's
+`PANTHEON_DAYTONA_HOST_IMAGE` or the server config's
 `sandbox.daytona.image`. See
 [`deploy/daytona/README.md`](../daytona/README.md) for the
 full provider guide (credentials, egress limits on Tier 1/2

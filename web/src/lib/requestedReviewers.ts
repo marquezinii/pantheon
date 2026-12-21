@@ -21,7 +21,7 @@ const sameReviewer = (left: RequestedReviewer, right: RequestedReviewer) =>
   left.kind === right.kind && left.login.toLowerCase() === right.login.toLowerCase();
 
 const list = createDeviceRecentList<RequestedReviewer>({
-  storagePrefix: "omnigent:requested-reviewers",
+  storagePrefix: "pantheon:requested-reviewers",
   field: "reviewers",
   maxItems: MAX_REQUESTED_REVIEWERS,
   maxScopes: 50,
@@ -32,7 +32,7 @@ const list = createDeviceRecentList<RequestedReviewer>({
 // Who the user removed from Recent: not offered there again, even when seen on other PRs,
 // until they request a review from them.
 const removed = createDeviceRecentList<RequestedReviewer>({
-  storagePrefix: "omnigent:removed-recent-reviewers",
+  storagePrefix: "pantheon:removed-recent-reviewers",
   field: "reviewers",
   maxItems: MAX_REMOVED_RECENT_REVIEWERS,
   maxScopes: 50,

@@ -14,8 +14,8 @@ menu renders plain ``menuitem`` rows with no checked state at all, so the
 ``aria-checked`` expectation on the current row is the failing assertion.
 
 The claude-native precondition is established with real server data: the
-session row gets the same ``omnigent.wrapper`` / permission-mode labels the
-``omnigent claude`` wrapper stamps (via the public ``PATCH /v1/sessions/{id}``
+session row gets the same ``pantheon.wrapper`` / permission-mode labels the
+``pantheon claude`` wrapper stamps (via the public ``PATCH /v1/sessions/{id}``
 labels upsert), so the SPA renders the picker from an unpatched snapshot --
 no browser route interception.
 """
@@ -42,7 +42,7 @@ def _stamp_claude_native_labels(base_url: str, session_id: str, mode: str) -> No
     """Label the session as a claude-native wrapper session in *mode*.
 
     Uses the sessions API's labels upsert to stamp the same two labels the
-    ``omnigent claude`` wrapper writes: the wrapper marker that makes the SPA
+    ``pantheon claude`` wrapper writes: the wrapper marker that makes the SPA
     treat the session as claude-native, and the permission-mode label the
     server re-stamps after every confirmed mode switch.
 
@@ -54,8 +54,8 @@ def _stamp_claude_native_labels(base_url: str, session_id: str, mode: str) -> No
         f"{base_url}/v1/sessions/{session_id}",
         json={
             "labels": {
-                "omnigent.wrapper": "claude-code-native-ui",
-                "omnigent.claude_native.permission_mode": mode,
+                "pantheon.wrapper": "claude-code-native-ui",
+                "pantheon.claude_native.permission_mode": mode,
             }
         },
         timeout=10.0,

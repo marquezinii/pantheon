@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent._platform import stable_user_id
+from pantheon._platform import stable_user_id
 
 pytestmark = pytest.mark.skipif(
     os.name != "posix",
@@ -27,7 +27,7 @@ import os
 import stat
 import sys
 
-from omnigent.harnesses.kiro_native import bridge as knb
+from pantheon.harnesses.kiro_native import bridge as knb
 
 result = {"raised": None, "token_written": False, "token_realpath": None, "ancestor_mode": None}
 session_id = sys.argv[1]
@@ -41,7 +41,7 @@ token_path = bridge_dir / "bridge.json"
 if token_path.is_file():
     result["token_written"] = True
     result["token_realpath"] = os.path.realpath(token_path)
-ancestor = knb.bridge_root().parent  # $TMPDIR/omnigent-<uid>
+ancestor = knb.bridge_root().parent  # $TMPDIR/pantheon-<uid>
 if ancestor.exists() or ancestor.is_symlink():
     result["ancestor_mode"] = stat.S_IMODE(os.lstat(ancestor).st_mode)
 print(json.dumps(result))
@@ -69,7 +69,7 @@ def _run_token_write(tmpdir: Path, session_id: str) -> dict:
 
 def _uid_scoped_dirname() -> str:
     """Name of the uid-scoped temp dir kiro-native anchors under."""
-    return f"omnigent-{stable_user_id()}"
+    return f"pantheon-{stable_user_id()}"
 
 
 def test_symlinked_ancestor_refuses_token_write(tmp_path: Path) -> None:

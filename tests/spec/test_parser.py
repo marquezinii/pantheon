@@ -1,4 +1,4 @@
-"""Tests for omnigent.spec.parser."""
+"""Tests for pantheon.spec.parser."""
 
 from __future__ import annotations
 
@@ -12,22 +12,22 @@ from unittest.mock import Mock
 import pytest
 import yaml
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.inner import sandbox
-from omnigent.spec import parser
-from omnigent.spec.parser import (
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.inner import sandbox
+from pantheon.spec import parser
+from pantheon.spec.parser import (
     AgentImageConfigMissingError,
     _parse_skill,
     discover_host_skills,
     parse,
 )
-from omnigent.spec.types import ApiKeyAuth, DatabricksAuth, ProviderAuth, SharePolicy
+from pantheon.spec.types import ApiKeyAuth, DatabricksAuth, ProviderAuth, SharePolicy
 
 
 @pytest.fixture(autouse=True)
 def _clean_container_runtime_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Ensure OMNIGENT_CONTAINER_RUNTIME never leaks from the host environment."""
-    monkeypatch.delenv("OMNIGENT_CONTAINER_RUNTIME", raising=False)
+    """Ensure PANTHEON_CONTAINER_RUNTIME never leaks from the host environment."""
+    monkeypatch.delenv("PANTHEON_CONTAINER_RUNTIME", raising=False)
 
 
 @pytest.fixture()
@@ -74,7 +74,7 @@ def test_parse_model_egress_rejects_invalid_grants(tmp_path: Path, value: object
         yaml.safe_dump({"spec_version": 1, "model_egress": value})
     )
 
-    with pytest.raises(OmnigentError, match="model_egress"):
+    with pytest.raises(PantheonError, match="model_egress"):
         parse(tmp_path)
 
 
@@ -92,7 +92,7 @@ def test_parse_missing_config_yaml_is_a_coded_not_found(tmp_path: Path) -> None:
     with pytest.raises(AgentImageConfigMissingError) as caught:
         parse(tmp_path)
 
-    assert isinstance(caught.value, OmnigentError)
+    assert isinstance(caught.value, PantheonError)
     assert isinstance(caught.value, FileNotFoundError)
     assert caught.value.code == ErrorCode.NOT_FOUND
     assert caught.value.http_status == 404
@@ -100,13 +100,13 @@ def test_parse_missing_config_yaml_is_a_coded_not_found(tmp_path: Path) -> None:
 
 def test_parse_non_mapping_config(tmp_path: Path) -> None:
     (tmp_path / "config.yaml").write_text("- just a list")
-    with pytest.raises(OmnigentError, match=r"must be a YAML mapping"):
+    with pytest.raises(PantheonError, match=r"must be a YAML mapping"):
         parse(tmp_path)
 
 
 def test_parse_missing_spec_version(tmp_path: Path) -> None:
     (tmp_path / "config.yaml").write_text(yaml.dump({"name": "no-version"}))
-    with pytest.raises(OmnigentError, match=r"missing required field: spec_version"):
+    with pytest.raises(PantheonError, match=r"missing required field: spec_version"):
         parse(tmp_path)
 
 
@@ -175,7 +175,7 @@ def test_parse_executor_reasoning_effort_supersedes_llm(tmp_path: Path) -> None:
         "spec_version": 1,
         "name": "eff-both",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "config": {"harness": "claude-sdk"},
             "model": "openai/gpt-5.4",
             "reasoning_effort": "high",
@@ -192,7 +192,7 @@ def test_parse_executor_reasoning_effort_supersedes_llm(tmp_path: Path) -> None:
 def test_parse_llm_missing_model(tmp_path: Path) -> None:
     config = {"spec_version": 1, "llm": {"max_completion_tokens": 100}}
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"missing required field: model"):
+    with pytest.raises(PantheonError, match=r"missing required field: model"):
         parse(tmp_path)
 
 
@@ -293,7 +293,7 @@ def test_parse_llm_connection_unresolved_var_raises(
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"Unresolved environment variable"):
+    with pytest.raises(PantheonError, match=r"Unresolved environment variable"):
         parse(tmp_path)
 
 
@@ -336,7 +336,7 @@ def test_parse_inline_mcp_tools_non_list_raises(tmp_path: Path) -> None:
         "tools": {"github": {"type": "mcp", "command": "npx", "tools": "search_issues"}},
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"'tools' must be a list"):
+    with pytest.raises(PantheonError, match=r"'tools' must be a list"):
         parse(tmp_path)
 
 
@@ -347,7 +347,7 @@ def test_parse_expand_env_false_keeps_var_references(
     """
     ``expand_env=False`` keeps ``${VAR}`` references as literal strings.
 
-    Used during scaffolding/validation (e.g. ``omnigent create``) where
+    Used during scaffolding/validation (e.g. ``pantheon create``) where
     env vars may not yet be set in the current process.
     """
     monkeypatch.delenv("MY_API_KEY", raising=False)
@@ -438,7 +438,7 @@ def test_parse_builtin_tool_config_unresolved_var_raises(
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
 
-    with pytest.raises(OmnigentError, match=r"Unresolved environment variable"):
+    with pytest.raises(PantheonError, match=r"Unresolved environment variable"):
         parse(tmp_path)
 
 
@@ -812,14 +812,14 @@ def _write_loadable_config(agent_dir: Path) -> None:
     config = {
         "spec_version": 1,
         "name": "test-agent",
-        "executor": {"type": "omnigent", "config": {"harness": "claude-sdk"}},
+        "executor": {"type": "pantheon", "config": {"harness": "claude-sdk"}},
     }
     (agent_dir / "config.yaml").write_text(yaml.dump(config))
 
 
 def test_load_keeps_frontmatter_name_when_skill_directory_is_invalid(agent_dir: Path) -> None:
     """A bundle that validated on its frontmatter name still loads under that name."""
-    from omnigent.spec import load
+    from pantheon.spec import load
 
     _write_loadable_config(agent_dir)
 
@@ -839,7 +839,7 @@ def test_load_keeps_frontmatter_name_when_skill_directory_is_invalid(agent_dir: 
 
 def test_load_rejects_skill_without_any_valid_name(agent_dir: Path) -> None:
     """The legacy fallback only applies when the frontmatter name is itself valid."""
-    from omnigent.spec import load
+    from pantheon.spec import load
 
     _write_loadable_config(agent_dir)
 
@@ -847,7 +847,7 @@ def test_load_rejects_skill_without_any_valid_name(agent_dir: Path) -> None:
     skill_dir.mkdir(parents=True)
     (skill_dir / "SKILL.md").write_text("---\nname: Code Review\ndescription: x\n---\nBody.")
 
-    with pytest.raises(OmnigentError, match="skill directory name must match"):
+    with pytest.raises(PantheonError, match="skill directory name must match"):
         load(agent_dir)
 
 
@@ -908,7 +908,7 @@ def test_parse_skill_missing_frontmatter(agent_dir: Path) -> None:
     skill_dir = agent_dir / "skills" / "bad"
     skill_dir.mkdir(parents=True)
     (skill_dir / "SKILL.md").write_text("No frontmatter here.")
-    with pytest.raises(OmnigentError, match=r"missing YAML frontmatter"):
+    with pytest.raises(PantheonError, match=r"missing YAML frontmatter"):
         parse(agent_dir)
 
 
@@ -916,7 +916,7 @@ def test_parse_skill_missing_name(agent_dir: Path) -> None:
     skill_dir = agent_dir / "skills" / "no-name"
     skill_dir.mkdir(parents=True)
     (skill_dir / "SKILL.md").write_text("---\ndescription: Missing name.\n---\nContent.")
-    with pytest.raises(OmnigentError, match=r"missing required field 'name'"):
+    with pytest.raises(PantheonError, match=r"missing required field 'name'"):
         parse(agent_dir)
 
 
@@ -924,13 +924,13 @@ def test_parse_skill_missing_description(agent_dir: Path) -> None:
     skill_dir = agent_dir / "skills" / "no-desc"
     skill_dir.mkdir(parents=True)
     (skill_dir / "SKILL.md").write_text("---\nname: no-desc\n---\nContent.")
-    with pytest.raises(OmnigentError, match=r"missing required field 'description'"):
+    with pytest.raises(PantheonError, match=r"missing required field 'description'"):
         parse(agent_dir)
 
 
-def test_parse_skill_non_utf8_raises_omnigent_error(agent_dir: Path) -> None:
+def test_parse_skill_non_utf8_raises_pantheon_error(agent_dir: Path) -> None:
     """
-    A non-UTF-8 SKILL.md must funnel through OmnigentError (not escape as a
+    A non-UTF-8 SKILL.md must funnel through PantheonError (not escape as a
     bare UnicodeDecodeError) so the lenient scanner / menu providers can
     catch it and skip the file instead of crashing.
     """
@@ -938,14 +938,14 @@ def test_parse_skill_non_utf8_raises_omnigent_error(agent_dir: Path) -> None:
     skill_dir.mkdir(parents=True)
     # 0xff is invalid UTF-8 — read_text() raises UnicodeDecodeError.
     (skill_dir / "SKILL.md").write_bytes(b"---\nname: bad-bytes\ndescription: \xff\n---\nx")
-    with pytest.raises(OmnigentError, match=r"could not be read"):
+    with pytest.raises(PantheonError, match=r"could not be read"):
         parse(agent_dir)
 
 
 # Reproduces the exact ``argument-hint:`` line from the upstream
 # Claude Code skill at
 # https://github.com/databricks-field-eng/vibe/blob/main/plugins/fe-databricks-tools/skills/databricks-data-generation/SKILL.md
-# which broke ``omnigent --harness codex`` REPL launch before the
+# which broke ``pantheon --harness codex`` REPL launch before the
 # host-skill scanner was made tolerant. YAML reads ``[industry]``
 # as a flow sequence and then chokes on the trailing ``[--rows N]``.
 _UPSTREAM_BAD_ARGUMENT_HINT = (
@@ -956,7 +956,7 @@ _UPSTREAM_BAD_ARGUMENT_HINT = (
 # The literal ``description:`` line from the ``dev-productivity`` plugin's
 # ``simplify`` skill. Claude Code loads it; strict YAML rejects it because a
 # plain scalar may not contain ``": "`` — so every user with that plugin
-# installed silently lost the skill from Omnigent's menus.
+# installed silently lost the skill from Pantheon's menus.
 _UPSTREAM_COLON_IN_DESCRIPTION = (
     "description: Refines already-working code for clarity, consistency, and "
     "maintainability while preserving behavior. Targets code the user wants "
@@ -972,7 +972,7 @@ def test_parse_skill_accepts_unquoted_colon_in_description(
     A description carrying an unquoted ``": "`` still yields a skill.
 
     Authors write prose in ``description:`` without quoting it, and prose
-    contains colons. Claude Code accepts that; if Omnigent insists on strict
+    contains colons. Claude Code accepts that; if Pantheon insists on strict
     YAML the skill vanishes from its menus with only a log line to say why.
     """
     skill_dir = tmp_path / "simplify"
@@ -1006,7 +1006,7 @@ def test_parse_skill_colon_recovery_keeps_other_yaml_errors_loud(
         f"---\nname: bad-yaml\ndescription: x\n{_UPSTREAM_BAD_ARGUMENT_HINT}\n---\nContent."
     )
 
-    with pytest.raises(OmnigentError, match=r"invalid YAML frontmatter"):
+    with pytest.raises(PantheonError, match=r"invalid YAML frontmatter"):
         _parse_skill(skill_md)
 
 
@@ -1029,7 +1029,7 @@ def test_parse_skill_colon_recovery_leaves_other_keys_alone(
         "user-invocable: false: internal only\n---\nContent."
     )
 
-    with pytest.raises(OmnigentError, match=r"invalid YAML frontmatter"):
+    with pytest.raises(PantheonError, match=r"invalid YAML frontmatter"):
         _parse_skill(skill_md)
 
 
@@ -1052,7 +1052,7 @@ def test_parse_skill_colon_recovery_does_not_absorb_indented_keys(
         "  user-invocable: false\n---\nContent."
     )
 
-    with pytest.raises(OmnigentError, match=r"invalid YAML frontmatter"):
+    with pytest.raises(PantheonError, match=r"invalid YAML frontmatter"):
         _parse_skill(skill_md)
 
 
@@ -1095,7 +1095,7 @@ def test_parse_skill_invalid_yaml_frontmatter_in_bundle_raises(
     (skill_dir / "SKILL.md").write_text(
         f"---\nname: bad-yaml\ndescription: x\n{_UPSTREAM_BAD_ARGUMENT_HINT}\n---\nContent."
     )
-    with pytest.raises(OmnigentError, match=r"invalid YAML frontmatter"):
+    with pytest.raises(PantheonError, match=r"invalid YAML frontmatter"):
         parse(agent_dir)
 
 
@@ -1110,7 +1110,7 @@ def test_discover_host_skills_skips_invalid_yaml_frontmatter(
     frontmatter doesn't strictly parse as YAML. This test uses the
     literal upstream ``argument-hint:`` line from the
     ``databricks-data-generation`` Claude Code skill — the exact
-    string that aborted ``omnigent --harness codex`` REPL launch
+    string that aborted ``pantheon --harness codex`` REPL launch
     in production.
 
     One bad skill must not break REPL launch: it must be logged
@@ -1144,7 +1144,7 @@ def test_discover_host_skills_skips_invalid_yaml_frontmatter(
     good_dir.mkdir()
     (good_dir / "SKILL.md").write_text("---\nname: good-skill\ndescription: y\n---\nContent.")
 
-    with caplog.at_level("WARNING", logger="omnigent.spec.parser"):
+    with caplog.at_level("WARNING", logger="pantheon.spec.parser"):
         result = discover_host_skills(agent_root, "all")
 
     names = [s.name for s in result]
@@ -1199,7 +1199,7 @@ def test_discover_host_skills_skips_unreadable_skill_file(
     (good_dir / "SKILL.md").write_text("---\nname: good\ndescription: y\n---\nContent.")
 
     try:
-        with caplog.at_level("WARNING", logger="omnigent.spec.parser"):
+        with caplog.at_level("WARNING", logger="pantheon.spec.parser"):
             result = discover_host_skills(agent_root, "all")
     finally:
         # Restore so pytest can clean tmp_path on teardown.
@@ -1323,7 +1323,7 @@ def test_parse_skills_filter_invalid_string_rejects(agent_dir: Path) -> None:
     (agent_dir / "config.yaml").write_text(
         yaml.dump({"spec_version": 1, "name": "x", "skills": "al"})
     )
-    with pytest.raises(OmnigentError, match=r"\"all\".*\"none\""):
+    with pytest.raises(PantheonError, match=r"\"all\".*\"none\""):
         parse(agent_dir)
 
 
@@ -1335,7 +1335,7 @@ def test_parse_skills_filter_non_string_list_item_rejects(agent_dir: Path) -> No
     (agent_dir / "config.yaml").write_text(
         yaml.dump({"spec_version": 1, "name": "x", "skills": ["foo", 42]})
     )
-    with pytest.raises(OmnigentError, match=r"list items must be strings"):
+    with pytest.raises(PantheonError, match=r"list items must be strings"):
         parse(agent_dir)
 
 
@@ -1347,7 +1347,7 @@ def test_parse_skills_filter_dict_rejects(agent_dir: Path) -> None:
     (agent_dir / "config.yaml").write_text(
         yaml.dump({"spec_version": 1, "name": "x", "skills": {"all": True}})
     )
-    with pytest.raises(OmnigentError, match=r"\"all\".*\"none\""):
+    with pytest.raises(PantheonError, match=r"\"all\".*\"none\""):
         parse(agent_dir)
 
 
@@ -1399,7 +1399,7 @@ def test_discover_host_skills_skips_missing_frontmatter(
     :param monkeypatch: Pytest monkeypatch for isolating ``Path.home()``.
     :param capsys: Pytest capture fixture for stderr assertions.
     """
-    from omnigent.spec.parser import discover_host_skills
+    from pantheon.spec.parser import discover_host_skills
 
     # Use a separate home dir so the walk-up from agent_root
     # doesn't double-scan the same .claude/skills/ as Path.home().
@@ -1449,7 +1449,7 @@ def test_discover_host_skills_skips_yaml_syntax_error(
     :param monkeypatch: Pytest monkeypatch for isolating ``Path.home()``.
     :param capsys: Pytest capture fixture for stderr assertions.
     """
-    from omnigent.spec.parser import discover_host_skills
+    from pantheon.spec.parser import discover_host_skills
 
     fake_home = tmp_path / "home"
     fake_home.mkdir()
@@ -1485,7 +1485,7 @@ def test_discover_host_skills_skips_multiple_bad_skills(
     :param monkeypatch: Pytest monkeypatch for isolating ``Path.home()``.
     :param capsys: Pytest capture fixture for stderr assertions.
     """
-    from omnigent.spec.parser import discover_host_skills
+    from pantheon.spec.parser import discover_host_skills
 
     fake_home = tmp_path / "home"
     fake_home.mkdir()
@@ -1522,7 +1522,7 @@ def test_bundled_skills_still_fail_loud_on_bad_frontmatter(
     skill_dir = agent_dir / "skills" / "broken"
     skill_dir.mkdir(parents=True)
     (skill_dir / "SKILL.md").write_text("No frontmatter here.")
-    with pytest.raises(OmnigentError, match=r"missing YAML frontmatter"):
+    with pytest.raises(PantheonError, match=r"missing YAML frontmatter"):
         parse(agent_dir)
 
 
@@ -1558,7 +1558,7 @@ def test_parse_mcp_env_unresolved_var_raises(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Unresolved ``${VAR}`` in MCP env raises ``OmnigentError``
+    Unresolved ``${VAR}`` in MCP env raises ``PantheonError``
     at parse time instead of silently passing the literal to the
     server.
 
@@ -1575,7 +1575,7 @@ def test_parse_mcp_env_unresolved_var_raises(
         "headers": {"Authorization": "Bearer ${GITHUB_TOKEN}"},
     }
     (mcp_dir / "github.yaml").write_text(yaml.dump(mcp_config))
-    with pytest.raises(OmnigentError, match=r"Unresolved environment variable"):
+    with pytest.raises(PantheonError, match=r"Unresolved environment variable"):
         parse(agent_dir)
 
 
@@ -1600,7 +1600,7 @@ def test_parse_mcp_headers_unresolved_var_raises(
         "headers": {"Authorization": "Bearer ${API_KEY}"},
     }
     (mcp_dir / "service.yaml").write_text(yaml.dump(mcp_config))
-    with pytest.raises(OmnigentError, match=r"Unresolved environment variable"):
+    with pytest.raises(PantheonError, match=r"Unresolved environment variable"):
         parse(agent_dir)
 
 
@@ -1624,7 +1624,7 @@ def test_parse_mcp_env_dollar_without_braces_raises(
         "headers": {"Secret": "$MY_SECRET"},
     }
     (mcp_dir / "test.yaml").write_text(yaml.dump(mcp_config))
-    with pytest.raises(OmnigentError, match=r"Unresolved environment variable"):
+    with pytest.raises(PantheonError, match=r"Unresolved environment variable"):
         parse(agent_dir)
 
 
@@ -1632,7 +1632,7 @@ def test_parse_mcp_missing_name(agent_dir: Path) -> None:
     mcp_dir = agent_dir / "tools" / "mcp"
     mcp_dir.mkdir(parents=True)
     (mcp_dir / "bad.yaml").write_text(yaml.dump({"transport": "http", "url": "http://x"}))
-    with pytest.raises(OmnigentError, match=r"missing required field 'name'"):
+    with pytest.raises(PantheonError, match=r"missing required field 'name'"):
         parse(agent_dir)
 
 
@@ -1640,7 +1640,7 @@ def test_parse_mcp_missing_transport(agent_dir: Path) -> None:
     mcp_dir = agent_dir / "tools" / "mcp"
     mcp_dir.mkdir(parents=True)
     (mcp_dir / "bad.yaml").write_text(yaml.dump({"name": "bad"}))
-    with pytest.raises(OmnigentError, match=r"missing required field 'transport'"):
+    with pytest.raises(PantheonError, match=r"missing required field 'transport'"):
         parse(agent_dir)
 
 
@@ -1790,8 +1790,8 @@ def test_parse_tools_sandbox_runtime_env_var(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """OMNIGENT_CONTAINER_RUNTIME env var is used when YAML omits container_runtime."""
-    monkeypatch.setenv("OMNIGENT_CONTAINER_RUNTIME", "podman")
+    """PANTHEON_CONTAINER_RUNTIME env var is used when YAML omits container_runtime."""
+    monkeypatch.setenv("PANTHEON_CONTAINER_RUNTIME", "podman")
     config = {
         "spec_version": 1,
         "name": "env-var-runtime",
@@ -1813,7 +1813,7 @@ def test_parse_tools_sandbox_yaml_beats_env_var(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Explicit YAML container_runtime takes precedence over the env var."""
-    monkeypatch.setenv("OMNIGENT_CONTAINER_RUNTIME", "podman")
+    monkeypatch.setenv("PANTHEON_CONTAINER_RUNTIME", "podman")
     config = {
         "spec_version": 1,
         "name": "yaml-beats-env",
@@ -1959,7 +1959,7 @@ def test_parse_inline_mcp_url_expanded(tmp_path: Path, monkeypatch: pytest.Monke
 def test_parse_inline_mcp_rejects_non_dict_headers(tmp_path: Path) -> None:
     """
     Non-dict ``headers`` on an inline MCP entry raises
-    ``OmnigentError`` instead of silently falling back to ``{}``.
+    ``PantheonError`` instead of silently falling back to ``{}``.
 
     Without the validation, a typo like ``headers: "Bearer tok"``
     would be silently ignored and the MCP server would connect
@@ -1977,14 +1977,14 @@ def test_parse_inline_mcp_rejects_non_dict_headers(tmp_path: Path) -> None:
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"headers.*must be a mapping"):
+    with pytest.raises(PantheonError, match=r"headers.*must be a mapping"):
         parse(tmp_path)
 
 
 def test_parse_inline_mcp_rejects_non_dict_env(tmp_path: Path) -> None:
     """
     Non-dict ``env`` on an inline stdio MCP entry raises
-    ``OmnigentError`` instead of silently falling back to ``{}``.
+    ``PantheonError`` instead of silently falling back to ``{}``.
 
     Without the validation, ``env: "FOO=bar"`` would be silently
     dropped and the subprocess would launch without the intended
@@ -2002,7 +2002,7 @@ def test_parse_inline_mcp_rejects_non_dict_env(tmp_path: Path) -> None:
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"env.*must be a mapping"):
+    with pytest.raises(PantheonError, match=r"env.*must be a mapping"):
         parse(tmp_path)
 
 
@@ -2122,7 +2122,7 @@ def test_parse_os_env_absent_yields_none(agent_dir: Path) -> None:
     :class:`OSEnvironment` for every agent and silently expose
     ``sys_os_read/write/edit/shell`` on agents that never opted
     into them, regressing the "no os_env declared = no FS access"
-    contract from the omnigent-compat path.
+    contract from the pantheon-compat path.
     """
     spec = parse(agent_dir)
     assert spec.os_env is None
@@ -2132,10 +2132,10 @@ def test_parse_os_env_caller_process(tmp_path: Path) -> None:
     """A native YAML ``os_env:`` mapping parses into a real
     :class:`OSEnvSpec` with the declared ``type`` and ``cwd``.
 
-    What breaks if this fails: native Omnigent YAMLs cannot opt into
+    What breaks if this fails: native Pantheon YAMLs cannot opt into
     sys_os_* tools — the whole point of step 5l.
     """
-    from omnigent.inner.datamodel import OSEnvSpec
+    from pantheon.inner.datamodel import OSEnvSpec
 
     config = {
         "spec_version": 1,
@@ -2167,7 +2167,7 @@ def test_parse_os_env_with_sandbox(tmp_path: Path) -> None:
     runtime, leaving sys_os_* tools running with the agent's
     full process privileges.
     """
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     config = {
         "spec_version": 1,
@@ -2201,7 +2201,7 @@ def test_parse_os_env_with_sandbox(tmp_path: Path) -> None:
 
 def test_parse_os_env_sandbox_auto_uses_platform_default(tmp_path: Path) -> None:
     """``sandbox.type: auto`` explicitly selects the platform default."""
-    from omnigent.inner.sandbox import _default_sandbox_for_platform
+    from pantheon.inner.sandbox import _default_sandbox_for_platform
 
     config = {
         "spec_version": 1,
@@ -2223,7 +2223,7 @@ def test_parse_os_env_sandbox_auto_uses_platform_default(tmp_path: Path) -> None
 
 def test_parse_os_env_sandbox_omitted_type_uses_platform_default(tmp_path: Path) -> None:
     """An omitted ``sandbox.type`` selects the platform default."""
-    from omnigent.inner.sandbox import _default_sandbox_for_platform
+    from pantheon.inner.sandbox import _default_sandbox_for_platform
 
     config = {
         "spec_version": 1,
@@ -2263,7 +2263,7 @@ def test_parse_os_env_sandbox_null_type_disables_sandbox(tmp_path: Path) -> None
 
 
 def test_parse_os_env_non_mapping_raises(tmp_path: Path) -> None:
-    """A scalar/list under ``os_env:`` raises OmnigentError —
+    """A scalar/list under ``os_env:`` raises PantheonError —
     fail loud rather than silently dropping the malformed block.
     """
     config = {
@@ -2272,13 +2272,13 @@ def test_parse_os_env_non_mapping_raises(tmp_path: Path) -> None:
         "os_env": "caller_process",
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"os_env must be a YAML mapping"):
+    with pytest.raises(PantheonError, match=r"os_env must be a YAML mapping"):
         parse(tmp_path)
 
 
 def test_parse_os_env_sandbox_non_mapping_raises(tmp_path: Path) -> None:
     """A scalar/list under ``os_env.sandbox:`` raises
-    OmnigentError — same fail-loud contract as the parent.
+    PantheonError — same fail-loud contract as the parent.
     """
     config = {
         "spec_version": 1,
@@ -2286,7 +2286,7 @@ def test_parse_os_env_sandbox_non_mapping_raises(tmp_path: Path) -> None:
         "os_env": {"type": "caller_process", "sandbox": "linux_bwrap"},
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"os_env.sandbox must be a YAML mapping"):
+    with pytest.raises(PantheonError, match=r"os_env.sandbox must be a YAML mapping"):
         parse(tmp_path)
 
 
@@ -2377,7 +2377,7 @@ def test_parse_os_env_sandbox_cwd_allow_hidden_validation(
 ) -> None:
     """
     Invalid ``cwd_allow_hidden`` values raise
-    :class:`OmnigentError` at parse time with a message that
+    :class:`PantheonError` at parse time with a message that
     points the author at the rule they violated.
 
     Validation is the only thing standing between a typo'd YAML
@@ -2393,7 +2393,7 @@ def test_parse_os_env_sandbox_cwd_allow_hidden_validation(
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=match_regex):
+    with pytest.raises(PantheonError, match=match_regex):
         parse(tmp_path)
 
 
@@ -2473,7 +2473,7 @@ def test_parse_os_env_sandbox_cwd_hidden_scan_recursive_validation(
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"must be a boolean"):
+    with pytest.raises(PantheonError, match=r"must be a boolean"):
         parse(tmp_path)
 
 
@@ -2502,7 +2502,7 @@ def test_parse_os_env_sandbox_mask_paths_validation(
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=match_regex):
+    with pytest.raises(PantheonError, match=match_regex):
         parse(tmp_path)
 
 
@@ -2560,7 +2560,7 @@ def test_parse_os_env_sandbox_cwd_hidden_scan_max_entries_validation(
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=match_regex):
+    with pytest.raises(PantheonError, match=match_regex):
         parse(tmp_path)
 
 
@@ -2589,7 +2589,7 @@ def test_parse_os_env_sandbox_cwd_hidden_scan_overflow_validation(
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"must be one of"):
+    with pytest.raises(PantheonError, match=r"must be one of"):
         parse(tmp_path)
 
 
@@ -2701,7 +2701,7 @@ def test_mcp_url_unresolved_var_raises(
         "url": "https://${MISSING_HOST}/mcp",
     }
     (mcp_dir / "bad.yaml").write_text(yaml.dump(mcp_config))
-    with pytest.raises(OmnigentError, match=r"Unresolved environment variable"):
+    with pytest.raises(PantheonError, match=r"Unresolved environment variable"):
         parse(agent_dir)
 
 
@@ -2731,7 +2731,7 @@ def test_mcp_env_expansion_mixed_set_and_unset_raises(
         },
     }
     (mcp_dir / "mixed.yaml").write_text(yaml.dump(mcp_config))
-    with pytest.raises(OmnigentError, match=r"Unresolved environment variable"):
+    with pytest.raises(PantheonError, match=r"Unresolved environment variable"):
         parse(agent_dir)
 
 
@@ -2754,7 +2754,7 @@ def test_mcp_missing_url_raises(agent_dir: Path) -> None:
         # url intentionally omitted
     }
     (mcp_dir / "no_url.yaml").write_text(yaml.dump(mcp_config))
-    with pytest.raises(OmnigentError, match=r"missing required field 'url'"):
+    with pytest.raises(PantheonError, match=r"missing required field 'url'"):
         parse(agent_dir)
 
 
@@ -2818,7 +2818,7 @@ def test_parse_llm_profile_survives_consolidation(tmp_path: Path) -> None:
     That rebuild used to omit ``profile``, silently dropping the credentials
     profile. Downstream, the policy/guardrail builder resolves a Databricks
     workspace connection from ``spec.llm.profile``
-    (``omnigent/runtime/policies/builder.py``), so losing it makes those
+    (``pantheon/runtime/policies/builder.py``), so losing it makes those
     paths fall back to env/default auth instead of the declared profile.
 
     Regression guard: pre-fix ``spec.llm.profile`` is ``None`` here.
@@ -2934,7 +2934,7 @@ def test_parse_builtins_mixed_entries(tmp_path: Path) -> None:
 
 
 def test_parse_builtins_dict_missing_name(tmp_path: Path) -> None:
-    """Dict entry without 'name' raises OmnigentError."""
+    """Dict entry without 'name' raises PantheonError."""
     config = {
         "spec_version": 1,
         "tools": {
@@ -2944,7 +2944,7 @@ def test_parse_builtins_dict_missing_name(tmp_path: Path) -> None:
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"name"):
+    with pytest.raises(PantheonError, match=r"name"):
         parse(tmp_path)
 
 
@@ -2968,9 +2968,9 @@ def test_parse_executor_config(tmp_path: Path) -> None:
     # Failure means max_iterations is ignored by the parser.
     assert spec.executor.max_iterations == 500
 
-    # Default type should be "omnigent" when not specified.
+    # Default type should be "pantheon" when not specified.
     # Failure means the parser doesn't apply the default type.
-    assert spec.executor.type == "omnigent"
+    assert spec.executor.type == "pantheon"
 
 
 def test_parse_executor_defaults(tmp_path: Path) -> None:
@@ -2987,9 +2987,9 @@ def test_parse_executor_defaults(tmp_path: Path) -> None:
     # Failure means the parser uses a different default.
     assert spec.executor.max_iterations == 1000
 
-    # Default type is "omnigent" per ExecutorSpec.
+    # Default type is "pantheon" per ExecutorSpec.
     # Failure means the parser uses a different default.
-    assert spec.executor.type == "omnigent"
+    assert spec.executor.type == "pantheon"
 
 
 @pytest.mark.parametrize(
@@ -3055,7 +3055,7 @@ def test_parse_rejects_boolean_values_for_numeric_config_fields(
     config = {"spec_version": 1, **config}
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
 
-    with pytest.raises(OmnigentError, match=match):
+    with pytest.raises(PantheonError, match=match):
         parse(tmp_path)
 
 
@@ -3072,14 +3072,14 @@ def test_parse_rejects_boolean_terminal_scrollback(tmp_path: Path) -> None:
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
 
-    with pytest.raises(OmnigentError, match=r"terminals\.main\.scrollback must be an integer"):
+    with pytest.raises(PantheonError, match=r"terminals\.main\.scrollback must be an integer"):
         parse(tmp_path)
 
 
 def test_parse_executor_config_field(tmp_path: Path) -> None:
     """Executor block with a ``config`` sub-block parses string values.
 
-    The ``config`` field is executor-type-specific. For the omnigent
+    The ``config`` field is executor-type-specific. For the pantheon
     executor it carries ``harness`` / ``profile``. The parser coerces
     values to strings so non-string YAML scalars (numbers, bools)
     round-trip as their string form.
@@ -3087,7 +3087,7 @@ def test_parse_executor_config_field(tmp_path: Path) -> None:
     config = {
         "spec_version": 1,
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "config": {
                 "harness": "claude-sdk",
                 "profile": "test-profile",
@@ -3098,8 +3098,8 @@ def test_parse_executor_config_field(tmp_path: Path) -> None:
     spec = parse(tmp_path)
 
     # Failure means the parser silently drops the config block,
-    # breaking omnigent harness selection at executor construction.
-    assert spec.executor.type == "omnigent"
+    # breaking pantheon harness selection at executor construction.
+    assert spec.executor.type == "pantheon"
     assert spec.executor.config == {
         "harness": "claude-sdk",
         "profile": "test-profile",
@@ -3110,7 +3110,7 @@ def test_parse_executor_config_missing_defaults_to_empty(
     tmp_path: Path,
 ) -> None:
     """Absent ``executor.config`` block yields an empty dict, not None."""
-    config = {"spec_version": 1, "executor": {"type": "omnigent"}}
+    config = {"spec_version": 1, "executor": {"type": "pantheon"}}
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
     spec = parse(tmp_path)
 
@@ -3165,7 +3165,7 @@ def test_parse_rejects_boolean_mcp_timeout(agent_dir: Path) -> None:
     }
     (mcp_dir / "slow.yaml").write_text(yaml.dump(mcp_config))
 
-    with pytest.raises(OmnigentError, match=r"MCP server 'slow-service'\.timeout"):
+    with pytest.raises(PantheonError, match=r"MCP server 'slow-service'\.timeout"):
         parse(agent_dir)
 
 
@@ -3266,7 +3266,7 @@ def test_parse_mcp_stdio_rejects_legacy_sandbox_field(agent_dir: Path) -> None:
         "sandbox": False,
     }
     (mcp_dir / "legacy.yaml").write_text(yaml.dump(mcp_config))
-    with pytest.raises(OmnigentError, match=r"sandbox.*was removed"):
+    with pytest.raises(PantheonError, match=r"sandbox.*was removed"):
         parse(agent_dir)
 
 
@@ -3283,7 +3283,7 @@ def test_parse_mcp_stdio_missing_command_raises(agent_dir: Path) -> None:
     mcp_dir = agent_dir / "tools" / "mcp"
     mcp_dir.mkdir(parents=True)
     (mcp_dir / "broken.yaml").write_text(yaml.dump({"name": "broken", "transport": "stdio"}))
-    with pytest.raises(OmnigentError, match=r"missing required field 'command'"):
+    with pytest.raises(PantheonError, match=r"missing required field 'command'"):
         parse(agent_dir)
 
 
@@ -3312,7 +3312,7 @@ def test_parse_mcp_stdio_rejects_http_fields(agent_dir: Path) -> None:
             }
         )
     )
-    with pytest.raises(OmnigentError, match=r"wrong-transport field"):
+    with pytest.raises(PantheonError, match=r"wrong-transport field"):
         parse(agent_dir)
 
 
@@ -3337,7 +3337,7 @@ def test_parse_mcp_http_rejects_stdio_fields(agent_dir: Path) -> None:
             }
         )
     )
-    with pytest.raises(OmnigentError, match=r"wrong-transport field"):
+    with pytest.raises(PantheonError, match=r"wrong-transport field"):
         parse(agent_dir)
 
 
@@ -3418,7 +3418,7 @@ def test_parse_mcp_sidecar_tools_non_list_raises(agent_dir: Path) -> None:
             }
         )
     )
-    with pytest.raises(OmnigentError, match=r"'tools' must be a list"):
+    with pytest.raises(PantheonError, match=r"'tools' must be a list"):
         parse(agent_dir)
 
 
@@ -3445,7 +3445,7 @@ def test_parse_mcp_unknown_transport_raises(agent_dir: Path) -> None:
             }
         )
     )
-    with pytest.raises(OmnigentError, match=r"must be 'http' or 'stdio'"):
+    with pytest.raises(PantheonError, match=r"must be 'http' or 'stdio'"):
         parse(agent_dir)
 
 
@@ -3529,7 +3529,7 @@ def test_parse_tool_groups_rejects_unknown_group(tmp_path: Path) -> None:
     """
     config = {"spec_version": 1, "name": "typo", "tool_groups": {"scheduled-tasks": False}}
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"unknown group\(s\) \['scheduled-tasks'\]") as exc:
+    with pytest.raises(PantheonError, match=r"unknown group\(s\) \['scheduled-tasks'\]") as exc:
         parse(tmp_path)
     assert exc.value.code == ErrorCode.INVALID_INPUT
 
@@ -3544,7 +3544,7 @@ def test_parse_tool_groups_ignores_retired_gadgets_group(
     """
     config = {"spec_version": 1, "name": "old-opt-out", "tool_groups": {"gadgets": False}}
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with caplog.at_level("WARNING", logger="omnigent.spec.parser"):
+    with caplog.at_level("WARNING", logger="pantheon.spec.parser"):
         spec = parse(tmp_path)
     assert spec.tool_groups.spaces is True
     assert "tool_groups.gadgets has been retired; ignoring it" in caplog.text
@@ -3555,7 +3555,7 @@ def test_parse_tool_groups_rejects_non_boolean_value(tmp_path: Path) -> None:
     config = {"spec_version": 1, "name": "stringy", "tool_groups": {"browser": "no"}}
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
     with pytest.raises(
-        OmnigentError, match=r"tool_groups\.browser must be a boolean, got str"
+        PantheonError, match=r"tool_groups\.browser must be a boolean, got str"
     ) as exc:
         parse(tmp_path)
     assert exc.value.code == ErrorCode.INVALID_INPUT
@@ -3565,7 +3565,7 @@ def test_parse_tool_groups_rejects_non_mapping(tmp_path: Path) -> None:
     """The block is a mapping of group name to boolean, never a list."""
     config = {"spec_version": 1, "name": "listy", "tool_groups": ["browser"]}
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match="tool_groups must be a YAML mapping, got list"):
+    with pytest.raises(PantheonError, match="tool_groups must be a YAML mapping, got list"):
         parse(tmp_path)
 
 
@@ -3589,7 +3589,7 @@ def test_parse_tool_groups_rejects_discovery_off_with_agent_id_consumer(
     """
     config = {"spec_version": 1, "name": "orphaned", **extra}
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=re.escape(dependent)) as exc:
+    with pytest.raises(PantheonError, match=re.escape(dependent)) as exc:
         parse(tmp_path)
     assert exc.value.code == ErrorCode.INVALID_INPUT
 
@@ -3630,7 +3630,7 @@ def test_parse_files_true_alongside_a_removed_file_tool_name_is_rejected(tmp_pat
         "tool_groups": {"files": True},
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match="conflicts with the removed upload_file") as exc:
+    with pytest.raises(PantheonError, match="conflicts with the removed upload_file") as exc:
         parse(tmp_path)
     assert exc.value.code == ErrorCode.INVALID_INPUT
 
@@ -3730,7 +3730,7 @@ def test_parse_share_invalid_value_fails_loud(tmp_path: Path) -> None:
     """
     config = {"spec_version": 1, "name": "bad-share", "agent_session_sharing": "private"}
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match="agent_session_sharing"):
+    with pytest.raises(PantheonError, match="agent_session_sharing"):
         parse(tmp_path)
 
 
@@ -3747,7 +3747,7 @@ def test_parse_os_env_sandbox_env_passthrough_default_none(tmp_path: Path) -> No
     Pinning the default here ensures that future spec changes don't
     silently flip the helper to "inherit everything from the parent",
     which would re-open the credential-leak vector
-    :func:`omnigent.inner.os_env.build_helper_env` is meant to close.
+    :func:`pantheon.inner.os_env.build_helper_env` is meant to close.
     """
     config = {
         "spec_version": 1,
@@ -3845,7 +3845,7 @@ def test_parse_os_env_sandbox_env_passthrough_validation(
     tmp_path: Path, bad_value: object, match_regex: str
 ) -> None:
     """
-    Invalid ``env_passthrough`` values raise :class:`OmnigentError`
+    Invalid ``env_passthrough`` values raise :class:`PantheonError`
     at parse time with a message that names the field and the rule
     the entry violated.
 
@@ -3862,7 +3862,7 @@ def test_parse_os_env_sandbox_env_passthrough_validation(
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=match_regex):
+    with pytest.raises(PantheonError, match=match_regex):
         parse(tmp_path)
 
 
@@ -3935,7 +3935,7 @@ def test_parse_os_env_start_in_scratch_with_fork_rejected(tmp_path: Path) -> Non
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"mutually exclusive"):
+    with pytest.raises(PantheonError, match=r"mutually exclusive"):
         parse(tmp_path)
 
 
@@ -3960,7 +3960,7 @@ def test_parse_os_env_start_in_scratch_with_sandbox_none_rejected(
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"requires an active sandbox"):
+    with pytest.raises(PantheonError, match=r"requires an active sandbox"):
         parse(tmp_path)
 
 
@@ -3969,10 +3969,10 @@ def test_executor_profile_field_lifted_from_yaml(tmp_path: Path) -> None:
     Top-level ``executor.profile`` lifts into the concrete
     ``ExecutorSpec.profile`` field.
 
-    For ``executor.type == "omnigent"`` the parser additionally
+    For ``executor.type == "pantheon"`` the parser additionally
     mirrors the value into ``executor.config["profile"]`` so the
     legacy reader (which still consults ``config["profile"]``)
-    keeps working until the omnigent-compat sunset lands.
+    keeps working until the pantheon-compat sunset lands.
 
     :param tmp_path: pytest-provided temporary directory.
     """
@@ -3980,7 +3980,7 @@ def test_executor_profile_field_lifted_from_yaml(tmp_path: Path) -> None:
         "spec_version": 1,
         "name": "agent",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "profile": "dev",
             "config": {"harness": "claude-sdk"},
         },
@@ -3990,14 +3990,14 @@ def test_executor_profile_field_lifted_from_yaml(tmp_path: Path) -> None:
     spec = parse(tmp_path)
     # Concrete field populated for every executor type.
     assert spec.executor.profile == "dev"
-    # Back-compat mirror into config["profile"] for omnigent.
-    # Without this the legacy omnigent executor (which still
+    # Back-compat mirror into config["profile"] for pantheon.
+    # Without this the legacy pantheon executor (which still
     # reads config["profile"]) would silently fall back to env
     # vars / DEFAULT section.
     assert spec.executor.config.get("profile") == "dev"
 
 
-def test_executor_profile_field_lifted_for_non_omnigent(tmp_path: Path) -> None:
+def test_executor_profile_field_lifted_for_non_pantheon(tmp_path: Path) -> None:
     """``executor.profile`` lifts into ``ExecutorSpec.profile`` for all executor types."""
     config = {
         "spec_version": 1,
@@ -4011,13 +4011,13 @@ def test_executor_profile_field_lifted_for_non_omnigent(tmp_path: Path) -> None:
     assert "profile" not in spec.executor.config
 
 
-def test_omnigent_and_default_executor_minimal_configs_still_parse(tmp_path: Path) -> None:
-    """Both legacy ``omnigent`` and default minimal YAMLs continue to parse cleanly."""
+def test_pantheon_and_default_executor_minimal_configs_still_parse(tmp_path: Path) -> None:
+    """Both legacy ``pantheon`` and default minimal YAMLs continue to parse cleanly."""
     omni_config = {
         "spec_version": 1,
         "name": "omni-agent",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "config": {"harness": "claude-sdk"},
         },
         "llm": {"model": "databricks-claude-sonnet-4-6"},
@@ -4026,7 +4026,7 @@ def test_omnigent_and_default_executor_minimal_configs_still_parse(tmp_path: Pat
     omni_dir.mkdir()
     (omni_dir / "config.yaml").write_text(yaml.dump(omni_config))
     omni_spec = parse(omni_dir)
-    assert omni_spec.executor.type == "omnigent"
+    assert omni_spec.executor.type == "pantheon"
     assert omni_spec.executor.config.get("harness") == "claude-sdk"
 
     llm_config = {
@@ -4041,7 +4041,7 @@ def test_omnigent_and_default_executor_minimal_configs_still_parse(tmp_path: Pat
     llm_dir.mkdir()
     (llm_dir / "config.yaml").write_text(yaml.dump(llm_config))
     llm_spec = parse(llm_dir)
-    assert llm_spec.executor.type == "omnigent"
+    assert llm_spec.executor.type == "pantheon"
     assert llm_spec.executor.profile is None
 
 
@@ -4134,7 +4134,7 @@ def test_parse_executor_auth_provider_missing_name_raises(tmp_path: Path) -> Non
         "executor": {"auth": {"type": "provider"}},
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"executor.auth.name is required"):
+    with pytest.raises(PantheonError, match=r"executor.auth.name is required"):
         parse(tmp_path)
 
 
@@ -4152,41 +4152,41 @@ def test_parse_executor_auth_absent(tmp_path: Path) -> None:
 
 
 def test_parse_executor_auth_unknown_type_raises(tmp_path: Path) -> None:
-    """An unknown ``auth.type`` value raises :class:`OmnigentError`."""
+    """An unknown ``auth.type`` value raises :class:`PantheonError`."""
     config = {
         "spec_version": 1,
         "executor": {"auth": {"type": "magic_token", "token": "abc"}},
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"must be 'api_key', 'databricks', or 'provider'"):
+    with pytest.raises(PantheonError, match=r"must be 'api_key', 'databricks', or 'provider'"):
         parse(tmp_path)
 
 
 def test_parse_executor_auth_api_key_missing_key_raises(tmp_path: Path) -> None:
     """
     ``type: api_key`` without an ``api_key`` field raises
-    :class:`OmnigentError` rather than producing an empty key.
+    :class:`PantheonError` rather than producing an empty key.
     """
     config = {
         "spec_version": 1,
         "executor": {"auth": {"type": "api_key"}},
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"api_key is required"):
+    with pytest.raises(PantheonError, match=r"api_key is required"):
         parse(tmp_path)
 
 
 def test_parse_executor_auth_databricks_missing_profile_raises(tmp_path: Path) -> None:
     """
     ``type: databricks`` without a ``profile`` field raises
-    :class:`OmnigentError` rather than silently using an empty profile.
+    :class:`PantheonError` rather than silently using an empty profile.
     """
     config = {
         "spec_version": 1,
         "executor": {"auth": {"type": "databricks"}},
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"profile is required"):
+    with pytest.raises(PantheonError, match=r"profile is required"):
         parse(tmp_path)
 
 
@@ -4345,7 +4345,7 @@ def test_parse_credential_proxy_rejects_duplicate_host(tmp_path: Path) -> None:
         ]
     )
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"binds host 'github.com' more than once"):
+    with pytest.raises(PantheonError, match=r"binds host 'github.com' more than once"):
         parse(tmp_path)
 
 
@@ -4443,7 +4443,7 @@ def test_parse_credential_proxy_databricks_cli_fail_loud(
     """Malformed ``databricks_cli`` entries fail loudly at parse time."""
     config = _credential_proxy_config([entry])
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=match):
+    with pytest.raises(PantheonError, match=match):
         parse(tmp_path)
 
 
@@ -4469,7 +4469,7 @@ def test_parse_credential_proxy_databricks_cli_rejected_on_macos(tmp_path: Path)
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"databricks_cli' does not work\s+on macOS"):
+    with pytest.raises(PantheonError, match=r"databricks_cli' does not work\s+on macOS"):
         parse(tmp_path)
 
 
@@ -4553,7 +4553,7 @@ def test_parse_credential_proxy_fail_loud(
     """
     config = _credential_proxy_config(entries)
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=match):
+    with pytest.raises(PantheonError, match=match):
         parse(tmp_path)
 
 
@@ -4579,7 +4579,7 @@ def test_parse_credential_proxy_requires_egress_rules(tmp_path: Path) -> None:
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"requires os_env.sandbox.egress_rules"):
+    with pytest.raises(PantheonError, match=r"requires os_env.sandbox.egress_rules"):
         parse(tmp_path)
 
 
@@ -4612,7 +4612,7 @@ def test_parse_credential_proxy_requires_hard_backend(tmp_path: Path) -> None:
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"credential_proxy requires sandbox.type"):
+    with pytest.raises(PantheonError, match=r"credential_proxy requires sandbox.type"):
         parse(tmp_path)
 
 
@@ -4642,7 +4642,7 @@ def test_parse_credential_proxy_gh_basic_rejected_on_macos(tmp_path: Path) -> No
         },
     }
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
-    with pytest.raises(OmnigentError, match=r"gh_basic' does not work on macOS"):
+    with pytest.raises(PantheonError, match=r"gh_basic' does not work on macOS"):
         parse(tmp_path)
 
 
@@ -4691,7 +4691,7 @@ def test_config_loader_does_not_mutate_shared_safeloader_resolvers() -> None:
     ``yaml.safe_load`` caller in the process would lose bool parsing — e.g.
     ``safe_load("false")`` would return the string ``"false"``.
     """
-    import omnigent.spec.parser as parser
+    import pantheon.spec.parser as parser
 
     # Importing the module must leave SafeLoader's bool resolver intact.
     assert yaml.safe_load("false") is False
@@ -4768,7 +4768,7 @@ def test_parse_executor_reasoning_effort(tmp_path: Path) -> None:
     config = {
         "spec_version": 1,
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": "claude-opus-5",
             "reasoning_effort": "high",
             "config": {"harness": "claude-native"},
@@ -4785,7 +4785,7 @@ def test_parse_executor_reasoning_effort(tmp_path: Path) -> None:
 
 def test_parse_executor_reasoning_effort_absent(tmp_path: Path) -> None:
     """A spec that declares no effort leaves the field ``None``."""
-    config = {"spec_version": 1, "executor": {"type": "omnigent"}}
+    config = {"spec_version": 1, "executor": {"type": "pantheon"}}
     (tmp_path / "config.yaml").write_text(yaml.dump(config))
     spec = parse(tmp_path)
 

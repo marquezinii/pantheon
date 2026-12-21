@@ -1,4 +1,4 @@
-"""OSS Docker entrypoint for the Omnigent server.
+"""OSS Docker entrypoint for the Pantheon server.
 
 Mirrors ``deploy/databricks/src/app.py`` (the Databricks Apps entrypoint) but
 configured for a plain Postgres database and a local-filesystem
@@ -7,7 +7,7 @@ artifact store. Intended to run inside the image built by
 
 Execution mode: external runners only. The server accepts runner
 WebSocket connections at ``/v1/runner/tunnel`` and never spawns
-harness subprocesses on its own. Users run ``omnigent run … --server
+harness subprocesses on its own. Users run ``pantheon run … --server
 <url>`` on their own machine; that runner dials in.
 
 Importing this module has **no side effects**: configuration loading,
@@ -44,12 +44,12 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
-    from omnigent.server.managed_hosts import ManagedSandboxDeployment
-    from omnigent.stores.artifact_store import ArtifactStore
-    from omnigent.stores.memory_store import MemoryStore
+    from pantheon.server.managed_hosts import ManagedSandboxDeployment
+    from pantheon.stores.artifact_store import ArtifactStore
+    from pantheon.stores.memory_store import MemoryStore
 
 logging.basicConfig(level=logging.INFO, stream=sys.stderr, force=True)
-logger = logging.getLogger("omnigent-docker")
+logger = logging.getLogger("pantheon-docker")
 
 # Defaults live as module-level constants — the Dockerfile and
 # docker-compose.yaml both also set these, so the values here just
@@ -103,7 +103,7 @@ def run_migrations(database_url: str) -> None:
     normal Alembic path for existing backends and uses the safe fresh-schema
     bootstrap for CockroachDB.
     """
-    from omnigent.db.utils import (
+    from pantheon.db.utils import (
         _create_engine,
         _initialize_or_verify_schema,
         normalize_database_url,
@@ -120,15 +120,15 @@ def run_migrations(database_url: str) -> None:
 def _resolve_config() -> _ResolvedConfig:
     """Load config and resolve startup settings before migrations run."""
 
-    from omnigent.db.utils import normalize_database_url
-    from omnigent.server.paas_env import detect_base_url, resolve_bind_host
-    from omnigent.server.server_config import load_server_config
+    from pantheon.db.utils import normalize_database_url
+    from pantheon.server.paas_env import detect_base_url, resolve_bind_host
+    from pantheon.server.server_config import load_server_config
 
     # ── Configuration ────────────────────────────────────────
     # Non-secret settings come from a YAML config file (default
     # <data_dir>/config.yaml, e.g. /data/config.yaml on the volume, or
-    # OMNIGENT_CONFIG) — the same experience a laptop gets from
-    # `omnigent server -c`. Secrets stay in the environment:
+    # PANTHEON_CONFIG) — the same experience a laptop gets from
+    # `pantheon server -c`. Secrets stay in the environment:
     # DATABASE_URL (carries the password) and the cookie / OIDC secrets.
     cfg = load_server_config()
 
@@ -139,7 +139,7 @@ def _resolve_config() -> _ResolvedConfig:
         raise RuntimeError(
             "DATABASE_URL is required (env), or set `database_uri:` in the server config. "
             "Accepted forms: "
-            "'postgresql+psycopg://user:pw@host:5432/omnigent' (explicit psycopg3), "
+            "'postgresql+psycopg://user:pw@host:5432/pantheon' (explicit psycopg3), "
             "or the 'postgres://' / 'postgresql://' URLs emitted by Railway, Render, etc."
         )
     # Normalize PaaS-style URLs (postgres:// or postgresql://) to the
@@ -161,10 +161,10 @@ def _resolve_config() -> _ResolvedConfig:
     # Optional remote artifact store (S3 / Cloudflare R2 / MinIO / …). When set,
     # the artifact STORE is remote and durable; artifact_dir stays local for the
     # cookie secret and on-disk cache. Mirrors how DATABASE_URL selects the DB.
-    artifact_store_uri = cfg.get("artifact_store_uri") or os.environ.get("OMNIGENT_ARTIFACT_URI")
+    artifact_store_uri = cfg.get("artifact_store_uri") or os.environ.get("PANTHEON_ARTIFACT_URI")
     if artifact_store_uri and not artifact_store_uri.startswith("s3://"):
         raise RuntimeError(
-            "OMNIGENT_ARTIFACT_URI (or `artifact_store_uri:` in config) must be an "
+            "PANTHEON_ARTIFACT_URI (or `artifact_store_uri:` in config) must be an "
             f"'s3://bucket[/prefix]' URI, got: {artifact_store_uri!r}"
         )
 
@@ -177,35 +177,35 @@ def _resolve_config() -> _ResolvedConfig:
     )
 
     # Containerized / remote deploys default to authenticated auth.
-    # The framework-wide default (a bare local `omnigent server`) is
+    # The framework-wide default (a bare local `pantheon server`) is
     # single-user header mode with no login, but a Docker / HF / PaaS
     # instance is typically network-exposed, so we opt it into the
     # multi-user login flow here — accounts by default, or OIDC if the
-    # operator supplied OMNIGENT_OIDC_* config. An operator can still
-    # force header/oidc/accounts via OMNIGENT_AUTH_PROVIDER, or turn
-    # auth off with OMNIGENT_AUTH_ENABLED=0.
-    os.environ.setdefault("OMNIGENT_AUTH_ENABLED", "1")
+    # operator supplied PANTHEON_OIDC_* config. An operator can still
+    # force header/oidc/accounts via PANTHEON_AUTH_PROVIDER, or turn
+    # auth off with PANTHEON_AUTH_ENABLED=0.
+    os.environ.setdefault("PANTHEON_AUTH_ENABLED", "1")
 
-    # Kill-switch ergonomics: OMNIGENT_AUTH_ENABLED=0 means "no login,
+    # Kill-switch ergonomics: PANTHEON_AUTH_ENABLED=0 means "no login,
     # single-user local container" (the documented local-dev posture).
     # Header mode now fails closed on a missing X-Forwarded-Email,
     # so without this marker a no-auth container would
     # 401 every request — nothing injects the header. Only the implicit
     # kill-switch path gets the marker: an EXPLICIT
-    # OMNIGENT_AUTH_PROVIDER=header deploy declared a header-injecting
+    # PANTHEON_AUTH_PROVIDER=header deploy declared a header-injecting
     # proxy and must stay strict.
-    from omnigent.server.auth import (
+    from pantheon.server.auth import (
         env_var_is_truthy,
         resolve_auth_source,
         warn_if_single_user_exposed,
     )
 
-    # Compose passes OMNIGENT_AUTH_PROVIDER as "" when unset
+    # Compose passes PANTHEON_AUTH_PROVIDER as "" when unset
     # ("${VAR:-}"): empty and missing both mean "not explicitly pinned".
-    _raw_auth_provider = os.environ.get("OMNIGENT_AUTH_PROVIDER")
+    _raw_auth_provider = os.environ.get("PANTHEON_AUTH_PROVIDER")
     _auth_provider_explicit = bool(_raw_auth_provider and _raw_auth_provider.strip())
-    if not _auth_provider_explicit and not env_var_is_truthy("OMNIGENT_AUTH_ENABLED"):
-        os.environ.setdefault("OMNIGENT_LOCAL_SINGLE_USER", "1")
+    if not _auth_provider_explicit and not env_var_is_truthy("PANTHEON_AUTH_ENABLED"):
+        os.environ.setdefault("PANTHEON_LOCAL_SINGLE_USER", "1")
 
     # Accounts mode ergonomics: when the operator hasn't set them, supply the
     # two required vars (cookie secret + base URL) so a 1-click / `docker
@@ -213,19 +213,19 @@ def _resolve_config() -> _ResolvedConfig:
     # selection so an explicit header/oidc deploy (or AUTH_ENABLED=0)
     # doesn't mint accounts secrets it never reads.
     if resolve_auth_source() == "accounts":
-        from omnigent.server.accounts_secret import load_or_generate_cookie_secret
+        from pantheon.server.accounts_secret import load_or_generate_cookie_secret
 
         # Empty-check, not setdefault: compose passes these as empty strings
         # ("${VAR:-}"), which setdefault would leave in place — defeating the default.
-        if not os.environ.get("OMNIGENT_ACCOUNTS_COOKIE_SECRET"):
-            os.environ["OMNIGENT_ACCOUNTS_COOKIE_SECRET"] = load_or_generate_cookie_secret(
+        if not os.environ.get("PANTHEON_ACCOUNTS_COOKIE_SECRET"):
+            os.environ["PANTHEON_ACCOUNTS_COOKIE_SECRET"] = load_or_generate_cookie_secret(
                 artifact_dir
             )
-        if not os.environ.get("OMNIGENT_ACCOUNTS_BASE_URL"):
+        if not os.environ.get("PANTHEON_ACCOUNTS_BASE_URL"):
             # Auto-detect the public URL from the PaaS env (Render / Railway /
             # Fly / HF Spaces) so a 1-click deploy needs zero manual config;
             # falls back to the bind address for local / Docker / EC2.
-            os.environ["OMNIGENT_ACCOUNTS_BASE_URL"] = detect_base_url(
+            os.environ["PANTHEON_ACCOUNTS_BASE_URL"] = detect_base_url(
                 os.environ, host=host, port=port
             )
 
@@ -249,19 +249,19 @@ def _select_artifact_store(resolved_config: _ResolvedConfig) -> ArtifactStore:
     Pick the artifact store implementation from the resolved config.
 
     An ``s3://bucket[/prefix]`` ``artifact_store_uri`` selects the remote,
-    durable :class:`~omnigent.stores.artifact_store.s3.S3ArtifactStore` (AWS S3,
+    durable :class:`~pantheon.stores.artifact_store.s3.S3ArtifactStore` (AWS S3,
     Cloudflare R2, MinIO, …), which survives an ephemeral or multi-replica
     deploy. Otherwise the local-filesystem store at ``artifact_dir`` is used.
     Mirrors how ``DATABASE_URL`` selects the database backend.
 
     :param resolved_config: The resolved startup configuration.
     :returns: The selected
-        :class:`~omnigent.stores.artifact_store.ArtifactStore`.
+        :class:`~pantheon.stores.artifact_store.ArtifactStore`.
     """
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
+    from pantheon.stores.artifact_store.local import LocalArtifactStore
 
     if resolved_config.artifact_store_uri:
-        from omnigent.stores.artifact_store.s3 import S3ArtifactStore
+        from pantheon.stores.artifact_store.s3 import S3ArtifactStore
 
         return S3ArtifactStore(resolved_config.artifact_store_uri)
     return LocalArtifactStore(str(resolved_config.artifact_dir))
@@ -311,8 +311,8 @@ def build_app(resolved_config: _ResolvedConfig | None = None) -> _BuiltApp:
     This function intentionally does not run migrations; ``main()`` runs
     them explicitly after config resolution and before store construction.
     """
-    from omnigent.server.app import create_app
-    from omnigent.server.server_config import config_str_list
+    from pantheon.server.app import create_app
+    from pantheon.server.server_config import config_str_list
 
     if resolved_config is None:
         resolved_config = _resolve_config()
@@ -323,27 +323,27 @@ def build_app(resolved_config: _ResolvedConfig | None = None) -> _BuiltApp:
 
     # ── Stores ───────────────────────────────────────────────
 
-    from omnigent.runtime import init as init_runtime
-    from omnigent.runtime import telemetry
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.runtime.caps import RuntimeCaps
-    from omnigent.server.managed_hosts import parse_sandbox_config
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.comment_store.sqlalchemy_store import (
+    from pantheon.runtime import init as init_runtime
+    from pantheon.runtime import telemetry
+    from pantheon.runtime.agent_cache import AgentCache
+    from pantheon.runtime.caps import RuntimeCaps
+    from pantheon.server.managed_hosts import parse_sandbox_config
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.comment_store.sqlalchemy_store import (
         SqlAlchemyCommentStore,
     )
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
-    from omnigent.stores.memory_store import create_memory_store
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.host_store import HostStore
+    from pantheon.stores.memory_store import create_memory_store
+    from pantheon.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
-    from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -370,13 +370,13 @@ def build_app(resolved_config: _ResolvedConfig | None = None) -> _BuiltApp:
         cache_dir=artifact_dir / ".cache",
     )
 
-    from omnigent.spec import parse_default_policies, parse_server_llm
+    from pantheon.spec import parse_default_policies, parse_server_llm
 
     server_llm = parse_server_llm(cfg.get("llm"))
 
-    # Same routing wiring as `omnigent server`: the external router and the
+    # Same routing wiring as `pantheon server`: the external router and the
     # built-in judge are built as a pair, not as alternatives.
-    from omnigent.cli import (
+    from pantheon.cli import (
         _build_routing_backends,
         _parse_native_hook_allow_cache_seconds,
         parse_routing_settings,
@@ -414,57 +414,57 @@ def build_app(resolved_config: _ResolvedConfig | None = None) -> _BuiltApp:
     # so internally, so this same code path can opt out by passing
     # None for non-accounts deploys (matching the structural
     # contract used on the hosted product).
-    from omnigent.server.auth import UnifiedAuthProvider as _UAP
-    from omnigent.server.auth import create_auth_provider
+    from pantheon.server.auth import UnifiedAuthProvider as _UAP
+    from pantheon.server.auth import create_auth_provider
 
     auth_provider = create_auth_provider()
     account_store = None
     if isinstance(auth_provider, _UAP) and auth_provider._source == "accounts":
-        from omnigent.server.accounts_store import SqlAlchemyAccountStore
+        from pantheon.server.accounts_store import SqlAlchemyAccountStore
 
         account_store = SqlAlchemyAccountStore(database_url)
 
-    # GitHub App: same env-driven wiring as `omnigent server`
-    # (omnigent/cli.py). Without these kwargs the Docker image silently
-    # leaves Connect GitHub disabled even when the OMNIGENT_GITHUB_APP_*
+    # GitHub App: same env-driven wiring as `pantheon server`
+    # (pantheon/cli.py). Without these kwargs the Docker image silently
+    # leaves Connect GitHub disabled even when the PANTHEON_GITHUB_APP_*
     # env vars are set.
-    from omnigent.server.github_app import GitHubAppConfig
+    from pantheon.server.github_app import GitHubAppConfig
 
     github_config = GitHubAppConfig.from_env()
     github_store = None
     if github_config is not None:
-        from omnigent.stores.credential_store import build_secret_cipher
+        from pantheon.stores.credential_store import build_secret_cipher
 
         cipher = build_secret_cipher()
         if cipher is None:
             logger.error(
-                "GitHub App is configured but disabled: set OMNIGENT_CREDENTIAL_ENC_KEY "
+                "GitHub App is configured but disabled: set PANTHEON_CREDENTIAL_ENC_KEY "
                 "(the credential store's encryption key) to enable it."
             )
         else:
-            from omnigent.connections.github import GithubConnectionStore
+            from pantheon.connections.github import GithubConnectionStore
 
             github_store = GithubConnectionStore(database_url, cipher)
 
-    from omnigent.server.databricks_app import DatabricksConfig
+    from pantheon.server.databricks_app import DatabricksConfig
 
     databricks_config = DatabricksConfig.from_env()
     databricks_store = None
     if databricks_config is not None:
-        from omnigent.stores.credential_store import build_secret_cipher
+        from pantheon.stores.credential_store import build_secret_cipher
 
         dbx_cipher = build_secret_cipher()
         if dbx_cipher is None:
             logger.error(
                 "Databricks Connect is configured but disabled: set the credential "
-                "store's KMS key (OMNIGENT_CREDENTIAL_KMS_KEY_ID) to enable it."
+                "store's KMS key (PANTHEON_CREDENTIAL_KMS_KEY_ID) to enable it."
             )
         else:
-            from omnigent.connections.databricks import DatabricksConnectionStore
+            from pantheon.connections.databricks import DatabricksConnectionStore
 
             databricks_store = DatabricksConnectionStore(database_url, dbx_cipher)
 
-    from omnigent.server.mcp_registry import build_mcp_registry_from_env
+    from pantheon.server.mcp_registry import build_mcp_registry_from_env
 
     mcp_registry = build_mcp_registry_from_env(database_url)
 
@@ -525,10 +525,10 @@ def main() -> None:
 
         import uvicorn
 
-        from omnigent.server.graceful_shutdown import SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S, serve
-        from omnigent.util.tunnel_limits import uvicorn_tunnel_kwargs
+        from pantheon.server.graceful_shutdown import SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S, serve
+        from pantheon.util.tunnel_limits import uvicorn_tunnel_kwargs
 
-        logger.info("Starting omnigent server on %s:%d", resolved.host, resolved.port)
+        logger.info("Starting pantheon server on %s:%d", resolved.host, resolved.port)
         config = uvicorn.Config(
             resolved.app,
             host=resolved.host,
@@ -539,12 +539,12 @@ def main() -> None:
             **uvicorn_tunnel_kwargs(),
             # Bound the graceful wait and drain SSE streams so a held session
             # stream can't keep the container alive until the orchestrator
-            # SIGKILLs it. Matches `omnigent server`.
+            # SIGKILLs it. Matches `pantheon server`.
             timeout_graceful_shutdown=SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S,
         )
         serve(config)
     except Exception:  # noqa: BLE001 — startup catch-all so failures land in logs
-        logger.error("FATAL: omnigent server failed to start:\n%s", traceback.format_exc())
+        logger.error("FATAL: pantheon server failed to start:\n%s", traceback.format_exc())
         # Keep the process alive briefly so the container log capture has time
         # to flush before the orchestrator restarts us.
         import time  # deferred — keeps module inert

@@ -7,7 +7,7 @@ name: Flake stress (E2E UI)
 # probability for the target.
 #
 # Why a SEPARATE workflow from flake-stress.yml / flake-stress-e2e.yml:
-#   * flake-stress.yml sets OMNIGENT_SKIP_WEB_UI=true and has no npm registry,
+#   * flake-stress.yml sets PANTHEON_SKIP_WEB_UI=true and has no npm registry,
 #     so it can't build the web SPA the UI tests serve.
 #   * flake-stress-e2e.yml targets the LLM-backed tests/e2e/ and injects
 #     Databricks gateway credentials.
@@ -56,10 +56,10 @@ permissions:
   contents: read
 
 env:
-  OMNIGENT_CI_PIPELINE: flake-stress-ui
+  PANTHEON_CI_PIPELINE: flake-stress-ui
   # No SPA build during `uv sync`: the build is a dedicated step below
   # (mirrors e2e-ui.yml; the setup.py build would be a redundant npm hit).
-  OMNIGENT_SKIP_WEB_UI: "true"
+  PANTHEON_SKIP_WEB_UI: "true"
   # Scrub harness credentials the test server must not pick up. The whole
   # e2e_ui suite runs against the in-process mock LLM, so no real key is ever
   # needed (the conftest's live_server fixture points the spawned server's
@@ -220,7 +220,7 @@ jobs:
         uses: ./.github/actions/setup-pnpm
 
       - name: Install uv
-        uses: omnigent-ai/omnigent/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
+        uses: marquezinii/pantheon/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
         with:
           enable-cache: true
 
@@ -277,12 +277,12 @@ jobs:
           pnpm --filter web run build
 
       - name: Install Claude Code CLI
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: claude
 
       - name: Install Codex CLI
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: codex
 
@@ -300,7 +300,7 @@ jobs:
         env:
           TEST_TARGET: ${{ github.event.inputs.test_target }}
           EXTRA_ARGS: ${{ github.event.inputs.extra_pytest_args }}
-          OMNIGENT_E2E_ANTIGRAVITY: mock
+          PANTHEON_E2E_ANTIGRAVITY: mock
           # Prebuilt sidecar from build-sidecar; the codex goal-mode fixture uses
           # this instead of running cargo build. Absolute path: the fixture
           # resolves it as-is, and pytest may run from a different cwd.

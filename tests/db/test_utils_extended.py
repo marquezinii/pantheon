@@ -1,4 +1,4 @@
-"""Extended tests for database utilities (omnigent/db/utils.py).
+"""Extended tests for database utilities (pantheon/db/utils.py).
 
 Covers public utilities NOT already tested in test_utils.py:
 - normalize_database_url
@@ -30,9 +30,9 @@ from sqlalchemy.exc import DBAPIError, IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from omnigent.db.db_models import OmnigentBase, SqlUser
-from omnigent.db.query_context import current_query_name, query_name_scope
-from omnigent.db.utils import (
+from pantheon.db.db_models import PantheonBase, SqlUser
+from pantheon.db.query_context import current_query_name, query_name_scope
+from pantheon.db.utils import (
     _ITEM_TYPES,
     _create_engine,
     _is_read_only_statement,
@@ -194,7 +194,7 @@ class TestManagedSessionMaker:
         engine = get_or_create_engine(db_uri)
         managed = make_named_managed_session_maker(
             engine,
-            query_name_prefix="omnigent.test_store",
+            query_name_prefix="pantheon.test_store",
         )
         observed_names: list[str | None] = []
 
@@ -216,22 +216,22 @@ class TestManagedSessionMaker:
         finally:
             event.remove(engine, "before_cursor_execute", capture_name)
 
-        assert observed_names == ["omnigent.test_store.insert_user"]
+        assert observed_names == ["pantheon.test_store.insert_user"]
         assert current_query_name() is None
 
     def test_nested_query_name_overrides_and_restores_session_name(self, db_uri: str) -> None:
         engine = get_or_create_engine(db_uri)
         managed = make_named_managed_session_maker(
             engine,
-            query_name_prefix="omnigent.test_store",
+            query_name_prefix="pantheon.test_store",
         )
 
         with managed("outer_operation") as session:
-            assert current_query_name() == "omnigent.test_store.outer_operation"
-            with query_name_scope("omnigent.test_store.inner_query"):
+            assert current_query_name() == "pantheon.test_store.outer_operation"
+            with query_name_scope("pantheon.test_store.inner_query"):
                 session.execute(text("SELECT 1"))
-                assert current_query_name() == "omnigent.test_store.inner_query"
-            assert current_query_name() == "omnigent.test_store.outer_operation"
+                assert current_query_name() == "pantheon.test_store.inner_query"
+            assert current_query_name() == "pantheon.test_store.outer_operation"
 
         assert current_query_name() is None
 
@@ -242,7 +242,7 @@ class TestManagedSessionMaker:
 
         managed = make_named_managed_session_maker(
             engine,
-            query_name_prefix="omnigent.test_store",
+            query_name_prefix="pantheon.test_store",
         )
         with pytest.raises(ValueError, match="query_name must not be empty"):
             with managed(" "):
@@ -332,7 +332,7 @@ class TestSingleTransactionTerminator:
         [
             "SELECT 1",
             "  select id from users",
-            "/* omnigent.store.read */ SELECT 1",
+            "/* pantheon.store.read */ SELECT 1",
             "-- comment\nSELECT 1",
             "(SELECT 1) UNION (SELECT 2)",
             "WITH recent AS (SELECT 1 AS id) SELECT id FROM recent",
@@ -446,7 +446,7 @@ class TestSingleTransactionTerminator:
         self, db_uri: str, record_terminators: Callable[[Engine], list[str]], write_path: str
     ) -> None:
         engine = get_or_create_engine(db_uri)
-        managed = make_named_managed_session_maker(engine, query_name_prefix="omnigent.test")
+        managed = make_named_managed_session_maker(engine, query_name_prefix="pantheon.test")
         terminators = record_terminators(engine)
         user_id = f"via_{write_path}"
 
@@ -547,7 +547,7 @@ class TestSingleTransactionTerminator:
             "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
         )
         try:
-            OmnigentBase.metadata.create_all(engine, tables=[SqlUser.__table__])
+            PantheonBase.metadata.create_all(engine, tables=[SqlUser.__table__])
             managed = make_managed_session_maker(engine)
 
             with managed() as outer:
@@ -755,7 +755,7 @@ class TestPooledConnectionReuse:
                 context.is_disconnect = True
 
         event.listen(engine, "handle_error", _treat_as_disconnect)
-        session_maker = make_named_managed_session_maker(engine, query_name_prefix="omnigent.test")
+        session_maker = make_named_managed_session_maker(engine, query_name_prefix="pantheon.test")
 
         with pytest.raises(DBAPIError):
             with session_maker("disconnect") as session:

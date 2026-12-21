@@ -9,10 +9,10 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_READ
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -410,7 +410,7 @@ async def test_comment_api_serializes_updated_at(
     us = 1_000_000  # updated_at is epoch-µs; created_at stays seconds
     clock = {"now": 1_000}
     monkeypatch.setattr(
-        "omnigent.stores.comment_store.sqlalchemy_store.now_epoch_us",
+        "pantheon.stores.comment_store.sqlalchemy_store.now_epoch_us",
         lambda: clock["now"] * us,
     )
 

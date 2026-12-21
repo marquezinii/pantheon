@@ -97,8 +97,8 @@ _READING = """
 
 def _seed_turns(session_id: str) -> None:
     """Seed long settled history for the retained streaming integration test."""
-    from omnigent.entities import MessageData, NewConversationItem
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.entities import MessageData, NewConversationItem
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
 
@@ -349,13 +349,13 @@ def _seed_tool_heavy_turns(session_id: str) -> None:
 
     :param session_id: Session to append to, e.g. ``"conv_abc123"``.
     """
-    from omnigent.entities import (
+    from pantheon.entities import (
         FunctionCallData,
         FunctionCallOutputData,
         MessageData,
         NewConversationItem,
     )
-    from omnigent.stores.conversation_store import sqlalchemy_store
+    from pantheon.stores.conversation_store import sqlalchemy_store
 
     items: list[NewConversationItem] = []
     for turn in range(_TOOL_TURNS + 1):

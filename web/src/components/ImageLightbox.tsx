@@ -515,8 +515,8 @@ export function ImageLightboxProvider({ children }: { children: React.ReactNode 
                 // Offset by the top safe-area inset so the button clears the
                 // status bar / notch on native shells and stays tappable.
                 style={{
-                  top: "calc(0.75rem + var(--omnigent-safe-top, 0px))",
-                  right: "calc(0.75rem + var(--omnigent-safe-right, 0px))",
+                  top: "calc(0.75rem + var(--pantheon-safe-top, 0px))",
+                  right: "calc(0.75rem + var(--pantheon-safe-right, 0px))",
                 }}
                 className="absolute bg-background/70 hover:bg-background/90"
               >

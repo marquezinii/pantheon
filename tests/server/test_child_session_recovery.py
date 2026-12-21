@@ -13,15 +13,15 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
-from omnigent.db.utils import generate_agent_id
-from omnigent.entities import Conversation
-from omnigent.server.child_session_recovery import (
+from pantheon.db.utils import generate_agent_id
+from pantheon.entities import Conversation
+from pantheon.server.child_session_recovery import (
     RECOVERY_STORE_CONCURRENCY,
     restore_active_children,
 )
-from omnigent.server.runner_session_init import RunnerSessionInitializer
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.server.runner_session_init import RunnerSessionInitializer
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.budgets import budget
 
 
@@ -36,7 +36,7 @@ def recovery_tree(
     AsyncMock,
     RunnerSessionInitializer,
 ]:
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     store = SqlAlchemyConversationStore(db_uri)
     agent = SqlAlchemyAgentStore(db_uri).create(generate_agent_id(), "test", "bundle")
@@ -45,7 +45,7 @@ def recovery_tree(
     monkeypatch.setattr(sessions, "_ensure_runner_relay", relay)
     monkeypatch.setattr(sessions, "_ensure_runner_relay_ready", AsyncMock())
     monkeypatch.setattr(sessions, "_publish_runner_recovered_status", recovered)
-    monkeypatch.setattr("omnigent.runtime.get_runner_router", lambda: None)
+    monkeypatch.setattr("pantheon.runtime.get_runner_router", lambda: None)
 
     def child(
         status: str = "running", *, owner: Conversation = parent, **kwargs: Any
@@ -73,8 +73,8 @@ async def test_restore_active_descendants_and_idle_ancestor(recovery_tree: Any) 
     store.set_labels(
         disconnected.id,
         {
-            "omnigent.last_task_error_code": "runner_disconnected",
-            "omnigent.last_task_error_message": "Disconnected",
+            "pantheon.last_task_error_code": "runner_disconnected",
+            "pantheon.last_task_error_message": "Disconnected",
         },
     )
     idle_ancestor = child("idle")
@@ -118,7 +118,7 @@ async def test_restore_active_descendants_and_idle_ancestor(recovery_tree: Any) 
 async def test_do_not_restore_excluded_children(
     recovery_tree: Any, monkeypatch: pytest.MonkeyPatch, exclusion: str
 ) -> None:
-    from omnigent.server.routes._sessions.common import (
+    from pantheon.server.routes._sessions.common import (
         _intentional_stop_sessions,
         _interrupt_fenced_sessions,
     )
@@ -126,7 +126,7 @@ async def test_do_not_restore_excluded_children(
     store, parent, child, relay, _, initializer = recovery_tree
     row = child()
     if exclusion == "closed":
-        store.set_labels(row.id, {"omnigent.closed": "true"})
+        store.set_labels(row.id, {"pantheon.closed": "true"})
     elif exclusion == "archived":
         store.update_conversation(row.id, archived=True)
     elif exclusion == "stopped":
@@ -136,10 +136,10 @@ async def test_do_not_restore_excluded_children(
     elif exclusion == "hosted":
         store.set_host_id(row.id, "a" * 32, workspace="/tmp")
     elif exclusion == "side_chat":
-        store.set_labels(row.id, {"omnigent.codex_native.agent_nickname": "Side chat"})
+        store.set_labels(row.id, {"pantheon.codex_native.agent_nickname": "Side chat"})
     else:
         monkeypatch.setattr(
-            "omnigent.runtime.get_runner_router", lambda: Mock(runner_is_online=lambda _: True)
+            "pantheon.runtime.get_runner_router", lambda: Mock(runner_is_online=lambda _: True)
         )
     try:
         async with httpx.AsyncClient(
@@ -155,7 +155,7 @@ async def test_do_not_restore_excluded_children(
 
 @pytest.mark.asyncio
 async def test_child_stop_for_an_older_runner_does_not_block_recovery(recovery_tree: Any) -> None:
-    from omnigent.server.routes._sessions.common import _intentional_stop_sessions
+    from pantheon.server.routes._sessions.common import _intentional_stop_sessions
 
     store, parent, child, relay, _, initializer = recovery_tree
     row = child()
@@ -178,7 +178,7 @@ async def test_mirror_rebinds_without_independent_terminal_or_success_status(
 ) -> None:
     store, parent, child, relay, recovered, initializer = recovery_tree
     row = child()
-    store.set_labels(row.id, {"omnigent.wrapper": "codex-native-ui-subagent"})
+    store.set_labels(row.id, {"pantheon.wrapper": "codex-native-ui-subagent"})
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(lambda _: pytest.fail("mirror initialized"))
     ) as client:
@@ -205,8 +205,8 @@ async def test_interrupted_child_refused_at_recovery_fails_to_its_parent(
     records the child's terminal failure. A lost first notification keeps the
     child interrupted, so the next recovery delivers it again.
     """
-    from omnigent.server.routes._sessions.common import _session_status_cache
-    from omnigent.server.routes._sessions.helpers import _last_task_error_from_labels
+    from pantheon.server.routes._sessions.common import _session_status_cache
+    from pantheon.server.routes._sessions.helpers import _last_task_error_from_labels
 
     store, parent, child, relay, _recovered, initializer = recovery_tree
     interrupted = child()
@@ -302,7 +302,7 @@ async def test_concurrent_rebind_is_preserved(
 async def test_child_finishing_after_scan_is_not_restored(
     recovery_tree: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.routes._sessions.common import _session_status_cache
+    from pantheon.server.routes._sessions.common import _session_status_cache
 
     store, parent, child, relay, _, initializer = recovery_tree
     row = child()
@@ -334,7 +334,7 @@ async def test_old_runner_reconnecting_during_scan_is_not_rebound(
     row = child()
     online = Mock(side_effect=[False, True])
     monkeypatch.setattr(
-        "omnigent.runtime.get_runner_router", lambda: Mock(runner_is_online=online)
+        "pantheon.runtime.get_runner_router", lambda: Mock(runner_is_online=online)
     )
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(lambda _: pytest.fail("live child initialized"))
@@ -348,16 +348,16 @@ async def test_old_runner_reconnecting_during_scan_is_not_rebound(
 async def test_repeated_disconnects_and_return_to_used_runner_keep_child_pending(
     recovery_tree: Any,
 ) -> None:
-    from omnigent.server.routes import sessions
-    from omnigent.server.schemas import ErrorDetail
+    from pantheon.server.routes import sessions
+    from pantheon.server.schemas import ErrorDetail
 
     store, parent, child, _, recovered, initializer = recovery_tree
     row = child("failed")
     store.set_labels(
         row.id,
         {
-            "omnigent.last_task_error_code": "runner_disconnected",
-            "omnigent.last_task_error_message": "Disconnected",
+            "pantheon.last_task_error_code": "runner_disconnected",
+            "pantheon.last_task_error_message": "Disconnected",
         },
     )
     bodies = []
@@ -378,7 +378,7 @@ async def test_repeated_disconnects_and_return_to_used_runner_keep_child_pending
             await sessions._mark_runner_sessions_offline(
                 [fresh], ErrorDetail(code="runner_disconnected", message="Disconnected"), store
             )
-            assert store.get_conversation(row.id).labels["omnigent.last_task_error_code"]
+            assert store.get_conversation(row.id).labels["pantheon.last_task_error_code"]
     assert [body["session_id"] for body in bodies] == [row.id] * 3
     assert len({body["session_init"]["recovery_id"] for body in bodies}) == 3
     recovered.assert_not_awaited()
@@ -391,7 +391,7 @@ async def test_concurrent_recovery_does_not_allocate_a_second_continuation(
     import asyncio
     from types import SimpleNamespace
 
-    from omnigent.server import child_session_recovery as recovery
+    from pantheon.server import child_session_recovery as recovery
 
     store, parent, child, _, _, initializer = recovery_tree
     row = child()
@@ -442,7 +442,7 @@ async def test_concurrent_recovery_does_not_allocate_a_second_continuation(
 async def test_scheduled_restoration_is_shared_only_within_one_generation(
     recovery_tree: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server import child_session_recovery as recovery
+    from pantheon.server import child_session_recovery as recovery
 
     store, parent, _, _, _, _ = recovery_tree
     connection = SimpleNamespace(generation=1)
@@ -482,7 +482,7 @@ async def test_message_handshake_does_not_wait_for_child_initialization(
     """Parent messages can proceed while a slow child's restoration continues."""
     import asyncio
 
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     store, parent, child, relay, _, initializer = recovery_tree
     row = child()
@@ -533,13 +533,13 @@ async def test_restoration_respects_runner_ownership(
     mirrored: bool,
 ) -> None:
     """A child's direct owner must match the destination runner's owner."""
-    from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     store, parent, child, relay, _, initializer = recovery_tree
     row = child()
     if mirrored:
-        store.set_labels(row.id, {"omnigent.wrapper": "codex-native-ui-subagent"})
+        store.set_labels(row.id, {"pantheon.wrapper": "codex-native-ui-subagent"})
     nested = child(owner=row)
     if same_binding:
         store.replace_runner_id(row.id, "new")
@@ -555,7 +555,7 @@ async def test_restoration_respects_runner_ownership(
     elif child_owner is not None:
         permissions.grant(child_owner, row.id, LEVEL_OWNER)
     monkeypatch.setattr(
-        "omnigent.runtime.get_runner_router",
+        "pantheon.runtime.get_runner_router",
         lambda: Mock(runner_is_online=lambda rid: rid == "new", runner_owner=lambda _: "owner"),
     )
     initialized = []
@@ -586,7 +586,7 @@ async def test_parent_recovery_published_before_descendant_store_failure(
     """A failed descendant lookup must not obscure a successful parent handshake."""
     from sqlalchemy.exc import OperationalError
 
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     store, parent, child, _, recovered, initializer = recovery_tree
     child()
@@ -674,15 +674,15 @@ async def test_same_runner_mirrors_check_ownership_without_individual_reads_or_i
     monkeypatch: pytest.MonkeyPatch,
     child_owner: str | None,
 ) -> None:
-    from omnigent.server.auth import LEVEL_OWNER
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.server.auth import LEVEL_OWNER
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     store, parent, child, relay, recovered, initializer = recovery_tree
     mirror = child()
     nested = child(owner=mirror)
     for row in (mirror, nested):
         store.replace_runner_id(row.id, "new")
-        store.set_labels(row.id, {"omnigent.wrapper": "codex-native-ui-subagent"})
+        store.set_labels(row.id, {"pantheon.wrapper": "codex-native-ui-subagent"})
     permissions = SqlAlchemyPermissionStore(db_uri)
     for user in ("owner", "other"):
         permissions.ensure_user(user)
@@ -690,7 +690,7 @@ async def test_same_runner_mirrors_check_ownership_without_individual_reads_or_i
     if child_owner is not None:
         permissions.grant(child_owner, mirror.id, LEVEL_OWNER)
     monkeypatch.setattr(
-        "omnigent.runtime.get_runner_router",
+        "pantheon.runtime.get_runner_router",
         lambda: Mock(runner_owner=lambda _: "owner"),
     )
     monkeypatch.setattr(store, "get_conversation", lambda *_: pytest.fail("per-child read"))
@@ -721,7 +721,7 @@ async def test_mirror_changed_while_recovery_waits_is_not_attached(
     mirror, healthy = child(owner=ancestor), child(owner=ancestor)
     for row in (mirror, healthy):
         store.replace_runner_id(row.id, "new")
-        store.set_labels(row.id, {"omnigent.wrapper": "codex-native-ui-subagent"})
+        store.set_labels(row.id, {"pantheon.wrapper": "codex-native-ui-subagent"})
     entered, release = asyncio.Event(), asyncio.Event()
     requested: list[str] = []
     bindings = {mirror.id: "new"}
@@ -732,7 +732,7 @@ async def test_mirror_changed_while_recovery_waits_is_not_attached(
             store.replace_runner_id(mirror.id, "elsewhere")
             bindings[mirror.id] = "elsewhere"
         elif change == "closed":
-            store.set_labels(mirror.id, {"omnigent.closed": "true"})
+            store.set_labels(mirror.id, {"pantheon.closed": "true"})
         elif change == "archived":
             store.update_conversation(mirror.id, archived=True)
         else:
@@ -748,7 +748,7 @@ async def test_mirror_changed_while_recovery_waits_is_not_attached(
 
         monkeypatch.setattr(store, "get_session_owner", change_during_ownership_lookup)
         monkeypatch.setattr(
-            "omnigent.runtime.get_runner_router",
+            "pantheon.runtime.get_runner_router",
             lambda: Mock(
                 runner_owner=lambda _: "owner", runner_is_online=lambda rid: rid == "new"
             ),
@@ -788,7 +788,7 @@ async def test_mirror_lookup_failure_does_not_cancel_executable_sibling(
     mirrors, executable = [child(), child()], child()
     for mirror in mirrors:
         store.replace_runner_id(mirror.id, "new")
-        store.set_labels(mirror.id, {"omnigent.wrapper": "codex-native-ui-subagent"})
+        store.set_labels(mirror.id, {"pantheon.wrapper": "codex-native-ui-subagent"})
     get_many = store.get_conversations
     failure = RuntimeError("mirror lookup failed")
 
@@ -826,13 +826,13 @@ async def test_mirror_lookup_failure_does_not_cancel_executable_sibling(
 async def test_cancellation_joins_pending_mirror_revalidation(
     recovery_tree: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server import child_session_recovery as recovery
+    from pantheon.server import child_session_recovery as recovery
 
     store, parent, child, relay, _, initializer = recovery_tree
     for _ in range(2):
         mirror = child()
         store.replace_runner_id(mirror.id, "new")
-        store.set_labels(mirror.id, {"omnigent.wrapper": "codex-native-ui-subagent"})
+        store.set_labels(mirror.id, {"pantheon.wrapper": "codex-native-ui-subagent"})
     entered, stopped = asyncio.Event(), asyncio.Event()
 
     async def scheduled_store_call(call: Any, *args: Any, **kwargs: Any) -> Any:
@@ -866,7 +866,7 @@ async def test_cancellation_joins_pending_mirror_revalidation(
 async def test_store_fanout_is_bounded_without_blocking_on_hung_initializations(
     recovery_tree: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server import child_session_recovery as recovery
+    from pantheon.server import child_session_recovery as recovery
 
     store, parent, child, relay, _, initializer = recovery_tree
     rows = [child() for _ in range(24)]
@@ -952,7 +952,7 @@ async def test_replaced_tunnel_stops_child_recovery_without_error_tracebacks(
         registry.connection = SimpleNamespace(generation=2)
         return httpx.Response(201)
 
-    caplog.set_level(logging.INFO, logger="omnigent.server.child_session_recovery")
+    caplog.set_level(logging.INFO, logger="pantheon.server.child_session_recovery")
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(respond), base_url="http://runner"
     ) as client:
@@ -961,7 +961,7 @@ async def test_replaced_tunnel_stops_child_recovery_without_error_tracebacks(
     failures = [
         record
         for record in caplog.records
-        if record.name == "omnigent.server.child_session_recovery"
+        if record.name == "pantheon.server.child_session_recovery"
         and record.levelno >= logging.WARNING
     ]
     assert not failures
@@ -999,7 +999,7 @@ async def test_rebinding_joins_old_initialization_without_blocking_siblings(
     monkeypatch: pytest.MonkeyPatch,
     destination_inflight: bool,
 ) -> None:
-    from omnigent.server import child_session_recovery as recovery_module
+    from pantheon.server import child_session_recovery as recovery_module
 
     store, parent, child, relay, _, initializer = recovery_tree
     row, sibling = child(), child()
@@ -1197,8 +1197,8 @@ async def test_restore_resumes_a_child_its_current_tunnel_has_not_set_up(
             store.set_labels(
                 row.id,
                 {
-                    "omnigent.last_task_error_code": "runner_failed_to_start",
-                    "omnigent.last_task_error_message": "The terminal did not start",
+                    "pantheon.last_task_error_code": "runner_failed_to_start",
+                    "pantheon.last_task_error_message": "The terminal did not start",
                 },
             )
         await restore_active_children(parent, client, store, initializer)

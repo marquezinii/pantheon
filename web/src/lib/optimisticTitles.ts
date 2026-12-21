@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
 
 import { readableSentText } from "@/lib/composerMentions";
 
-// Keep in sync with _ATTACHMENT_MARKER_RE in omnigent/entities/conversation.py:
+// Keep in sync with _ATTACHMENT_MARKER_RE in pantheon/entities/conversation.py:
 // whole-line upload markers are dropped; inline composer mentions read as @name.
 const ATTACHMENT_MARKER_RE =
   /^(?:\[Attached(?: file)?: .+\]|\[Attachment [^\]]+ could not be loaded\])$/;

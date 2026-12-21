@@ -46,7 +46,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  OMNIGENT_CI_PIPELINE: ${{ inputs.pipeline }}
+  PANTHEON_CI_PIPELINE: ${{ inputs.pipeline }}
 
 jobs:
   prioritize:

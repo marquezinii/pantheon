@@ -34,9 +34,9 @@ def test_mdx_escape_preserves_blockquote_gt() -> None:
 
 
 def test_linkify_pr_refs() -> None:
-    out = mod.linkify_pr_refs("fixed in #1304 and #20", "omnigent-ai/omnigent")
-    assert "[#1304](https://github.com/omnigent-ai/omnigent/pull/1304)" in out
-    assert "[#20](https://github.com/omnigent-ai/omnigent/pull/20)" in out
+    out = mod.linkify_pr_refs("fixed in #1304 and #20", "marquezinii/pantheon")
+    assert "[#1304](https://github.com/marquezinii/pantheon/pull/1304)" in out
+    assert "[#20](https://github.com/marquezinii/pantheon/pull/20)" in out
 
 
 def test_linkify_leaves_headings_alone() -> None:
@@ -51,7 +51,7 @@ def test_linkify_preserves_linked_prs_and_author_credits() -> None:
 
 def test_release_body_to_mdx_structure() -> None:
     body = "### Major new features\n\n* Seven harnesses (#1132, #330)\n"
-    page = mod.release_body_to_mdx("v0.3.0", "2026-06-27", body, "omnigent-ai/omnigent")
+    page = mod.release_body_to_mdx("v0.3.0", "2026-06-27", body, "marquezinii/pantheon")
     assert page.startswith("{/* Auto-generated")
     assert "# v0.3.0" in page
     # The site index regex reads the exact `_Released <date>_` token; the byline
@@ -64,7 +64,7 @@ def test_release_body_to_mdx_structure() -> None:
     # The MLflow-style "What's Next" footer is appended after the body.
     assert "## What's Next" in page
     # The site advertises only the installer, which checks for Node.js and tmux.
-    assert "curl -fsSL https://omnigent.ai/install.sh | sh" in page
+    assert "curl -fsSL https://pantheon.invalid/install.sh | sh" in page
     assert "pip install" not in page
 
 

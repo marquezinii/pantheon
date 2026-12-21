@@ -34,7 +34,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
 from tests.e2e.conftest import (
@@ -58,7 +58,7 @@ _parse = yaml.safe_load
 
 def _counted(stream):
     name = getattr(stream, "name", "")
-    if isinstance(name, str) and name.endswith(os.path.join(".omnigent", "config.yaml")):
+    if isinstance(name, str) and name.endswith(os.path.join(".pantheon", "config.yaml")):
         with open(_HITS_FILE, "a") as hits:
             hits.write(f"{time.time()}\\n")
     return _parse(stream)
@@ -66,7 +66,7 @@ def _counted(stream):
 
 yaml.safe_load = _counted
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -127,7 +127,7 @@ def test_turns_and_tool_calls_parse_the_global_config_once(
             ) as stack,
             httpx.Client(base_url=stack.base_url, trust_env=False, timeout=120.0) as client,
         ):
-            config_path = stack.server_home / ".omnigent" / "config.yaml"
+            config_path = stack.server_home / ".pantheon" / "config.yaml"
             config_path.parent.mkdir(parents=True, exist_ok=True)
             config_path.write_text(yaml.safe_dump(_CONFIG))
             stack.start_runner(cwd=_REPO, env={"TMPDIR": runner_tmp})
@@ -136,7 +136,7 @@ def test_turns_and_tool_calls_parse_the_global_config_once(
                 "name": f"config-once-{uuid.uuid4().hex[:6]}",
                 "prompt": "Answer the user.",
                 "executor": {
-                    "type": "omnigent",
+                    "type": "pantheon",
                     "model": _MODEL,
                     "config": {"harness": "openai-agents"},
                     "auth": {
@@ -154,7 +154,7 @@ def test_turns_and_tool_calls_parse_the_global_config_once(
                     }
                 },
             }
-            internal = {"Origin": OMNIGENT_INTERNAL_WS_ORIGIN}
+            internal = {"Origin": PANTHEON_INTERNAL_WS_ORIGIN}
             created = post_session_bundle(
                 client.post,
                 "/v1/sessions",

@@ -14,15 +14,15 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.harnesses.claude_native import main as claude_native
-from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-from omnigent.process_logging import PROCESS_LOG_FILE_ENV_VAR
-from omnigent.runner import app as _runner_app
-from omnigent.runner import create_runner_app
-from omnigent.runner import native as _runner_native
-from omnigent.runner.mcp_manager import McpSchemasResult
-from omnigent.spec.types import AgentSpec, ExecutorSpec, MCPServerConfig
-from omnigent.terminals import TerminalRegistry
+from pantheon.harnesses.claude_native import main as claude_native
+from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+from pantheon.process_logging import PROCESS_LOG_FILE_ENV_VAR
+from pantheon.runner import app as _runner_app
+from pantheon.runner import create_runner_app
+from pantheon.runner import native as _runner_native
+from pantheon.runner.mcp_manager import McpSchemasResult
+from pantheon.spec.types import AgentSpec, ExecutorSpec, MCPServerConfig
+from pantheon.terminals import TerminalRegistry
 from tests.runner.helpers import NullServerClient
 
 # The real store-backed catalog resolver, captured before the autouse fixture
@@ -38,8 +38,8 @@ REAL_DATABRICKS_PROFILE_CODEX_MODELS = codex_native_app_server.databricks_profil
 # Project root: two parents up from this conftest (tests/runner/ → repo root).
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-# ``omnigent.runner.app`` serves the private native helpers listed in
-# ``omnigent.runner.native.__all__`` through a module ``__getattr__`` that
+# ``pantheon.runner.app`` serves the private native helpers listed in
+# ``pantheon.runner.native.__all__`` through a module ``__getattr__`` that
 # forwards to the orchestration module, and its ``_native_builder`` wrappers
 # copy any *app-level* override of those names onto orchestration for the
 # duration of an ``_auto_create_*`` call. That keeps
@@ -60,7 +60,7 @@ _FORWARDED_NATIVE_NAMES: frozenset[str] = frozenset(
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_teardown(item: pytest.Item, nextitem: pytest.Item | None) -> Iterator[None]:
-    """Un-materialize native helpers leaked into ``omnigent.runner.app`` globals.
+    """Un-materialize native helpers leaked into ``pantheon.runner.app`` globals.
 
     A hook wrapper (not an autouse fixture) so the scrub runs after *every*
     fixture finalizer — including the ``monkeypatch`` undo that creates the
@@ -86,23 +86,23 @@ def _isolated_model_catalog_store(
     discovery; a test that exercises a resolver restores it explicitly.
     """
     store_dir = tmp_path_factory.mktemp("model_catalog_store")
-    monkeypatch.setattr("omnigent.models.model_catalog_store._data_dir", lambda: store_dir)
+    monkeypatch.setattr("pantheon.models.model_catalog_store._data_dir", lambda: store_dir)
 
     async def _no_catalog(*_args: Any, **_kwargs: Any) -> None:
         return None
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.main.claude_launch_catalog", _no_catalog)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.main.claude_launch_catalog", _no_catalog)
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.claude_reprobed_launch_catalog", _no_catalog
+        "pantheon.harnesses.claude_native.main.claude_reprobed_launch_catalog", _no_catalog
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.codex_launch_catalog", _no_catalog
+        "pantheon.harnesses.codex_native.app_server.codex_launch_catalog", _no_catalog
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.codex_reprobed_launch_catalog", _no_catalog
+        "pantheon.harnesses.codex_native.app_server.codex_reprobed_launch_catalog", _no_catalog
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.databricks_profile_codex_models",
+        "pantheon.harnesses.codex_native.app_server.databricks_profile_codex_models",
         lambda _profile: codex_native_app_server.DatabricksCodexModelListing(),
     )
 
@@ -116,7 +116,7 @@ def _no_claude_prompt_wait(monkeypatch: pytest.MonkeyPatch) -> None:
     re-patches ``wait_for_input_ready`` itself.
     """
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.wait_for_input_ready", lambda *_a, **_k: None
+        "pantheon.harnesses.claude_native.bridge.wait_for_input_ready", lambda *_a, **_k: None
     )
 
 
@@ -125,7 +125,7 @@ def _ensure_subprocess_pythonpath(monkeypatch: pytest.MonkeyPatch) -> None:
     """Put the project root on ``PYTHONPATH`` for spawned harness children.
 
     Harnesses are spawned with ``-P``, so the child's cwd is deliberately kept
-    off ``sys.path`` (a workspace that is an omnigent checkout must not shadow
+    off ``sys.path`` (a workspace that is an pantheon checkout must not shadow
     the installed package). Tests that register a fixture harness module such as
     ``tests._fixtures.runner_test_harness`` therefore have to hand the child that
     path through the environment, exactly as ``tests/runtime/harnesses/conftest``
@@ -417,7 +417,7 @@ class _ReadTimeoutTransport(httpx.AsyncBaseTransport):
 
         :param request: Outbound request from ``httpx.AsyncClient``.
         :returns: Never returns; raises ``httpx.ReadTimeout``.
-        :raises httpx.ReadTimeout: Always raised to simulate Omnigent slowness.
+        :raises httpx.ReadTimeout: Always raised to simulate Pantheon slowness.
         """
         self.requests.append(request)
         raise httpx.ReadTimeout("session lookup timed out", request=request)
@@ -744,7 +744,7 @@ def _build_native_app(
     spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "codex-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "codex-native"}),
     )
     harness_client = _NativeBlockingHarnessClient(gate)
     pm = _FakeProcessManager(harness_client)
@@ -843,7 +843,7 @@ def _build_interrupt_app(
     spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "runner-test-default"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "runner-test-default"}),
     )
     default_frames = [
         _sse({"type": "response.created", "response": {"id": "resp_int"}}),
@@ -907,7 +907,7 @@ def _no_wake_backoff(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     async def _record(seconds: float) -> None:
         recorded.append(seconds)
 
-    monkeypatch.setattr("omnigent.runner.subagent_work._wake_retry_sleep", _record)
+    monkeypatch.setattr("pantheon.runner.subagent_work._wake_retry_sleep", _record)
     return recorded
 
 
@@ -917,7 +917,7 @@ def pinned_runner_log(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     Pin the log path the runner names in its client-safe error messages.
 
     ``process_log_reference`` reports whatever ``configure_process_logging``
-    published for this process, falling back to ``OMNIGENT_PROCESS_LOG_FILE``.
+    published for this process, falling back to ``PANTHEON_PROCESS_LOG_FILE``.
     Any test in the session that runs the real ``configure_process_logging``
     (``test_runner_entry``'s ``main()`` cases do) leaves its own allocated path
     behind, so pin both sources here instead of depending on test order.
@@ -927,7 +927,7 @@ def pinned_runner_log(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     :returns: The path the runner's error messages must name.
     """
     log_path = tmp_path / "runner-pinned.log"
-    monkeypatch.setattr("omnigent.process_logging._current_process_log_path", log_path)
+    monkeypatch.setattr("pantheon.process_logging._current_process_log_path", log_path)
     monkeypatch.setenv(PROCESS_LOG_FILE_ENV_VAR, str(log_path))
     return log_path
 
@@ -935,7 +935,7 @@ def pinned_runner_log(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 @pytest.fixture
 def latest_instructions(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     """Give the test an empty map of saved session instructions, keyed by session id."""
-    from omnigent.runner import session_instructions
+    from pantheon.runner import session_instructions
 
     latest: dict[str, str] = {}
     monkeypatch.setattr(session_instructions, "_latest", latest)

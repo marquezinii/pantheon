@@ -21,11 +21,11 @@ def test_session_list_reuses_each_viewers_permission_probe(tmp_path: Path) -> No
             tmp_path / "server",
             env={
                 **collector.exporter_env(),
-                "OMNIGENT_LOCAL_SINGLE_USER": "0",
-                "OMNIGENT_AUTH_HEADER": "X-Forwarded-Email",
-                "OMNIGENT_SHARING_MODE": "on",
-                "OMNIGENT_DEFAULT_PUBLIC_SESSIONS": "off",
-                "OMNIGENT_ACL_RESOLVE_CACHE_TTL_S": "0",
+                "PANTHEON_LOCAL_SINGLE_USER": "0",
+                "PANTHEON_AUTH_HEADER": "X-Forwarded-Email",
+                "PANTHEON_SHARING_MODE": "on",
+                "PANTHEON_DEFAULT_PUBLIC_SESSIONS": "off",
+                "PANTHEON_ACL_RESOLVE_CACHE_TTL_S": "0",
             },
         ) as base_url,
         httpx.Client(

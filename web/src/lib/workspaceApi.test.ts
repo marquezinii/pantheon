@@ -32,7 +32,7 @@ import {
   GetPullRequestResponseSchema,
   CreateCommentResponseSchema,
   PullRequestFailureSchema,
-} from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+} from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 import { getCachedServerInfo, type ServerInfo } from "@/lib/capabilities";
 import { authenticatedFetch } from "@/lib/identity";
 import { workspaceSocketBridge, type WorkspaceSocketResponse } from "@/lib/nativeBridge";
@@ -65,7 +65,7 @@ vi.mock(import("@/lib/capabilities"), async (original) => ({
   getCachedServerInfo: vi.fn(),
 }));
 
-const READ_FILE = "omnigent.api.workspace.v1alpha1.WorkspaceService/ReadFile";
+const READ_FILE = "pantheon.api.workspace.v1alpha1.WorkspaceService/ReadFile";
 type ReadFileMessage = MessageInitShape<typeof ReadFileResponseSchema>;
 
 function envelope(flags: number, payload: Uint8Array): Uint8Array {
@@ -115,7 +115,7 @@ function serve(readFile: () => Uint8Array<ArrayBuffer>): void {
     if (String(input).endsWith("/direct-access")) {
       return Response.json({
         host_id: "host-1",
-        socket_path: "/tmp/omnigent-workspace-x/workspace.sock",
+        socket_path: "/tmp/pantheon-workspace-x/workspace.sock",
         token: "tok",
         expires_at: Date.now() / 1000 + 300,
       });
@@ -216,7 +216,7 @@ describe("readFileViaWorkspaceApi", () => {
     expect(socket).toHaveBeenCalledTimes(2);
     expect(socket.mock.calls[0]![0]).toMatchObject({
       hostId: "host-1",
-      socketPath: "/tmp/omnigent-workspace-x/workspace.sock",
+      socketPath: "/tmp/pantheon-workspace-x/workspace.sock",
       path: `/${READ_FILE}`,
       headers: { authorization: "Bearer tok" },
     });
@@ -385,7 +385,7 @@ describe("readFileViaWorkspaceApi", () => {
     });
     expect(tokens).toEqual(["", "src/a"]);
     expect(String(methodCalls("ListDirectory")[0]![0])).toBe(
-      "/v1/sessions/s-list/workspace/omnigent.api.workspace.v1alpha1.WorkspaceService/ListDirectory",
+      "/v1/sessions/s-list/workspace/pantheon.api.workspace.v1alpha1.WorkspaceService/ListDirectory",
     );
 
     // Stops at the caller's limit and reports that more remain.
@@ -769,7 +769,7 @@ describe("readFileViaWorkspaceApi", () => {
         if (String(input).endsWith("/direct-access")) {
           return Response.json({
             host_id: "host-1",
-            socket_path: "/tmp/omnigent-workspace-x/workspace.sock",
+            socket_path: "/tmp/pantheon-workspace-x/workspace.sock",
             token: "tok",
             expires_at: Date.now() / 1000 + 300,
           });
@@ -804,7 +804,7 @@ const unimplemented = (): Response =>
   Response.json({ code: "unimplemented", message: "no such method" }, { status: 501 });
 const DIRECT_GRANT = {
   host_id: "host-1",
-  socket_path: "/tmp/omnigent-workspace-x/workspace.sock",
+  socket_path: "/tmp/pantheon-workspace-x/workspace.sock",
   token: "tok",
   expires_at: Date.now() / 1000 + 300,
 };
@@ -1891,7 +1891,7 @@ function refusalBody(code: string, reason: string) {
   return {
     code,
     message: "This pull request changed",
-    details: [{ type: "omnigent.api.workspace.v1alpha1.PullRequestFailure", value }],
+    details: [{ type: "pantheon.api.workspace.v1alpha1.PullRequestFailure", value }],
   };
 }
 /** The direct host's refusal of a pull request the token doesn't list. */
@@ -1905,7 +1905,7 @@ const notGrantedFromSocket = (): WorkspaceSocketResponse =>
 const directGrantResponse = () =>
   Response.json({
     host_id: "host-1",
-    socket_path: "/tmp/omnigent-workspace-x/workspace.sock",
+    socket_path: "/tmp/pantheon-workspace-x/workspace.sock",
     token: "tok",
     expires_at: Date.now() / 1000 + 300,
   });

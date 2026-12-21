@@ -8,7 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Agent } from "@/hooks/useAgents";
 import type { Conversation } from "@/hooks/useConversations";
 import type * as NativeBridgeModule from "@/lib/nativeBridge";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { SERVER_INFO_OFFLINE_FALLBACK } from "@/lib/bootCapabilities";
 import type { ServerInfo } from "@/lib/capabilities";
@@ -169,7 +169,7 @@ afterEach(() => {
   resetUiFeatureOverridesForTests();
   useFeatureFlagsPickerStore.setState({ open: false, replaced: false });
   vi.restoreAllMocks();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
   isIOSShellMock.mockReturnValue(false);
   isAndroidShellMock.mockReturnValue(false);
   isMobileMock.mockReturnValue(false);
@@ -590,7 +590,7 @@ describe("ChatHeader — conversation breadcrumb", () => {
 
   it("names the product, not the internal wrapper row, on a native sub-agent", () => {
     // A Claude Code Task child is bound to its parent's `claude-native-ui`
-    // agent — an Omnigent internal the server hides everywhere else
+    // agent — an Pantheon internal the server hides everywhere else
     // (`public_agent_name`). The wrapper label names the product instead.
     renderHeader({
       sidebarOpen: true,
@@ -1063,7 +1063,7 @@ describe("ChatHeader — title-adjacent conversation actions", () => {
     // The owner-managed session hides the legacy Share · Agent info menu that
     // used to report these ids, so the kebab it yields to must report them.
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     isMobileMock.mockReturnValue(true);
     renderHeader({
       sidebarOpen: true,

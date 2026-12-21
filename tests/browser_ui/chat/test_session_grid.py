@@ -110,7 +110,7 @@ def test_session_grid_drag_persist_live_updates_and_close(
                 ]
             )
         for index, session in enumerate(sessions[:2]):
-            session.update_session(labels={"omnigent.ui": "terminal"})
+            session.update_session(labels={"pantheon.ui": "terminal"})
             browser_contract.json(
                 f"/v1/sessions/{session.session_id}/resources/terminals",
                 list_payload(
@@ -181,7 +181,7 @@ def test_session_grid_drag_persist_live_updates_and_close(
         )
         page.set_viewport_size({"width": 2000, "height": 1000})
         # The grid journey needs every accessible row, including its read-only session.
-        page.add_init_script("localStorage.setItem('omnigent:sidebar-owner:v2', 'all')")
+        page.add_init_script("localStorage.setItem('pantheon:sidebar-owner:v2', 'all')")
         page.goto(sessions[0].url)
         expect(page.get_by_text("Transcript 0", exact=True)).to_be_visible()
         page.get_by_role("button", name="Expand right panel", exact=True).click()
@@ -301,7 +301,7 @@ def test_session_grid_drag_persist_live_updates_and_close(
                 assert first_box["y"] == other_box["y"]
                 assert first_box["x"] != other_box["x"]
             saved = page.evaluate("""() => JSON.parse(localStorage.getItem(
-                `omnigent:session-grids:${location.origin}:local`))[0].layout""")
+                `pantheon:session-grids:${location.origin}:local`))[0].layout""")
             assert saved == {"axis": axis, "children": order}
             expect(page).to_have_url(grid_url)
             expect(first_cell).to_have_attribute("data-instance", "preserved")
@@ -530,7 +530,7 @@ def test_session_grid_drag_persist_live_updates_and_close(
         expect(page).to_have_url(reopened_url)
         expect(page.locator("[data-grid-session]")).to_have_count(2)
         saved_grids = page.evaluate(
-            "localStorage.getItem(`omnigent:session-grids:${location.origin}:local`)"
+            "localStorage.getItem(`pantheon:session-grids:${location.origin}:local`)"
         )
         page.set_viewport_size({"width": 700, "height": 900})
         expect(
@@ -546,7 +546,7 @@ def test_session_grid_drag_persist_live_updates_and_close(
         ).to_be_visible()
         assert (
             page.evaluate(
-                "localStorage.getItem(`omnigent:session-grids:${location.origin}:local`)"
+                "localStorage.getItem(`pantheon:session-grids:${location.origin}:local`)"
             )
             == saved_grids
         )
@@ -574,7 +574,7 @@ def test_grid_flag_off_and_unknown_local_grid(
         expect(row).to_be_visible()
         # A grid saved by an earlier flag-on visit must stay hidden and untouched.
         page.evaluate("""() => localStorage.setItem(
-            `omnigent:session-grids:${location.origin}:local`,
+            `pantheon:session-grids:${location.origin}:local`,
             JSON.stringify([{id: 'saved', layout: {
                 axis: 'columns', children: ['first', 'second']}}]))""")
         page.reload()
@@ -594,7 +594,7 @@ def test_grid_flag_off_and_unknown_local_grid(
         page.mouse.up()
         expect(page).to_have_url(session.url)
         assert page.evaluate(
-            "localStorage.getItem(`omnigent:session-grids:${location.origin}:local`)"
+            "localStorage.getItem(`pantheon:session-grids:${location.origin}:local`)"
         )
         page.goto(f"{session.base_url}/grid/saved")
         expect(page.get_by_text("Page not found", exact=True)).to_be_visible()
@@ -649,7 +649,7 @@ def test_grid_mobile_entry_points(
         page.goto(sessions[0].url)
         page.evaluate(
             """ids => localStorage.setItem(
-            `omnigent:session-grids:${location.origin}:local`,
+            `pantheon:session-grids:${location.origin}:local`,
             JSON.stringify([{id: 'saved', layout: {axis: 'columns', children: ids}}]))""",
             [s.session_id for s in sessions],
         )

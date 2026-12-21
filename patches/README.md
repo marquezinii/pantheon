@@ -46,7 +46,7 @@ Remove the patch once `@pierre/diffs` ships an equivalent signal, and switch
 `engineScrollOwnership.test.ts` fails if a version bump drops the signal. Once
 the diff review lands, `previewWidthAnchor.test.ts` also covers its use.
 
-The same patch, marked `OMNIGENT-PATCH(missing-diff-row)`, turns a diff row with no line
+The same patch, marked `PANTHEON-PATCH(missing-diff-row)`, turns a diff row with no line
 on either side into a failure for that file. Upstream throws a bare message, and `FileDiff`
 prints it with its stack inside the file and logs it on every render. Patched, the renderer
 throws a `DiffMissingRowError` whose `missingRow` names the row's type and which side was

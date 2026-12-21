@@ -40,7 +40,7 @@ afterEach(() => {
   fs.rmSync(home, { recursive: true, force: true });
 });
 
-const file = () => path.join(home, ".omnigent", "test_tokens.json");
+const file = () => path.join(home, ".pantheon", "test_tokens.json");
 const store = () => createTokenStore({ fileName: "test_tokens.json", label: "test tokens" });
 
 describe("createTokenStore", () => {

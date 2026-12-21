@@ -34,7 +34,7 @@ FAMILY_CALLS: tuple[tuple[str, dict[str, Any]], ...] = (
 NOTE_BODY = "NOTE_FROM_UNPROMPTED_TOOLS"
 #: Durable timers, reminders, event triggers, memory and spaces, so those calls do real work.
 SERVER_FEATURES = {
-    "OMNIGENT_FEATURES": "session_timers,one_time_automations,session_triggers,memory,spaces"
+    "PANTHEON_FEATURES": "session_timers,one_time_automations,session_triggers,memory,spaces"
 }
 #: The session file tools are the one group an agent must opt into.
 TOOL_GROUPS = {"files": True}
@@ -116,7 +116,7 @@ def _reminder_body(agent_id: str, session_id: str, message: str) -> dict[str, An
     """A reminder an hour away that continues *session_id*, as ``sys_reminder_set`` saves one."""
     from datetime import UTC, datetime, timedelta
 
-    from omnigent.tools.builtins.scheduled_tasks import (
+    from pantheon.tools.builtins.scheduled_tasks import (
         reminder_name,
         reminder_prompt,
         reminder_rrule,
@@ -180,7 +180,7 @@ def prepare_fixtures(
                 "permission_mode": None,
                 "session_mode": "continue",
                 "session_id": session_id,
-                "trigger_config": {"provider": "omnigent", "events": ["turn.completed"]},
+                "trigger_config": {"provider": "pantheon", "events": ["turn.completed"]},
             },
         )
     )
@@ -503,7 +503,7 @@ def assert_family_ran(run: ToolRun, mode: str) -> None:
         # Codex nests the tool's JSON in its own, so compare with the quotes unescaped.
         for expected in _SUCCESS_FIELDS.get(name, ()):
             assert expected in result.replace('\\"', '"'), (mode, name, expected, result)
-    # The journal write reached Omnigent's server, not just the CLI's transcript.
+    # The journal write reached Pantheon's server, not just the CLI's transcript.
     assert NOTE_BODY in run.journal, f"{mode}: the note is missing from the journal\n{report}"
 
 

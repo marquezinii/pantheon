@@ -326,7 +326,7 @@ describe("HarnessFixDialog", () => {
     expect(screen.getByRole("heading", { name: "Set up tmux on Local laptop" })).toBeVisible();
     expect(screen.getByText("brew install tmux")).toBeVisible();
     expect(screen.getByText("brew upgrade tmux")).toBeVisible();
-    expect(screen.getByText(/quit and reopen the Omnigent app/)).toBeVisible();
+    expect(screen.getByText(/quit and reopen the Pantheon app/)).toBeVisible();
     expect(screen.queryByRole("button", { name: "Install" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Check again" }));

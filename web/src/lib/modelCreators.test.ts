@@ -10,13 +10,13 @@ describe("modelCreator", () => {
     ["amazon-bedrock/us.anthropic.claude-sonnet-4-5-20250929-v1:0", undefined, "Anthropic"],
     ["google-vertex/claude-sonnet-4-5@20250929", undefined, "Anthropic"],
     ["openrouter/anthropic/claude-sonnet-4.5", undefined, "Anthropic"],
-    ["omnigent/databricks-claude-sonnet-4-6", undefined, "Anthropic"],
+    ["pantheon/databricks-claude-sonnet-4-6", undefined, "Anthropic"],
     ["opus[1m]", "system.ai.claude-opus-4-8[1m]", "Anthropic"],
     ["openrouter/google/gemini-2.5-pro", undefined, "Google"],
     ["google-vertex/gemini-2.5-pro", undefined, "Google"],
     // GLM and Kimi stay apart from OpenAI, including on OpenAI-compatible surfaces.
-    ["omnigent-openai/system.ai.gpt-5-6-sol", undefined, "OpenAI"],
-    ["omnigent-openai/system.ai.glm-5-2", undefined, "Z.ai"],
+    ["pantheon-openai/system.ai.gpt-5-6-sol", undefined, "OpenAI"],
+    ["pantheon-openai/system.ai.glm-5-2", undefined, "Z.ai"],
     ["databricks-glm-5-2", undefined, "Z.ai"],
     ["huggingface/zai-org/GLM-4.6", undefined, "Z.ai"],
     ["mistral/zai-glm-5-2", undefined, "Z.ai"],
@@ -67,7 +67,7 @@ describe("groupByModelCreator", () => {
 });
 
 describe("matchesModelSearch", () => {
-  const kimi = { id: "omnigent/databricks-kimi-k2-7-code", displayName: "Kimi K2.7 Code" };
+  const kimi = { id: "pantheon/databricks-kimi-k2-7-code", displayName: "Kimi K2.7 Code" };
 
   it.each(["moonshot", "kimi code", "databricks-kimi", "K2.7"])("matches %s", (query) => {
     expect(matchesModelSearch(kimi, "Kimi K2.7 Code", query)).toBe(true);

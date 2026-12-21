@@ -24,7 +24,7 @@ const trustSources = ["SSH", "settings"];
 const journeyResults = {};
 
 after(() => {
-  const recordRoot = process.env.OMNIGENT_DESKTOP_RECORD_DIR;
+  const recordRoot = process.env.PANTHEON_DESKTOP_RECORD_DIR;
   if (!recordRoot) return;
   fs.mkdirSync(recordRoot, { recursive: true });
   fs.writeFileSync(
@@ -56,7 +56,7 @@ for (const trustSource of trustSources) {
     async () => {
       const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "omni-ssh-preview-"));
       const recordRoot = path.join(
-        process.env.OMNIGENT_DESKTOP_RECORD_DIR ||
+        process.env.PANTHEON_DESKTOP_RECORD_DIR ||
           fs.mkdtempSync(path.join(os.tmpdir(), "omni-ssh-preview-recordings-")),
         trustSource.toLowerCase(),
       );
@@ -86,7 +86,7 @@ for (const trustSource of trustSources) {
       let recordDir;
       const evidence = { trustSource, marker, url, phases: [] };
       const hold = () =>
-        process.env.OMNIGENT_DESKTOP_COMPOSITED_VIDEO === "1"
+        process.env.PANTHEON_DESKTOP_COMPOSITED_VIDEO === "1"
           ? new Promise((resolve) => {
               setTimeout(resolve, 1800);
             })
@@ -112,10 +112,10 @@ for (const trustSource of trustSources) {
             preload: [path.join(__dirname, "fixtures/previewDialogs.cjs")],
             env: {
               PATH: `${binDir}${path.delimiter}${process.env.PATH}`,
-              OMNIGENT_TEST_SSH_LOG: sshLog,
-              OMNIGENT_TEST_SSH_SERVER: backend.serverUrl,
-              OMNIGENT_TEST_SSH_HOST: HOST,
-              OMNIGENT_CONFIG_HOME: path.join(scratch, "desktop-config"),
+              PANTHEON_TEST_SSH_LOG: sshLog,
+              PANTHEON_TEST_SSH_SERVER: backend.serverUrl,
+              PANTHEON_TEST_SSH_HOST: HOST,
+              PANTHEON_CONFIG_HOME: path.join(scratch, "desktop-config"),
             },
           });
           const { window, electronApp } = desktop;
@@ -206,7 +206,7 @@ for (const trustSource of trustSources) {
             outcome.prompts,
             `Expected SSH consent before opening the preview; UI says: ${outcome.error}`,
           );
-          if (process.env.OMNIGENT_DESKTOP_NATIVE_DIALOGS === "1") {
+          if (process.env.PANTHEON_DESKTOP_NATIVE_DIALOGS === "1") {
             const button = outcome.prompts.at(-1).buttons[response];
             const clicked = spawnSync(
               "osascript",
@@ -241,7 +241,7 @@ for (const trustSource of trustSources) {
         const page = (target) =>
           desktop.electronApp.evaluate(async (_electron, expected) => {
             const entries = [];
-            for (const registry of global.omnigentTestBrowserRegistries)
+            for (const registry of global.pantheonTestBrowserRegistries)
               registry.forEach((entry) => entries.push(entry));
             const entry = entries.find(
               (candidate) => candidate.view.webContents.getURL() === expected,

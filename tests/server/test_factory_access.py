@@ -13,26 +13,26 @@ import sqlalchemy as sa
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omnigent.db.query_context import current_query_name
-from omnigent.db.utils import get_or_create_engine
-from omnigent.debug_logging import current_user_id
-from omnigent.errors import OmnigentError
-from omnigent.factory import runtime as runtime_module
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.server.auth import (
+from pantheon.db.query_context import current_query_name
+from pantheon.db.utils import get_or_create_engine
+from pantheon.debug_logging import current_user_id
+from pantheon.errors import PantheonError
+from pantheon.factory import runtime as runtime_module
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
     LEVEL_READ,
     RESERVED_USER_PUBLIC,
 )
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.permissions import check_session_access, project_session_access_scope
-from omnigent.server.session_orchestration import require_owned_session
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.permissions import check_session_access, project_session_access_scope
+from pantheon.server.session_orchestration import require_owned_session
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests.server.test_factory_lifecycle import FACTORY_TABLES
 from tests.server.test_project_access_provider import (
     _PROVIDER_METHODS,
@@ -182,7 +182,7 @@ async def test_gated_off_sharing_asks_no_provider_and_runs_no_factory_query(
             (name, statement)
             for name, statement in statements
             if any(table in statement for table in FACTORY_TABLES)
-            or (name or "").startswith("omnigent.factory")
+            or (name or "").startswith("pantheon.factory")
         ] == []
         # With the flag off, not even the project a session is filed in is read.
         project_reads = [name for name, _ in statements if name and name.endswith("for_access")]
@@ -416,7 +416,7 @@ async def test_a_session_a_project_shares_for_editing_stays_owned_for_agent_writ
         assert require_owned_session(session_id, ALICE, conversations, permissions, private=True)
         # Owner-private consumers still refuse a session the project shares for editing.
         if granted == LEVEL_EDIT:
-            with pytest.raises(OmnigentError, match="shared with edit access"):
+            with pytest.raises(PantheonError, match="shared with edit access"):
                 require_owned_session(
                     session_id,
                     ALICE,

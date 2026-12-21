@@ -7,11 +7,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.entities import ConversationItem, MessageData, PagedList
-from omnigent.server.routes._sessions.orchestration import (
+from pantheon.entities import ConversationItem, MessageData, PagedList
+from pantheon.server.routes._sessions.orchestration import (
     _enrich_terminal_status_with_subagent_output,
 )
-from omnigent.stores.conversation_store import ConversationStore
+from pantheon.stores.conversation_store import ConversationStore
 
 
 def _message(role: str, text: str, response_id: str, *, is_meta: bool = False) -> ConversationItem:

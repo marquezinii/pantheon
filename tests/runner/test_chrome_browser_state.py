@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runner.chrome_browser_state import (
+from pantheon.runner.chrome_browser_state import (
     CLOSING_TAB_OWNER,
     SETUP_RUNNING,
     ChromeBrowserSetup,

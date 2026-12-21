@@ -11,8 +11,8 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
+import pantheon.harnesses.claude_native.forwarder as forwarder
+from pantheon.harnesses.claude_native.bridge import (
     ClaudeHookRecord,
     record_hook_event,
 )
@@ -144,8 +144,8 @@ async def test_forwarder_posts_idle_on_stop_and_ignores_user_prompt_submit(
     only) ``external_session_status`` POST must be the ``idle`` from ``Stop``.
     A ``running`` arriving first would mean ``UserPromptSubmit`` still maps.
     """
-    caplog.set_level("INFO", logger="omnigent.harnesses.claude_native.forwarder")
-    from omnigent.harnesses.claude_native import forwarder
+    caplog.set_level("INFO", logger="pantheon.harnesses.claude_native.forwarder")
+    from pantheon.harnesses.claude_native import forwarder
 
     original_info = forwarder._logger.info
     submit_log_attempts = 0
@@ -806,7 +806,7 @@ async def test_short_turn_poll_posts_items_without_a_status_edge(tmp_path: Path)
         Record every forwarder POST body.
 
         :param request: Outbound HTTP request from the forwarder.
-        :returns: HTTP 202 for the mock Omnigent endpoint.
+        :returns: HTTP 202 for the mock Pantheon endpoint.
         """
         posted.append(json.loads(request.content.decode("utf-8")))
         return httpx.Response(202, json={})
@@ -949,13 +949,13 @@ async def test_forwarder_does_not_leave_running_open_for_slash_command_only_turn
     [(None, "absent"), ({}, "malformed"), ([], "counts={} capped=False")],
 )
 def test_background_task_summary_handles_malformed_payload(raw: object, expected: str) -> None:
-    from omnigent.harnesses.claude_native.bridge import _background_task_summary
+    from pantheon.harnesses.claude_native.bridge import _background_task_summary
 
     assert _background_task_summary(raw) == expected
 
 
 def test_background_task_summary_caps_work_and_groups() -> None:
-    from omnigent.harnesses.claude_native.bridge import _background_task_summary
+    from pantheon.harnesses.claude_native.bridge import _background_task_summary
 
     class RaisingText(str):
         def __str__(self) -> str:

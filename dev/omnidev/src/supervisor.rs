@@ -14,7 +14,7 @@ use tokio::time::{sleep, timeout};
 
 use crate::browser;
 use crate::install::PYTHON_VERSION;
-use crate::omnigent_cmd;
+use crate::pantheon_cmd;
 use crate::pod::Pod;
 use crate::process::ProcSpec;
 use crate::state::{ProcId, ProcStatus, Shared};
@@ -221,7 +221,7 @@ impl Supervisor {
         let marker_dir = self
             .pod
             .dir
-            .join("data/omnigent/omnidev-conversation-prefill")
+            .join("data/pantheon/omnidev-conversation-prefill")
             .join(CONVERSATION_PREFILL_VERSION);
         if let Err(error) = std::fs::create_dir_all(&marker_dir) {
             self.event(format!(
@@ -259,7 +259,7 @@ impl Supervisor {
                 "--server".into(),
                 self.pod.server_url(),
             ];
-            let spec = omnigent_cmd::build(&self.pod, &args);
+            let spec = pantheon_cmd::build(&self.pod, &args);
             let mut command = Command::new(&spec.program);
             command
                 .args(&spec.args)
@@ -713,7 +713,7 @@ async fn http_ok(addr: &str, path: &str, host: &str) -> bool {
     status.starts_with("HTTP/1.") && status.split_whitespace().nth(1) == Some("200")
 }
 
-/// The session id from `omnigent session import` output ("Imported N item(s) into <id>").
+/// The session id from `pantheon session import` output ("Imported N item(s) into <id>").
 fn imported_session_id(stdout: &str) -> Option<&str> {
     let (_, id) = stdout.trim().rsplit_once(" into ")?;
     let id = id.trim();

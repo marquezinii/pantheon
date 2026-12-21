@@ -8,9 +8,9 @@
 // longer access simply shows unselected (no stale entry is forced into the
 // picker). Written on session create.
 
-const STORAGE_KEY = "omnigent:last-sandbox-repos";
+const STORAGE_KEY = "pantheon:last-sandbox-repos";
 // Single-repo key written by builds before multi-repo; read once for migration.
-const LEGACY_STORAGE_KEY = "omnigent:last-sandbox-repo";
+const LEGACY_STORAGE_KEY = "pantheon:last-sandbox-repo";
 
 /**
  * Strip any userinfo (`user[:secret]@`) from an http(s) URL, so a pasted

@@ -73,12 +73,12 @@ function buildCookieImportPrompt({ host, scope, profileName, cookieCount }) {
   const what = count > 0 ? `${count} cookie${count === 1 ? "" : "s"}` : "Chrome's cookies";
   if (scope === chromeCookieStoreModule.ALL_SITES_SCOPE) {
     return {
-      message: `Import ${what} for all websites into Omnigent?`,
+      message: `Import ${what} for all websites into Pantheon?`,
       detail:
         `From Chrome profile "${flattenProfileLabel(profileName, "Unknown")}", for every website ` +
         "it has cookies for.\n\n" +
         "They stay available to this conversation's embedded browser tabs, including any the " +
-        "agent controls, until you quit Omnigent. The agent can act as you on every site you " +
+        "agent controls, until you quit Pantheon. The agent can act as you on every site you " +
         "are signed in to in that profile.",
     };
   }
@@ -89,11 +89,11 @@ function buildCookieImportPrompt({ host, scope, profileName, cookieCount }) {
       ? `${scope} and its subdomains (this tab is on ${host})`
       : `${scope} and its subdomains`;
   return {
-    message: `Import ${what} into Omnigent?`,
+    message: `Import ${what} into Pantheon?`,
     detail:
       `From Chrome profile "${flattenProfileLabel(profileName, scope)}" for ${where}.\n\n` +
       "They stay available to this conversation's embedded browser tabs, including any the " +
-      "agent controls, until you quit Omnigent.",
+      "agent controls, until you quit Pantheon.",
   };
 }
 
@@ -376,7 +376,7 @@ function makeDesignModeInputHandler(gestureState, isAgentInput = () => false) {
 }
 
 /**
- * Register every `omnigent:browser-*` IPC handler. Idempotent per process is
+ * Register every `pantheon:browser-*` IPC handler. Idempotent per process is
  * NOT guaranteed — call exactly once from main.js's registerIpc.
  *
  * @param {object} deps
@@ -638,11 +638,11 @@ function registerBrowserIpc({
       error: hint ? `${r.error} ${hint}` : r.error,
     };
   };
-  ipcMain.handle("omnigent:browser-open-or-navigate", whileOpeningView(openOrNavigate));
+  ipcMain.handle("pantheon:browser-open-or-navigate", whileOpeningView(openOrNavigate));
 
   // Attach the named conversation's view to the host window (detaching the
   // previous active one), or detach everything when conversationId is null.
-  ipcMain.handle("omnigent:browser-set-active", (event, args) => {
+  ipcMain.handle("pantheon:browser-set-active", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const conversationId = args?.conversationId ?? null;
@@ -656,7 +656,7 @@ function registerBrowserIpc({
 
   // The attached page if it has keyboard focus, so the renderer can tell a click
   // into that page apart from the window losing focus to another app.
-  ipcMain.handle("omnigent:browser-focused-view", (event) => {
+  ipcMain.handle("pantheon:browser-focused-view", (event) => {
     const g = gateRegistry(event);
     if (g.error) return null;
     const viewId = g.registry.activeConversationId();
@@ -671,7 +671,7 @@ function registerBrowserIpc({
   // Hide/show the active view in place while a DOM overlay is open. The native
   // view always paints above the renderer, so z-index can't put a dialog/menu/
   // tooltip over it — the renderer ref-counts open overlays and toggles this.
-  ipcMain.handle("omnigent:browser-set-suppressed", (event, args) => {
+  ipcMain.handle("pantheon:browser-set-suppressed", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const r = g.registry.setSuppressed(!!args?.suppressed);
@@ -680,7 +680,7 @@ function registerBrowserIpc({
 
   // Intercept embedded-page Ctrl+Tab only while a compatible renderer is
   // subscribed; older server UIs must retain ownership of the shortcut.
-  ipcMain.handle("omnigent:browser-set-recent-session-switch-supported", (event, args) => {
+  ipcMain.handle("pantheon:browser-set-recent-session-switch-supported", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     return g.registry.setRecentSessionSwitchSupported(!!args?.supported);
@@ -688,7 +688,7 @@ function registerBrowserIpc({
 
   // The app chords a focused page hands to this renderer. Like Ctrl+Tab, none
   // are taken from the page until a renderer that handles them asks.
-  ipcMain.handle("omnigent:browser-set-forwarded-chords", (event, args) => {
+  ipcMain.handle("pantheon:browser-set-forwarded-chords", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     return g.registry.setForwardedChords(args?.chords);
@@ -696,21 +696,21 @@ function registerBrowserIpc({
 
   // Turn Cmd/Ctrl-clicked page links into new tabs only while a compatible
   // renderer handles `browser-open-tab`; older server UIs keep in-place loads.
-  ipcMain.handle("omnigent:browser-set-open-tab-supported", (event, args) => {
+  ipcMain.handle("pantheon:browser-set-open-tab-supported", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     return g.registry.setOpenTabSupported(!!args?.supported);
   });
 
   // A supported renderer can still decline the gesture when no sessions exist.
-  ipcMain.handle("omnigent:browser-cancel-recent-session-switch", (event) => {
+  ipcMain.handle("pantheon:browser-cancel-recent-session-switch", (event) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     return g.registry.cancelRecentSessionSwitch();
   });
 
   // Reposition the active conversation's view to freshly-measured bounds.
-  ipcMain.handle("omnigent:browser-resize", (event, args) => {
+  ipcMain.handle("pantheon:browser-resize", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const { conversationId, bounds } = args ?? {};
@@ -724,7 +724,7 @@ function registerBrowserIpc({
   });
 
   // Capture the conversation's view as a base64 PNG.
-  ipcMain.handle("omnigent:browser-screenshot", async (event, args) => {
+  ipcMain.handle("pantheon:browser-screenshot", async (event, args) => {
     const g = await withAgentView(event, args);
     if (g.error) return { ok: false, error: g.error };
     const { entry } = g;
@@ -777,16 +777,16 @@ function registerBrowserIpc({
       return { ok: false, error: e && e.message ? e.message : String(e) };
     }
   }
-  ipcMain.handle("omnigent:browser-perform-action", (event, args) =>
+  ipcMain.handle("pantheon:browser-perform-action", (event, args) =>
     performBrowserAction(event, args),
   );
-  ipcMain.handle("omnigent:browser-execute", (event, args) =>
+  ipcMain.handle("pantheon:browser-execute", (event, args) =>
     performBrowserAction(event, args, true),
   );
 
   // Whether a view currently exists for a conversation. Lets a (re)mounting
   // pane re-attach an already-created view without waiting for a create event.
-  ipcMain.handle("omnigent:browser-has-view", (event, args) => {
+  ipcMain.handle("pantheon:browser-has-view", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { exists: false };
     const { conversationId } = args ?? {};
@@ -813,7 +813,7 @@ function registerBrowserIpc({
   });
 
   // Destroy the conversation's view (explicit close — unmount only detaches).
-  ipcMain.handle("omnigent:browser-close", (event, args) => {
+  ipcMain.handle("pantheon:browser-close", (event, args) => {
     const g = viewGate(event, args?.conversationId, "close");
     if (g.error) return { ok: false, error: g.error };
     const refused = refuseCloseForEvent(event, args); // an agent's late or superseded close
@@ -827,7 +827,7 @@ function registerBrowserIpc({
   // Back / forward / reload. Each returns fresh nav-state so the caller updates
   // button-disabled immediately without waiting for the did-navigate event.
 
-  ipcMain.handle("omnigent:browser-go-back", (event, args) => {
+  ipcMain.handle("pantheon:browser-go-back", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const entry = g.registry.get(args?.conversationId);
@@ -836,7 +836,7 @@ function registerBrowserIpc({
     return { ok: true, ...readNavState(entry.view.webContents) };
   });
 
-  ipcMain.handle("omnigent:browser-go-forward", (event, args) => {
+  ipcMain.handle("pantheon:browser-go-forward", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const entry = g.registry.get(args?.conversationId);
@@ -845,7 +845,7 @@ function registerBrowserIpc({
     return { ok: true, ...readNavState(entry.view.webContents) };
   });
 
-  ipcMain.handle("omnigent:browser-reload", (event, args) => {
+  ipcMain.handle("pantheon:browser-reload", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const entry = g.registry.get(args?.conversationId);
@@ -862,7 +862,7 @@ function registerBrowserIpc({
   // ── Toolbar: DevTools toggle ─────────────────────────────────────────────
   // Toggle DevTools docked 'bottom' — it shares the view's bounds, so the
   // syncBounds loop already covers it and Chromium splits page + devtools.
-  ipcMain.handle("omnigent:open-browser-devtools", (event, args) => {
+  ipcMain.handle("pantheon:open-browser-devtools", (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const entry = g.registry.get(args?.conversationId);
@@ -887,7 +887,7 @@ function registerBrowserIpc({
   // popup. Listeners are stored per-entry (and detached by the registry's
   // close()) so a late background-conversation marker can't leak into another UI.
 
-  ipcMain.handle("omnigent:browser-enable-design-mode", async (event, args) => {
+  ipcMain.handle("pantheon:browser-enable-design-mode", async (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const { conversationId } = args ?? {};
@@ -926,7 +926,7 @@ function registerBrowserIpc({
     }
   });
 
-  ipcMain.handle("omnigent:browser-disable-design-mode", async (event, args) => {
+  ipcMain.handle("pantheon:browser-disable-design-mode", async (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const { conversationId } = args ?? {};
@@ -963,7 +963,7 @@ function registerBrowserIpc({
     return { host: parsed.hostname };
   };
 
-  ipcMain.handle("omnigent:browser-chrome-cookie-preview", async (event, args) => {
+  ipcMain.handle("pantheon:browser-chrome-cookie-preview", async (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     if (platform !== "darwin") {
@@ -987,7 +987,7 @@ function registerBrowserIpc({
     }
   });
 
-  ipcMain.handle("omnigent:browser-chrome-cookie-import", async (event, args) => {
+  ipcMain.handle("pantheon:browser-chrome-cookie-import", async (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     if (platform !== "darwin") {
@@ -1108,7 +1108,7 @@ function registerBrowserIpc({
   // Forward a submit's result envelope into the page for green/red feedback.
   // `id` matches the page's submitId so a late callback can't paint over a fresh
   // popup. Fields are defensively coerced before crossing back into the page.
-  ipcMain.handle("omnigent:browser-signal-design-result", async (event, payload) => {
+  ipcMain.handle("pantheon:browser-signal-design-result", async (event, payload) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     if (!payload || typeof payload !== "object") return { ok: false, error: "bad payload" };

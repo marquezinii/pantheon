@@ -1,13 +1,13 @@
 # Named TCP egress configuration examples
 
 `local-http.yaml` and `public-ssh.yaml` illustrate a single named TCP route
-through `omnigent-egress-connect`, with direct networking disabled. They are
+through `pantheon-egress-connect`, with direct networking disabled. They are
 configuration references, not runnable end-to-end Claude SDK demos.
 
 Both files select the Claude SDK harness. Its preparation path does not start
 the parent TCP-egress broker, so these configurations are rejected before the
 Claude CLI launches. They cannot perform the prompted connector checks.
-Configuring model credentials with `omnigent setup` or passing `--model` does
+Configuring model credentials with `pantheon setup` or passing `--model` does
 not supply the TCP-egress broker. An unwrapped CLI fallback is not supported.
 
 Both files also set `allow_network: false`, which blocks direct external

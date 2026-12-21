@@ -6,7 +6,7 @@ of assets, which takes the main wheel over that cap and fails the deploy before
 anything is uploaded. So ``build.sh`` moves the SPA out of the wheel's package
 data and the deploy ships that archive as numbered ``src/web-ui.tar.gz.part-NNN``
 files under the cap, which ``src/app.py`` joins, extracts, and points the server
-at via ``OMNIGENT_WEB_UI_DIST``.
+at via ``PANTHEON_WEB_UI_DIST``.
 
 These tests pin each link in that chain, including the env var itself — the
 server reads it at import time, so it is checked in a subprocess.
@@ -51,7 +51,7 @@ def deploy_mod() -> ModuleType:
 def _make_spa(root: Path, *, asset: bytes = b"x" * 32) -> Path:
     spa = root / "web-ui"
     (spa / "assets").mkdir(parents=True)
-    (spa / "index.html").write_text("<!doctype html><title>omnigent</title>")
+    (spa / "index.html").write_text("<!doctype html><title>pantheon</title>")
     (spa / "assets" / "index-abc123.js").write_bytes(asset)
     return spa
 
@@ -78,15 +78,15 @@ def _load_archive_extractor():
 
 
 def test_server_honours_web_ui_dist_env(tmp_path: Path) -> None:
-    """The whole scheme hinges on OMNIGENT_WEB_UI_DIST being respected."""
+    """The whole scheme hinges on PANTHEON_WEB_UI_DIST being respected."""
     spa = _make_spa(tmp_path)
-    code = "import omnigent.server.app as m; print(m._WEB_UI_DIST)"
+    code = "import pantheon.server.app as m; print(m._WEB_UI_DIST)"
     out = subprocess.run(
         [sys.executable, "-c", code],
         capture_output=True,
         text=True,
         cwd=_ROOT,
-        env={"PATH": "/usr/bin:/bin", "OMNIGENT_WEB_UI_DIST": str(spa)},
+        env={"PATH": "/usr/bin:/bin", "PANTHEON_WEB_UI_DIST": str(spa)},
         check=True,
     )
     assert out.stdout.strip() == str(spa)
@@ -96,7 +96,7 @@ def test_app_py_extracts_web_ui_before_importing_server() -> None:
     """The extracted path is read at import time, so setup must come first."""
     source = _APP_PY.read_text()
     prepare_at = source.rindex("_prepare_web_ui()")
-    import_at = source.index("from omnigent.server.app import create_app")
+    import_at = source.index("from pantheon.server.app import create_app")
     assert prepare_at < import_at, "web UI setup is too late to take effect"
     assert "from web_ui_archive import extract_web_ui_archive" in source
     assert 'loose = here / "web-ui"' in source
@@ -122,7 +122,7 @@ def _write_parts_split_at_member_boundaries(root: Path) -> list[Path]:
     to the end without complaint, so only the contiguity check can refuse it.
     """
     members = {
-        "index.html": b"<!doctype html><title>omnigent</title>",
+        "index.html": b"<!doctype html><title>pantheon</title>",
         "assets/a.js": b"a" * 64,
         "assets/b.js": b"b" * 64,
     }
@@ -220,7 +220,7 @@ def _load_prepare_web_ui(app_dir: Path):
         "__file__": str(app_dir / "app.py"),
         "os": os,
         "_Path": Path,
-        "logger": logging.getLogger("omnigent-app"),
+        "logger": logging.getLogger("pantheon-app"),
         "_find_web_ui_archive_parts": archive_module.find_web_ui_archive_parts,
         "_extract_web_ui_archive": archive_module.extract_web_ui_archive,
     }
@@ -240,14 +240,14 @@ def test_startup_falls_back_to_packaged_assets_on_damaged_parts(
     temp_root.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(temp_root))
     # setenv first so monkeypatch restores the variable's absence at teardown.
-    monkeypatch.setenv("OMNIGENT_WEB_UI_DIST", "placeholder")
-    monkeypatch.delenv("OMNIGENT_WEB_UI_DIST")
+    monkeypatch.setenv("PANTHEON_WEB_UI_DIST", "placeholder")
+    monkeypatch.delenv("PANTHEON_WEB_UI_DIST")
 
     prepare_web_ui = _load_prepare_web_ui(app_dir)
-    with caplog.at_level(logging.WARNING, logger="omnigent-app"):
+    with caplog.at_level(logging.WARNING, logger="pantheon-app"):
         prepare_web_ui()
 
-    assert "OMNIGENT_WEB_UI_DIST" not in os.environ
+    assert "PANTHEON_WEB_UI_DIST" not in os.environ
     assert "failed to extract" in caplog.text
     assert list(temp_root.iterdir()) == []
 
@@ -397,8 +397,8 @@ def test_build_sh_opts_the_backend_out_of_rebuilding_the_spa() -> None:
     the archive, so the externalization has to happen before any wheel build.
     """
     source = _BUILD_SH.read_text()
-    assert "export OMNIGENT_SKIP_WEB_UI=true" in source
-    assert source.index("export OMNIGENT_SKIP_WEB_UI=true") < source.index(
+    assert "export PANTHEON_SKIP_WEB_UI=true" in source
+    assert source.index("export PANTHEON_SKIP_WEB_UI=true") < source.index(
         "uv build --wheel --out-dir dist/ sdks/python-client/"
     )
 
@@ -424,15 +424,15 @@ def test_build_sh_archives_the_spa_and_opts_out_when_run_for_real(tmp_path: Path
         "#!/usr/bin/env bash\n"
         'printf "pnpm|%s\\n" "$*" >> "$COMMAND_LOG"\n'
         'if [[ "$*" == *"run build"* ]]; then\n'
-        "  mkdir -p omnigent/server/static/web-ui/assets\n"
-        '  echo "<html></html>" > omnigent/server/static/web-ui/index.html\n'
-        '  echo "chunk" > omnigent/server/static/web-ui/assets/index-abc.js\n'
+        "  mkdir -p pantheon/server/static/web-ui/assets\n"
+        '  echo "<html></html>" > pantheon/server/static/web-ui/index.html\n'
+        '  echo "chunk" > pantheon/server/static/web-ui/assets/index-abc.js\n'
         "fi\n",
     )
     _write_executable(
         fake_bin / "uv",
         "#!/usr/bin/env bash\n"
-        'printf "uv|%s|%s\\n" "${OMNIGENT_SKIP_WEB_UI-<unset>}" "$*" >> "$COMMAND_LOG"\n'
+        'printf "uv|%s|%s\\n" "${PANTHEON_SKIP_WEB_UI-<unset>}" "$*" >> "$COMMAND_LOG"\n'
         "mkdir -p dist\n"
         "touch dist/fake.whl\n",
     )
@@ -445,7 +445,7 @@ def test_build_sh_archives_the_spa_and_opts_out_when_run_for_real(tmp_path: Path
             "EXTERNALIZE_WEB_UI": "1",
         }
     )
-    env.pop("OMNIGENT_SKIP_WEB_UI", None)
+    env.pop("PANTHEON_SKIP_WEB_UI", None)
     env.pop("SKIP_WEB_UI", None)
 
     subprocess.run(["bash", str(script)], cwd=repo, env=env, check=True)
@@ -456,7 +456,7 @@ def test_build_sh_archives_the_spa_and_opts_out_when_run_for_real(tmp_path: Path
     with tarfile.open(archive, "r:gz") as tar:
         names = {name.lstrip("./") for name in tar.getnames()}
         assert {"assets/index-abc.js", "index.html"} <= names
-    assert not (repo / "omnigent" / "server" / "static" / "web-ui").exists()
+    assert not (repo / "pantheon" / "server" / "static" / "web-ui").exists()
 
     # And every wheel build saw the opt-out, so setup.py cannot rebuild it back in.
     uv_calls = [line for line in command_log.read_text().splitlines() if line.startswith("uv|")]
@@ -490,27 +490,27 @@ def test_build_sh_leaves_the_spa_in_the_wheel_without_externalize(tmp_path: Path
         fake_bin / "pnpm",
         "#!/usr/bin/env bash\n"
         'if [[ "$*" == *"run build"* ]]; then\n'
-        "  mkdir -p omnigent/server/static/web-ui\n"
-        '  echo "<html></html>" > omnigent/server/static/web-ui/index.html\n'
+        "  mkdir -p pantheon/server/static/web-ui\n"
+        '  echo "<html></html>" > pantheon/server/static/web-ui/index.html\n'
         "fi\n",
     )
     _write_executable(
         fake_bin / "uv",
         "#!/usr/bin/env bash\n"
-        'printf "uv|%s\\n" "${OMNIGENT_SKIP_WEB_UI-<unset>}" >> "$COMMAND_LOG"\n'
+        'printf "uv|%s\\n" "${PANTHEON_SKIP_WEB_UI-<unset>}" >> "$COMMAND_LOG"\n'
         "mkdir -p dist\n"
         "touch dist/fake.whl\n",
     )
 
     env = os.environ.copy()
     env.update({"COMMAND_LOG": str(command_log), "PATH": f"{fake_bin}{os.pathsep}{env['PATH']}"})
-    env.pop("OMNIGENT_SKIP_WEB_UI", None)
+    env.pop("PANTHEON_SKIP_WEB_UI", None)
     env.pop("SKIP_WEB_UI", None)
     env.pop("EXTERNALIZE_WEB_UI", None)
 
     subprocess.run(["bash", str(script)], cwd=repo, env=env, check=True)
 
-    assert (repo / "omnigent" / "server" / "static" / "web-ui" / "index.html").is_file()
+    assert (repo / "pantheon" / "server" / "static" / "web-ui" / "index.html").is_file()
     uv_calls = [line for line in command_log.read_text().splitlines() if line.startswith("uv|")]
     assert uv_calls == ["uv|<unset>"] * 3, uv_calls
 
@@ -523,7 +523,7 @@ def _write_executable(path: Path, content: str) -> None:
 def test_setup_py_honours_the_web_ui_opt_out() -> None:
     """The opt-out build.sh relies on must keep working."""
     source = (_ROOT / "setup.py").read_text()
-    assert 'os.environ.get("OMNIGENT_SKIP_WEB_UI") == "true"' in source
+    assert 'os.environ.get("PANTHEON_SKIP_WEB_UI") == "true"' in source
 
 
 def test_build_wheels_requests_the_spa_archive_outside_the_wheel(
@@ -534,7 +534,7 @@ def test_build_wheels_requests_the_spa_archive_outside_the_wheel(
     def fake_run(cmd: list[str], **kwargs: object) -> None:
         captured.update(kwargs["env"])  # type: ignore[arg-type]
         (tmp_path / "dist").mkdir(exist_ok=True)
-        (tmp_path / "dist" / "omnigent-1.0-py3-none-any.whl").write_bytes(b"w")
+        (tmp_path / "dist" / "pantheon-1.0-py3-none-any.whl").write_bytes(b"w")
 
     monkeypatch.setattr(deploy_mod, "_repo_root", lambda: tmp_path)
     monkeypatch.setattr(deploy_mod.subprocess, "run", fake_run)
@@ -565,7 +565,7 @@ def test_build_wheels_mode_ignores_the_ambient_environment(
     def fake_run(cmd: list[str], **kwargs: object) -> None:
         captured.update(kwargs["env"])  # type: ignore[arg-type]
         (tmp_path / "dist").mkdir(exist_ok=True)
-        (tmp_path / "dist" / "omnigent-1.0-py3-none-any.whl").write_bytes(b"w")
+        (tmp_path / "dist" / "pantheon-1.0-py3-none-any.whl").write_bytes(b"w")
 
     monkeypatch.setattr(deploy_mod, "_repo_root", lambda: tmp_path)
     monkeypatch.setattr(deploy_mod.subprocess, "run", fake_run)

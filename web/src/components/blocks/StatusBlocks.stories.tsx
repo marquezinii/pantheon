@@ -16,7 +16,7 @@ const terminalError = [
   "Terminal diagnostics:",
   "terminal: claude:main",
   "command: claude (arguments omitted)",
-  "cwd: /workspace/omnigent",
+  "cwd: /workspace/pantheon",
   "pid: 48291",
   "runtime: claude-code 1.0.83",
   "exit_code: 0",
@@ -57,12 +57,12 @@ export const WaitingForSafetyCheck: Story = {
   render: () => (
     <RetryIndicator
       source="tool"
-      toolName="mcp__omnigent__sys_os_read"
+      toolName="mcp__pantheon__sys_os_read"
       attempt={2}
       maxAttempts={4}
       delaySeconds={2}
       errorCode={SAFETY_CHECK_UNAVAILABLE_CODE}
-      errorMessage="Waiting for Claude Code's auto-mode safety check to approve mcp__omnigent__sys_os_read; the check is temporarily unavailable (for example, rate limited)."
+      errorMessage="Waiting for Claude Code's auto-mode safety check to approve mcp__pantheon__sys_os_read; the check is temporarily unavailable (for example, rate limited)."
     />
   ),
 };
@@ -127,7 +127,7 @@ export const ProviderAuthRequired: Story = {
       source="execution"
       code="PROVIDER_AUTH_REQUIRED"
       title="Sign in to continue"
-      cause="Omnigent could not obtain a model credential for this session."
+      cause="Pantheon could not obtain a model credential for this session."
       remediation="ucode configure"
     />
   ),

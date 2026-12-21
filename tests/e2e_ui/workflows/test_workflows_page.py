@@ -115,8 +115,8 @@ def test_planning_chat_queues_follow_ups_while_running(
             match=f"planning-queue-{chr(ord('a') + index)}",
         )
     page.add_init_script(
-        "localStorage.setItem('omnigent:background-session-titles', 'off');"
-        "localStorage.setItem('omnigent:always-steer', 'false');"
+        "localStorage.setItem('pantheon:background-session-titles', 'off');"
+        "localStorage.setItem('pantheon:always-steer', 'false');"
     )
     workflow_id = None
     with httpx.Client(base_url=base_url, timeout=10.0) as client:

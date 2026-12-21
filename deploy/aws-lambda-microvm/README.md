@@ -1,16 +1,16 @@
-# Omnigent on AWS Lambda MicroVMs
+# Pantheon on AWS Lambda MicroVMs
 
 [AWS Lambda MicroVMs](https://aws.amazon.com/about-aws/whats-new/2026/06/aws-lambda-microvms/)
-run Omnigent hosts inside Firecracker-isolated, snapshot-resumable microVMs
+run Pantheon hosts inside Firecracker-isolated, snapshot-resumable microVMs
 (up to 8 hours) in your own AWS account. This is a **server-managed** provider:
 the server provisions a microVM when a session is created with
 `"host_type": "managed"` and terminates it when the session is deleted. There is
-no `omnigent sandbox` CLI flow for this provider.
+no `pantheon sandbox` CLI flow for this provider.
 
 > [!IMPORTANT]
 > **Lambda MicroVMs boot from a pre-built *MicroVM image*, not a registry
 > reference.** Unlike the Modal / Daytona / CoreWeave launchers — which pull
-> `ghcr.io/omnigent-ai/omnigent-host` directly — Lambda MicroVMs start from an
+> `ghcr.io/marquezinii/pantheon-host` directly — Lambda MicroVMs start from an
 > image built ahead of time with `create-microvm-image` (a Dockerfile + zip in
 > S3, closer to the E2B template model). You build that image once; the
 > launcher's `image_identifier` config then names it. This directory is **not**
@@ -25,12 +25,12 @@ no `omnigent sandbox` CLI flow for this provider.
   running host* (the `resume_preserves_host` capability): the thaw brings the
   host back holding its launch token, the server keeps that token, and the host
   reconnects without a fresh start. Early suspension is opt-in because the
-  provider cannot observe activity on Omnigent’s outbound tunnel.
+  provider cannot observe activity on Pantheon’s outbound tunnel.
 
 ## Prerequisites
 
 ```bash
-pip install 'omnigent[lambda-microvm]'   # installs the boto3 extra
+pip install 'pantheon[lambda-microvm]'   # installs the boto3 extra
 ```
 
 The **server process** needs AWS credentials (profile, environment, or an
@@ -57,21 +57,21 @@ Lambda MicroVMs uses two roles (see the AWS docs for exact trust policies):
 
 ## Build the MicroVM image
 
-The microVM runs the official Omnigent host image plus a tiny lifecycle-hooks
+The microVM runs the official Pantheon host image plus a tiny lifecycle-hooks
 shim. `Dockerfile` in this directory layers that shim on
-`ghcr.io/omnigent-ai/omnigent-host:latest` (the host image already publishes for
+`ghcr.io/marquezinii/pantheon-host:latest` (the host image already publishes for
 arm64, which Lambda MicroVMs require, so no cross-build is needed on a Graviton
 builder; on an x86 host, register QEMU first).
 
 ```bash
 # 1. Package the build context (Dockerfile at the zip root, alongside the files
 #    it COPYs) and upload to S3 in the same region as the image.
-zip -j omnigent-host-microvm.zip \
+zip -j pantheon-host-microvm.zip \
   deploy/aws-lambda-microvm/Dockerfile \
   deploy/aws-lambda-microvm/hooks_server.py \
   deploy/aws-lambda-microvm/entrypoint.sh \
   deploy/aws-lambda-microvm/start_host.sh
-aws s3 cp omnigent-host-microvm.zip s3://my-omnigent-artifacts/omnigent-host-microvm.zip
+aws s3 cp pantheon-host-microvm.zip s3://my-pantheon-artifacts/pantheon-host-microvm.zip
 
 # 2. Build the MicroVM image.
 # --hooks is REQUIRED: hooks are opt-in per image, and without it Lambda never
@@ -79,22 +79,22 @@ aws s3 cp omnigent-host-microvm.zip s3://my-omnigent-artifacts/omnigent-host-mic
 # resume hook lets the shim restart a host that stood down before a suspend.
 # The port must match the shim's (9000).
 aws lambda-microvms create-microvm-image \
-  --name omnigent-host \
+  --name pantheon-host \
   --base-image-arn arn:aws:lambda:<region>:aws:microvm-image:al2023-1 \
-  --build-role-arn arn:aws:iam::<acct>:role/omnigent-microvm-build \
-  --code-artifact '{"uri":"s3://my-omnigent-artifacts/omnigent-host-microvm.zip"}' \
+  --build-role-arn arn:aws:iam::<acct>:role/pantheon-microvm-build \
+  --code-artifact '{"uri":"s3://my-pantheon-artifacts/pantheon-host-microvm.zip"}' \
   --hooks '{"port":9000,"microvmHooks":{"run":"ENABLED","resume":"ENABLED"},"microvmImageHooks":{"ready":"ENABLED"}}'
 ```
 
 The launcher's `image_identifier` is the resulting image's ARN
-(`arn:aws:lambda:<region>:<acct>:microvm-image:omnigent-host`); `run-microvm`
+(`arn:aws:lambda:<region>:<acct>:microvm-image:pantheon-host`); `run-microvm`
 rejects a bare image name. Check that the image enables both runtime hooks with
 `aws lambda-microvms get-microvm-image-version` (look for `"run": "ENABLED"`
 and `"resume": "ENABLED"` under `microvmHooks`). Image versions incur storage cost even when idle; prune old ones with
 `delete-microvm-image-version`.
 
 The image bakes in `start_host.sh` and `hooks_server.py`, and they must match
-the server: the server sends the host config as `OMNIGENT_HOST_CONFIG_JSON` in
+the server: the server sends the host config as `PANTHEON_HOST_CONFIG_JSON` in
 the `/run` payload, and only the `start_host.sh` in this directory reads it.
 Rebuild the image (steps 1 and 2) when you upgrade the server. A stale image
 can start the host without its config.
@@ -104,18 +104,18 @@ can start the host without its config.
 ```yaml
 sandbox:
   provider: lambda_microvm
-  server_url: https://omnigent.example.com   # the public URL the host dials back to
+  server_url: https://pantheon.example.com   # the public URL the host dials back to
   lambda_microvm:
     region: us-east-1
-    image_identifier: arn:aws:lambda:us-east-1:<acct>:microvm-image:omnigent-host
+    image_identifier: arn:aws:lambda:us-east-1:<acct>:microvm-image:pantheon-host
     image_version: "1.0"                      # optional; default: latest
-    execution_role_arn: arn:aws:iam::<acct>:role/omnigent-microvm-exec
+    execution_role_arn: arn:aws:iam::<acct>:role/pantheon-microvm-exec
     env: [ANTHROPIC_API_KEY, GIT_TOKEN]       # SERVER env var NAMES → microVM env
 ```
 
 `provider` + `server_url` + `image_identifier` + `execution_role_arn` is a
 complete config. Everything under `lambda_microvm:` also has an env-var fallback
-(`OMNIGENT_LAMBDA_MICROVM_*`) for deployments that prefer environment config.
+(`PANTHEON_LAMBDA_MICROVM_*`) for deployments that prefer environment config.
 
 ## Credentials
 
@@ -134,9 +134,9 @@ model key enters the sandbox.
 
 - **8-hour cap.** A microVM lives at most 8 hours. The managed launch-token TTL
   is derived above that cap (override the requested lifetime with
-  `OMNIGENT_LAMBDA_MICROVM_MAX_LIFETIME_S`, between 60 s and 8 h: the idle
+  `PANTHEON_LAMBDA_MICROVM_MAX_LIFETIME_S`, between 60 s and 8 h: the idle
   window is capped at the lifetime and Lambda requires it to be at least 60 s).
-- **Host supervision.** `start_host.sh` runs `omnigent host` under the same
+- **Host supervision.** `start_host.sh` runs `pantheon host` under the same
   crash supervisor the other providers use, so a crash restarts it in place.
   A clean exit or SIGTERM stands it down; the hooks server then restarts it on
   the next `/resume`, unless it exited with the fatal status (a rejected
@@ -145,13 +145,13 @@ model key enters the sandbox.
   Lambda counts only inbound endpoint traffic, while this host uses an outbound
   tunnel. A shorter timer can freeze an active agent, so there is no automatic
   between-turn suspension by default. To opt in, set
-  `OMNIGENT_LAMBDA_MICROVM_MAX_IDLE_S` on the server (60 s up to the lifetime).
+  `PANTHEON_LAMBDA_MICROVM_MAX_IDLE_S` on the server (60 s up to the lifetime).
   This timer runs from launch or the last resume regardless of agent activity.
   The server explicitly resumes a suspended VM when the next message arrives;
   the running host and its token survive the snapshot. `autoResumeEnabled`
   remains enabled as a backstop for inbound traffic. `suspendedDurationSeconds`
   matches the requested lifetime to avoid an earlier suspension expiry.
-- **Cold startup.** Set `OMNIGENT_MANAGED_HOST_ONLINE_TIMEOUT_S` on the server
+- **Cold startup.** Set `PANTHEON_MANAGED_HOST_ONLINE_TIMEOUT_S` on the server
   when the first image pull needs more than the default 120 seconds. Valid
   values are integer seconds from 1 to 1800; the shared launch rendezvous budget
   grows with it. This setting applies to all managed providers.

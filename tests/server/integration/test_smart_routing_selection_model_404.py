@@ -12,7 +12,7 @@ external router — instead of silently re-failing for the life of the process.
 
 This test drives the real message path (create a Smart-Routing session, send
 turns over ``POST /v1/sessions/{id}/events``, read ``GET /v1/info``) with the
-real :class:`~omnigent.server.smart_routing.ExternalRoutingClient` wired at a
+real :class:`~pantheon.server.smart_routing.ExternalRoutingClient` wired at a
 loopback service returning that 404 body verbatim.
 """
 
@@ -28,9 +28,9 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runtime import _globals as runtime_globals
-from omnigent.server.routing_backend import RoutingBackends
-from omnigent.server.smart_routing import ExternalRoutingClient
+from pantheon.runtime import _globals as runtime_globals
+from pantheon.server.routing_backend import RoutingBackends
+from pantheon.server.smart_routing import ExternalRoutingClient
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
@@ -159,7 +159,7 @@ class _NoCatalogRunner:
 
 def _stub_runner(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     """Patch ``_get_runner_client`` to a stub; return the forwarded bodies."""
-    from omnigent.server.routes import sessions as sessions_mod
+    from pantheon.server.routes import sessions as sessions_mod
 
     forwarded: list[dict[str, Any]] = []
 
@@ -179,7 +179,7 @@ async def _routing_session(client: httpx.AsyncClient) -> str:
         client,
         name="routing-selection-404",
         executor={
-            "type": "omnigent",
+            "type": "pantheon",
             "config": {"harness": "claude-sdk"},
             "model": "databricks-claude-sonnet-4-6",
         },

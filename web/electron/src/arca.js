@@ -3,13 +3,13 @@
 /**
  * Arca host connection.
  *
- * Connecting an Arca instance as an Omnigent host means running, over
+ * Connecting an Arca instance as an Pantheon host means running, over
  * `arca ssh`:
  *
  *   isaac omni host --server <url> --background --non-interactive
  *
  * The remote daemon then opens the ordinary outbound host tunnel using the
- * instance's own Omnigent OAuth grant; generic Arca sign-in is not sufficient.
+ * instance's own Pantheon OAuth grant; generic Arca sign-in is not sufficient.
  * `--background` exits 0 only once the daemon registered with the server, and
  * `--non-interactive` fails instead of waiting on a browser login, so the exit
  * code is a reliable signal.
@@ -56,8 +56,8 @@ const SAFE_URL_RE = /^[A-Za-z0-9\-._~:/?=&%]+$/;
 
 /**
  * Well-known install locations for the arca binary. Probed because a
- * GUI-launched Electron app inherits a minimal PATH (mirrors the omnigent CLI
- * resolution in omnigent_cli.js).
+ * GUI-launched Electron app inherits a minimal PATH (mirrors the pantheon CLI
+ * resolution in pantheon_cli.js).
  *
  * @returns {string[]}
  */
@@ -207,7 +207,7 @@ function buildLoginArgs(serverUrl) {
 
 /**
  * Map a failed connect run to an actionable user-facing result. Matched
- * against known arca / omnigent CLI failure shapes; anything unrecognized
+ * against known arca / pantheon CLI failure shapes; anything unrecognized
  * falls through to the captured output.
  *
  * `errorKind` lets callers offer the one fix that applies (retry, sign in on
@@ -238,7 +238,7 @@ function describeConnectFailure(run) {
   }
   // `omni host --non-interactive` fails with a sign-in hint when the instance's
   // credentials can't mint a server token.
-  if (/OMNIGENT_AUTH_REQUIRED|not signed in|authentication failed \(HTTP 401\)/i.test(output)) {
+  if (/PANTHEON_AUTH_REQUIRED|not signed in|authentication failed \(HTTP 401\)/i.test(output)) {
     return {
       ok: false,
       authError: true,
@@ -654,7 +654,7 @@ async function runArcaExtend(mode, deps = {}) {
 }
 
 /**
- * Start connecting the user's Arca instance to `serverUrl` as an Omnigent
+ * Start connecting the user's Arca instance to `serverUrl` as an Pantheon
  * host, streaming the command's live output. Built for the connect console:
  * the caller shows `command` to the user, pipes `onOutput` chunks into a
  * terminal pane, and may `cancel()` (window closed). The promise never
@@ -837,7 +837,7 @@ function startArcaLogin(serverUrl, deps = {}) {
 }
 
 /**
- * Connect the user's Arca instance to `serverUrl` as an Omnigent host. Thin
+ * Connect the user's Arca instance to `serverUrl` as an Pantheon host. Thin
  * non-streaming wrapper over {@link startArcaConnect}; never rejects.
  *
  * @param {string} serverUrl The window's connected server URL.
@@ -888,7 +888,7 @@ function resolveDbcertPathAsync(deps = {}) {
  */
 async function runDbcertRefresh(deps = {}) {
   return runDbcertCommand(
-    ["--force", "--caller-name", "omnigent", "--update-kubeconfig=false"],
+    ["--force", "--caller-name", "pantheon", "--update-kubeconfig=false"],
     "sign-in",
     deps,
   );

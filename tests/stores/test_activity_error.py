@@ -11,8 +11,8 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import event
 
-from omnigent.db.db_models import SqlConversationLabel
-from omnigent.entities import (
+from pantheon.db.db_models import SqlConversationLabel
+from pantheon.entities import (
     CompactionData,
     ConversationItem,
     ErrorData,
@@ -20,12 +20,12 @@ from omnigent.entities import (
     MessageData,
     NewConversationItem,
 )
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
-from omnigent.stores.conversation_store.activity_error import (
+from pantheon.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+from pantheon.stores.conversation_store.activity_error import (
     LATEST_ACTIVITY_ERROR_LABEL_KEY,
     fold_activity_error,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 _KEY = LATEST_ACTIVITY_ERROR_LABEL_KEY
 

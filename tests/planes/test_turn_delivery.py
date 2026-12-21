@@ -10,23 +10,23 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.planes.api import (
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.planes.api import (
     PLANE_API_HEADER,
     PLANE_API_VERSION,
     RoleSessionRequest,
     TurnDeliveryRequest,
 )
-from omnigent.planes.http_client import HttpTurnDelivery
-from omnigent.planes.inprocess import InProcessTurnDelivery
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.startup_inputs import ManagedStartupInputs
-from omnigent.stores.conversation_store import STUCK_NOTIFIED_LABEL_KEY, DeliveryClaim
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.factory_delivery import receipt_bucket
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.planes.http_client import HttpTurnDelivery
+from pantheon.planes.inprocess import InProcessTurnDelivery
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.startup_inputs import ManagedStartupInputs
+from pantheon.stores.conversation_store import STUCK_NOTIFIED_LABEL_KEY, DeliveryClaim
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.factory_delivery import receipt_bucket
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.planes._fixtures import assert_fixture_hashes, fixture_pairs
 from tests.server.conftest import mock_llm as mock_llm
@@ -107,12 +107,12 @@ async def test_delivery_acceptance_grid(
         if target == "archived":
             store.update_conversation(conv.id, archived=True)
         if target == "closed":
-            store.set_labels(conv.id, {"omnigent.closed": "true"})
+            store.set_labels(conv.id, {"pantheon.closed": "true"})
         if target in {"remote", "claim", "lost-claim"} or target.startswith("collision-"):
             store.touch_runner_liveness(["plane-runner"], int(time.time()))
         if target == "stored-decode":
             # Version-skewed stored enums must not become terminal request refusals.
-            from omnigent.db.db_models import SqlConversationMetadata
+            from pantheon.db.db_models import SqlConversationMetadata
 
             with store._session_immediate("future_live_status") as session:
                 meta = session.get(SqlConversationMetadata, (WORKSPACE, conv.id))
@@ -151,14 +151,14 @@ async def test_delivery_acceptance_grid(
                     "delivery_claim": DeliveryClaim(
                         source.id, STUCK_NOTIFIED_LABEL_KEY, pin, request.stable_id
                     ),
-                    "label_keys": ("omnigent.closed",),
+                    "label_keys": ("pantheon.closed",),
                 }
             )
         session_id = "d" * 32 if target == "missing" else conv.id
         try:
             if form == "http":
-                from omnigent.planes.handlers import SharedTokenAuth, create_session_plane_app
-                from omnigent.planes.http_client import HttpTurnDelivery
+                from pantheon.planes.handlers import SharedTokenAuth, create_session_plane_app
+                from pantheon.planes.http_client import HttpTurnDelivery
 
                 internal = create_session_plane_app(app, auth=SharedTokenAuth(TOKEN))
                 delivery = HttpTurnDelivery(
@@ -193,8 +193,8 @@ async def test_delivery_acceptance_grid(
                             ), sql
                 if attempt == 0 and target.startswith("collision-"):
                     if target == "collision-author":
-                        from omnigent.entities.conversation import NewConversationItem
-                        from omnigent.server import startup_inputs
+                        from pantheon.entities.conversation import NewConversationItem
+                        from pantheon.server import startup_inputs
 
                         [saved] = store.list_pending_inputs(conv.id)
                         store.append(
@@ -283,7 +283,7 @@ async def test_delivery_acceptance_grid(
                             )
                             is True
                         )
-                        store.set_labels(conv.id, {"omnigent.closed": "true"})
+                        store.set_labels(conv.id, {"pantheon.closed": "true"})
                         status = 200
                     request = request.model_copy(
                         update={
@@ -304,8 +304,8 @@ async def test_delivery_acceptance_grid(
                     # A previous receipt codec still acknowledges a saved, removed input.
                     import hashlib
 
-                    from omnigent.db.db_models import LABEL_VALUE_MAX_LEN, SqlConversationLabel
-                    from omnigent.stores.factory_delivery import reserve_receipt
+                    from pantheon.db.db_models import LABEL_VALUE_MAX_LEN, SqlConversationLabel
+                    from pantheon.stores.factory_delivery import reserve_receipt
 
                     previous_fingerprint = hashlib.sha256(
                         json.dumps(
@@ -340,7 +340,7 @@ async def test_delivery_acceptance_grid(
                         assert (
                             response.status_code == 409 and response.json()["code"] == "conflict"
                         )
-                    store.set_labels(conv.id, {"omnigent.closed": "true"})
+                    store.set_labels(conv.id, {"pantheon.closed": "true"})
             if target == "remote":
                 for changed in (
                     {"text": "An incompatible retry"},
@@ -362,9 +362,9 @@ async def test_delivery_acceptance_grid(
                     response = await raw.post(
                         f"/internal/v1/sessions/{session_id}/turns",
                         json=request.model_dump(),
-                        headers={"X-Omnigent-Plane-Token": TOKEN},
+                        headers={"X-Pantheon-Plane-Token": TOKEN},
                     )
-                assert response.headers["X-Omnigent-Plane-Api"] == PLANE_API_VERSION
+                assert response.headers["X-Pantheon-Plane-Api"] == PLANE_API_VERSION
                 assert response.status_code == status
                 if status != 200:
                     assert (
@@ -417,7 +417,7 @@ async def test_delivery_acceptance_grid(
 )
 async def test_authentication_precedes_body_and_workspace_queries(db_uri: str, path: str) -> None:
     # Malformed bodies and foreign tenant IDs must not trigger reads before authentication.
-    from omnigent.planes.handlers import SharedTokenAuth, create_session_plane_app
+    from pantheon.planes.handlers import SharedTokenAuth, create_session_plane_app
 
     store = SqlAlchemyConversationStore(db_uri)
     inputs = ManagedStartupInputs(store, HostRegistry())
@@ -435,23 +435,23 @@ async def test_authentication_precedes_body_and_workspace_queries(db_uri: str, p
                 response = await client.post(
                     path,
                     content=b"not json",
-                    headers={} if token is None else {"X-Omnigent-Plane-Token": token},
+                    headers={} if token is None else {"X-Pantheon-Plane-Token": token},
                 )
             assert response.status_code == 401
             assert response.json()["code"] == "unauthorized"
-            assert response.headers["X-Omnigent-Plane-Api"] == PLANE_API_VERSION
+            assert response.headers["X-Pantheon-Plane-Api"] == PLANE_API_VERSION
             assert statements == []
         response = await client.post(
-            "/internal/v1/missing", headers={"X-Omnigent-Plane-Token": TOKEN}
+            "/internal/v1/missing", headers={"X-Pantheon-Plane-Token": TOKEN}
         )
         assert response.status_code == 404 and response.json()["code"] == "not_found"
-        assert response.headers["X-Omnigent-Plane-Api"] == PLANE_API_VERSION
+        assert response.headers["X-Pantheon-Plane-Api"] == PLANE_API_VERSION
         app.state.feature_flags = FeatureFlags()
         with recorded_statements(db_uri) as statements:
             response = await client.post(
                 path,
                 json={"workspace_id": 41},
-                headers={"X-Omnigent-Plane-Token": TOKEN},
+                headers={"X-Pantheon-Plane-Token": TOKEN},
             )
         disabled_status = 503 if path.startswith("/internal/v1/role-sessions") else 404
         assert response.status_code == disabled_status
@@ -481,7 +481,7 @@ async def test_authentication_precedes_body_and_workspace_queries(db_uri: str, p
                     "session_id": "d" * 32,
                     "binding_id": "e" * 32,
                 },
-                headers={"X-Omnigent-Plane-Token": TOKEN},
+                headers={"X-Pantheon-Plane-Token": TOKEN},
             )
         assert response.status_code == disabled_status and statements == []
 
@@ -491,8 +491,8 @@ async def test_golden_requests_and_replies(
     runtime_init: None, db_uri: str, tmp_path: Path
 ) -> None:
     # Frozen wire examples catch skew that a same-version round trip conceals.
-    from omnigent.planes.handlers import SharedTokenAuth, create_session_plane_app
-    from omnigent.planes.http_client import HttpTurnDelivery
+    from pantheon.planes.handlers import SharedTokenAuth, create_session_plane_app
+    from pantheon.planes.http_client import HttpTurnDelivery
 
     with workspace_scope(WORKSPACE):
         store = SqlAlchemyConversationStore(db_uri)
@@ -519,10 +519,10 @@ async def test_golden_requests_and_replies(
                     response = await raw.post(
                         f"/internal/v1/sessions/{conv.id}/turns",
                         json={**wire, "future_optional": True},
-                        headers={"X-Omnigent-Plane-Token": TOKEN, "X-Workspace-Id": "999"},
+                        headers={"X-Pantheon-Plane-Token": TOKEN, "X-Workspace-Id": "999"},
                     )
                     assert response.status_code == 200 and response.json() == reply
-                    assert response.headers["X-Omnigent-Plane-Api"] == PLANE_API_VERSION
+                    assert response.headers["X-Pantheon-Plane-Api"] == PLANE_API_VERSION
                 async with HttpTurnDelivery(
                     token=TOKEN, transport=httpx.ASGITransport(app=internal)
                 ) as client:
@@ -566,7 +566,7 @@ async def test_transport_outcomes_are_bounded(
     failure: str | int, expected: bool | None, budget: int, caplog: pytest.LogCaptureFixture
 ) -> None:
     # The HTTP boundary can lose acknowledgements or credentials independently of storage.
-    from omnigent.planes.http_client import HttpTurnDelivery
+    from pantheon.planes.http_client import HttpTurnDelivery
 
     attempts = []
     clock = [100.0]
@@ -589,7 +589,7 @@ async def test_transport_outcomes_are_bounded(
                 409,
                 headers={}
                 if failure == "bare-409"
-                else {"X-Omnigent-Plane-Api": "2.0" if failure == "foreign-409" else "1.0"},
+                else {"X-Pantheon-Plane-Api": "2.0" if failure == "foreign-409" else "1.0"},
                 json={
                     "code": "error" if failure == "wrong-conflict" else "conflict",
                     "message": "test",
@@ -601,7 +601,7 @@ async def test_transport_outcomes_are_bounded(
             return httpx.Response(
                 404,
                 headers={
-                    "X-Omnigent-Plane-Api": "2.0"
+                    "X-Pantheon-Plane-Api": "2.0"
                     if failure == "foreign-version"
                     else "1.99"
                     if failure == "future-minor"
@@ -628,7 +628,7 @@ async def test_transport_outcomes_are_bounded(
             return httpx.Response(200, json={"result": "saved"})
         return httpx.Response(
             int(failure),
-            headers={"X-Omnigent-Plane-Api": "1.0"},
+            headers={"X-Pantheon-Plane-Api": "1.0"},
             json={
                 "code": {404: "gone", 409: "conflict", 422: "invalid"}.get(failure, "error"),
                 "message": "test",
@@ -646,7 +646,7 @@ async def test_transport_outcomes_are_bounded(
         token=TOKEN, transport=httpx.MockTransport(server), clock=lambda: clock[0]
     ) as client:
         if failure in ("capacity-negative", "capacity-overlong"):
-            from omnigent.stores.factory_delivery import RECEIPT_MAX_AGE, FactoryDeliveryDeferred
+            from pantheon.stores.factory_delivery import RECEIPT_MAX_AGE, FactoryDeliveryDeferred
 
             with pytest.raises(FactoryDeliveryDeferred) as deferred:
                 await client.deliver("d" * 32, request)
@@ -700,7 +700,7 @@ async def test_public_app_refuses_private_paths_with_spa_and_prefix(
     root: str,
 ) -> None:
     # A static mount can expose private-looking paths even without an API route.
-    from omnigent.server import app as app_module
+    from pantheon.server import app as app_module
 
     spa = tmp_path / "spa"
     spa.mkdir()
@@ -812,7 +812,7 @@ async def test_role_transport_failure_grid_preserves_the_claim(
     failure: int | str, budget: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Transport faults guard retry budgets and stable ids when acknowledgements are lost.
-    from omnigent.planes.http_client import HttpRoleSessions
+    from pantheon.planes.http_client import HttpRoleSessions
 
     attempts: list[str] = []
     probes = 0
@@ -854,7 +854,7 @@ async def test_role_transport_failure_grid_preserves_the_claim(
                 json={"code": "gone", "message": "Role no longer exists"},
                 headers={
                     PLANE_API_HEADER: PLANE_API_VERSION,
-                    "X-Omnigent-Role-Delegation": "1",
+                    "X-Pantheon-Role-Delegation": "1",
                 },
             )
         if failure == "timeout":
@@ -898,7 +898,7 @@ async def test_role_transport_failure_grid_preserves_the_claim(
 
             reader = InMemoryMetricReader()
             provider = MeterProvider(metric_readers=[reader])
-            monkeypatch.setenv("OMNIGENT_TELEMETRY_ENABLED", "1")
+            monkeypatch.setenv("PANTHEON_TELEMETRY_ENABLED", "1")
             monkeypatch.setattr(metrics, "get_meter", provider.get_meter)
             try:
                 await client.discard("unused-session")
@@ -910,12 +910,12 @@ async def test_role_transport_failure_grid_preserves_the_claim(
                     for scope in resource.scope_metrics
                     for metric in scope.metrics
                 }
-                assert counters["omnigent.planes.role_sessions.kept"] == 1
+                assert counters["pantheon.planes.role_sessions.kept"] == 1
                 assert attempts == []
             finally:
                 provider.shutdown()
             return
-        with pytest.raises(OmnigentError) as error:
+        with pytest.raises(PantheonError) as error:
             await client.create(request)
         assert error.value.code == {
             401: ErrorCode.FORBIDDEN,
@@ -932,10 +932,10 @@ async def test_role_transport_failure_grid_preserves_the_claim(
         if failure in {"unknown-route-404", "unknown-route-405"}:
             assert "too old to start role sessions" in str(error.value)
         if failure in (401, 403):
-            with pytest.raises(OmnigentError):
+            with pytest.raises(PantheonError):
                 await client.create(request)
         if failure == "delegation-recovery":
-            with pytest.raises(OmnigentError) as recovering:
+            with pytest.raises(PantheonError) as recovering:
                 await client.create(request, recovering=True)
             assert recovering.value.code == ErrorCode.RUNNER_UNAVAILABLE
             reply = await client.create(request, recovering=True)
@@ -952,9 +952,9 @@ async def _queue_forward(inputs: ManagedStartupInputs, session_id: str, binding:
     """Save a capped forward through *binding*, as the Slack forwarding route does."""
     from starlette.datastructures import Headers
 
-    from omnigent.factory.session_messaging import forwarded_message, link_context
-    from omnigent.server.auth import LEVEL_EDIT
-    from omnigent.server.schemas import SessionEventInput
+    from pantheon.factory.session_messaging import forwarded_message, link_context
+    from pantheon.server.auth import LEVEL_EDIT
+    from pantheon.server.schemas import SessionEventInput
 
     text = forwarded_message(link_context(PROJECT, binding, "C0LINK"), "Please investigate.")
     event = SessionEventInput(
@@ -985,8 +985,8 @@ async def test_withdrawing_forwards_drops_only_that_links_unclaimed_forwards(
 ) -> None:
     # A claimed input, one through another link or one in another tenant's session must
     # survive: dropping it would lose a running turn's cap or another sender's request.
-    from omnigent.server.factory_turn_cap import entries
-    from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL
+    from pantheon.server.factory_turn_cap import entries
+    from pantheon.session_level_cap import FORWARDED_INPUT_CAP_LABEL
 
     link, other_link = "e" * 32, "f" * 32
     with workspace_scope(WORKSPACE):
@@ -1004,7 +1004,7 @@ async def test_withdrawing_forwards_drops_only_that_links_unclaimed_forwards(
             waiting = await _queue_forward(inputs, conv.id, link)
             other = await _queue_forward(inputs, conv.id, other_link)
             if form == "http":
-                from omnigent.planes.handlers import SharedTokenAuth, create_session_plane_app
+                from pantheon.planes.handlers import SharedTokenAuth, create_session_plane_app
 
                 internal = create_session_plane_app(app, auth=SharedTokenAuth(TOKEN))
                 delivery = HttpTurnDelivery(
@@ -1038,7 +1038,7 @@ async def test_golden_withdraw_forwards_request_and_reply(
     runtime_init: None, db_uri: str, tmp_path: Path
 ) -> None:
     # Frozen wire examples catch skew that a same-version round trip conceals.
-    from omnigent.planes.handlers import SharedTokenAuth, create_session_plane_app
+    from pantheon.planes.handlers import SharedTokenAuth, create_session_plane_app
 
     [(wire, reply)] = fixture_pairs("withdraw-")
     with workspace_scope(WORKSPACE):
@@ -1056,10 +1056,10 @@ async def test_golden_withdraw_forwards_request_and_reply(
                 response = await raw.post(
                     "/internal/v1/turns/withdraw-forwards",
                     json={**wire, "session_id": conv.id, "future_optional": True},
-                    headers={"X-Omnigent-Plane-Token": TOKEN, "X-Workspace-Id": "999"},
+                    headers={"X-Pantheon-Plane-Token": TOKEN, "X-Workspace-Id": "999"},
                 )
             assert response.status_code == 200 and response.json() == reply
-            assert response.headers["X-Omnigent-Plane-Api"] == PLANE_API_VERSION
+            assert response.headers["X-Pantheon-Plane-Api"] == PLANE_API_VERSION
             await _queue_forward(inputs, conv.id, wire["binding_id"])
             async with HttpTurnDelivery(
                 token=TOKEN, transport=httpx.ASGITransport(app=internal)
@@ -1116,8 +1116,8 @@ async def test_a_cancelled_withdrawal_still_reports_each_committed_removal(
 
     import sqlalchemy as sa
 
-    from omnigent.db.db_models import SqlConversationItem
-    from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL
+    from pantheon.db.db_models import SqlConversationItem
+    from pantheon.session_level_cap import FORWARDED_INPUT_CAP_LABEL
     from tests._helpers.polling import poll_until_async
 
     dialect = sa.make_url(db_uri).get_backend_name()

@@ -13,15 +13,15 @@ from alembic import command
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
-from omnigent.db.compression import decode, encode
-from omnigent.db.utils import _build_alembic_config, get_or_create_engine
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.db.compression import decode, encode
+from pantheon.db.utils import _build_alembic_config, get_or_create_engine
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.migrations import migration_connection
 
-_TABLE = "omnigent_conversation_metadata"
+_TABLE = "pantheon_conversation_metadata"
 _PREVIOUS = "kk1a2b3c4d5e"
 _REVISION = "ll1a2b3c4d5e"
-_MIGRATION = "omnigent.db.migrations.versions.ll1a2b3c4d5e_compress_inference_snapshot"
+_MIGRATION = "pantheon.db.migrations.versions.ll1a2b3c4d5e_compress_inference_snapshot"
 
 
 def _migrate(engine: sa.Engine, revision: str, *, downgrade: bool = False) -> None:

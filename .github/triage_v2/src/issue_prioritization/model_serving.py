@@ -22,9 +22,9 @@ def serving_endpoint_classifier(
     workspace = workspace or WorkspaceClient()
     gateway_url = None
     gateway_headers = {}
-    if os.environ.get("OMNIGENT_CI_PIPELINE") or os.environ.get("OMNIGENT_CI_CONTEXT"):
+    if os.environ.get("PANTHEON_CI_PIPELINE") or os.environ.get("PANTHEON_CI_CONTEXT"):
         # GitHub supplies the trusted checkout on PYTHONPATH; deployed jobs stay standalone.
-        from omnigent.databricks_ai_gateway import (
+        from pantheon.databricks_ai_gateway import (
             ci_gateway_base_url,
             ci_request_tags,
             gateway_request_tag_headers,

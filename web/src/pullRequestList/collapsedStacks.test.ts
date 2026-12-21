@@ -32,7 +32,7 @@ describe("useCollapsedStacks", () => {
 
     act(() => again.result.current.setCollapsed(url(100), false));
     expect(again.result.current.isCollapsed(url(100))).toBe(false);
-    expect(localStorage.getItem("omnigent:pull-requests-collapsed-stacks")).toBeNull();
+    expect(localStorage.getItem("pantheon:pull-requests-collapsed-stacks")).toBeNull();
   });
 
   it("folds nothing while the account isn't known", () => {
@@ -43,7 +43,7 @@ describe("useCollapsedStacks", () => {
   });
 
   it("ignores a damaged saved list", () => {
-    localStorage.setItem("omnigent:pull-requests-collapsed-stacks", "{not json");
+    localStorage.setItem("pantheon:pull-requests-collapsed-stacks", "{not json");
     const { result } = renderHook(() => useCollapsedStacks("scope"));
     expect(result.current.isCollapsed(url(100))).toBe(false);
   });

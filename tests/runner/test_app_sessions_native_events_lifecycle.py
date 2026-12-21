@@ -18,28 +18,28 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
-from omnigent.entities.session_resources import SessionResourceView
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.harnesses.claude_native.bridge import (
+from pantheon.entities.session_resources import SessionResourceView
+from pantheon.harnesses.claude_native import bridge as claude_native_bridge
+from pantheon.harnesses.claude_native.bridge import (
     bridge_dir_for_conversation_id,
 )
-from omnigent.harnesses.codex_native import bridge as codex_native_bridge
-from omnigent.harnesses.codex_native.side_chat import (
+from pantheon.harnesses.codex_native import bridge as codex_native_bridge
+from pantheon.harnesses.codex_native.side_chat import (
     SideChatEffortUnavailable,
     SideChatValidationError,
 )
-from omnigent.harnesses.cursor_native import bridge as cursor_native_bridge
-from omnigent.harnesses.cursor_native import main as cursor_native
-from omnigent.harnesses.kiro_native import bridge as kiro_native_bridge
-from omnigent.harnesses.kiro_native import main as kiro_native
-from omnigent.runner import create_runner_app, model_option_routes, subagent_work
-from omnigent.runner.resource_registry import (
+from pantheon.harnesses.cursor_native import bridge as cursor_native_bridge
+from pantheon.harnesses.cursor_native import main as cursor_native
+from pantheon.harnesses.kiro_native import bridge as kiro_native_bridge
+from pantheon.harnesses.kiro_native import main as kiro_native
+from pantheon.runner import create_runner_app, model_option_routes, subagent_work
+from pantheon.runner.resource_registry import (
     KIRO_NATIVE_TERMINAL_ROLE,
     TerminalExitEvent,
     TerminalLifecycle,
 )
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from omnigent.terminals import TerminalRegistry
+from pantheon.spec.types import AgentSpec, ExecutorSpec
+from pantheon.terminals import TerminalRegistry
 from tests.budgets import budget
 from tests.runner.conftest import (
     _build_app_for_spec,
@@ -53,7 +53,7 @@ from tests.runner.native_helpers import _harness_spec
 
 
 class _EventRecordingServerClient(NullServerClient):
-    """Records Omnigent ``external_*`` event POSTs for assertion.
+    """Records Pantheon ``external_*`` event POSTs for assertion.
 
     Subclasses :class:`NullServerClient` so all other runner→AP calls still
     succeed silently; captures ``external_conversation_item`` bodies so a
@@ -82,10 +82,10 @@ class _RecordingCodexAppServerClient:
     Test double for Codex app-server JSON-RPC controls.
 
     :param transport: Transport passed to
-        :func:`omnigent.harnesses.codex_native.app_server.client_for_transport`, e.g.
+        :func:`pantheon.harnesses.codex_native.app_server.client_for_transport`, e.g.
         ``"ws://127.0.0.1:1234"``.
     :param client_name: App-server client name, e.g.
-        ``"omnigent-codex-native-runner"``.
+        ``"pantheon-codex-native-runner"``.
     """
 
     def __init__(self, transport: str, client_name: str) -> None:
@@ -166,13 +166,13 @@ async def test_events_codex_native_settings_change_uses_thread_settings_update(
     """
     Codex-native model / effort updates call ``thread/settings/update``.
 
-    The web UI persists model and effort through Omnigent's normal session
+    The web UI persists model and effort through Pantheon's normal session
     PATCH path. The runner must translate the forwarded control event into
     Codex app-server's structured settings RPC, not type into the terminal or
     204 as a no-op. The update is a next-turn setting: it is valid even when
     no active turn id is recorded.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     conv_id = "524fe55f9d5a7f66fec5c5401a930b84"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -190,13 +190,13 @@ async def test_events_codex_native_settings_change_uses_thread_settings_update(
 
     fake_client = _RecordingCodexAppServerClient(
         transport="ws://127.0.0.1:43210",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
     )
 
     def _fake_client_for_transport(
         transport: str,
         *,
-        client_name: str = "omnigent",
+        client_name: str = "pantheon",
     ) -> _RecordingCodexAppServerClient:
         """
         Return the fake Codex app-server client for the recorded bridge state.
@@ -204,7 +204,7 @@ async def test_events_codex_native_settings_change_uses_thread_settings_update(
         :param transport: App-server transport from bridge state, e.g.
             ``"ws://127.0.0.1:43210"``.
         :param client_name: Client name supplied by the runner, e.g.
-            ``"omnigent-codex-native-runner"``.
+            ``"pantheon-codex-native-runner"``.
         :returns: Fake client that records JSON-RPC calls.
         """
         assert transport == fake_client.transport
@@ -288,9 +288,9 @@ async def test_codex_native_reset_without_a_current_model_is_rejected_before_con
     tmp_path: Path,
 ) -> None:
     """An unsatisfiable native reset is invalid input and must not open a connection."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.native_controls import NativeControls, build_native_controls
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.native_controls import NativeControls, build_native_controls
 
     conv_id = uuid.uuid4().hex
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path)
@@ -344,8 +344,8 @@ async def test_codex_native_settings_update_times_out_and_releases_the_lock(
     stalled: str,
 ) -> None:
     """Only a pending write is unconfirmed; all timeout paths release the settings lock."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.runner import native_controls, turn_routing
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.runner import native_controls, turn_routing
 
     conv_id = "1f2e3d4c5b6a49788796a5b4c3d2e1f0"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -393,7 +393,7 @@ async def test_codex_native_settings_update_times_out_and_releases_the_lock(
     clients: list[_StallingClient] = []
 
     def _fake_client_for_transport(
-        transport: str, *, client_name: str = "omnigent"
+        transport: str, *, client_name: str = "pantheon"
     ) -> _StallingClient:
         clients.append(_StallingClient(transport=transport, client_name=client_name))
         return clients[-1]
@@ -433,8 +433,8 @@ async def test_codex_native_late_settings_ack_still_reaches_an_older_server(
     tmp_path: Path,
 ) -> None:
     """A server without timeout negotiation gets a late confirmation, not an early 504."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.runner import native_controls, turn_routing
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.runner import native_controls, turn_routing
 
     conv_id = uuid.uuid4().hex
     monkeypatch.setattr(codex_native_app_server, "_effort_catalog_cache", {})
@@ -505,7 +505,7 @@ async def test_codex_native_model_switch_inherits_an_effort_whose_config_write_f
     expected_config_effort: str,
 ) -> None:
     """A model-only switch keeps the applied effort even when the config still has the old one."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     conv_id = uuid.uuid4().hex
     transport = str(tmp_path / "codex.sock")
@@ -620,9 +620,9 @@ async def test_codex_native_settings_change_clamps_and_mirrors_effort(
     expected_effort: str,
 ) -> None:
     """Immediate picker updates validate inherited effort and save the applied settings."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.native_controls import NativeControls, build_native_controls
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.native_controls import NativeControls, build_native_controls
 
     conv_id = uuid.uuid4().hex
     transport = str(tmp_path / "codex.sock")
@@ -733,7 +733,7 @@ async def test_codex_native_effort_uses_the_applied_model_after_a_failed_mirror(
     expected_config_model: str,
 ) -> None:
     """A stale config model must not decide which efforts the applied model accepts."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     conv_id = uuid.uuid4().hex
     transport = str(tmp_path / "codex.sock")
@@ -822,7 +822,7 @@ async def test_codex_native_concurrent_settings_use_the_applied_model(
     tmp_path: Path,
 ) -> None:
     """An effort pick waits for an overlapping model switch to finish mirroring."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     conv_id = uuid.uuid4().hex
     transport = str(tmp_path / "codex.sock")
@@ -934,8 +934,8 @@ async def test_events_codex_native_plan_mode_change_keeps_codex_plan_preset(
     coding. The agent's instructions stay in the private ``config.toml``'s
     additive top-level key, which the toggle must not copy into the mode.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.harnesses.codex_native.bridge import codex_home_for_bridge_dir
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native.bridge import codex_home_for_bridge_dir
 
     conv_id = "6f2f8f7f6a3b4c5d9e0f1a2b3c4d5e6f"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -958,11 +958,11 @@ async def test_events_codex_native_plan_mode_change_keeps_codex_plan_preset(
 
     fake_client = _RecordingCodexAppServerClient(
         transport="ws://127.0.0.1:43210",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
     )
 
     def _fake_client_for_transport(
-        transport: str, *, client_name: str = "omnigent"
+        transport: str, *, client_name: str = "pantheon"
     ) -> _RecordingCodexAppServerClient:
         assert transport == fake_client.transport
         assert client_name == fake_client.client_name
@@ -981,7 +981,7 @@ async def test_events_codex_native_plan_mode_change_keeps_codex_plan_preset(
         del args, kwargs
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_codex_terminal", _no_op_auto_create
+        "pantheon.runner.native.orchestration._auto_create_codex_terminal", _no_op_auto_create
     )
 
     app, _ = await _build_app_for_spec(codex_native_spec)
@@ -1195,9 +1195,9 @@ async def test_opencode_native_model_options_reads_server_catalog(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    from omnigent.harnesses.opencode_native import app_server as opencode_native_app_server
-    from omnigent.harnesses.opencode_native import bridge as opencode_native_bridge
-    from omnigent.harnesses.opencode_native.bridge import OpenCodeNativeBridgeState
+    from pantheon.harnesses.opencode_native import app_server as opencode_native_app_server
+    from pantheon.harnesses.opencode_native import bridge as opencode_native_bridge
+    from pantheon.harnesses.opencode_native.bridge import OpenCodeNativeBridgeState
 
     conv_id = "conv_opencode_native_model_options"
     monkeypatch.setattr(opencode_native_bridge, "_BRIDGE_ROOT", tmp_path)
@@ -1274,15 +1274,15 @@ async def test_bound_opencode_switch_qualifies_the_literal_gateway_id(
 ) -> None:
     from unittest.mock import Mock
 
-    from omnigent.inference_config import inference_config_scope
-    from omnigent.spec.types import ExecutorSpec
+    from pantheon.inference_config import inference_config_scope
+    from pantheon.spec.types import ExecutorSpec
 
     update = Mock(return_value=True)
-    monkeypatch.setattr("omnigent.harnesses.opencode_native.bridge.update_model_override", update)
+    monkeypatch.setattr("pantheon.harnesses.opencode_native.bridge.update_model_override", update)
     spec = AgentSpec(
         spec_version=1,
         name="bound-opencode",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "opencode-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "opencode-native"}),
     )
 
     async def resolve(_agent: str, session_id: str | None = None) -> AgentSpec:
@@ -1299,8 +1299,8 @@ async def test_bound_opencode_switch_qualifies_the_literal_gateway_id(
             "harnesses": {
                 "opencode-native": {
                     "provider": "gateway",
-                    "default_model": "omnigent/literal",
-                    "model_allowlist": ["omnigent/literal"],
+                    "default_model": "pantheon/literal",
+                    "model_allowlist": ["pantheon/literal"],
                 }
             }
         },
@@ -1313,10 +1313,10 @@ async def test_bound_opencode_switch_qualifies_the_literal_gateway_id(
         with inference_config_scope(profile):
             response = await client.post(
                 "/v1/sessions/bound-opencode/events",
-                json={"type": "model_change", "model": "omnigent/literal"},
+                json={"type": "model_change", "model": "pantheon/literal"},
             )
     assert response.status_code == 200, response.text
-    assert update.call_args.args[1] == "omnigent/omnigent/literal"
+    assert update.call_args.args[1] == "pantheon/pantheon/literal"
 
 
 @pytest.mark.asyncio
@@ -1324,16 +1324,16 @@ async def test_opencode_model_switch_sets_model_on_live_session(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    from omnigent.harnesses.opencode_native import bridge as opencode_native_bridge
-    from omnigent.harnesses.opencode_native.bridge import OpenCodeNativeBridgeState
-    from omnigent.runner.app import _AUTO_OPENCODE_SERVERS
+    from pantheon.harnesses.opencode_native import bridge as opencode_native_bridge
+    from pantheon.harnesses.opencode_native.bridge import OpenCodeNativeBridgeState
+    from pantheon.runner.app import _AUTO_OPENCODE_SERVERS
 
     conv_id = "c6d1e2f3a4b54c6d8e9f0a1b2c3d4e5f"
     monkeypatch.setattr(opencode_native_bridge, "_BRIDGE_ROOT", tmp_path)
     update = Mock(return_value=True)
-    monkeypatch.setattr("omnigent.harnesses.opencode_native.bridge.update_model_override", update)
+    monkeypatch.setattr("pantheon.harnesses.opencode_native.bridge.update_model_override", update)
     monkeypatch.setattr(
-        "omnigent.harnesses.opencode_native.bridge.read_bridge_state",
+        "pantheon.harnesses.opencode_native.bridge.read_bridge_state",
         lambda _dir: OpenCodeNativeBridgeState(
             session_id=conv_id,
             server_base_url="http://127.0.0.1:1",
@@ -1363,7 +1363,7 @@ async def test_opencode_model_switch_sets_model_on_live_session(
     spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "opencode-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "opencode-native"}),
     )
 
     async def _resolver(agent_id: str, session_id: str | None = None) -> AgentSpec:
@@ -1398,20 +1398,20 @@ async def test_opencode_model_switch_sets_model_on_live_session(
 async def test_opencode_model_switch_records_last_applied_model(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.harnesses.opencode_native.bridge import OpenCodeNativeBridgeState
-    from omnigent.runner.app import _AUTO_OPENCODE_SERVERS
+    from pantheon.harnesses.opencode_native.bridge import OpenCodeNativeBridgeState
+    from pantheon.runner.app import _AUTO_OPENCODE_SERVERS
 
     conv_id = "d7e2f3a4b5c64d7e8f9a0b1c2d3e4f5a"
     monkeypatch.setattr(
-        "omnigent.harnesses.opencode_native.bridge.update_model_override",
+        "pantheon.harnesses.opencode_native.bridge.update_model_override",
         Mock(return_value=True),
     )
     record = Mock(return_value=True)
     monkeypatch.setattr(
-        "omnigent.harnesses.opencode_native.bridge.update_last_applied_model", record
+        "pantheon.harnesses.opencode_native.bridge.update_last_applied_model", record
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.opencode_native.bridge.read_bridge_state",
+        "pantheon.harnesses.opencode_native.bridge.read_bridge_state",
         lambda _dir: OpenCodeNativeBridgeState(
             session_id=conv_id,
             server_base_url="http://127.0.0.1:1",
@@ -1445,7 +1445,7 @@ async def test_opencode_model_switch_records_last_applied_model(
     spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "opencode-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "opencode-native"}),
     )
 
     async def _resolver(agent_id: str, session_id: str | None = None) -> AgentSpec:
@@ -1505,7 +1505,7 @@ async def test_codex_native_model_options_returns_503_until_bridge_state_exists(
     is still creating its app-server bridge; that would permanently hide the
     Web UI model picker for the session.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     conv_id = "d2f0a2d856bc03c1674d3d634b4f250c"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -1513,7 +1513,7 @@ async def test_codex_native_model_options_returns_503_until_bridge_state_exists(
     def _client_for_transport(
         transport: str,
         *,
-        client_name: str = "omnigent",
+        client_name: str = "pantheon",
     ) -> _RecordingCodexAppServerClient:
         """
         Fail the test if the endpoint reaches Codex without bridge state.
@@ -1521,7 +1521,7 @@ async def test_codex_native_model_options_returns_503_until_bridge_state_exists(
         :param transport: App-server transport from bridge state, e.g.
             ``"ws://127.0.0.1:43210"``.
         :param client_name: Client name supplied by the runner, e.g.
-            ``"omnigent-codex-native-runner"``.
+            ``"pantheon-codex-native-runner"``.
         :returns: Never returns; raises if called.
         """
         raise AssertionError(
@@ -1582,11 +1582,11 @@ async def test_codex_native_model_options_query_model_list(
     session, so the model named by the session's ``config.toml`` — the one
     the pane launched on — wins when the list offers it.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._resolve_provider_for_build", lambda *_args, **_kwargs: None
+        "pantheon.runtime.workflow._resolve_provider_for_build", lambda *_args, **_kwargs: None
     )
     conv_id = "68ba0a62ebe928d26adf37c8974ce1eb"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -1620,7 +1620,7 @@ async def test_codex_native_model_options_query_model_list(
     # under test stays real: it still reads bridge state and CODEX_HOME off
     # disk and still queries Codex through the fake app-server client.
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_codex_terminal",
+        "pantheon.runner.native.orchestration._auto_create_codex_terminal",
         _fake_auto_create_codex,
     )
 
@@ -1637,7 +1637,7 @@ async def test_codex_native_model_options_query_model_list(
 
     fake_client = _RecordingCodexAppServerClient(
         transport="ws://127.0.0.1:43210",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
     )
     fake_client.model_list_responses = [
         {
@@ -1680,7 +1680,7 @@ async def test_codex_native_model_options_query_model_list(
     def _fake_client_for_transport(
         transport: str,
         *,
-        client_name: str = "omnigent",
+        client_name: str = "pantheon",
     ) -> _RecordingCodexAppServerClient:
         """
         Return the fake Codex app-server client for the recorded bridge state.
@@ -1688,7 +1688,7 @@ async def test_codex_native_model_options_query_model_list(
         :param transport: App-server transport from bridge state, e.g.
             ``"ws://127.0.0.1:43210"``.
         :param client_name: Client name supplied by the runner, e.g.
-            ``"omnigent-codex-native-runner"``.
+            ``"pantheon-codex-native-runner"``.
         :returns: Fake client scripted with ``model/list`` pages.
         """
         assert transport == fake_client.transport
@@ -1754,13 +1754,13 @@ async def test_codex_model_catalog_writeback_uses_session_provider(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, case: str
 ) -> None:
     """Session rows stay in their provider's shared cache, including across sessions."""
-    from omnigent.harnesses.codex_native import app_server as codex
-    from omnigent.models import model_catalog_store
-    from omnigent.runner.session_init_protocol import (
+    from pantheon.harnesses.codex_native import app_server as codex
+    from pantheon.models import model_catalog_store
+    from pantheon.runner.session_init_protocol import (
         RunnerSessionInitEnvelope,
         RunnerSessionInitSnapshot,
     )
-    from omnigent.spec.types import DatabricksAuth
+    from pantheon.spec.types import DatabricksAuth
 
     cfg = tmp_path / "databrickscfg"
     cfg.write_text("[default]\nhost = https://a.example\n[other]\nhost = https://b.example\n")
@@ -1775,7 +1775,7 @@ async def test_codex_model_catalog_writeback_uses_session_provider(
         spec_version=1,
         name="codex",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="pantheon",
             config={"harness": "codex-native"},
             auth=DatabricksAuth(profile=profile),
         ),
@@ -1800,7 +1800,7 @@ async def test_codex_model_catalog_writeback_uses_session_provider(
     monkeypatch.setattr(codex, "resolve_native_codex_launch", launch_resolver)
     credentials = Mock(side_effect=AssertionError("write-back must not acquire credentials"))
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace", credentials
+        "pantheon.runtime.credentials.databricks.resolve_databricks_workspace", credentials
     )
     catalogs = {}
     fingerprints = {}
@@ -1829,7 +1829,7 @@ async def test_codex_model_catalog_writeback_uses_session_provider(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_codex_terminal", fake_launch
+        "pantheon.runner.native.orchestration._auto_create_codex_terminal", fake_launch
     )
     app = create_runner_app(
         process_manager=_FakeProcessManager(_ScriptedHarnessClient([])),  # type: ignore[arg-type]
@@ -1917,13 +1917,13 @@ async def test_claude_native_model_options_use_session_launch_catalog(
     marked, both reads agree (the second is the session cache), and the
     healthy launch config is shared; failed discovery retries until it recovers.
     """
-    from omnigent.harnesses.claude_native.main import ClaudeModelProbe, ClaudeNativeUcodeConfig
+    from pantheon.harnesses.claude_native.main import ClaudeModelProbe, ClaudeNativeUcodeConfig
     from tests._helpers.providers import isolate_provider_resolution
     from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
 
     isolate_provider_resolution(monkeypatch, tmp_path / "config")
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
+        "pantheon.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
     )
     conv_id = "6a416804870ed618cc8908f5cebab937"
     claude_spec = _harness_spec("claude-native")
@@ -1943,7 +1943,7 @@ async def test_claude_native_model_options_use_session_launch_catalog(
         return replace(config, catalog_stale=discovery_fails and len(resolved_specs) <= 2)
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.resolve_native_claude_config", _resolve
+        "pantheon.harnesses.claude_native.main.resolve_native_claude_config", _resolve
     )
     probe_calls: list[int] = []
 
@@ -1971,7 +1971,7 @@ async def test_claude_native_model_options_use_session_launch_catalog(
             default_label="Opus 4.10",
         )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.main.probe_claude_model_options", _probe)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.main.probe_claude_model_options", _probe)
 
     async def _fake_auto_create(
         session_id: str,
@@ -1995,7 +1995,7 @@ async def test_claude_native_model_options_use_session_launch_catalog(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_claude_terminal", _fake_auto_create
+        "pantheon.runner.native.orchestration._auto_create_claude_terminal", _fake_auto_create
     )
     app, _ = await _build_app_for_spec(claude_spec)
 
@@ -2047,18 +2047,18 @@ async def test_claude_native_model_options_refresh_the_bridge_vocabulary(
     and an authoritative empty catalog clears stale launch values instead
     of leaving them to spell switches the pane cannot make.
     """
-    from omnigent.harnesses.claude_native import bridge as claude_bridge
-    from omnigent.harnesses.claude_native.main import ClaudeModelProbe, ClaudeNativeUcodeConfig
+    from pantheon.harnesses.claude_native import bridge as claude_bridge
+    from pantheon.harnesses.claude_native.main import ClaudeModelProbe, ClaudeNativeUcodeConfig
     from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
+        "pantheon.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
     )
     conv_id = "7b527915981fe729dd9a19a6dfcbc048"
     claude_spec = _harness_spec("claude-native")
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.resolve_native_claude_config",
+        "pantheon.harnesses.claude_native.main.resolve_native_claude_config",
         lambda *, spec: ClaudeNativeUcodeConfig(env={}, api_key_helper="printf token", model=None),
     )
 
@@ -2074,7 +2074,7 @@ async def test_claude_native_model_options_refresh_the_bridge_vocabulary(
             disabled_models=frozenset(),
         )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.main.probe_claude_model_options", _probe)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.main.probe_claude_model_options", _probe)
     recorded: list[tuple[Any, Any, Any, list[str]]] = []
 
     def _record(
@@ -2104,7 +2104,7 @@ async def test_claude_native_model_options_refresh_the_bridge_vocabulary(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_claude_terminal", _fake_auto_create
+        "pantheon.runner.native.orchestration._auto_create_claude_terminal", _fake_auto_create
     )
     app, _ = await _build_app_for_spec(claude_spec)
 
@@ -2137,11 +2137,11 @@ async def test_claude_native_model_options_serves_probe_rows_after_pending(
     lifetime. The store's single-flight probe survives the inline wait
     expiring — the second read joins it instead of restarting it.
     """
-    from omnigent.harnesses.claude_native.main import ClaudeNativeUcodeConfig
+    from pantheon.harnesses.claude_native.main import ClaudeNativeUcodeConfig
     from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
+        "pantheon.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
     )
 
     conv_id = "9c527915981fe729dd9a19a6dfcbca49"
@@ -2153,7 +2153,7 @@ async def test_claude_native_model_options_serves_probe_rows_after_pending(
         model="system.ai.claude-opus-4-10",
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.resolve_native_claude_config",
+        "pantheon.harnesses.claude_native.main.resolve_native_claude_config",
         lambda *, spec: config,
     )
     release = asyncio.Event()
@@ -2165,7 +2165,7 @@ async def test_claude_native_model_options_serves_probe_rows_after_pending(
         nonlocal probe_calls
         probe_calls += 1
         await release.wait()
-        from omnigent.harnesses.claude_native.main import ClaudeModelProbe
+        from pantheon.harnesses.claude_native.main import ClaudeModelProbe
 
         return ClaudeModelProbe(
             alias_rows=[{"id": "sonnet[1m]", "model": "claude-sonnet-5[1m]"}],
@@ -2174,7 +2174,7 @@ async def test_claude_native_model_options_serves_probe_rows_after_pending(
         )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.probe_claude_model_options", _slow_probe
+        "pantheon.harnesses.claude_native.main.probe_claude_model_options", _slow_probe
     )
     monkeypatch.setattr(model_option_routes, "_CLAUDE_MODEL_OPTIONS_INLINE_WAIT_S", 0.01)
 
@@ -2199,7 +2199,7 @@ async def test_claude_native_model_options_serves_probe_rows_after_pending(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_claude_terminal", _fake_auto_create
+        "pantheon.runner.native.orchestration._auto_create_claude_terminal", _fake_auto_create
     )
     app, _ = await _build_app_for_spec(claude_spec)
 
@@ -2254,7 +2254,7 @@ async def test_claude_native_model_options_config_error_is_not_retryable(
     """
     import click
 
-    from omnigent.harnesses.claude_native.main import ClaudeNativeUcodeConfig
+    from pantheon.harnesses.claude_native.main import ClaudeNativeUcodeConfig
 
     conv_id = "7b527915981fe729dd9a19a6dfcbca48"
     claude_spec = _harness_spec("claude-native")
@@ -2264,7 +2264,7 @@ async def test_claude_native_model_options_config_error_is_not_retryable(
         raise click.ClickException("Databricks profile 'p' exposes no Claude model services.")
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.resolve_native_claude_config", _resolve
+        "pantheon.harnesses.claude_native.main.resolve_native_claude_config", _resolve
     )
 
     async def _fake_auto_create(
@@ -2283,7 +2283,7 @@ async def test_claude_native_model_options_config_error_is_not_retryable(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_claude_terminal", _fake_auto_create
+        "pantheon.runner.native.orchestration._auto_create_claude_terminal", _fake_auto_create
     )
     app, _ = await _build_app_for_spec(claude_spec)
 
@@ -2313,19 +2313,19 @@ async def test_claude_native_model_options_expire_and_reread_the_store(
     a runner restart: an expired entry re-reads the store instead of serving
     the rows it cached at first read, and a warm store costs no new probe.
     """
-    from omnigent.harnesses.claude_native.main import (
+    from pantheon.harnesses.claude_native.main import (
         ClaudeModelProbe,
         ClaudeNativeUcodeConfig,
         claude_catalog_fingerprint,
     )
-    from omnigent.models import model_catalog_store
+    from pantheon.models import model_catalog_store
     from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
+        "pantheon.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
     )
     monkeypatch.setattr(
-        "omnigent.runner.model_option_routes._CLAUDE_MODEL_OPTIONS_CACHE_TTL_S", 0.0
+        "pantheon.runner.model_option_routes._CLAUDE_MODEL_OPTIONS_CACHE_TTL_S", 0.0
     )
     conv_id = "8c1f2e3d4a5b46c7d8e9f0a1b2c3d4e5"
     claude_spec = _harness_spec("claude-native")
@@ -2341,7 +2341,7 @@ async def test_claude_native_model_options_expire_and_reread_the_store(
         return config
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.resolve_native_claude_config", _resolve
+        "pantheon.harnesses.claude_native.main.resolve_native_claude_config", _resolve
     )
     probe_calls: list[int] = []
 
@@ -2356,7 +2356,7 @@ async def test_claude_native_model_options_expire_and_reread_the_store(
             default_label="Opus 4.10",
         )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.main.probe_claude_model_options", _probe)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.main.probe_claude_model_options", _probe)
 
     async def _fake_auto_create(
         session_id: str,
@@ -2374,7 +2374,7 @@ async def test_claude_native_model_options_expire_and_reread_the_store(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_claude_terminal", _fake_auto_create
+        "pantheon.runner.native.orchestration._auto_create_claude_terminal", _fake_auto_create
     )
     app, _ = await _build_app_for_spec(claude_spec)
     refreshed = [
@@ -2420,11 +2420,11 @@ async def test_claude_native_model_options_retire_when_a_launch_records_its_conf
     the config a launch resolved must retire rows listed under the previous
     one rather than serving them until the cache TTL passes.
     """
-    from omnigent.harnesses.claude_native.main import ClaudeModelProbe, ClaudeNativeUcodeConfig
+    from pantheon.harnesses.claude_native.main import ClaudeModelProbe, ClaudeNativeUcodeConfig
     from tests.runner.conftest import REAL_CLAUDE_LAUNCH_CATALOG
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
+        "pantheon.harnesses.claude_native.main.claude_launch_catalog", REAL_CLAUDE_LAUNCH_CATALOG
     )
     conv_id = "9d2e3f4a5b6c47d8e9f0a1b2c3d4e5f6"
     claude_spec = _harness_spec("claude-native")
@@ -2441,7 +2441,7 @@ async def test_claude_native_model_options_retire_when_a_launch_records_its_conf
         return _config("system.ai.claude-opus-4-10")
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.resolve_native_claude_config", _resolve
+        "pantheon.harnesses.claude_native.main.resolve_native_claude_config", _resolve
     )
 
     async def _probe(claude_config: ClaudeNativeUcodeConfig) -> ClaudeModelProbe:
@@ -2451,7 +2451,7 @@ async def test_claude_native_model_options_retire_when_a_launch_records_its_conf
             default_label="Opus",
         )
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.main.probe_claude_model_options", _probe)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.main.probe_claude_model_options", _probe)
     recorders: list[Any] = []
 
     async def _fake_auto_create(
@@ -2471,7 +2471,7 @@ async def test_claude_native_model_options_retire_when_a_launch_records_its_conf
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_claude_terminal", _fake_auto_create
+        "pantheon.runner.native.orchestration._auto_create_claude_terminal", _fake_auto_create
     )
     app, _ = await _build_app_for_spec(claude_spec)
 
@@ -2550,8 +2550,8 @@ async def test_events_interrupt_on_codex_native_uses_turn_interrupt_without_mark
     3. The session is NOT added to ``_interrupted_sessions``; no marker in
        ``_session_histories``.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.runner.app import _session_histories_ref
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.runner.app import _session_histories_ref
 
     conv_id = "83d1472d16e3e635c84ca44f29624fca"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -2569,11 +2569,11 @@ async def test_events_interrupt_on_codex_native_uses_turn_interrupt_without_mark
 
     fake_client = _RecordingCodexAppServerClient(
         transport="ws://127.0.0.1:43210",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
     )
     close_cancelled: list[bool] = []
     if stalled_close:
-        from omnigent.runner.native import interrupt as native_interrupt
+        from pantheon.runner.native import interrupt as native_interrupt
 
         monkeypatch.setattr(native_interrupt, "_CODEX_INTERRUPT_CLOSE_TIMEOUT_S", 0.02)
 
@@ -2588,7 +2588,7 @@ async def test_events_interrupt_on_codex_native_uses_turn_interrupt_without_mark
     def _fake_client_for_transport(
         transport: str,
         *,
-        client_name: str = "omnigent",
+        client_name: str = "pantheon",
     ) -> _RecordingCodexAppServerClient:
         """
         Return the fake Codex app-server client for the recorded bridge state.
@@ -2596,7 +2596,7 @@ async def test_events_interrupt_on_codex_native_uses_turn_interrupt_without_mark
         :param transport: App-server transport from bridge state, e.g.
             ``"ws://127.0.0.1:43210"``.
         :param client_name: Client name supplied by the runner, e.g.
-            ``"omnigent-codex-native-runner"``.
+            ``"pantheon-codex-native-runner"``.
         :returns: Fake client that records JSON-RPC calls.
         """
         assert transport == fake_client.transport
@@ -2694,7 +2694,7 @@ async def test_events_interrupt_codex_side_chat_leaves_parent_turn_running(
     tmp_path: Path,
     case: str,
 ) -> None:
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     conv_id = "acbeddbbce38421b921a7abbe82f7176"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -2710,7 +2710,7 @@ async def test_events_interrupt_codex_side_chat_leaves_parent_turn_running(
         ),
     )
     fake_client = _RecordingCodexAppServerClient(
-        transport="ws://127.0.0.1:43210", client_name="omnigent-codex-native-runner"
+        transport="ws://127.0.0.1:43210", client_name="pantheon-codex-native-runner"
     )
     original_request = fake_client.request
 
@@ -2804,7 +2804,7 @@ async def test_events_resume_codex_side_chat_leaves_parent_turn_running(
     failure: Exception | None,
     status: int,
 ) -> None:
-    from omnigent.harnesses.codex_native import side_chat
+    from pantheon.harnesses.codex_native import side_chat
 
     conv_id = "acbeddbbce38421b921a7abbe82f7176"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -2879,8 +2879,8 @@ async def test_events_stop_session_on_codex_native_uses_turn_interrupt_without_m
     3. The session is NOT added to ``_interrupted_sessions``; no marker leaks
        into ``_session_histories``.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.runner.app import _session_histories_ref
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.runner.app import _session_histories_ref
 
     conv_id = "fa87fda193a47e99e6a2599e44032807"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -2898,13 +2898,13 @@ async def test_events_stop_session_on_codex_native_uses_turn_interrupt_without_m
 
     fake_client = _RecordingCodexAppServerClient(
         transport="ws://127.0.0.1:43211",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
     )
 
     def _fake_client_for_transport(
         transport: str,
         *,
-        client_name: str = "omnigent",
+        client_name: str = "pantheon",
     ) -> _RecordingCodexAppServerClient:
         """
         Return the fake Codex app-server client for the stop-session path.
@@ -2912,7 +2912,7 @@ async def test_events_stop_session_on_codex_native_uses_turn_interrupt_without_m
         :param transport: App-server transport from bridge state, e.g.
             ``"ws://127.0.0.1:43211"``.
         :param client_name: Client name supplied by the runner, e.g.
-            ``"omnigent-codex-native-runner"``.
+            ``"pantheon-codex-native-runner"``.
         :returns: Fake client that records JSON-RPC calls.
         """
         assert transport == fake_client.transport
@@ -3021,7 +3021,7 @@ async def test_events_stop_on_codex_native_cancels_mcp_startup_without_active_tu
     Codex TUI's startup interrupt — ``turn/interrupt`` with an empty turn
     id — instead of doing nothing.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     conv_id = f"36ea25fd09df4a2d85136100fbecd3e9{event_type}"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -3029,7 +3029,7 @@ async def test_events_stop_on_codex_native_cancels_mcp_startup_without_active_tu
     # ``clear_bridge_state`` — otherwise the seeded bridge state below is
     # wiped on hosts where the codex CLI/provider config exist (in CI the
     # auto-create aborts on its own before the clear).
-    from omnigent.runner import app as runner_app_module
+    from pantheon.runner import app as runner_app_module
 
     async def _fail_launch_config(**kwargs: Any) -> None:
         """Abort codex auto-create before it clears bridge state."""
@@ -3052,13 +3052,13 @@ async def test_events_stop_on_codex_native_cancels_mcp_startup_without_active_tu
 
     fake_client = _RecordingCodexAppServerClient(
         transport="ws://127.0.0.1:43212",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
     )
 
     def _fake_client_for_transport(
         transport: str,
         *,
-        client_name: str = "omnigent",
+        client_name: str = "pantheon",
     ) -> _RecordingCodexAppServerClient:
         """
         Return the fake Codex app-server client for the startup-cancel path.
@@ -3066,7 +3066,7 @@ async def test_events_stop_on_codex_native_cancels_mcp_startup_without_active_tu
         :param transport: App-server transport from bridge state, e.g.
             ``"ws://127.0.0.1:43212"``.
         :param client_name: Client name supplied by the runner, e.g.
-            ``"omnigent-codex-native-runner"``.
+            ``"pantheon-codex-native-runner"``.
         :returns: Fake client that records JSON-RPC calls.
         """
         assert transport == fake_client.transport
@@ -3152,13 +3152,13 @@ async def test_events_interrupt_on_codex_native_with_turn_and_mcp_stops_both(
     send the startup interrupt (empty turn id, best-effort, first) and
     flip the bridge's pending servers to ``cancelled``.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     conv_id = "14fb6a0dde97fc0f7a58a84e1be2c538"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
     # Keep the seeded bridge state alive through session create (see the
     # sister startup-cancel test for why auto-create must abort early).
-    from omnigent.runner import app as runner_app_module
+    from pantheon.runner import app as runner_app_module
 
     async def _fail_launch_config(**kwargs: Any) -> None:
         """Abort codex auto-create before it clears bridge state."""
@@ -3181,13 +3181,13 @@ async def test_events_interrupt_on_codex_native_with_turn_and_mcp_stops_both(
 
     fake_client = _RecordingCodexAppServerClient(
         transport="ws://127.0.0.1:43214",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
     )
 
     def _fake_client_for_transport(
         transport: str,
         *,
-        client_name: str = "omnigent",
+        client_name: str = "pantheon",
     ) -> _RecordingCodexAppServerClient:
         """
         Return the fake Codex app-server client for the dual-stop path.
@@ -3195,7 +3195,7 @@ async def test_events_interrupt_on_codex_native_with_turn_and_mcp_stops_both(
         :param transport: App-server transport from bridge state, e.g.
             ``"ws://127.0.0.1:43214"``.
         :param client_name: Client name supplied by the runner, e.g.
-            ``"omnigent-codex-native-runner"``.
+            ``"pantheon-codex-native-runner"``.
         :returns: Fake client that records JSON-RPC calls.
         """
         assert transport == fake_client.transport
@@ -3262,13 +3262,13 @@ async def test_events_interrupt_on_codex_native_without_turn_or_mcp_is_noop(
     An idle codex-native session must not send spurious ``turn/interrupt``
     requests to the app-server on every Stop press.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     conv_id = "5cb0fd92163581dee07e5462a93d5021"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
     # Keep the seeded bridge state alive through session create (see the
     # sister startup-cancel test for why auto-create must abort early).
-    from omnigent.runner import app as runner_app_module
+    from pantheon.runner import app as runner_app_module
 
     async def _fail_launch_config(**kwargs: Any) -> None:
         """Abort codex auto-create before it clears bridge state."""
@@ -3291,7 +3291,7 @@ async def test_events_interrupt_on_codex_native_without_turn_or_mcp_is_noop(
     def _fail_client_for_transport(
         transport: str,
         *,
-        client_name: str = "omnigent",
+        client_name: str = "pantheon",
     ) -> _RecordingCodexAppServerClient:
         """Fail the test if the runner opens an app-server connection."""
         raise AssertionError(
@@ -3359,9 +3359,9 @@ async def test_events_interrupt_on_codex_native_before_its_thread_cancels_the_he
     turn, recorded in the session's own (here CLI-labelled) bridge, keeps its own
     status.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.runner import app as runner_app_module
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.runner import app as runner_app_module
+    from pantheon.runner.app import _session_event_queues_ref
     from tests.runner.conftest import _BlockingHarnessClient, _sse
 
     conv_id = "7a4e2c9b1d3f4e6a8c0b2d4f6a8c0e1b"
@@ -3391,7 +3391,7 @@ async def test_events_interrupt_on_codex_native_before_its_thread_cancels_the_he
 
     monkeypatch.setattr(runner_app_module, "_codex_native_launch_config", _fail_launch_config)
     app_server = _RecordingCodexAppServerClient(
-        transport="ws://127.0.0.1:43214", client_name="omnigent-codex-native-runner"
+        transport="ws://127.0.0.1:43214", client_name="pantheon-codex-native-runner"
     )
     monkeypatch.setattr(
         codex_native_app_server, "client_for_transport", lambda transport, **_: app_server
@@ -3529,8 +3529,8 @@ def _build_codex_native_runner_for_stale_turn(
     session create, and routes the app-server transport to *fake_client*.
     Returns the app, its recording server client, and the bridge directory.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.runner import app as runner_app_module
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.runner import app as runner_app_module
 
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
 
@@ -3543,7 +3543,7 @@ def _build_codex_native_runner_for_stale_turn(
     if bridge_id is not None:
         # A fresh Codex CLI session bridges under a non-default id; make the
         # label lookup resolve to it so state and directory stay consistent.
-        from omnigent.harnesses.codex_native.bridge import CODEX_NATIVE_BRIDGE_ID_LABEL_KEY
+        from pantheon.harnesses.codex_native.bridge import CODEX_NATIVE_BRIDGE_ID_LABEL_KEY
 
         label_value = bridge_id
 
@@ -3567,7 +3567,7 @@ def _build_codex_native_runner_for_stale_turn(
     def _fake_client_for_transport(
         transport: str,
         *,
-        client_name: str = "omnigent",
+        client_name: str = "pantheon",
     ) -> _RecordingCodexAppServerClient:
         assert transport == fake_client.transport
         assert client_name == fake_client.client_name
@@ -3611,12 +3611,12 @@ async def test_events_codex_native_stop_after_completed_turn_is_noop_not_503(
     stale turn, publishes a ``session.status: idle`` edge so the spinner clears,
     and returns 204 instead of a 503 that leaves the session stuck running.
     """
-    from omnigent.harnesses.codex_native.app_server import CodexAppServerResponseError
+    from pantheon.harnesses.codex_native.app_server import CodexAppServerResponseError
 
     conv_id = f"c0dec0dec0dec0dec0dec0dec0de{event_type[:4]}"
     fake_client = _StaleTurnCodexAppServerClient(
         transport="ws://127.0.0.1:43221",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
         error=CodexAppServerResponseError(
             {"code": -32600, "message": "no active turn to interrupt"}
         ),
@@ -3650,7 +3650,7 @@ async def test_events_codex_native_stop_after_completed_turn_is_noop_not_503(
         flagged = conv_id in app.state.interrupted_sessions
         turn_is_active = app.state.session_resource_registry.session_turn_is_active(conv_id)
 
-        from omnigent.runner.app import _session_event_queues_ref
+        from pantheon.runner.app import _session_event_queues_ref
 
         queue = _session_event_queues_ref.get(conv_id)
         assert queue is not None, "session create must initialize the event queue."
@@ -3716,8 +3716,8 @@ async def test_events_codex_native_interrupt_genuine_app_server_error_still_503(
     not land, so the handler keeps returning 503 and leaves the recorded turn
     intact instead of falsely reporting idle.
     """
-    from omnigent.harnesses.codex_native.app_server import CodexAppServerResponseError
-    from omnigent.runner.native import interrupt as native_interrupt
+    from pantheon.harnesses.codex_native.app_server import CodexAppServerResponseError
+    from pantheon.runner.native import interrupt as native_interrupt
 
     monkeypatch.setattr(native_interrupt, "_CODEX_INTERRUPT_TIMEOUT_S", 0.1, raising=False)
     monkeypatch.setattr(native_interrupt, "_CODEX_INTERRUPT_CLOSE_TIMEOUT_S", 0.02, raising=False)
@@ -3725,7 +3725,7 @@ async def test_events_codex_native_interrupt_genuine_app_server_error_still_503(
     conv_id = "c0dec0dec0dec0dec0dec0dec0de9411"
     fake_client = _StaleTurnCodexAppServerClient(
         transport="ws://127.0.0.1:43222",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
         error=CodexAppServerResponseError(
             {"code": -32603, "message": "thread-store internal error"}
         ),
@@ -3789,7 +3789,7 @@ async def test_events_codex_native_stop_preserves_newer_turn_without_false_idle(
     handler must NOT clear that newer turn or post idle, or it would hide the
     spinner for a turn that is actually still running.
     """
-    from omnigent.harnesses.codex_native.app_server import CodexAppServerResponseError
+    from pantheon.harnesses.codex_native.app_server import CodexAppServerResponseError
 
     conv_id = "c0dec0dec0dec0dec0dec0dec0denewr"
     bridge_dir_box: dict[str, Path] = {}
@@ -3800,7 +3800,7 @@ async def test_events_codex_native_stop_preserves_newer_turn_without_false_idle(
 
     fake_client = _StaleTurnCodexAppServerClient(
         transport="ws://127.0.0.1:43223",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
         error=CodexAppServerResponseError(
             {
                 "code": -32600,
@@ -3836,7 +3836,7 @@ async def test_events_codex_native_stop_preserves_newer_turn_without_false_idle(
 
         turn_is_active = app.state.session_resource_registry.session_turn_is_active(conv_id)
 
-        from omnigent.runner.app import _session_event_queues_ref
+        from pantheon.runner.app import _session_event_queues_ref
 
         queue = _session_event_queues_ref.get(conv_id)
         assert queue is not None, "session create must initialize the event queue."
@@ -3876,12 +3876,12 @@ async def test_events_codex_native_stop_superseded_turn_posts_no_idle_despite_st
     recorded id and status untouched rather than clearing the stale id and
     posting a false idle that would hide the running turn.
     """
-    from omnigent.harnesses.codex_native.app_server import CodexAppServerResponseError
+    from pantheon.harnesses.codex_native.app_server import CodexAppServerResponseError
 
     conv_id = "c0dec0dec0dec0dec0dec0dec0desups"
     fake_client = _StaleTurnCodexAppServerClient(
         transport="ws://127.0.0.1:43225",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
         error=CodexAppServerResponseError(
             {
                 "code": -32600,
@@ -3915,7 +3915,7 @@ async def test_events_codex_native_stop_superseded_turn_posts_no_idle_despite_st
 
         turn_is_active = app.state.session_resource_registry.session_turn_is_active(conv_id)
 
-        from omnigent.runner.app import _session_event_queues_ref
+        from pantheon.runner.app import _session_event_queues_ref
 
         queue = _session_event_queues_ref.get(conv_id)
         assert queue is not None, "session create must initialize the event queue."
@@ -3956,13 +3956,13 @@ async def test_events_codex_native_stop_clears_resolved_bridge_not_conv_default(
     Resolving the directory separately could fall back to the conversation id
     and clear (and idle) a different bridge than the one it read.
     """
-    from omnigent.harnesses.codex_native.app_server import CodexAppServerResponseError
+    from pantheon.harnesses.codex_native.app_server import CodexAppServerResponseError
 
     conv_id = f"c0dec0dec0dec0dec0dec0dec0db{event_type[:4]}"
     bridge_id = f"deadbeefdeadbeefdeadbeefdead{event_type[:4]}"
     fake_client = _StaleTurnCodexAppServerClient(
         transport="ws://127.0.0.1:43226",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
         error=CodexAppServerResponseError(
             {"code": -32600, "message": "no active turn to interrupt"}
         ),
@@ -3996,7 +3996,7 @@ async def test_events_codex_native_stop_clears_resolved_bridge_not_conv_default(
 
         turn_is_active = app.state.session_resource_registry.session_turn_is_active(conv_id)
 
-        from omnigent.runner.app import _session_event_queues_ref
+        from pantheon.runner.app import _session_event_queues_ref
 
         queue = _session_event_queues_ref.get(conv_id)
         assert queue is not None, "session create must initialize the event queue."
@@ -4041,12 +4041,12 @@ async def test_events_codex_native_repeated_stop_after_completed_turn_stays_204(
     short-circuit to 204 without reopening the app-server connection, so
     repeated controls on a stuck session never regress to a 503.
     """
-    from omnigent.harnesses.codex_native.app_server import CodexAppServerResponseError
+    from pantheon.harnesses.codex_native.app_server import CodexAppServerResponseError
 
     conv_id = "c0dec0dec0dec0dec0dec0dec0derept"
     fake_client = _StaleTurnCodexAppServerClient(
         transport="ws://127.0.0.1:43224",
-        client_name="omnigent-codex-native-runner",
+        client_name="pantheon-codex-native-runner",
         error=CodexAppServerResponseError(
             {"code": -32600, "message": "no active turn to interrupt"}
         ),
@@ -4109,8 +4109,8 @@ async def test_events_interrupt_and_stop_on_pi_native_enqueue_bridge_interrupt(
     2. An ``interrupt_*`` payload is written to the session's bridge inbox.
     3. NO ``[System: interrupted]`` marker is persisted (the floor never ran).
     """
-    import omnigent.harnesses.pi_native.bridge as pi_native_bridge
-    from omnigent.runner.app import _session_histories_ref
+    import pantheon.harnesses.pi_native.bridge as pi_native_bridge
+    from pantheon.runner.app import _session_histories_ref
 
     conv_id = uuid.uuid4().hex
     monkeypatch.setattr(pi_native_bridge, "_BRIDGE_ROOT", tmp_path / "pi-bridge")
@@ -4192,7 +4192,7 @@ async def test_events_model_change_on_pi_native_enqueues_bridge_model_change(
     """A live model switch carries the explicit session effort in Pi vocabulary."""
     import json as _json
 
-    import omnigent.harnesses.pi_native.bridge as pi_native_bridge
+    import pantheon.harnesses.pi_native.bridge as pi_native_bridge
 
     conv_id = "conv_pi_native_model_change"
     monkeypatch.setattr(pi_native_bridge, "_BRIDGE_ROOT", tmp_path / "pi-bridge")
@@ -4301,7 +4301,7 @@ async def test_events_stop_session_on_native_kills_tmux_and_publishes_idle(
        being torn down, not interrupted mid-turn. A stray marker would
        be the interrupt handler leaking into the stop path.
     """
-    from omnigent.runner.app import _session_event_queues_ref, _session_histories_ref
+    from pantheon.runner.app import _session_event_queues_ref, _session_histories_ref
 
     captured_kill: list[Any] = []
 
@@ -4460,7 +4460,7 @@ async def test_stop_session_on_native_subagent_without_parent_inbox_returns_204(
 
     ``stop_session`` is user-initiated stop orchestration, not the native
     terminal-status ACK path. Once the pane is killed, the runner must return
-    204 so Omnigent can finish host-runner teardown and write the deliberate-stop
+    204 so Pantheon can finish host-runner teardown and write the deliberate-stop
     label even if parent delivery cannot be confirmed.
     """
 
@@ -4516,7 +4516,7 @@ async def test_events_stop_session_on_native_returns_503_when_kill_fails(
     surface a 503 rather than lie to the web UI with a 204 + idle
     that says "stopped" while the session may still be alive.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     def _fake_kill(bridge_dir: Any, *, timeout_s: float) -> None:
         """Simulate the bridge-not-ready path."""
@@ -4580,11 +4580,11 @@ async def test_events_stop_session_on_non_native_session_is_204_noop(
 
     In-process harnesses have no external tmux process for the runner to
     kill: stop cancels the in-flight turn via the cancel floor, or — with
-    no turn in flight, as here — is a clean 204 no-op. The Omnigent server is
+    no turn in flight, as here — is a clean 204 no-op. The Pantheon server is
     harness-agnostic and forwards stop_session for any session, so the
     runner must accept it and 204 — never reach ``kill_session``.
     """
-    from omnigent.spec.types import ExecutorSpec
+    from pantheon.spec.types import ExecutorSpec
 
     def _fake_kill(bridge_dir: Any, *, timeout_s: float) -> None:
         """Fail the test if a non-native session reaches the killer."""
@@ -4600,7 +4600,7 @@ async def test_events_stop_session_on_non_native_session_is_204_noop(
     default_spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={}),
+        executor=ExecutorSpec(type="pantheon", config={}),
     )
 
     app, _ = await _build_app_for_spec(default_spec)
@@ -4643,7 +4643,7 @@ async def test_events_stop_session_closes_terminal_and_publishes_deleted(
     stop handler must therefore close each of the session's terminals and
     publish ``session.resource.deleted`` so connected clients drop them.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
 
     def _fake_kill(bridge_dir: Any, *, timeout_s: float) -> None:
@@ -4721,9 +4721,9 @@ async def test_terminal_exit_release_preserves_a_replacement(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, replacement: str | None
 ) -> None:
     """A queued exit cleanup owns its old runtime, even after a fast retry finishes."""
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.app import _session_event_queues_ref
-    from omnigent.runner.native import orchestration
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.app import _session_event_queues_ref
+    from pantheon.runner.native import orchestration
     from tests._helpers.polling import poll_until_async
     from tests.runner.helpers import make_test_terminal_instance
 
@@ -4807,8 +4807,8 @@ async def test_required_terminal_exit_publishes_deleted_and_failed(
     :param tmp_path: Temporary directory for fake terminal paths.
     :param caplog: Captures the attributed failure log row.
     """
-    caplog.set_level(logging.ERROR, logger="omnigent.runner.app")
-    from omnigent.runner.app import _session_event_queues_ref
+    caplog.set_level(logging.ERROR, logger="pantheon.runner.app")
+    from pantheon.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
 
     parent_id = uuid.uuid4().hex
@@ -4960,7 +4960,7 @@ async def test_required_terminal_exit_classifies_root_failure(tmp_path: Path) ->
 
     :param tmp_path: Temporary directory for fake terminal paths.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
 
     conv_id = uuid.uuid4().hex
@@ -5050,7 +5050,7 @@ async def test_required_terminal_exit_while_idle_does_not_fail_session(tmp_path:
 
     :param tmp_path: Temporary directory for fake terminal paths.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
 
     parent_id = uuid.uuid4().hex
@@ -5159,9 +5159,9 @@ async def test_auxiliary_codex_tui_exit_preserves_app_server(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Losing the streamable TUI does not cancel Codex's active control plane."""
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.app import _session_event_queues_ref
-    from omnigent.runner.resource_registry import TerminalExitEvent, TerminalLifecycle
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.app import _session_event_queues_ref
+    from pantheon.runner.resource_registry import TerminalExitEvent, TerminalLifecycle
 
     conv_id = uuid.uuid4().hex
     teardown_calls: list[str] = []
@@ -5224,8 +5224,8 @@ async def test_required_terminal_clean_quit_publishes_idle_not_failed(
 
     :param terminal_name: The native terminal that the user quit cleanly.
     """
-    from omnigent.runner.app import _session_event_queues_ref
-    from omnigent.runner.resource_registry import (
+    from pantheon.runner.app import _session_event_queues_ref
+    from pantheon.runner.resource_registry import (
         TerminalExitEvent,
         TerminalLifecycle,
     )
@@ -5297,8 +5297,8 @@ async def test_required_terminal_voluntary_exit_publishes_idle_not_failed() -> N
     must detect the banner and treat the exit as a clean stop: publish idle,
     release the harness, and never render a red required_terminal_exited card.
     """
-    from omnigent.runner.app import _session_event_queues_ref
-    from omnigent.runner.resource_registry import (
+    from pantheon.runner.app import _session_event_queues_ref
+    from pantheon.runner.resource_registry import (
         TerminalExitEvent,
         TerminalLifecycle,
     )
@@ -5377,8 +5377,8 @@ async def test_required_terminal_exit_during_shutdown_does_not_fail_session(
     """
     import logging
 
-    from omnigent.runner.app import _session_event_queues_ref
-    from omnigent.runner.resource_registry import (
+    from pantheon.runner.app import _session_event_queues_ref
+    from pantheon.runner.resource_registry import (
         TerminalExitEvent,
         TerminalLifecycle,
     )
@@ -5396,7 +5396,7 @@ async def test_required_terminal_exit_during_shutdown_does_not_fail_session(
     assert callable(publish_exit)
 
     try:
-        with caplog.at_level(logging.INFO, logger="omnigent.runner.app"):
+        with caplog.at_level(logging.INFO, logger="pantheon.runner.app"):
             publish_exit(
                 TerminalExitEvent(
                     session_id=conv_id,
@@ -5448,8 +5448,8 @@ async def test_non_claude_terminal_with_resume_banner_still_fails() -> None:
     The voluntary-exit banner check is scoped to terminal_name=="claude". Another
     CLI printing similar text with exit 0 must not bypass the failure path.
     """
-    from omnigent.runner.app import _session_event_queues_ref
-    from omnigent.runner.resource_registry import (
+    from pantheon.runner.app import _session_event_queues_ref
+    from pantheon.runner.resource_registry import (
         TerminalExitEvent,
         TerminalLifecycle,
     )
@@ -5516,7 +5516,7 @@ async def test_external_idle_status_makes_required_terminal_exit_clean(tmp_path:
 
     :param tmp_path: Temporary directory for fake terminal paths.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
 
     conv_id = uuid.uuid4().hex
@@ -5609,7 +5609,7 @@ async def test_events_effort_change_on_native_session_types_slash_command(
     POST ``/events`` with ``{"type":"effort_change","effort":"high"}``
     on a claude-native session injects ``/effort high`` into tmux.
 
-    With the unified-effort refactor Omnigent server no longer POSTs to
+    With the unified-effort refactor Pantheon server no longer POSTs to
     ``/claude-native-effort`` — every PATCH effort goes through the
     generic ``/events`` path. The runner's ``/events`` dispatch must
     recognize the native harness and route to
@@ -5620,7 +5620,7 @@ async def test_events_effort_change_on_native_session_types_slash_command(
     would fall through to the generic harness-forward and 404, leaving
     the dropdown click silently ineffective.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     captured: list[Any] = []
 
@@ -5701,10 +5701,10 @@ async def test_events_effort_change_on_native_session_types_slash_command(
     assert command == "/effort high", f"Expected '/effort high' literal, got {command!r}."
     # 1.0s short timeout: missing tmux.json means the pane isn't
     # attached; persisted effort still applies on next spawn. A 30s
-    # default would hang the Omnigent PATCH whenever the pane is detached.
+    # default would hang the Pantheon PATCH whenever the pane is detached.
     assert timeout_s == 1.0
     # 3) effort_change is a control signal, not a state change.
-    # Any session.status enqueued here would mislead the Omnigent relay.
+    # Any session.status enqueued here would mislead the Pantheon relay.
     assert queued_events == [], (
         f"effort_change must not publish session events; got "
         f"{queued_events!r}. If non-empty, the native handler is "
@@ -5772,7 +5772,7 @@ async def test_events_stop_session_on_kiro_native_kills_tmux_and_publishes_idle(
     ``kiro_native_bridge.kill_session`` and enqueue exactly one
     ``session.status: idle`` (kiro-cli has no Stop hook on a hard kill).
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     captured: list[Any] = []
     monkeypatch.setattr(
@@ -5833,7 +5833,7 @@ async def test_events_interrupt_on_kiro_native_503_skips_idle_when_inject_fails(
     would clear the web-UI spinner while the kiro turn keeps generating. Guards
     against a reorder that moves the idle publish ahead of the ``try``.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     def _fake_inject(bridge_dir: Any, *, timeout_s: float) -> None:
         """Simulate the bridge-not-ready path."""
@@ -5892,7 +5892,7 @@ async def test_events_stop_session_on_kiro_native_503_when_kill_fails(
     a failed kill must surface 503 rather than lie to the web UI with 204 + idle
     while the ``kiro-cli`` process may still be alive.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     def _fake_kill(bridge_dir: Any, *, timeout_s: float) -> None:
         """Simulate the bridge-not-ready path."""
@@ -5955,14 +5955,14 @@ async def test_events_codex_side_chat_preserves_indentation(
     inherited: bool,
     attachment: bool,
 ) -> None:
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.harnesses.codex_native import side_chat
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import side_chat
 
     monkeypatch.setattr(codex_native_app_server, "_effort_catalog_cache", {})
     monkeypatch.setattr(codex_native_app_server, "_effort_catalog_misses", {})
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_codex_terminal",
+        "pantheon.runner.native.orchestration._auto_create_codex_terminal",
         AsyncMock(return_value=None),
     )
     conv_id = "acbeddbbce38421b921a7abbe82f7176"
@@ -5978,7 +5978,7 @@ async def test_events_codex_side_chat_preserves_indentation(
         ),
     )
     fake_client = _RecordingCodexAppServerClient(
-        transport="ws://127.0.0.1:43210", client_name="omnigent-codex-native-runner"
+        transport="ws://127.0.0.1:43210", client_name="pantheon-codex-native-runner"
     )
     fake_client.model_list_responses = [
         {
@@ -6059,10 +6059,10 @@ async def test_events_rotated_codex_side_chat_uses_the_launch_directory(
     """Queue side questions in the forwarder's directory without starting a turn."""
     import httpx
 
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.harnesses.codex_native import side_chat
-    from omnigent.inner.databricks_executor import DatabricksAuthError
-    from omnigent.runner.native import orchestration as native_runtime
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import side_chat
+    from pantheon.inner.databricks_executor import DatabricksAuthError
+    from pantheon.runner.native import orchestration as native_runtime
 
     conv_id = "acbeddbbce38421b921a7abbe82f7176"
     rotated_id = "rotated-" + conv_id
@@ -6088,7 +6088,7 @@ async def test_events_rotated_codex_side_chat_uses_the_launch_directory(
         native_runtime, "_auto_create_codex_terminal", AsyncMock(return_value=None)
     )
     fake_client = _RecordingCodexAppServerClient(
-        transport="ws://127.0.0.1:43210", client_name="omnigent-codex-native-runner"
+        transport="ws://127.0.0.1:43210", client_name="pantheon-codex-native-runner"
     )
     monkeypatch.setattr(
         codex_native_app_server, "client_for_transport", lambda *_args, **_kwargs: fake_client
@@ -6171,7 +6171,7 @@ async def test_events_codex_side_chat_message_failure_is_structured(
     error: str,
     detail: str | None,
 ) -> None:
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     conv_id = "acbeddbbce38421b921a7abbe82f7176"
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
@@ -6186,7 +6186,7 @@ async def test_events_codex_side_chat_message_failure_is_structured(
         ),
     )
     fake_client = _RecordingCodexAppServerClient(
-        transport="ws://127.0.0.1:43210", client_name="omnigent-codex-native-runner"
+        transport="ws://127.0.0.1:43210", client_name="pantheon-codex-native-runner"
     )
 
     async def request(method: str, params: dict[str, Any]) -> dict[str, Any]:
@@ -6237,7 +6237,7 @@ async def test_events_stop_session_during_delivery_cancels_the_turn(
     The kill makes the waiting delivery fail with a terminal-exit error; that
     error is the stop's own effect, so the turn must not be published as failed.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
     from tests.runner.conftest import _BlockingHarnessClient, _sse
 
     session_id = "5d1c3e9a0b7f4e21a6c8d2f0e4b9a7c1"

@@ -30,7 +30,7 @@ export interface ArchiveNavigationRecord {
 /** Log where an archive took the user and why: closed codes only, never ids or titles. */
 export function recordArchiveNavigation(record: ArchiveNavigationRecord): void {
   try {
-    console.info("[omnigent] session archive navigation", record);
+    console.info("[pantheon] session archive navigation", record);
   } catch {
     // A console that throws must not stop the navigation.
   }

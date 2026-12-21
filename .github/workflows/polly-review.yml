@@ -1,7 +1,7 @@
 name: Polly AI Review
 run-name: "Polly #${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }} @${{ inputs.expected_head || 'current' }}"
 
-# Spins up a local Omnigent server + runner inside the CI runner, starts a
+# Spins up a local Pantheon server + runner inside the CI runner, starts a
 # Polly session with the PR diff, waits for the cross-vendor review to
 # complete, and posts the findings as a PR comment. Uses the same LLM
 # gateway secrets as the e2e suite (LLM_API_KEY + GATEWAY_BASE_URL).
@@ -38,7 +38,7 @@ on:
         default: false
         type: boolean
       source_session_id:
-        description: Optional originating Omnigent session for usage attribution.
+        description: Optional originating Pantheon session for usage attribution.
         required: false
         type: string
       usage_probe:
@@ -51,21 +51,21 @@ permissions:
   pull-requests: write
 
 env:
-  OMNIGENT_CI_PIPELINE: polly-review
-  OMNIGENT_SKIP_WEB_UI: "true"
+  PANTHEON_CI_PIPELINE: polly-review
+  PANTHEON_SKIP_WEB_UI: "true"
   UV_INDEX_URL: https://pypi.org/simple
   PIP_INDEX_URL: https://pypi.org/simple
 
 jobs:
   usage-probe:
-    if: github.event_name == 'workflow_dispatch' && inputs.usage_probe && github.repository == 'omnigent-ai/omnigent'
+    if: github.event_name == 'workflow_dispatch' && inputs.usage_probe && github.repository == 'marquezinii/pantheon'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
     env:
-      OMNIGENT_CI_PIPELINE: usage-attribution-probe
-      OMNIGENT_CI_SOURCE_SESSION_ID: ${{ inputs.source_session_id }}
+      PANTHEON_CI_PIPELINE: usage-attribution-probe
+      PANTHEON_CI_SOURCE_SESSION_ID: ${{ inputs.source_session_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,8 +75,8 @@ jobs:
         env:
           GATEWAY_BASE_URL: ${{ secrets.GATEWAY_BASE_URL }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-          ANTHROPIC_MODEL: ${{ vars.OMNIGENT_CI_REVIEW_ANTHROPIC_MODEL || vars.OMNIGENT_CI_ANTHROPIC_MODEL }}
-          OPENAI_MODEL: ${{ vars.OMNIGENT_CI_OPENAI_MODEL }}
+          ANTHROPIC_MODEL: ${{ vars.PANTHEON_CI_REVIEW_ANTHROPIC_MODEL || vars.PANTHEON_CI_ANTHROPIC_MODEL }}
+          OPENAI_MODEL: ${{ vars.PANTHEON_CI_OPENAI_MODEL }}
         run: |
           python3 -m dev.ci_usage probe --protocol anthropic --model "$ANTHROPIC_MODEL"
           python3 -m dev.ci_usage probe --protocol codex/v1 --model "$OPENAI_MODEL"
@@ -222,7 +222,7 @@ jobs:
           echo "duplicate=true" >> "$GITHUB_OUTPUT"
           {
             echo "<!-- polly-skipped-sha: ${head_sha} -->"
-            echo "## <img src=\"https://raw.githubusercontent.com/omnigent-ai/omnigent/main/docs/images/omnigent-logo.svg\" alt=\"\" height=\"20\" valign=\"middle\" /> Polly AI Review skipped"
+            echo "## <img src=\"https://raw.githubusercontent.com/marquezinii/pantheon/main/docs/images/pantheon-logo.svg\" alt=\"\" height=\"20\" valign=\"middle\" /> Polly AI Review skipped"
             echo ""
             echo "\`${head_sha:0:7}\` already has a [review](${prior}), so there is nothing new to look at."
             echo ""
@@ -278,7 +278,7 @@ jobs:
       - name: Set up uv
         if: steps.creds.outputs.available == 'true'
         # This workflow checks out main, which may predate the action on its PR branch.
-        uses: omnigent-ai/omnigent/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
+        uses: marquezinii/pantheon/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
         with:
           enable-cache: true
 
@@ -304,13 +304,13 @@ jobs:
 
       - name: Install Claude Code CLI
         if: steps.creds.outputs.available == 'true'
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: claude
 
       - name: Install Codex CLI
         if: steps.creds.outputs.available == 'true'
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: codex
 
@@ -384,7 +384,7 @@ jobs:
               # Fetch only this immutable, verified snapshot; never use PR-head policy.
               try:
                   bootstrap = subprocess.run(
-                      ["gh", "api", "repos/omnigent-ai/omnigent/contents/docs/DATABASE_BEST_PRACTICES.md?ref=2a3657c2e8081c37cc6741fe062c0ac50a02934f",
+                      ["gh", "api", "repos/marquezinii/pantheon/contents/docs/DATABASE_BEST_PRACTICES.md?ref=2a3657c2e8081c37cc6741fe062c0ac50a02934f",
                        "-H", "Accept: application/vnd.github.raw+json"],
                       check=True, capture_output=True, timeout=30,
                   ).stdout
@@ -492,14 +492,14 @@ jobs:
           """ if is_external else ""
 
           # Nudge, never block, when a PR changes user-facing code that the
-          # verify-omnigent feature map describes.
+          # verify-pantheon feature map describes.
           changed_paths = re.findall(
               r"^diff --git a/(\S+) b/",
               pathlib.Path("/tmp/pr_diff.txt").read_text(encoding="utf-8", errors="replace"),
               flags=re.M,
           )
           touches_entry_points = any(
-              (path.startswith(("web/src/", "omnigent/harnesses/")) or re.fullmatch(r"omnigent/cli\w*\.py", path))
+              (path.startswith(("web/src/", "pantheon/harnesses/")) or re.fullmatch(r"pantheon/cli\w*\.py", path))
               and not re.search(r"\.(test|stories)\.[jt]sx?$", path)
               for path in changed_paths
           )
@@ -670,7 +670,7 @@ jobs:
           with many connected runners and sessions.
           - **Gate new load (blocking).** New database, connection or external-service
             load that grows with connections, sessions, runners, hosts or time must sit
-            behind a default-off feature flag (`omnigent/server/feature_flags.py`). The
+            behind a default-off feature flag (`pantheon/server/feature_flags.py`). The
             flag is checked once, at a single choke point such as a loop's entry or a
             task's creation, so that with the flag off none of that load runs. Read the
             flag where it's used, so it can be turned off at runtime. For a long-lived
@@ -736,8 +736,8 @@ jobs:
           **Event-loop safety** — each server process serves every request, socket
           and stream from one asyncio event loop, so work that holds it stalls the
           whole replica. Apply the event-loop reference to changed code that runs on
-          the server's loop: `async def` code in `omnigent/server/**` and
-          `omnigent/runtime/**`, and the synchronous code it calls. Its Required
+          the server's loop: `async def` code in `pantheon/server/**` and
+          `pantheon/runtime/**`, and the synchronous code it calls. Its Required
           rules are blocking:
           1. synchronous I/O on the loop: store or database calls, sync HTTP or
              gRPC, file or filesystem work (including many small `stat` or finder
@@ -926,15 +926,15 @@ jobs:
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           GATEWAY_BASE_URL: ${{ secrets.GATEWAY_BASE_URL }}
-          OMNIGENT_ANTHROPIC_MODEL: ${{ vars.OMNIGENT_CI_ANTHROPIC_MODEL }}
-          OMNIGENT_ANTHROPIC_OPUS_MODEL: ${{ vars.OMNIGENT_CI_ANTHROPIC_OPUS_MODEL }}
-          OMNIGENT_OPENAI_MODEL: ${{ vars.OMNIGENT_CI_OPENAI_MODEL }}
-          OMNIGENT_CI_PIPELINE: polly-review
-          OMNIGENT_CI_PR_NUMBER: ${{ steps.pr.outputs.pr_number }}
-          OMNIGENT_CI_REVIEWED_SHA: ${{ steps.ctx.outputs.head_sha }}
-          OMNIGENT_CI_SOURCE_SESSION_ID: ${{ inputs.source_session_id }}
-          OMNIGENT_POLLY_HARNESS: ${{ vars.OMNIGENT_CI_POLLY_HARNESS || 'codex' }}
-          OMNIGENT_POLLY_MODEL: ${{ vars.OMNIGENT_CI_POLLY_MODEL || vars.OMNIGENT_CI_OPENAI_MODEL }}
+          PANTHEON_ANTHROPIC_MODEL: ${{ vars.PANTHEON_CI_ANTHROPIC_MODEL }}
+          PANTHEON_ANTHROPIC_OPUS_MODEL: ${{ vars.PANTHEON_CI_ANTHROPIC_OPUS_MODEL }}
+          PANTHEON_OPENAI_MODEL: ${{ vars.PANTHEON_CI_OPENAI_MODEL }}
+          PANTHEON_CI_PIPELINE: polly-review
+          PANTHEON_CI_PR_NUMBER: ${{ steps.pr.outputs.pr_number }}
+          PANTHEON_CI_REVIEWED_SHA: ${{ steps.ctx.outputs.head_sha }}
+          PANTHEON_CI_SOURCE_SESSION_ID: ${{ inputs.source_session_id }}
+          PANTHEON_POLLY_HARNESS: ${{ vars.PANTHEON_CI_POLLY_HARNESS || 'codex' }}
+          PANTHEON_POLLY_MODEL: ${{ vars.PANTHEON_CI_POLLY_MODEL || vars.PANTHEON_CI_OPENAI_MODEL }}
         run: |
           set -euo pipefail
 
@@ -947,7 +947,7 @@ jobs:
 
           # The outer jail contains the coordinator, tools, server, and all workers.
           review_status=0
-          OMNIGENT_HEADLESS_TIMEOUT_S="$review_timeout" \
+          PANTHEON_HEADLESS_TIMEOUT_S="$review_timeout" \
             timeout --signal=INT --kill-after=30s "$review_timeout" uv run --no-sync python -m dev.polly_review \
             --prompt /tmp/review_prompt.txt --diff /tmp/pr_diff.txt \
             --process-logs /tmp/polly-process-logs \
@@ -1013,7 +1013,7 @@ jobs:
           # suppressed by the "already reviewed this SHA" dedupe step.
           {
             echo "<!-- polly-capacity-notice -->"
-            echo "## <img src=\"https://raw.githubusercontent.com/omnigent-ai/omnigent/main/docs/images/omnigent-logo.svg\" alt=\"\" height=\"20\" valign=\"middle\" /> Polly AI Review couldn't run — model busy"
+            echo "## <img src=\"https://raw.githubusercontent.com/marquezinii/pantheon/main/docs/images/pantheon-logo.svg\" alt=\"\" height=\"20\" valign=\"middle\" /> Polly AI Review couldn't run — model busy"
             echo ""
             echo "This check failed because the review model was at capacity, so Polly couldn't generate a review this run. It's a transient gateway condition, **not a problem with your PR**."
             echo ""
@@ -1045,11 +1045,11 @@ jobs:
 
       - name: Mint App token
         id: app-token
-        if: steps.polly.outputs.review_ready == 'true' && vars.OMNIGENT_BOT_APP_ID != ''
+        if: steps.polly.outputs.review_ready == 'true' && vars.PANTHEON_BOT_APP_ID != ''
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          client-id: ${{ vars.OMNIGENT_BOT_APP_ID }}
-          private-key: ${{ secrets.OMNIGENT_BOT_APP_KEY }}
+          client-id: ${{ vars.PANTHEON_BOT_APP_ID }}
+          private-key: ${{ secrets.PANTHEON_BOT_APP_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ github.event.repository.name }}
           permission-pull-requests: write

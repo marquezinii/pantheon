@@ -159,16 +159,16 @@ describe("popupPolicy — everything else keeps leaving the shell", () => {
 
   // Popups can come from untrusted frames in the window (e.g. HTML previews);
   // chat routes its own session links in the renderer instead.
-  it("asks before opening an Omnigent session link, even to the window's own server", () => {
+  it("asks before opening an Pantheon session link, even to the window's own server", () => {
     const decision = decideWindowOpen(
       {
-        url: `omnigent://${new URL(PINNED).host}/c/abc`,
+        url: `pantheon://${new URL(PINNED).host}/c/abc`,
         disposition: "foreground-tab",
         features: "",
       },
       pinnedContext(),
     );
-    assert.deepEqual(decision, { kind: "protocol-consent", scheme: "omnigent:" });
+    assert.deepEqual(decision, { kind: "protocol-consent", scheme: "pantheon:" });
   });
 
   it("ignores unparseable URLs (nothing safe to open)", () => {

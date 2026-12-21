@@ -7,7 +7,7 @@ import { AUTO_NATIVE_HARNESS_ID } from "./agentLabels";
 import type { HarnessOptions } from "./modePreferences";
 import type { ProjectConfig } from "./projectsApi";
 
-const STORAGE_KEY = "omnigent:project-launch-defaults";
+const STORAGE_KEY = "pantheon:project-launch-defaults";
 
 const entrySchema = z.object({
   agentId: z.string().optional(),
@@ -122,7 +122,7 @@ export function writeProjectLaunchDefaults(
   }
 }
 
-const CLEARED_EVENT = "omnigent:project-launch-defaults-cleared";
+const CLEARED_EVENT = "pantheon:project-launch-defaults-cleared";
 
 /**
  * Forget how `projectId`'s last session started, once its settings are saved,

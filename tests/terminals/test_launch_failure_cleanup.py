@@ -17,12 +17,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.inner.claude_model_access import ClaudeModelAccess
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec, WritePathSpec
-from omnigent.inner.os_env import OSEnvironment
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.inner.terminal import TerminalCreateResult, TerminalInstance
-from omnigent.terminals import TerminalRegistry, registry
+from pantheon.inner.claude_model_access import ClaudeModelAccess
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec, WritePathSpec
+from pantheon.inner.os_env import OSEnvironment
+from pantheon.inner.sandbox import SandboxPolicy
+from pantheon.inner.terminal import TerminalCreateResult, TerminalInstance
+from pantheon.terminals import TerminalRegistry, registry
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.timeout(20)]
 requires_tmux = pytest.mark.skipif(shutil.which("tmux") is None, reason="tmux is required")

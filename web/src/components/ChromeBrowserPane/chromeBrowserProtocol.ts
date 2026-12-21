@@ -172,7 +172,7 @@ export function chromeBrowserAttachPath(
   const params = new URLSearchParams();
   if (readOnly) params.set("read_only", "true");
   // A WebSocket handshake cannot carry headers, so the routing key rides the query.
-  if (hostId) params.set("omnigent_slice_key", hostId);
+  if (hostId) params.set("pantheon_slice_key", hostId);
   const query = params.toString();
   const path = `/v1/sessions/${encodeURIComponent(sessionId)}/resources/chrome_browser/attach`;
   return query ? `${path}?${query}` : path;

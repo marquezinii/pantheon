@@ -28,7 +28,7 @@ the message. Same discipline as repro-agent:
 
 ```json
 {
-  "bug_url": "https://github.com/omnigent-ai/omnigent/issues/1234",
+  "bug_url": "https://github.com/marquezinii/pantheon/issues/1234",
   "mode": "authored_fix",
   "outcome": "fixed",
   "problem_summary": "People see internal catalog IDs in the model picker instead of readable model names.",
@@ -54,7 +54,7 @@ the message. Same discipline as repro-agent:
      "caption": "open the model picker → select the catalog → picker now shows friendly names"}
   ],
   "recording_unavailable_reason": "",
-  "test_audit": "Reused the display-label regression; the same assertions fail on base and pass on head. Browser reproduction evidence is staged in .omnigent/repro-evidence/; workflow upload is pending at <workflow run URL>, artifact resolve-bundle-<run-id>, path repro-evidence/. No additional browser boundary was found.",
+  "test_audit": "Reused the display-label regression; the same assertions fail on base and pass on head. Browser reproduction evidence is staged in .pantheon/repro-evidence/; workflow upload is pending at <workflow run URL>, artifact resolve-bundle-<run-id>, path repro-evidence/. No additional browser boundary was found.",
   "impact_assessment": {
     "base_sha": "<full target-branch tip SHA>",
     "head_sha": "<full candidate HEAD SHA>",
@@ -75,7 +75,7 @@ the message. Same discipline as repro-agent:
   },
   "remaining_work": [],
   "hermetic_check": "test_picker_label re-run with ambient env vars set — still passes",
-  "pr_url": "https://github.com/omnigent-ai/omnigent/pull/4200",
+  "pr_url": "https://github.com/marquezinii/pantheon/pull/4200",
   "reviewed_pr_url": "",
   "pushed_branch": "",
   "ci_status": "green (all required checks pass)",
@@ -258,7 +258,7 @@ readiness; name pending publication/review steps in `remaining_work`.
   and name missing reviews/findings in `remaining_work` if the loop is blocked.
 - `ui_preview` — the result of Step 4.1 (run on every PR, not just frontend fixes):
   the **preview URL** (verbatim, so the ticket write-back can surface it and a
-  reviewer can `omnigent claude -p '<prompt>' --server <url>`), or why it failed to
+  reviewer can `pantheon claude -p '<prompt>' --server <url>`), or why it failed to
   deploy (e.g. workspace secrets not configured, or the label couldn't be
   applied under your identity). Empty when no PR was opened.
 - `validation_surface` — which side the fix runs on, from Step 4.1: `server` (the

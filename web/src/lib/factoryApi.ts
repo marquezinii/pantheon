@@ -3,7 +3,7 @@
 import { type AuthenticatedRequestInit, authenticatedFetch } from "./identity";
 import { managerSetupFetch } from "./managerRouting";
 import { getApiBasePath } from "./basePath";
-import { getOmnigentServerIdentity } from "./host";
+import { getPantheonServerIdentity } from "./host";
 import { formatSessionCostUsd } from "./formatCost";
 import { LEVEL_EDIT, LEVEL_MANAGE } from "./permissionsApi";
 import { ApiError, apiErrorFromResponse } from "./sessionsApi";
@@ -508,7 +508,7 @@ export const factoryKeys = {
       "factory",
       projectId,
       "owner-filter-candidates",
-      getOmnigentServerIdentity(),
+      getPantheonServerIdentity(),
       getApiBasePath(),
       viewer,
     ] as const,
@@ -518,7 +518,7 @@ export const factoryKeys = {
       projectId,
       "board",
       "view",
-      getOmnigentServerIdentity(),
+      getPantheonServerIdentity(),
       getApiBasePath(),
       viewer,
       actions.needs ?? null,
@@ -530,7 +530,7 @@ export const factoryKeys = {
       projectId,
       "board",
       "read-state",
-      getOmnigentServerIdentity(),
+      getPantheonServerIdentity(),
       getApiBasePath(),
       viewer,
     ] as const,

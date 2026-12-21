@@ -15,9 +15,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 LEGAL_FILES = ("LICENSE", "NOTICE")
 LICENSE_FILES_DECLARATION = 'license-files = ["LICENSE", "NOTICE"]'
 PACKAGE_DIRS = {
-    "omnigent-client": Path("sdks/python-client"),
-    "omnigent-ui-sdk": Path("sdks/ui"),
-    "omnigent-slack": Path("integrations/slack"),
+    "pantheon-client": Path("sdks/python-client"),
+    "pantheon-ui-sdk": Path("sdks/ui"),
+    "pantheon-slack": Path("integrations/slack"),
 }
 
 

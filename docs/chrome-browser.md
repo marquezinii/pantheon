@@ -18,7 +18,7 @@ Both halves are needed.
 1. On the server, enable the `chrome_browser` feature:
 
    ```bash
-   OMNIGENT_FEATURES=chrome_browser omnigent server
+   PANTHEON_FEATURES=chrome_browser pantheon server
    ```
 
 2. On the host, either let the host run Chrome (below) or bring your own.
@@ -42,7 +42,7 @@ profile at a time, but once it turns Chrome off or stops, another host on the
 folder can turn it on; runners of either host that were given Chrome's address
 then use that Chrome.
 
-Or set this in the host's `config.yaml` (`~/.omnigent/config.yaml`), which also
+Or set this in the host's `config.yaml` (`~/.pantheon/config.yaml`), which also
 covers background hosts and hosts the desktop app starts:
 
 ```yaml
@@ -50,11 +50,11 @@ host:
   chrome_browser: host
 ```
 
-or pass `--chrome-browser` to a foreground `omnigent host`. It is off by
+or pass `--chrome-browser` to a foreground `pantheon host`. It is off by
 default. The host then:
 
 - starts headless Chrome on `about:blank` with its own profile in
-  `<data dir>/chrome-browser/profile` (`~/.omnigent/chrome-browser/profile` by
+  `<data dir>/chrome-browser/profile` (`~/.pantheon/chrome-browser/profile` by
   default), readable only by you, and never your everyday Chrome profile;
 - picks a free loopback port once, saves it in
   `<data dir>/chrome-browser/state.json` and reuses it on every launch, so
@@ -77,7 +77,7 @@ and Chrome starts once the port is free. To choose a new port, stop the host, re
 `state.json` and start it again.
 
 The host looks for `google-chrome`, `chromium` and the usual macOS install
-locations. Set `OMNIGENT_CHROME_BROWSER_BINARY` to use another Chrome or
+locations. Set `PANTHEON_CHROME_BROWSER_BINARY` to use another Chrome or
 Chromium binary.
 
 Each session works in its own tabs of that one Chrome:
@@ -104,9 +104,9 @@ doesn't enforce it.
 ### Agents in the host's Chrome
 
 While the server has `chrome_browser` and `chrome_browser_agent_tools` on
-(`OMNIGENT_FEATURES=chrome_browser,chrome_browser_agent_tools`; the second is
+(`PANTHEON_FEATURES=chrome_browser,chrome_browser_agent_tools`; the second is
 off by default, and stays off until host Chrome gets a network-level egress
-proxy, [#17133](https://github.com/omnigent-ai/omnigent/issues/17133)) and the
+proxy, [#17133](https://github.com/marquezinii/pantheon/issues/17133)) and the
 session's host owns its Chrome and hasn't turned it off in Settings, the
 agent's `browser_*` tools use that Chrome, whichever app the session is open in. A Chrome you bring yourself is not driven this way, nor is an
 agent whose `os_env.sandbox` turns its network off or enforces any network
@@ -183,13 +183,13 @@ origin, each lookup bounded at 5 seconds (a slower one counts as not public).
 ### Bring your own Chrome
 
 Start Chrome with a debugging port and a profile of its own, then give the
-runner that address before `omnigent host` starts. Setting this address turns
+runner that address before `pantheon host` starts. Setting this address turns
 host-owned Chrome off, and every session sees every tab:
 
 ```bash
-google-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.omnigent-chrome-browser" &
-export OMNIGENT_CHROME_BROWSER_CDP_URL=http://127.0.0.1:9222
-omnigent host --server https://omnigent.example.com
+google-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.pantheon-chrome-browser" &
+export PANTHEON_CHROME_BROWSER_CDP_URL=http://127.0.0.1:9222
+pantheon host --server https://pantheon.example.com
 ```
 
 Add `--headless=new` to run Chrome without a window. Headless Chrome streams
@@ -221,7 +221,7 @@ server or the host. The Mac needs the desktop app and Google Chrome in
   DevTools pipe: it has no debugging port, so no other program on the Mac can
   reach it. Frames go straight from Electron to the tab and never reach the
   server. Opening the tab on a Mac binds the session to that Mac. Another device
-  or a plain browser tab shows "This session's Chrome runs in the Omnigent
+  or a plain browser tab shows "This session's Chrome runs in the Pantheon
   desktop app on your Mac" instead; another Mac's desktop app also offers
   **Use this Mac's Chrome instead**.
 - **One profile.** All of your sessions on a server share one Chrome profile on
@@ -279,8 +279,8 @@ Sign-ins run on the Mac, from the tab's **⋯** menu:
   shared suffixes such as `co.uk` or `github.io` are refused. The desktop app
   asks you to confirm, naming the sites that have cookies and how many each has
   (or that none has), before it touches the Keychain; macOS then asks whether
-  Omnigent may use "Chrome Safe Storage". Choose **Allow**, not **Always
-  Allow**, which would let Omnigent read the key again without asking. The key
+  Pantheon may use "Chrome Safe Storage". Choose **Allow**, not **Always
+  Allow**, which would let Pantheon read the key again without asking. The key
   and the cookies stay in the desktop app.
 - The server's `needs_setup_patterns` and `first_setup_patterns` apply here as on
   a host: on a page they match, the tab offers the sign-in window. A
@@ -297,7 +297,7 @@ Sign-ins run on the Mac, from the tab's **⋯** menu:
 
 With the feature on, **Settings** > **General** > **Links** has **Default
 browser** in place of the "Open links in the in-app browser" switch. It is one
-choice, kept on this device, for where Omnigent opens a page for you:
+choice, kept on this device, for where Pantheon opens a page for you:
 
 - **System browser** opens chat links in your usual browser.
 - **In-app browser** (desktop app only) opens them in the session's Browser
@@ -331,7 +331,7 @@ Chrome profile in to your managed work account. With your own Chrome, start
 the same Chrome command without `--headless`, sign in to Chrome with the work
 account, accept the managed-profile prompt, then restart Chrome with the
 profile it moved the account into (`--profile-directory`). These manual steps
-have not been verified end to end with Omnigent yet.
+have not been verified end to end with Pantheon yet.
 
 Host-owned Chrome on a host with a screen can run that sign-in for you, in a
 visible Chrome window on the host. The host must own its Chrome (above). Start
@@ -345,7 +345,7 @@ The host's headless Chrome grants Chrome's own loopback permission to every
 page in it, so a sign-in's device check that calls a local agent (such as Okta
 FastPass) can work. Chrome takes the grant back whenever a DevTools client that
 gave it leaves, so the host keeps its client while Chrome runs and renews the grant
-every 2 seconds. With your own Chrome (`OMNIGENT_CHROME_BROWSER_CDP_URL`, no
+every 2 seconds. With your own Chrome (`PANTHEON_CHROME_BROWSER_CDP_URL`, no
 host-owned Chrome), or under an older host, the tab's viewer gives and renews it
 while it's open. It's browser-wide there too, so every tab in that Chrome's profile
 can reach the loopback while a viewer is open, not only the tab's own pages. That holds for any site, not just a sign-in's: a page you
@@ -364,7 +364,7 @@ accept when Chrome asks to make it a work profile.
 
 Choose **⋯** > **Add sign-ins…** in the tab's toolbar. The item is
 there when you own the session and its host, the host owns its Chrome, and the
-host's Omnigent is new enough. It needs no profile setup setting.
+host's Pantheon is new enough. It needs no profile setup setting.
 
 The dialog lists the ways to add sign-ins:
 
@@ -403,7 +403,7 @@ again. Choose **Import** in the tab's toolbar, or **⋯** > **Add sign-ins…** 
 hosts aren't supported yet.
 
 It imports **All sites** by default: every unexpired cookie of the profile,
-each counted for its own site. A host whose Omnigent predates this takes chosen
+each counted for its own site. A host whose Pantheon predates this takes chosen
 sites only, and says so. **Only the sites I choose** lists the **Sites** to
 copy. Each site includes its subdomains, and
 the domain cookies of its parent domains, where single sign-on often keeps its
@@ -427,7 +427,7 @@ The choice also names the source: Google Chrome, the profile you used last
    in the host's own process (Security.framework), and decrypts the cookie
    values with it. On the Mac's screen, macOS asks whether the program running
    the host may use "Chrome Safe Storage". It names that program, usually
-   `python3` or the Python that runs `omnigent host`, not Omnigent, and may ask
+   `python3` or the Python that runs `pantheon host`, not Pantheon, and may ask
    for your login password. It asks on every copy. Choose **Allow**: **Always
    Allow** would let any script that Python runs, agents included, read the key
    without asking again. That key decrypts all of Chrome's cookies and its saved
@@ -505,8 +505,8 @@ One setup runs per host, and at most 3 start in 10 minutes, whichever way they
 start, because each one restarts the Chrome every session uses. While it runs, the Chrome browser tab
 of every other session on the host says "Browser setup is running (started
 from <session>)." and comes back on its own page when it ends. A host whose
-Omnigent predates setup says it is too old to set the browser up; update
-Omnigent on the host.
+Pantheon predates setup says it is too old to set the browser up; update
+Pantheon on the host.
 
 ### What a signed-in browser shares
 
@@ -552,7 +552,7 @@ back after turning the profile setup setting off.
 With the host stopped, the same reset runs from the command line:
 
 ```bash
-omnigent host --reset-chrome-browser
+pantheon host --reset-chrome-browser
 ```
 
 It refuses while a host on this machine, or its Chrome, is running. The tab
@@ -621,7 +621,7 @@ as Chrome shows them. Without a match key a field is a regular expression:
 }
 ```
 
-A host whose Omnigent predates the match keys reads every pattern as a regular
+A host whose Pantheon predates the match keys reads every pattern as a regular
 expression, so the server sends such hosts each prefix as the equivalent
 expression instead.
 
@@ -631,7 +631,7 @@ simple and avoid ones that backtrack heavily, such as nested repeats like
 (`chrome://managed-user-profile-notice`) is recognized too; without one, the tab
 never covers a page.
 
-Set it in `OMNIGENT_CHROME_BROWSER_PROFILE_SETUP` on the server, which sends
+Set it in `PANTHEON_CHROME_BROWSER_PROFILE_SETUP` on the server, which sends
 it to every host that supports it while the `chrome_browser` feature is on (a
 setting with only `copy_sign_in_domains` goes only to hosts that can copy)
 (code that builds the server app can pass `chrome_browser_profile_setup` to
@@ -639,7 +639,7 @@ setting with only `copy_sign_in_domains` goes only to hosts that can copy)
 itself:
 
 ```bash
-export OMNIGENT_CHROME_BROWSER_PROFILE_SETUP='{"setup_start_url": "https://sso.example.com/start"}'
+export PANTHEON_CHROME_BROWSER_PROFILE_SETUP='{"setup_start_url": "https://sso.example.com/start"}'
 ```
 
 #### Set it for one host in Settings
@@ -656,11 +656,11 @@ setting. The host saves it under `host:` in its `config.yaml` as
 `chrome_browser_profile_setup`, keeping the other settings in that file (but
 not its comments) and any other key the setting holds, and uses it for
 sessions started afterwards, without a restart. Only the host's owner can see
-or change it, and a host whose Omnigent predates it says it is too old.
+or change it, and a host whose Pantheon predates it says it is too old.
 
 The host takes the sign-in fields and the sites to copy separately, each from
 the first of these that sets it: the server's value, the host's saved one, then
-the host's own `OMNIGENT_CHROME_BROWSER_PROFILE_SETUP`. A setting sets the
+the host's own `PANTHEON_CHROME_BROWSER_PROFILE_SETUP`. A setting sets the
 sign-in fields when it has a `setup_start_url`, and the sites when it has
 `copy_sign_in_domains`. So a server value that only lists sites leaves the
 host's own sign-in setup in force, and one with only sign-in fields leaves the

@@ -10,8 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite
 
 const host = vi.hoisted(() => ({
   pullRequestsV2: true,
-  // What Automatic gives, as the server's `pull_request_open_in_omnigent` policy would.
-  automatic: "omnigent" as "omnigent" | "github",
+  // What Automatic gives, as the server's `pull_request_open_in_pantheon` policy would.
+  automatic: "pantheon" as "pantheon" | "github",
   lookups: [] as { url: string; answer: (data: unknown) => void }[],
 }));
 
@@ -143,7 +143,7 @@ async function answerAll(data: unknown) {
 beforeEach(() => {
   queryClient = new QueryClient();
   showPullRequests = vi.fn();
-  Object.assign(host, { pullRequestsV2: true, automatic: "omnigent", lookups: [] });
+  Object.assign(host, { pullRequestsV2: true, automatic: "pantheon", lookups: [] });
   window.localStorage.removeItem(PULL_REQUEST_OPEN_DESTINATION_STORAGE_KEY);
   vi.spyOn(window, "open").mockReturnValue(null);
 });

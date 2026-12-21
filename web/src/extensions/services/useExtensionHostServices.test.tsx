@@ -21,7 +21,7 @@ vi.mock("@/lib/identity", () => ({
   authenticatedFetch: authenticatedFetchMock,
   resolveIdentity: async () => identityRef.current,
 }));
-vi.mock("@/lib/host", () => ({ getOmnigentServerIdentity: () => serverRef.current }));
+vi.mock("@/lib/host", () => ({ getPantheonServerIdentity: () => serverRef.current }));
 vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "dark" }) }));
 
 import { useExtensionHostServices } from "./useExtensionHostServices";

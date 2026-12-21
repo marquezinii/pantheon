@@ -1,6 +1,6 @@
-// Clicking an `omnigent://<host>/c/<id>` link to this server in a reply opens that chat in the same window.
-// Run: OMNIGENT_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_session_deep_link.e2e.js
-// Env: OMNIGENT_PYTHON (backend), OMNIGENT_DESKTOP_RECORD_DIR (paced recording).
+// Clicking an `pantheon://<host>/c/<id>` link to this server in a reply opens that chat in the same window.
+// Run: PANTHEON_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_session_deep_link.e2e.js
+// Env: PANTHEON_PYTHON (backend), PANTHEON_DESKTOP_RECORD_DIR (paced recording).
 
 "use strict";
 
@@ -12,7 +12,7 @@ const path = require("node:path");
 const { desktopDepsAvailable, launchDesktop, saveRecording } = require("./desktopHarness");
 const { eventually, jsonRequest, startDesignBackend } = require("./desktopDesignPromptHarness");
 
-const RECORD_DIR = process.env.OMNIGENT_DESKTOP_RECORD_DIR;
+const RECORD_DIR = process.env.PANTHEON_DESKTOP_RECORD_DIR;
 const WORKER_REPLY = "Build finished: all 42 tests passed.";
 const LINK_TEXT = "the build worker chat";
 
@@ -43,10 +43,10 @@ function setMockReply(mockUrl, text) {
 }
 
 it(
-  "opens the chat an omnigent:// link in a reply names, in the same window",
+  "opens the chat an pantheon:// link in a reply names, in the same window",
   { skip: deps.ok ? false : `missing deps: ${deps.missing.join(", ")}`, timeout: 240_000 },
   async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-session-deep-link-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-session-deep-link-"));
     const recordDir = RECORD_DIR || path.join(tmpDir, "recordings");
     let backend;
     let app;
@@ -72,7 +72,7 @@ it(
         "worker reply",
         60_000,
       );
-      const deepLink = `omnigent://${new URL(serverUrl).host}/c/${workerId}`;
+      const deepLink = `pantheon://${new URL(serverUrl).host}/c/${workerId}`;
       await setMockReply(
         mockUrl,
         `I started a worker for the build. Follow it in [${LINK_TEXT}](${deepLink}).`,

@@ -8,14 +8,14 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import session_instructions
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.runner import session_instructions
+from pantheon.runner.transports.ws_tunnel.frames import (
     RequestFrame,
     ResponseHeadFrame,
     decode_frame,
     encode_body,
 )
-from omnigent.runner.transports.ws_tunnel.serve import dispatch_via_asgi
+from pantheon.runner.transports.ws_tunnel.serve import dispatch_via_asgi
 
 
 @pytest.fixture(autouse=True)

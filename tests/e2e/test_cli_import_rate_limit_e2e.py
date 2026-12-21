@@ -1,4 +1,4 @@
-"""E2E: ``omnigent import`` waits out a rate limit, reports one it can't, and stops on Ctrl-C.
+"""E2E: ``pantheon import`` waits out a rate limit, reports one it can't, and stops on Ctrl-C.
 
 A real server runs behind an in-test proxy that rate-limits ``POST /v1/imports``; the real CLI
 imports synthetic Claude Code transcripts from an isolated HOME.
@@ -135,7 +135,7 @@ def _server_session_count(base_url: str) -> int:
 
 
 def _import(home: Path, server_url: str, *selector: str) -> subprocess.CompletedProcess[str]:
-    """Run ``omnigent import --harness claude --no-host <selector>`` against *server_url*."""
+    """Run ``pantheon import --harness claude --no-host <selector>`` against *server_url*."""
     args = ["import", "--harness", "claude", "--no-host", *selector, "--server", server_url]
     return _run_cli(home, *args)
 
@@ -189,7 +189,7 @@ def test_a_limit_past_the_retry_budget_is_reported_at_once(tmp_path: Path, selec
 
     A single import and a batch both end at once with the rate-limit message and exit
     code, with no retry announcement, nothing imported, and no crash report or
-    ``omnigent stop`` advice.
+    ``pantheon stop`` advice.
     """
     home = tmp_path / "cli-home"
     chats = _seed_claude_chats(home, 1 if selector == "session" else 4)
@@ -268,7 +268,7 @@ def test_ctrl_c_stops_a_batch_that_is_waiting_out_a_limit(tmp_path: Path) -> Non
 
     The batch must first be waiting out the limit: a chat is re-sent after its 429 while
     the CLI runs. After SIGINT the CLI must exit within ``_INTERRUPT_EXIT_S``, start no
-    queued import and send nothing more, with no crash report or ``omnigent stop`` advice.
+    queued import and send nothing more, with no crash report or ``pantheon stop`` advice.
     """
     home = tmp_path / "cli-home"
     _seed_claude_chats(home, 24)
@@ -276,7 +276,7 @@ def test_ctrl_c_stops_a_batch_that_is_waiting_out_a_limit(tmp_path: Path) -> Non
     with isolated_local_server(tmp_path / "server") as base_url:
         proxy = _BucketProxy(base_url, rate_per_s=0.0, burst=0)
         proc = subprocess.Popen(
-            [sys.executable, "-c", "from omnigent.cli import main\n\nmain()\n", *args,
+            [sys.executable, "-c", "from pantheon.cli import main\n\nmain()\n", *args,
              "--server", proxy.url],
             env=isolated_process_env(home, {"TERM": "dumb", "COLUMNS": "200"}, None),
             cwd=home, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,

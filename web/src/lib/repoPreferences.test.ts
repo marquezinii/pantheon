@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readLastSandboxRepos, writeLastSandboxRepos } from "./repoPreferences";
 
-const KEY = "omnigent:last-sandbox-repos";
-const LEGACY_KEY = "omnigent:last-sandbox-repo";
+const KEY = "pantheon:last-sandbox-repos";
+const LEGACY_KEY = "pantheon:last-sandbox-repo";
 
 afterEach(() => {
   localStorage.clear();

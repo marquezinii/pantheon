@@ -6,8 +6,8 @@ from itertools import pairwise
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.server import workflows
+from pantheon.entities import Conversation
+from pantheon.server import workflows
 
 
 def _session(session_id: str) -> Conversation:

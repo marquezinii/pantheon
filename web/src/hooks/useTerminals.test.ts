@@ -1311,8 +1311,8 @@ describe("useDeleteTerminal", () => {
   ] as const)("when a shell won't close, %s", async (_case, options, toasts) => {
     fetchMock.mockResolvedValue(mockResponse({}, { ok: false, status: 503 }));
     const shown = vi.fn();
-    window.addEventListener("omnigent:toast", shown);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", shown));
+    window.addEventListener("pantheon:toast", shown);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", shown));
     const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client }, children);

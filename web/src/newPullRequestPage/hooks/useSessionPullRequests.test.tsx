@@ -48,7 +48,7 @@ vi.mock("sonner", async (importOriginal) => {
 afterEach(() => {
   vi.unstubAllGlobals();
   resetPullRequestIntentsForTests();
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
 });
 
 const one = "https://github.com/example/one/pull/42";

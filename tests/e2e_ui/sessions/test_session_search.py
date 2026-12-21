@@ -27,7 +27,7 @@ def test_session_search_and_general_search(
             Object.defineProperty(navigator, "platform", { value: "MacIntel" });
             Object.defineProperty(navigator, "userAgentData", { value: { platform: "macOS" } });
             Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (Macintosh)" });
-            window.omnigentDesktop = {
+            window.pantheonDesktop = {
                 kind: "electron",
                 setBadgeCount() {},
                 notify() { return Promise.resolve(false); },

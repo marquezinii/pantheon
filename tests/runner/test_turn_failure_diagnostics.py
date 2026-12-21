@@ -5,9 +5,9 @@ import logging
 
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.runner import create_runner_app
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from pantheon.debug_logging import record_to_row
+from pantheon.runner import create_runner_app
+from pantheon.spec.types import AgentSpec, ExecutorSpec
 from tests.runner.conftest import (
     _FakeProcessManager,
     _runner_client,
@@ -63,7 +63,7 @@ async def test_failed_turn_log_keeps_source_code_and_harness(
         return AgentSpec(
             spec_version=1,
             name="plain-agent",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "runner-test-default"}),
+            executor=ExecutorSpec(type="pantheon", config={"harness": "runner-test-default"}),
         )
 
     app = create_runner_app(
@@ -72,7 +72,7 @@ async def test_failed_turn_log_keeps_source_code_and_harness(
         server_client=NullServerClient(),  # type: ignore[arg-type]
     )
     session_id = "b4f6a4f0f2f74d76a2e4c0c9a8e0f9aa"
-    with caplog.at_level(logging.ERROR, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.ERROR, logger="pantheon.runner.app"):
         async with _runner_client(app) as client:
             created = await client.post(
                 "/v1/sessions",
@@ -98,7 +98,7 @@ async def test_failed_turn_log_keeps_source_code_and_harness(
     records = [
         record
         for record in caplog.records
-        if record.name == "omnigent.runner.app"
+        if record.name == "pantheon.runner.app"
         and record.getMessage().startswith("turn surfaced to UI as failed")
     ]
     assert len(records) == 1

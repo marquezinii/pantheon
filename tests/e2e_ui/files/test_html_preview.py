@@ -305,7 +305,7 @@ def _expect_button_above(button: Locator, selected: Locator) -> None:
 
 def _hold_for_recording(page: Page) -> None:
     """Leave each zoom step on screen long enough to follow in a recorded run."""
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         page.wait_for_timeout(1_200)
 
 

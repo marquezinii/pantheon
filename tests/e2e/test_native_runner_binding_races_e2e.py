@@ -82,18 +82,18 @@ def test_native_send_rechecks_binding_after_runner_miss(
         if key in {"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     }
     native_env = {
-        "OMNIGENT_CONFIG_HOME": str(config_root),
+        "PANTHEON_CONFIG_HOME": str(config_root),
         "CLAUDE_CONFIG_DIR": str(tmp_path / "claude-config"),
         "CODEX_HOME": str(tmp_path / "codex-config"),
-        "OMNIGENT_CODEX_NATIVE_STATE_DIR": str(tmp_path / "codex-state"),
+        "PANTHEON_CODEX_NATIVE_STATE_DIR": str(tmp_path / "codex-state"),
         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
         "OPENAI_BASE_URL": f"{mock_url}/v1",
         "OPENAI_API_KEY": "mock-key",
     }
     server_env = {
         **native_env,
-        "OMNIGENT_RUNNER_TUNNEL_TOKEN": None,
-        "OMNIGENT_E2E_BINDING_GATE": str(gate_root),
+        "PANTHEON_RUNNER_TUNNEL_TOKEN": None,
+        "PANTHEON_E2E_BINDING_GATE": str(gate_root),
     }
     common = {
         "base_env": base_env,
@@ -109,7 +109,7 @@ def test_native_send_rechecks_binding_after_runner_miss(
             httpx.Client(
                 trust_env=False,
                 timeout=60,
-                headers={"x-omnigent-background-session-titles": "off"},
+                headers={"x-pantheon-background-session-titles": "off"},
             )
         )
         reader = resources.enter_context(

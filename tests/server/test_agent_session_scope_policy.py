@@ -6,23 +6,23 @@ from unittest.mock import Mock
 import pytest
 from starlette.requests import HTTPConnection
 
-from omnigent.errors import OmnigentError
-from omnigent.runner.identity import (
+from pantheon.errors import PantheonError
+from pantheon.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.server.agent_session_scope import _MAX_LINEAGE, AgentSessionScope
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.routes._agent_origin import MAX_RUNNER_SESSIONS
-from omnigent.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
-from omnigent.stores import ConversationStore
-from omnigent.stores.conversation_store import (
+from pantheon.server.agent_session_scope import _MAX_LINEAGE, AgentSessionScope
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.routes._agent_origin import MAX_RUNNER_SESSIONS
+from pantheon.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
+from pantheon.stores import ConversationStore
+from pantheon.stores.conversation_store import (
     CREATED_BY_SESSION_LABEL_KEY,
     SIDE_CHAT_LABEL_KEY,
     SIDE_CHAT_SOURCE_LABEL_KEY,
 )
-from omnigent.util.session_lifecycle import CLOSED_LABEL_KEY
+from pantheon.util.session_lifecycle import CLOSED_LABEL_KEY
 
 
 @pytest.fixture
@@ -95,7 +95,7 @@ def policy():
     scope = AgentSessionScope(store, permission_store=None, auth_provider=None)
     app = SimpleNamespace(
         state=SimpleNamespace(
-            feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": "factory"}),
+            feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": "factory"}),
             runner_tunnel_tokens=None,
         )
     )
@@ -182,7 +182,7 @@ def test_operation_table(policy, actor, target, expected, operation, index):
     try:
         scope.require(connection(actor), sessions[target].id, operation)
         status = 200
-    except OmnigentError as exc:
+    except PantheonError as exc:
         status = exc.http_status
     assert status == expected[index]
 
@@ -204,7 +204,7 @@ def test_permission_parent_reads_use_an_empty_label_projection(policy, monkeypat
 
 @pytest.mark.parametrize("shape", ["allowed", "foreign", "overflow", "cycle"])
 def test_subtree_mutation_checks_every_node_with_a_bounded_walk(policy, monkeypatch, shape):
-    from omnigent.server import agent_session_scope
+    from pantheon.server import agent_session_scope
 
     scope, sessions, store, connection, create = policy
     monkeypatch.setattr(agent_session_scope, "_MAX_MUTATION_SUBTREE", 3)
@@ -227,7 +227,7 @@ def test_subtree_mutation_checks_every_node_with_a_bounded_walk(policy, monkeypa
     try:
         scope.require_subtree(connection("named"), root.id)
         status = 200
-    except OmnigentError as exc:
+    except PantheonError as exc:
         status = exc.http_status
     assert status == {"allowed": 200, "foreign": 404, "overflow": 403, "cycle": 403}[shape]
     assert len(queried) <= 3
@@ -260,7 +260,7 @@ def test_automation_targets_keep_the_callers_scope(policy, actor, target, status
         target_id = "f" * 32 if target == "missing" else sessions[target].id if target else None
         scope.require_automation(connection(actor), target_id)
         actual = 200
-    except OmnigentError as exc:
+    except PantheonError as exc:
         actual = exc.http_status
     assert actual == status
 
@@ -303,7 +303,7 @@ def test_creation_table(policy, actor, parent, requested, explicit, result):
         actual = scope.project_for_create(
             connection(actor), sessions[parent].id if parent else None, requested, explicit
         )
-    except OmnigentError as exc:
+    except PantheonError as exc:
         actual = exc.http_status
     assert actual == result
 
@@ -322,7 +322,7 @@ def test_unresolved_ancestry_is_bounded(policy, shape):
             parent = session(f"ancestor_{index}")
             node.parent_conversation_id = parent.id
             node = parent
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         scope.require(connection("named"), target.id, "read")
     assert error.value.http_status == 404
     assert store.get_conversation.call_count <= _MAX_LINEAGE + 3
@@ -337,7 +337,7 @@ def test_hosted_target_does_not_enumerate_runner_origins(policy):
 def test_factory_off_never_reads_storage(policy):
     scope, sessions, store, connection, _ = policy
     caller = connection("named")
-    caller.app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+    caller.app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": ""})
     for operation in ("read", "change", "own"):
         scope.require(caller, sessions["foreign"].id, operation)
     assert scope.project_for_create(caller, None, "Q", True) == "Q"
@@ -473,13 +473,13 @@ async def test_filing_and_rebinding_are_refused_after_read_scope(
             sessions[target].runner_id,
         )
     else:
-        with pytest.raises(OmnigentError) as error:
+        with pytest.raises(PantheonError) as error:
             await scope.dependency()(Request(state, receive))
         assert error.value.http_status == status
 
 
 def test_event_classification_uses_explicit_contract_examples(policy, monkeypatch):
-    from omnigent.server.schemas import SessionEventInput
+    from pantheon.server.schemas import SessionEventInput
 
     scope, sessions, _, connection, _ = policy
     checked = Mock()
@@ -511,7 +511,7 @@ def test_event_classification_uses_explicit_contract_examples(policy, monkeypatc
 
 @pytest.mark.parametrize("owned", [True, False])
 def test_bound_runner_can_report_after_archival_only_for_its_owner(policy, owned):
-    from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
+    from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ
 
     _, sessions, store, connection, _ = policy
     target = sessions["source"]
@@ -525,7 +525,7 @@ def test_bound_runner_can_report_after_archival_only_for_its_owner(policy, owned
     if owned:
         scope.require(connection("mixed"), target.id, "own")
     else:
-        with pytest.raises(OmnigentError):
+        with pytest.raises(PantheonError):
             scope.require(connection("mixed"), target.id, "own")
 
 

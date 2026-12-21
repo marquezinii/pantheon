@@ -6,16 +6,16 @@ import uuid
 
 import pytest
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.runner.background_titles.service import (
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.runner.background_titles.service import (
     BACKGROUND_TITLE_MAX_PROMPT_CHARS,
     CAP_LONG_BACKGROUND_TITLE_INSTRUCTIONS,
     FOLLOW_USER_LANGUAGE_TITLE_INSTRUCTION,
     LEGACY_BACKGROUND_TITLE_INSTRUCTIONS_MAX_CHARS,
 )
-from omnigent.server import background_session_titles
-from omnigent.server.background_session_titles import (
+from pantheon.server import background_session_titles
+from pantheon.server.background_session_titles import (
     BACKGROUND_SESSION_TITLES_HEADER,
     BACKGROUND_TITLE_MAX_CHARS,
     CUSTOM_BACKGROUND_TITLE_MAX_CHARS,
@@ -31,10 +31,10 @@ from omnigent.server.background_session_titles import (
     runner_title_instructions,
     saved_workflow_run_title,
 )
-from omnigent.server.routes._sessions.common import _session_status_cache
-from omnigent.server.schemas import BackgroundSessionTitleRequest, SessionEventInput
-from omnigent.server.server_config import SESSION_TITLE_INSTRUCTIONS_MAX_CHARS
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.server.routes._sessions.common import _session_status_cache
+from pantheon.server.schemas import BackgroundSessionTitleRequest, SessionEventInput
+from pantheon.server.server_config import SESSION_TITLE_INSTRUCTIONS_MAX_CHARS
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.budgets import budget
 
 pytestmark = pytest.mark.asyncio

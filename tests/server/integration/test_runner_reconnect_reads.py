@@ -18,31 +18,31 @@ import pytest
 import sqlalchemy as sa
 from fastapi import FastAPI
 
-from omnigent.db.query_context import current_query_name
-from omnigent.db.utils import generate_agent_id, get_or_create_engine
-from omnigent.entities import Conversation, MessageData, NewConversationItem
-from omnigent.host.frames import CAP_MCP_REGISTRY, CAP_TCP_EGRESS
-from omnigent.runner import create_runner_app
-from omnigent.runner.transports.ws_tunnel.frames import HelloFrame, encode_frame
-from omnigent.runtime import get_artifact_store
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import session_live_state
-from omnigent.server.app import create_app
-from omnigent.server.bundles import bundle_location
-from omnigent.server.feature_flags import Feature
-from omnigent.server.routes import sessions
-from omnigent.server.routes._sessions import common, orchestration
-from omnigent.server.routes._sessions.common import _next_status_intake
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import (
+from pantheon.db.query_context import current_query_name
+from pantheon.db.utils import generate_agent_id, get_or_create_engine
+from pantheon.entities import Conversation, MessageData, NewConversationItem
+from pantheon.host.frames import CAP_MCP_REGISTRY, CAP_TCP_EGRESS
+from pantheon.runner import create_runner_app
+from pantheon.runner.transports.ws_tunnel.frames import HelloFrame, encode_frame
+from pantheon.runtime import get_artifact_store
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import session_live_state
+from pantheon.server.app import create_app
+from pantheon.server.bundles import bundle_location
+from pantheon.server.feature_flags import Feature
+from pantheon.server.routes import sessions
+from pantheon.server.routes._sessions import common, orchestration
+from pantheon.server.routes._sessions.common import _next_status_intake
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store import (
     PENDING_INPUT_RESPONSE_ID,
     RUN_INTERRUPTED_AT_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import is_write_statement, recorded_statements
 from tests.server.helpers import build_agent_bundle, wait_for_tunnel_registration
@@ -52,8 +52,8 @@ from tests.server.test_runner_query_budget import budget_app as budget_app
 pytestmark = [pytest.mark.asyncio, pytest.mark.parametrize("features", [""])]
 _RUNNER = "runner-reconnect-reads"
 _OTHER_RUNNER = "runner-reconnect-other"
-_BULK_QUERY = "omnigent.conversation_store.get_conversations"
-_ROOT_QUERY = "omnigent.conversation_store.select_conversation_by_id"
+_BULK_QUERY = "pantheon.conversation_store.get_conversations"
+_ROOT_QUERY = "pantheon.conversation_store.select_conversation_by_id"
 
 
 def _roots(app: FastAPI, *, eager: bool = False) -> list[Conversation]:
@@ -121,9 +121,9 @@ async def _reconnect(
     before_reply: Callable[[str], None] | None = None,
     runtime_restarted: bool = True,
 ) -> AsyncIterator[httpx.AsyncClient]:
-    caplog.set_level(logging.INFO, logger="omnigent.server.app")
-    caplog.set_level(logging.INFO, logger="omnigent.server.runner_session_init")
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.app")
+    caplog.set_level(logging.INFO, logger="pantheon.server.runner_session_init")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     server_client = httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://server"
     )
@@ -257,7 +257,7 @@ async def test_reconnect_refuses_rebound_root(
             timing == "before_initialize"
             and batches >= 3
             and current_query_name() == _BULK_QUERY
-            and "\nFROM omnigent_conversation_metadata \n" in statement
+            and "\nFROM pantheon_conversation_metadata \n" in statement
             and _contains_id(_args[1], target.id)
         ):
             connection.info["rebind_after_refresh"] = True
@@ -524,7 +524,7 @@ def recovery_app(
     features: str,
 ) -> FastAPI:
     """The budget harness with a host store, so host session recovery exists."""
-    monkeypatch.setenv("OMNIGENT_FEATURES", ",".join(filter(None, ("-factory", features))))
+    monkeypatch.setenv("PANTHEON_FEATURES", ",".join(filter(None, ("-factory", features))))
     artifacts = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
         agent_store=SqlAlchemyAgentStore(db_uri),

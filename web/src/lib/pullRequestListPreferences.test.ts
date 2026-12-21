@@ -7,7 +7,7 @@ import {
   writePullRequestListDisplay,
 } from "./pullRequestListPreferences";
 
-const KEY = "omnigent:pull-request-list-display";
+const KEY = "pantheon:pull-request-list-display";
 
 afterEach(() => {
   localStorage.clear();

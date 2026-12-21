@@ -23,7 +23,7 @@ afterEach(() => {
   useChatStore.setState(initialStoreState);
   conversationRegistry.clear();
   window.history.replaceState({}, "", "/");
-  delete window.__OMNIGENT_BASE_PATH__;
+  delete window.__PANTHEON_BASE_PATH__;
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
@@ -51,21 +51,21 @@ describe("isWarmSwitchPending", () => {
   ] as const)(
     "store %s, router %s, browser %s, base %s => %s",
     (active, url, pathname, base, expected) => {
-      window.__OMNIGENT_BASE_PATH__ = base;
+      window.__PANTHEON_BASE_PATH__ = base;
       window.history.replaceState({}, "", pathname);
       expect(isWarmSwitchPending(active, url, rebasePath)).toBe(expected);
     },
   );
 
   it.each([
-    ["/ml/omnigent-embed/c/conv_b", true],
-    ["/ml/omnigent-embed/canvas/c/conv_b", false],
+    ["/ml/pantheon-embed/c/conv_b", true],
+    ["/ml/pantheon-embed/canvas/c/conv_b", false],
     ["/c/conv_b", false],
-    ["/ml/omnigent-embed-other/c/conv_b", false],
+    ["/ml/pantheon-embed-other/c/conv_b", false],
   ] as const)("matches the active embed route at %s: %s", (pathname, expected) => {
     window.history.replaceState({}, "", pathname);
     expect(
-      isWarmSwitchPending("conv_b", "conv_a", basenamedRouting("/ml/omnigent-embed").rebasePath),
+      isWarmSwitchPending("conv_b", "conv_a", basenamedRouting("/ml/pantheon-embed").rebasePath),
     ).toBe(expected);
   });
 });
@@ -105,7 +105,7 @@ describe("switchSessionBeforeNavigate", () => {
   it.each([
     { targets: ["conv_b"], basename: "" },
     { targets: ["conv_b", "conv_c"], basename: "" },
-    { targets: ["conv_b", "conv_c"], basename: "/ml/omnigent-embed" },
+    { targets: ["conv_b", "conv_c"], basename: "/ml/pantheon-embed" },
   ])(
     "restores canceled clicks to the browser source on the next task: $targets under $basename",
     ({ targets, basename }) => {

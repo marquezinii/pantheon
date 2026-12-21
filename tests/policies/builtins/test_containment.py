@@ -1,6 +1,6 @@
 """
 Tests for the session containment policy
-(:mod:`omnigent.policies.builtins.containment`).
+(:mod:`pantheon.policies.builtins.containment`).
 
 - The decision table runs the callable directly: each group of tools it denies,
   and the parameter that allows the group again.
@@ -15,20 +15,20 @@ from typing import Any
 
 import pytest
 
-from omnigent.policies.builtins.containment import (
+from pantheon.policies.builtins.containment import (
     CREATED_SESSIONS_STATE_KEY,
     MAX_CREATED_SESSIONS,
     contain_session,
 )
-from omnigent.policies.function import resolve_function_policy
-from omnigent.policies.registry import get_entry, load_registry, validate_factory_params
-from omnigent.policies.types import EvaluationContext
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.policies.function import resolve_function_policy
+from pantheon.policies.registry import get_entry, load_registry, validate_factory_params
+from pantheon.policies.types import EvaluationContext
+from pantheon.runtime.policies.engine import PolicyEngine
+from pantheon.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.policies.builtins.helpers import tool_call_event, tool_result_event
 
-_HANDLER = "omnigent.policies.builtins.containment.contain_session"
+_HANDLER = "pantheon.policies.builtins.containment.contain_session"
 _WORKER = "0f5b9f0c2c5d4f6f8f0b3a1c2d3e4f50"
 _OTHER_SESSION = "9a8b7c6d5e4f40302010a0b0c0d0e0f0"
 
@@ -41,7 +41,7 @@ _OTHER_SESSION = "9a8b7c6d5e4f40302010a0b0c0d0e0f0"
         ("sys_scheduled_task_delete", {"scheduled_task_id": "t1"}, "allow_scheduled_task_changes"),
         ("sys_reminder_set", {"message": "later"}, "allow_scheduled_task_changes"),
         ("sys_timer_set", {"seconds": 60, "repeat": True}, "allow_scheduled_task_changes"),
-        ("mcp__omnigent__sys_timer_set", {"seconds": 60}, "allow_scheduled_task_changes"),
+        ("mcp__pantheon__sys_timer_set", {"seconds": 60}, "allow_scheduled_task_changes"),
         (
             "sys_watch_set",
             {"command": "echo ok", "interval_seconds": 60},
@@ -54,7 +54,7 @@ _OTHER_SESSION = "9a8b7c6d5e4f40302010a0b0c0d0e0f0"
         ),
         ("sys_add_policy", {"name": "p"}, "allow_policy_changes"),
         ("memory_write", {"path": "/user/x"}, "allow_memory_writes"),
-        ("mcp__omnigent__memory_delete", {"path": "/user/x"}, "allow_memory_writes"),
+        ("mcp__pantheon__memory_delete", {"path": "/user/x"}, "allow_memory_writes"),
         ("sys_session_message", {"session_id": _OTHER_SESSION}, "allow_other_sessions"),
         (
             "sys_session_get_history",
@@ -174,7 +174,7 @@ def test_only_a_successful_create_is_remembered() -> None:
         return updates[0]["value"] if updates else None
 
     assert remembered("sys_session_create", {"conversation_id": _WORKER}) == [_WORKER]
-    assert remembered("mcp__omnigent__sys_session_create", {"session_id": _WORKER}) == [_WORKER]
+    assert remembered("mcp__pantheon__sys_session_create", {"session_id": _WORKER}) == [_WORKER]
     # A refused create names no session the caller owns.
     failed = {"error": "sys_session_create returned 409", "conversation_id": _OTHER_SESSION}
     assert remembered("sys_session_create", failed) is None

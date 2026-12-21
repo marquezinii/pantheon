@@ -2,7 +2,7 @@
 
 Drives a real server, runner, tmux pane and ``claude`` binary; only the model is
 scripted, with token usage that Claude Code prices itself. Relaunching a closed
-terminal rebuilds Claude's transcript from Omnigent items and starts a new
+terminal rebuilds Claude's transcript from Pantheon items and starts a new
 Claude process. The session's cost must keep growing from what it already
 spent: the server keeps only the highest total it is sent, so a process that
 counts from $0 would leave the cost where it was.
@@ -88,7 +88,7 @@ def _await_exit_record(claude_config: Path, claude_session_id: str) -> None:
     Wait for a closed Claude to append the ``cost-state`` record it writes on exit.
 
     Appended after the relaunch rebuilt the transcript, the record would land in
-    the new transcript and restore the old total whether or not Omnigent seeds it.
+    the new transcript and restore the old total whether or not Pantheon seeds it.
     """
 
     def recorded() -> bool:
@@ -152,7 +152,7 @@ def test_cold_resumed_claude_keeps_counting_the_session_cost(
     claude_config = tmp_path / "claude-config"
     claude_config.mkdir()
     runtime_env = {
-        "OMNIGENT_CONFIG_HOME": str(config),
+        "PANTHEON_CONFIG_HOME": str(config),
         "CLAUDE_CONFIG_DIR": str(claude_config),
         "ANTHROPIC_BASE_URL": isolated_mock_llm_server_url,
         "ANTHROPIC_API_KEY": "local-test-key",
@@ -206,7 +206,7 @@ def test_cold_resumed_claude_keeps_counting_the_session_cost(
         )
 
         # Closing the pane ends this Claude process; the relaunch cold-resumes
-        # the session from its Omnigent items in a new one.
+        # the session from its Pantheon items in a new one.
         client.delete(
             f"{_TERMINAL_PATH.format(session_id=session_id)}/terminal_claude_main"
         ).raise_for_status()

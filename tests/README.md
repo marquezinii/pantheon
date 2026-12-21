@@ -7,18 +7,18 @@ The directories below also determine fixture inheritance and CI selection.
 | Behavior under test | Location | Execution boundary |
 | --- | --- | --- |
 | Harness adapter configuration, hooks, bridges, forwarding | `harnesses/<adapter>/` | Default pytest suite; may include local processes |
-| Shared native infrastructure in `omnigent/native/` | `native/` | Default pytest suite |
+| Shared native infrastructure in `pantheon/native/` | `native/` | Default pytest suite |
 | Runtime scaffold, process manager, policies | `runtime/` | Default suite; directory fixtures isolate ambient discovery |
 | Runner and server components | `runner/`, `server/` | Default suite; `server/integration/` includes mock-provider integration |
 | CLI, stores, SDKs and other components | Existing owning directory | Follow nearby fixtures and production ownership |
 | Server/runner/CLI journeys | `e2e/` | Explicit pytest target; inspect fixture and provider prerequisites |
 | Per-harness journeys | `integration/` | Explicit target; mock mode or authorized real credentials |
-| Built SPA with mocked backend contracts | `browser_ui/<feature>/` | Browser lane; no Omnigent server/runner |
+| Built SPA with mocked backend contracts | `browser_ui/<feature>/` | Browser lane; no Pantheon server/runner |
 | Browser journeys through the real server/runner | `e2e_ui/<feature>/` | Browser E2E lane |
 | Deployed-app journeys | `e2e_live/` | Explicit live-app target |
 
 Frontend component tests remain colocated under `web/`. Harness adapter tests
-mirror `omnigent/harnesses/<adapter>/`; `runtime/harnesses/` owns the runtime
+mirror `pantheon/harnesses/<adapter>/`; `runtime/harnesses/` owns the runtime
 scaffold, not every test whose name contains "harness". A filename containing
 `integration` or `e2e` alone does not determine its execution requirements.
 

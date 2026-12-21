@@ -10,7 +10,7 @@ import httpx
 import pytest
 from mcp.types import CallToolResult, TextContent, Tool
 
-from omnigent.server.mcp_registry import (
+from pantheon.server.mcp_registry import (
     McpRegistry,
     McpRegistryConfig,
     McpService,
@@ -23,10 +23,10 @@ pytestmark = pytest.mark.asyncio
 
 @pytest.fixture
 def app(runtime_init, db_uri, tmp_path):
-    from omnigent.runtime import get_agent_cache, get_agent_store, get_conversation_store
-    from omnigent.server.app import create_app
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.runtime import get_agent_cache, get_agent_store, get_conversation_store
+    from pantheon.server.app import create_app
+    from pantheon.stores.artifact_store.local import LocalArtifactStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
     return create_app(
         agent_store=get_agent_store(),
@@ -80,7 +80,7 @@ async def test_registry_tools_are_attached_discovered_and_executed_on_server(
     assert attached.json()["url"] is None
     listed = await client.post(
         "/v1/mcp/tracker",
-        headers={"X-Omnigent-Session-Id": session_id},
+        headers={"X-Pantheon-Session-Id": session_id},
         json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
     )
     assert listed.status_code == 200, listed.text
@@ -106,9 +106,9 @@ async def test_registry_tools_are_attached_discovered_and_executed_on_server(
     assert "example.test" not in agent.text
 
     # A normal call must still stop at the existing policy gate.
-    from omnigent.policies.types import PolicyResult
-    from omnigent.server.routes import sessions as sessions_mod
-    from omnigent.spec.types import PolicyAction
+    from pantheon.policies.types import PolicyResult
+    from pantheon.server.routes import sessions as sessions_mod
+    from pantheon.spec.types import PolicyAction
     from tests.server.routes.test_sessions_mcp_proxy_policy_retry import (
         _engine_factory_expecting_preload,
         _FixedPolicyEngine,
@@ -157,7 +157,7 @@ def launch_registry(app):
 async def test_legacy_discovery_preserves_runner_errors(
     client, app, launch_registry, monkeypatch, outcome
 ):
-    from omnigent.server.routes import sessions as sessions_mod
+    from pantheon.server.routes import sessions as sessions_mod
 
     session = await create_test_session(client)
     sid = session["id"]
@@ -207,9 +207,9 @@ async def test_legacy_discovery_preserves_runner_errors(
 async def test_launch_selection_is_present_before_sandbox_launch(
     client, app, launch_registry, monkeypatch, upload
 ):
-    from omnigent.runtime import get_agent_store, get_conversation_store
-    from omnigent.server.managed_hosts import ManagedLaunchTracker, parse_sandbox_config
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.runtime import get_agent_store, get_conversation_store
+    from pantheon.server.managed_hosts import ManagedLaunchTracker, parse_sandbox_config
+    from pantheon.server.routes.sessions import routes_core
 
     source = await create_test_session(client, name="launch-template")
     source_agent = get_agent_store().get(source["agent_id"])
@@ -268,8 +268,8 @@ async def test_launch_selection_is_present_before_sandbox_launch(
 async def test_invalid_launch_selection_creates_no_session(
     client, launch_registry, monkeypatch, upload, service, status
 ):
-    from omnigent.runtime import get_conversation_store
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.runtime import get_conversation_store
+    from pantheon.server.routes.sessions import routes_core
 
     source = await create_test_session(client)
     launch = AsyncMock()
@@ -297,9 +297,9 @@ async def test_invalid_launch_selection_creates_no_session(
 async def test_registry_sidecars_are_rejected_before_persistence(
     client, tmp_path, monkeypatch, nested
 ):
-    from omnigent.runtime import get_conversation_store
-    from omnigent.server.routes.session_mcp_servers import _tar_gz_dir
-    from omnigent.spec import extract_safe
+    from pantheon.runtime import get_conversation_store
+    from pantheon.server.routes.session_mcp_servers import _tar_gz_dir
+    from pantheon.spec import extract_safe
 
     root = tmp_path / "source"
     extract_safe(build_agent_bundle("source", sub_agents=[{"name": "child"}]), root)
@@ -325,9 +325,9 @@ async def test_launch_selection_preserves_existing_registry_tool_restrictions(
 ):
     import yaml
 
-    from omnigent.runtime import get_agent_cache, get_agent_store
-    from omnigent.server.routes.session_mcp_servers import _tar_gz_dir
-    from omnigent.spec import extract_safe
+    from pantheon.runtime import get_agent_cache, get_agent_store
+    from pantheon.server.routes.session_mcp_servers import _tar_gz_dir
+    from pantheon.spec import extract_safe
 
     root = tmp_path / "source"
     extract_safe(build_agent_bundle("restricted-tools"), root)
@@ -409,7 +409,7 @@ async def test_launch_selection_preserves_initial_metadata(client, launch_regist
         "subagent_routing_override": "off",
         "harness_override": "openai-agents",
     }
-    from omnigent.runtime import get_conversation_store
+    from pantheon.runtime import get_conversation_store
 
     store = get_conversation_store()
     monkeypatch.setattr(
@@ -418,7 +418,7 @@ async def test_launch_selection_preserves_initial_metadata(client, launch_regist
     response = await client.post("/v1/sessions", json=metadata)
     assert response.status_code == 201, response.text
     session = response.json()
-    from omnigent.runtime import get_conversation_store
+    from pantheon.runtime import get_conversation_store
 
     stored = get_conversation_store().get_conversation(session["id"])
     assert stored is not None
@@ -437,7 +437,7 @@ async def test_launch_selection_preserves_initial_metadata(client, launch_regist
 async def test_registry_child_preserves_interactive_launch_args(
     client, launch_registry, launch_args
 ):
-    from omnigent.runtime import get_conversation_store
+    from pantheon.runtime import get_conversation_store
 
     uploaded = await client.post(
         "/v1/sessions",
@@ -483,11 +483,11 @@ async def test_selection_is_session_scoped_and_forks_follow_the_agent(client, la
     ).status_code == 200
     after = await client.get(f"{url}/contents")
     assert after.content == before.content
-    assert "X-Omnigent-MCP-Selection" not in after.headers
-    selected = await client.get(f"{url}/contents", headers={"X-Omnigent-MCP-Selection": "1"})
+    assert "X-Pantheon-MCP-Selection" not in after.headers
+    selected = await client.get(f"{url}/contents", headers={"X-Pantheon-MCP-Selection": "1"})
     assert selected.content == before.content
-    assert json.loads(selected.headers["X-Omnigent-MCP-Selection"]) == {
-        "omnigent.mcp_service.tracker": "1"
+    assert json.loads(selected.headers["X-Pantheon-MCP-Selection"]) == {
+        "pantheon.mcp_service.tracker": "1"
     }
     unchanged = await client.get(f"/v1/sessions/{sibling.json()['id']}/agent")
     assert unchanged.json()["mcp_servers"] == []
@@ -496,7 +496,7 @@ async def test_selection_is_session_scoped_and_forks_follow_the_agent(client, la
         (client.patch, f"/v1/sessions/{sid}", {}),
     ]:
         rejected = await method(
-            path, json={**extra, "labels": {"omnigent.mcp_service.other": "1"}}
+            path, json={**extra, "labels": {"pantheon.mcp_service.other": "1"}}
         )
         assert rejected.status_code == 400, rejected.text
     conflict = await client.post(
@@ -540,7 +540,7 @@ async def test_named_children_cannot_select_root_only_services(client, launch_re
 async def test_selection_edits_reach_next_turn_when_immediate_reset_is_missed(
     client, launch_registry, monkeypatch
 ):
-    from omnigent.server.routes import session_mcp_servers, sessions
+    from pantheon.server.routes import session_mcp_servers, sessions
 
     source = await create_test_session(client)
     sid = source["id"]

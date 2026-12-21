@@ -337,14 +337,14 @@ describe("MarkdownRichTextViewer agent-running warning", () => {
     // Agent turn in flight + editable + not yet dirty → warn before the user edits.
     setupEditHooks({ isDirty: false, hasExternalUpdate: false }, true);
     renderViewer("content");
-    expect(screen.getByText(/Omnigent is still working/)).toBeDefined();
+    expect(screen.getByText(/Pantheon is still working/)).toBeDefined();
   });
 
   it("hides the warning when the session is idle", () => {
     // Turn finished — no need to warn any longer.
     setupEditHooks({ isDirty: false, hasExternalUpdate: false }, false);
     renderViewer("content");
-    expect(screen.queryByText(/Omnigent is still working/)).toBeNull();
+    expect(screen.queryByText(/Pantheon is still working/)).toBeNull();
   });
 
   it("hides the warning in read-only mode even when session is active", () => {
@@ -360,7 +360,7 @@ describe("MarkdownRichTextViewer agent-running warning", () => {
     vi.mocked(runnerHook.useSessionRunnerOnline).mockReturnValue(undefined);
     vi.mocked(workspaceChangedFiles.useSessionActive).mockReturnValue(true);
     renderViewer("content");
-    expect(screen.queryByText(/Omnigent is still working/)).toBeNull();
+    expect(screen.queryByText(/Pantheon is still working/)).toBeNull();
   });
 
   it("hides the warning once the user starts editing (isDirty=true)", () => {
@@ -368,7 +368,7 @@ describe("MarkdownRichTextViewer agent-running warning", () => {
     // of the unsaved-changes banner.
     setupEditHooks({ isDirty: true, hasExternalUpdate: false }, true);
     renderViewer("content");
-    expect(screen.queryByText(/Omnigent is still working/)).toBeNull();
+    expect(screen.queryByText(/Pantheon is still working/)).toBeNull();
     // The normal dirty banner is still visible instead.
     expect(screen.getByText(/commenting is available once saved/)).toBeDefined();
   });
@@ -378,7 +378,7 @@ describe("MarkdownRichTextViewer agent-running warning", () => {
     // so only the conflict (more actionable) should show.
     setupEditHooks({ isDirty: true, hasExternalUpdate: true }, true);
     renderViewer("content");
-    expect(screen.queryByText(/Omnigent is still working/)).toBeNull();
+    expect(screen.queryByText(/Pantheon is still working/)).toBeNull();
     expect(screen.getByText(/modified externally/)).toBeDefined();
   });
 });
@@ -386,7 +386,7 @@ describe("MarkdownRichTextViewer agent-running warning", () => {
 // ── Link following ───────────────────────────────────────────────────────────
 
 describe("MarkdownRichTextViewer link following", () => {
-  const HREF = "https://omnigent.ai/docs/build/harnesses";
+  const HREF = "https://pantheon.invalid/docs/build/harnesses";
 
   // The TipTap editor (and the links it renders, incl. those in table cells)
   // is mocked to null here, so inject an anchor into the scroll container to

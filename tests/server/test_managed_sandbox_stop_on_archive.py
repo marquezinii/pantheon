@@ -8,10 +8,10 @@ from dataclasses import replace
 import click
 import pytest
 
-from omnigent.db.db_models import current_workspace_id
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.onboarding.sandboxes.base import SandboxCapabilityError
-from omnigent.server.managed_hosts import (
+from pantheon.db.db_models import current_workspace_id
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.onboarding.sandboxes.base import SandboxCapabilityError
+from pantheon.server.managed_hosts import (
     MANAGED_REPO_LABEL_KEY,
     REQUESTED_HOST_ID_LABEL_KEY,
     ManagedLaunchTracker,
@@ -25,16 +25,16 @@ from omnigent.server.managed_hosts import (
     resume_managed_host,
     stop_archived_session_sandbox,
 )
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.scheduled.schedule import continued_sandbox_host_id
-from omnigent.stores.conversation_store import (
+from pantheon.server.routes._sessions import orchestration
+from pantheon.server.scheduled.schedule import continued_sandbox_host_id
+from pantheon.stores.conversation_store import (
     ARCHIVED_AT_LABEL_KEY,
     CREATED_BY_SESSION_LABEL_KEY,
     PROJECT_IDENTITY_LABEL_KEY,
     SCHEDULED_TASK_ORIGIN_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
 from tests.budgets import budget
 from tests.server.helpers import FakeSandboxLauncher, HostStartInvocation
 
@@ -263,7 +263,7 @@ async def test_role_reuse_checks_only_known_repo_keys(db_uri):
 async def test_archived_host_handoff_requires_exclusive_unchanged_binding(
     db_uri, race, monkeypatch
 ):
-    from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
+    from pantheon.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
     from tests.factory.test_session_ids import DECIMAL, _project
 
     project = _project(db_uri)
@@ -310,7 +310,7 @@ async def test_archived_host_handoff_requires_exclusive_unchanged_binding(
     elif race == "generation":
         host = replace(host, sandbox_id="previous-generation")
     elif race == "expired":
-        from omnigent.stores import host_store
+        from pantheon.stores import host_store
 
         expired = host.updated_at + host_store.HOST_LIVENESS_TTL_S + 1
         monkeypatch.setattr(host_store, "now_epoch", lambda: expired)
@@ -423,7 +423,7 @@ async def test_a_failed_stop_does_not_raise(db_uri, monkeypatch, error):
 
 
 async def test_the_archive_teardown_stops_the_sandbox_last(db_uri, monkeypatch):
-    from omnigent.server.routes import sessions as sessions_facade
+    from pantheon.server.routes import sessions as sessions_facade
 
     fake, host_store, conversations, conv = await _archived_session_on_a_sandbox(
         db_uri, git_branch="topic", runner_id="runner_" + "a" * 32
@@ -484,7 +484,7 @@ def _registering_launcher(host_store: HostStore) -> FakeSandboxLauncher:
 
 @pytest.fixture
 def no_undo_grace(monkeypatch):
-    from omnigent.server.routes import sessions as sessions_facade
+    from pantheon.server.routes import sessions as sessions_facade
 
     monkeypatch.setattr(sessions_facade, "_ARCHIVE_STOP_UNDO_GRACE_S", 0.0)
     return sessions_facade
@@ -522,7 +522,7 @@ async def test_a_session_left_active_keeps_its_new_sandbox(db_uri, no_undo_grace
 
 
 async def test_an_undo_during_the_new_grace_keeps_the_sandbox(db_uri, monkeypatch):
-    from omnigent.server.routes import sessions as sessions_facade
+    from pantheon.server.routes import sessions as sessions_facade
 
     host_store = HostStore(db_uri)
     conversations = SqlAlchemyConversationStore(db_uri)

@@ -39,7 +39,7 @@ Show waiting sessions
 <script>
 (async () => {
   const $ = (id) => document.getElementById(id);
-  const client = await window.omnigent.connect();
+  const client = await window.pantheon.connect();
   let stop = null;
   $("watch").addEventListener("click", () => {
     $("consent-status").textContent = "asking…";

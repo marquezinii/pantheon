@@ -134,7 +134,7 @@ def test_community_credits_all_authors_once_in_alphabetical_order(raw: str) -> N
 def test_community_note_without_known_authors() -> None:
     notes = compose_notes("", [{"pr": 1, "author": "", "author_url": ""}], REPO)
     thanks = notes.split("### 💜 Thanks to our community\n\n")[1]
-    assert "Thank you for building omnigent with us" in thanks
+    assert "Thank you for building pantheon with us" in thanks
     assert "[@" not in thanks
     assert "Author unavailable" not in thanks
 

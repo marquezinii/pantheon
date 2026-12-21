@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from omnigent.util.dedicated_executor import DedicatedExecutor
+from pantheon.util.dedicated_executor import DedicatedExecutor
 from tests.budgets import budget
 
 request_id: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="unset")
@@ -21,7 +21,7 @@ def _pool_threads(prefix: str) -> list[threading.Thread]:
 
 async def test_runs_with_caller_context_on_its_own_threads_started_on_first_use() -> None:
     # A usable pool can silently lose diagnostics if its watchdog starts early or twice.
-    watchdog_name = "omnigent-runner-pool-watchdog"
+    watchdog_name = "pantheon-runner-pool-watchdog"
     watchdogs = {thread for thread in threading.enumerate() if thread.name == watchdog_name}
     executor = DedicatedExecutor(max_workers=1, thread_name_prefix="dedicated-test")
     # No worker exists until first use, so a process can still fork safely.

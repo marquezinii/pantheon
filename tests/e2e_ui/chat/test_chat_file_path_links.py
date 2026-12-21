@@ -16,7 +16,7 @@ mentions three paths in backticks:
     host → links too, opening through the host-absolute (``base=host``)
     routing the files panel already uses. Outside-workspace citations used
     to be dropped outright, leaving dead text.
-  - ``/nonexistent-omnigent-e2e/absent.txt`` — absolute, outside, and
+  - ``/nonexistent-pantheon-e2e/absent.txt`` — absolute, outside, and
     ABSENT → stays inert code (nothing openable must ever linkify).
 
 It also links ``./README.md`` from a markdown link, which must open the same
@@ -25,7 +25,7 @@ root file rather than report an unopenable path.
 ``~`` expansion can only land inside the workspace when the root is itself
 under the runner's home. The default e2e workspace lives under ``$TMPDIR``
 (not home), so this test pins the agent's ``os_env.cwd`` to a fresh directory
-under ``Path.home()``: with no ``OMNIGENT_RUNNER_WORKSPACE`` set (the e2e
+under ``Path.home()``: with no ``PANTHEON_RUNNER_WORKSPACE`` set (the e2e
 runner inherits none), ``compute_default_env_root`` uses that absolute cwd, so
 the root is deterministically under home in both CI and local runs. The tilde
 and absolute paths are still derived from the *live* ``metadata.root`` /
@@ -63,7 +63,7 @@ def _agent_bundle(cwd: str) -> bytes:
     Mirrors the executor block of the conftest test agent so the strict
     validator accepts it; the model is never invoked (output is seeded via
     ``external_assistant_message``). The ``*.yaml`` arcname routes the bundle
-    through the omnigent compat adapter, matching the conftest helpers.
+    through the pantheon compat adapter, matching the conftest helpers.
 
     :param cwd: Absolute workspace directory the runner should use as root.
     :returns: ``.tar.gz`` bytes for multipart upload.
@@ -114,7 +114,7 @@ def linkify_session(
     """
     # Under $HOME so the runner's default-env root is under home — the
     # precondition for "~" expansion to resolve inside the workspace.
-    ws = Path(tempfile.mkdtemp(prefix="omnigent-e2e-ui-links-", dir=Path.home()))
+    ws = Path(tempfile.mkdtemp(prefix="pantheon-e2e-ui-links-", dir=Path.home()))
     (ws / _ROOT_FILE).write_text(_README_CONTENT)
 
     create_resp = post_operator_session(
@@ -152,7 +152,7 @@ def linkify_session(
 
         message_text = (
             f"Files I referenced:\n\n- `{tilde_path}`\n- `{abs_path}`\n- `/etc/hosts`\n"
-            "- `/nonexistent-omnigent-e2e/absent.txt`\n"
+            "- `/nonexistent-pantheon-e2e/absent.txt`\n"
             f"- [{_DOT_SLASH_LINK_TEXT}](./{_ROOT_FILE})\n"
         )
         event_resp = httpx.post(
@@ -199,7 +199,7 @@ def test_chat_linkifies_workspace_paths_including_home_relative(
 
     # The negative: an outside-workspace path that does NOT exist must never
     # linkify — a backtick span with nothing openable stays inert code.
-    absent = "/nonexistent-omnigent-e2e/absent.txt"
+    absent = "/nonexistent-pantheon-e2e/absent.txt"
     expect(page.get_by_role("button", name=absent)).to_have_count(0)
     absent_span = page.get_by_text(absent, exact=True)
     expect(absent_span).to_be_visible()

@@ -6,7 +6,7 @@
 // hiding by id would silently un-hide it. Subscribable, because the Settings
 // checklist and an open picker are mounted at the same time.
 
-export const HIDDEN_PICKER_AGENTS_STORAGE_KEY = "omnigent:hidden-picker-agents";
+export const HIDDEN_PICKER_AGENTS_STORAGE_KEY = "pantheon:hidden-picker-agents";
 
 const EMPTY: ReadonlySet<string> = new Set();
 

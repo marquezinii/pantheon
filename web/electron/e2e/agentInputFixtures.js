@@ -223,7 +223,7 @@ const FORM_PAGE = (title) => `<!doctype html>
 <select id="pick" aria-label="Pick"><option value="x">X</option><option value="y">Y</option></select>`;
 
 // Agents may reach loopback pages only as an eligible localhost preview; a
-// test turns that on for this process with global.omnigentTestLocalPreviews.
+// test turns that on for this process with global.pantheonTestLocalPreviews.
 function localPreviewsPreload(dir) {
   const file = path.join(dir, "local-previews.cjs");
   fs.writeFileSync(
@@ -231,7 +231,7 @@ function localPreviewsPreload(dir) {
     `const mod = require(${JSON.stringify(path.join(__dirname, "../src/browserViewRegistry.js"))});\n` +
       `const create = mod.createBrowserViewRegistry;\n` +
       `mod.createBrowserViewRegistry = (deps = {}) => create({ ...deps, allowsLocalhost: (c) =>\n` +
-      `  global.omnigentTestLocalPreviews === true || (deps.allowsLocalhost ? deps.allowsLocalhost(c) : false) });\n`,
+      `  global.pantheonTestLocalPreviews === true || (deps.allowsLocalhost ? deps.allowsLocalhost(c) : false) });\n`,
   );
   return file;
 }

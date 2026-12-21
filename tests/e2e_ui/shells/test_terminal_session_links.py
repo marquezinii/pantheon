@@ -1,7 +1,7 @@
 """E2E: terminal links open the right destination.
 
 The embedded xterm makes URLs in TUI / shell output clickable via its
-``TerminalLinkProvider``. Same-origin Omnigent session URLs are app navigation, not
+``TerminalLinkProvider``. Same-origin Pantheon session URLs are app navigation, not
 external content: clicking one should update the current SPA route instead of
 opening a duplicate browser tab/window for the same chat.
 

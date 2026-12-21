@@ -3,24 +3,24 @@
 import { useCallback } from "react";
 
 import { withBasePath } from "@/lib/basePath";
-import { getOmnigentTransformShareLink } from "@/lib/host";
+import { getPantheonTransformShareLink } from "@/lib/host";
 import { useNavigate } from "@/lib/routing";
 import { spaceBoardPath } from "@/spaces/host/spacePages";
 import type { SpaceNavigate } from "@/spaces/host/spaceSession";
 
-/** Link state marking a space page opened from inside Omnigent. */
+/** Link state marking a space page opened from inside Pantheon. */
 export interface SpaceOpenState {
   inApp?: boolean;
 }
 
 /**
- * The state for every link or navigation inside Omnigent that opens a space's page. A host's
+ * The state for every link or navigation inside Pantheon that opens a space's page. A host's
  * router can give in-app entries the key of a fresh load, so the key alone can't tell them apart.
  */
 export const IN_APP_SPACE_OPEN: SpaceOpenState = { inApp: true };
 
 /**
- * Whether a space page was opened from inside Omnigent, rather than as a link opened in a new tab
+ * Whether a space page was opened from inside Pantheon, rather than as a link opened in a new tab
  * or pasted into the address bar. Link state that says so wins.
  */
 export function spaceOpenIsInApp(location: { key: string; state: unknown }): boolean {
@@ -71,12 +71,12 @@ export function spaceTemplateLink(
   rebasePath: (path: string) => string,
 ): string {
   const path = rebasePath(`/space/template/${encodeURIComponent(templateId)}`);
-  const transform = getOmnigentTransformShareLink();
+  const transform = getPantheonTransformShareLink();
   return transform ? transform(path) : `${window.location.origin}${withBasePath(path)}`;
 }
 
 export function spaceLink(spaceId: string, rebasePath: (path: string) => string): string {
   const path = rebasePath(spaceBoardPath(spaceId));
-  const transform = getOmnigentTransformShareLink();
+  const transform = getPantheonTransformShareLink();
   return transform ? transform(path) : `${window.location.origin}${withBasePath(path)}`;
 }

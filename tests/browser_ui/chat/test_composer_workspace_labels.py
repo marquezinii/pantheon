@@ -28,7 +28,7 @@ def test_composer_details_wrap_without_clipping(
     """Long values and fallback explanations fit both informational popovers."""
     chat = chat_session_contract
     base_url, session_id = chat.base_url, chat.session_id
-    page.add_init_script("localStorage.setItem('omnigent:default-workspace-panel', 'open')")
+    page.add_init_script("localStorage.setItem('pantheon:default-workspace-panel', 'open')")
     chat.set_items(
         [
             message_item("reply", "assistant", "Inspect the session details.", response_id="turn"),
@@ -66,7 +66,7 @@ def test_composer_details_wrap_without_clipping(
             }
         ),
     )
-    page.add_init_script(f"localStorage.setItem('omnigent:ui-font-size', '{font_size}')")
+    page.add_init_script(f"localStorage.setItem('pantheon:ui-font-size', '{font_size}')")
     page.set_viewport_size({"width": viewport_width, "height": 900})
     page.goto(f"{base_url}/c/{session_id}")
     controls = page.get_by_test_id("composer-workspace-controls")
@@ -126,7 +126,7 @@ def test_composer_workspace_labels_use_available_width(
     """Names fit wide bars; when they can't, the bar collapses to icons, not ellipses."""
     chat = chat_session_contract
     base_url, session_id = chat.base_url, chat.session_id
-    page.add_init_script("localStorage.setItem('omnigent:default-workspace-panel', 'open')")
+    page.add_init_script("localStorage.setItem('pantheon:default-workspace-panel', 'open')")
     chat.set_items(
         [
             message_item(
@@ -167,7 +167,7 @@ def test_composer_workspace_labels_use_available_width(
             }
         ),
     )
-    page.add_init_script(f"localStorage.setItem('omnigent:ui-font-size', '{font_size}')")
+    page.add_init_script(f"localStorage.setItem('pantheon:ui-font-size', '{font_size}')")
     page.set_viewport_size({"width": viewport_width, "height": 900})
     page.goto(f"{base_url}/c/{session_id}")
     controls = page.get_by_test_id("composer-workspace-controls")

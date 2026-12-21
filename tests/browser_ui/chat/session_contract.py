@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, urlparse
 
 from playwright.sync_api import Page, Request, Route, WebSocketRoute
 
-from omnigent.util.reasoning_effort import EFFORT_CLEAR_VALUES
+from pantheon.util.reasoning_effort import EFFORT_CLEAR_VALUES
 from tests.browser_ui.conftest import BrowserContract
 
 DEFAULT_SESSION_ID = "browser-chat-session"
@@ -27,7 +27,7 @@ DEFAULT_HOST_ID = "browser-chat-host"
 
 
 def list_payload(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """Build the cursor-list envelope used by Omnigent collection routes."""
+    """Build the cursor-list envelope used by Pantheon collection routes."""
     data = [dict(row) for row in rows]
     return {
         "object": "list",

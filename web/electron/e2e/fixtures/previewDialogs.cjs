@@ -10,7 +10,7 @@ dialog.showMessageBox = (parent, options) => {
   if (!options.message?.startsWith("Let sessions on ")) return original(parent, options);
   global.previewPrompts.push(options);
   global.previewPromptPending = true;
-  if (process.env.OMNIGENT_DESKTOP_NATIVE_DIALOGS === "1") {
+  if (process.env.PANTHEON_DESKTOP_NATIVE_DIALOGS === "1") {
     return original(parent, options).finally(() => {
       global.previewPromptPending = false;
     });

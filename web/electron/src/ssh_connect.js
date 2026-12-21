@@ -1,14 +1,14 @@
 "use strict";
 
 /**
- * Connect a machine the user reaches over SSH as an Omnigent host.
+ * Connect a machine the user reaches over SSH as an Pantheon host.
  *
  * `databricks auth login` on the remote machine waits for the browser's
  * redirect on its own `localhost:<port>`, which a laptop browser can't reach.
  * This module opens one shared OpenSSH connection (ControlMaster) with the
- * user's own `ssh` and config, runs `omnigent login` over it, forwards exactly
+ * user's own `ssh` and config, runs `pantheon login` over it, forwards exactly
  * the sign-in port the CLI picked, opens the sign-in link in the laptop's
- * browser, then starts `omnigent host --background` and closes the connection.
+ * browser, then starts `pantheon host --background` and closes the connection.
  * The host keeps its own outbound tunnel to the server afterwards.
  *
  * The CLI takes 8020, or the next free port up to 8040, and can't be told
@@ -109,7 +109,7 @@ function remoteCommand(script) {
   return `sh -c '${script}'`;
 }
 
-/** The installer puts omnigent in ~/.local/bin, which non-interactive shells often lack. */
+/** The installer puts pantheon in ~/.local/bin, which non-interactive shells often lack. */
 const REMOTE_PATH = 'PATH="$HOME/.local/bin:$PATH"; export PATH';
 
 /**
@@ -124,7 +124,7 @@ function loginScript(serverUrl) {
     REMOTE_PATH,
     "exec 3<&0",
     "group=; command -v setsid >/dev/null 2>&1 && group=setsid",
-    `BROWSER=none $group omnigent login "${serverUrl}" </dev/null & login=$!`,
+    `BROWSER=none $group pantheon login "${serverUrl}" </dev/null & login=$!`,
     "(read -r _ <&3; kill -s TERM -- -$login 2>/dev/null || { command -v pkill >/dev/null 2>&1 && pkill -TERM -P $login; kill -TERM $login 2>/dev/null; }) & watch=$!",
     "wait $login; status=$?; kill $watch 2>/dev/null; exit $status",
   ].join("; ");
@@ -139,7 +139,7 @@ function loginScript(serverUrl) {
 function hostScript(serverUrl) {
   return [
     REMOTE_PATH,
-    `omnigent host --server "${serverUrl}" --background --non-interactive && { echo; echo ${IDENTITY_START}; omnigent host status --server "${serverUrl}" --json; echo; echo ${IDENTITY_END}; }`,
+    `pantheon host --server "${serverUrl}" --background --non-interactive && { echo; echo ${IDENTITY_START}; pantheon host status --server "${serverUrl}" --json; echo; echo ${IDENTITY_END}; }`,
   ].join("; ");
 }
 
@@ -161,13 +161,13 @@ function installScript() {
  */
 function describeCommands(serverUrl, destination) {
   return [
-    `ssh ${destination} omnigent login '${serverUrl}'`,
-    `ssh ${destination} omnigent host --server '${serverUrl}' --background --non-interactive`,
+    `ssh ${destination} pantheon login '${serverUrl}'`,
+    `ssh ${destination} pantheon host --server '${serverUrl}' --background --non-interactive`,
   ];
 }
 
 /**
- * Find the sign-in link in one line of `omnigent login` output.
+ * Find the sign-in link in one line of `pantheon login` output.
  *
  * @param {string} line
  * @returns {{ url: string, port: number | null, kind: "databricks" | "server" } | null}
@@ -594,7 +594,7 @@ function createSshSession(options) {
 }
 
 /**
- * Run `omnigent login` on the remote machine, forwarding its sign-in port.
+ * Run `pantheon login` on the remote machine, forwarding its sign-in port.
  *
  * @returns {Promise<{ ok: true } | { ok: false, missingCli?: true, error?: string }>}
  */
@@ -708,7 +708,7 @@ async function signIn(ctx) {
   if (notes.some((note) => /^Username\b/.test(note)) && notes.some((note) => /Abort/.test(note))) {
     return {
       ok: false,
-      error: `This server signs in with a username and password. Run \`omnigent login ${serverUrl}\` on ${destination} in a terminal, then connect again.`,
+      error: `This server signs in with a username and password. Run \`pantheon login ${serverUrl}\` on ${destination} in a terminal, then connect again.`,
     };
   }
   const detail = failureDetail(notes.join("\n"));
@@ -721,7 +721,7 @@ async function signIn(ctx) {
 }
 
 /**
- * The whole connect: sign in (installing omnigent first if the user agrees),
+ * The whole connect: sign in (installing pantheon first if the user agrees),
  * then start the host.
  *
  * @param {{
@@ -756,12 +756,12 @@ async function runSshConnect(ctx) {
     let login = await signIn({ ...full, openExternal: openSafely });
     if (!login.ok && login.missingCli) {
       if (!(await full.askInstall())) {
-        return { ok: false, canceled: true, error: `Omnigent isn't installed on ${destination}.` };
+        return { ok: false, canceled: true, error: `Pantheon isn't installed on ${destination}.` };
       }
       if (full.isCanceled()) return canceledResult();
       const installer = full.readInstallScript();
       if (!installer)
-        return { ok: false, error: "This build doesn't include the Omnigent installer." };
+        return { ok: false, error: "This build doesn't include the Pantheon installer." };
       onStatus({ step: "installing" });
       const install = await session.exec(installScript(), {
         stdin: installer,
@@ -774,15 +774,15 @@ async function runSshConnect(ctx) {
         return {
           ok: false,
           error: install.timedOut
-            ? `Installing Omnigent on ${destination} timed out.`
-            : `Installing Omnigent on ${destination} failed: ${detail || `exit code ${install.code}`}`,
+            ? `Installing Pantheon on ${destination} timed out.`
+            : `Installing Pantheon on ${destination} failed: ${detail || `exit code ${install.code}`}`,
         };
       }
       login = await signIn({ ...full, openExternal: openSafely });
     }
     if (!login.ok) {
       return login.missingCli
-        ? { ok: false, error: `Omnigent still isn't on the PATH on ${destination}.` }
+        ? { ok: false, error: `Pantheon still isn't on the PATH on ${destination}.` }
         : login;
     }
 
@@ -799,8 +799,8 @@ async function runSshConnect(ctx) {
       return {
         ok: false,
         error: host.timedOut
-          ? `Starting the Omnigent host on ${destination} timed out.`
-          : `Starting the Omnigent host on ${destination} failed: ${detail || `exit code ${host.code}`}`,
+          ? `Starting the Pantheon host on ${destination} timed out.`
+          : `Starting the Pantheon host on ${destination} failed: ${detail || `exit code ${host.code}`}`,
       };
     }
     const identity = readArcaIdentity(host.stdout, serverUrl, full.onIdentityUnavailable);

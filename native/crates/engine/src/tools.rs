@@ -537,10 +537,10 @@ mod tests {
     async fn runs_shell_commands() {
         let dir = tempfile::tempdir().unwrap();
         let ctx = context(dir.path(), Autonomy::Full);
-        let (out, err) = execute(&ctx, "run_command", &json!({"command": "echo omnigent"})).await;
+        let (out, err) = execute(&ctx, "run_command", &json!({"command": "echo pantheon"})).await;
         assert!(!err, "{out}");
         assert!(out.contains("exit code: 0"));
-        assert!(out.contains("omnigent"));
+        assert!(out.contains("pantheon"));
     }
 
     #[test]

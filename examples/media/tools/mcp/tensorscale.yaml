@@ -1,5 +1,5 @@
 # TensorScale MCP server: asynchronous image and video generation.
-# Auto-discovered by omnigent; no need to reference it from config.yaml.
+# Auto-discovered by pantheon; no need to reference it from config.yaml.
 name: tensorscale
 description: Image and video generation via the TensorScale MCP server.
 transport: http

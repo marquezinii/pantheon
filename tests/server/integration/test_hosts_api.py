@@ -16,8 +16,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.host.frames import (
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.host.frames import (
     CAP_CHROME_COPY_SIGN_INS,
     CAP_CHROME_PROFILE_SETUP,
     CAP_CHROME_PROFILE_SETUP_CONFIG,
@@ -35,21 +35,21 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.runner.chrome_browser_profile import ChromeBrowserProfileSetup
-from omnigent.server.auth import LEVEL_OWNER, RESERVED_USER_LOCAL
-from omnigent.server.feature_flags import DeploymentGate
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes._host_launch import HostLaunchTarget, resolve_host_launch
-from omnigent.server.routes.host_tunnel import create_host_tunnel_router
-from omnigent.server.routes.hosts import create_hosts_router
-from omnigent.server.routes.skills import create_skills_router
-from omnigent.server.sharing_settings import SiblingSessionDestinations
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.runner.chrome_browser_profile import ChromeBrowserProfileSetup
+from pantheon.server.auth import LEVEL_OWNER, RESERVED_USER_LOCAL
+from pantheon.server.feature_flags import DeploymentGate
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes._host_launch import HostLaunchTarget, resolve_host_launch
+from pantheon.server.routes.host_tunnel import create_host_tunnel_router
+from pantheon.server.routes.hosts import create_hosts_router
+from pantheon.server.routes.skills import create_skills_router
+from pantheon.server.sharing_settings import SiblingSessionDestinations
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.sandbox_profile_store import SandboxProfileStore
 from tests.budgets import budget
 from tests.server.helpers import websocket_scope as _websocket_scope
 
@@ -149,10 +149,10 @@ def _build_host_api_app(
         prefix="/v1",
     )
 
-    @app.exception_handler(OmnigentError)
-    async def _handle_omnigent_error(
+    @app.exception_handler(PantheonError)
+    async def _handle_pantheon_error(
         request: Request,
-        exc: OmnigentError,
+        exc: PantheonError,
     ) -> JSONResponse:
         """Convert application errors to structured JSON responses."""
         return JSONResponse(
@@ -694,8 +694,8 @@ async def test_gateway_inference_reconverges_after_a_server_restart(
     host reconnects and re-reports "claude is off-gateway", selection drops back
     to the built-in judge — permanently, with nothing to migrate or backfill.
     """
-    from omnigent.server.routes._sessions.common import set_server_host_registry
-    from omnigent.server.routing_backend import RoutingBackends, gateway_backs_all, select_router
+    from pantheon.server.routes._sessions.common import set_server_host_registry
+    from pantheon.server.routing_backend import RoutingBackends, gateway_backs_all, select_router
 
     external = object()
     local = object()
@@ -910,7 +910,7 @@ async def test_launch_runner_happy_path(
     If the host never receives the frame, the send_text path is broken.
     If the future doesn't resolve, the receive loop routing is broken.
     """
-    monkeypatch.setenv("OMNIGENT_FEATURES", "sibling_sessions" if enabled else "-sibling_sessions")
+    monkeypatch.setenv("PANTHEON_FEATURES", "sibling_sessions" if enabled else "-sibling_sessions")
     app, registry, _hs, conv_store = _build_host_api_app(db_uri)
     app.state.sibling_session_destinations = lambda: SiblingSessionDestinations(policy)
     comm = await _connect_host(app, registry)
@@ -930,7 +930,7 @@ async def test_launch_runner_happy_path(
         assert conn is not None
         # Drain until we find the launch frame (skip pings).
 
-        from omnigent.host.frames import HostLaunchRunnerFrame, decode_host_frame
+        from pantheon.host.frames import HostLaunchRunnerFrame, decode_host_frame
 
         for _ in range(20):
             output = await comm.receive_output(timeout=budget(_LAUNCH_FRAME_TIMEOUT_S))
@@ -1001,10 +1001,10 @@ async def test_launch_runner_happy_path(
     [
         (
             HARNESS_NOT_CONFIGURED_ERROR_CODE,
-            "harness 'codex' is not configured — run `omnigent setup`",
+            "harness 'codex' is not configured — run `pantheon setup`",
             412,
             HARNESS_NOT_CONFIGURED_ERROR_CODE,
-            "omnigent setup",
+            "pantheon setup",
         ),
         (
             WORKSPACE_MISSING_ERROR_CODE,
@@ -1042,18 +1042,18 @@ async def test_launch_runner_categorical_failure_returns_specific_status(
     missing workspace, the message must be rebuilt from the authorized
     request path rather than reflecting arbitrary host output.
     """
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
 
-    monkeypatch.setenv("OMNIGENT_FEATURES", "sibling_sessions")
+    monkeypatch.setenv("PANTHEON_FEATURES", "sibling_sessions")
     app, registry, _hs, conv_store = _build_host_api_app(db_uri)
     app.state.sibling_session_destinations = lambda: SiblingSessionDestinations.CURRENT_HOST
 
     # The bare test app has no exception handlers; register the same
-    # OmnigentError → JSON handler create_app installs (app.py), so the
+    # PantheonError → JSON handler create_app installs (app.py), so the
     # route's raise surfaces exactly as it would in production wiring.
-    @app.exception_handler(OmnigentError)
-    async def _handle(request: object, exc: OmnigentError) -> JSONResponse:
-        """Convert OmnigentError to the production JSON error shape.
+    @app.exception_handler(PantheonError)
+    async def _handle(request: object, exc: PantheonError) -> JSONResponse:
+        """Convert PantheonError to the production JSON error shape.
 
         :param request: The incoming request (unused).
         :param exc: The application error raised by the route.
@@ -1085,7 +1085,7 @@ async def test_launch_runner_categorical_failure_returns_specific_status(
 
     async def _refuse_launch() -> None:
         """Reply ``failed`` with the parameterized structured code."""
-        from omnigent.host.frames import HostLaunchRunnerFrame, decode_host_frame
+        from pantheon.host.frames import HostLaunchRunnerFrame, decode_host_frame
 
         for _ in range(20):
             output = await comm.receive_output(timeout=budget(_LAUNCH_FRAME_TIMEOUT_S))
@@ -1269,7 +1269,7 @@ def multi_user_app(
         # local_single_user=False: this fixture models a deployed
         # multi-user server, so host_id re-own must be refused (the
         # behavior under test). Override the suite-wide single-user
-        # default from tests/conftest.py (OMNIGENT_LOCAL_SINGLE_USER=1),
+        # default from tests/conftest.py (PANTHEON_LOCAL_SINGLE_USER=1),
         # which create_host_tunnel_router would otherwise read from env.
         create_host_tunnel_router(
             registry, host_store, auth_provider=auth, local_single_user=False
@@ -1395,12 +1395,12 @@ async def test_host_skills_requires_owner(
 ) -> None:
     from fastapi.responses import JSONResponse
 
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
 
     app, registry, host_store, _cs = multi_user_app
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def handle_error(request: Request, exc: PantheonError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"detail": exc.message})
 
     host_id = "294391bc835cde1130ef2a02dcd2b7b3"
@@ -1433,7 +1433,7 @@ async def test_launch_runner_403_wrong_owner(
     host_store.upsert_on_connect(
         "a20f57f124c33161e2e17a8998af5b1f", "alice-laptop", "alice@test.com"
     )
-    from omnigent.host.frames import HostHelloFrame
+    from pantheon.host.frames import HostHelloFrame
 
     registry.register(
         "a20f57f124c33161e2e17a8998af5b1f",
@@ -1479,10 +1479,10 @@ async def test_launch_runner_validates_workspace_boundary(
     is covered by the session-create + e2e suites; here we assert the
     endpoint wires it in and maps failures to 400 before binding.
     """
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.server.routes import _workspace_validation
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
+    from pantheon.runtime.agent_cache import AgentCache
+    from pantheon.server.routes import _workspace_validation
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.artifact_store.local import LocalArtifactStore
 
     registry = HostRegistry()
     host_store = HostStore(db_uri)
@@ -1716,7 +1716,7 @@ async def test_resolve_host_launch_enforces_host_and_session_ownership(
     # Host known but offline (in the store, no live connection) → 409.
     host_store.upsert_on_connect("3d9665477127e41f42de3f4109418173", "alice-old", "alice@test.com")
     host_store.set_offline("3d9665477127e41f42de3f4109418173")
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         resolve_host_launch(
             user_id="alice@test.com",
             host_id="3d9665477127e41f42de3f4109418173",
@@ -1826,9 +1826,9 @@ async def test_runner_exited_report_surfaces_in_runner_status(
     here means crashed runners regress to the blind 60s timeout with
     "check the logs directory".
     """
-    from omnigent.host.frames import HostRunnerExitedFrame
-    from omnigent.server.host_registry import RunnerExitReports
-    from omnigent.server.routes.runner_tunnel import create_runner_tunnel_router
+    from pantheon.host.frames import HostRunnerExitedFrame
+    from pantheon.server.host_registry import RunnerExitReports
+    from pantheon.server.routes.runner_tunnel import create_runner_tunnel_router
 
     registry = HostRegistry()
     host_store = HostStore(db_uri)
@@ -1838,7 +1838,7 @@ async def test_runner_exited_report_surfaces_in_runner_status(
         create_host_tunnel_router(registry, host_store, runner_exit_reports=reports),
         prefix="/v1",
     )
-    from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
+    from pantheon.runner.transports.ws_tunnel.registry import TunnelRegistry
 
     app.include_router(
         create_runner_tunnel_router(TunnelRegistry(), runner_exit_reports=reports),
@@ -1849,7 +1849,7 @@ async def test_runner_exited_report_surfaces_in_runner_status(
         "runner process exited with code 1 (log on host: ~/x.log)\n"
         "--- runner log tail ---\nModuleNotFoundError: No module named 'claude_agent_sdk'"
     )
-    caplog.set_level("WARNING", logger="omnigent.server.routes.host_tunnel")
+    caplog.set_level("WARNING", logger="pantheon.server.routes.host_tunnel")
     _comm = await _connect_host(app, registry)
     await _comm.send_input(
         {
@@ -1900,7 +1900,7 @@ async def test_runner_exited_invokes_callback_with_runner_and_error(
     sessions stay stuck "starting" with no error — the exact desktop
     bug this fixes.
     """
-    from omnigent.host.frames import HostRunnerExitedFrame
+    from pantheon.host.frames import HostRunnerExitedFrame
 
     registry = HostRegistry()
     host_store = HostStore(db_uri)
@@ -1910,7 +1910,7 @@ async def test_runner_exited_invokes_callback_with_runner_and_error(
         received.append((host_id, runner_id, error))
 
     app = FastAPI()
-    caplog.set_level("WARNING", logger="omnigent.server.routes.host_tunnel")
+    caplog.set_level("WARNING", logger="pantheon.server.routes.host_tunnel")
     app.include_router(
         create_host_tunnel_router(registry, host_store, on_runner_exited=_record),
         prefix="/v1",
@@ -1943,8 +1943,8 @@ async def test_disk_warning_clears_after_host_reports_recovery(
     # A real tunnel-to-REST journey guards stale warnings and old-host compatibility.
     import shutil
 
-    from omnigent.host.disk_status import read_disk_volumes
-    from omnigent.host.frames import HostDiskStatusFrame
+    from pantheon.host.disk_status import read_disk_volumes
+    from pantheon.host.frames import HostDiskStatusFrame
 
     app, registry, _hs, _cs = host_api_app
     comm = await _connect_host(app, registry)

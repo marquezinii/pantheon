@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.terminals import file_staging
-from omnigent.terminals.file_staging import (
+from pantheon.terminals import file_staging
+from pantheon.terminals.file_staging import (
     STAGING_DIRNAME,
     STALE_AFTER_S,
     StagingArea,
@@ -25,7 +25,7 @@ from omnigent.terminals.file_staging import (
 from tests._helpers.polling import poll_until_async
 from tests.budgets import budget
 
-KEY = "omnigent-terminal-ab12cd"
+KEY = "pantheon-terminal-ab12cd"
 _BWRAP = pytest.mark.skipif(shutil.which("bwrap") is None, reason="bwrap not installed")
 _NOT_ROOT = pytest.mark.skipif(
     hasattr(os, "geteuid") and os.geteuid() == 0, reason="root ignores directory permissions"
@@ -528,7 +528,7 @@ def test_a_bad_key_is_refused(tmp_path: Path, key: str) -> None:
 @pytest.fixture
 def sandboxed_run(tmp_path: Path) -> Iterator[Callable[[str], subprocess.CompletedProcess[str]]]:
     """Run Python source in bwrap, with only the workspace and the private dir writable."""
-    from omnigent.inner.sandbox import SandboxPolicy, _project_root, create_exec_launcher
+    from pantheon.inner.sandbox import SandboxPolicy, _project_root, create_exec_launcher
 
     workspace = tmp_path / "work"
     workspace.mkdir()
@@ -649,7 +649,7 @@ async def test_the_sweeper_sweeps_at_start_and_keeps_going(
 ) -> None:
     import asyncio
 
-    from omnigent.terminals import TerminalRegistry
+    from pantheon.terminals import TerminalRegistry
 
     monkeypatch.setattr(file_staging, "_process_staging", None)
     dead = file_staging.terminal_file_staging().stage(_area(anchor, "dead"), "a.png", b"x")

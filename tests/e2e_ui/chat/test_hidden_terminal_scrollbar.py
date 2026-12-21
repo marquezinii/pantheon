@@ -54,8 +54,8 @@ def terminal_scrollbar_session(live_server: str) -> Iterator[tuple[str, str]]:
                 "metadata": json.dumps(
                     {
                         "labels": {
-                            "omnigent.ui": "terminal",
-                            "omnigent.wrapper": "codex-native-ui",
+                            "pantheon.ui": "terminal",
+                            "pantheon.wrapper": "codex-native-ui",
                         }
                     }
                 )

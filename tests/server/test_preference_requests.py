@@ -7,8 +7,8 @@ from contextvars import ContextVar
 import pytest
 from fastapi import HTTPException
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.server import preference_requests as module
+from pantheon.db.db_models import workspace_scope
+from pantheon.server import preference_requests as module
 from tests._helpers.polling import poll_until_async
 
 

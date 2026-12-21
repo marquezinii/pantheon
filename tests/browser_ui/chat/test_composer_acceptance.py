@@ -71,7 +71,7 @@ def test_pr_context_and_background_tasks_share_workspace_bar(
 ) -> None:
     chat = chat_session_contract
     session_id = chat.session_id
-    page.add_init_script("localStorage.setItem('omnigent:default-workspace-panel', 'open')")
+    page.add_init_script("localStorage.setItem('pantheon:default-workspace-panel', 'open')")
     is_mobile = viewport_width < 1181
     chat.contract.json("/v1/sessions/acceptance-child/child_sessions", {"data": []})
     chat.contract.json(
@@ -152,10 +152,10 @@ def test_pr_context_and_background_tasks_share_workspace_bar(
     )
     page.emulate_media(color_scheme=theme)
     page.add_init_script(f"localStorage.setItem('web-theme', '{theme}')")
-    page.add_init_script(f"localStorage.setItem('omnigent:ui-font-size', '{font_size}')")
+    page.add_init_script(f"localStorage.setItem('pantheon:ui-font-size', '{font_size}')")
     if font_family is not None:
         page.add_init_script(
-            f"localStorage.setItem('omnigent:ui-font-family', JSON.stringify('{font_family}'))"
+            f"localStorage.setItem('pantheon:ui-font-family', JSON.stringify('{font_family}'))"
         )
     page.set_viewport_size({"width": viewport_width, "height": 844 if is_mobile else 900})
     page.goto(chat.url)
@@ -368,7 +368,7 @@ def test_long_model_and_permission_remain_single_row(
     page: Page, chat_session_contract: ChatSessionContract, tmp_path: Path, width: int
 ) -> None:
     chat = chat_session_contract
-    page.add_init_script("localStorage.setItem('omnigent:default-workspace-panel', 'open')")
+    page.add_init_script("localStorage.setItem('pantheon:default-workspace-panel', 'open')")
     model = "system.ai.claude-opus-4-8[1m]"
     display_name = "Opus 4.8 (1M context)"
     chat.set_catalog(
@@ -378,8 +378,8 @@ def test_long_model_and_permission_remain_single_row(
     )
     chat.update_session(
         labels={
-            "omnigent.wrapper": "claude-code-native-ui",
-            "omnigent.claude_native.permission_mode": "bypassPermissions",
+            "pantheon.wrapper": "claude-code-native-ui",
+            "pantheon.claude_native.permission_mode": "bypassPermissions",
         }
     )
     page.set_viewport_size({"width": width, "height": 900})
@@ -432,7 +432,7 @@ def test_prompt_history_preserves_drafts_during_real_arrow_navigation(
     """Native caret movement stops at the draft's top; empty input can recall."""
     chat = chat_session_contract
     history = ["Explain the previous change.", "Summarize the latest change."]
-    history_key = f"omnigent:prompt-history:{chat.session_id}"
+    history_key = f"pantheon:prompt-history:{chat.session_id}"
     page.add_init_script(
         f"localStorage.setItem({json.dumps(history_key)}, {json.dumps(json.dumps(history))})"
     )

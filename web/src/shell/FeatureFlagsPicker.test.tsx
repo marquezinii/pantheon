@@ -17,7 +17,7 @@ const touch = vi.hoisted(() => ({ client: false }));
 vi.mock("@/hooks/useTouchClient", () => ({ useTouchClient: () => touch.client }));
 
 const origin = window.location.origin;
-const key = `omnigent:ui-feature-overrides:v1:${JSON.stringify(origin)}`;
+const key = `pantheon:ui-feature-overrides:v1:${JSON.stringify(origin)}`;
 
 function renderPicker(
   quickPick = true,

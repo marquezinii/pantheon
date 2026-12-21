@@ -99,7 +99,7 @@ beforeEach(() => {
 
 afterEach(() => {
   resetLifecycleActionsForTests();
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
 });
 
 describe("which rows offer what", () => {

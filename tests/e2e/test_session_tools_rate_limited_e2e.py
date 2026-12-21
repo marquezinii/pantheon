@@ -37,7 +37,7 @@ from urllib.parse import urlparse
 import httpx
 import pytest
 
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
 from tests._helpers.host import isolated_host
 from tests.e2e.conftest import (
     configure_mock_llm,
@@ -354,7 +354,7 @@ def _timeline(attempts: list[_Attempt]) -> str:
 
 
 def _runner_log_tail(host_home: Path) -> str:
-    logs = sorted((host_home / ".omnigent" / "logs" / "runner").glob("runner-*.log"))
+    logs = sorted((host_home / ".pantheon" / "logs" / "runner").glob("runner-*.log"))
     return "\n".join(f"--- {log.name}\n{log.read_text(errors='replace')[-2000:]}" for log in logs)
 
 

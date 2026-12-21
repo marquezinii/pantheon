@@ -306,7 +306,7 @@ describe("SessionActionHost", () => {
       writes.realMoves = true;
       const session: Conversation = {
         ...SESSION,
-        labels: { "omnigent.project_identity_id": "reviewer-role" },
+        labels: { "pantheon.project_identity_id": "reviewer-role" },
         ...(action === "remove"
           ? { family: { id: "f1", representative_id: "c0", pinned: false } }
           : {}),

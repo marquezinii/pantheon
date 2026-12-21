@@ -244,9 +244,9 @@ def test_reply_actions_stay_hidden_while_a_queued_follow_up_sends(
         mock_llm_server_url, [{"text": "done"}], key="queued-flush-b", match=_FLUSH_TOKEN_B
     )
     # No title generation, so turn A is the only request that can take the gate.
-    page.add_init_script("localStorage.setItem('omnigent:background-session-titles', 'off')")
+    page.add_init_script("localStorage.setItem('pantheon:background-session-titles', 'off')")
     # Queue busy follow-ups instead of steering them (Always steer defaults on).
-    page.add_init_script("localStorage.setItem('omnigent:always-steer', 'false')")
+    page.add_init_script("localStorage.setItem('pantheon:always-steer', 'false')")
     page.goto(f"{base_url}/c/{session_id}")
     try:
         _send(page, _FLUSH_MSG_A)
@@ -281,7 +281,7 @@ def test_queued_message_returns_to_the_composer_after_a_reload(
         match=_RELOAD_MSG_A,
     )
     # Queue busy follow-ups instead of steering them (Always steer defaults on).
-    page.add_init_script("localStorage.setItem('omnigent:always-steer', 'false')")
+    page.add_init_script("localStorage.setItem('pantheon:always-steer', 'false')")
     page.goto(f"{base_url}/c/{session_id}")
     try:
         _send(page, _RELOAD_MSG_A)

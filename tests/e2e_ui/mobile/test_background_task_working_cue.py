@@ -54,7 +54,7 @@ from tests._helpers.session import bind_session_runner
 from tests.e2e_ui.conftest import (
     _ensure_runner_online,
     _server_state,
-    _temp_omnigent_mock_config,
+    _temp_pantheon_mock_config,
     configure_mock_llm,
     reset_mock_llm,
     set_fallback_mock_llm,
@@ -116,7 +116,7 @@ def native_claude_background_session(
         pytest.skip("claude CLI is required for the claude-native background-task journey")
     respawned = _ensure_runner_online(live_server, tmp_path_factory)
     runner_id = str(_server_state["runner_id"])
-    with _temp_omnigent_mock_config(
+    with _temp_pantheon_mock_config(
         mock_llm_server_url, "claude", workflow_owned=bool(_server_state.get("workflow_owned"))
     ):
         created = create_native_session(

@@ -44,7 +44,7 @@ const TOOL_VIEWS = new Map<string, ToolView>(
   FILE_EDIT_TOOL_NAMES.map((name) => [name, FILE_EDIT_VIEW]),
 );
 
-/** The registered view for a tool; Omnigent's `mcp__omnigent__x` tools resolve to `x`. */
+/** The registered view for a tool; Pantheon's `mcp__pantheon__x` tools resolve to `x`. */
 export function toolViewFor(
   name: string,
   views: ReadonlyMap<string, ToolView> = TOOL_VIEWS,

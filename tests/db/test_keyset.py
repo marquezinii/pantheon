@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import Column, Integer, MetaData, String, Table, select
 from sqlalchemy.dialects import mysql, sqlite
 
-from omnigent.db.keyset import keyset_after
+from pantheon.db.keyset import keyset_after
 
 _ROWS = Table("listing", MetaData(), Column("created_at", Integer), Column("id", String))
 

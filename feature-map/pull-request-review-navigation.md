@@ -96,7 +96,7 @@ notice are hidden.
 ## Driving it with the repro environment
 
 Preconditions: Build this checkout and launch the isolated instance with
-[Verify Omnigent](skills/verify-omnigent/SKILL.md). The browser journeys stub the
+[Verify Pantheon](skills/verify-pantheon/SKILL.md). The browser journeys stub the
 GitHub responses, so no live GitHub credentials are needed. Run journeys one at a
 time, because they share mock state. Open the panel for each entry as described
 under How to get to it.
@@ -208,7 +208,7 @@ Component coverage for these helpers and views lives in
   all hidden. Real GitLab and Azure DevOps pull requests have not been exercised; these
   results come from the code paths.
 - **Viewed marks are browser-local.** They do not sync to GitHub or other browsers.
-  They are separate for each Omnigent server, signed-in user and pull request, and
+  They are separate for each Pantheon server, signed-in user and pull request, and
   clearing site data removes them. If the browser refuses storage, your changes stay in
   this tab over the stored marks, so other tabs' writes still show. A reload drops them,
   with the toast `Viewed files can’t be saved on this device.` Clearing site data also
@@ -234,8 +234,8 @@ Component coverage for these helpers and views lives in
   clearing that filter first and showing `Filter cleared to show <file>`. Other
   conversations on hidden files stay hidden with their files.
 - **Commits need GitHub and a current server.** GitLab and Azure DevOps show Changes
-  only. If the Omnigent server predates the commit view, the switch disappears for that
-  pull request and the toast `Commits need an updated Omnigent server.` appears.
+  only. If the Pantheon server predates the commit view, the switch disappears for that
+  pull request and the toast `Commits need an updated Pantheon server.` appears.
 - **The commit list follows the list's head.** A newer push does not reload it until
   the Changes list reloads. A commit's patch is fixed by its sha. GitHub truncates the
   diff of a commit that touches more than 300 files, with no warning shown.

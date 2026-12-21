@@ -59,7 +59,7 @@ describe("fileEditLineCounts", () => {
   };
   it.each([
     { name: "apply_patch", args: patchArgs, output: "update /repo/app.py" },
-    { name: "mcp__omnigent__apply_patch", args: patchArgs, output: "update /repo/app.py" },
+    { name: "mcp__pantheon__apply_patch", args: patchArgs, output: "update /repo/app.py" },
     {
       name: "Edit",
       args: replaceArgs,
@@ -163,10 +163,10 @@ describe("editApplied", () => {
     ["edit", "Edit applied successfully.\n\nLSP errors detected"],
     ["edit", "The file: /repo/a.py has been updated."],
     ["edit", "Created new file: /repo/a.py with provided content."],
-    ["mcp__omnigent__sys_os_edit", '{"path": "/repo/a.py", "replacements": 1, "bytes_written": 9}'],
+    ["mcp__pantheon__sys_os_edit", '{"path": "/repo/a.py", "replacements": 1, "bytes_written": 9}'],
     ["apply_patch", "File change applied.\nupdate /repo/a.py"],
     ["Write", "File created successfully at: /repo/a.py (file state is current in your context)"],
-    ["mcp__omnigent__sys_os_write", '{"path": "/repo/a.py", "bytes_written": 9, "created": false}'],
+    ["mcp__pantheon__sys_os_write", '{"path": "/repo/a.py", "bytes_written": 9, "created": false}'],
     ["write", "Successfully wrote 9 bytes to /repo/a.py"],
     ["write", "Wrote file successfully."],
     ["write", "Created file successfully: /repo/a.py"],

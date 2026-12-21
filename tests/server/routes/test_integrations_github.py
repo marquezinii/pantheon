@@ -14,11 +14,11 @@ from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from starlette.responses import JSONResponse
 
-from omnigent.connections.github import GithubConnectionStore
-from omnigent.errors import OmnigentError
-from omnigent.server.github_app import GitHubAppConfig, GitHubTokenSet
-from omnigent.server.routes.connections_base import sanitize_return_to
-from omnigent.server.routes.connections_github import (
+from pantheon.connections.github import GithubConnectionStore
+from pantheon.errors import PantheonError
+from pantheon.server.github_app import GitHubAppConfig, GitHubTokenSet
+from pantheon.server.routes.connections_base import sanitize_return_to
+from pantheon.server.routes.connections_github import (
     _derive_state_signing_key,
     create_connections_github_router,
 )
@@ -106,14 +106,14 @@ def _config() -> GitHubAppConfig:
 
 def _app(db_uri: str) -> tuple[TestClient, GithubConnectionStore, GitHubAppConfig, _FakeClient]:
     config = _config()
-    # The store's cipher key is the credential store's own (OMNIGENT_CREDENTIAL_ENC_KEY),
+    # The store's cipher key is the credential store's own (PANTHEON_CREDENTIAL_ENC_KEY),
     # independent of the GitHub App config.
     store = GithubConnectionStore(db_uri, SecretBox("store-enc-key"))
     client = _FakeClient()
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def _handle(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def _handle(request: Request, exc: PantheonError) -> JSONResponse:
         del request
         return JSONResponse(
             status_code=exc.http_status,

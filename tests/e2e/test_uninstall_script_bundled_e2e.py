@@ -1,11 +1,11 @@
-"""A package-built install must be able to run ``omnigent uninstall``.
+"""A package-built install must be able to run ``pantheon uninstall``.
 
 When the sdist omits the top-level ``scripts/uninstall_oss.sh``, wheels
-built from it ship without the uninstall script and ``omnigent uninstall``
+built from it ship without the uninstall script and ``pantheon uninstall``
 fails with "uninstall script is missing from this installation".
 
-Journey: install omnigent from the released package artifact -> run
-``omnigent uninstall`` -> the CLI must locate its bundled uninstall script
+Journey: install pantheon from the released package artifact -> run
+``pantheon uninstall`` -> the CLI must locate its bundled uninstall script
 instead of erroring.
 """
 
@@ -27,7 +27,7 @@ MISSING_SCRIPT_ERROR = "uninstall script is missing from this installation"
 
 @pytest.mark.timeout(900)
 def test_uninstall_finds_bundled_script_in_package_build(tmp_path: Path) -> None:
-    """A package-built install must run `omnigent uninstall` without erroring."""
+    """A package-built install must run `pantheon uninstall` without erroring."""
     build_python = python_with_setuptools()
     if build_python is None:
         pytest.skip("no python with setuptools available to build the package")
@@ -35,11 +35,11 @@ def test_uninstall_finds_bundled_script_in_package_build(tmp_path: Path) -> None
     build_env = os.environ.copy()
     # The uninstall script bundling is independent of the web UI bundle;
     # skipping the SPA build keeps this test hermetic and network-free.
-    build_env["OMNIGENT_SKIP_WEB_UI"] = "true"
+    build_env["PANTHEON_SKIP_WEB_UI"] = "true"
 
     # 1) Build the release sdist from the checkout (what a release publishes).
     # Regenerate egg metadata in a temp dir: a stale in-checkout
-    # omnigent.egg-info/SOURCES.txt would otherwise feed the sdist manifest
+    # pantheon.egg-info/SOURCES.txt would otherwise feed the sdist manifest
     # and mask a manifest bug.
     dist_dir = tmp_path / "dist"
     egg_base = tmp_path / "egg-info"
@@ -62,7 +62,7 @@ def test_uninstall_finds_bundled_script_in_package_build(tmp_path: Path) -> None
         capture_output=True,
         timeout=600,
     )
-    sdists = list(dist_dir.glob("omnigent-*.tar.gz"))
+    sdists = list(dist_dir.glob("pantheon-*.tar.gz"))
     assert len(sdists) == 1, f"expected exactly one sdist, got {sdists}"
 
     # 2) Build the wheel payload from that sdist, the way a from-sdist
@@ -81,24 +81,24 @@ def test_uninstall_finds_bundled_script_in_package_build(tmp_path: Path) -> None
         timeout=600,
     )
     build_lib = pkg_root / "build" / "lib"
-    assert (build_lib / "omnigent" / "cli.py").exists()
+    assert (build_lib / "pantheon" / "cli.py").exists()
 
     # 3) Drive the real user command against the built payload: a fake HOME
     # whose state dir carries an installer-written installation_id (so an
-    # install is detected), then `omnigent uninstall --dry-run`. The dry-run
+    # install is detected), then `pantheon uninstall --dry-run`. The dry-run
     # resolves the uninstall script exactly like `--yes` does, without
     # mutating anything outside the fake HOME.
     home = tmp_path / "home"
-    state_dir = home / ".omnigent"
+    state_dir = home / ".pantheon"
     state_dir.mkdir(parents=True)
     (state_dir / "installation_id").write_text("e2e-test-install\n")
 
     cli_env = os.environ.copy()
     cli_env["HOME"] = str(home)
-    cli_env["OMNIGENT_DATA_DIR"] = str(state_dir)
+    cli_env["PANTHEON_DATA_DIR"] = str(state_dir)
     bootstrap = (
         f"import sys; sys.path.insert(0, {str(build_lib)!r}); "
-        "from omnigent.cli import main; main()"
+        "from pantheon.cli import main; main()"
     )
     result = subprocess.run(
         [sys.executable, "-c", bootstrap, "uninstall", "--dry-run"],
@@ -113,5 +113,5 @@ def test_uninstall_finds_bundled_script_in_package_build(tmp_path: Path) -> None
         f"package-built install cannot locate its uninstall script:\n{output}"
     )
     assert result.returncode == 0, (
-        f"`omnigent uninstall --dry-run` exited {result.returncode}:\n{output}"
+        f"`pantheon uninstall --dry-run` exited {result.returncode}:\n{output}"
     )

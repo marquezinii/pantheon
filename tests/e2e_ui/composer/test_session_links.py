@@ -90,7 +90,7 @@ def links_session(live_server, runner_id, mock_llm_server_url, dashboard_url, tm
 
 
 def _pause(page: Page) -> None:
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         page.wait_for_timeout(1800)
 
 

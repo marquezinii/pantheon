@@ -121,7 +121,7 @@ export interface SavedBrowserPage {
   owner: string;
 }
 
-export const SESSION_WORKSPACE_STATE_KEY = "omnigent:session-workspace-state";
+export const SESSION_WORKSPACE_STATE_KEY = "pantheon:session-workspace-state";
 // Cap stored sessions so the store can't grow without bound. The
 // least-recently-touched entries (front of the array) are pruned first once the
 // cap is exceeded.

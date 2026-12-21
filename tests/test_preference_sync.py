@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from omnigent.preference_sync import MAX_VALUE_BYTES, PreferenceMutation, SharedPreferenceKey
+from pantheon.preference_sync import MAX_VALUE_BYTES, PreferenceMutation, SharedPreferenceKey
 
 
 @pytest.mark.parametrize(

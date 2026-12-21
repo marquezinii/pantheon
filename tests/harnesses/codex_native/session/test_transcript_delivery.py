@@ -8,12 +8,12 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native import forwarder as codex_native_forwarder
+from pantheon.harnesses.codex_native.bridge import (
     read_bridge_state,
 )
-from omnigent.inner.codex_native_executor import CodexNativeExecutor
-from omnigent.inner.executor import TurnComplete
+from pantheon.inner.codex_native_executor import CodexNativeExecutor
+from pantheon.inner.executor import TurnComplete
 from tests.harnesses.codex_native.session._support import (
     _agent_message_delta_event,
     _agent_message_event,
@@ -311,7 +311,7 @@ def test_late_web_turn_start_ack_keeps_the_forwarder_turn_state(
                     }
 
             monkeypatch.setattr(
-                "omnigent.harnesses.codex_native.app_server.CodexAppServerClient",
+                "pantheon.harnesses.codex_native.app_server.CodexAppServerClient",
                 _LateAckClient,
             )
             executor = CodexNativeExecutor(bridge_dir=tmp_path)
@@ -420,7 +420,7 @@ def test_forwarder_posts_user_message_on_assistant_item_started(tmp_path: Path) 
 def test_forwarder_posts_codex_user_and_agent_messages(tmp_path: Path) -> None:
     """
     Codex app-server completed message items are translated into
-    external conversation items for the Omnigent session stream.
+    external conversation items for the Pantheon session stream.
     """
     posted: list[dict[str, Any]] = []
 
@@ -505,7 +505,7 @@ def test_forwarder_recovers_missed_user_message_before_assistant(tmp_path: Path)
     assistant reply would be posted first and the resume backfill would
     add the user message after it, inverting the web bubbles. The
     forwarder must resume to recover the turn's user message and post it
-    BEFORE the reply so Omnigent assigns it the earlier position.
+    BEFORE the reply so Pantheon assigns it the earlier position.
     """
     posted: list[dict[str, Any]] = []
 
@@ -630,7 +630,7 @@ def test_forwarder_marks_codex_skill_user_message_as_meta(tmp_path: Path) -> Non
 
     Codex persists skill bodies as user messages wrapped in
     ``<skill>...</skill>``. The forwarder must preserve that message
-    for Omnigent resume/history replay while tagging it ``is_meta`` so UI
+    for Pantheon resume/history replay while tagging it ``is_meta`` so UI
     clients can hide it.
     """
     posted: list[dict[str, Any]] = []

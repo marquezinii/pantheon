@@ -1,4 +1,4 @@
-export const EXTENSION_RPC_SOURCE = "omnigent-extension";
+export const EXTENSION_RPC_SOURCE = "pantheon-extension";
 export const EXTENSION_RPC_VERSION = 1;
 export const MAX_EXTENSION_MESSAGE_BYTES = 64 * 1024;
 

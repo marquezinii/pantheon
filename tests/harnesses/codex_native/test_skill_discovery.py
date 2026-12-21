@@ -11,9 +11,9 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omnigent.harnesses.codex_native import skill_discovery
-from omnigent.inner.codex_executor import populate_codex_skills_from_bundle
-from omnigent.spec.skill_sources import SkillSourceContext, resolve_harness_skills
+from pantheon.harnesses.codex_native import skill_discovery
+from pantheon.inner.codex_executor import populate_codex_skills_from_bundle
+from pantheon.spec.skill_sources import SkillSourceContext, resolve_harness_skills
 from tests._helpers.codex_plugins import install_codex_plugin
 
 
@@ -66,10 +66,10 @@ async def test_catalog_query_closes_client_and_process(
 def test_installed_plugin_survives_marketplace_failure(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    codex = os.environ.get("OMNIGENT_CODEX_PATH") or shutil.which("codex")
+    codex = os.environ.get("PANTHEON_CODEX_PATH") or shutil.which("codex")
     if not codex:
         pytest.skip("Codex CLI required for the real plugin-loading contract")
-    monkeypatch.setenv("OMNIGENT_CODEX_PATH", codex)
+    monkeypatch.setenv("PANTHEON_CODEX_PATH", codex)
     home, workspace, marketplace = (tmp_path / name for name in ("codex", "workspace", "market"))
     home.mkdir()
     workspace.mkdir()
@@ -147,7 +147,7 @@ def test_installed_plugin_survives_marketplace_failure(
 def test_menu_matches_codex_repo_skill_precedence(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    codex = os.environ.get("OMNIGENT_CODEX_PATH") or shutil.which("codex")
+    codex = os.environ.get("PANTHEON_CODEX_PATH") or shutil.which("codex")
     if not codex:
         pytest.skip("Codex CLI required for the real skill-precedence contract")
     home = tmp_path / "home"

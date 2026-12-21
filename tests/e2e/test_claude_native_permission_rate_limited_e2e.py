@@ -1,7 +1,7 @@
 """E2E: a rate-limited claude-native permission prompt is waited out, then shown on the web.
 
 When Claude Code needs permission for a tool, or asks the user a question
-(``AskUserQuestion``), it runs Omnigent's PermissionRequest hook, which posts the request
+(``AskUserQuestion``), it runs Pantheon's PermissionRequest hook, which posts the request
 to ``POST /v1/sessions/{id}/hooks/permission-request``. The server parks it, and the web
 UI shows a card. If a rate limiter refuses that POST with 429, the request wasn't taken:
 the hook must wait the limit out and send it again, so the card shows once the limit
@@ -45,7 +45,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.native_session import create_native_session
 from tests._helpers.server_runner import server_runner
 from tests.e2e.test_claude_native_delivery_timeout_e2e import _FAKE_CLAUDE_TUI
@@ -355,7 +355,7 @@ def _claude_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator
         launched = client.post(
             f"/v1/sessions/{session_id}/resources/terminals",
             json={"terminal": "claude", "session_key": "main", "ensure_native_terminal": True},
-            headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+            headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
             timeout=90,
         )
         assert launched.status_code == 200, f"the Claude pane didn't launch: {launched.text}"

@@ -1,7 +1,7 @@
 "use strict";
 
 // Which session owns each tab of one Mac Chrome, with the runner's TabOwnership
-// semantics (omnigent/runner/chrome_browser.py): a session works in its own
+// semantics (pantheon/runner/chrome_browser.py): a session works in its own
 // tabs, a pop-up belongs to the session whose tab opened it, and a tab no
 // session owns goes to the next session that needs one. Ownership lives as
 // long as the Chrome connection: a restarted Chrome gives every session a

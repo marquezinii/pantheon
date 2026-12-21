@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use eframe::egui::{self, Color32, RichText};
-use omnigent_engine::config::{Member, ProviderConfig, ProviderKind};
-use omnigent_engine::{AppConfig, cli_agents, llm, secrets};
+use pantheon_engine::config::{Member, ProviderConfig, ProviderKind};
+use pantheon_engine::{AppConfig, cli_agents, llm, secrets};
 
 use crate::theme;
 
@@ -559,7 +559,7 @@ fn member_editor(ui: &mut egui::Ui, config: &mut AppConfig, id: &str, selected: 
             let note = if provider.kind.is_cli() {
                 "Agente de CLI: usa as próprias ferramentas (arquivos, terminal, web) e a sua assinatura."
             } else {
-                "Agente de API: trabalha com as ferramentas do Omnigent (arquivos, terminal, busca, web, mensagens ao time)."
+                "Agente de API: trabalha com as ferramentas do Pantheon (arquivos, terminal, busca, web, mensagens ao time)."
             };
             ui.label(RichText::new(note).small().color(theme::MUTED));
         }

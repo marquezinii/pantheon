@@ -387,7 +387,7 @@ def build_duplicate_comment(
     and avoids describing the classifier's internals. A `none` verdict produces
     no comment at all; the caller is expected not to post it.
     """
-    marker = "<!-- omnigent-duplicate-check -->"
+    marker = "<!-- pantheon-duplicate-check -->"
 
     if decision["duplicate_decision"] == "duplicate":
         issue_number = decision["duplicate_of"]

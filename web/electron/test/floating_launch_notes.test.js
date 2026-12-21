@@ -19,8 +19,8 @@ function page() {
   });
 }
 
-const SERVER = "https://a.example/omnigent";
-const OTHER = "https://b.example/omnigent";
+const SERVER = "https://a.example/pantheon";
+const OTHER = "https://b.example/pantheon";
 const note = { sessionId: "conv_1", stableId: "a".repeat(32), text: "Fix the build", files: [] };
 const show = { kind: "show", note };
 const withdrawal = { kind: "withdraw", sessionId: "conv_1", stableId: note.stableId };

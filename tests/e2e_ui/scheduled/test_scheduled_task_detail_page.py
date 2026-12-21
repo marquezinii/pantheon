@@ -41,10 +41,10 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.db.utils import builtin_agent_id
-from omnigent.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.db.utils import builtin_agent_id
+from pantheon.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests._helpers.session import post_session_bundle
 from tests.e2e_ui.conftest import _build_hello_world_bundle
 from tests.e2e_ui.scheduled.test_scheduled_tasks_page import (

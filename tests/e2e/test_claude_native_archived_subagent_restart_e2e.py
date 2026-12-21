@@ -60,7 +60,7 @@ import asyncio
 import sys
 from pathlib import Path
 
-from omnigent.harnesses.claude_native.forwarder import forward_claude_transcript_to_session
+from pantheon.harnesses.claude_native.forwarder import forward_claude_transcript_to_session
 
 asyncio.run(
     forward_claude_transcript_to_session(

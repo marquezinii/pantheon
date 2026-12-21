@@ -13,8 +13,8 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native import forwarder as codex_native_forwarder
+from pantheon.harnesses.codex_native.bridge import (
     read_bridge_state,
 )
 from tests.harnesses.codex_native.session._support import (
@@ -38,7 +38,7 @@ def _thread_started_event(thread_id: str) -> dict[str, Any]:
 
 def test_forwarder_ignores_thread_started_for_current_codex_thread(tmp_path: Path) -> None:
     """
-    A duplicate ``thread/started`` notification does not rotate Omnigent sessions.
+    A duplicate ``thread/started`` notification does not rotate Pantheon sessions.
 
     Codex can broadcast the current thread after the forwarder has
     already bound it. This fails if the rotation detector treats every
@@ -89,7 +89,7 @@ def test_forwarder_rotates_session_on_new_codex_thread_and_posts_to_new_session(
     as_role: bool,
 ) -> None:
     """
-    Native Codex thread switches create a replacement Omnigent session.
+    Native Codex thread switches create a replacement Pantheon session.
 
     This is the ``/clear`` regression shape: Codex keeps the terminal
     alive but starts a new app-server thread. The forwarder must keep the
@@ -99,9 +99,9 @@ def test_forwarder_rotates_session_on_new_codex_thread_and_posts_to_new_session(
     """
     role_labels = (
         {
-            "omnigent.project_identity_id": "identity_role",
-            "omnigent.role_approval_required": "1",
-            "omnigent.role_continuation_source": "conv_old",
+            "pantheon.project_identity_id": "identity_role",
+            "pantheon.role_approval_required": "1",
+            "pantheon.role_continuation_source": "conv_old",
         }
         if as_role
         else {}
@@ -115,10 +115,10 @@ def test_forwarder_rotates_session_on_new_codex_thread_and_posts_to_new_session(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Serve Omnigent calls made during Codex session rotation.
+        Serve Pantheon calls made during Codex session rotation.
 
         :param request: HTTP request from the forwarder.
-        :returns: Fake Omnigent response.
+        :returns: Fake Pantheon response.
         """
         body = json.loads(request.content) if request.content else None
         requests.append((request.method, request.url.path, body))
@@ -130,8 +130,8 @@ def test_forwarder_rotates_session_on_new_codex_thread_and_posts_to_new_session(
                     "agent_id": "ag_codex",
                     "runner_id": "runner_123",
                     "labels": {
-                        "omnigent.wrapper": "codex-native-ui",
-                        "omnigent.codex_native.bridge_id": "bridge_shared",
+                        "pantheon.wrapper": "codex-native-ui",
+                        "pantheon.codex_native.bridge_id": "bridge_shared",
                         **role_labels,
                     },
                     "title": "Fix login flow",
@@ -254,8 +254,8 @@ def test_forwarder_rotates_session_on_new_codex_thread_and_posts_to_new_session(
         {
             "agent_id": "ag_codex",
             "labels": {
-                "omnigent.wrapper": "codex-native-ui",
-                "omnigent.codex_native.bridge_id": "bridge_shared",
+                "pantheon.wrapper": "codex-native-ui",
+                "pantheon.codex_native.bridge_id": "bridge_shared",
                 **role_labels,
             },
             "title": "Fix login flow",
@@ -288,9 +288,9 @@ def test_forwarder_rotation_failure_preserves_old_target(
     """
     Failed Codex thread rotation leaves the old forwarding target usable.
 
-    If Omnigent rejects replacement-session creation, the forwarder logs the
+    If Pantheon rejects replacement-session creation, the forwarder logs the
     event-handler failure and continues. The old target must remain
-    intact; closing its coalescer before the Omnigent move succeeds would
+    intact; closing its coalescer before the Pantheon move succeeds would
     leave later old-thread streaming in a half-rotated state.
 
     :param monkeypatch: Pytest monkeypatch fixture.
@@ -302,7 +302,7 @@ def test_forwarder_rotation_failure_preserves_old_target(
         """
         Test coalescer that records lifecycle calls.
 
-        :param session_id: Omnigent session id represented by this fake,
+        :param session_id: Pantheon session id represented by this fake,
             e.g. ``"conv_old"``.
         """
 
@@ -310,7 +310,7 @@ def test_forwarder_rotation_failure_preserves_old_target(
             """
             Initialize the fake coalescer.
 
-            :param session_id: Omnigent session id represented by this fake,
+            :param session_id: Pantheon session id represented by this fake,
                 e.g. ``"conv_old"``.
             :returns: None.
             """
@@ -336,10 +336,10 @@ def test_forwarder_rotation_failure_preserves_old_target(
 
     async def fail_create_thread_replacement_session(**_kwargs: object) -> str:
         """
-        Simulate Omnigent rejecting the replacement-session operation.
+        Simulate Pantheon rejecting the replacement-session operation.
 
         :returns: Never returns successfully.
-        :raises RuntimeError: Always raised to model Omnigent failure.
+        :raises RuntimeError: Always raised to model Pantheon failure.
         """
         raise RuntimeError("replacement failed")
 

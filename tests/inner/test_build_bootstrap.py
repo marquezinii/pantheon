@@ -21,9 +21,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.sandbox import build_bootstrap, build_launch
-from omnigent.sandbox.build_bootstrap import (
+from pantheon.inner.sandbox import SandboxPolicy
+from pantheon.sandbox import build_bootstrap, build_launch
+from pantheon.sandbox.build_bootstrap import (
     _configuration,
     _connect_when_listening,
     builder_mapping,
@@ -33,7 +33,7 @@ from omnigent.sandbox.build_bootstrap import (
     rootless_launch,
     send_descriptor,
 )
-from omnigent.sandbox.build_launch import (
+from pantheon.sandbox.build_launch import (
     PreparedBuilder,
     builder_directories,
     builder_view,
@@ -44,8 +44,8 @@ from omnigent.sandbox.build_launch import (
     refuse_write_grants,
     trusted_path,
 )
-from omnigent.sandbox.build_policy import daemon_configuration
-from omnigent.sandbox.build_tool_download import FilteredReleaseSource
+from pantheon.sandbox.build_policy import daemon_configuration
+from pantheon.sandbox.build_tool_download import FilteredReleaseSource
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Bootstrap targets Linux")
 

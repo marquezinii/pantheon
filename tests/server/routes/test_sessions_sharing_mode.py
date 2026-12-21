@@ -5,7 +5,7 @@ Covers the whole feature surface:
 - :meth:`SharingMode.coerce` — the fail-open-to-ON contract for the
   env-var and callable boundaries.
 - ``create_app(sharing_mode=…)`` wiring — static value, per-request
-  callable, and the ``OMNIGENT_SHARING_MODE`` env-var default.
+  callable, and the ``PANTHEON_SHARING_MODE`` env-var default.
 - ``GET /v1/info`` reporting ``sharing_mode`` so the web app stays in
   lockstep with the server gate.
 - The ``PUT /v1/sessions/{id}/permissions`` gate: ``OFF`` rejects all
@@ -29,10 +29,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import sharing_settings
-from omnigent.server.app import create_app
-from omnigent.server.auth import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import sharing_settings
+from pantheon.server.app import create_app
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
@@ -43,8 +43,8 @@ from omnigent.server.auth import (
     UnifiedAuthProvider,
     workspace_sharing_blocked,
 )
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.sharing_settings import (
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.sharing_settings import (
     SiblingSessionDestinations,
     read_public_sharing_override,
     read_sharing_mode_override,
@@ -54,11 +54,11 @@ from omnigent.server.sharing_settings import (
     write_sharing_mode_override,
     write_sibling_session_destinations_override,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 # Reserved test identities. The owner is granted MANAGE so it can reach
 # the grant endpoint; the grantee is the target of each new grant; the admin
@@ -73,10 +73,10 @@ def _isolate_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Point ``resolve_data_dir()`` at the per-test tmp dir so the file-backed
     sharing overrides are isolated, and reset the module cache so no value
     leaks across tests."""
-    monkeypatch.setenv("OMNIGENT_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "")
-    monkeypatch.delenv("OMNIGENT_PUBLIC_SHARING_MAX_LEVEL", raising=False)
-    monkeypatch.delenv("OMNIGENT_FEATURES", raising=False)
+    monkeypatch.setenv("PANTHEON_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
+    monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "")
+    monkeypatch.delenv("PANTHEON_PUBLIC_SHARING_MAX_LEVEL", raising=False)
+    monkeypatch.delenv("PANTHEON_FEATURES", raising=False)
     sharing_settings._cache = {}
 
 
@@ -260,7 +260,7 @@ async def test_public_ceiling_requires_auth_and_validates_before_writes(
         assert (await client.get("/v1/sharing")).json()["public_sharing_max_level_options"] == [
             "read"
         ]
-    monkeypatch.setenv("OMNIGENT_PUBLIC_SHARING_MAX_LEVEL", "edit")
+    monkeypatch.setenv("PANTHEON_PUBLIC_SHARING_MAX_LEVEL", "edit")
     app = _build_app(db_uri, tmp_path)
     async with _client(app) as client:
         assert (await client.get("/v1/info")).json()["public_sharing_max_level"] == "read"
@@ -311,7 +311,7 @@ async def test_explicit_local_identity_provider_cannot_enable_public_edit(
 async def test_invalid_public_ceiling_override_fails_closed(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_PUBLIC_SHARING_MAX_LEVEL", "edit")
+    monkeypatch.setenv("PANTHEON_PUBLIC_SHARING_MAX_LEVEL", "edit")
     app, _ = _seed_owned_session(db_uri, tmp_path)
     path = sharing_settings.resolve_data_dir() / "public_sharing_max_level"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -379,7 +379,7 @@ def test_wiring_defaults_to_on_when_env_unset(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """No arg + unset env → the top-level default is ON."""
-    monkeypatch.delenv("OMNIGENT_SHARING_MODE", raising=False)
+    monkeypatch.delenv("PANTHEON_SHARING_MODE", raising=False)
     app = _build_app(db_uri, tmp_path)
     assert app.state.sharing_mode() is SharingMode.ON
 
@@ -400,8 +400,8 @@ def test_wiring_reads_env_var(
     raw: str,
     expected: SharingMode,
 ) -> None:
-    """``OMNIGENT_SHARING_MODE`` is the top-level control when no arg is given."""
-    monkeypatch.setenv("OMNIGENT_SHARING_MODE", raw)
+    """``PANTHEON_SHARING_MODE`` is the top-level control when no arg is given."""
+    monkeypatch.setenv("PANTHEON_SHARING_MODE", raw)
     app = _build_app(db_uri, tmp_path)
     assert app.state.sharing_mode() is expected
 
@@ -410,7 +410,7 @@ def test_wiring_static_value_overrides_env(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An explicit ``sharing_mode=`` beats the env var."""
-    monkeypatch.setenv("OMNIGENT_SHARING_MODE", "off")
+    monkeypatch.setenv("PANTHEON_SHARING_MODE", "off")
     app = _build_app(db_uri, tmp_path, sharing_mode=SharingMode.READ_ONLY)
     assert app.state.sharing_mode() is SharingMode.READ_ONLY
 
@@ -431,7 +431,7 @@ def test_wiring_callable_is_resolved_per_request(db_uri: str, tmp_path: Path) ->
 async def test_info_reports_default_on(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_SHARING_MODE", raising=False)
+    monkeypatch.delenv("PANTHEON_SHARING_MODE", raising=False)
     app = _build_app(db_uri, tmp_path)
     async with _client(app) as c:
         resp = await c.get("/v1/info")
@@ -553,14 +553,14 @@ async def test_revoke_is_unaffected_by_read_only(db_uri: str, tmp_path: Path) ->
             SharingMode.READ_ONLY,
             True,
             LEVEL_EDIT,
-            "Sharing is limited to read-only access on this Omnigent server.",
+            "Sharing is limited to read-only access on this Pantheon server.",
         ),
         # The OFF refusal (403) wins over the public kill switch (403).
         (
             SharingMode.OFF,
             False,
             LEVEL_READ,
-            "Sharing has been disabled for this Omnigent server.",
+            "Sharing has been disabled for this Pantheon server.",
         ),
     ],
 )
@@ -630,7 +630,7 @@ def test_workspace_sharing_blocked_true(workspace: str) -> None:
         "/var/home/carol/repo",
         "/home",  # the parent container itself is not a home dir
         "/var/home",
-        "/workspaces/omnigent",  # a project checkout, not a home
+        "/workspaces/pantheon",  # a project checkout, not a home
         "/srv/work",
         "/tmp/session",
     ],
@@ -719,7 +719,7 @@ def test_override_beats_env_default(
 ) -> None:
     """When an override file exists, create_app's default resolver returns it,
     ignoring the env default; the path is marked editable."""
-    monkeypatch.setenv("OMNIGENT_SHARING_MODE", "on")
+    monkeypatch.setenv("PANTHEON_SHARING_MODE", "on")
     write_sharing_mode_override(SharingMode.OFF)
     app = _build_app(db_uri, tmp_path)  # None → file-backed default
     assert app.state.sharing_mode() is SharingMode.OFF
@@ -730,7 +730,7 @@ def test_env_default_used_when_no_override(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """With no override file, the env default applies."""
-    monkeypatch.setenv("OMNIGENT_SHARING_MODE", "read_only")
+    monkeypatch.setenv("PANTHEON_SHARING_MODE", "read_only")
     app = _build_app(db_uri, tmp_path)
     assert app.state.sharing_mode() is SharingMode.READ_ONLY
 
@@ -741,7 +741,7 @@ def test_env_default_used_when_no_override(
 async def test_get_reports_state(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_SHARING_MODE", "on")
+    monkeypatch.setenv("PANTHEON_SHARING_MODE", "on")
     app = _admin_app(db_uri, tmp_path)
     async with _client(app, _ADMIN) as c:
         resp = await c.get("/v1/sharing")
@@ -833,7 +833,7 @@ async def test_peer_messaging_setting_persists_across_apps(db_uri: str, tmp_path
 async def test_deployment_disabled_peer_messaging_rejects_mixed_update(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, feature: str
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_FEATURES", f"-{feature}")
+    monkeypatch.setenv("PANTHEON_FEATURES", f"-{feature}")
     sharing_settings.write_peer_session_messaging_override(True)
     app = _admin_app(db_uri, tmp_path)
     async with _client(app, _ADMIN) as admin:
@@ -982,14 +982,14 @@ async def test_admin_updates_sibling_destinations_and_info_live(
         )
 
 
-# ── Public-access switch (OMNIGENT_PUBLIC_SHARING) ───────────────────
+# ── Public-access switch (PANTHEON_PUBLIC_SHARING) ───────────────────
 
 
 def test_public_sharing_defaults_enabled(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """No arg + unset env → public sharing is enabled, file-editable."""
-    monkeypatch.delenv("OMNIGENT_PUBLIC_SHARING", raising=False)
+    monkeypatch.delenv("PANTHEON_PUBLIC_SHARING", raising=False)
     app = _build_app(db_uri, tmp_path)
     assert app.state.public_sharing() is True
     assert app.state.public_sharing_writable is True
@@ -1001,8 +1001,8 @@ def test_public_sharing_defaults_enabled(
 def test_public_sharing_reads_env_var(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, raw: str, expected: bool
 ) -> None:
-    """``OMNIGENT_PUBLIC_SHARING`` is the top-level default when no arg is given."""
-    monkeypatch.setenv("OMNIGENT_PUBLIC_SHARING", raw)
+    """``PANTHEON_PUBLIC_SHARING`` is the top-level default when no arg is given."""
+    monkeypatch.setenv("PANTHEON_PUBLIC_SHARING", raw)
     app = _build_app(db_uri, tmp_path)
     assert app.state.public_sharing() is expected
 
@@ -1019,7 +1019,7 @@ def test_public_override_roundtrip_and_precedence(
 ) -> None:
     """The override file round-trips and beats the env default."""
     assert read_public_sharing_override() is None
-    monkeypatch.setenv("OMNIGENT_PUBLIC_SHARING", "1")
+    monkeypatch.setenv("PANTHEON_PUBLIC_SHARING", "1")
     write_public_sharing_override(False)
     assert read_public_sharing_override() is False
     app = _build_app(db_uri, tmp_path)  # None → file-backed default
@@ -1132,17 +1132,17 @@ async def test_admin_put_is_atomic_across_mixed_writability(db_uri: str, tmp_pat
 
 @pytest.mark.parametrize(
     ("label_key", "value"),
-    [("omnigent.pinned", "1721760000000"), ("omnigent.muted", "1")],
+    [("pantheon.pinned", "1721760000000"), ("pantheon.muted", "1")],
     ids=["pin", "mute"],
 )
 async def test_read_only_grantee_sets_preference_only_for_themselves(
     db_uri: str, tmp_path: Path, label_key: str, value: str
 ) -> None:
     """READ collaborators can set and clear preferences without affecting the owner."""
-    from omnigent.db.utils import generate_agent_id
-    from omnigent.stores.conversation_store import muted_label_key, pinned_label_key
+    from pantheon.db.utils import generate_agent_id
+    from pantheon.stores.conversation_store import muted_label_key, pinned_label_key
 
-    scoped_key = pinned_label_key if label_key == "omnigent.pinned" else muted_label_key
+    scoped_key = pinned_label_key if label_key == "pantheon.pinned" else muted_label_key
     permission_store = SqlAlchemyPermissionStore(db_uri)
     conversation_store = SqlAlchemyConversationStore(db_uri)
     agent_store = SqlAlchemyAgentStore(db_uri)
@@ -1164,7 +1164,7 @@ async def test_read_only_grantee_sets_preference_only_for_themselves(
         resp = await c.patch(f"/v1/sessions/{conv.id}", json={"labels": {label_key: value}})
         assert resp.status_code == 200, resp.text
         assert resp.json()["labels"].get(label_key) == value
-        if label_key == "omnigent.pinned":
+        if label_key == "pantheon.pinned":
             listed = await c.get("/v1/sessions?pinned=true")
             assert listed.status_code == 200, listed.text
             assert conv.id in [row["id"] for row in listed.json()["data"]]
@@ -1188,7 +1188,7 @@ async def test_read_only_grantee_sets_preference_only_for_themselves(
 async def test_read_only_grantee_cannot_edit_other_labels(db_uri: str, tmp_path: Path) -> None:
     """The pin-only downgrade is narrow: a read-only collaborator PATCHing any
     non-pin field (or bundling one alongside the pin) still hits the edit gate."""
-    from omnigent.db.utils import generate_agent_id
+    from pantheon.db.utils import generate_agent_id
 
     permission_store = SqlAlchemyPermissionStore(db_uri)
     conversation_store = SqlAlchemyConversationStore(db_uri)
@@ -1217,13 +1217,13 @@ async def test_read_only_grantee_cannot_edit_other_labels(db_uri: str, tmp_path:
         # Pin bundled with another label → not pin-only → edit required → 403.
         resp = await c.patch(
             f"/v1/sessions/{conv.id}",
-            json={"labels": {"omnigent.pinned": "1721760000000", "omni_project": "Moonshot"}},
+            json={"labels": {"pantheon.pinned": "1721760000000", "omni_project": "Moonshot"}},
         )
         assert resp.status_code == 403, resp.text
         # Same for a mute bundled with another label.
         resp = await c.patch(
             f"/v1/sessions/{conv.id}",
-            json={"labels": {"omnigent.muted": "1", "omni_project": "Moonshot"}},
+            json={"labels": {"pantheon.muted": "1", "omni_project": "Moonshot"}},
         )
         assert resp.status_code == 403, resp.text
     assert conversation_store.get_conversation(conv.id).labels == {}

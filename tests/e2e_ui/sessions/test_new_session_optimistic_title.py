@@ -123,7 +123,7 @@ def test_new_session_shows_first_prompt_optimistically(
     # file browser has its own tests).
     page.evaluate(
         """() => localStorage.setItem(
-            "omnigent:recent-workspaces",
+            "pantheon:recent-workspaces",
             JSON.stringify({ host_e2e: ["/tmp"] }),
         )"""
     )

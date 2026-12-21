@@ -26,7 +26,7 @@ it("never navigates once an agent navigation's caller has given up", async () =>
     }),
   });
   const navigate = (deadlineAt) =>
-    handlers.get("omnigent:browser-open-or-navigate")(
+    handlers.get("pantheon:browser-open-or-navigate")(
       { sender: {} },
       {
         conversationId: "browser-tab:conv:new",
@@ -82,21 +82,21 @@ it("stops each kind of action at the deadline its caller sent", async () => {
   for (const [channel, args] of [
     // The standard snapshot script, trusted input, and a page-script action.
     [
-      "omnigent:browser-perform-action",
+      "pantheon:browser-perform-action",
       { action: "snapshot", params: { deadlineAt: deadlineAt() } },
     ],
     [
-      "omnigent:browser-perform-action",
+      "pantheon:browser-perform-action",
       { action: "hover", params: { selector: "#a", deadlineAt: deadlineAt() } },
     ],
     [
-      "omnigent:browser-perform-action",
+      "pantheon:browser-perform-action",
       {
         action: "select_option",
         params: { selector: "#s", values: ["a"], deadlineAt: deadlineAt() },
       },
     ],
-    ["omnigent:browser-screenshot", { deadlineAt: deadlineAt() }],
+    ["pantheon:browser-screenshot", { deadlineAt: deadlineAt() }],
   ]) {
     // oxlint-disable-next-line no-await-in-loop -- One action at a time, as the relay sends them.
     const { result, ms } = await timed(call(channel, args));
@@ -117,13 +117,13 @@ it("gives the standard scripts only their own arguments, and history the caller'
     },
   });
   const deadlineAt = Date.now() + 5_000;
-  const snapshot = await call("omnigent:browser-perform-action", {
+  const snapshot = await call("pantheon:browser-perform-action", {
     action: "snapshot",
     params: { deadlineAt },
   });
   assert.deepEqual(snapshot, { ok: true, result: JSON.stringify({ tree: "page" }) });
   assert.equal(steps.length, 1);
-  await call("omnigent:browser-perform-action", { action: "go_back", params: { deadlineAt } });
+  await call("pantheon:browser-perform-action", { action: "go_back", params: { deadlineAt } });
   assert.deepEqual(history, [["go_back", deadlineAt]]);
 });
 

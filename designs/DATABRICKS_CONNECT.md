@@ -65,10 +65,10 @@ round trip — carried inside the signed state (it never leaves our server in a
 usable form, and the state is short-TTL + signed).
 
 Config (`DatabricksConfig.from_env`, mirroring `GitHubAppConfig`):
-`OMNIGENT_DATABRICKS_CLIENT_ID` (required — the account custom-app-integration
-id), `OMNIGENT_DATABRICKS_CLIENT_SECRET` (optional; omit for a public/PKCE
-client), `OMNIGENT_DATABRICKS_SCOPES` (default `all-apis offline_access`),
-redirect derived from `OMNIGENT_DOMAIN`
+`PANTHEON_DATABRICKS_CLIENT_ID` (required — the account custom-app-integration
+id), `PANTHEON_DATABRICKS_CLIENT_SECRET` (optional; omit for a public/PKCE
+client), `PANTHEON_DATABRICKS_SCOPES` (default `all-apis offline_access`),
+redirect derived from `PANTHEON_DOMAIN`
 (`/v1/integrations/databricks/callback`). Unset client id ⇒ feature dormant.
 
 Refresh: `databricks_identity.resolve_databricks_access_token(user_id)` mirrors
@@ -99,12 +99,12 @@ same transport/auth shape the GitHub hosted MCP uses, so this mirrors
     `https://<workspace-host>/ai-gateway/mcp-services/<service-name>`
 - `databricks_mcp.py` — `databricks_mcp_server_config(...)` producing the injected
   `MCPServerConfig` (`name="databricks"`, stdio, `-m
-  omnigent.databricks_mcp_proxy`, broker-coords env). Which AIGW MCP endpoints to
-  expose is config-driven (`OMNIGENT_DATABRICKS_MCP_SERVICES`).
+  pantheon.databricks_mcp_proxy`, broker-coords env). Which AIGW MCP endpoints to
+  expose is config-driven (`PANTHEON_DATABRICKS_MCP_SERVICES`).
 
 **Injection (replace):** at the two existing sites —
-`omnigent/runner/native/orchestration.py` (~line 995, opencode) and
-`omnigent/claude_native_bridge.py` (~line 1120, claude) — when the launching
+`pantheon/runner/native/orchestration.py` (~line 995, opencode) and
+`pantheon/claude_native_bridge.py` (~line 1120, claude) — when the launching
 user has a Databricks connection, inject the `databricks` server **instead of**
 the `github` server. Selection is by connection state (Databricks connected ⇒
 AIGW), so it's a runtime choice, not a redeploy. GitHub clone is untouched (still
@@ -131,8 +131,8 @@ the git credential helper via the GitHub broker).
    `https://<omni-domain>/v1/integrations/databricks/callback`:
    ```
    databricks account custom-app-integration create --json '{
-     "name": "omnigent-github-mvp",
-     "redirect_urls": ["https://omnigent-github-mvp.sandbox.caffeine.ai/v1/integrations/databricks/callback"],
+     "name": "pantheon-github-mvp",
+     "redirect_urls": ["https://pantheon-github-mvp.sandbox.caffeine.ai/v1/integrations/databricks/callback"],
      "scopes": ["all-apis", "offline_access"],
      "confidential": true
    }'
@@ -140,7 +140,7 @@ the git credential helper via the GitHub broker).
 2. **An AIGW MCP Service** (e.g. GitHub) configured in the target workspace, so
    there is something to route MCP through.
 
-Neither can be done from omnigent — both are Databricks account/workspace admin
+Neither can be done from pantheon — both are Databricks account/workspace admin
 actions, exactly as the GitHub App had to be registered before the GitHub
 connect flow could be verified.
 

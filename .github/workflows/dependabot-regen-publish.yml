@@ -38,7 +38,7 @@ jobs:
     name: Push regenerated lockfiles
     # A cheap pre-filter; the PR itself is verified from the API below.
     if: >-
-      github.repository == 'omnigent-ai/omnigent'
+      github.repository == 'marquezinii/pantheon'
       && github.event.workflow_run.event == 'pull_request'
       && github.event.workflow_run.head_repository.full_name == github.repository
       && startsWith(github.event.workflow_run.head_branch, 'dependabot/')
@@ -148,11 +148,11 @@ jobs:
       # GITHUB_TOKEN, which won't re-run CI).
       - name: Mint App token
         id: app-token
-        if: steps.lockfiles.outputs.changed != '' && vars.OMNIGENT_BOT_APP_ID != ''
+        if: steps.lockfiles.outputs.changed != '' && vars.PANTHEON_BOT_APP_ID != ''
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ vars.OMNIGENT_BOT_APP_ID }}
-          private-key: ${{ secrets.OMNIGENT_BOT_APP_KEY }}
+          app-id: ${{ vars.PANTHEON_BOT_APP_ID }}
+          private-key: ${{ secrets.PANTHEON_BOT_APP_KEY }}
           repositories: ${{ github.event.repository.name }}
           permission-contents: write
 
@@ -186,8 +186,8 @@ jobs:
           fi
           git_safe() {
             git -c core.hooksPath=/dev/null \
-              -c user.name="omnigent-ci[bot]" \
-              -c user.email="294685417+omnigent-ci[bot]@users.noreply.github.com" "$@"
+              -c user.name="pantheon-ci[bot]" \
+              -c user.email="294685417+pantheon-ci[bot]@users.noreply.github.com" "$@"
           }
           git_safe add -- "${lockfiles[@]}"
           git_safe commit -s -m "chore(deps): regenerate $CHANGED for this Dependabot update"

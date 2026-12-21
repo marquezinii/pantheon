@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from omnigent.stores.memory_store.databricks_client import (
+from pantheon.stores.memory_store.databricks_client import (
     DatabricksManagedMemoryClient,
 )
 
@@ -158,7 +158,7 @@ def test_unified_auth_selectors_are_forwarded_to_workspace_client(
         "host": "https://workspace.example.com",
         "profile": "memory-service",
         "auth_type": "oauth-m2m",
-        "product": "omnigent",
+        "product": "pantheon",
     }
     assert client.get_store().name == "memory-stores/support-memory"
 
@@ -188,7 +188,7 @@ def test_missing_optional_sdk_has_actionable_error(monkeypatch: pytest.MonkeyPat
 
     monkeypatch.setattr(builtins, "__import__", import_without_sdk)
 
-    with pytest.raises(ImportError, match=r"pip install 'omnigent\[databricks\]'"):
+    with pytest.raises(ImportError, match=r"pip install 'pantheon\[databricks\]'"):
         DatabricksManagedMemoryClient("support-memory")
 
 

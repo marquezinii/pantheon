@@ -29,7 +29,7 @@ export interface TerminalFileGuard {
   onUploadProgress?: UploadProgressListener;
 }
 
-const OUTDATED_SERVER = "Update the Omnigent server to add files to terminals.";
+const OUTDATED_SERVER = "Update the Pantheon server to add files to terminals.";
 /** What a send that failed without a reason from the server says. */
 export const TERMINAL_FILE_FAILED = "The file couldn't be added to the terminal.";
 const FAILED = TERMINAL_FILE_FAILED;
@@ -93,7 +93,7 @@ export async function sendTerminalFile(
         body: file,
         headers: {
           "Content-Type": "application/octet-stream",
-          "X-Omnigent-Filename": encodeURIComponent(attachmentFilename(file)),
+          "X-Pantheon-Filename": encodeURIComponent(attachmentFilename(file)),
         },
         signal: guard.signal,
         onUploadProgress: guard.onUploadProgress,

@@ -1,7 +1,7 @@
 """Swiping left closes the open mobile sidebar drawer, as in the iOS app.
 
 The SPA runs at a phone viewport with an iOS bridge stub; the native open swipe
-is replayed through ``window.__omnigentNativeEmitSidebarDrag`` and the close
+is replayed through ``window.__pantheonNativeEmitSidebarDrag`` and the close
 swipe uses real CDP touch events.
 """
 
@@ -20,10 +20,10 @@ _LIST = f"{_DRAWER} nav.overflow-y-auto"
 _IOS_SHELL_INIT_SCRIPT = """
 (() => {
   const dragCallbacks = new Set();
-  window.__omnigentNativeEmitSidebarDrag = (phase, progress) => {
+  window.__pantheonNativeEmitSidebarDrag = (phase, progress) => {
     for (const callback of dragCallbacks) callback(phase, progress);
   };
-  window.omnigentNative = {
+  window.pantheonNative = {
     kind: "ios",
     setBadgeCount() {},
     notify() { return Promise.resolve(false); },
@@ -84,10 +84,10 @@ def _expect_drawer_closed(page: Page) -> None:
 
 def _native_edge_swipe_open(page: Page) -> None:
     """Replay the iOS shell's left-edge swipe frames, then its open decision."""
-    page.evaluate("() => window.__omnigentNativeEmitSidebarDrag('begin', 0.02)")
+    page.evaluate("() => window.__pantheonNativeEmitSidebarDrag('begin', 0.02)")
     for step in range(1, 16):
-        page.evaluate(f"() => window.__omnigentNativeEmitSidebarDrag('move', {step * 0.045})")
-    page.evaluate("() => window.__omnigentNativeEmitSidebarDrag('open', 0.68)")
+        page.evaluate(f"() => window.__pantheonNativeEmitSidebarDrag('move', {step * 0.045})")
+    page.evaluate("() => window.__pantheonNativeEmitSidebarDrag('open', 0.68)")
     _expect_drawer_open(page)
 
 

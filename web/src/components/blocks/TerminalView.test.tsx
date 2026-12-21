@@ -204,9 +204,9 @@ describe("buildAttachPath", () => {
     );
   });
 
-  it("appends ?omnigent_slice_key=host_id for host-sharded routing", () => {
+  it("appends ?pantheon_slice_key=host_id for host-sharded routing", () => {
     expect(buildAttachPath("conv_abc", "terminal_bash_s1", false, "host_123")).toBe(
-      "/v1/sessions/conv_abc/resources/terminals/terminal_bash_s1/attach?omnigent_slice_key=host_123",
+      "/v1/sessions/conv_abc/resources/terminals/terminal_bash_s1/attach?pantheon_slice_key=host_123",
     );
   });
 
@@ -219,12 +219,12 @@ describe("buildAttachPath", () => {
   it("combines read_only and slice-key params", () => {
     const path = buildAttachPath("conv_abc", "terminal_bash_s1", true, "host_789");
     expect(path).toContain("read_only=true");
-    expect(path).toContain("omnigent_slice_key=host_789");
+    expect(path).toContain("pantheon_slice_key=host_789");
   });
 
-  it("omits ?omnigent_slice_key when no hostId is provided", () => {
+  it("omits ?pantheon_slice_key when no hostId is provided", () => {
     const path = buildAttachPath("conv_abc", "terminal_bash_s1", false);
-    expect(path.includes("omnigent_slice_key")).toBe(false);
+    expect(path.includes("pantheon_slice_key")).toBe(false);
   });
 
   it("url-encodes the session and terminal ids", () => {
@@ -1097,7 +1097,7 @@ describe("terminal clipboard", () => {
   it.each(["allow", "block"] as const)(
     "offers only terminal-scoped %s when the server identity is unavailable",
     async (decision) => {
-      vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue(null);
+      vi.spyOn(host, "getPantheonServerIdentity").mockReturnValue(null);
       const view = render(<TerminalView sessionId="conv_abc" terminalId="terminal_bash_s1" />);
       await waitFor(() => expect(terminalSessionMock.instances).toHaveLength(1));
       const prompt = await requestClipboardConsent("first selection");
@@ -1123,7 +1123,7 @@ describe("terminal clipboard", () => {
   );
 
   it("does not retain a grant when the mounted view changes servers", async () => {
-    const identity = vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue("server-one");
+    const identity = vi.spyOn(host, "getPantheonServerIdentity").mockReturnValue("server-one");
     writeTerminalClipboardPreference("allow");
     const view = render(<TerminalView sessionId="conv_abc" terminalId="terminal_bash_s1" />);
     await waitFor(() => expect(terminalSessionMock.instances).toHaveLength(1));
@@ -2108,11 +2108,11 @@ describe("automatic reconnect", () => {
   });
 
   it("retries a rollout routing miss with the same OSS host key", async () => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     setSessionHost("conv_abc", "host_oss");
     await renderAndAttach();
     const firstUrl = terminalSessionMock.instances[0].url;
-    expect(new URL(firstUrl).searchParams.get("omnigent_slice_key")).toBe("host_oss");
+    expect(new URL(firstUrl).searchParams.get("pantheon_slice_key")).toBe("host_oss");
 
     closeNewest(4400);
     await elapse(RECONNECT_BACKOFF_MS[0]);
@@ -2242,7 +2242,7 @@ describe("automatic reconnect", () => {
   it.each([1006, 4400])(
     "re-dials a hidden terminal after exhausting retries for close %s",
     async (code) => {
-      vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+      vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
       setSessionHost("conv_abc", "host_oss");
       // A warm surface parked behind another session's view: the transport
       // flaps with nobody watching and the background reconnect loop burns
@@ -2357,7 +2357,7 @@ describe("first dial on a host-routed attach", () => {
   });
 
   it("waits for the session host before the first dial when host routing is on", async () => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     registerProductionHostResolver();
     const lookups = holdSessionSnapshotLookups();
 
@@ -2370,12 +2370,12 @@ describe("first dial on a host-routed attach", () => {
     await act(async () => lookups[0].answer("host_oss"));
     expect(terminalSessionMock.instances).toHaveLength(1);
     expect(
-      new URL(terminalSessionMock.instances[0].url).searchParams.get("omnigent_slice_key"),
+      new URL(terminalSessionMock.instances[0].url).searchParams.get("pantheon_slice_key"),
     ).toBe("host_oss");
   });
 
   it("does not consult the host resolver when host routing is off", async () => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "false");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "false");
     registerProductionHostResolver();
     const lookups = holdSessionSnapshotLookups();
 
@@ -2385,12 +2385,12 @@ describe("first dial on a host-routed attach", () => {
     expect(lookups).toHaveLength(0);
     expect(terminalSessionMock.instances).toHaveLength(1);
     expect(
-      new URL(terminalSessionMock.instances[0].url).searchParams.has("omnigent_slice_key"),
+      new URL(terminalSessionMock.instances[0].url).searchParams.has("pantheon_slice_key"),
     ).toBe(false);
   });
 
   it("dials keyed at once, without a lookup, when the host is already known", async () => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     setSessionHost("conv_host_warm", "host_warm");
     registerProductionHostResolver();
     // A held lookup never settles on its own, so any lookup would also hold the dial.
@@ -2402,12 +2402,12 @@ describe("first dial on a host-routed attach", () => {
     expect(lookups).toHaveLength(0);
     expect(terminalSessionMock.instances).toHaveLength(1);
     expect(
-      new URL(terminalSessionMock.instances[0].url).searchParams.get("omnigent_slice_key"),
+      new URL(terminalSessionMock.instances[0].url).searchParams.get("pantheon_slice_key"),
     ).toBe("host_warm");
   });
 
   it("does not dial when the view unmounts while the host lookup is pending", async () => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     registerProductionHostResolver();
     const lookups = holdSessionSnapshotLookups();
 
@@ -2423,7 +2423,7 @@ describe("first dial on a host-routed attach", () => {
   });
 
   it("falls back to the client's own key when the lookup settles without finding a host", async () => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     registerProductionHostResolver();
     const lookups = holdSessionSnapshotLookups();
 
@@ -2433,12 +2433,12 @@ describe("first dial on a host-routed attach", () => {
 
     expect(terminalSessionMock.instances).toHaveLength(1);
     expect(
-      new URL(terminalSessionMock.instances[0].url).searchParams.get("omnigent_slice_key"),
+      new URL(terminalSessionMock.instances[0].url).searchParams.get("pantheon_slice_key"),
     ).toBe(clientRoutingKey());
   });
 
   it("still attaches with the client's own key when the session lookup fails", async () => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     registerProductionHostResolver();
     const lookups = holdSessionSnapshotLookups();
 
@@ -2448,7 +2448,7 @@ describe("first dial on a host-routed attach", () => {
 
     expect(terminalSessionMock.instances).toHaveLength(1);
     expect(
-      new URL(terminalSessionMock.instances[0].url).searchParams.get("omnigent_slice_key"),
+      new URL(terminalSessionMock.instances[0].url).searchParams.get("pantheon_slice_key"),
     ).toBe(clientRoutingKey());
   });
 });
@@ -2513,8 +2513,8 @@ describe("items dropped on a terminal on this machine", () => {
   type Shell = Record<string, unknown>;
 
   function installShell(shell: Shell | null) {
-    if (shell === null) delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
-    else (window as { omnigentDesktop?: unknown }).omnigentDesktop = { kind: "electron", ...shell };
+    if (shell === null) delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
+    else (window as { pantheonDesktop?: unknown }).pantheonDesktop = { kind: "electron", ...shell };
   }
 
   /** A shell on host_local that answers `answer` (or a promise of one) for every drop. */

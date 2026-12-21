@@ -9,8 +9,8 @@ import httpx
 import pytest
 from playwright.sync_api import Locator, Page, Request, expect
 
-from omnigent.entities import ErrorData, NewConversationItem
-from omnigent.stores.conversation_store.activity_error import LATEST_ACTIVITY_ERROR_LABEL_KEY
+from pantheon.entities import ErrorData, NewConversationItem
+from pantheon.stores.conversation_store.activity_error import LATEST_ACTIVITY_ERROR_LABEL_KEY
 from tests.e2e_ui.conftest import seed_committed_items, seed_committed_turn
 
 _ERROR_MESSAGE = "API Error: Request rejected (429): Exceeded input tokens per minute rate limit."

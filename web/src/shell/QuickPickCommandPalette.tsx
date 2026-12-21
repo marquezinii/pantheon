@@ -80,10 +80,10 @@ const CHILD_PAGE_COPY = {
 /** The phone sheet fills the keyboard-aware viewport, clear of the title bar and home bar. */
 const MOBILE_SHEET_STYLE: CSSProperties = {
   top: 0,
-  height: "var(--omnigent-viewport-height, 100dvh)",
-  maxHeight: "var(--omnigent-viewport-height, 100dvh)",
-  paddingTop: "var(--mac-titlebar-height, var(--omnigent-safe-top, 0px))",
-  paddingBottom: "var(--omnigent-safe-bottom, 0px)",
+  height: "var(--pantheon-viewport-height, 100dvh)",
+  maxHeight: "var(--pantheon-viewport-height, 100dvh)",
+  paddingTop: "var(--mac-titlebar-height, var(--pantheon-safe-top, 0px))",
+  paddingBottom: "var(--pantheon-safe-bottom, 0px)",
 };
 
 export function QuickPickCommandPalette({

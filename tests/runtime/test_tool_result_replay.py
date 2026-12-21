@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.runtime import tool_result_replay as trc
+from pantheon.runtime import tool_result_replay as trc
 from tests._image_fixtures import (
     _TINY_CMYK_JPEG_BASE64,
     _TINY_GIF_BASE64,
@@ -217,7 +217,7 @@ def test_mcp_error_prefix_constant_matches_the_real_formatter() -> None:
     The prefix constant tracks the formatter that actually emits it.
 
     ``claude_native`` hardcodes the prefix rather than importing it —
-    ``omnigent.tools.mcp`` builds it inline as an f-string, and importing
+    ``pantheon.tools.mcp`` builds it inline as an f-string, and importing
     that module from the transcript builder would couple two layers for a
     seven-character string. This asserts the duplication stays honest, so
     changing the formatter's wording fails here instead of silently

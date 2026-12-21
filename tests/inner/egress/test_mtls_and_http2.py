@@ -16,37 +16,37 @@ import h2.errors
 import h2.events
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.inner.claude_model_access import ClaudeModelAccess
-from omnigent.inner.credential_proxy import (
+from pantheon.errors import PantheonError
+from pantheon.inner.claude_model_access import ClaudeModelAccess
+from pantheon.inner.credential_proxy import (
     CredentialSourceUnavailable,
     MtlsContextProvider,
     MtlsIdentityRule,
     prepare_credential_proxy_runtime,
 )
-from omnigent.inner.datamodel import (
+from pantheon.inner.datamodel import (
     CredentialSourceSpec,
     MtlsCredentialEntry,
 )
-from omnigent.inner.egress import controller
-from omnigent.inner.egress.ca import ensure_ca, ensure_ca_bundle
-from omnigent.inner.egress.http2 import (
+from pantheon.inner.egress import controller
+from pantheon.inner.egress.ca import ensure_ca, ensure_ca_bundle
+from pantheon.inner.egress.http2 import (
     H2RequestRejected,
     build_h2_error_response,
     parse_h2_authority,
     validate_h2_request_headers,
 )
-from omnigent.inner.egress.proxy import EgressProxy
-from omnigent.inner.egress.rules import parse_rules
-from omnigent.inner.sandbox import (
+from pantheon.inner.egress.proxy import EgressProxy
+from pantheon.inner.egress.rules import parse_rules
+from pantheon.inner.sandbox import (
     SandboxPolicy,
     protect_rotating_credential_source,
     protect_trust_anchor_source,
 )
-from omnigent.inner.tcp_egress_policy import parse_allowed_cidrs
-from omnigent.runner._entry import _apply_host_credential_sources
-from omnigent.server.bundles import validate_agent_bundle
-from omnigent.spec.parser import _parse_credential_proxy, _parse_os_env_sandbox
+from pantheon.inner.tcp_egress_policy import parse_allowed_cidrs
+from pantheon.runner._entry import _apply_host_credential_sources
+from pantheon.server.bundles import validate_agent_bundle
+from pantheon.spec.parser import _parse_credential_proxy, _parse_os_env_sandbox
 from tests._helpers.egress_h2 import (
     h2_client_exchange,
     h2_client_multi_stream_exchange,
@@ -147,7 +147,7 @@ def test_parser_mtls_allows_same_host_different_ports_and_rejects_duplicate() ->
         ("svc.example.com", 444),
     ]
 
-    with pytest.raises(OmnigentError, match="more than once"):
+    with pytest.raises(PantheonError, match="more than once"):
         _parse_credential_proxy(
             [
                 {"type": "mtls", "target": "svc.example.com", "cert_file": "/etc/a.crt"},
@@ -192,7 +192,7 @@ def test_parser_mtls_allows_same_host_different_ports_and_rejects_duplicate() ->
     ],
 )
 def test_parser_rejects_invalid_mtls_entries(bad_entry: dict[str, object]) -> None:
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         _parse_credential_proxy([bad_entry])
 
 
@@ -214,7 +214,7 @@ def test_parser_rejects_invalid_mtls_entries(bad_entry: dict[str, object]) -> No
     ],
 )
 def test_parse_allowed_cidrs_rejects_overlap_and_mapped_ranges(blocked_cidr: str) -> None:
-    with pytest.raises(OmnigentError, match="blocked or unrestricted"):
+    with pytest.raises(PantheonError, match="blocked or unrestricted"):
         parse_allowed_cidrs([blocked_cidr], label="test")
 
 
@@ -224,7 +224,7 @@ async def test_nat64_addresses_are_blocked_and_not_public(
 ) -> None:
     import ipaddress
 
-    from omnigent.inner.tcp_egress_policy import is_blocked_tcp_address, is_public_tcp_address
+    from pantheon.inner.tcp_egress_policy import is_blocked_tcp_address, is_public_tcp_address
 
     # Embedded blocked IPv4 (IMDS, loopback) and local-use NAT64 remain blocked.
     for addr_str in (
@@ -288,7 +288,7 @@ os_env:
         cert_file: /etc/secret/client.crt
         key_file: /etc/secret/client.key
 """
-    with pytest.raises(OmnigentError, match="uploaded agent bundle may not declare host path"):
+    with pytest.raises(PantheonError, match="uploaded agent bundle may not declare host path"):
         validate_agent_bundle(_make_bundle(literal_yaml), enforce_handler_allowlist=True)
 
     identity_yaml = """
@@ -319,7 +319,7 @@ os_env:
     config_home = tmp_path / "config-home"
     config_home.mkdir()
     config_file = config_home / "config.yaml"
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(config_home))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(config_home))
 
     # Missing host identity fails closed.
     config_file.write_text("runner: {}\n", encoding="utf-8")
@@ -577,7 +577,7 @@ def test_mtls_source_and_ca_protection_rejects_overlapping_grants(tmp_path: Path
         )
     # Platform root aliases (/var, /tmp, /etc, /home) above a non-rotating cert must not
     # be misclassified as broad rotation roots.
-    from omnigent.inner.sandbox import _OS_PLATFORM_SYMLINKS
+    from pantheon.inner.sandbox import _OS_PLATFORM_SYMLINKS
 
     assert Path("/home") in _OS_PLATFORM_SYMLINKS
     if Path("/tmp").is_symlink() and str(cert_path).startswith("/private/tmp/"):
@@ -2312,7 +2312,7 @@ async def test_proxy_h2_client_falls_back_to_http1_only_upstream_and_pins_fallba
     (including 1xx informational responses and EOF-delimited bodies), and truncating the
     shared fallback CA bundle after proxy construction does not break mTLS reloads.
     """
-    from omnigent.inner.credential_proxy import CredentialRewriteRule
+    from pantheon.inner.credential_proxy import CredentialRewriteRule
 
     proxy_ca_cert, proxy_ca_key = ensure_ca(cache_dir=tmp_path / "proxy-ca")
     proxy_bundle = ensure_ca_bundle(proxy_ca_cert, cache_dir=tmp_path / "proxy-ca")
@@ -3322,20 +3322,20 @@ def test_terminal_bootstrap_egress_proxy_wires_mtls_http_creds_and_credential_fr
     script = """
 import os
 from pathlib import Path
-from omnigent.inner.datamodel import (
+from pantheon.inner.datamodel import (
     CredentialProxyEntry,
     CredentialProxySpec,
     CredentialSourceSpec,
     MtlsCredentialEntry,
 )
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.inner.terminal import TerminalInstance
+from pantheon.inner.sandbox import SandboxPolicy
+from pantheon.inner.terminal import TerminalInstance
 
 workspace = Path(os.environ["TEST_WORKSPACE"])
 cert_path = Path(os.environ["TEST_CERT_PATH"])
 key_path = Path(os.environ["TEST_KEY_PATH"])
 ca_path = Path(os.environ["TEST_CA_PATH"])
-expected_ca_root = (Path(os.environ["HOME"]) / ".cache" / "omnigent-egress").resolve()
+expected_ca_root = (Path(os.environ["HOME"]) / ".cache" / "pantheon-egress").resolve()
 
 # 1. Credential-free terminal keeps require_auth=False and uses real CA discovery.
 plain_policy = SandboxPolicy(
@@ -3415,7 +3415,7 @@ try:
     updated_policy = terminal._bootstrap_egress_proxy(cred_policy, env)
     assert terminal._egress_handle is not None
     assert terminal._egress_handle.auth_token is not None
-    assert f"omnigent:{terminal._egress_handle.auth_token}@" in env["HTTPS_PROXY"]
+    assert f"pantheon:{terminal._egress_handle.auth_token}@" in env["HTTPS_PROXY"]
     assert "OA_TERM_TEST_TOKEN" not in env
     assert env["GRPC_DEFAULT_SSL_ROOTS_FILE_PATH"] == str(
         terminal._egress_handle.ca_bundle_path

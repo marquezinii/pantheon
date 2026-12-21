@@ -2,10 +2,10 @@ import type { PolicyRegistryEntry } from "@/hooks/usePolicies";
 import type { ScheduledTaskPolicy } from "@/lib/scheduledTasksApi";
 
 /** The registry handler whose default limits Slack reads to an automation's channels. */
-export const SLACK_POLICY_HANDLER = "omnigent.policies.builtins.slack.slack_policy";
+export const SLACK_POLICY_HANDLER = "pantheon.policies.builtins.slack.slack_policy";
 
 /** The registry handler whose default limits an automation's sessions to listed tools. */
-export const TOOL_ALLOWLIST_HANDLER = "omnigent.policies.builtins.tool_allowlist.allow_only_tools";
+export const TOOL_ALLOWLIST_HANDLER = "pantheon.policies.builtins.tool_allowlist.allow_only_tools";
 
 /** The policies a new automation starts with: the registry entries that declare a default. */
 export function defaultAutomationPolicies(registry: PolicyRegistryEntry[]): ScheduledTaskPolicy[] {

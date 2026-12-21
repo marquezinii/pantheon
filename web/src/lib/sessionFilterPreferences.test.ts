@@ -31,7 +31,7 @@ describe("sessionFilterPreferences", () => {
     ["session-filter", "shared", "shared"],
     ["session-filter", "archived", "all"],
   ])("reads old %s=%s with either default", (key, value, expected) => {
-    localStorage.setItem(`omnigent:${key}`, value);
+    localStorage.setItem(`pantheon:${key}`, value);
     expect(ownerWithDefault(false)).toBe(expected);
     expect(ownerWithDefault(true)).toBe(value === "mine" ? "all" : expected);
     writeSidebarArchived(false);
@@ -41,7 +41,7 @@ describe("sessionFilterPreferences", () => {
   });
 
   it("keeps legacy Others when Archived replaces the combined preference", () => {
-    localStorage.setItem("omnigent:session-filter", "shared");
+    localStorage.setItem("pantheon:session-filter", "shared");
     writeSidebarArchived(true);
     expect(ownerWithDefault(true)).toBe("shared");
     expect(ownerWithDefault(false)).toBe("shared");

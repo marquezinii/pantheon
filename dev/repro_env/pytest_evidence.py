@@ -568,7 +568,7 @@ class Evidence:
 
 
 def pytest_configure(config):
-    path = os.environ.get("OMNIGENT_REPRO_ATTEMPT_DIR")
+    path = os.environ.get("PANTHEON_REPRO_ATTEMPT_DIR")
     if not path:
         return
     collector = Evidence(Path(path))

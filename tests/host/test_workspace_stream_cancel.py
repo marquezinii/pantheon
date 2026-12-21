@@ -14,12 +14,12 @@ from typing import Any, cast
 import pytest
 from connectrpc.errors import ConnectError
 
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from pantheon.api.workspace.v1alpha1.workspace_pb2 import (
     ListDirectoryRequest,
     SearchTextRequest,
 )
-from omnigent.host import workspace_service
-from omnigent.host.frames import (
+from pantheon.host import workspace_service
+from pantheon.host.frames import (
     HostHelloFrame,
     HostWorkspaceCallFrame,
     HostWorkspaceCancelFrame,
@@ -27,10 +27,10 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.host.workspace_methods import CANCELLABLE_STREAMS, WORKSPACE_METHODS
-from omnigent.server import workspace_api
-from omnigent.server.host_registry import HostConnection, HostRegistry, deliver_workspace_reply
-from omnigent.server.workspace_api import HostTarget, HostWorkspaceService
+from pantheon.host.workspace_methods import CANCELLABLE_STREAMS, WORKSPACE_METHODS
+from pantheon.server import workspace_api
+from pantheon.server.host_registry import HostConnection, HostRegistry, deliver_workspace_reply
+from pantheon.server.workspace_api import HostTarget, HostWorkspaceService
 from tests._helpers.polling import poll_until_async
 from tests.host.test_connect import _make_host_process
 

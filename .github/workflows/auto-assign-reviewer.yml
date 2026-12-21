@@ -43,7 +43,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  OMNIGENT_CI_PIPELINE: auto-assign-reviewer
+  PANTHEON_CI_PIPELINE: auto-assign-reviewer
 
 jobs:
   assign:
@@ -51,7 +51,7 @@ jobs:
     # author-is-maintainer half of the guard needs the MAINTAINER file, so it
     # lives in the script.
     if: >-
-      github.repository == 'omnigent-ai/omnigent'
+      github.repository == 'marquezinii/pantheon'
       && !github.event.pull_request.draft
       && !endsWith(github.actor, '[bot]')
       && github.event.pull_request.head.repo.full_name != github.repository
@@ -73,7 +73,7 @@ jobs:
           sparse-checkout: |
             .github
             dev
-            omnigent
+            pantheon
           persist-credentials: false
 
       # Optional LLM ranking of an area's owners by fit for this change. Writes a
@@ -96,14 +96,14 @@ jobs:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           GATEWAY_BASE_URL: ${{ secrets.GATEWAY_BASE_URL }}
-          ROUTER_MODEL: ${{ vars.OMNIGENT_CI_FAST_ANTHROPIC_MODEL }}
+          ROUTER_MODEL: ${{ vars.PANTHEON_CI_FAST_ANTHROPIC_MODEL }}
         run: |
           if [ -z "${LLM_API_KEY:-}" ] || [ -z "${GATEWAY_BASE_URL:-}" ]; then
             echo "::notice::No LLM credentials; reviewer ranking skipped (load-balanced fallback)."
             exit 0
           fi
           if [ -z "${ROUTER_MODEL:-}" ]; then
-            echo "::warning::Repository variable OMNIGENT_CI_FAST_ANTHROPIC_MODEL is empty; reviewer ranking skipped (load-balanced fallback)."
+            echo "::warning::Repository variable PANTHEON_CI_FAST_ANTHROPIC_MODEL is empty; reviewer ranking skipped (load-balanced fallback)."
             exit 0
           fi
           # Skip maintainer-authored PRs: the assign step (auto-assign-reviewer.js)

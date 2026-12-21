@@ -13,15 +13,15 @@ from unittest.mock import Mock
 import pytest
 import yaml
 
-from omnigent.errors import OmnigentError
-from omnigent.inner import terminal as terminal_module
-from omnigent.inner.claude_model_access import ClaudeCredentialConfigurationError
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.sandbox import HarnessSandboxPreparationError, SandboxPolicy
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.runtime import workflow
-from omnigent.spec import load
-from omnigent.spec.types import AgentSpec, ApiKeyAuth, ExecutorSpec
+from pantheon.errors import PantheonError
+from pantheon.inner import terminal as terminal_module
+from pantheon.inner.claude_model_access import ClaudeCredentialConfigurationError
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.sandbox import HarnessSandboxPreparationError, SandboxPolicy
+from pantheon.inner.terminal import TerminalInstance
+from pantheon.runtime import workflow
+from pantheon.spec import load
+from pantheon.spec.types import AgentSpec, ApiKeyAuth, ExecutorSpec
 from tests._helpers.providers import isolate_provider_resolution
 
 
@@ -30,9 +30,9 @@ def isolated_auth(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     home = tmp_path / "parent-home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
-    config_home = isolate_provider_resolution(monkeypatch, home / ".omnigent")
+    config_home = isolate_provider_resolution(monkeypatch, home / ".pantheon")
     monkeypatch.setenv("CUSTOM_CLAUDE_CREDENTIAL", "parent-only-custom-key")
-    monkeypatch.setenv("OMNIGENT_CUSTOM_CLAUDE_CREDENTIAL", "parent-only-alias-key")
+    monkeypatch.setenv("PANTHEON_CUSTOM_CLAUDE_CREDENTIAL", "parent-only-alias-key")
     monkeypatch.setenv("UNRELATED_ENV", "keep-me")
     monkeypatch.setenv("UNRELATED_TOKEN", "also-keep-me")
     monkeypatch.setattr(workflow, "effective_config_with_detected", lambda config: config)
@@ -46,7 +46,7 @@ def _load_auth_spec(tmp_path: Path, config_home: Path, origin: str, reference: s
         "base_url": "https://model.test/gateway",
     }
     executor: dict[str, object] = {
-        "type": "omnigent",
+        "type": "pantheon",
         "config": {"harness": "claude-sdk"},
         "model": "claude-test",
     }
@@ -92,7 +92,7 @@ def test_resolved_api_key_refs_reach_cli_and_terminal_policy(
     assert auth.api_key == "parent-only-custom-key"
     assert set(auth.source_env_names) == {
         "CUSTOM_CLAUDE_CREDENTIAL",
-        "OMNIGENT_CUSTOM_CLAUDE_CREDENTIAL",
+        "PANTHEON_CUSTOM_CLAUDE_CREDENTIAL",
     }
     assert "providers" not in workflow.load_config()
 
@@ -100,7 +100,7 @@ def test_resolved_api_key_refs_reach_cli_and_terminal_policy(
     monkeypatch.setenv("CUSTOM_CLAUDE_CREDENTIAL", "rotated-parent-key")
     launch = workflow._build_claude_sdk_spawn_env(spec)
     names = set(json.loads(launch["HARNESS_CLAUDE_SDK_CREDENTIAL_ENV_NAMES"]))
-    assert {"CUSTOM_CLAUDE_CREDENTIAL", "OMNIGENT_CUSTOM_CLAUDE_CREDENTIAL"} <= names
+    assert {"CUSTOM_CLAUDE_CREDENTIAL", "PANTHEON_CUSTOM_CLAUDE_CREDENTIAL"} <= names
     assert "UNRELATED_TOKEN" not in names
     access = workflow.claude_terminal_model_access(spec)
     assert access is not None
@@ -130,7 +130,7 @@ def test_resolved_api_key_refs_reach_cli_and_terminal_policy(
         protected = instance._bootstrap_egress_proxy(policy, env)
         assert not protected.allow_network
         assert "CUSTOM_CLAUDE_CREDENTIAL" not in env
-        assert "OMNIGENT_CUSTOM_CLAUDE_CREDENTIAL" not in env
+        assert "PANTHEON_CUSTOM_CLAUDE_CREDENTIAL" not in env
         assert env["UNRELATED_ENV"] == "keep-me"
         assert env["UNRELATED_TOKEN"] == "also-keep-me"
         assert env["ANTHROPIC_AUTH_TOKEN"] == access.placeholder
@@ -144,16 +144,16 @@ def test_resolved_api_key_refs_reach_cli_and_terminal_policy(
 
 def test_auth_provenance_keeps_dataclass_and_json_compatibility() -> None:
     auth = ApiKeyAuth("parent-only-key", "https://model.test", "api_key")
-    stamped = replace(auth, source_env_names=("CUSTOM_TOKEN", "OMNIGENT_CUSTOM_TOKEN"))
+    stamped = replace(auth, source_env_names=("CUSTOM_TOKEN", "PANTHEON_CUSTOM_TOKEN"))
     assert stamped == auth
     assert "CUSTOM_TOKEN" not in repr(stamped)
     assert replace(stamped, base_url="https://other.test").source_env_names == (
         "CUSTOM_TOKEN",
-        "OMNIGENT_CUSTOM_TOKEN",
+        "PANTHEON_CUSTOM_TOKEN",
     )
     assert json.loads(json.dumps(asdict(stamped)))["source_env_names"] == [
         "CUSTOM_TOKEN",
-        "OMNIGENT_CUSTOM_TOKEN",
+        "PANTHEON_CUSTOM_TOKEN",
     ]
 
 
@@ -172,7 +172,7 @@ def test_resolved_spec_json_provenance_survives_production_reload(
     (restored_bundle / "config.yaml").write_text(serialized)
     # Only the serialized names can identify the original source after resolution.
     monkeypatch.delenv("CUSTOM_CLAUDE_CREDENTIAL")
-    monkeypatch.delenv("OMNIGENT_CUSTOM_CLAUDE_CREDENTIAL")
+    monkeypatch.delenv("PANTHEON_CUSTOM_CLAUDE_CREDENTIAL")
     restored = load(restored_bundle, expand_env=expand_env)
     assert isinstance(restored.executor.auth, ApiKeyAuth)
     assert restored.executor.auth.api_key == "parent-only-custom-key"
@@ -181,12 +181,12 @@ def test_resolved_spec_json_provenance_survives_production_reload(
     assert access is not None
     env = {
         "CUSTOM_CLAUDE_CREDENTIAL": "rotated-parent-key",
-        "OMNIGENT_CUSTOM_CLAUDE_CREDENTIAL": "rotated-parent-alias",
+        "PANTHEON_CUSTOM_CLAUDE_CREDENTIAL": "rotated-parent-alias",
         "UNRELATED_TOKEN": "keep-me",
     }
     access.worker_environment(env, tmp_path / "worker-home")
     assert "CUSTOM_CLAUDE_CREDENTIAL" not in env
-    assert "OMNIGENT_CUSTOM_CLAUDE_CREDENTIAL" not in env
+    assert "PANTHEON_CUSTOM_CLAUDE_CREDENTIAL" not in env
     assert env["UNRELATED_TOKEN"] == "keep-me"
 
 
@@ -197,8 +197,8 @@ def test_directory_upload_keeps_credential_out_of_passthrough(
     monkeypatch: pytest.MonkeyPatch,
     already_expanded: bool,
 ) -> None:
-    from omnigent.cli import _bundle
-    from omnigent.spec.tar_utils import extract_safe
+    from pantheon.cli import _bundle
+    from pantheon.spec.tar_utils import extract_safe
 
     secret = "parent-only-model-credential"
     monkeypatch.setenv("MODEL_CREDENTIAL", secret)
@@ -210,7 +210,7 @@ def test_directory_upload_keeps_credential_out_of_passthrough(
                 "spec_version": 1,
                 "name": "private-auth",
                 "executor": {
-                    "type": "omnigent",
+                    "type": "pantheon",
                     "config": {"harness": "claude-sdk"},
                     "auth": {
                         "type": "api_key",
@@ -235,7 +235,7 @@ def test_directory_upload_keeps_credential_out_of_passthrough(
     assert isinstance(auth, ApiKeyAuth)
     assert auth.api_key == secret
     assert set(auth.source_env_names) == (
-        set() if already_expanded else {"MODEL_CREDENTIAL", "OMNIGENT_MODEL_CREDENTIAL"}
+        set() if already_expanded else {"MODEL_CREDENTIAL", "PANTHEON_MODEL_CREDENTIAL"}
     )
     assert restored.os_env is not None and restored.os_env.sandbox is not None
     assert "MODEL_ALIAS" in restored.os_env.sandbox.env_passthrough
@@ -244,12 +244,12 @@ def test_directory_upload_keeps_credential_out_of_passthrough(
     assert access is not None
     env = {
         "MODEL_CREDENTIAL": secret,
-        "OMNIGENT_MODEL_CREDENTIAL": secret,
+        "PANTHEON_MODEL_CREDENTIAL": secret,
         "MODEL_ALIAS": f"Bearer {secret}",
         "UNRELATED_ENV": "keep-me",
     }
     access.worker_environment(env, tmp_path / "private-home")
-    assert not {"MODEL_CREDENTIAL", "OMNIGENT_MODEL_CREDENTIAL", "MODEL_ALIAS"} & env.keys()
+    assert not {"MODEL_CREDENTIAL", "PANTHEON_MODEL_CREDENTIAL", "MODEL_ALIAS"} & env.keys()
     assert env["UNRELATED_ENV"] == "keep-me"
     assert env["ANTHROPIC_AUTH_TOKEN"] == access.placeholder
 
@@ -268,9 +268,9 @@ def test_serialized_auth_provenance_unions_raw_refs_and_aliases(
     assert isinstance(restored.executor.auth, ApiKeyAuth)
     assert set(restored.executor.auth.source_env_names) == {
         "CUSTOM_CLAUDE_CREDENTIAL",
-        "OMNIGENT_CUSTOM_CLAUDE_CREDENTIAL",
+        "PANTHEON_CUSTOM_CLAUDE_CREDENTIAL",
         "ADDITIONAL_CREDENTIAL",
-        "OMNIGENT_ADDITIONAL_CREDENTIAL",
+        "PANTHEON_ADDITIONAL_CREDENTIAL",
     }
 
 
@@ -300,7 +300,7 @@ def test_reloading_auth_rejects_malformed_serialized_provenance(
     payload["executor"]["auth"]["source_env_names"] = names
     bundle = tmp_path / "bundle"
     (bundle / "config.yaml").write_text(json.dumps(payload))
-    with pytest.raises(OmnigentError, match=r"executor\.auth\.source_env_names"):
+    with pytest.raises(PantheonError, match=r"executor\.auth\.source_env_names"):
         load(bundle)
 
 
@@ -311,8 +311,8 @@ def test_terminal_model_access_uses_parent_settings_only_without_explicit_gatewa
     monkeypatch: pytest.MonkeyPatch,
     explicit_gateway: bool,
 ) -> None:
-    from omnigent.inner import claude_sdk_executor
-    from omnigent.inner.claude_model_access import HELPER_ENV
+    from pantheon.inner import claude_sdk_executor
+    from pantheon.inner.claude_model_access import HELPER_ENV
 
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     monkeypatch.delenv(HELPER_ENV, raising=False)
@@ -332,7 +332,7 @@ def test_terminal_model_access_uses_parent_settings_only_without_explicit_gatewa
             yaml.safe_dump(
                 {
                     "spec_version": 1,
-                    "executor": {"type": "omnigent", "config": {"harness": "claude-sdk"}},
+                    "executor": {"type": "pantheon", "config": {"harness": "claude-sdk"}},
                 }
             )
         )
@@ -366,7 +366,7 @@ def test_redirected_user_settings_source_is_rejected_before_launch(
     monkeypatch: pytest.MonkeyPatch,
     entrypoint: str,
 ) -> None:
-    from omnigent.inner import claude_sdk_executor as claude
+    from pantheon.inner import claude_sdk_executor as claude
 
     workspace = tmp_path / "selected-workspace"
     original = workspace / "claude-config"
@@ -392,7 +392,7 @@ def test_redirected_user_settings_source_is_rejected_before_launch(
     policy = SandboxPolicy("linux_bwrap", True, [workspace], [workspace], [], False)
     spec = AgentSpec(
         spec_version=1,
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "claude-sdk"}),
         os_env=OSEnvSpec(
             cwd=str(tmp_path),
             sandbox=OSEnvSandboxSpec(type="linux_bwrap"),
@@ -431,7 +431,7 @@ def test_user_settings_helper_cannot_select_saved_oauth_for_custom_gateway(
     monkeypatch: pytest.MonkeyPatch,
     entrypoint: str,
 ) -> None:
-    from omnigent.inner import claude_sdk_executor as claude
+    from pantheon.inner import claude_sdk_executor as claude
 
     config_dir = Path.home() / ".claude"
     config_dir.mkdir()
@@ -466,7 +466,7 @@ def test_user_settings_helper_cannot_select_saved_oauth_for_custom_gateway(
     workspace.mkdir()
     spec = AgentSpec(
         spec_version=1,
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "claude-sdk"}),
         os_env=OSEnvSpec(cwd=str(workspace), sandbox=OSEnvSandboxSpec(type="linux_bwrap")),
     )
     if entrypoint == "terminal":

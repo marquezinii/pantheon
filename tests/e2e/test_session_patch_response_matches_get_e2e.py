@@ -29,8 +29,8 @@ from typing import Any
 
 import httpx
 
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.live_server import isolated_local_server
 from tests._helpers.native_session import create_native_session
 
@@ -58,11 +58,11 @@ def _server(tmp_path: Path) -> Iterator[httpx.Client]:
         isolated_local_server(
             tmp_path / "server",
             env={
-                "OMNIGENT_LOCAL_SINGLE_USER": "0",
-                "OMNIGENT_ADMIN_LIST_PATH": str(admins),
+                "PANTHEON_LOCAL_SINGLE_USER": "0",
+                "PANTHEON_ADMIN_LIST_PATH": str(admins),
                 # Read grants on every request, so no answer comes from an earlier one.
-                "OMNIGENT_ACL_RESOLVE_CACHE_TTL_S": "0",
-                "OMNIGENT_FEATURES": "factory",
+                "PANTHEON_ACL_RESOLVE_CACHE_TTL_S": "0",
+                "PANTHEON_FEATURES": "factory",
             },
         ) as base_url,
         httpx.Client(base_url=base_url, trust_env=False, timeout=60) as client,
@@ -161,7 +161,7 @@ def test_patch_answers_like_a_fresh_get_for_every_kind_and_caller(tmp_path: Path
         own_project = _project(client, "Owner's project")
         for body in (
             {"title": "renamed by the owner"},
-            {"labels": {"omnigent.pinned": "1"}},
+            {"labels": {"pantheon.pinned": "1"}},
             {"labels": {"t2055.tag": "v1"}},
             {"model_override": "picked-model"},
             {"project_id": own_project},
@@ -187,7 +187,7 @@ def test_patch_answers_like_a_fresh_get_for_every_kind_and_caller(tmp_path: Path
         _grant(client, shared, VIEWER, LEVEL_READ)
         for body in (
             {"title": "renamed by an editor"},
-            {"labels": {"omnigent.pinned": "1"}},
+            {"labels": {"pantheon.pinned": "1"}},
             {"labels": {"t2055.tag": "v2"}},
             {"model_override": "editor-model"},
             # The legacy project label groups sessions; it grants nobody anything.
@@ -197,11 +197,11 @@ def test_patch_answers_like_a_fresh_get_for_every_kind_and_caller(tmp_path: Path
         _assert_refused(client, shared, EDITOR, {"archived": True}, 403)
         _assert_refused(client, shared, EDITOR, {"project_id": own_project}, 403)
         _assert_answers_like_a_fresh_get(
-            client, shared, VIEWER, {"labels": {"omnigent.pinned": "1"}}, level=LEVEL_READ
+            client, shared, VIEWER, {"labels": {"pantheon.pinned": "1"}}, level=LEVEL_READ
         )
         _assert_refused(client, shared, VIEWER, {"title": "renamed by a viewer"}, 403)
         _assert_refused(client, shared, VIEWER, {"archived": True}, 403)
-        for body in ({"title": "renamed by a stranger"}, {"labels": {"omnigent.pinned": "1"}}):
+        for body in ({"title": "renamed by a stranger"}, {"labels": {"pantheon.pinned": "1"}}):
             _assert_refused(client, shared, STRANGER, body, 404)
 
         # An administrator needs no grant, so nothing about their access comes from the row.
@@ -212,7 +212,7 @@ def test_patch_answers_like_a_fresh_get_for_every_kind_and_caller(tmp_path: Path
         ).json()["permission_level"]
         for body in (
             {"title": "renamed by an administrator"},
-            {"labels": {"omnigent.pinned": "1"}},
+            {"labels": {"pantheon.pinned": "1"}},
             {"labels": {"t2055.tag": "v3"}},
             {"model_override": "admin-model"},
             {"archived": True},
@@ -240,7 +240,7 @@ def test_patch_answers_like_a_fresh_get_for_every_kind_and_caller(tmp_path: Path
         )
         for body in (
             {"title": "renamed through the project"},
-            {"labels": {"omnigent.pinned": "1"}},
+            {"labels": {"pantheon.pinned": "1"}},
             {"labels": {"omni_project": "legacy grouping"}},
         ):
             _assert_answers_like_a_fresh_get(client, filed, PROJECT_EDITOR, body, level=LEVEL_EDIT)
@@ -277,9 +277,9 @@ def test_patch_checks_grants_live_while_reads_still_show_a_cached_level(tmp_path
         isolated_local_server(
             tmp_path / "server",
             env={
-                "OMNIGENT_LOCAL_SINGLE_USER": "0",
+                "PANTHEON_LOCAL_SINGLE_USER": "0",
                 # Reads keep answering from the access cache for the whole test.
-                "OMNIGENT_ACL_RESOLVE_CACHE_TTL_S": "300",
+                "PANTHEON_ACL_RESOLVE_CACHE_TTL_S": "300",
             },
         ) as base_url,
         httpx.Client(base_url=base_url, trust_env=False, timeout=60) as client,
@@ -301,4 +301,4 @@ def test_patch_checks_grants_live_while_reads_still_show_a_cached_level(tmp_path
         )
         _assert_refused(client, session, EDITOR, {"title": "renamed after a downgrade"}, 403)
         other_replica.revoke(EDITOR, session)
-        _assert_refused(client, session, EDITOR, {"labels": {"omnigent.pinned": "1"}}, 404)
+        _assert_refused(client, session, EDITOR, {"labels": {"pantheon.pinned": "1"}}, 404)

@@ -12,13 +12,13 @@ import respx
 from click import ClickException, UsageError
 from click.testing import CliRunner
 
-from omnigent.cli import (
+from pantheon.cli import (
     _reject_smart_routing_prompt,
     _smart_routing_decision,
     _smart_routing_preflight,
     cli,
 )
-from omnigent.smart_routing_cli import (
+from pantheon.smart_routing_cli import (
     ROUTING_SESSION_LABELS,
     arm_smart_routing_session,
     check_smart_routing_available,
@@ -35,15 +35,15 @@ def _no_local_gateway_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     """Pin the machine-local gateway check to "unknown" for every test.
 
     The preflight resolves this machine's own harness configs, so leaving it
-    live would make every case depend on the developer's ``~/.omnigent``. Cases
+    live would make every case depend on the developer's ``~/.pantheon``. Cases
     about the local gate override it explicitly.
     """
-    monkeypatch.setattr("omnigent.smart_routing_cli.local_gateway_inference", dict)
+    monkeypatch.setattr("pantheon.smart_routing_cli.local_gateway_inference", dict)
 
 
 def _mock_local_gateway(monkeypatch: pytest.MonkeyPatch, gateway: dict[str, bool]) -> None:
     monkeypatch.setattr(
-        "omnigent.smart_routing_cli.local_gateway_inference", lambda: dict(gateway)
+        "pantheon.smart_routing_cli.local_gateway_inference", lambda: dict(gateway)
     )
 
 
@@ -311,12 +311,12 @@ def test_preflight_routing_disabled_is_reported_before_the_gateway_gate(
 
 def test_local_gateway_inference_never_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     """An unevaluable local map is unknown, and unknown does not gate."""
-    from omnigent import smart_routing_cli
+    from pantheon import smart_routing_cli
 
     def _boom() -> dict[str, bool]:
         raise RuntimeError("no config")
 
-    monkeypatch.setattr("omnigent.gateway_inference.gateway_inference_map", _boom)
+    monkeypatch.setattr("pantheon.gateway_inference.gateway_inference_map", _boom)
 
     assert smart_routing_cli.local_gateway_inference() == {}
 
@@ -367,7 +367,7 @@ def test_arming_omits_the_workspace_when_there_is_no_host() -> None:
 @respx.mock
 def test_arming_binds_the_requested_harnesss_own_wrapper() -> None:
     """Each harness arms its own built-in wrapper agent, never a placeholder."""
-    from omnigent.db.utils import builtin_agent_id
+    from pantheon.db.utils import builtin_agent_id
 
     route = _mock_create(harness="codex-native")
 
@@ -417,10 +417,10 @@ def test_arming_fails_open(mock_kwargs: dict[str, Any], notice_contains: str) ->
 @pytest.fixture
 def _routing_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """Point the launch helpers at a fake backend, daemon, and host identity."""
-    monkeypatch.setattr("omnigent.cli._ensure_backend", lambda _s: _BASE)
-    monkeypatch.setattr("omnigent.cli._ensure_host_daemon", lambda _s: False)
+    monkeypatch.setattr("pantheon.cli._ensure_backend", lambda _s: _BASE)
+    monkeypatch.setattr("pantheon.cli._ensure_host_daemon", lambda _s: False)
     monkeypatch.setattr(
-        "omnigent.host.identity.load_or_create_host_identity",
+        "pantheon.host.identity.load_or_create_host_identity",
         lambda: type("_Id", (), {"host_id": _HOST_ID})(),
     )
 
@@ -487,7 +487,7 @@ def test_the_routing_preflight_reads_are_not_on_the_creates_long_budget() -> Non
     which does real work. Asserted against the constants so the two stay
     distinguishable.
     """
-    from omnigent.smart_routing_cli import _PREFLIGHT_TIMEOUT, _TIMEOUT
+    from pantheon.smart_routing_cli import _PREFLIGHT_TIMEOUT, _TIMEOUT
 
     assert _PREFLIGHT_TIMEOUT.read is not None
     assert _PREFLIGHT_TIMEOUT.connect is not None
@@ -555,7 +555,7 @@ def test_run_smart_routing_is_removed(args: list[str]) -> None:
 
     assert result.exit_code == 1, result.output
     assert "per-harness first-message only" in result.output
-    assert "omnigent claude --smart-routing" in result.output
+    assert "pantheon claude --smart-routing" in result.output
     assert "web UI" in result.output
 
 
@@ -573,19 +573,19 @@ def test_run_no_longer_advertises_smart_routing() -> None:
 @pytest.mark.parametrize(
     ("command", "launcher"),
     [
-        ("claude", "omnigent.harnesses.claude_native.main.run_claude_native"),
-        ("codex", "omnigent.harnesses.codex_native.main.run_codex_native"),
+        ("claude", "pantheon.harnesses.claude_native.main.run_claude_native"),
+        ("codex", "pantheon.harnesses.codex_native.main.run_codex_native"),
     ],
 )
 def test_a_subcommand_arms_the_session_and_launches_bare(
     command: str, launcher: str, monkeypatch: pytest.MonkeyPatch, _routing_env: None
 ) -> None:
-    # `omnigent claude|codex --smart-routing` takes no -p: the hook routes.
+    # `pantheon claude|codex --smart-routing` takes no -p: the hook routes.
     _mock_info()
     _mock_hosts({f"{command}-native": True})
     route = _mock_create(harness=f"{command}-native")
     captured: dict[str, Any] = {}
-    monkeypatch.setattr("omnigent.cli._load_effective_config", dict)
+    monkeypatch.setattr("pantheon.cli._load_effective_config", dict)
     monkeypatch.setattr(launcher, lambda **kw: captured.update(kw))
 
     result = CliRunner().invoke(cli, [command, "--smart-routing"])
@@ -613,9 +613,9 @@ def test_an_explicit_model_survives_arming(
     _mock_hosts(None)
     _mock_create(harness="codex-native")
     captured: dict[str, Any] = {}
-    monkeypatch.setattr("omnigent.cli._load_effective_config", dict)
+    monkeypatch.setattr("pantheon.cli._load_effective_config", dict)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main.run_codex_native", lambda **kw: captured.update(kw)
+        "pantheon.harnesses.codex_native.main.run_codex_native", lambda **kw: captured.update(kw)
     )
 
     result = CliRunner().invoke(cli, ["codex", "--smart-routing", "--model", "gpt-5.4"])
@@ -633,9 +633,9 @@ def test_a_subcommand_falls_back_to_a_fresh_session(
     _mock_hosts(None)
     respx.post(f"{_BASE}/v1/sessions").mock(return_value=httpx.Response(500, text="boom"))
     captured: dict[str, Any] = {}
-    monkeypatch.setattr("omnigent.cli._load_effective_config", dict)
+    monkeypatch.setattr("pantheon.cli._load_effective_config", dict)
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.run_claude_native", lambda **kw: captured.update(kw)
+        "pantheon.harnesses.claude_native.main.run_claude_native", lambda **kw: captured.update(kw)
     )
 
     result = CliRunner().invoke(cli, ["claude", "--smart-routing"])
@@ -664,9 +664,9 @@ def test_a_create_rejected_for_a_non_routing_reason_says_so_and_still_launches(
         return_value=httpx.Response(400, text="runner is offline")
     )
     captured: dict[str, Any] = {}
-    monkeypatch.setattr("omnigent.cli._load_effective_config", dict)
+    monkeypatch.setattr("pantheon.cli._load_effective_config", dict)
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.run_claude_native", lambda **kw: captured.update(kw)
+        "pantheon.harnesses.claude_native.main.run_claude_native", lambda **kw: captured.update(kw)
     )
 
     result = CliRunner().invoke(cli, ["claude", "--smart-routing"])
@@ -692,9 +692,9 @@ def test_an_unavailable_preflight_blocks_the_launch(
     def _must_not_launch(**_kwargs: Any) -> None:
         raise AssertionError("wrapper launched despite unavailable routing")
 
-    monkeypatch.setattr("omnigent.cli._load_effective_config", dict)
+    monkeypatch.setattr("pantheon.cli._load_effective_config", dict)
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.run_claude_native", _must_not_launch
+        "pantheon.harnesses.claude_native.main.run_claude_native", _must_not_launch
     )
 
     result = CliRunner().invoke(cli, ["claude", "--smart-routing"])
@@ -749,18 +749,18 @@ def test_smart_routing_entry_points_error_on_an_ungatewayed_harness(
     def _must_not_launch(**_kwargs: Any) -> None:
         raise AssertionError("wrapper launched despite ungatewayed inference")
 
-    monkeypatch.setattr("omnigent.cli._load_effective_config", dict)
+    monkeypatch.setattr("pantheon.cli._load_effective_config", dict)
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.run_claude_native", _must_not_launch
+        "pantheon.harnesses.claude_native.main.run_claude_native", _must_not_launch
     )
-    monkeypatch.setattr("omnigent.harnesses.codex_native.main.run_codex_native", _must_not_launch)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.main.run_codex_native", _must_not_launch)
 
     result = CliRunner().invoke(cli, args)
 
     assert result.exit_code == 1, result.output
     assert "not AI-Gateway-backed" in result.output
     # The error names the harness and the way out, not just "unavailable".
-    assert "omnigent configure harnesses" in result.output
+    assert "pantheon configure harnesses" in result.output
     # Nothing was created: a pick that cannot be applied is not attempted, so
     # preflight's reads are the only traffic.
     assert all(call.request.method == "GET" for call in respx.calls)

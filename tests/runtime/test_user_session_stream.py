@@ -1,4 +1,4 @@
-"""Unit tests for :mod:`omnigent.runtime.user_session_stream`.
+"""Unit tests for :mod:`pantheon.runtime.user_session_stream`.
 
 The per-user discovery fan-out is workspace-namespaced: the same user key can
 belong to several workspaces on one pod, so a ``session_added`` (or hosts /
@@ -12,8 +12,8 @@ import asyncio
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.runtime import user_session_stream
+from pantheon.db.db_models import workspace_scope
+from pantheon.runtime import user_session_stream
 
 
 @pytest.fixture(autouse=True)

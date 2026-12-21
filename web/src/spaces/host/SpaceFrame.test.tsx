@@ -37,7 +37,7 @@ import { FRAME_ERROR_THROTTLE_MS } from "./spaceFrameErrors";
 import {
   setEmbedRoot,
   setEmbedScopeRoot,
-  setOmnigentHostConfig,
+  setPantheonHostConfig,
   type SpaceFrameHostProps,
 } from "@/lib/host";
 import { UI_FONT_SIZE_MOBILE_QUERY } from "@/lib/uiFontPreferences";
@@ -145,7 +145,7 @@ const CONTENT: SpaceContent = {
 };
 
 function queriedProject(path: string): string | null {
-  return new URL(path, "https://omnigent.example.com").searchParams.get("project_id");
+  return new URL(path, "https://pantheon.example.com").searchParams.get("project_id");
 }
 
 function renderFrame(info: ServerInfo | "loading" = "loading") {
@@ -327,11 +327,11 @@ describe("selectionPopupPosition", () => {
 });
 
 describe("SpaceFrame", () => {
-  afterEach(() => setOmnigentHostConfig({}));
+  afterEach(() => setPantheonHostConfig({}));
 
   it("gives a host's own frame the ID its SDK greets with", () => {
     const hostFrame = vi.fn((_props: SpaceFrameHostProps) => <div />);
-    setOmnigentHostConfig({ spaceFrame: hostFrame });
+    setPantheonHostConfig({ spaceFrame: hostFrame });
     render(
       <MemoryRouter>
         <SpaceFrame app={APP} content={CONTENT} onRevisionChanged={() => {}} />
@@ -340,7 +340,7 @@ describe("SpaceFrame", () => {
 
     const props = hostFrame.mock.calls.at(-1)![0];
     // The host can match its frame to the messages it relays: the bootstrap names this ID.
-    expect(props.frameId).toMatch(/^omnigent-space-/);
+    expect(props.frameId).toMatch(/^pantheon-space-/);
     expect(props.htmlContent).toContain(`"frameId":"${props.frameId}"`);
   });
 
@@ -623,7 +623,7 @@ describe("SpaceFrame", () => {
 
   describe("actions", () => {
     beforeEach(() => {
-      // The page has transient activation, as after any click in Omnigent.
+      // The page has transient activation, as after any click in Pantheon.
       Object.defineProperty(navigator, "userActivation", {
         value: { isActive: true },
         configurable: true,
@@ -952,7 +952,7 @@ describe("SpaceFrame", () => {
     });
     afterEach(() => {
       Reflect.deleteProperty(navigator, "userActivation");
-      delete window.__OMNIGENT_BASE_PATH__;
+      delete window.__PANTHEON_BASE_PATH__;
     });
 
     function connectAndClick(info?: ServerInfo) {
@@ -1070,7 +1070,7 @@ describe("SpaceFrame", () => {
     });
 
     it("opens a page in a new tab under the deployment's base path", () => {
-      window.__OMNIGENT_BASE_PATH__ = "/app";
+      window.__PANTHEON_BASE_PATH__ = "/app";
       const opened = vi.spyOn(window, "open").mockImplementation(() => null);
       const { call } = connectAndClick();
 
@@ -1475,7 +1475,7 @@ describe("SpaceFrame", () => {
       params: { message: "Deploy to staging?", mode: "form", requested_schema: {} },
     };
     beforeEach(() => {
-      // The page has transient activation, as after any click in Omnigent.
+      // The page has transient activation, as after any click in Pantheon.
       Object.defineProperty(navigator, "userActivation", {
         value: { isActive: true },
         configurable: true,
@@ -2474,7 +2474,7 @@ describe("SpaceFrame", () => {
     expect(FakeMessageChannel.created[0].port1.close).toHaveBeenCalled();
     expect(document.querySelector("iframe")).toBeNull();
     expect(
-      screen.getByText("This space tried to leave its page, so Omnigent stopped it"),
+      screen.getByText("This space tried to leave its page, so Pantheon stopped it"),
     ).toBeInTheDocument();
   });
 
@@ -2494,7 +2494,7 @@ describe("SpaceFrame", () => {
     expect(channel.port1.close).toHaveBeenCalled();
     expect(document.querySelector("iframe")).toBeNull();
     expect(
-      screen.getByText("This space tried to leave its page, so Omnigent stopped it"),
+      screen.getByText("This space tried to leave its page, so Pantheon stopped it"),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Reload space" }));
@@ -2529,7 +2529,7 @@ describe("SpaceFrame", () => {
     expect(view.frame().getAttribute("srcdoc")).toBe(srcDocBefore);
     expect(view.frame().getAttribute("title")).toBe("Space: Renamed board");
     expect(
-      screen.queryByText("This space tried to leave its page, so Omnigent stopped it"),
+      screen.queryByText("This space tried to leave its page, so Pantheon stopped it"),
     ).toBeNull();
   });
 
@@ -3483,7 +3483,7 @@ describe("frame error reports and open timing", () => {
   });
 
   afterEach(() => {
-    setOmnigentHostConfig({});
+    setPantheonHostConfig({});
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });

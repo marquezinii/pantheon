@@ -1,4 +1,4 @@
-"""``omnigent import`` posts a trimmed history and says how much was left out.
+"""``pantheon import`` posts a trimmed history and says how much was left out.
 
 The CLI sends the first items with a notice item at the end, and reports the cut.
 """
@@ -17,10 +17,10 @@ from unittest import mock
 import httpx
 from click.testing import CliRunner
 
-from omnigent.cli import cli
-from omnigent.server.routes import imports as imports_module
-from omnigent.session_import import local as local_module
-from omnigent.session_import.local import IMPORT_TRIMMED_NOTICE_CODE
+from pantheon.cli import cli
+from pantheon.server.routes import imports as imports_module
+from pantheon.session_import import local as local_module
+from pantheon.session_import.local import IMPORT_TRIMMED_NOTICE_CODE
 from tests.test_session_import_trim import write_codex_rollout_ending_at_the_cap
 
 _CLAUDE_ID = "a1b2c3d4-1234-5678-9abc-def012345670"
@@ -141,12 +141,12 @@ class CliTrimTest(LoaderTrimTestCase):
             }
             return httpx.Response(201, json=body, request=httpx.Request("POST", url))
 
-        self.enterContext(mock.patch("omnigent.cli._resolve_attach_server", return_value=_BASE))
+        self.enterContext(mock.patch("pantheon.cli._resolve_attach_server", return_value=_BASE))
         self.enterContext(mock.patch("httpx.post", side_effect=_post))
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "claude", "--session", _CLAUDE_ID],
-            env={"HOME": str(self.home), "OMNIGENT_CONFIG_HOME": str(self.home / ".omnigent")},
+            env={"HOME": str(self.home), "PANTHEON_CONFIG_HOME": str(self.home / ".pantheon")},
         )
         assert result.exit_code == 0, result.output
         return posts, calls, result
@@ -257,13 +257,13 @@ class CliTrimTest(LoaderTrimTestCase):
 
 
 def _import_from(home: Path, *args: str) -> Any:
-    """Run ``omnigent import`` against ``_BASE`` with every harness's sessions under ``home``."""
+    """Run ``pantheon import`` against ``_BASE`` with every harness's sessions under ``home``."""
     return CliRunner().invoke(
         cli,
         ["import", "--server", _BASE, *args],
         env={
             "HOME": str(home),
-            "OMNIGENT_CONFIG_HOME": str(home / ".omnigent"),
+            "PANTHEON_CONFIG_HOME": str(home / ".pantheon"),
             "PI_CODING_AGENT_DIR": str(home / ".pi" / "agent"),
         },
     )

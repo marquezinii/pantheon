@@ -9,9 +9,9 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.debug_logging import record_to_row
-from omnigent.errors import ErrorCode
-from omnigent.runner.native.orchestration import (
+from pantheon.debug_logging import record_to_row
+from pantheon.errors import ErrorCode
+from pantheon.runner.native.orchestration import (
     NativeLaunchContext,
     _ensure_native_terminal,
     _launch_native_terminal,
@@ -24,13 +24,13 @@ from omnigent.runner.native.orchestration import (
 async def test_saved_credentials_reach_runner_error_response(
     monkeypatch, tmp_path, caplog, ensure, failure
 ):
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DISABLE_KEYRING", "1")
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DISABLE_KEYRING", "1")
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "pantheon.harnesses.antigravity_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.launch.agy_binary_path", lambda: "/unused/agy"
+        "pantheon.harnesses.antigravity_native.launch.agy_binary_path", lambda: "/unused/agy"
     )
     entry = {
         "kind": "gateway",

@@ -8,14 +8,14 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.pi_native.credentials import PiProviderConfig, pi_native_provider_launch
-from omnigent.inner import pi_claude_plugins as module
-from omnigent.inner.pi_claude_plugins import (
+from pantheon.harnesses.pi_native.credentials import PiProviderConfig, pi_native_provider_launch
+from pantheon.inner import pi_claude_plugins as module
+from pantheon.inner.pi_claude_plugins import (
     MAX_PLUGIN_FILES,
     PI_CLAUDE_PLUGIN_RESOURCES_DIR,
     add_claude_plugin_resources,
 )
-from omnigent.server.feature_flags import FEATURES_ENV_VAR
+from pantheon.server.feature_flags import FEATURES_ENV_VAR
 
 _GENERATED = PI_CLAUDE_PLUGIN_RESOURCES_DIR
 _CACHE_LAYOUTS = ("directory", "symlinked_cache")
@@ -419,10 +419,10 @@ def _loop(tmp_path: Path) -> str:
 
 @pytest.mark.parametrize("claude_dir", _CACHE_LAYOUTS, indirect=True)
 def test_native_provider_launch_writes_plugin_entries(claude_dir: Path, tmp_path: Path) -> None:
-    """The ``omnigent pi`` terminal launch seeds the same managed settings as the gateway."""
+    """The ``pantheon pi`` terminal launch seeds the same managed settings as the gateway."""
     root = _install(claude_dir, "dp@market", files=_skill("review"))
     provider = PiProviderConfig(
-        provider_id="omnigent",
+        provider_id="pantheon",
         base_url="https://api.anthropic.com",
         api="anthropic-messages",
         model="claude-sonnet-4-6",

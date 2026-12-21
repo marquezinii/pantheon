@@ -17,19 +17,19 @@ import psutil
 import pytest
 from websockets.asyncio.server import ServerConnection, serve
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.harnesses.codex_egress import CertificateFailure
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.harnesses.codex_egress import CertificateFailure
+from pantheon.harnesses.codex_native.app_server import (
     CodexAppServerClient,
     CodexAppServerSilentStartTimeout,
     CodexNativeAppServer,
 )
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native.bridge import (
     read_certificate_failure,
     record_certificate_failure,
 )
-from omnigent.mcp_disabled_servers import CodexLaunchPlan
-from omnigent.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR
+from pantheon.mcp_disabled_servers import CodexLaunchPlan
+from pantheon.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR
 from tests.budgets import budget
 from tests.harnesses.codex_native.app_server._support import (
     _disable_codex_startup_rpc,
@@ -44,7 +44,7 @@ async def test_start_reuses_initialized_readiness_client_for_hook_trust(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Startup trusts hooks over the readiness connection, then closes it."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     source_home = tmp_path / "source-codex-home"
     source_home.mkdir()
@@ -156,14 +156,14 @@ def _respawn_harness(
 
     monkeypatch.setattr(CodexNativeAppServer, "_spawn_app_server_process", _spawn_spy)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._terminate_process_tree",
+        "pantheon.harnesses.codex_native.app_server._terminate_process_tree",
         harness.kill_calls.append,
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._kill_process_tree", lambda *args: None
+        "pantheon.harnesses.codex_native.app_server._kill_process_tree", lambda *args: None
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.unregister_codex_native_process",
+        "pantheon.harnesses.codex_native.app_server.unregister_codex_native_process",
         lambda *args: None,
     )
     return harness
@@ -252,7 +252,7 @@ async def test_start_fails_on_second_retryable_startup_failure(
     second_failure: str,
 ) -> None:
     """Silent and resource failures share one replacement, with the final cause retained."""
-    from omnigent.harnesses.codex_native import app_server as module
+    from pantheon.harnesses.codex_native import app_server as module
 
     original_readiness = CodexNativeAppServer._wait_until_ready
     failures = iter((first_failure, second_failure))
@@ -398,7 +398,7 @@ async def test_start_recovers_a_preinitialization_failure_on_the_same_transport(
     first_mode: str,
 ) -> None:
     """Recoverable startup failures replace the child on the URL callers already hold."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     source_home = tmp_path / "source-codex-home"
     source_home.mkdir()
@@ -419,7 +419,7 @@ async def test_start_recovers_a_preinitialization_failure_on_the_same_transport(
         # Resource pressure must not trigger the fallback that removes MCP overrides.
         plan = CodexLaunchPlan((disabled_override,), (), "applied", ("synthetic",))
         monkeypatch.setattr(
-            "omnigent.mcp_disabled_servers.plan_codex_launch", lambda *_args, **_kwargs: plan
+            "pantheon.mcp_disabled_servers.plan_codex_launch", lambda *_args, **_kwargs: plan
         )
 
     state_dir = tmp_path / "app-server-state"
@@ -468,9 +468,9 @@ async def test_start_recovers_a_preinitialization_failure_on_the_same_transport(
         # The first child must be reaped, not merely terminated.
         assert not psutil.pid_exists(first_pid)
         assert server.proc is not None and server.proc.returncode is None
-        # The runner and ``omnigent codex`` connect with the URL they captured
+        # The runner and ``pantheon codex`` connect with the URL they captured
         # before start(); the replacement must answer there.
-        client = CodexAppServerClient(ws_url=listen_url, client_name="omnigent-test")
+        client = CodexAppServerClient(ws_url=listen_url, client_name="pantheon-test")
         await client.connect()
         await client.close()
     finally:
@@ -481,7 +481,7 @@ async def test_start_cancellation_closes_reused_client_and_app_server(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Cancellation during hook trust closes both startup resources."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     source_home = tmp_path / "source-codex-home"
     source_home.mkdir()
@@ -535,7 +535,7 @@ def startup_failure_server(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> tuple[CodexNativeAppServer, Path]:
     """Use an owned sleeping child so failure cleanup has live process state."""
-    from omnigent.harnesses.codex_native import app_server as module
+    from pantheon.harnesses.codex_native import app_server as module
 
     source = tmp_path / "source"
     source.mkdir()
@@ -627,7 +627,7 @@ async def test_start_failure_diagnostics_cannot_mask_error_or_cleanup(
     failure_stage: str,
 ) -> None:
     """Diagnostic collection and logging failures preserve the original startup error."""
-    from omnigent.harnesses.codex_native import app_server as module
+    from pantheon.harnesses.codex_native import app_server as module
 
     server, _source = startup_failure_server
     failure = RuntimeError("original startup error")
@@ -675,7 +675,7 @@ async def test_wait_until_ready_closes_failed_client_before_reconnect(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A refused readiness attempt is closed before returning its retry."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     @dataclass
     class _ProbeClient:
@@ -726,7 +726,7 @@ async def test_wait_until_ready_cancellation_closes_connecting_client(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Cancellation during initialize closes the half-open startup client."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     connect_started = asyncio.Event()
 
@@ -771,7 +771,7 @@ async def test_wait_until_ready_releases_stalled_initialize(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: str
 ) -> None:
     """A stalled initialize cannot outlive its startup deadline or caller cancellation."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     # Scaled: on a loaded runner, connecting alone can outlast an unscaled 0.2s deadline.
     monkeypatch.setattr(codex_native_app_server, "_APP_SERVER_READY_TIMEOUT_SECONDS", budget(0.2))
@@ -825,7 +825,7 @@ async def test_wait_until_ready_accepts_initialize_inside_deadline(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A delayed initialize reply still succeeds inside the startup budget."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     monkeypatch.setattr(codex_native_app_server, "_APP_SERVER_READY_TIMEOUT_SECONDS", 2.0)
     initialized = asyncio.Event()
@@ -858,7 +858,7 @@ async def test_wait_until_ready_deadline_is_the_app_server_budget(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A listener ready after the discovery budget but inside the app-server budget succeeds."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     loop = asyncio.get_running_loop()
     real_time = loop.time
@@ -912,7 +912,7 @@ async def test_wait_until_ready_timeout_reports_listen_target_and_budget(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, listen_url: str | None
 ) -> None:
     """A listener that never accepts fails after the app-server budget, naming the target."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     loop = asyncio.get_running_loop()
     real_time = loop.time
@@ -991,7 +991,7 @@ async def test_wait_until_ready_classifies_an_exited_process(
     tmp_path: Path, stderr: list[str], retryable: bool
 ) -> None:
     """Only fatal local resource refusals get a startup replacement."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -1020,7 +1020,7 @@ async def test_wait_until_ready_names_a_missing_model_provider(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An exit over an undefined model provider is a config error naming its table."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     source_home = tmp_path / "user-codex"
     monkeypatch.setenv("CODEX_HOME", str(source_home))
@@ -1038,14 +1038,14 @@ async def test_wait_until_ready_names_a_missing_model_provider(
     assert excinfo.value.provider == "Databricks"
     assert "[model_providers.Databricks]" in excinfo.value.message
     assert str(source_home / "config.toml") in excinfo.value.message
-    assert "`omnigent setup`" in excinfo.value.message
+    assert "`pantheon setup`" in excinfo.value.message
 
 
 async def test_wait_until_ready_keeps_legacy_profile_provider_errors_generic(
     tmp_path: Path,
 ) -> None:
     """The legacy-profile form of the message has another remedy, so it stays generic."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -1066,7 +1066,7 @@ async def test_standalone_hook_trust_closes_client_when_connect_fails(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A failed standalone trust handshake closes its partially-open client."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     @dataclass
     class _FailingClient:
@@ -1119,7 +1119,7 @@ async def test_start_can_delegate_global_process_reconciliation(
         return 0
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.reconcile_codex_native_process_registry",
+        "pantheon.harnesses.codex_native.app_server.reconcile_codex_native_process_registry",
         _record_reconcile,
     )
     server = _test_app_server(
@@ -1140,7 +1140,7 @@ async def test_start_clears_previous_launch_certificate_record(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A certificate record left by an earlier launch must not fail this launch's turns."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     source_home = tmp_path / "source-codex-home"
     source_home.mkdir()
@@ -1171,7 +1171,7 @@ async def test_start_reports_a_removed_workspace_before_any_setup(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A deleted worktree fails as WORKSPACE_MISSING instead of a bare spawn ENOENT."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     source_home = tmp_path / "source-codex-home"
     source_home.mkdir()
@@ -1185,7 +1185,7 @@ async def test_start_reports_a_removed_workspace_before_any_setup(
     codex_home = tmp_path / "codex-home"
     server = _test_app_server(tmp_path, codex_home, tmp_path / "bridge", tmp_path / "removed")
 
-    with pytest.raises(OmnigentError) as failure:
+    with pytest.raises(PantheonError) as failure:
         await server.start()
 
     assert failure.value.code == ErrorCode.WORKSPACE_MISSING
@@ -1199,7 +1199,7 @@ _NEVER_READY_CODEX = """#!/bin/sh
 case "$1" in
   --version) echo "codex-cli 0.158.0"; exit 0 ;;
 esac
-# Omnigent's -c overrides precede the app-server subcommand, so scan for it.
+# Pantheon's -c overrides precede the app-server subcommand, so scan for it.
 for arg in "$@"; do
   if [ "$arg" = app-server ]; then echo $$ > "$(dirname "$0")/app-server.pid"; exec sleep 600; fi
 done
@@ -1210,7 +1210,7 @@ async def test_readiness_failure_records_app_server_state_before_cleanup(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A child that never becomes ready is reaped, but its state is logged first."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     source_home = tmp_path / "source-codex-home"
     source_home.mkdir()
@@ -1253,8 +1253,8 @@ async def test_readiness_failure_records_app_server_state_before_cleanup(
 async def test_session_app_server_launches_through_the_configured_wrapper(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A configured wrapper replaces the Codex executable; Omnigent's argv follows its args."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    """A configured wrapper replaces the Codex executable; Pantheon's argv follows its args."""
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     spawned: dict[str, object] = {}
 
@@ -1282,7 +1282,7 @@ async def test_session_app_server_launches_through_the_configured_wrapper(
         await server.stderr_task
 
     assert spawned["executable"] == "env"
-    # Wrapper args, then Omnigent's -c (joining the wrapper's top-level group), then app-server.
+    # Wrapper args, then Pantheon's -c (joining the wrapper's top-level group), then app-server.
     assert spawned["argv"][1:] == (
         "MODE=omni",
         "isaac",
@@ -1350,7 +1350,7 @@ class _ConfigReadStartupClient(_FakeStartupClient):
     [
         pytest.param(
             (0, 166, 0),
-            ['model_provider="omnigent_databricks"', 'model="m"'],
+            ['model_provider="pantheon_databricks"', 'model="m"'],
             "Databricks",
             ['model_provider="Databricks"', 'model="m"', "features.hooks=true"],
             1,
@@ -1359,7 +1359,7 @@ class _ConfigReadStartupClient(_FakeStartupClient):
         ),
         pytest.param(
             None,
-            ['model_provider="omnigent_databricks"'],
+            ['model_provider="pantheon_databricks"'],
             "Databricks",
             ['model_provider="Databricks"', "features.hooks=true"],
             1,
@@ -1368,36 +1368,36 @@ class _ConfigReadStartupClient(_FakeStartupClient):
         ),
         pytest.param(
             (0, 166, 0),
-            ['model_provider="omnigent_databricks"'],
-            "omnigent_databricks",
-            ['model_provider="omnigent_databricks"', "features.hooks=true"],
+            ['model_provider="pantheon_databricks"'],
+            "pantheon_databricks",
+            ['model_provider="pantheon_databricks"', "features.hooks=true"],
             1,
             False,
             id="pin_already_effective",
         ),
         pytest.param(
             (0, 166, 0),
-            ['model_provider="omnigent_databricks"'],
+            ['model_provider="pantheon_databricks"'],
             None,
-            ['model_provider="omnigent_databricks"', "features.hooks=true"],
+            ['model_provider="pantheon_databricks"', "features.hooks=true"],
             1,
             False,
             id="read_fails",
         ),
         pytest.param(
             (0, 166, 0),
-            ['model_provider="omnigent_databricks"'],
+            ['model_provider="pantheon_databricks"'],
             None,
-            ['model_provider="omnigent_databricks"', "features.hooks=true"],
+            ['model_provider="pantheon_databricks"', "features.hooks=true"],
             1,
             True,
             id="read_stalls",
         ),
         pytest.param(
             (0, 165, 0),
-            ['model_provider="omnigent_databricks"'],
+            ['model_provider="pantheon_databricks"'],
             "Databricks",
-            ['model_provider="omnigent_databricks"', "features.hooks=true"],
+            ['model_provider="pantheon_databricks"', "features.hooks=true"],
             0,
             False,
             id="before_provider_check",
@@ -1425,7 +1425,7 @@ async def test_start_pins_the_terminal_to_codex_effective_model_provider(
     read_stalls: bool,
 ) -> None:
     """A managed provider outranks the launch pin, so the TUI must start its thread under it."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     source_home = tmp_path / "source-codex-home"
     source_home.mkdir()
@@ -1448,7 +1448,7 @@ async def test_start_pins_the_terminal_to_codex_effective_model_provider(
     server = _test_app_server(tmp_path, tmp_path / "codex-home", tmp_path / "bridge", workspace)
     server.config_overrides = list(overrides)
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.harnesses.codex_native.app_server"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.harnesses.codex_native.app_server"):
         await server.start()
     try:
         assert server.config_overrides == expected_overrides
@@ -1480,12 +1480,12 @@ async def test_malformed_config_read_keeps_the_launch_model_provider_pin(
     """A ``config/read`` answer naming no usable provider leaves the launch's pin in place."""
     server = _test_app_server(tmp_path, tmp_path / "codex-home", tmp_path / "bridge", tmp_path)
     server.codex_cli_version = (0, 166, 0)
-    server.config_overrides = ['model_provider="omnigent_databricks"', 'model="m"']
+    server.config_overrides = ['model_provider="pantheon_databricks"', 'model="m"']
     client = _ConfigReadStartupClient(response=response)
 
     await server._pin_effective_model_provider(client)
 
-    assert server.config_overrides == ['model_provider="omnigent_databricks"', 'model="m"']
+    assert server.config_overrides == ['model_provider="pantheon_databricks"', 'model="m"']
     assert [method for method, _params in client.requests] == ["config/read"]
 
 
@@ -1525,9 +1525,9 @@ async def test_disabled_mcp_launch_hook_uses_prepared_private_config(
 
     active = launch_activation(active)
 
-    from omnigent import mcp_disabled_servers as disabled
+    from pantheon import mcp_disabled_servers as disabled
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     isolate_codex_system_layers(monkeypatch, tmp_path / "etc-codex")
     if saved:
         disabled.set_disabled(disabled.ServerKey("codex", "fixture"), True)
@@ -1617,9 +1617,9 @@ async def test_disabled_mcp_launch_hook_uses_prepared_private_config(
 
 
 async def test_disabled_mcp_early_exit_waits_for_returncode(tmp_path, monkeypatch, caplog):
-    from omnigent import mcp_disabled_servers as disabled
+    from pantheon import mcp_disabled_servers as disabled
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     disabled.set_disabled(disabled.ServerKey("codex", "fixture"), True)
     attempts = []
 
@@ -1660,9 +1660,9 @@ async def test_disabled_mcp_early_exit_waits_for_returncode(tmp_path, monkeypatc
 async def test_disabled_mcp_early_exit_retries_once(
     tmp_path, monkeypatch, caplog, second_fails, error_type
 ):
-    from omnigent import mcp_disabled_servers as disabled
+    from pantheon import mcp_disabled_servers as disabled
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     disabled.set_disabled(disabled.ServerKey("codex", "fixture"), True)
     attempts = []
 
@@ -1709,10 +1709,10 @@ async def test_disabled_mcp_early_exit_retries_once(
 async def test_disabled_mcp_retry_then_silent_respawn_keeps_fallback(
     tmp_path, monkeypatch, caplog, last_attempt, mixed_switch
 ):
-    from omnigent import mcp_disabled_servers as disabled
+    from pantheon import mcp_disabled_servers as disabled
     from tests._helpers.mcp_disabled_servers import write_mcp_inheritance
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     disabled.set_disabled(disabled.ServerKey("codex", "fixture"), True)
     attempts = []
 
@@ -1758,9 +1758,9 @@ async def test_disabled_mcp_retry_then_silent_respawn_keeps_fallback(
 async def test_disabled_mcp_live_initialize_failure_does_not_retry(
     tmp_path, monkeypatch, caplog, error_type
 ):
-    from omnigent import mcp_disabled_servers as disabled
+    from pantheon import mcp_disabled_servers as disabled
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     disabled.set_disabled(disabled.ServerKey("codex", "fixture"), True)
 
     async def ready(_server):

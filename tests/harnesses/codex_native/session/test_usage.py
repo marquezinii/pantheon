@@ -6,7 +6,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
+from pantheon.harnesses.codex_native import forwarder as codex_native_forwarder
 from tests.harnesses.codex_native.session._support import (
     _agent_message_delta_event,
     _completed_event,
@@ -153,7 +153,7 @@ def test_session_usage_data_extracts_cumulative_tokens() -> None:
 
     Codex's ``tokenUsage.total`` is cumulative across the thread, so these are
     the session totals; without them codex-native ``session_usage.total_cost_usd``
-    stays 0 (codex produces no ``response.completed`` for the Omnigent relay).
+    stays 0 (codex produces no ``response.completed`` for the Pantheon relay).
     """
     params = {
         "threadId": "thread_123",

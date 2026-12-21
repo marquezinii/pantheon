@@ -18,14 +18,14 @@ from typing import Any
 
 import pytest
 
-from omnigent.git_providers import reset_for_tests
-from omnigent.runner import azure_devops_client, github_resource, pr_resource
-from omnigent.runner.azure_devops_client import AzureToken
-from omnigent.runner.git_providers import ProviderCapabilities
-from omnigent.runner.git_providers import azure_devops as azure_devops_facet
-from omnigent.runner.git_providers.azure_devops import AzureDevOpsPullRequests
-from omnigent.runner.pr_observer import observe_tool_completion
-from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+from pantheon.git_providers import reset_for_tests
+from pantheon.runner import azure_devops_client, github_resource, pr_resource
+from pantheon.runner.azure_devops_client import AzureToken
+from pantheon.runner.git_providers import ProviderCapabilities
+from pantheon.runner.git_providers import azure_devops as azure_devops_facet
+from pantheon.runner.git_providers.azure_devops import AzureDevOpsPullRequests
+from pantheon.runner.pr_observer import observe_tool_completion
+from pantheon.runner.session_prs import PullRequestRef, SessionPrRegistry
 from tests.runner.azure_devops_fixtures import RecordingTransport, request_path, request_query
 
 pytest_plugins = ["tests.runner.azure_devops_fixtures"]
@@ -146,13 +146,13 @@ def offline(
     """
     monkeypatch.setattr(metadata, "entry_points", lambda **_: ())
     for name in (
-        "OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS",
-        "OMNIGENT_GIT_PROVIDER_AZURE_DEVOPS_HOSTS",
+        "PANTHEON_GIT_PROVIDER_GITHUB_HOSTS",
+        "PANTHEON_GIT_PROVIDER_AZURE_DEVOPS_HOSTS",
         "GH_HOST",
     ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path / "gh"))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
@@ -465,7 +465,7 @@ def test_all_remote_providers_are_discovered_without_configuration(
         "gitlab": "https://gitlab.com/acme/nested/app/-/merge_requests/22",
         "azure_devops": PR_URL,
     }
-    for name in ("OMNIGENT_GIT_PROVIDER_GITLAB_HOSTS", "GITLAB_HOST", "GLAB_HOST"):
+    for name in ("PANTHEON_GIT_PROVIDER_GITLAB_HOSTS", "GITLAB_HOST", "GLAB_HOST"):
         monkeypatch.delenv(name, raising=False)
     git(workspace, "remote", "set-url", "origin", remotes[origin_provider])
     for provider_id, remote in remotes.items():

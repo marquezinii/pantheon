@@ -104,20 +104,20 @@ async function startFakeOidcIdp({
   };
 }
 
-/** Server env for an OIDC-mode `omnigent server` signing in at `idp`. */
+/** Server env for an OIDC-mode `pantheon server` signing in at `idp`. */
 function oidcServerEnv(idp, serverUrl) {
   return {
-    OMNIGENT_AUTH_PROVIDER: "oidc",
-    OMNIGENT_OIDC_ISSUER: idp.issuer,
-    OMNIGENT_OIDC_CLIENT_ID: idp.clientId,
-    OMNIGENT_OIDC_CLIENT_SECRET: idp.clientSecret,
+    PANTHEON_AUTH_PROVIDER: "oidc",
+    PANTHEON_OIDC_ISSUER: idp.issuer,
+    PANTHEON_OIDC_CLIENT_ID: idp.clientId,
+    PANTHEON_OIDC_CLIENT_SECRET: idp.clientSecret,
     // Pinned so an ambient setting can't conflict with the client secret.
-    OMNIGENT_OIDC_TOKEN_ENDPOINT_AUTH_METHOD: "client_secret_post",
-    OMNIGENT_OIDC_REDIRECT_URI: `${serverUrl}/auth/callback`,
-    OMNIGENT_OIDC_COOKIE_SECRET: "ab".repeat(32),
-    OMNIGENT_OIDC_AUTHORIZATION_ENDPOINT: `${idp.issuer}/authorize`,
-    OMNIGENT_OIDC_TOKEN_ENDPOINT: `${idp.issuer}/token`,
-    OMNIGENT_OIDC_JWKS_URI: `${idp.issuer}/jwks`,
+    PANTHEON_OIDC_TOKEN_ENDPOINT_AUTH_METHOD: "client_secret_post",
+    PANTHEON_OIDC_REDIRECT_URI: `${serverUrl}/auth/callback`,
+    PANTHEON_OIDC_COOKIE_SECRET: "ab".repeat(32),
+    PANTHEON_OIDC_AUTHORIZATION_ENDPOINT: `${idp.issuer}/authorize`,
+    PANTHEON_OIDC_TOKEN_ENDPOINT: `${idp.issuer}/token`,
+    PANTHEON_OIDC_JWKS_URI: `${idp.issuer}/jwks`,
   };
 }
 

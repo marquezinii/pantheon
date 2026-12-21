@@ -1,6 +1,6 @@
 // Device-local sidebar grouping, ordering, and row-metadata preferences.
 
-const STORAGE_KEY = "omnigent:sidebar-view";
+const STORAGE_KEY = "pantheon:sidebar-view";
 
 export type SidebarGrouping = "default" | "status" | "harness" | "created" | "updated";
 export type SidebarOrdering = "updated" | "created" | "custom";

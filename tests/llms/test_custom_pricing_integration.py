@@ -7,11 +7,11 @@ and used for cost computation.
 
 import pytest
 
-from omnigent.llms.context_window import (
+from pantheon.llms.context_window import (
     compute_llm_cost,
     fetch_model_pricing_with_provider,
 )
-from omnigent.onboarding.provider_config import (
+from pantheon.onboarding.provider_config import (
     ModelPricingConfig,
     _parse_family,
 )
@@ -64,7 +64,7 @@ def test_parse_family_with_cache_pricing():
 
 def test_parse_family_pricing_validation():
     """Test that negative pricing values are rejected."""
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
 
     raw = {
         "base_url": "http://localhost/v1",
@@ -75,13 +75,13 @@ def test_parse_family_pricing_validation():
         },
     }
 
-    with pytest.raises(OmnigentError, match="input_per_million must be >= 0"):
+    with pytest.raises(PantheonError, match="input_per_million must be >= 0"):
         _parse_family("provider", "openai", raw)
 
 
 def test_parse_family_pricing_missing_fields():
     """Test that pricing with missing required fields is rejected."""
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
 
     raw = {
         "base_url": "http://localhost/v1",
@@ -93,7 +93,7 @@ def test_parse_family_pricing_missing_fields():
     }
 
     with pytest.raises(
-        OmnigentError, match="requires both 'input_per_million' and 'output_per_million'"
+        PantheonError, match="requires both 'input_per_million' and 'output_per_million'"
     ):
         _parse_family("provider", "openai", raw)
 
@@ -131,7 +131,7 @@ def test_fetch_pricing_with_custom_provider():
 
 def test_fetch_pricing_fallback_to_catalog(monkeypatch: pytest.MonkeyPatch):
     """Test that pricing falls back to catalog when no custom pricing."""
-    from omnigent.llms.context_window import ModelPricing
+    from pantheon.llms.context_window import ModelPricing
 
     catalog_pricing = ModelPricing(input_per_token=1.0, output_per_token=2.0)
     requested_models: list[str] = []
@@ -141,7 +141,7 @@ def test_fetch_pricing_fallback_to_catalog(monkeypatch: pytest.MonkeyPatch):
         return catalog_pricing
 
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "pantheon.llms.context_window.fetch_model_pricing",
         fetch_catalog_pricing,
     )
     # Provider with no custom pricing
@@ -253,12 +253,12 @@ def test_fetch_pricing_with_explicit_provider_entry_beats_default(
     always resolves the default provider, so sessions on a non-default named
     provider were charged the wrong rate.
     """
-    from omnigent.onboarding.provider_config import load_providers
+    from pantheon.onboarding.provider_config import load_providers
 
     monkeypatch.delenv("PRICING_TEST_KEY", raising=False)
-    monkeypatch.delenv("OMNIGENT_PRICING_TEST_KEY", raising=False)
+    monkeypatch.delenv("PANTHEON_PRICING_TEST_KEY", raising=False)
     monkeypatch.delenv("PRICING_TEST_ENDPOINT", raising=False)
-    monkeypatch.delenv("OMNIGENT_PRICING_TEST_ENDPOINT", raising=False)
+    monkeypatch.delenv("PANTHEON_PRICING_TEST_ENDPOINT", raising=False)
     expensive_entry = load_providers(
         {
             "providers": {
@@ -289,7 +289,7 @@ def test_fetch_pricing_with_explicit_provider_entry_beats_default(
 
     # catalog must not be consulted
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "pantheon.llms.context_window.fetch_model_pricing",
         lambda _model: (_ for _ in ()).throw(AssertionError("catalog must not be called")),
     )
 
@@ -316,8 +316,8 @@ def test_fetch_pricing_provider_entry_without_pricing_falls_through_to_catalog(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """When the explicit provider_entry has no custom pricing, catalog is used."""
-    from omnigent.llms.context_window import ModelPricing
-    from omnigent.onboarding.provider_config import load_providers
+    from pantheon.llms.context_window import ModelPricing
+    from pantheon.onboarding.provider_config import load_providers
 
     # Entry with no pricing block.
     entry_no_pricing = load_providers(
@@ -335,7 +335,7 @@ def test_fetch_pricing_provider_entry_without_pricing_falls_through_to_catalog(
     )["bare-provider"]
     catalog_pricing = ModelPricing(input_per_token=5.0, output_per_token=15.0)
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "pantheon.llms.context_window.fetch_model_pricing",
         lambda _model: catalog_pricing,
     )
 
@@ -349,7 +349,7 @@ def test_fetch_pricing_provider_entry_without_pricing_falls_through_to_catalog(
 
 def _named_entry(name: str, input_per_million: float, output_per_million: float):
     """Build a real ProviderEntry with custom pricing via the public parser."""
-    from omnigent.onboarding.provider_config import load_providers
+    from pantheon.onboarding.provider_config import load_providers
 
     return load_providers(
         {
@@ -378,11 +378,11 @@ def test_fetch_pricing_provider_entry_without_harness_is_ignored(
     The entry's custom rate must not leak in: the call falls through to the
     catalog exactly as an unpriced session does.
     """
-    from omnigent.llms.context_window import ModelPricing
+    from pantheon.llms.context_window import ModelPricing
 
     catalog_pricing = ModelPricing(input_per_token=5.0, output_per_token=15.0)
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "pantheon.llms.context_window.fetch_model_pricing",
         lambda _model: catalog_pricing,
     )
 
@@ -402,7 +402,7 @@ def test_fetch_pricing_follows_the_provider_entry_it_is_given(
     each provider's own rate, never the rate cached for the other provider.
     """
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "pantheon.llms.context_window.fetch_model_pricing",
         lambda _model: (_ for _ in ()).throw(AssertionError("catalog must not be called")),
     )
     cheap = _named_entry("cheap-named", 1.0, 2.0)

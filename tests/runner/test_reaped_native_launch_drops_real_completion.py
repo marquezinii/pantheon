@@ -19,10 +19,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.inner.executor import NativeTurnAcceptance
-from omnigent.runner import create_runner_app, subagent_work
-from omnigent.runner.tool_dispatch import execute_tool
+from pantheon.harnesses.claude_native import bridge as claude_native_bridge
+from pantheon.inner.executor import NativeTurnAcceptance
+from pantheon.runner import create_runner_app, subagent_work
+from pantheon.runner.tool_dispatch import execute_tool
 from tests.runner.conftest import (
     _BlockingHarnessClient,
     _drain_session_event_queue,
@@ -115,9 +115,9 @@ async def test_reaped_native_launch_must_not_discard_childs_real_completion(
     afterwards must replace it, be delivered, and wake the parent, or the
     parent never learns the work actually finished.
     """
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
-    monkeypatch.delenv("OMNIGENT_SUBAGENT_LAUNCH_TIMEOUT_S", raising=False)
+    monkeypatch.delenv("PANTHEON_SUBAGENT_LAUNCH_TIMEOUT_S", raising=False)
     budget_s = subagent_work._DEFAULT_SUBAGENT_LAUNCH_TIMEOUT_S
     parent_id = uuid.uuid4().hex
     child_id = uuid.uuid4().hex
@@ -480,7 +480,7 @@ async def test_native_prompt_delivery_takes_dispatch_out_of_launching(
     the turn start, or an approval wait, after Codex accepted the prompt is
     working too.
     """
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
     # No real Claude Code bridge exists here, so the relay's tools/list
     # notification would spin forever waiting for one.
@@ -603,7 +603,7 @@ async def test_bare_native_idle_does_not_respend_the_reapers_guess(
     dropping the genuine completion that follows -- whether the parent already
     read the guess or its inbox was missing when the reaper fired.
     """
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
     monkeypatch.setattr(claude_native_bridge, "post_tools_changed", lambda *a, **k: None)
 

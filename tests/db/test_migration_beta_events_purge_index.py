@@ -13,8 +13,8 @@ from alembic.runtime.migration import HeadMaintainer
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import DBAPIError, OperationalError
 
-from omnigent.db.beta_factory_models import SqlBetaFactoryEvent
-from omnigent.db.utils import (
+from pantheon.db.beta_factory_models import SqlBetaFactoryEvent
+from pantheon.db.utils import (
     _get_current_db_revision,
     get_or_create_engine,
 )

@@ -51,7 +51,7 @@ _REPLY = "Noted the timer."
 # between turns, with at least this long before the next tick.
 _STOP_MARGIN_S = 4.0
 # Timers are off until a server enables their release feature.
-_TIMERS_FEATURE = {"OMNIGENT_FEATURES": "session_timers"}
+_TIMERS_FEATURE = {"PANTHEON_FEATURES": "session_timers"}
 
 
 @contextmanager
@@ -63,7 +63,7 @@ def _timer_stack(tmp_path: Path) -> Iterator[tuple[ServerRunner, httpx.Client]]:
             base_url=stack.base_url,
             trust_env=False,
             timeout=60,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         stack.start_runner()

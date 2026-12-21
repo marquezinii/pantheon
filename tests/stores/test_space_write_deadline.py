@@ -9,10 +9,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.stores.space_store import deadline as deadline_module
-from omnigent.stores.space_store import local as local_module
-from omnigent.stores.space_store.deadline import WriteDeadlineExceeded, write_fence
-from omnigent.stores.space_store.local import LocalSpaceFiles, LocalSpaceStore
+from pantheon.stores.space_store import deadline as deadline_module
+from pantheon.stores.space_store import local as local_module
+from pantheon.stores.space_store.deadline import WriteDeadlineExceeded, write_fence
+from pantheon.stores.space_store.local import LocalSpaceFiles, LocalSpaceStore
 from tests._helpers.file_access import posix_path
 
 
@@ -145,7 +145,7 @@ def test_a_create_whose_deadline_passes_after_its_record_commits_succeeds(
 ) -> None:
     # The record's file is the commit; its create index, written after it, is bookkeeping. A
     # deadline that passes in between must not fail the done create, and the index is written.
-    from omnigent.spaces.documents import ImmutableDocumentStore, StoreLimits
+    from pantheon.spaces.documents import ImmutableDocumentStore, StoreLimits
 
     files = _files(tmp_path)
     store = ImmutableDocumentStore(files, "data", limits=StoreLimits())

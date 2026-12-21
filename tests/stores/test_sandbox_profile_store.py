@@ -5,8 +5,8 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from sqlalchemy import inspect
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.stores.sandbox_profile_store import (
+from pantheon.db.db_models import workspace_scope
+from pantheon.stores.sandbox_profile_store import (
     PROFILE_HOST_PAGE_SIZE,
     PROFILE_HOST_SESSION_LIMIT,
     PROFILE_LABEL_KEYS,
@@ -30,7 +30,7 @@ def _seed_host_history(store, host_id: str, count: int) -> None:
 
     from sqlalchemy import insert
 
-    from omnigent.db.db_models import SqlConversationMetadata
+    from pantheon.db.db_models import SqlConversationMetadata
 
     with store._session_immediate("seed_large_host_history") as session:
         session.execute(
@@ -48,8 +48,8 @@ def test_host_recovery_has_a_fixed_work_bound_and_skips_ordinary_hosts(store, mo
 
     from sqlalchemy import event
 
-    from omnigent.server.sandbox_profiles import SandboxProfileCatalog
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.sandbox_profiles import SandboxProfileCatalog
+    from pantheon.stores.host_store import HostStore
 
     host_id = uuid4().hex
     hosts = HostStore(store.storage_location)
@@ -116,8 +116,8 @@ def test_profile_host_checks_reuse_the_host_row_the_caller_loaded(store, monkeyp
     from unittest.mock import Mock
     from uuid import uuid4
 
-    from omnigent.server.sandbox_profiles import SandboxProfileCatalog
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.sandbox_profiles import SandboxProfileCatalog
+    from pantheon.stores.host_store import HostStore
 
     host_id = uuid4().hex
     hosts = HostStore(store.storage_location)
@@ -172,7 +172,7 @@ def test_reference_survives_restart_without_schema_changes(store):
     assert "sandbox_profile_bindings" not in inspect(store._engine).get_table_names()
     assert all(
         "runner_host" not in index["name"]
-        for index in inspect(store._engine).get_indexes("omnigent_conversation_metadata")
+        for index in inspect(store._engine).get_indexes("pantheon_conversation_metadata")
     )
     assert all(len(value) <= 256 for value in store.get_conversation(session.id).labels.values())
     assert store.get_profile_labels([session.id]) == {session.id: profile_labels(PROFILE)}
@@ -327,8 +327,8 @@ def test_oversized_identity_is_rejected_without_partial_labels(store):
 def test_legacy_partial_labels_do_not_block_ordinary_host_changes(store, legacy_key):
     from uuid import uuid4
 
-    from omnigent.db.db_models import SqlConversationLabel
-    from omnigent.stores.host_store import HostStore
+    from pantheon.db.db_models import SqlConversationLabel
+    from pantheon.stores.host_store import HostStore
 
     hosts = HostStore(store.storage_location)
     first, second = uuid4().hex, uuid4().hex

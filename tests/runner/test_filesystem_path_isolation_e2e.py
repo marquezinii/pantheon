@@ -17,11 +17,11 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.entities import DEFAULT_ENVIRONMENT_ID
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.os_env import OSEnvironment, create_os_environment
-from omnigent.runner import create_runner_app
-from omnigent.runner.resource_registry import SessionResourceRegistry
+from pantheon.entities import DEFAULT_ENVIRONMENT_ID
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.os_env import OSEnvironment, create_os_environment
+from pantheon.runner import create_runner_app
+from pantheon.runner.resource_registry import SessionResourceRegistry
 from tests.runner.helpers import NullServerClient
 
 _SECRET = "TOP-SECRET-CREDENTIAL-do-not-leak"

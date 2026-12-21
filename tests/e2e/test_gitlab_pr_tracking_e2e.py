@@ -12,11 +12,11 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.git_providers import reset_for_tests
-from omnigent.harnesses.claude_native import bridge
-from omnigent.native.tool_observer_hook import hook_settings
-from omnigent.runner.session_prs import SessionPrRegistry
-from omnigent.workspace_fs import WorkspaceReader
+from pantheon.git_providers import reset_for_tests
+from pantheon.harnesses.claude_native import bridge
+from pantheon.native.tool_observer_hook import hook_settings
+from pantheon.runner.session_prs import SessionPrRegistry
+from pantheon.workspace_fs import WorkspaceReader
 
 URL = "https://gitlab.com/team/sub/project/-/merge_requests/7"
 
@@ -33,8 +33,8 @@ def _isolated_registry() -> Iterator[None]:
 async def test_native_hook_tracks_gitlab_mr_without_observer_io(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, harness: str, operation: str
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setattr(bridge, "_TRUSTED_PARENT", tmp_path)
     monkeypatch.setattr(bridge, "_BRIDGE_ROOT", tmp_path / "bridges")
     binary = tmp_path / "bin"
@@ -77,7 +77,7 @@ async def test_native_hook_tracks_gitlab_mr_without_observer_io(
         "/bin/sh",
         "-c",
         str(
-            hook_settings(bridge_dir, sys.executable, f"omnigent.harnesses.{harness}.hook")[
+            hook_settings(bridge_dir, sys.executable, f"pantheon.harnesses.{harness}.hook")[
                 "command"
             ]
         ),

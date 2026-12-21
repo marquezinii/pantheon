@@ -33,9 +33,9 @@ from __future__ import annotations
 
 import sys
 
-from omnigent_client import BlockContext, TextChunk, TextDone
-from omnigent_ui_sdk.terminal._formatter import RichBlockFormatter
-from omnigent_ui_sdk.terminal._host import TerminalHost
+from pantheon_client import BlockContext, TextChunk, TextDone
+from pantheon_ui_sdk.terminal._formatter import RichBlockFormatter
+from pantheon_ui_sdk.terminal._host import TerminalHost
 
 
 def _main() -> None:

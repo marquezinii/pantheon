@@ -6,9 +6,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.server import session_metadata_logging as metadata
-from omnigent.stores.conversation_store import (
+from pantheon.entities import Conversation
+from pantheon.server import session_metadata_logging as metadata
+from pantheon.stores.conversation_store import (
     CREATED_BY_SESSION_LABEL_KEY,
     SCHEDULED_TASK_ORIGIN_LABEL_KEY,
 )
@@ -46,7 +46,7 @@ def _child(**kwargs: object) -> Conversation:
 def test_native_mirror_keeps_own_identity_when_parent_spec_is_unavailable(
     wrapper: str, harness: str
 ) -> None:
-    conv = _child(labels={"omnigent.wrapper": wrapper, "description": "private task"})
+    conv = _child(labels={"pantheon.wrapper": wrapper, "description": "private task"})
     resolver = Mock(side_effect=RuntimeError("parent bundle was deleted"))
 
     with capture_debug_rows("server") as rows:
@@ -73,7 +73,7 @@ def test_native_session_metadata_survives_missing_agent_spec_without_a_lookup() 
         updated_at=1,
         root_conversation_id="main",
         agent_id="deleted_agent",
-        labels={"omnigent.wrapper": "codex-native-ui"},
+        labels={"pantheon.wrapper": "codex-native-ui"},
     )
     resolver = Mock(side_effect=RuntimeError("bundle missing"))
     with capture_debug_rows("server") as rows:
@@ -112,7 +112,7 @@ def test_metadata_resolves_the_child_agent_harness(
 
 
 def test_acp_mirror_does_not_resolve_its_copied_parent_agent() -> None:
-    conv = _child(labels={"omnigent.acp.subagent_id": "worker"})
+    conv = _child(labels={"pantheon.acp.subagent_id": "worker"})
     resolver = Mock(return_value="claude-native")
 
     with capture_debug_rows("server") as rows:

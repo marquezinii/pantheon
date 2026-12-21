@@ -1,4 +1,4 @@
-"""``omnigent session create`` starts a worker from a script, end to end.
+"""``pantheon session create`` starts a worker from a script, end to end.
 
 The CLI runs as its own process, the way a worker-pool script calls it. With
 no ``--host-id`` it starts this machine's host daemon against the server, binds
@@ -37,11 +37,11 @@ _MANAGED_REPLY_TIMEOUT_S = 180.0
 _TEARDOWN_SLACK_S = 120.0
 
 
-def _omnigent(
+def _pantheon(
     args: list[str], *, env: dict[str, str], cwd: Path, stdin: str | None = None
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "omnigent", *args],
+        [sys.executable, "-m", "pantheon", *args],
         input=stdin,
         cwd=cwd,
         env=env,
@@ -65,9 +65,9 @@ def test_session_create_starts_a_worker_on_this_host_and_queues_its_task(
 
     # A machine of its own: the shared test server keeps one host row per name.
     home = tmp_path / "home"
-    (home / ".omnigent").mkdir(parents=True)
+    (home / ".pantheon").mkdir(parents=True)
     host_id = uuid.uuid4().hex
-    (home / ".omnigent" / "config.yaml").write_text(
+    (home / ".pantheon" / "config.yaml").write_text(
         yaml.safe_dump({"host": {"host_id": host_id, "name": f"e2e-cli-{host_id[:12]}"}})
     )
     workspace = tmp_path / "repo"
@@ -78,10 +78,10 @@ def test_session_create_starts_a_worker_on_this_host_and_queues_its_task(
         "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
         "OPENAI_API_KEY": "mock-key",
         # A remote-mode host daemon forwards only the credentials its owner names.
-        "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "OPENAI_API_KEY,OPENAI_BASE_URL",
+        "PANTHEON_RUNNER_ENV_PASSTHROUGH": "OPENAI_API_KEY,OPENAI_BASE_URL",
     }
     try:
-        created = _omnigent(
+        created = _pantheon(
             [
                 *("session", "create", "--server", live_server, "--agent-id", agent_id),
                 *("--title", "CLI worker", "--message-file", "-", "--json"),
@@ -111,7 +111,7 @@ def test_session_create_starts_a_worker_on_this_host_and_queues_its_task(
         )
         assert marker in answer
     finally:
-        _omnigent(["host", "stop", "--server", live_server], env=env, cwd=workspace)
+        _pantheon(["host", "stop", "--server", live_server], env=env, cwd=workspace)
 
 
 @pytest.mark.posix_only
@@ -123,24 +123,24 @@ def test_session_create_runs_a_worker_in_a_managed_sandbox(
     configure_mock_llm(isolated_mock_llm_server_url, [{"text": marker}], match=marker)
     base_env = {key: value for key, value in os.environ.items() if key in _AMBIENT_ENV_ALLOWLIST}
     home = tmp_path / "home"
-    (home / ".omnigent").mkdir(parents=True)
+    (home / ".pantheon").mkdir(parents=True)
     llm_env = {
         "OPENAI_BASE_URL": f"{isolated_mock_llm_server_url}/v1",
         "OPENAI_API_KEY": "mock-key",
-        "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "OPENAI_API_KEY,OPENAI_BASE_URL",
+        "PANTHEON_RUNNER_ENV_PASSTHROUGH": "OPENAI_API_KEY,OPENAI_BASE_URL",
     }
     cli_env = {
         **base_env,
         **llm_env,
         "HOME": str(home),
-        "OMNIGENT_CONFIG_HOME": str(home / ".omnigent"),
+        "PANTHEON_CONFIG_HOME": str(home / ".pantheon"),
     }
     sandbox_host_id = uuid.uuid4().hex
     with (
         server_runner(
             tmp_path / "stack",
             server_bootstrap="from tests.e2e._gateway_preview_server import main; main()",
-            server_env={**llm_env, "OMNIGENT_E2E_GATEWAY_ROOT": str(tmp_path)},
+            server_env={**llm_env, "PANTHEON_E2E_GATEWAY_ROOT": str(tmp_path)},
             base_env=base_env,
             server_cwd=Path(__file__).resolve().parents[2],
             health_timeout=_SERVER_HEALTH_TIMEOUT_S,
@@ -148,7 +148,7 @@ def test_session_create_runs_a_worker_in_a_managed_sandbox(
         httpx.Client(base_url=stack.base_url, trust_env=False, timeout=60) as client,
     ):
         agent_id = lookup_agent_id(client, upload_agent(client, _write_smoke_agent_yaml(tmp_path)))
-        created = _omnigent(
+        created = _pantheon(
             [
                 *("session", "create", "--server", stack.base_url, "--agent-id", agent_id),
                 *("--host-type", "managed", "--sandbox-provider", "test-gateway"),

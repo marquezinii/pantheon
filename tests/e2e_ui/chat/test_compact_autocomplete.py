@@ -20,7 +20,7 @@ def test_tab_completes_compact_until_explicit_submit(
     if harness == "claude-native":
         payload["labels"] = {
             **payload.get("labels", {}),
-            "omnigent.wrapper": "claude-code-native-ui",
+            "pantheon.wrapper": "claude-code-native-ui",
         }
     if busy:
         payload["status"] = "running"
@@ -40,7 +40,7 @@ def test_tab_completes_compact_until_explicit_submit(
 
     page.route(f"**/v1/sessions/{session_id}/events", accept_message)
     # Queue busy follow-ups instead of steering them (Always steer defaults on).
-    page.add_init_script("localStorage.setItem('omnigent:always-steer', 'false')")
+    page.add_init_script("localStorage.setItem('pantheon:always-steer', 'false')")
     page.goto(f"{base_url}/c/{session_id}?view=chat")
     composer = page.get_by_label("Message the agent")
     expect(composer).to_be_visible(timeout=30_000)

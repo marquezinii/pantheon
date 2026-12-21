@@ -330,7 +330,7 @@ it.each(["shared", "owned"] as const)(
         wireListRow("known-lead", {
           project_id: projectId,
           owner: mine.owner,
-          labels: { "omnigent.project_identity_id": "orchestrator" },
+          labels: { "pantheon.project_identity_id": "orchestrator" },
         }),
         wireListRow("known-child", {
           project_id: projectId,
@@ -471,7 +471,7 @@ it("does not read known owned Factory roles while the per-user flag is off", asy
     wireListRow("known-role", {
       project_id: namesake.id,
       owner: mine.owner,
-      labels: { "omnigent.project_identity_id": "orchestrator" },
+      labels: { "pantheon.project_identity_id": "orchestrator" },
     }),
     wireListRow("known-role-child", {
       project_id: namesake.id,
@@ -517,7 +517,7 @@ it.each([false, true, "legacy"] as const)(
       wireListRow(id, {
         owner: mine.owner,
         project_id: projectId,
-        labels: { "omnigent.project_identity_id": id === "lead" ? "orchestrator" : id },
+        labels: { "pantheon.project_identity_id": id === "lead" ? "orchestrator" : id },
         family,
         ...extra,
       });
@@ -618,7 +618,7 @@ it.each([true, false])(
         id: "resolved",
         object: "conversation",
         title: "Loaded resolved role",
-        labels: { "omnigent.project_identity_id": "resolved" },
+        labels: { "pantheon.project_identity_id": "resolved" },
         project_id: other.id,
         status: "idle",
         pending_elicitations_count: 0,
@@ -898,7 +898,7 @@ it.each(["project home", "Factory Lead session"])(
         id: "shared_session",
         projectId: other.id,
         parentSessionId: null,
-        labels: { "omnigent.project_identity_id": "00000000000000000000000000000001" },
+        labels: { "pantheon.project_identity_id": "00000000000000000000000000000001" },
       });
     }
     fireEvent.click(

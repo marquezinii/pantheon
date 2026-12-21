@@ -25,9 +25,9 @@ import pytest
 import yaml
 
 from dev.repro_env.runtime import write_model_config
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
-from omnigent.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.mock_llm import advertised_tool_names
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -149,7 +149,7 @@ def _model_session(
         "name": model,
         "prompt": "Share files with the user when asked.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": model,
             "config": {"harness": "openai-agents"},
             "auth": {
@@ -165,7 +165,7 @@ def _model_session(
         "/v1/sessions",
         bundle_files({"config.yaml": yaml.safe_dump(config).encode()}),
         metadata=metadata,
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     created.raise_for_status()
     session_id = created.json()["session_id"]
@@ -196,7 +196,7 @@ def test_model_turn_shares_and_reads_session_files_with_the_file_tools_on(
     attachment = http_client.post(
         f"/v1/sessions/{session_id}/resources/files",
         files={"file": ("brief.txt", b"brief from the user", "text/plain")},
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     attachment.raise_for_status()
     brief_id = attachment.json()["id"]
@@ -297,12 +297,12 @@ def test_spec_controls_which_file_tools_a_turn_is_offered(
     assert advertised & (_FILE_TOOLS | _OLD_NAMES) == expected, sorted(advertised)
 
 
-def _omnigent_tool_names(requests: list[dict[str, Any]]) -> set[str]:
+def _pantheon_tool_names(requests: list[dict[str, Any]]) -> set[str]:
     """
-    Name the Omnigent relay tools a native CLI offered its model.
+    Name the Pantheon relay tools a native CLI offered its model.
 
-    Claude Code prefixes them with ``mcp__omnigent__``; Codex groups them in an
-    ``mcp__omnigent`` namespace.
+    Claude Code prefixes them with ``mcp__pantheon__``; Codex groups them in an
+    ``mcp__pantheon`` namespace.
 
     :param requests: Captured model requests.
     :returns: Bare tool names, e.g. ``{"sys_files_upload"}``.
@@ -312,9 +312,9 @@ def _omnigent_tool_names(requests: list[dict[str, Any]]) -> set[str]:
         for tool in request.get("tools") or []:
             if not isinstance(tool, dict) or not isinstance(tool.get("name"), str):
                 continue
-            if tool["name"].startswith("mcp__omnigent__"):
-                names.add(tool["name"].removeprefix("mcp__omnigent__"))
-            elif tool["name"] == "mcp__omnigent":
+            if tool["name"].startswith("mcp__pantheon__"):
+                names.add(tool["name"].removeprefix("mcp__pantheon__"))
+            elif tool["name"] == "mcp__pantheon":
                 names.update(
                     nested["name"]
                     for nested in tool.get("tools") or []
@@ -325,12 +325,12 @@ def _omnigent_tool_names(requests: list[dict[str, Any]]) -> set[str]:
 
 @pytest.mark.timeout(360)
 @pytest.mark.parametrize("harness", ["claude", "codex"])
-def test_native_cli_uploads_a_workspace_file_through_the_omnigent_relay(
+def test_native_cli_uploads_a_workspace_file_through_the_pantheon_relay(
     tmp_path: Path, isolated_mock_llm_server_url: str, harness: str
 ) -> None:
     """
     A real Claude Code or Codex CLI, launched by a real host for an agent that
-    sets ``tool_groups.files: true``, is offered the three tools by Omnigent's
+    sets ``tool_groups.files: true``, is offered the three tools by Pantheon's
     relay and uploads a file from its workspace with ``sys_files_upload``.
     """
     for binary in (harness, "tmux"):
@@ -362,19 +362,19 @@ def test_native_cli_uploads_a_workspace_file_through_the_omnigent_relay(
         launcher = bin_dir / "codex"
         launcher.write_text(
             f"#!/bin/sh\nexec {shlex.quote(codex)} "
-            '-c mcp_servers.omnigent.startup_timeout_sec=60 "$@"\n'
+            '-c mcp_servers.pantheon.startup_timeout_sec=60 "$@"\n'
         )
         launcher.chmod(0o755)
         base_env["PATH"] = f"{bin_dir}{os.pathsep}{base_env['PATH']}"
     env = {
-        "OMNIGENT_CONFIG_HOME": str(config),
+        "PANTHEON_CONFIG_HOME": str(config),
         "CLAUDE_CONFIG_DIR": str(tmp_path / "claude-config"),
         "CODEX_HOME": str(tmp_path / "codex-config"),
-        "OMNIGENT_CODEX_NATIVE_STATE_DIR": str(tmp_path / "codex-state"),
+        "PANTHEON_CODEX_NATIVE_STATE_DIR": str(tmp_path / "codex-state"),
         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_SKIP_WEB_UI": "true",
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_WEB_UI": "true",
     }
     upload_prompt = f"FILE_TOOLS_PROBE_{harness}: share report.md with me."
     probe = f"FILE_TOOLS_READY_{harness}: acknowledge."
@@ -393,7 +393,7 @@ def test_native_cli_uploads_a_workspace_file_through_the_omnigent_relay(
                 tmp_path,
                 server_cwd=_REPO,
                 base_env=base_env,
-                server_env={**env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": None},
+                server_env={**env, "PANTHEON_RUNNER_TUNNEL_TOKEN": None},
                 workspace=workspace,
                 poll_interval=0.2,
             )
@@ -406,8 +406,8 @@ def test_native_cli_uploads_a_workspace_file_through_the_omnigent_relay(
                 trust_env=False,
                 timeout=60,
                 headers={
-                    "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                    "x-omnigent-background-session-titles": "off",
+                    "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
+                    "x-pantheon-background-session-titles": "off",
                 },
             )
         )
@@ -437,7 +437,7 @@ def test_native_cli_uploads_a_workspace_file_through_the_omnigent_relay(
             metadata={
                 "host_id": host["host_id"],
                 "workspace": str(workspace),
-                # Codex asks before each Omnigent tool call by default; the
+                # Codex asks before each Pantheon tool call by default; the
                 # mocked automatic reviewer approves the upload instead.
                 **(
                     {
@@ -471,7 +471,7 @@ def test_native_cli_uploads_a_workspace_file_through_the_omnigent_relay(
             snapshot = client.get(f"/v1/sessions/{session_id}").json()
             assert not snapshot.get("last_task_error"), snapshot["last_task_error"]
             requests = [r for r in get_mock_requests(mock_url) if probe in json.dumps(r)]
-            offered = _omnigent_tool_names(requests)
+            offered = _pantheon_tool_names(requests)
             if "sys_files_upload" in offered:
                 return offered
             if snapshot["status"] == "idle" and len(requests) >= sent_probes:
@@ -490,10 +490,10 @@ def test_native_cli_uploads_a_workspace_file_through_the_omnigent_relay(
 
         upload_call: dict[str, Any] = {
             "call_id": "share_report",
-            "name": "mcp__omnigent__sys_files_upload"
+            "name": "mcp__pantheon__sys_files_upload"
             if harness == "claude"
             else "sys_files_upload",
-            **({"namespace": "mcp__omnigent"} if harness == "codex" else {}),
+            **({"namespace": "mcp__pantheon"} if harness == "codex" else {}),
             "arguments": json.dumps({"path": "report.md"}),
         }
         configure_mock_llm(
@@ -503,7 +503,7 @@ def test_native_cli_uploads_a_workspace_file_through_the_omnigent_relay(
             match=upload_prompt,
             # Codex's approval review quotes the prompt but advertises no relay tools.
             required_tools=[
-                "mcp__omnigent__sys_files_upload" if harness == "claude" else "mcp__omnigent"
+                "mcp__pantheon__sys_files_upload" if harness == "claude" else "mcp__pantheon"
             ],
         )
         send(upload_prompt)
@@ -539,12 +539,12 @@ def test_isolating_runner_keeps_uploads_inside_each_session(tmp_path: Path) -> N
     """
     base_env = _stack_base_env()
     with server_runner(tmp_path, base_env=base_env, poll_interval=0.2) as stack:
-        stack.start_runner(env={"OMNIGENT_RUNNER_ISOLATE_SESSION": "1"})
+        stack.start_runner(env={"PANTHEON_RUNNER_ISOLATE_SESSION": "1"})
         with httpx.Client(
             base_url=stack.base_url,
             trust_env=False,
             timeout=60,
-            headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+            headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
         ) as client:
             spec = {
                 "name": "isolated-files",
@@ -602,7 +602,7 @@ def test_model_turn_uploads_only_from_the_session_workspace(
     """
     A model turn's ``sys_files_upload`` reads the session's own workspace: it shares
     the report ``sys_os_write`` just wrote there and refuses a file outside it.
-    ``omnigent chat`` and ``omnigent run`` isolate sessions and use the launch
+    ``pantheon chat`` and ``pantheon run`` isolate sessions and use the launch
     directory as both workspaces; a shared runner may serve a session elsewhere.
     """
     runner_workspace = tmp_path / "runner-workspace"
@@ -626,12 +626,12 @@ def test_model_turn_uploads_only_from_the_session_workspace(
     with server_runner(
         tmp_path, base_env=_stack_base_env(), workspace=runner_workspace, poll_interval=0.2
     ) as stack:
-        stack.start_runner(env={"OMNIGENT_RUNNER_ISOLATE_SESSION": "1" if isolating else "0"})
+        stack.start_runner(env={"PANTHEON_RUNNER_ISOLATE_SESSION": "1" if isolating else "0"})
         with httpx.Client(
             base_url=stack.base_url,
             trust_env=False,
             timeout=60,
-            headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+            headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
         ) as client:
             session_id = _model_session(
                 client,

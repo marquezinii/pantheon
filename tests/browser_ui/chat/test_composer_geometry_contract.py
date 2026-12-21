@@ -531,7 +531,7 @@ def test_picker_rows_follow_the_row_grid(
         selected_model="opus[1m]",
     )
     chat.update_session(
-        labels={"omnigent.wrapper": "claude-code-native-ui"}, reasoning_effort="high"
+        labels={"pantheon.wrapper": "claude-code-native-ui"}, reasoning_effort="high"
     )
     _surface(page, chat, surface, viewport)
     if surface == "landing":
@@ -636,7 +636,7 @@ def test_model_flyout_stays_inside_the_chat_beside_the_workspace(
         models=[model_option("sonnet", display_name="Sonnet 5", is_default=True)],
         selected_model="sonnet",
     )
-    chat.update_session(labels={"omnigent.wrapper": "claude-code-native-ui"})
+    chat.update_session(labels={"pantheon.wrapper": "claude-code-native-ui"})
     open_live(page, chat, DESKTOP)
     page.get_by_role("button", name="Expand right panel").click()
     workspace = page.get_by_role("complementary", name="Workspace")
@@ -695,7 +695,7 @@ def test_queued_rows_and_nested_workspace_share_the_tray_grid(
 ) -> None:
     chat = chat_session_contract
     # Queue busy follow-ups instead of steering them (Always steer defaults on).
-    page.add_init_script("localStorage.setItem('omnigent:always-steer', 'false')")
+    page.add_init_script("localStorage.setItem('pantheon:always-steer', 'false')")
     open_live(page, chat, DESKTOP)
     chat.emit_busy("geometry-turn")
     composer = page.get_by_label("Message the agent")
@@ -750,7 +750,7 @@ def test_chat_width_scales_while_prose_remains_readable(
     font_size: int,
 ) -> None:
     chat = chat_session_contract
-    page.add_init_script(f"localStorage.setItem('omnigent:ui-font-size', '{font_size}')")
+    page.add_init_script(f"localStorage.setItem('pantheon:ui-font-size', '{font_size}')")
     seed_items(
         chat,
         list(

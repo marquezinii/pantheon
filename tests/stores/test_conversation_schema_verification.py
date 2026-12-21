@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db import utils
-from omnigent.db.db_models import ConversationBase
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.db import utils
+from pantheon.db.db_models import ConversationBase
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.statements import is_write_statement, recorded_statements
 
 

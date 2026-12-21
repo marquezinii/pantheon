@@ -29,7 +29,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.loop_responsiveness import ResponsivenessProbe, assert_responsive, rest_probe
 from tests._helpers.server_runner import ServerRunner, server_runner
 
@@ -63,7 +63,7 @@ def _slow_grants(conn, cursor, statement, parameters, context, executemany):
     time.sleep(seconds)
 
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -87,7 +87,7 @@ def _device_grant_refresh_token(client: httpx.Client) -> str:
     approved = client.post(
         "/oauth/device/approve",
         data={"user_code": flow["user_code"]},
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     assert approved.status_code == 200 and "Connected" in approved.text, approved.text
     client.cookies.clear()
@@ -123,15 +123,15 @@ def stack(tmp_path: Path) -> Iterator[tuple[ServerRunner, Path, Path]]:
         server_env={
             "E2E_GRANT_DELAY_FILE": str(delay_file),
             "E2E_GRANT_FAULT_LOG": str(fault_log),
-            "OMNIGENT_AUTH_PROVIDER": "accounts",
-            "OMNIGENT_LOCAL_SINGLE_USER": None,
-            "OMNIGENT_ACCOUNTS_BASE_URL": "http://127.0.0.1",
-            "OMNIGENT_ACCOUNTS_COOKIE_SECRET": "ab" * 32,
-            "OMNIGENT_ACCOUNTS_INIT_ADMIN_USERNAME": _ADMIN["username"],
-            "OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD": _ADMIN["password"],
-            "OMNIGENT_ACCOUNTS_AUTO_OPEN": "0",
-            "OMNIGENT_ADMIN_CREDENTIALS_PATH": str(tmp_path / "admin-creds"),
-            "OMNIGENT_DEVICE_GRANT_ENABLED": "1",
+            "PANTHEON_AUTH_PROVIDER": "accounts",
+            "PANTHEON_LOCAL_SINGLE_USER": None,
+            "PANTHEON_ACCOUNTS_BASE_URL": "http://127.0.0.1",
+            "PANTHEON_ACCOUNTS_COOKIE_SECRET": "ab" * 32,
+            "PANTHEON_ACCOUNTS_INIT_ADMIN_USERNAME": _ADMIN["username"],
+            "PANTHEON_ACCOUNTS_INIT_ADMIN_PASSWORD": _ADMIN["password"],
+            "PANTHEON_ACCOUNTS_AUTO_OPEN": "0",
+            "PANTHEON_ADMIN_CREDENTIALS_PATH": str(tmp_path / "admin-creds"),
+            "PANTHEON_DEVICE_GRANT_ENABLED": "1",
         },
         server_cwd=_REPO,
         health_timeout=120,

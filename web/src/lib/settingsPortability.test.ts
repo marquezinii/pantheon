@@ -78,7 +78,7 @@ it("preserves unrelated session selections when importing changed pins without a
     version: 1,
     settings: {
       [PINNED_WORKSPACE_TABS_STORAGE_KEY]: '["changes","subagents"]',
-      "omnigent:default-workspace-tab": "files",
+      "pantheon:default-workspace-tab": "files",
     },
   });
   expect(readSessionWorkspaceState("files")).toEqual({
@@ -92,7 +92,7 @@ it("preserves unrelated session selections when importing changed pins without a
     version: 1,
     settings: {
       [PINNED_WORKSPACE_TABS_STORAGE_KEY]: '["changes","github","subagents"]',
-      "omnigent:default-workspace-tab": "files",
+      "pantheon:default-workspace-tab": "files",
     },
   });
   expect(readSessionWorkspaceState("opened")).toEqual(openedPage);
@@ -102,7 +102,7 @@ it("preserves unrelated session selections when importing changed pins without a
     version: 1,
     settings: {
       [PINNED_WORKSPACE_TABS_STORAGE_KEY]: '["changes","github","subagents"]',
-      "omnigent:default-workspace-tab": "subagents",
+      "pantheon:default-workspace-tab": "subagents",
     },
   });
   expect(readSessionWorkspaceState("opened")).toEqual({ openPanels: ["github"] });
@@ -124,7 +124,7 @@ it.each([
     version: 1,
     settings: {
       [PINNED_WORKSPACE_TABS_STORAGE_KEY]: pins,
-      "omnigent:default-workspace-tab": defaultTab,
+      "pantheon:default-workspace-tab": defaultTab,
     },
   });
 

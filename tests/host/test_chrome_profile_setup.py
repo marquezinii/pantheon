@@ -21,9 +21,9 @@ from typing import Any
 import psutil
 import pytest
 
-from omnigent.host import chrome_profile_setup
-from omnigent.host.chrome_browser_host import ChromeBrowserHost, ChromeBrowserMode
-from omnigent.host.chrome_profile_setup import (
+from pantheon.host import chrome_profile_setup
+from pantheon.host.chrome_browser_host import ChromeBrowserHost, ChromeBrowserMode
+from pantheon.host.chrome_profile_setup import (
     FAILURE_MESSAGES,
     INVALID_START_PAGE,
     REASON_CANCELLED,
@@ -40,14 +40,14 @@ from omnigent.host.chrome_profile_setup import (
     setup_chrome_command,
     signed_in_profile,
 )
-from omnigent.runner.chrome_browser import (
+from pantheon.runner.chrome_browser import (
     WS_CLOSE_CHROME_BROWSER_SETTING_UP,
     CdpConnection,
     connect_cdp,
     resolve_browser_websocket_url,
 )
-from omnigent.runner.chrome_browser_profile import ChromeBrowserProfileSetup
-from omnigent.runner.chrome_browser_state import (
+from pantheon.runner.chrome_browser_profile import ChromeBrowserProfileSetup
+from pantheon.runner.chrome_browser_state import (
     SETUP_FAILED,
     SETUP_IDLE,
     SETUP_RUNNING,

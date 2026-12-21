@@ -43,7 +43,7 @@ export function QuitDialog({ prompt, onConfirm, onCancel }: QuitDialogProps) {
         }}
       >
         <DialogHeader>
-          <DialogTitle>Quit Omnigent?</DialogTitle>
+          <DialogTitle>Quit Pantheon?</DialogTitle>
           <DialogDescription>{shown?.detail ?? "Your sessions keep running."}</DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2">

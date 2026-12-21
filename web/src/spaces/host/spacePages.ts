@@ -1,4 +1,4 @@
-// Omnigent pages a space can open through the navigation methods. The frame supplies only its
+// Pantheon pages a space can open through the navigation methods. The frame supplies only its
 // own prompt text: it never sees URLs or routing parameters, so the host appends which space a
 // session started from it works with.
 //
@@ -21,7 +21,7 @@ export function composeSpaceContextPrompt(
     prompt.trim(),
     "",
     "---",
-    `Omnigent added this note because the session was started from the space ${JSON.stringify(app.name)} (space_id ${app.id}). To work with its records: ${SPACE_SKILL_INSTRUCTION}`,
+    `Pantheon added this note because the session was started from the space ${JSON.stringify(app.name)} (space_id ${app.id}). To work with its records: ${SPACE_SKILL_INSTRUCTION}`,
   ].join("\n");
 }
 

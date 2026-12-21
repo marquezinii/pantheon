@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from omnigent.util import http_retry
+from pantheon.util import http_retry
 
 _NOW = datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC)
 _FALLBACK_S = 1.5

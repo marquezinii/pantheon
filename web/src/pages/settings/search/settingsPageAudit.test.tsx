@@ -16,7 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { FALLBACK_SERVER_INFO, type ServerInfo } from "@/lib/capabilities";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { SettingsPage } from "@/pages/SettingsPage";
 import type { SettingsSectionId } from "@/shell/settingsNav";
 import {
@@ -197,7 +197,7 @@ const ROUTES: readonly SettingsRoute[] = [
           object: "default_policy",
           name: "block_external",
           type: "python",
-          handler: "omnigent.policies.block_external",
+          handler: "pantheon.policies.block_external",
           factory_params: null,
           enabled: true,
           created_at: 1,
@@ -213,7 +213,7 @@ const ROUTES: readonly SettingsRoute[] = [
       object: "list",
       data: [
         {
-          handler: "omnigent.policies.block_external",
+          handler: "pantheon.policies.block_external",
           kind: "callable",
           name: "block_external",
           description: "Blocks external requests",
@@ -315,7 +315,7 @@ interface InlineAction {
 /** No Electron shell: the page's own starting state, before a scenario installs one. */
 function resetScenario() {
   localStorage.clear();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 }
 
 interface SettingsAuditScenario {
@@ -465,7 +465,7 @@ const PASSWORD_CHANGE = (() => {
   return { reply, release: () => release() };
 })();
 
-const INSTALL_URL = "https://github.example.com/apps/omnigent/installations/new";
+const INSTALL_URL = "https://github.example.com/apps/pantheon/installations/new";
 
 /**
  * Sandbox Integrations with both connections listed, each status answered as given; null
@@ -548,7 +548,7 @@ const SCENARIOS: readonly SettingsAuditScenario[] = [
     scenario: "desktop notification settings",
     ready: [{ row: "notification-mode" }],
     setup: () => {
-      vi.stubGlobal("omnigentDesktop", {
+      vi.stubGlobal("pantheonDesktop", {
         kind: "electron",
         getNotificationSettings: async () => ({
           mode: "when-away",
@@ -581,7 +581,7 @@ const SCENARIOS: readonly SettingsAuditScenario[] = [
     },
     states: { "session-title-instructions": ["loaded"] },
     setup: () => {
-      vi.stubGlobal("omnigentDesktop", {
+      vi.stubGlobal("pantheonDesktop", {
         kind: "electron",
         browserOpenOrNavigate: vi.fn(),
         getDesktopFeatures: async () => ({ trustedRemoteLocalhostPreview: true }),
@@ -1216,7 +1216,7 @@ const SCENARIOS: readonly SettingsAuditScenario[] = [
     scenario: "web › in a Databricks embed",
     embedded: true,
     setup: () =>
-      setOmnigentHostConfig({
+      setPantheonHostConfig({
         themeSettingsUrl: "https://workspace.example.com/settings/appearance",
       }),
     ready: ["Databricks appearance settings"],
@@ -1232,7 +1232,7 @@ const SCENARIOS: readonly SettingsAuditScenario[] = [
         url: "/auth/invite",
         body: {
           token: "invite-token",
-          register_url: "https://omnigent.example.com/register/invite-token",
+          register_url: "https://pantheon.example.com/register/invite-token",
           expires_at: 1_780_086_400,
           is_admin: false,
         },

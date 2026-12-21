@@ -17,8 +17,8 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from omnigent.inner.egress.ca import ensure_ca
-from omnigent.inner.egress.certs import HostCertCache
+from pantheon.inner.egress.ca import ensure_ca
+from pantheon.inner.egress.certs import HostCertCache
 
 ATTACHMENT_HOST = "github.com"
 BUCKET_HOST = "github-production-user-asset-6210df.s3.amazonaws.com"

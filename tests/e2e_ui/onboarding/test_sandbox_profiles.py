@@ -1,7 +1,7 @@
 """Own-environment browser proof with real profile API/SQLite and no cluster.
 
 Only provisioning requests are intercepted. Discovery, authentication and
-revocation use the installed provider and isolated Omnigent server.
+revocation use the installed provider and isolated Pantheon server.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import httpx
 import pytest
 from playwright.sync_api import Page, Route, expect
 
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.live_server import isolated_local_server
 
 
@@ -37,7 +37,7 @@ def sandbox_profile_server(
     )
     with isolated_local_server(
         tmp_path / "server",
-        env={"OMNIGENT_FEATURES": "sandbox_profiles" if getattr(request, "param", True) else ""},
+        env={"PANTHEON_FEATURES": "sandbox_profiles" if getattr(request, "param", True) else ""},
         extra_args=["--config", str(config)],
         cwd=tmp_path,
     ) as server:
@@ -100,8 +100,8 @@ def provider_profile_server(
         extra_args=["--config", str(config)],
         cwd=tmp_path,
         env={
-            "OMNIGENT_FEATURES": "sandbox_profiles",
-            "OMNIGENT_LOCAL_SINGLE_USER": "0",
+            "PANTHEON_FEATURES": "sandbox_profiles",
+            "PANTHEON_LOCAL_SINGLE_USER": "0",
             "PYTHONPATH": os.pathsep.join([str(repo), str(plugin_dir)]),
         },
     ) as server:
@@ -112,7 +112,7 @@ def test_provider_owned_profiles(
     page: Page, provider_profile_server: tuple[str, Path], tmp_path: Path
 ) -> None:
     base, catalog_file = provider_profile_server
-    evidence = Path(os.environ.get("OMNIGENT_SANDBOX_PROFILE_EVIDENCE_DIR", str(tmp_path)))
+    evidence = Path(os.environ.get("PANTHEON_SANDBOX_PROFILE_EVIDENCE_DIR", str(tmp_path)))
     evidence.mkdir(parents=True, exist_ok=True)
     alice = {"X-Forwarded-Email": "alice@example.test"}
     bob = {"X-Forwarded-Email": "bob@example.test"}
@@ -303,7 +303,7 @@ def test_composer_preselects_the_provider_default(
     page: Page, provider_profile_server: tuple[str, Path], tmp_path: Path
 ) -> None:
     base, _catalog_file = provider_profile_server
-    evidence = Path(os.environ.get("OMNIGENT_SANDBOX_PROFILE_EVIDENCE_DIR", str(tmp_path)))
+    evidence = Path(os.environ.get("PANTHEON_SANDBOX_PROFILE_EVIDENCE_DIR", str(tmp_path)))
     evidence.mkdir(parents=True, exist_ok=True)
     page.set_viewport_size({"width": 1440, "height": 1000})
     page.set_extra_http_headers({"X-Forwarded-Email": "alice@example.test"})
@@ -344,7 +344,7 @@ def test_composer_starts_on_the_last_picked_profile(
     page: Page, provider_profile_server: tuple[str, Path], tmp_path: Path
 ) -> None:
     base, _catalog_file = provider_profile_server
-    evidence = Path(os.environ.get("OMNIGENT_SANDBOX_PROFILE_EVIDENCE_DIR", str(tmp_path)))
+    evidence = Path(os.environ.get("PANTHEON_SANDBOX_PROFILE_EVIDENCE_DIR", str(tmp_path)))
     evidence.mkdir(parents=True, exist_ok=True)
     page.set_viewport_size({"width": 1440, "height": 1000})
     page.set_extra_http_headers({"X-Forwarded-Email": "alice@example.test"})
@@ -446,6 +446,6 @@ def test_default_launch_without_profile_feature(
     assert "sandbox_profile_id" not in launches[0]
     assert "sandbox_profile_revision" not in launches[0]
     assert requests == []
-    evidence = Path(os.environ.get("OMNIGENT_SANDBOX_PROFILE_EVIDENCE_DIR", str(tmp_path)))
+    evidence = Path(os.environ.get("PANTHEON_SANDBOX_PROFILE_EVIDENCE_DIR", str(tmp_path)))
     evidence.mkdir(parents=True, exist_ok=True)
     page.screenshot(path=evidence / f"default-launch-older-{older_server}.png", full_page=True)

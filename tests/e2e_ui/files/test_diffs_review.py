@@ -438,8 +438,8 @@ def test_the_tree_selects_the_file_the_reader_scrolls_to(
 
 
 def _capture_sidebar_both_schemes(page: Page, sidebar: Locator, name: str) -> None:
-    """Save the sidebar as ``name``-light/-dark.png under OMNIGENT_E2E_CAPTURES, when it's set."""
-    target = os.environ.get("OMNIGENT_E2E_CAPTURES")
+    """Save the sidebar as ``name``-light/-dark.png under PANTHEON_E2E_CAPTURES, when it's set."""
+    target = os.environ.get("PANTHEON_E2E_CAPTURES")
     if not target:
         return
     for scheme in ("light", "dark"):

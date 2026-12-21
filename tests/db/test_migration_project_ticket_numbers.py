@@ -16,8 +16,8 @@ from alembic.runtime.migration import HeadMaintainer
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import SqlProjectTicket, SqlProjectTicketCounter, Uuid16
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache
+from pantheon.db.db_models import SqlProjectTicket, SqlProjectTicketCounter, Uuid16
+from pantheon.db.utils import _build_alembic_config, clear_engine_cache
 from tests._helpers.statements import recorded_statements
 
 _PREVIOUS = "2f989bb985f7"
@@ -27,7 +27,7 @@ _COUNTERS = "project_ticket_counters"
 _INDEX = "uq_project_tickets_number"
 _INDEX_COLUMNS = ["workspace_id", "project_id", "number"]
 _CONFIGURED_DIALECT = sa.engine.make_url(
-    os.environ.get("OMNIGENT_TEST_DB_URI") or "sqlite://"
+    os.environ.get("PANTHEON_TEST_DB_URI") or "sqlite://"
 ).get_backend_name()
 
 
@@ -44,7 +44,7 @@ def _migrate(engine: sa.Engine, step: str, target: str) -> None:
 @pytest.fixture
 def previous_revision_engine(tmp_path: Path) -> Iterator[sa.Engine]:
     """Use a private database so migration tests never rewind a shared database."""
-    root_uri = os.environ.get("OMNIGENT_TEST_DB_URI")
+    root_uri = os.environ.get("PANTHEON_TEST_DB_URI")
     admin = sa.create_engine(root_uri, isolation_level="AUTOCOMMIT") if root_uri else None
     database = f"ticket_numbers_{os.getpid()}_{tmp_path.name.replace('-', '_')}"
     uri = f"sqlite:///{tmp_path / 'tickets.db'}"
@@ -485,7 +485,7 @@ def test_autocommitting_downgrade_preserves_schema_and_rows_across_interruption(
 
 def test_postgres_catalog_query_supports_versions_before_15() -> None:
     migration = importlib.import_module(
-        "omnigent.db.migrations.versions.6f11a0d98172_add_project_ticket_number_schema"
+        "pantheon.db.migrations.versions.6f11a0d98172_add_project_ticket_number_schema"
     )
     assert migration._postgres_nulls_not_distinct_expression((14, 12)) == "false"
     assert migration._postgres_nulls_not_distinct_expression((15, 0)) == ("i.indnullsnotdistinct")
@@ -493,7 +493,7 @@ def test_postgres_catalog_query_supports_versions_before_15() -> None:
 
 def test_number_index_allows_benign_reflected_dialect_defaults() -> None:
     migration = importlib.import_module(
-        "omnigent.db.migrations.versions.6f11a0d98172_add_project_ticket_number_schema"
+        "pantheon.db.migrations.versions.6f11a0d98172_add_project_ticket_number_schema"
     )
     migration._validate_number_index(
         {

@@ -7,8 +7,8 @@ from typing import Annotated, Any, Literal
 import pytest
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.stages import STAGES_MAX, project_stages, validate_stages
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory.stages import STAGES_MAX, project_stages, validate_stages
 
 END_STAGES: dict[str, Any] = {
     "stages": [
@@ -142,7 +142,7 @@ def test_stage_document_storage_capacity(
     if fits:
         assert len(validate_stages(document).stages) == STAGES_MAX
     else:
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(PantheonError) as refused:
             validate_stages(document)
         assert refused.value.code == ErrorCode.INVALID_INPUT
 

@@ -16,8 +16,8 @@ try:
     import tomllib
 except ImportError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # type: ignore[no-redef]
-from omnigent.harnesses.codex_native import app_server, launch_args
-from omnigent.process_logging import data_dir
+from pantheon.harnesses.codex_native import app_server, launch_args
+from pantheon.process_logging import data_dir
 from tests.harnesses.codex_native.app_server._support import (
     _PLAIN_TOOL_APPROVALS,
     _disable_codex_startup_rpc,
@@ -42,14 +42,14 @@ async def test_start_upserts_mcp_server_config_across_relaunches(
 [projects."/repo"]
 trust_level = "trusted"
 
-[mcp_servers.omnigent] # stale generated table
+[mcp_servers.pantheon] # stale generated table
 command = "/old/python"
 args = ["old"]
 
-[mcp_servers.omnigent.env] # stale generated env
+[mcp_servers.pantheon.env] # stale generated env
 OLD = "1"
 
-[mcp_servers.omnigent.tools.sys_session_create] # stale generated approval
+[mcp_servers.pantheon.tools.sys_session_create] # stale generated approval
 approval_mode = "approve"
 
 [mcp_servers.other]
@@ -75,21 +75,21 @@ args = []
     config_path = codex_home / "config.toml"
     assert not config_path.is_symlink()
     rendered = config_path.read_text(encoding="utf-8")
-    assert rendered.count("[mcp_servers.omnigent]") == 1
-    assert "[mcp_servers.omnigent.env]" not in rendered
+    assert rendered.count("[mcp_servers.pantheon]") == 1
+    assert "[mcp_servers.pantheon.env]" not in rendered
     parsed = tomllib.loads(rendered)
     assert parsed["mcp_servers"]["other"]["command"] == "other"
-    assert parsed["mcp_servers"]["omnigent"] == {
+    assert parsed["mcp_servers"]["pantheon"] == {
         "command": "/new/python",
         "args": [
             "-I",
             "-m",
-            "omnigent.harnesses.claude_native.bridge",
+            "pantheon.harnesses.claude_native.bridge",
             "serve-mcp",
             "--bridge-dir",
             str(bridge_dir),
         ],
-        "env": {"OMNIGENT_DATA_DIR": str(data_dir())},
+        "env": {"PANTHEON_DATA_DIR": str(data_dir())},
         "tools": _PLAIN_TOOL_APPROVALS,
     }
 
@@ -130,13 +130,13 @@ async def test_cold_start_refreshes_user_mcp_inventory(
     config = tomllib.loads(config_path.read_text())
     assert config["model"] == "session-model"
     assert config["model_reasoning_effort"] == "high"
-    assert set(config["mcp_servers"]) == {"changed", "added", "omnigent"}
+    assert set(config["mcp_servers"]) == {"changed", "added", "pantheon"}
     assert config["mcp_servers"]["changed"] == {"command": "new", "env": {"NEW": "value"}}
     assert config["mcp_servers"]["added"] == {
         "url": "https://example.test/mcp",
         "enabled": False,
     }
-    assert config["mcp_servers"]["omnigent"]["command"] == "/new/python"
+    assert config["mcp_servers"]["pantheon"]["command"] == "/new/python"
     assert source_config.read_text() == updated
 
 
@@ -163,7 +163,7 @@ async def test_cold_start_removes_all_user_mcps(
     await server.close()
 
     config = tomllib.loads((private / "config.toml").read_text())
-    assert set(config["mcp_servers"]) == {"omnigent"}
+    assert set(config["mcp_servers"]) == {"pantheon"}
 
 
 @pytest.mark.parametrize("version", [(0, 133, 0), (0, 154, 0)])
@@ -198,7 +198,7 @@ async def test_cold_start_refreshes_mcps_across_profile_changes(
             "args": [str(generation)],
         }
         assert set(servers) == (
-            {"shared", "omnigent", "other"} if profile == "other" else {"shared", "omnigent"}
+            {"shared", "pantheon", "other"} if profile == "other" else {"shared", "pantheon"}
         )
 
 
@@ -361,7 +361,7 @@ async def test_cold_start_minimal_config_preserves_explicit_profile_mcps(
     await server.start()
     await server.close()
 
-    expected = {"explicit", "omnigent"} if profile else {"omnigent"}
+    expected = {"explicit", "pantheon"} if profile else {"pantheon"}
     config_path = private / "config.toml"
     assert set(tomllib.loads(config_path.read_text())["mcp_servers"]) == expected
 
@@ -399,7 +399,7 @@ def test_mcp_refresh_atomically_replaces_private_symlink(tmp_path: Path) -> None
     assert stat.S_IMODE(config_path.stat().st_mode) == 0o600
     config = tomllib.loads(config_path.read_text())
     assert config["model"] == "keep"
-    assert set(config["mcp_servers"]) == {"new", "omnigent"}
+    assert set(config["mcp_servers"]) == {"new", "pantheon"}
 
 
 def test_failed_mcp_refresh_preserves_private_file(
@@ -429,23 +429,23 @@ def test_failed_mcp_refresh_preserves_private_file(
 async def test_start_keeps_the_users_prompt_for_an_unprompted_tool(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, profile: str | None, prompted: set[str]
 ) -> None:
-    """The user's own ``prompt`` for an unprompted Omnigent tool outranks the default.
+    """The user's own ``prompt`` for an unprompted Pantheon tool outranks the default.
 
-    Settings for other Omnigent tools in the user's config are still replaced, as
+    Settings for other Pantheon tools in the user's config are still replaced, as
     stale generated tables are.
     """
     real_codex_home = tmp_path / "real-codex-home"
     real_codex_home.mkdir()
     (real_codex_home / "config.toml").write_text(
-        '[mcp_servers.omnigent.tools.sys_timer_set]\napproval_mode = "prompt"\n'
-        '[mcp_servers.omnigent.tools.sys_reminder_set]\napproval_mode = "approve"\n'
-        '[mcp_servers.omnigent.tools.load_skill]\napproval_mode = "prompt"\n'
-        '[mcp_servers.omnigent.tools.sys_session_create]\napproval_mode = "prompt"\n',
+        '[mcp_servers.pantheon.tools.sys_timer_set]\napproval_mode = "prompt"\n'
+        '[mcp_servers.pantheon.tools.sys_reminder_set]\napproval_mode = "approve"\n'
+        '[mcp_servers.pantheon.tools.load_skill]\napproval_mode = "prompt"\n'
+        '[mcp_servers.pantheon.tools.sys_session_create]\napproval_mode = "prompt"\n',
         encoding="utf-8",
     )
     (real_codex_home / "work.config.toml").write_text(
-        '[mcp_servers.omnigent.tools.sys_timer_set]\napproval_mode = "approve"\n'
-        '[mcp_servers.omnigent.tools.sys_reminder_set]\napproval_mode = "prompt"\n',
+        '[mcp_servers.pantheon.tools.sys_timer_set]\napproval_mode = "approve"\n'
+        '[mcp_servers.pantheon.tools.sys_reminder_set]\napproval_mode = "prompt"\n',
         encoding="utf-8",
     )
     codex_home = tmp_path / "codex-home"
@@ -461,7 +461,7 @@ async def test_start_keeps_the_users_prompt_for_an_unprompted_tool(
     await server.close()
 
     rendered = tomllib.loads((codex_home / "config.toml").read_text(encoding="utf-8"))
-    assert rendered["mcp_servers"]["omnigent"]["tools"] == {
+    assert rendered["mcp_servers"]["pantheon"]["tools"] == {
         **_PLAIN_TOOL_APPROVALS,
         **{tool: {"approval_mode": "prompt"} for tool in prompted},
     }
@@ -491,20 +491,20 @@ async def test_start_writes_fresh_mcp_config_without_leading_blanks(
     await server.close()
 
     rendered = (codex_home / "config.toml").read_text(encoding="utf-8")
-    assert rendered.startswith("[mcp_servers.omnigent]\n")
+    assert rendered.startswith("[mcp_servers.pantheon]\n")
     assert stat.S_IMODE(codex_home.stat().st_mode) == 0o700
     assert stat.S_IMODE((codex_home / "config.toml").stat().st_mode) == 0o600
     parsed = tomllib.loads(rendered)
-    assert parsed["mcp_servers"]["omnigent"] == {
+    assert parsed["mcp_servers"]["pantheon"] == {
         "command": "/new/python",
         "args": [
             "-I",
             "-m",
-            "omnigent.harnesses.claude_native.bridge",
+            "pantheon.harnesses.claude_native.bridge",
             "serve-mcp",
             "--bridge-dir",
             str(bridge_dir),
         ],
-        "env": {"OMNIGENT_DATA_DIR": str(data_dir())},
+        "env": {"PANTHEON_DATA_DIR": str(data_dir())},
         "tools": _PLAIN_TOOL_APPROVALS,
     }

@@ -2,7 +2,7 @@
 
 The chat-header session actions menu is the only in-app place to act on a
 conversation; without an Export item a conversation cannot be saved as a
-local file from the UI (the CLI ``omnigent session export`` is the only
+local file from the UI (the CLI ``pantheon session export`` is the only
 path). The first test pins the Export affordance in the kebab menu; the
 second drives the full journey — click Export, receive a file download
 whose content preserves the transcript: both turns in order, the code
@@ -33,7 +33,7 @@ _MARKERS_IN_ORDER = (_PROMPT_ONE, _CODE_LINE, _PROMPT_TWO, _LINK_URL)
 @pytest.fixture
 def transcript_session(seeded_session: tuple[str, str]) -> tuple[str, str]:
     """Seed a settled two-turn transcript (code block + link) to export."""
-    from omnigent.entities import MessageData, NewConversationItem
+    from pantheon.entities import MessageData, NewConversationItem
 
     base_url, session_id = seeded_session
     seed_committed_items(

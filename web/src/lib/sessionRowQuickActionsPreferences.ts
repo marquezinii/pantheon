@@ -3,7 +3,7 @@
 
 import { createStoredChoicePreference } from "./storedChoicePreference";
 
-export const SESSION_ROW_QUICK_ACTIONS_STORAGE_KEY = "omnigent:session-row-quick-actions";
+export const SESSION_ROW_QUICK_ACTIONS_STORAGE_KEY = "pantheon:session-row-quick-actions";
 
 export const DEFAULT_SESSION_ROW_QUICK_ACTIONS = true;
 

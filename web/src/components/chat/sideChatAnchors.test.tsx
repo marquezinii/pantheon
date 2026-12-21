@@ -158,7 +158,7 @@ describe("side chat from a response", () => {
 
   it.each([
     ["its parent id", { sideChatParentId: "conv_other" }],
-    ["its side-chat label", { labels: { "omnigent.side_chat": "1" } }],
+    ["its side-chat label", { labels: { "pantheon.side_chat": "1" } }],
     ["no session yet", null],
   ])(
     "is not offered, with no links, in a side chat opened directly (%s)",

@@ -1,4 +1,4 @@
-"""Local controller simulator. Stores sandbox assignments outside Omnigent's DB.
+"""Local controller simulator. Stores sandbox assignments outside Pantheon's DB.
 
 Run with --state /tmp/controller-state.json. No containers or hosts are started.
 The service token is read from SANDBOX_CONTROLLER_TOKEN; bind only to loopback.
@@ -17,8 +17,8 @@ from uuid import uuid4
 import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Request
 
-from omnigent.community.sandbox.profile_demo import CatalogConfig, FileCatalogSandboxLauncher
-from omnigent.onboarding.sandboxes.profiles import SandboxProfileContext
+from pantheon.community.sandbox.profile_demo import CatalogConfig, FileCatalogSandboxLauncher
+from pantheon.onboarding.sandboxes.profiles import SandboxProfileContext
 
 
 def create_controller(state_file: Path, catalog_file: Path) -> FastAPI:

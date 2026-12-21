@@ -2,14 +2,14 @@
 // flush that merges with what other tabs wrote and refuses a namespace another tab revoked.
 
 import { durableServerScope } from "@/lib/durableServerScope";
-import { getOmnigentPersistSessionList } from "@/lib/host";
+import { getPantheonPersistSessionList } from "@/lib/host";
 import { requestResult, transactionDone } from "@/lib/indexedDbRequests";
 
 import { mergeEntries } from "./merge";
 import type { CatalogEntry, CatalogKey, EffectiveReader, SessionHost } from "./types";
 import { parseStoredEntry, validLogin } from "./validate";
 
-export const PULL_REQUEST_METADATA_DATABASE = "omnigent-pr-metadata";
+export const PULL_REQUEST_METADATA_DATABASE = "pantheon-pr-metadata";
 const ENTRIES = "entries";
 const NAMESPACES = "namespaces";
 export const MAX_STORED_ENTRIES = 1000;
@@ -52,7 +52,7 @@ interface StoredNamespace {
  */
 export function pullRequestMetadataNamespace(userId: string | null): Namespace | null {
   const scope = durableServerScope();
-  if (!scope || !userId || !getOmnigentPersistSessionList()) return null;
+  if (!scope || !userId || !getPantheonPersistSessionList()) return null;
   return { id: JSON.stringify(["v1", scope, userId]), scope, userId };
 }
 

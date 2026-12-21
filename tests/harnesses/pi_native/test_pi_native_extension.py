@@ -17,10 +17,10 @@ def test_pi_native_extension_js_unit_suite() -> None:
         pytest.skip("node is required for the pi-native extension unit tests")
     script = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.test.js"
+        / "pantheon_pi_native_extension.test.js"
     )
     result = subprocess.run(
         [node, str(script)],
@@ -48,10 +48,10 @@ def test_delivery_cap_drops_followup_without_failed_session_status(
 
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = r"""
@@ -73,14 +73,14 @@ fs.writeFileSync(
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "session-1",
     inboxDir,
     authHeaders: { authorization: "Bearer test" },
   }),
 );
 
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 const postedEvents = [];
 global.fetch = async (_url, request) => {
@@ -201,10 +201,10 @@ fs.mkdirSync(inboxDir);
 const statePath = path.join(bridgeDir, "cumulative_usage.json");
 const configPath = path.join(root, "config.json");
 fs.writeFileSync(configPath, JSON.stringify({
-  serverUrl: "http://omnigent.test", sessionId: "session-1", bridgeDir, inboxDir,
+  serverUrl: "http://pantheon.test", sessionId: "session-1", bridgeDir, inboxDir,
   authHeaders: { authorization: "Bearer test" },
 }));
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 const postedEvents = [];
 global.fetch = async (_url, request) => {
   postedEvents.push(JSON.parse(request.body));
@@ -249,10 +249,10 @@ def test_message_end_posts_external_session_usage(tmp_path: Path) -> None:
         pytest.skip("node is required for the pi-native extension e2e test")
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = (
@@ -303,10 +303,10 @@ def test_usage_accumulates_and_dedupes_across_messages(tmp_path: Path) -> None:
         pytest.skip("node is required for the pi-native extension e2e test")
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = (
@@ -372,10 +372,10 @@ def test_no_usage_message_posts_nothing(tmp_path: Path) -> None:
         pytest.skip("node is required for the pi-native extension e2e test")
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = (
@@ -432,10 +432,10 @@ def test_distinct_messages_with_identical_usage_are_not_collapsed(
         pytest.skip("node is required for the pi-native extension e2e test")
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = (
@@ -622,10 +622,10 @@ def test_agent_end_dedupes_real_shaped_messages_by_timestamp(
         pytest.skip("node is required for the pi-native extension e2e test")
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = (
@@ -710,10 +710,10 @@ def test_restore_never_lowers_a_higher_live_total() -> None:
 def _extension_path() -> Path:
     return (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
 
@@ -743,9 +743,9 @@ const configPath = path.join(tmpDir, "config.json");
 
 fs.writeFileSync(
   configPath,
-  JSON.stringify({ serverUrl: "http://omnigent.test", sessionId: "session-1" }),
+  JSON.stringify({ serverUrl: "http://pantheon.test", sessionId: "session-1" }),
 );
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 const posted = [];
 global.fetch = async (_url, request) => {
@@ -1034,13 +1034,13 @@ const configPath = path.join(tmpDir, "config.json");
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "session-1",
     // Keep retry-timeout coverage fast; production uses the default.
     assistantItemPostTimeoutMs: 10,
   }),
 );
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 // Advance retry delays only; request timeouts still use real timers.
 const retryDelays = [];
@@ -1318,7 +1318,7 @@ def test_history_items_retry_without_losing_identity(tmp_path: Path, kind: str) 
   assert.match(diagnostics.join("\n"), /Failed to persist.*HTTP 503/);
   assert.deepEqual(retryDelays, [1000, 2000, 4000, 8000]);
   assert.deepEqual(
-    notices, kind === "compaction" ? ["Omnigent could not save the compaction checkpoint."] : [],
+    notices, kind === "compaction" ? ["Pantheon could not save the compaction checkpoint."] : [],
   );
   let items = posted.filter((body) => body.type === "external_conversation_item");
   assert.equal(items.length, 5);
@@ -1548,7 +1548,7 @@ def test_compaction_snapshot_failures_do_not_block_pi(tmp_path: Path, failure: s
   assert.deepEqual(itemTypes, failure === "stalled" ? ["message"] : []);
   assert.equal(budgetWaits, failure === "stalled" ? 1 : 0);
   const failed = failure !== "unsupported" && failure !== "stalled";
-  assert.deepEqual(notices, failed ? ["Omnigent could not save the compaction checkpoint."] : []);
+  assert.deepEqual(notices, failed ? ["Pantheon could not save the compaction checkpoint."] : []);
   if (failed) assert.match(diagnostics.join("\n"), /Compaction snapshot failed/);
 })().catch((error) => { process.stderr.write(String(error)); process.exit(1); });
 """
@@ -1782,7 +1782,7 @@ def test_turn_outcome_waits_for_history_but_idle_does_not(tmp_path: Path, mode: 
     : mode === 'no-response'
     ? 'Pi turn ended without a final response.' : mode === 'model-error'
     ? 'Pi model error: Provider refused this turn' : failed
-    ? 'Omnigent could not save the Pi turn output; see host logs.' : 'current result');
+    ? 'Pantheon could not save the Pi turn output; see host logs.' : 'current result');
   if (failed) assert.equal(terminal.failure_detail, terminal.output);
   assert.equal(completionAttempts, 1);
   await handlers.session_shutdown();
@@ -1965,13 +1965,13 @@ def test_history_queue_bounds_backlog(tmp_path: Path, limit: str) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_registers_omnigent_tools_and_execute_round_trips(tmp_path: Path) -> None:
+def test_registers_pantheon_tools_and_execute_round_trips(tmp_path: Path) -> None:
     """The extension registers config.tools and execute() round-trips via /mcp.
 
     Drives the real JavaScript extension under Node with a config carrying a
     flat tool list (as the runner now writes). Asserts each tool is registered
     via ``pi.registerTool`` with its schema, and that calling a registered
-    tool's ``execute`` POSTs a JSON-RPC ``tools/call`` to the Omnigent server's
+    tool's ``execute`` POSTs a JSON-RPC ``tools/call`` to the Pantheon server's
     ``/v1/sessions/{id}/mcp`` proxy and returns the tool output to Pi.
     """
     node = shutil.which("node")
@@ -1980,10 +1980,10 @@ def test_registers_omnigent_tools_and_execute_round_trips(tmp_path: Path) -> Non
 
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = r"""
@@ -2000,7 +2000,7 @@ fs.mkdirSync(inboxDir, { recursive: true });
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "conv_abc",
     inboxDir,
     authHeaders: { authorization: "Bearer test" },
@@ -2023,14 +2023,14 @@ fs.writeFileSync(
   }),
 );
 
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 // Capture every fetch so we can assert the execute() round-trip hits /mcp with
 // a JSON-RPC tools/call and the right auth headers.
 const fetchCalls = [];
 global.fetch = async (url, request) => {
   fetchCalls.push({ url, request });
-  // Mimic the Omnigent /mcp proxy success envelope.
+  // Mimic the Pantheon /mcp proxy success envelope.
   return {
     ok: true,
     async json() {
@@ -2081,7 +2081,7 @@ require(extensionPath)(pi);
 
   assert.equal(fetchCalls.length, 1, JSON.stringify(fetchCalls));
   const call = fetchCalls[0];
-  assert.equal(call.url, "http://omnigent.test/v1/sessions/conv_abc/mcp");
+  assert.equal(call.url, "http://pantheon.test/v1/sessions/conv_abc/mcp");
   assert.equal(call.request.method, "POST");
   assert.equal(call.request.headers.authorization, "Bearer test");
   const body = JSON.parse(call.request.body);
@@ -2113,7 +2113,7 @@ require(extensionPath)(pi);
 
 
 def test_bridged_tool_call_skips_hook_policy_eval(tmp_path: Path) -> None:
-    """The tool_call hook must NOT re-evaluate policy for bridged Omnigent tools.
+    """The tool_call hook must NOT re-evaluate policy for bridged Pantheon tools.
 
     Bridged tools are policy-evaluated server-side inside the /mcp proxy when
     execute() runs, so the hook-level ``policies/evaluate`` call would
@@ -2126,10 +2126,10 @@ def test_bridged_tool_call_skips_hook_policy_eval(tmp_path: Path) -> None:
 
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = r"""
@@ -2146,7 +2146,7 @@ fs.mkdirSync(inboxDir, { recursive: true });
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "conv_abc",
     inboxDir,
     authHeaders: {},
@@ -2156,7 +2156,7 @@ fs.writeFileSync(
   }),
 );
 
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 const policyUrls = [];
 global.fetch = async (url, _request) => {
@@ -2232,10 +2232,10 @@ def test_input_required_approve_round_trips_then_executes(tmp_path: Path) -> Non
 
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = r"""
@@ -2252,7 +2252,7 @@ fs.mkdirSync(inboxDir, { recursive: true });
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "conv_abc",
     inboxDir,
     authHeaders: { authorization: "Bearer test" },
@@ -2266,7 +2266,7 @@ fs.writeFileSync(
   }),
 );
 
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 const ELICIT_ID = "elicit_abc123";
 const REQUEST_STATE = JSON.stringify({ elicitation_id: ELICIT_ID, session_id: "conv_abc" });
@@ -2352,7 +2352,7 @@ require(extensionPath)(pi);
 
 
 def test_mcp_unreachable_fails_closed_without_throwing(tmp_path: Path) -> None:
-    """An unreachable Omnigent MCP server resolves to an error, never a throw.
+    """An unreachable Pantheon MCP server resolves to an error, never a throw.
 
     Boundary discipline at the /mcp call site: a transport failure (connection
     refused) and an HTTP non-2xx must each resolve ``execute`` to a readable
@@ -2365,10 +2365,10 @@ def test_mcp_unreachable_fails_closed_without_throwing(tmp_path: Path) -> None:
 
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = r"""
@@ -2385,7 +2385,7 @@ fs.mkdirSync(inboxDir, { recursive: true });
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "conv_abc",
     inboxDir,
     authHeaders: {},
@@ -2395,7 +2395,7 @@ fs.writeFileSync(
   }),
 );
 
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 let mode = "throw";
 global.fetch = async () => {
@@ -2487,7 +2487,7 @@ fs.mkdirSync(inboxDir, { recursive: true });
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "conv_abc",
     inboxDir,
     authHeaders: {},
@@ -2497,7 +2497,7 @@ fs.writeFileSync(
   }),
 );
 
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 // A realistic edge sign-in document: served 200, carries an identifier a
 // classification string must never echo back to the model.
@@ -2623,7 +2623,7 @@ function soleText(result) {
     "<html",
     "oauth2/authorize",
     "text/html",
-    "http://omnigent.test",
+    "http://pantheon.test",
     "conv_abc",
   ]) {
     assert.ok(
@@ -2707,10 +2707,10 @@ def test_input_required_denied_fails_closed_not_false_success(tmp_path: Path) ->
 
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = r"""
@@ -2727,7 +2727,7 @@ fs.mkdirSync(inboxDir, { recursive: true });
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "conv_abc",
     inboxDir,
     authHeaders: {},
@@ -2737,7 +2737,7 @@ fs.writeFileSync(
   }),
 );
 
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 const ELICIT_ID = "elicit_deny";
 const REQUEST_STATE = JSON.stringify({ elicitation_id: ELICIT_ID, session_id: "conv_abc" });
@@ -2843,10 +2843,10 @@ def test_compact_payload_triggers_ctx_compact_and_brackets_spinner(
 
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = r"""
@@ -2872,14 +2872,14 @@ fs.writeFileSync(
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "session-1",
     inboxDir,
     authHeaders: { authorization: "Bearer test" },
   }),
 );
 
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 const postedEvents = [];
 global.fetch = async (_url, request) => {
@@ -3005,10 +3005,10 @@ fs.mkdirSync(inboxDir, { recursive: true });
 fs.writeFileSync(payloadPath, JSON.stringify({ id: "compact-1", type: "compact" }));
 fs.writeFileSync(
   configPath,
-  JSON.stringify({ serverUrl: "http://omnigent.test", sessionId: "session-1", inboxDir }),
+  JSON.stringify({ serverUrl: "http://pantheon.test", sessionId: "session-1", inboxDir }),
 );
 
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 // Record the order the SERVER receives edges (on resolution), and stall only
 // the in_progress POST so a non-awaited completed could overtake it.
@@ -3096,10 +3096,10 @@ def test_compact_payload_without_ctx_compact_surfaces_error_and_consumes_file(
 
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = r"""
@@ -3121,13 +3121,13 @@ fs.writeFileSync(
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "session-1",
     inboxDir,
   }),
 );
 
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 const postedEvents = [];
 global.fetch = async (_url, request) => {
@@ -3227,10 +3227,10 @@ def test_compact_payload_synchronous_throw_dismisses_spinner(
 
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = r"""
@@ -3252,13 +3252,13 @@ fs.writeFileSync(
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "session-1",
     inboxDir,
   }),
 );
 
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 const postedEvents = [];
 global.fetch = async (_url, request) => {
@@ -3342,10 +3342,10 @@ def test_compact_payload_failure_dismisses_spinner(tmp_path: Path) -> None:
 
     extension_path = (
         Path(__file__).resolve().parents[3]
-        / "omnigent"
+        / "pantheon"
         / "resources"
         / "pi_native"
-        / "omnigent_pi_native_extension.js"
+        / "pantheon_pi_native_extension.js"
     )
 
     script = r"""
@@ -3367,13 +3367,13 @@ fs.writeFileSync(
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "session-1",
     inboxDir,
   }),
 );
 
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 const postedEvents = [];
 global.fetch = async (_url, request) => {
@@ -3465,13 +3465,13 @@ const configPath = path.join(tmpDir, "config.json");
 fs.writeFileSync(
   configPath,
   JSON.stringify({
-    serverUrl: "http://omnigent.test",
+    serverUrl: "http://pantheon.test",
     sessionId: "session-1",
     authHeaders: { authorization: "Bearer test" },
     ...(fs.existsSync(configPath) ? JSON.parse(fs.readFileSync(configPath, "utf8")) : {}),
   }),
 );
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 // Captured evaluate-request bodies (parsed) in call order.
 const evalBodies = [];
@@ -3611,7 +3611,7 @@ def test_policy_allow_proceeds(tmp_path: Path) -> None:
   assert.ok(!verdict || verdict.block !== true, JSON.stringify(verdict));
   assert.equal(evalBodies.length, 1);
   // The evaluate body must carry a valid re-attach id and a PHASE_TOOL_CALL.
-  assert.match(evalBodies[0]._omnigent_elicitation_id, /^elicit_evaluate_[0-9a-f]{32}$/);
+  assert.match(evalBodies[0]._pantheon_elicitation_id, /^elicit_evaluate_[0-9a-f]{32}$/);
   assert.equal(evalBodies[0].event.type, "PHASE_TOOL_CALL");
   assert.equal(evalBodies[0].event.data.name, "Bash");
 })().catch((error) => {
@@ -3659,8 +3659,8 @@ def test_policy_ask_parks_then_resolves_allow(tmp_path: Path) -> None:
   // Both POSTs must reuse the SAME elicitation id so the server re-attaches
   // rather than opening a second approval card.
   assert.equal(
-    evalBodies[0]._omnigent_elicitation_id,
-    evalBodies[1]._omnigent_elicitation_id,
+    evalBodies[0]._pantheon_elicitation_id,
+    evalBodies[1]._pantheon_elicitation_id,
   );
 })().catch((error) => {
   console.error(error && error.stack ? error.stack : error);
@@ -3682,8 +3682,8 @@ def test_policy_ask_parks_then_resolves_deny(tmp_path: Path) -> None:
   assert.deepEqual(verdict, { block: true, reason: "declined" });
   assert.equal(evalBodies.length, 2);
   assert.equal(
-    evalBodies[0]._omnigent_elicitation_id,
-    evalBodies[1]._omnigent_elicitation_id,
+    evalBodies[0]._pantheon_elicitation_id,
+    evalBodies[1]._pantheon_elicitation_id,
   );
 })().catch((error) => {
   console.error(error && error.stack ? error.stack : error);
@@ -3723,8 +3723,8 @@ def test_policy_park_abort_reattaches_same_id(tmp_path: Path) -> None:
   assert.ok(!verdict || verdict.block !== true, JSON.stringify(verdict));
   assert.equal(evalBodies.length, 2, "expected re-attach after abort = 2 evaluates");
   assert.equal(
-    evalBodies[0]._omnigent_elicitation_id,
-    evalBodies[1]._omnigent_elicitation_id,
+    evalBodies[0]._pantheon_elicitation_id,
+    evalBodies[1]._pantheon_elicitation_id,
   );
 })().catch((error) => {
   console.error(error && error.stack ? error.stack : error);
@@ -3797,13 +3797,13 @@ def test_policy_transport_error_fails_closed(
     tmp_path: Path, failure: str, recovery_ms: int
 ) -> None:
     # The generated config must carry the shared outage budget through the JavaScript helper.
-    from omnigent.harnesses.pi_native.bridge import write_extension_files
+    from pantheon.harnesses.pi_native.bridge import write_extension_files
 
     extension, _ = write_extension_files(
         tmp_path,
         session_id="session-1",
-        server_url="http://omnigent.test",
-        conversation_url="http://omnigent.test/c/session-1",
+        server_url="http://pantheon.test",
+        conversation_url="http://pantheon.test/c/session-1",
     )
     body = (
         "const failure = "
@@ -3859,7 +3859,7 @@ def test_policy_transport_error_fails_closed(
   if (failure === "held-then-outage") {
     assert.equal(attemptStarts[2], heldEndedAt, "a genuine held cut reattaches immediately");
   }
-  assert.equal(new Set(evalBodies.map(body => body._omnigent_elicitation_id)).size, 1);
+  assert.equal(new Set(evalBodies.map(body => body._pantheon_elicitation_id)).size, 1);
 })().catch((error) => {
   console.error(error && error.stack ? error.stack : error);
   process.exit(1);
@@ -3969,7 +3969,7 @@ def test_policy_raw_ask_never_collapses_fails_closed(tmp_path: Path) -> None:
   // unbounded). All POSTs reuse the SAME elicitation id.
   assert.ok(evalBodies.length >= 2, "expected re-evaluation, got " + evalBodies.length);
   assert.ok(evalBodies.length <= 50, "raw ASK rounds must be capped, got " + evalBodies.length);
-  const ids = new Set(evalBodies.map((b) => b._omnigent_elicitation_id));
+  const ids = new Set(evalBodies.map((b) => b._pantheon_elicitation_id));
   assert.equal(ids.size, 1, "all raw-ASK rounds must reuse one elicitation id");
 })().catch((error) => {
   console.error(error && error.stack ? error.stack : error);
@@ -4074,14 +4074,14 @@ function writeConfig(bearer) {
   fs.writeFileSync(
     configPath,
     JSON.stringify({
-      serverUrl: "http://omnigent.test",
+      serverUrl: "http://pantheon.test",
       sessionId: "session-1",
       authHeaders: { authorization: bearer },
     }),
   );
 }
 writeConfig("Bearer stale");
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 const sentAuth = [];
 global.fetch = async (_url, request) => {
@@ -4138,9 +4138,9 @@ const inboxDir = fs.mkdtempSync(path.join(os.tmpdir(), "pi-model-inbox-"));
 const configPath = path.join(inboxDir, "config.json");
 fs.writeFileSync(
   configPath,
-  JSON.stringify({ serverUrl: "http://omnigent.test", sessionId: "session-1", inboxDir }),
+  JSON.stringify({ serverUrl: "http://pantheon.test", sessionId: "session-1", inboxDir }),
 );
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 const posted = [];
 global.fetch = async (_url, request) => {
@@ -4152,9 +4152,9 @@ const setModelCalls = [];
 // The catalog Pi's modelRegistry exposes; setModel returns false for a model
 // with no configured API key (mirrors Pi's real contract).
 const catalog = [
-  { provider: "omnigent", id: "databricks-claude-sonnet-4-6", name: "Sonnet", hasKey: true },
-  { provider: "omnigent", id: "databricks-claude-opus-4-1", name: "Opus", hasKey: true },
-  { provider: "omnigent", id: "no-key-model", name: "NoKey", hasKey: false },
+  { provider: "pantheon", id: "databricks-claude-sonnet-4-6", name: "Sonnet", hasKey: true },
+  { provider: "pantheon", id: "databricks-claude-opus-4-1", name: "Opus", hasKey: true },
+  { provider: "pantheon", id: "no-key-model", name: "NoKey", hasKey: false },
 ];
 const pi = {
   registerCommand() {},
@@ -4176,7 +4176,7 @@ const ctx = {
   // external_model_change). ``getAvailable`` returns only auth-configured
   // models (what the picker should show); ``getAll`` is Pi's full built-in
   // catalog (the fallback for older Pi).
-  model: { provider: "omnigent", id: "databricks-claude-sonnet-4-6", name: "Sonnet" },
+  model: { provider: "pantheon", id: "databricks-claude-sonnet-4-6", name: "Sonnet" },
   modelRegistry: {
     getAll: () => catalog,
     getAvailable: () => catalog.filter((m) => m.hasKey),
@@ -4210,7 +4210,7 @@ function errorItems() {
 }
 
 function finish() {
-  if (pi.__omnigentInboxPoller) clearInterval(pi.__omnigentInboxPoller);
+  if (pi.__pantheonInboxPoller) clearInterval(pi.__pantheonInboxPoller);
   try { fs.rmSync(inboxDir, { recursive: true, force: true }); } catch (_err) {}
 }
 """
@@ -4219,7 +4219,7 @@ function finish() {
 def test_inbox_model_change_applies_via_set_model(tmp_path: Path) -> None:
     """A web-picked ``model_change`` inbox payload calls Pi's ``setModel``.
 
-    The runner queues the payload after the Omnigent server persisted the
+    The runner queues the payload after the Pantheon server persisted the
     override; the extension must resolve the id against ``ctx.modelRegistry``
     and apply it live via ``pi.setModel`` — with no error item posted.
     """
@@ -4233,7 +4233,7 @@ def test_inbox_model_change_applies_via_set_model(tmp_path: Path) -> None:
 (async () => {
   await handlers.session_start({}, ctx); // starts the inbox poller
   delete ctx.modelRegistry.find;
-  await deliverModelChange("omnigent/databricks-claude-opus-4-1");
+  await deliverModelChange("pantheon/databricks-claude-opus-4-1");
 
   assert.equal(setModelCalls.length, 1, JSON.stringify(setModelCalls));
   assert.equal(setModelCalls[0].id, "databricks-claude-opus-4-1");
@@ -4370,7 +4370,7 @@ def test_tui_prompt_routes_once_via_route_turn(tmp_path: Path) -> None:
         ok: true,
         json: async () => ({
           action: "route",
-          model: "omnigent/databricks-claude-opus-4-1",
+          model: "pantheon/databricks-claude-opus-4-1",
           terminal: false,
         }),
       };
@@ -4387,12 +4387,12 @@ def test_tui_prompt_routes_once_via_route_turn(tmp_path: Path) -> None:
   assert.equal(routeCalls.length, 1);
   assert.equal(
     routeCalls[0].url,
-    "http://omnigent.test/v1/sessions/session-1/hooks/route-turn",
+    "http://pantheon.test/v1/sessions/session-1/hooks/route-turn",
   );
   assert.deepEqual(routeCalls[0].body, {
     harness: "pi-native",
     prompt: "fix the bug",
-    model: "omnigent/databricks-claude-sonnet-4-6",
+    model: "pantheon/databricks-claude-sonnet-4-6",
   });
   assert.deepEqual(setModelCalls.map((m) => m.id), ["databricks-claude-opus-4-1"]);
 
@@ -4433,7 +4433,7 @@ def test_tui_prompt_route_turn_failure_fails_open(tmp_path: Path) -> None:
   await handlers.input({ text: "two", source: "interactive" }, ctx);
   assert.equal(routeCalls, 1);
   assert.equal(setModelCalls.length, 0);
-  // The user's prompt is still mirrored to Omnigent.
+  // The user's prompt is still mirrored to Pantheon.
   assert.ok(
     posted.some(
       (e) => e.type === "external_conversation_item" && e.data.item_data.role === "user",
@@ -4499,25 +4499,25 @@ def test_bound_models_use_literal_ids_and_only_managed_providers() -> None:
         _MODEL_SWITCH_HARNESS
         + r"""
 (async () => {
-  process.env.OMNIGENT_PI_INFERENCE_BOUND = "1";
+  process.env.PANTHEON_PI_INFERENCE_BOUND = "1";
   catalog.unshift({ provider: "anthropic", id: "databricks-claude-opus-4-1", hasKey: true });
-  catalog.push({ provider: "omnigent", id: "foo", hasKey: true });
-  catalog.push({ provider: "omnigent-completions", id: "omnigent/foo", hasKey: true });
+  catalog.push({ provider: "pantheon", id: "foo", hasKey: true });
+  catalog.push({ provider: "pantheon-completions", id: "pantheon/foo", hasKey: true });
   await handlers.session_start({}, ctx);
   await deliverModelChange("databricks-claude-opus-4-1");
-  await deliverModelChange("omnigent/foo");
+  await deliverModelChange("pantheon/foo");
   assert.deepEqual(setModelCalls.map((model) => [model.provider, model.id]), [
-    ["omnigent", "databricks-claude-opus-4-1"],
-    ["omnigent-completions", "omnigent/foo"],
+    ["pantheon", "databricks-claude-opus-4-1"],
+    ["pantheon-completions", "pantheon/foo"],
   ]);
   const options = posted.find((event) => event.type === "external_model_options").data.models;
   assert.deepEqual(options.map((model) => model.id), [
-    "databricks-claude-sonnet-4-6", "databricks-claude-opus-4-1", "foo", "omnigent/foo",
+    "databricks-claude-sonnet-4-6", "databricks-claude-opus-4-1", "foo", "pantheon/foo",
   ]);
   await handlers.model_select({ source: "set", model: setModelCalls[1] }, ctx);
   const changes = posted.filter((event) => event.type === "external_model_change");
   assert.equal(changes[0].data.model, "databricks-claude-sonnet-4-6");
-  assert.equal(changes[1].data.model, "omnigent/foo");
+  assert.equal(changes[1].data.model, "pantheon/foo");
   await deliverModelChange("anthropic/databricks-claude-opus-4-1");
   assert.equal(setModelCalls.length, 2);
   assert.equal(errorItems().length, 1);
@@ -4536,7 +4536,7 @@ def test_model_select_mirrors_to_external_model_change(tmp_path: Path) -> None:
     """A user ``/model`` pick inside Pi posts ``external_model_change`` (two-way sync).
 
     Pi fires ``model_select`` for both in-TUI switches and startup restores.
-    A ``set`` / ``cycle`` source must mirror back to Omnigent; a ``restore``
+    A ``set`` / ``cycle`` source must mirror back to Pantheon; a ``restore``
     (Pi re-applying the saved model at startup) must NOT.
     """
     node = shutil.which("node")
@@ -4554,23 +4554,23 @@ def test_model_select_mirrors_to_external_model_change(tmp_path: Path) -> None:
   // resolves from the start; ignore that when checking the user switch.
   const startupChanges = posted.filter((e) => e.type === "external_model_change");
   assert.equal(startupChanges.length, 1, JSON.stringify(posted));
-  assert.equal(startupChanges[0].data.model, "omnigent/databricks-claude-sonnet-4-6");
+  assert.equal(startupChanges[0].data.model, "pantheon/databricks-claude-sonnet-4-6");
 
   // A genuine user switch mirrors back.
   await handlers.model_select(
-    { source: "set", model: { provider: "omnigent", id: "databricks-claude-opus-4-1" } },
+    { source: "set", model: { provider: "pantheon", id: "databricks-claude-opus-4-1" } },
     ctx,
   );
   // A startup restore must be ignored (could clobber a pending web override).
   await handlers.model_select(
-    { source: "restore", model: { provider: "omnigent", id: "databricks-claude-sonnet-4-6" } },
+    { source: "restore", model: { provider: "pantheon", id: "databricks-claude-sonnet-4-6" } },
     ctx,
   );
 
   const changes = posted.filter((e) => e.type === "external_model_change");
   // Two total: the startup mirror + the one user switch (restore ignored).
   assert.equal(changes.length, 2, JSON.stringify(posted));
-  assert.equal(changes[1].data.model, "omnigent/databricks-claude-opus-4-1");
+  assert.equal(changes[1].data.model, "pantheon/databricks-claude-opus-4-1");
   finish();
 })().catch((error) => {
   finish();
@@ -4611,8 +4611,8 @@ def test_session_start_posts_model_options_from_registry(tmp_path: Path) -> None
   assert.deepEqual(
     models.map((m) => m.id),
     [
-      "omnigent/databricks-claude-sonnet-4-6",
-      "omnigent/databricks-claude-opus-4-1",
+      "pantheon/databricks-claude-sonnet-4-6",
+      "pantheon/databricks-claude-opus-4-1",
     ],
     JSON.stringify(models),
   );
@@ -4622,7 +4622,7 @@ def test_session_start_posts_model_options_from_registry(tmp_path: Path) -> None
   // The launch model is mirrored so the pill/active-row resolve immediately.
   const changes = posted.filter((e) => e.type === "external_model_change");
   assert.equal(changes.length, 1, JSON.stringify(posted));
-  assert.equal(changes[0].data.model, "omnigent/databricks-claude-sonnet-4-6");
+  assert.equal(changes[0].data.model, "pantheon/databricks-claude-sonnet-4-6");
   finish();
 })().catch((error) => {
   finish();
@@ -4662,7 +4662,7 @@ def test_session_start_scoped_models_curate_model_options(tmp_path: Path) -> Non
   const scopedCtx = {
     ...ctx,
     scopedModels: [
-      { model: { provider: "omnigent", id: "databricks-claude-opus-4-1", name: "Opus" } },
+      { model: { provider: "pantheon", id: "databricks-claude-opus-4-1", name: "Opus" } },
     ],
     modelRegistry: throwingRegistry,
   };
@@ -4672,8 +4672,8 @@ def test_session_start_scoped_models_curate_model_options(tmp_path: Path) -> Non
   assert.deepEqual(
     opts[0].data.models.map((m) => m.id),
     [
-      "omnigent/databricks-claude-sonnet-4-6",
-      "omnigent/databricks-claude-opus-4-1",
+      "pantheon/databricks-claude-sonnet-4-6",
+      "pantheon/databricks-claude-opus-4-1",
     ],
     JSON.stringify(opts[0].data.models),
   );
@@ -4683,14 +4683,14 @@ def test_session_start_scoped_models_curate_model_options(tmp_path: Path) -> Non
   const inScopeCtx = {
     ...scopedCtx,
     scopedModels: [
-      { model: { provider: "omnigent", id: "databricks-claude-sonnet-4-6", name: "Sonnet" } },
+      { model: { provider: "pantheon", id: "databricks-claude-sonnet-4-6", name: "Sonnet" } },
     ],
   };
   await handlers.session_start({}, inScopeCtx);
   opts = posted.filter((e) => e.type === "external_model_options");
   assert.equal(opts.length, 2, JSON.stringify(posted));
   assert.deepEqual(opts[1].data.models.map((m) => m.id), [
-    "omnigent/databricks-claude-sonnet-4-6",
+    "pantheon/databricks-claude-sonnet-4-6",
   ]);
 
   // An empty scope means "no curation": fall back to getAvailable().
@@ -4700,8 +4700,8 @@ def test_session_start_scoped_models_curate_model_options(tmp_path: Path) -> Non
   assert.deepEqual(
     opts[2].data.models.map((m) => m.id),
     [
-      "omnigent/databricks-claude-sonnet-4-6",
-      "omnigent/databricks-claude-opus-4-1",
+      "pantheon/databricks-claude-sonnet-4-6",
+      "pantheon/databricks-claude-opus-4-1",
     ],
   );
   finish();
@@ -4809,7 +4809,7 @@ const inboxDir = path.join(tmpDir, "inbox");
 const configPath = path.join(tmpDir, "config.json");
 fs.mkdirSync(inboxDir, { recursive: true });
 fs.writeFileSync(configPath, JSON.stringify({ inboxDir }));
-process.env.OMNIGENT_PI_NATIVE_CONFIG = configPath;
+process.env.PANTHEON_PI_NATIVE_CONFIG = configPath;
 
 let pollInbox = null;
 global.setInterval = (fn, _ms) => {
@@ -4967,7 +4967,7 @@ let releaseIdle;
 const idlePosted = new Promise(resolve => { releaseIdle = resolve; });
 // Enable the real event publisher for this test.
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
-config.serverUrl = "http://omnigent.test";
+config.serverUrl = "http://pantheon.test";
 config.sessionId = "compact-session";
 fs.writeFileSync(configPath, JSON.stringify(config));
 global.fetch = async (_url, request) => {
@@ -5056,13 +5056,13 @@ def test_native_auth_errors_are_correlated_and_redacted(tmp_path: Path) -> None:
         + json.dumps(str(tmp_path))
         + r""";
 const crypto = require("crypto");
-process.env.OMNIGENT_PI_NATIVE_AUTH_DIR = authDir;
-const id = crypto.createHash("sha256").update("omnigent").digest("hex").slice(0, 16);
+process.env.PANTHEON_PI_NATIVE_AUTH_DIR = authDir;
+const id = crypto.createHash("sha256").update("pantheon").digest("hex").slice(0, 16);
 const file = `auth-${id}.json`;
 const notifications = [];
 ctx.ui.notify = (message) => notifications.push(message);
-const originalError = "API key auth failed for provider omnigent: " +
-  `Failed to resolve API key for provider "omnigent" from shell command: node ${file}`;
+const originalError = "API key auth failed for provider pantheon: " +
+  `Failed to resolve API key for provider "pantheon" from shell command: node ${file}`;
 (async () => {
   for (const [patch, classified] of [
     [{}, true],
@@ -5090,7 +5090,7 @@ const originalError = "API key auth failed for provider omnigent: " +
       return {ok: true};
     };
     await handlers.message_end({message: {
-      role: "assistant", provider: "omnigent", stopReason: "error", errorMessage: originalError,
+      role: "assistant", provider: "pantheon", stopReason: "error", errorMessage: originalError,
       content: [],
     }}, ctx);
     await delivery;
@@ -5109,7 +5109,7 @@ const originalError = "API key auth failed for provider omnigent: " +
       assert.ok(!fs.existsSync(path.join(authDir, `${file}.result.json`)));
       postedEvents.length = 0;
       await handlers.message_end({message: {
-        role: "assistant", provider: "omnigent", stopReason: "error", errorMessage: originalError,
+        role: "assistant", provider: "pantheon", stopReason: "error", errorMessage: originalError,
         content: [], timestamp: Date.now(),
       }}, ctx);
       await new Promise(setImmediate);

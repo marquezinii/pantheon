@@ -141,7 +141,7 @@ describe("useWorkspaceTabStepping", () => {
     let reported: string[] = [];
     beforeEach(() => {
       Object.assign(window, {
-        omnigentDesktop: {
+        pantheonDesktop: {
           kind: "electron",
           onDesktopCommand: (callback: CommandListener) => {
             sendCommand = callback;
@@ -155,7 +155,7 @@ describe("useWorkspaceTabStepping", () => {
     });
     afterEach(() => {
       resetDesktopCommandsForTests();
-      delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+      delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
       reported = [];
     });
 
@@ -189,7 +189,7 @@ describe("useWorkspaceTabStepping", () => {
 
     it("steps from the chord on an older shell whose menu sends no commands, and enables neither", async () => {
       const setDesktopCommandState = vi.fn<(state: { commands: string[] }) => void>();
-      Object.assign(window, { omnigentDesktop: { kind: "electron", setDesktopCommandState } });
+      Object.assign(window, { pantheonDesktop: { kind: "electron", setDesktopCommandState } });
       render(<Strip entryIds={["files", "terminal:zsh", "browser:1"]} />);
       await act(async () => {});
       const enabled = setDesktopCommandState.mock.calls.flatMap(([state]) => state.commands);

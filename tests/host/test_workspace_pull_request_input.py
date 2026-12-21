@@ -5,14 +5,14 @@ from __future__ import annotations
 import pytest
 from connectrpc.code import Code
 
-from omnigent.api.workspace.v1alpha1 import workspace_pb2 as pb
-from omnigent.host.workspace_pull_request_input import (
+from pantheon.api.workspace.v1alpha1 import workspace_pb2 as pb
+from pantheon.host.workspace_pull_request_input import (
     INVALID_INPUT_REASON,
     MAX_COMMENT_BODY_CHARACTERS,
     PullRequestRefused,
     refuse_unserved_request,
 )
-from omnigent.runner import pr_resource
+from pantheon.runner import pr_resource
 from tests.host.test_workspace_pull_requests import _BODY_METHODS, _GITHUB_CHANGE_CALLS
 
 

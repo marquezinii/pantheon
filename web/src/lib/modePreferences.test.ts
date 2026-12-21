@@ -6,7 +6,7 @@ import {
   writeSmartRoutingApproval,
 } from "./modePreferences";
 
-const KEY = "omnigent:last-mode-by-harness";
+const KEY = "pantheon:last-mode-by-harness";
 
 afterEach(() => {
   localStorage.clear();

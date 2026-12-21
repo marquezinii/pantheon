@@ -11,16 +11,16 @@ import httpx
 import pytest
 from fastapi import FastAPI, Request
 
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.ticket_store import (
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.ticket_store import (
     NOTIFICATION_PENDING,
     NOTIFICATION_QUEUED,
     NOTIFICATION_ROUTER_PENDING,
 )
-from omnigent.planes.api import TurnDeliveryRequest
-from omnigent.planes.guards import CONVERSATION_READS, PlaneWriteError
-from omnigent.planes.routes import (
+from pantheon.planes.api import TurnDeliveryRequest
+from pantheon.planes.guards import CONVERSATION_READS, PlaneWriteError
+from pantheon.planes.routes import (
     FACTORY_SETTINGS_ROUTE,
     PROJECT_SERVED_NOW,
     SHARED_ROUTES,
@@ -28,14 +28,14 @@ from omnigent.planes.routes import (
     record_route_planes,
     route_identity,
 )
-from omnigent.server import app as app_module
-from omnigent.server import session_live_state
-from omnigent.server.auth import LEVEL_OWNER
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store import ConversationStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.server import app as app_module
+from pantheon.server import session_live_state
+from pantheon.server.auth import LEVEL_OWNER
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store import ConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.server.test_factory_access import ALICE, AS_ALICE, AS_BOB, _app
 
@@ -102,7 +102,7 @@ def _routes(app: FastAPI) -> list[tuple[str, tuple[str, ...], Any]]:
 
 def test_default_and_all_mount_the_same_routes(plane_app, monkeypatch) -> None:
     # Plane selection is CLI-only; no module may read an environment override.
-    monkeypatch.setenv("OMNIGENT_PLANE", "project")
+    monkeypatch.setenv("PANTHEON_PLANE", "project")
     default = plane_app(None)
     explicit = plane_app("all")
 
@@ -147,16 +147,16 @@ async def test_plane_store_write_contract(plane_app, db_uri: str, plane: str) ->
     project = SqlAlchemyProjectStore(db_uri).create(uuid.uuid4().hex, "Write contract", ALICE)
     updated = factory.settings.update(project.id, actor_user_id=ALICE, changes={"enabled": True})
     assert updated.config["factory"]["enabled"] is True
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.factory.access import FactoryCaller
-    from omnigent.factory.identity_sessions import start_identity_session
-    from omnigent.server.auth import LEVEL_MANAGE
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.factory.access import FactoryCaller
+    from pantheon.factory.identity_sessions import start_identity_session
+    from pantheon.server.auth import LEVEL_MANAGE
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
     identity = factory.identities.create_identity(project.id, actor_user_id=ALICE, name="Reviewer")
     if plane == "project":
         # A future route move must refuse a missing transport, not create in the read-only process.
-        with pytest.raises(OmnigentError) as error:
+        with pytest.raises(PantheonError) as error:
             await start_identity_session(
                 Request({"type": "http", "app": app, "headers": []}),
                 factory,
@@ -291,9 +291,9 @@ def test_unknown_plane_refuses_startup(plane_app) -> None:
 async def test_project_lifespan_starts_no_application_workers(
     plane_app, monkeypatch: pytest.MonkeyPatch, caplog
 ) -> None:
-    from omnigent.factory.runtime import FactoryRuntime
-    from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
-    from omnigent.server.managed_sandbox_reaper import ManagedSandboxReaper
+    from pantheon.factory.runtime import FactoryRuntime
+    from pantheon.runtime.harnesses.process_manager import HarnessProcessManager
+    from pantheon.server.managed_sandbox_reaper import ManagedSandboxReaper
 
     started = []
 
@@ -321,8 +321,8 @@ async def test_project_lifespan_starts_no_application_workers(
 
 def _fast_project_factory_loops(monkeypatch: pytest.MonkeyPatch) -> None:
     """Shorten every outbox poll and the retention tick so loop exits happen within a test."""
-    from omnigent.factory import notifications
-    from omnigent.factory.runtime import FactoryRuntime
+    from pantheon.factory import notifications
+    from pantheon.factory.runtime import FactoryRuntime
 
     for name in ("POLL_SECONDS", "DIGEST_POLL_SECONDS", "LEASE_POLL_SECONDS"):
         monkeypatch.setattr(notifications, name, 0.01)
@@ -354,7 +354,7 @@ async def test_project_lifespan_with_the_gate_closed_starts_no_factory_loops(
 async def test_a_push_after_the_gate_opens_starts_the_loops_and_reaches_the_outbox(
     plane_app, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.factory.ticket_store import SqlAlchemyProjectTicketStore
+    from pantheon.factory.ticket_store import SqlAlchemyProjectTicketStore
     from tests._helpers.polling import poll_until_async
 
     _fast_project_factory_loops(monkeypatch)
@@ -418,9 +418,9 @@ async def test_a_push_starts_the_project_loops_in_the_startup_context(
 ) -> None:
     import contextvars
 
-    from omnigent.factory.notifications import FactoryNotifications
-    from omnigent.factory.runtime import FactoryRuntime
-    from omnigent.factory.ticket_store import SqlAlchemyProjectTicketStore
+    from pantheon.factory.notifications import FactoryNotifications
+    from pantheon.factory.runtime import FactoryRuntime
+    from pantheon.factory.ticket_store import SqlAlchemyProjectTicketStore
     from tests._helpers.polling import poll_until_async
 
     request_marker: contextvars.ContextVar[str] = contextvars.ContextVar(
@@ -485,7 +485,7 @@ async def test_a_push_starts_the_project_loops_in_the_startup_context(
 async def test_two_pushes_start_one_project_outbox(
     plane_app, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.factory.notifications import FactoryNotifications
+    from pantheon.factory.notifications import FactoryNotifications
 
     starts: list[int] = []
     real_start = FactoryNotifications.start
@@ -534,9 +534,9 @@ async def test_the_background_gate_alone_starts_no_project_loops(plane_app, db_u
 async def test_session_plane_keeps_the_existing_worker_lifespan(
     plane_app, monkeypatch: pytest.MonkeyPatch, plane: str
 ) -> None:
-    from omnigent.factory.notifications import FactoryNotifications
-    from omnigent.factory.runtime import FactoryRuntime
-    from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
+    from pantheon.factory.notifications import FactoryNotifications
+    from pantheon.factory.runtime import FactoryRuntime
+    from pantheon.runtime.harnesses.process_manager import HarnessProcessManager
 
     started = []
 
@@ -584,7 +584,7 @@ class _SessionPlane:
 
 def _project_with_lead_session(db_uri: str, factory) -> tuple[str, str]:
     """A Factory project whose Lead works in one saved session; returns their ids."""
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
     project = SqlAlchemyProjectStore(db_uri).create(uuid.uuid4().hex, "Board", ALICE)
     factory.settings.update(project.id, actor_user_id=ALICE, changes={"enabled": True})
@@ -655,7 +655,7 @@ async def test_all_plane_pushes_a_write_to_the_lead_without_the_outbox(
     plane_app, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # A deployment whose outbox can't run still delivers request-made writes.
-    from omnigent.factory.notifications import FactoryNotifications
+    from pantheon.factory.notifications import FactoryNotifications
 
     monkeypatch.setattr(FactoryNotifications, "start", lambda self, **kwargs: None)
     app = plane_app("all")
@@ -676,13 +676,13 @@ async def test_all_plane_pushes_a_write_to_the_lead_without_the_outbox(
 async def test_a_failed_push_leaves_the_write_and_its_event_for_the_outbox(
     plane_app, db_uri: str, monkeypatch: pytest.MonkeyPatch, saved: bool
 ) -> None:
-    from omnigent.entities.conversation import (
+    from pantheon.entities.conversation import (
         MessageData,
         NewConversationItem,
         StartupInputOptions,
     )
-    from omnigent.factory import notifications, ticket_store
-    from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+    from pantheon.factory import notifications, ticket_store
+    from pantheon.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
     from tests.factory._beta_helpers import FakeClock
 
     clock = FakeClock()
@@ -769,8 +769,8 @@ async def test_project_plane_ticket_write_records_a_matching_automation_once(
     plane_app, db_uri: str
 ) -> None:
     # Regression: the project plane has no ticket listener, so its own write must record it.
-    from omnigent.server.scheduled.session_triggers import EVENT_TRIGGER_RULE, invalidate_tasks
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.server.scheduled.session_triggers import EVENT_TRIGGER_RULE, invalidate_tasks
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     tasks = SqlAlchemyScheduledTaskStore(db_uri)
     tasks.configure_dispatch(True)
@@ -785,7 +785,7 @@ async def test_project_plane_ticket_write_records_a_matching_automation_once(
         host_id=uuid.uuid4().hex,
         session_mode="new",
         session_id=None,
-        trigger_config={"provider": "omnigent", "events": ["ticket.created"]},
+        trigger_config={"provider": "pantheon", "events": ["ticket.created"]},
     )
     invalidate_tasks()
     app = plane_app(
@@ -852,8 +852,8 @@ async def test_project_plane_ticket_writes_run_without_session_writes(
 def _automation_store(db_uri: str, *events: str):
     """A scheduled-task store holding one automation that watches *events*, and a spy that
     records each event run the store is asked to record."""
-    from omnigent.server.scheduled.session_triggers import EVENT_TRIGGER_RULE, invalidate_tasks
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.server.scheduled.session_triggers import EVENT_TRIGGER_RULE, invalidate_tasks
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     tasks = SqlAlchemyScheduledTaskStore(db_uri)
     tasks.configure_dispatch(True)
@@ -868,7 +868,7 @@ def _automation_store(db_uri: str, *events: str):
         host_id=uuid.uuid4().hex,
         session_mode="new",
         session_id=None,
-        trigger_config={"provider": "omnigent", "events": list(events)},
+        trigger_config={"provider": "pantheon", "events": list(events)},
     )
     invalidate_tasks()
     recorded: list[Any] = []
@@ -893,7 +893,7 @@ async def test_a_failed_read_after_the_commit_keeps_the_automation_run(
 ) -> None:
     # Regression: the write committed, then a read it makes afterwards failed. The run stands,
     # and the error response is still the failure the read raised.
-    from omnigent.factory import tickets as tickets_module
+    from pantheon.factory import tickets as tickets_module
 
     event = "ticket.created" if write == "create" else "ticket.comment"
     tasks, recorded = _automation_store(db_uri, event)
@@ -961,7 +961,7 @@ async def test_with_event_triggers_off_a_project_ticket_write_schedules_no_recor
     plane_app, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Automations are on but event triggers aren't: nothing is scheduled or read for them.
-    from omnigent.factory import ticket_routes
+    from pantheon.factory import ticket_routes
 
     tasks, recorded = _automation_store(db_uri, "ticket.created")
     store_calls: list[str] = []
@@ -1012,7 +1012,7 @@ async def test_a_project_recorder_follows_the_session_schedulers_grouping(
 ) -> None:
     # Custom ungrouped executor: the project recorder applies the same ungrouped cap of ten
     # that the session scheduler applies, so twelve matching writes persist ten runs.
-    from omnigent.server.scheduled.dispatch_scheduler import ScheduledTaskDispatchHooks
+    from pantheon.server.scheduled.dispatch_scheduler import ScheduledTaskDispatchHooks
 
     async def on_fire(*args, **kwargs):
         return None
@@ -1058,9 +1058,9 @@ async def test_a_cancelled_write_waits_for_its_commit_and_records_its_changes(
 
     from fastapi import BackgroundTasks
 
-    from omnigent.factory import ticket_routes
-    from omnigent.factory.runtime import FactoryRuntime
-    from omnigent.server.scheduled import session_triggers
+    from pantheon.factory import ticket_routes
+    from pantheon.factory.runtime import FactoryRuntime
+    from pantheon.server.scheduled import session_triggers
 
     recorded: list[Any] = []
     pushed: list[Any] = []

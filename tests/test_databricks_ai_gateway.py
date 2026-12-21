@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from omnigent.databricks_ai_gateway import (
+from pantheon.databricks_ai_gateway import (
     CI_CONTEXT_ENV,
     REQUEST_TAGS_HEADER,
     ci_gateway_base_url,
@@ -26,12 +26,12 @@ _GW = "https://dbc-1.cloud.databricks.com/ai-gateway/anthropic"
 @pytest.mark.parametrize(
     ("client_surface", "qualified_surface"),
     [
-        ("desktop", "omnigent-desktop"),
-        ("web", "omnigent-web"),
-        ("ios", "omnigent-mobile"),
-        ("android", "omnigent-mobile"),
-        ("mobile", "omnigent-mobile"),
-        ("cli", "omnigent-cli"),
+        ("desktop", "pantheon-desktop"),
+        ("web", "pantheon-web"),
+        ("ios", "pantheon-mobile"),
+        ("android", "pantheon-mobile"),
+        ("mobile", "pantheon-mobile"),
+        ("cli", "pantheon-cli"),
         # SDK and Slack sessions store ``cli``, so these are never session labels.
         ("sdk", None),
         ("slack", None),
@@ -45,7 +45,7 @@ def test_gateway_attribution_names_the_creating_interface(
     qualified_surface: str | None,
     via_ug: bool,
 ) -> None:
-    expected = [qualified_surface or "omnigent"]
+    expected = [qualified_surface or "pantheon"]
     if via_ug:
         expected.append("ug")
     assert gateway_attribution_headers("codex", via_ug=via_ug, client_surface=client_surface) == {
@@ -56,8 +56,8 @@ def test_gateway_attribution_names_the_creating_interface(
 
 def test_gateway_attribution_ignores_an_inherited_surface(monkeypatch: pytest.MonkeyPatch) -> None:
     """A shell inside a web session must not label the CLI it launches as web."""
-    monkeypatch.setenv("OMNIGENT_CLIENT_SURFACE", "web")
-    assert gateway_attribution_headers("codex")["Databricks-Custom-Client-Surfaces"] == "omnigent"
+    monkeypatch.setenv("PANTHEON_CLIENT_SURFACE", "web")
+    assert gateway_attribution_headers("codex")["Databricks-Custom-Client-Surfaces"] == "pantheon"
 
 
 def test_header_pairs_keep_repeated_headers_and_replace_attribution() -> None:
@@ -65,7 +65,7 @@ def test_header_pairs_keep_repeated_headers_and_replace_attribution() -> None:
         ("anthropic-beta", "one"),
         ("Databricks-Custom-Coding-Agent", "stale"),
         ("anthropic-beta", "two"),
-        ("databricks-custom-client-surfaces", "omnigent-web, inner"),
+        ("databricks-custom-client-surfaces", "pantheon-web, inner"),
     ]
     assert with_gateway_attribution_pairs(
         headers, "claude-code", via_ug=True, client_surface="desktop"
@@ -73,20 +73,20 @@ def test_header_pairs_keep_repeated_headers_and_replace_attribution() -> None:
         ("anthropic-beta", "one"),
         ("anthropic-beta", "two"),
         ("Databricks-Custom-Coding-Agent", "claude-code"),
-        ("Databricks-Custom-Client-Surfaces", "omnigent-desktop, inner, ug"),
+        ("Databricks-Custom-Client-Surfaces", "pantheon-desktop, inner, ug"),
     ]
 
 
 @pytest.mark.parametrize(
     ("client_surface", "surface"),
     [
-        ("desktop", "omnigent-desktop"),
-        ("web", "omnigent-web"),
-        ("ios", "omnigent-mobile"),
-        ("android", "omnigent-mobile"),
-        ("mobile", "omnigent-mobile"),
-        ("cli", "omnigent-cli"),
-        (None, "omnigent"),
+        ("desktop", "pantheon-desktop"),
+        ("web", "pantheon-web"),
+        ("ios", "pantheon-mobile"),
+        ("android", "pantheon-mobile"),
+        ("mobile", "pantheon-mobile"),
+        ("cli", "pantheon-cli"),
+        (None, "pantheon"),
     ],
 )
 def test_explicit_surface_replaces_stale_launch_identity(
@@ -94,7 +94,7 @@ def test_explicit_surface_replaces_stale_launch_identity(
 ) -> None:
     original = {
         "databricks-custom-client-surfaces": (
-            " OMNIGENT , omnigent, omnigent-cli, omnigent-web, ug, inner"
+            " PANTHEON , pantheon, pantheon-cli, pantheon-web, ug, inner"
         ),
         "X-Trace": "keep",
     }
@@ -119,13 +119,13 @@ def test_explicit_surface_replaces_stale_launch_identity(
 
 @pytest.fixture(autouse=True)
 def _isolate_ci_attribution(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("OMNIGENT_CI_PIPELINE", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_PIPELINE", raising=False)
     monkeypatch.delenv(CI_CONTEXT_ENV, raising=False)
 
 
 def test_ci_context_is_opted_in_and_contains_only_known_fields() -> None:
     source = {
-        "OMNIGENT_CI_PIPELINE": "polly-review",
+        "PANTHEON_CI_PIPELINE": "polly-review",
         "GITHUB_REPOSITORY": "example/project",
         "GITHUB_WORKFLOW_REF": (
             "example/project/.github/workflows/polly-review.yml@refs/heads/test"
@@ -133,9 +133,9 @@ def test_ci_context_is_opted_in_and_contains_only_known_fields() -> None:
         "GITHUB_RUN_ID": "123",
         "GITHUB_RUN_ATTEMPT": "2",
         "GITHUB_JOB": "review",
-        "OMNIGENT_CI_SOURCE_SESSION_ID": "source-session",
-        "OMNIGENT_CI_PR_NUMBER": "42",
-        "OMNIGENT_CI_REVIEWED_SHA": "abc",
+        "PANTHEON_CI_SOURCE_SESSION_ID": "source-session",
+        "PANTHEON_CI_PR_NUMBER": "42",
+        "PANTHEON_CI_REVIEWED_SHA": "abc",
         "GITHUB_TOKEN": "must-not-be-copied",
     }
     tags = ci_request_tags(source)
@@ -151,7 +151,7 @@ def test_ci_context_is_opted_in_and_contains_only_known_fields() -> None:
         "reviewed_sha": "abc",
     }
     assert ci_request_tags({CI_CONTEXT_ENV: json.dumps({**tags, "unknown": "ignored"})}) == tags
-    del source["OMNIGENT_CI_PIPELINE"]
+    del source["PANTHEON_CI_PIPELINE"]
     assert ci_request_tags(source) == {}
 
 
@@ -171,7 +171,7 @@ def test_ci_context_is_opted_in_and_contains_only_known_fields() -> None:
 def test_invalid_ci_context_does_not_block_model_or_child_setup(
     monkeypatch, caplog, context: str
 ) -> None:
-    from omnigent.inner.agent_env import clean_agent_env
+    from pantheon.inner.agent_env import clean_agent_env
 
     monkeypatch.setenv(CI_CONTEXT_ENV, context)
     assert ci_request_tags() == {}
@@ -183,7 +183,7 @@ def test_invalid_ci_context_does_not_block_model_or_child_setup(
 
 
 def test_oversized_pipeline_is_ignored_or_rejected_at_ci_boundary() -> None:
-    source = {"OMNIGENT_CI_PIPELINE": "x" * 4096}
+    source = {"PANTHEON_CI_PIPELINE": "x" * 4096}
     assert ci_request_tags(source) == {}
     with pytest.raises(ValueError, match="Invalid CI request tags"):
         ci_request_tags(source, strict=True)
@@ -204,10 +204,10 @@ def test_optional_headers_do_not_validate_malformed_urls(monkeypatch, caplog, op
     with pytest.raises(ValueError):
         ci_gateway_base_url(base_url, "anthropic")
     if opted_in:
-        monkeypatch.setenv("OMNIGENT_CI_PIPELINE", "polly-review")
+        monkeypatch.setenv("PANTHEON_CI_PIPELINE", "polly-review")
     else:
         monkeypatch.setattr(
-            "omnigent.databricks_ai_gateway.urlparse",
+            "pantheon.databricks_ai_gateway.urlparse",
             lambda _: pytest.fail("Disabled telemetry must not parse URLs"),
         )
     assert gateway_request_tag_headers(base_url) == {}
@@ -219,7 +219,7 @@ def test_optional_headers_do_not_validate_malformed_urls(monkeypatch, caplog, op
     "existing", ["not-json", "[]", '{"team":123}', '{"team":"' + "x" * 4040 + '"}']
 )
 def test_unmergeable_existing_tags_are_preserved(monkeypatch, existing) -> None:
-    monkeypatch.setenv("OMNIGENT_CI_PIPELINE", "polly-review")
+    monkeypatch.setenv("PANTHEON_CI_PIPELINE", "polly-review")
     monkeypatch.setenv("GITHUB_REPOSITORY", "example/project")
     name = REQUEST_TAGS_HEADER.lower()
     headers = with_gateway_attribution({name: existing, "X-Team": "tools"}, "codex", _GW)
@@ -235,10 +235,10 @@ def test_unmergeable_existing_tags_are_preserved(monkeypatch, existing) -> None:
 def test_ci_tags_merge_with_existing_headers_and_survive_child_env(
     monkeypatch, client_surface
 ) -> None:
-    from omnigent.inner.agent_env import clean_agent_env
+    from pantheon.inner.agent_env import clean_agent_env
 
     parent = {
-        "OMNIGENT_CI_PIPELINE": "polly-review",
+        "PANTHEON_CI_PIPELINE": "polly-review",
         "GITHUB_REPOSITORY": "example/project",
         "GITHUB_RUN_ID": "123",
         "GITHUB_RUN_ATTEMPT": "2",
@@ -266,7 +266,7 @@ def test_ci_tags_merge_with_existing_headers_and_survive_child_env(
         "run_attempt": "2",
     }
     assert json.loads(mapped[REQUEST_TAGS_HEADER]) == expected
-    surfaces = "omnigent-desktop" if client_surface else "omnigent"
+    surfaces = "pantheon-desktop" if client_surface else "pantheon"
     assert mapped["Databricks-Custom-Client-Surfaces"] == surfaces
     assert REQUEST_TAGS_HEADER.lower() not in mapped
     parsed_lines = dict(line.split(": ", 1) for line in lines.splitlines())
@@ -304,8 +304,8 @@ def test_sync_sdk_clients_send_only_opted_in_gateway_tags(
 ) -> None:
     import httpx
 
-    from omnigent.inner.databricks_executor import _get_openai_client as chat_client
-    from omnigent.inner.open_responses_sdk import _get_openai_client as responses_client
+    from pantheon.inner.databricks_executor import _get_openai_client as chat_client
+    from pantheon.inner.open_responses_sdk import _get_openai_client as responses_client
 
     base_url = (
         "https://dbc-1.cloud.databricks.com/ai-gateway/"
@@ -316,7 +316,7 @@ def test_sync_sdk_clients_send_only_opted_in_gateway_tags(
     monkeypatch.setenv("OPENAI_BASE_URL", base_url)
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     if opted_in:
-        monkeypatch.setenv("OMNIGENT_CI_PIPELINE", "integration")
+        monkeypatch.setenv("PANTHEON_CI_PIPELINE", "integration")
 
     def receive(request: httpx.Request) -> httpx.Response:
         assert request.headers["Authorization"] == "Bearer test-key"
@@ -385,8 +385,8 @@ def test_ci_gateway_url_rejects_other_destinations(url: str) -> None:
         ci_gateway_base_url(url, "anthropic")
 
 
-@pytest.mark.parametrize(("via_ug", "surfaces"), [(False, "omnigent"), (True, "omnigent, ug")])
-def test_gateway_attribution_headers_name_omnigent_outermost(via_ug: bool, surfaces: str) -> None:
+@pytest.mark.parametrize(("via_ug", "surfaces"), [(False, "pantheon"), (True, "pantheon, ug")])
+def test_gateway_attribution_headers_name_pantheon_outermost(via_ug: bool, surfaces: str) -> None:
     assert gateway_attribution_headers("codex", via_ug=via_ug) == {
         "Databricks-Custom-Coding-Agent": "codex",
         "Databricks-Custom-Client-Surfaces": surfaces,
@@ -396,17 +396,17 @@ def test_gateway_attribution_headers_name_omnigent_outermost(via_ug: bool, surfa
 @pytest.mark.parametrize(
     ("headers", "surfaces"),
     [
-        (None, "omnigent"),
-        ({"User-Agent": "ucode/0.1.0 pi/0.80.0"}, "omnigent, ug"),
-        ({"user-agent": "ucode/0.1.0 pi/0.80.0"}, "omnigent, ug"),
-        ({"User-Agent": "outer/1 ucode/0.1.0 pi/0.80.0"}, "omnigent, ug"),
+        (None, "pantheon"),
+        ({"User-Agent": "ucode/0.1.0 pi/0.80.0"}, "pantheon, ug"),
+        ({"user-agent": "ucode/0.1.0 pi/0.80.0"}, "pantheon, ug"),
+        ({"User-Agent": "outer/1 ucode/0.1.0 pi/0.80.0"}, "pantheon, ug"),
         (
             {
                 "databricks-custom-coding-agent": "codex",
-                "databricks-custom-client-surfaces": "ug, inner, ug, omnigent",
+                "databricks-custom-client-surfaces": "ug, inner, ug, pantheon",
                 "X-Trace": "keep",
             },
-            "omnigent, ug, inner",
+            "pantheon, ug, inner",
         ),
         (
             {
@@ -414,9 +414,9 @@ def test_gateway_attribution_headers_name_omnigent_outermost(via_ug: bool, surfa
                 "Databricks-Custom-Client-Surfaces": "ug",
                 "databricks-custom-client-surfaces": "inner, ug",
             },
-            "omnigent, ug, inner",
+            "pantheon, ug, inner",
         ),
-        ({"Databricks-Custom-Client-Surfaces": " , omnigent, , "}, "omnigent"),
+        ({"Databricks-Custom-Client-Surfaces": " , pantheon, , "}, "pantheon"),
     ],
     ids=["plain", "ug", "lowercase", "nested-user-agent", "inherited", "duplicate-keys", "empty"],
 )
@@ -444,7 +444,7 @@ def test_with_gateway_attribution_preserves_nested_surfaces(
     [
         "",
         "databricks-custom-coding-agent: codex\n"
-        "databricks-custom-client-surfaces: ug, omnigent, ug\n",
+        "databricks-custom-client-surfaces: ug, pantheon, ug\n",
         "Databricks-Custom-Coding-Agent: codex\n"
         "Databricks-Custom-Coding-Agent: pi\n"
         "Databricks-Custom-Client-Surfaces: ug\n",
@@ -457,7 +457,7 @@ def test_with_gateway_attribution_lines_merges_the_claude_block(attribution: str
     assert block.splitlines() == [
         "x-databricks-use-coding-agent-mode: true",
         "Databricks-Custom-Coding-Agent: claude-code",
-        "Databricks-Custom-Client-Surfaces: omnigent, ug",
+        "Databricks-Custom-Client-Surfaces: pantheon, ug",
     ]
     assert with_gateway_attribution_lines(block, "claude-code", via_ug=True) == block
 
@@ -472,7 +472,7 @@ def test_claude_header_block_detects_ug_and_keeps_inner_surfaces() -> None:
         "user-agent: outer/1 ucode/0.1.0 claude/2",
         "X-Trace: keep:colon",
         "Databricks-Custom-Coding-Agent: claude-code",
-        "Databricks-Custom-Client-Surfaces: omnigent, ug, inner",
+        "Databricks-Custom-Client-Surfaces: pantheon, ug, inner",
     ]
 
 
@@ -480,11 +480,11 @@ def test_ug_configured_workspace_marks_a_provider_without_a_ug_user_agent(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """ug's state names the workspace even when only managed config carries ug's User-Agent."""
-    from omnigent.databricks_ai_gateway import is_ug_route
+    from pantheon.databricks_ai_gateway import is_ug_route
 
     configured = {"https://dbc-1.cloud.databricks.com"}
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state",
+        "pantheon.onboarding.ucode_state.read_ucode_state",
         lambda url: object() if url in configured else None,
     )
 
@@ -495,5 +495,5 @@ def test_ug_configured_workspace_marks_a_provider_without_a_ug_user_agent(
     ) == {
         "X-Tag": "1",
         "Databricks-Custom-Coding-Agent": "codex",
-        "Databricks-Custom-Client-Surfaces": "omnigent, ug",
+        "Databricks-Custom-Client-Surfaces": "pantheon, ug",
     }

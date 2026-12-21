@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from omnigent.runner.busy_check import RunnerBusyCheck
+from pantheon.runner.busy_check import RunnerBusyCheck
 
 
 def test_active_work_is_busy() -> None:
@@ -27,7 +27,7 @@ def test_native_progress_is_busy_only_when_it_advances() -> None:
 
 
 def test_keep_warm_lasts_the_grace_after_the_last_work(monkeypatch) -> None:
-    from omnigent.runner import busy_check
+    from pantheon.runner import busy_check
 
     clock = [100.0]
     monkeypatch.setattr(busy_check.time, "monotonic", lambda: clock[0])

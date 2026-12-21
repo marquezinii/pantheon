@@ -4,7 +4,7 @@
 import { useMemo } from "react";
 import { createStoredPreference } from "./storedChoicePreference";
 
-export const SIDEBAR_HIDDEN_NAV_ITEMS_STORAGE_KEY = "omnigent:sidebar-hidden-nav-items";
+export const SIDEBAR_HIDDEN_NAV_ITEMS_STORAGE_KEY = "pantheon:sidebar-hidden-nav-items";
 
 // Sorted and deduplicated, so equal sets are equal strings and nothing hidden is the default.
 function serializeHidden(ids: Iterable<string>): string {

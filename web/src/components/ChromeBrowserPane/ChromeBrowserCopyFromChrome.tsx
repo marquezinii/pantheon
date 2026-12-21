@@ -66,7 +66,7 @@ const COPY_TEXT = {
     configured: "Filled in from this host's profile setup. Add or remove sites for this copy only.",
     none: "No sites are set for this host.",
     keychain:
-      'On the Mac, macOS asks each time whether the program running this host (usually "python3", not Omnigent) may use "Chrome Safe Storage" in your Keychain. That key unlocks all of Chrome\'s saved sign-ins and passwords.',
+      'On the Mac, macOS asks each time whether the program running this host (usually "python3", not Pantheon) may use "Chrome Safe Storage" in your Keychain. That key unlocks all of Chrome\'s saved sign-ins and passwords.',
     allow:
       "Choose Allow. Always Allow would let any script that program runs, agents included, read the key without asking.",
     warning: "Every agent on this host can use these sign-ins.",
@@ -79,9 +79,9 @@ const COPY_TEXT = {
       "Filled in from this server's sign-in setting. Add or remove sites for this copy only.",
     none: "No sites are set on this server.",
     keychain:
-      'macOS may ask whether Omnigent may use "Chrome Safe Storage" in your Keychain. That key unlocks Chrome\'s saved sign-ins and passwords; it stays in the desktop app.',
+      'macOS may ask whether Pantheon may use "Chrome Safe Storage" in your Keychain. That key unlocks Chrome\'s saved sign-ins and passwords; it stays in the desktop app.',
     allow:
-      "Choose Allow, not Always Allow: Always Allow would let Omnigent read the key again without asking you, every time a session imports.",
+      "Choose Allow, not Always Allow: Always Allow would let Pantheon read the key again without asking you, every time a session imports.",
     warning: "Every session you let use your Mac's Chrome can use these sign-ins.",
     shared:
       "All your sessions share this Mac's Chrome profile. After importing, any session you allowed can use these sites as you. That Chrome has no debugging port, so other programs can't reach it.",

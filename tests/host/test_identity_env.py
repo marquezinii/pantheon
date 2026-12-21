@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.host.identity_env import MANAGED_SANDBOX_ENV_VAR, in_managed_sandbox
+from pantheon.host.identity_env import MANAGED_SANDBOX_ENV_VAR, in_managed_sandbox
 
 
 @pytest.mark.parametrize(

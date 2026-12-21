@@ -15,15 +15,15 @@ from unittest.mock import Mock
 
 import pytest
 
-import omnigent.server.routes._sessions.helpers as helpers
-from omnigent.debug_logging import _attributes
-from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-from omnigent.server.failed_status_diagnostics import (
+import pantheon.server.routes._sessions.helpers as helpers
+from pantheon.debug_logging import _attributes
+from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
+from pantheon.runner.transports.ws_tunnel.registry import TunnelRegistry
+from pantheon.server.failed_status_diagnostics import (
     bound_runner_connection,
     failed_status_intake_attributes,
 )
-from omnigent.server.schemas import ErrorDetail
+from pantheon.server.schemas import ErrorDetail
 
 # Statuses that are not failures. Anything else a publish site can pass —
 # the ``failed`` literal, or a relayed status variable that may hold it —
@@ -53,7 +53,7 @@ def _publish_failed(
     """Publish one failed edge and return the ERROR record it logged."""
     if previous is not None:
         helpers._session_status_cache[session_id] = previous
-    with caplog.at_level(logging.ERROR, logger="omnigent.server.routes.sessions"):
+    with caplog.at_level(logging.ERROR, logger="pantheon.server.routes.sessions"):
         helpers._publish_status(
             session_id,
             "failed",
@@ -181,7 +181,7 @@ def test_runner_exit_reason_keeps_its_diagnostics(
     """A runner-exit reason retains its exit code, log path, and traceback."""
     reason = (
         "runner process exited with code 1 "
-        "(log on host: ~/.omnigent/logs/runner/runner-abc123-def456-7-8.log)\n"
+        "(log on host: ~/.pantheon/logs/runner/runner-abc123-def456-7-8.log)\n"
         + "\n".join(f"traceback line {n}" for n in range(120))
     )
     record = _publish_failed(
@@ -191,7 +191,7 @@ def test_runner_exit_reason_keeps_its_diagnostics(
     )
     message = record.getMessage()
     assert "runner process exited with code 1" in message
-    assert "~/.omnigent/logs/runner/runner-abc123-def456-7-8.log" in message
+    assert "~/.pantheon/logs/runner/runner-abc123-def456-7-8.log" in message
     assert "traceback line 100" in message, "the log tail was clipped too aggressively"
     # The tail's own line structure is what makes it readable.
     assert "traceback line 0\ntraceback line 1" in message

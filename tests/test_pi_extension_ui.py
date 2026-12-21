@@ -2,7 +2,7 @@
 
 import pytest
 
-from omnigent.pi_extension_ui import (
+from pantheon.pi_extension_ui import (
     PHASE,
     POLICY_NAME,
     is_dialog_method,
@@ -11,7 +11,7 @@ from omnigent.pi_extension_ui import (
     to_elicitation_params,
     to_ui_response,
 )
-from omnigent.server.schemas import ElicitationResult
+from pantheon.server.schemas import ElicitationResult
 
 
 @pytest.mark.parametrize(

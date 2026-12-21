@@ -5,7 +5,7 @@
 // may read the workspace; polling runs only while a Changes list or review is
 // visible. Views read the state through useSyncExternalStore.
 
-import { NestedRepositoryHandling } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import { NestedRepositoryHandling } from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 import { type ComparisonWorkspace, type RevisionSpec, sameRevisions } from "@/lib/customComparison";
 import {
   type BranchPointComparison,

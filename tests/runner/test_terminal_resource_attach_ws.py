@@ -19,20 +19,20 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from omnigent.entities.session_resources import SessionResourceView
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.runner import create_runner_app
-from omnigent.runner.direct_attach import (
+from pantheon.entities.session_resources import SessionResourceView
+from pantheon.inner.terminal import TerminalInstance
+from pantheon.runner import create_runner_app
+from pantheon.runner.direct_attach import (
     allowed_origin_for_server,
     create_direct_attach_app,
     start_direct_attach_listener,
 )
-from omnigent.runner.resource_registry import (
-    OMNIGENT_REPL_TERMINAL_ROLE,
+from pantheon.runner.resource_registry import (
+    PANTHEON_REPL_TERMINAL_ROLE,
     QWEN_NATIVE_TERMINAL_ROLE,
     SessionResourceRegistry,
 )
-from omnigent.terminals import TerminalRegistry
+from pantheon.terminals import TerminalRegistry
 from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 
@@ -81,7 +81,7 @@ def _patch_control_attach(
         raise RuntimeError("bridge stopped")
 
     monkeypatch.setattr(
-        "omnigent.runner.resource_routes.bridge_tmux_control_to_websocket",
+        "pantheon.runner.resource_routes.bridge_tmux_control_to_websocket",
         fake_control,
     )
 
@@ -166,7 +166,7 @@ def _register_on_first_lookup(
 
     :returns: Terminal ids the wait looked up, one entry per lookup.
     """
-    from omnigent.entities import session_resources
+    from pantheon.entities import session_resources
 
     real = session_resources.resolve_terminal_entry_by_resource_id
     lookups: list[str] = []
@@ -216,7 +216,7 @@ def test_runner_resource_attach_await_launch_times_out_with_4404(
 ) -> None:
     """A launch that never registers still ends in 4404 after the wait."""
     monkeypatch.setattr(
-        "omnigent.entities.session_resources.TERMINAL_LAUNCH_ATTACH_WAIT_S",
+        "pantheon.entities.session_resources.TERMINAL_LAUNCH_ATTACH_WAIT_S",
         0.1,
     )
     registry = TerminalRegistry()
@@ -319,7 +319,7 @@ def test_runner_resource_attach_recreates_dead_repl_terminal(
     A dead embedded REPL terminal is recreated on attach, not rejected.
 
     Pins the "[empty] terminal" bug: the REPL pane dies whenever the
-    ``omnigent attach`` process exits (user Ctrl+C, crash at deferred
+    ``pantheon attach`` process exits (user Ctrl+C, crash at deferred
     start), but the registry keeps the stale entry, so before the fix
     every later attach closed 4404 and the web Terminal view stayed a
     dead, blank pane for the rest of the session. The attach route must
@@ -351,7 +351,7 @@ def test_runner_resource_attach_recreates_dead_repl_terminal(
     # Role stamped at auto-create time in production (resource_role);
     # seeded directly here to avoid spawning real tmux.
     resource_registry._terminal_roles[("conv_abc", "terminal_tui_main")] = (
-        OMNIGENT_REPL_TERMINAL_ROLE
+        PANTHEON_REPL_TERMINAL_ROLE
     )
 
     app = create_runner_app(
@@ -383,7 +383,7 @@ def test_runner_resource_attach_recreates_dead_repl_terminal(
         :param session_id: Session being recreated, e.g. ``"conv_abc"``.
         :param rr: The runner's resource registry (unused by the stub).
         :param publish_event: Per-session SSE emitter (unused).
-        :param server_client: Omnigent server client (unused).
+        :param server_client: Pantheon server client (unused).
         :param agent_spec: Resolved session agent spec threaded by the
             recreate path so the REPL terminal inherits the agent sandbox
             (unused by the stub).
@@ -399,7 +399,7 @@ def test_runner_resource_attach_recreates_dead_repl_terminal(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.resource_routes._auto_create_repl_terminal", fake_auto_create
+        "pantheon.runner.resource_routes._auto_create_repl_terminal", fake_auto_create
     )
 
     attach_sockets: list[str] = []
@@ -507,7 +507,7 @@ def test_runner_resource_attach_recreates_dead_qwen_terminal(
         :param session_id: Session being recreated, e.g. ``"conv_abc"``.
         :param rr: The runner's resource registry (unused by the stub).
         :param publish_event: Per-session SSE emitter (unused).
-        :param server_client: Omnigent server client (unused).
+        :param server_client: Pantheon server client (unused).
         :param ensure_comment_relay: Comment relay hook threaded by the
             recreate path (unused by the stub).
         :param agent_spec: Session agent spec threaded by the recreate path so
@@ -524,7 +524,7 @@ def test_runner_resource_attach_recreates_dead_qwen_terminal(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.resource_routes._auto_create_qwen_terminal", fake_auto_create
+        "pantheon.runner.resource_routes._auto_create_qwen_terminal", fake_auto_create
     )
 
     attach_sockets: list[str] = []
@@ -565,7 +565,7 @@ def test_runner_resource_attach_dead_non_repl_terminal_keeps_4404(
     A dead agent-created terminal is meaningful state (the command
     ended); silently relaunching it would erase that signal and rerun
     its command. With the resource registry wired but no
-    ``omnigent-repl`` role stamped, the dead-pane attach must close
+    ``pantheon-repl`` role stamped, the dead-pane attach must close
     4404 and must not touch the REPL auto-create.
 
     :param tmp_path: Pytest tmp directory.
@@ -603,11 +603,11 @@ def test_runner_resource_attach_dead_non_repl_terminal_keeps_4404(
         """
         raise AssertionError(
             "REPL auto-create was invoked for a non-REPL terminal — the "
-            "recreate path must be gated on OMNIGENT_REPL_TERMINAL_ROLE."
+            "recreate path must be gated on PANTHEON_REPL_TERMINAL_ROLE."
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.resource_routes._auto_create_repl_terminal", must_not_recreate
+        "pantheon.runner.resource_routes._auto_create_repl_terminal", must_not_recreate
     )
 
     with TestClient(app).websocket_connect(
@@ -761,8 +761,8 @@ def test_direct_attach_forwards_attach_params_to_handler() -> None:
 
 def test_allowed_origin_for_server_strips_path_and_keeps_port() -> None:
     assert (
-        allowed_origin_for_server("https://omnigents.example.databricksapps.com/some/base")
-        == "https://omnigents.example.databricksapps.com"
+        allowed_origin_for_server("https://pantheons.example.databricksapps.com/some/base")
+        == "https://pantheons.example.databricksapps.com"
     )
     assert allowed_origin_for_server("http://127.0.0.1:6767") == "http://127.0.0.1:6767"
     assert allowed_origin_for_server("not a url") is None

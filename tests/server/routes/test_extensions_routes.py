@@ -9,8 +9,8 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-import omnigent.server.app as app_module
-from omnigent.extensions import (
+import pantheon.server.app as app_module
+from pantheon.extensions import (
     EXTENSION_API_VERSION,
     ExtensionEntrypoints,
     ExtensionManifest,
@@ -19,15 +19,15 @@ from omnigent.extensions import (
     PageContribution,
     PrimaryNavigationContribution,
 )
-from omnigent.planes.routes import iter_effective_routes
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import AuthProvider, UnifiedAuthProvider
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.planes.routes import iter_effective_routes
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import AuthProvider, UnifiedAuthProvider
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 _ADMIN = "admin@extensions.test"
 _USER = "user@extensions.test"
@@ -38,9 +38,9 @@ def _manifest(extension_id: str = "acme.review") -> ExtensionManifest:
     return ExtensionManifest(
         id=extension_id,
         display_name="Acme Review",
-        distribution="omnigent-acme-review",
+        distribution="pantheon-acme-review",
         version="1.2.0",
-        requires_omnigent=">=0.11,<1",
+        requires_pantheon=">=0.11,<1",
         extension_api=EXTENSION_API_VERSION,
         entrypoints=ExtensionEntrypoints(
             browser="dist/extension.js",
@@ -140,7 +140,7 @@ async def test_catalog_serializes_only_public_v1_contributions(catalog_app: Fast
                 "object": "extension",
                 "id": "acme.review",
                 "display_name": "Acme Review",
-                "distribution": "omnigent-acme-review",
+                "distribution": "pantheon-acme-review",
                 "version": "1.2.0",
                 "extension_api": 1,
                 "status": "unavailable",
@@ -351,7 +351,7 @@ def test_development_bundle_overrides_are_explicit_and_loud(
         return {}, {}
 
     monkeypatch.setenv(
-        "OMNIGENT_EXTENSION_DEV_BUNDLES",
+        "PANTHEON_EXTENSION_DEV_BUNDLES",
         f'{{"acme.review": "{tmp_path}"}}',
     )
     monkeypatch.setattr(app_module, "build_asset_index", build_index)

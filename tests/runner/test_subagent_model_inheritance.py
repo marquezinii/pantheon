@@ -22,7 +22,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import subagent_work
+from pantheon.runner import subagent_work
 
 
 def _spec_with_worker(
@@ -37,7 +37,7 @@ def _spec_with_worker(
     :param worker_model: Optional ``executor.model`` pin on the worker spec.
     :returns: A structural parent-spec stub for ``execute_tool``.
     """
-    executor = SimpleNamespace(type="omnigent", config={"harness": harness})
+    executor = SimpleNamespace(type="pantheon", config={"harness": harness})
     if worker_model is not None:
         executor.model = worker_model
     return SimpleNamespace(sub_agents=[SimpleNamespace(name="worker", executor=executor)])
@@ -51,7 +51,7 @@ def _stub_worker_launchable(monkeypatch: pytest.MonkeyPatch) -> None:
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.onboarding import harness_install
+    from pantheon.onboarding import harness_install
 
     monkeypatch.setattr(harness_install, "missing_harness_cli", lambda _harness: None)
 
@@ -75,8 +75,8 @@ async def _dispatch_without_model(
     :param explicit_model: Optional ``args.model`` for the dispatch.
     :returns: The captured ``POST /v1/sessions`` bodies.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.tool_dispatch import execute_tool
 
     create_bodies: list[dict[str, Any]] = []
     monkeypatch.setattr(runner_app, "get_session_agent_id", lambda _sid: "ag_parent")
@@ -483,7 +483,7 @@ async def test_opencode_worker_with_binding_inherits_bare_bound_id(
         },
     }
     monkeypatch.setattr(
-        "omnigent.inference_config.load_runtime_inference_config",
+        "pantheon.inference_config.load_runtime_inference_config",
         lambda base_config=None: config,
     )
     bodies = await _dispatch_without_model(
@@ -522,7 +522,7 @@ async def test_opencode_worker_with_binding_skips_unlisted_id(
         },
     }
     monkeypatch.setattr(
-        "omnigent.inference_config.load_runtime_inference_config",
+        "pantheon.inference_config.load_runtime_inference_config",
         lambda base_config=None: config,
     )
     bodies = await _dispatch_without_model(
@@ -568,7 +568,7 @@ async def test_binding_lets_foreign_multi_model_child_inherit(
         },
     }
     monkeypatch.setattr(
-        "omnigent.inference_config.load_runtime_inference_config",
+        "pantheon.inference_config.load_runtime_inference_config",
         lambda base_config=None: config,
     )
     bodies = await _dispatch_without_model(

@@ -74,7 +74,7 @@ interface ErrorBannerProps {
  * One-line English descriptions for known failure `code`s, so an
  * unclassified failure (no `title`/`cause` from the runner) still reads as a
  * sentence instead of a raw enum. Mirrors the server-side
- * `describe_failure_code` table (omnigent/runner/launch_failure.py); keep the
+ * `describe_failure_code` table (pantheon/runner/launch_failure.py); keep the
  * two in sync.
  */
 const FAILURE_CODE_DESCRIPTIONS: Record<string, string> = {
@@ -158,7 +158,7 @@ interface ParsedErrorMessage {
 const DIAGNOSTICS_HEADING = /^(?:terminal|lifecycle) diagnostics:\s*$/i;
 const LAST_OUTPUT_HEADING = /^last captured (?:terminal )?output:\s*(.*)$/i;
 const UNAVAILABLE_OUTPUT =
-  /^unavailable(?:[.!]|\. The process exited before Omnigent captured a pane snapshot\.)?$/i;
+  /^unavailable(?:[.!]|\. The process exited before Pantheon captured a pane snapshot\.)?$/i;
 const EMPTY_RELATED_ERRORS: RelatedRenderError[] = [];
 
 function errorHeadline(error: RenderErrorDetails): string {

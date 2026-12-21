@@ -10,7 +10,7 @@ gets ``No such file or directory`` for that very path. Two product
 mechanisms compose into the dead end:
 
 * the wrapped codex executor stages the per-conversation ``CODEX_HOME``
-  inside the workspace at ``<cwd>/.codex-tmp/omnigent-codex-home-*`` and
+  inside the workspace at ``<cwd>/.codex-tmp/pantheon-codex-home-*`` and
   symlinks each skill to its out-of-cwd bundle directory, while
 * the bwrap backend tmpfs-masks every hidden cwd entry not in
   ``cwd_allow_hidden`` — ``.codex-tmp`` included — and the namespace never
@@ -49,13 +49,13 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.entities import DEFAULT_ENVIRONMENT_ID
-from omnigent.inner.bwrap_sandbox import BwrapSandboxBackend
-from omnigent.inner.codex_executor import _CodexAppServerSession
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, WritePathSpec
-from omnigent.inner.os_env import CallerProcessOSEnvironment
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.spec.types import AgentSpec
+from pantheon.entities import DEFAULT_ENVIRONMENT_ID
+from pantheon.inner.bwrap_sandbox import BwrapSandboxBackend
+from pantheon.inner.codex_executor import _CodexAppServerSession
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, WritePathSpec
+from pantheon.inner.os_env import CallerProcessOSEnvironment
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.spec.types import AgentSpec
 from tests.e2e._harness_probes import bwrap_namespace_unavailable_reason, cli_unavailable_reason
 
 pytestmark = [
@@ -75,7 +75,7 @@ _SKILL_NAME = "implementation-planning"
 _SKILL_MARKER = "bundle-skill methodology marker 4f8a1c"
 
 # A checkout-wide grant masks its .venv; grant only the Python runtime and source.
-_RUNTIME_READ_PATHS = [str(Path(__file__).resolve().parents[2] / "omnigent"), sys.prefix]
+_RUNTIME_READ_PATHS = [str(Path(__file__).resolve().parents[2] / "pantheon"), sys.prefix]
 
 
 def _build_workspace_and_bundle(root: Path) -> tuple[Path, Path]:

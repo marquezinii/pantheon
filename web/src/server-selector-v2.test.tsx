@@ -5,12 +5,12 @@ import { BridgeSetupApp } from "./server-selector-v2";
 
 afterEach(() => {
   cleanup();
-  delete (window as { omnigentSetup?: unknown }).omnigentSetup;
+  delete (window as { pantheonSetup?: unknown }).pantheonSetup;
 });
 
-/** Install a minimal `omnigentSetup` bridge; `over` replaces its defaults. */
+/** Install a minimal `pantheonSetup` bridge; `over` replaces its defaults. */
 function stubBridge(over: Record<string, unknown>) {
-  (window as { omnigentSetup?: unknown }).omnigentSetup = {
+  (window as { pantheonSetup?: unknown }).pantheonSetup = {
     getServerUrl: async () => null,
     getRecentServers: async () => ["https://team.example.com/"],
     getManagedServers: async () => [],
@@ -24,7 +24,7 @@ function stubBridge(over: Record<string, unknown>) {
 it("reserves a full-width 48px desktop title-bar band", async () => {
   stubBridge({});
   const { container } = render(<BridgeSetupApp />);
-  await screen.findByRole("button", { name: /open omnigent/i });
+  await screen.findByRole("button", { name: /open pantheon/i });
   expect(container.firstElementChild).toHaveStyle({
     position: "fixed",
     top: "0px",
@@ -60,7 +60,7 @@ it("tags a connect with a request ID, shows only its phases, and cancels it", as
     },
   });
   render(<BridgeSetupApp />);
-  const openButton = await screen.findByRole("button", { name: /open omnigent/i });
+  const openButton = await screen.findByRole("button", { name: /open pantheon/i });
   await waitFor(() => expect(openButton).toBeEnabled());
   fireEvent.click(openButton);
   await waitFor(() => expect(setServerUrl).toHaveBeenCalledTimes(1));
@@ -90,7 +90,7 @@ it("a cancel from the shell (workspace picker closed) fails the terminal with Re
   });
   render(<BridgeSetupApp />);
   fireEvent.click(await screen.findByRole("button", { name: /join your team/i }));
-  fireEvent.click(await screen.findByRole("button", { name: /open omnigent/i }));
+  fireEvent.click(await screen.findByRole("button", { name: /open pantheon/i }));
   expect(await screen.findByText("Connection cancelled.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /retry/i })).toBeInTheDocument();
   expect(screen.queryByText(/server ready/i)).not.toBeInTheDocument();
@@ -114,10 +114,10 @@ it("shows manual instructions without an installer and detects the CLI after ins
   });
   render(<BridgeSetupApp />);
   fireEvent.click(await screen.findByRole("button", { name: /get started locally/i }));
-  fireEvent.click(screen.getByRole("button", { name: "Install Omnigent" }));
+  fireEvent.click(screen.getByRole("button", { name: "Install Pantheon" }));
   expect(screen.getByRole("link", { name: "Installation instructions" })).toHaveAttribute(
     "href",
-    "https://omnigent.ai/quickstart/install#install-omnigent",
+    "https://pantheon.invalid/quickstart/install#install-pantheon",
   );
   expect(screen.queryByRole("button", { name: "Continue anyway" })).not.toBeInTheDocument();
   expect(installCli).not.toHaveBeenCalled();
@@ -151,9 +151,9 @@ it("a remote server's manual install is rechecked, then connects this laptop and
     target: { value: "team.example.com" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Join" }));
-  fireEvent.click(screen.getByRole("button", { name: "Open Omnigent" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open Pantheon" }));
   fireEvent.click(await screen.findByRole("radio", { name: /install cli first/i }));
-  fireEvent.click(screen.getByRole("button", { name: "Install Omnigent" }));
+  fireEvent.click(screen.getByRole("button", { name: "Install Pantheon" }));
   expect(screen.getByRole("link", { name: "Installation instructions" })).toBeInTheDocument();
   expect(connectRunner).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Check again" }));
@@ -188,9 +188,9 @@ it("a remote server's automatic install runs once, and Retry reconnects the lapt
     target: { value: "team.example.com" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Join" }));
-  fireEvent.click(screen.getByRole("button", { name: "Open Omnigent" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open Pantheon" }));
   fireEvent.click(await screen.findByRole("radio", { name: /install cli first/i }));
-  fireEvent.click(screen.getByRole("button", { name: "Install Omnigent" }));
+  fireEvent.click(screen.getByRole("button", { name: "Install Pantheon" }));
   await screen.findByText("no host");
   expect(setServerUrl).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -218,9 +218,9 @@ it("Cancel during the laptop sign-in stops it in the shell and returns to the ch
     target: { value: "team.example.com" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Join" }));
-  fireEvent.click(screen.getByRole("button", { name: "Open Omnigent" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open Pantheon" }));
   fireEvent.click(await screen.findByRole("radio", { name: /install cli first/i }));
-  fireEvent.click(screen.getByRole("button", { name: "Install Omnigent" }));
+  fireEvent.click(screen.getByRole("button", { name: "Install Pantheon" }));
   await waitFor(() => expect(connectRunner).toHaveBeenCalledOnce());
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   await screen.findByRole("heading", { name: /how do you want to join/i });
@@ -243,9 +243,9 @@ it("a failing shell cancel doesn't strand the user on the sign-in step", async (
     target: { value: "team.example.com" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Join" }));
-  fireEvent.click(screen.getByRole("button", { name: "Open Omnigent" }));
+  fireEvent.click(screen.getByRole("button", { name: "Open Pantheon" }));
   fireEvent.click(await screen.findByRole("radio", { name: /install cli first/i }));
-  fireEvent.click(screen.getByRole("button", { name: "Install Omnigent" }));
+  fireEvent.click(screen.getByRole("button", { name: "Install Pantheon" }));
   await waitFor(() => expect(connectRunner).toHaveBeenCalledOnce());
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   await screen.findByRole("heading", { name: /how do you want to join/i });
@@ -263,7 +263,7 @@ it("keeps remote connections available without a CLI or installer", async () => 
     installCli,
   });
   render(<BridgeSetupApp />);
-  fireEvent.click(await screen.findByRole("button", { name: "Open Omnigent" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Open Pantheon" }));
   await waitFor(() => expect(setServerUrl).toHaveBeenCalledOnce());
   expect(startLocalServer).not.toHaveBeenCalled();
   expect(installCli).not.toHaveBeenCalled();

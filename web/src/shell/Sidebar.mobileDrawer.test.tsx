@@ -150,7 +150,7 @@ describe("mobile sidebar drawer", () => {
  * visibleHeight === layoutHeight to model a closed keyboard (inset 0).
  */
 function setIOSViewport(layoutHeight: number, visibleHeight: number): void {
-  (window as unknown as Record<string, unknown>).omnigentNative = { kind: "ios" };
+  (window as unknown as Record<string, unknown>).pantheonNative = { kind: "ios" };
   vi.stubGlobal("innerHeight", layoutHeight);
   vi.stubGlobal("visualViewport", {
     offsetTop: 0,
@@ -167,7 +167,7 @@ function setIOSViewport(layoutHeight: number, visibleHeight: number): void {
 // without it the last rows sit behind the keyboard and can never be reached.
 describe("mobile sidebar drawer keyboard inset", () => {
   afterEach(() => {
-    delete (window as unknown as Record<string, unknown>).omnigentNative;
+    delete (window as unknown as Record<string, unknown>).pantheonNative;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });

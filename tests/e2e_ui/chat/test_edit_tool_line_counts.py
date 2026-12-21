@@ -73,7 +73,7 @@ def edit_session(
 
     :returns: ``(base_url, session_id, workspace)``.
     """
-    workspace = Path(tempfile.mkdtemp(prefix="omnigent-e2e-edit-counts-"))
+    workspace = Path(tempfile.mkdtemp(prefix="pantheon-e2e-edit-counts-"))
     session_id: str | None = None
     try:
         (workspace / "greet.py").write_text(_GREETING)

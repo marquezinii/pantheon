@@ -1,7 +1,7 @@
 // Build for the desktop server selector V2.
 //
 // Produces a self-contained page (server-selector-v2.html + hashed JS/CSS) that
-// mounts ServerSelectorV2 wired to the shell's `omnigentSetup` preload bridge. The
+// mounts ServerSelectorV2 wired to the shell's `pantheonSetup` preload bridge. The
 // output lands directly in the Electron shell package (`electron/server-selector-v2/`)
 // so electron-builder ships it and the shell can load it from a file:// window.
 // Run via `pnpm run build:server-selector-v2`.

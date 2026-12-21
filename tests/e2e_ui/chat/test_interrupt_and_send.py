@@ -27,7 +27,7 @@ _ANSWER_TIMEOUT_MS = 90_000
 
 def _pause_ms(request: pytest.FixtureRequest) -> int:
     """Hold each step long enough to read it, only when the journey is filmed."""
-    filmed = os.environ.get("OMNIGENT_E2E_RECORD_DIR") or request.config.getoption("video", "off")
+    filmed = os.environ.get("PANTHEON_E2E_RECORD_DIR") or request.config.getoption("video", "off")
     return 1_500 if filmed not in (None, "", "off") else 0
 
 
@@ -133,7 +133,7 @@ def test_queued_row_interrupts_and_sends_that_message_first(
     )
     page: Page = request.getfixturevalue("page")
     # Queue busy follow-ups instead of steering them (Always steer defaults on).
-    page.add_init_script("localStorage.setItem('omnigent:always-steer', 'false')")
+    page.add_init_script("localStorage.setItem('pantheon:always-steer', 'false')")
     page.goto(f"{live_server}/c/{session_id}")
     pause_ms = _pause_ms(request)
     _start_long_turn(page, mock_llm_server_url, uid, pause_ms)

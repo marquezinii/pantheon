@@ -2,7 +2,7 @@
 // when the session is archived. Unset means the user hasn't chosen yet, so the
 // first archive of a worktree session prompts (see ArchivePrompt).
 
-export const DELETE_WORKTREES_ON_ARCHIVE_STORAGE_KEY = "omnigent:delete-worktrees-on-archive";
+export const DELETE_WORKTREES_ON_ARCHIVE_STORAGE_KEY = "pantheon:delete-worktrees-on-archive";
 
 /**
  * Read the "delete worktrees for archived sessions" preference. `null` when

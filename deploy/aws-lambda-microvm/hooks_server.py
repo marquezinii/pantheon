@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Lifecycle-hooks server for the Omnigent host running as a Lambda MicroVM.
+"""Lifecycle-hooks server for the Pantheon host running as a Lambda MicroVM.
 
 Binds the microVM hooks port (default 9000) and answers the platform's lifecycle
 probes so snapshotting and idle suspend/resume work. It also owns host startup:
 ``RunMicrovm`` carries no per-launch environment, so the launcher passes the host
 identity + token in the ``runHookPayload``, and the platform delivers that string
 as the **body of the /run hook** once the VM thaws from its build-time snapshot.
-This server reads that body and starts ``omnigent host`` with the identity.
+This server reads that body and starts ``pantheon host`` with the identity.
 
 - ``/ready`` (build-time): 200 once the image is booted, so the snapshot is
   taken after boot. The host is NOT started here — at build time there is no
   identity yet; the snapshot captures a warm image waiting for /run.
 - ``/run`` (runtime, first launch): the body carries the launcher's payload
-  (``OMNIGENT_HOST_ID`` / ``_NAME`` / ``_TOKEN`` / ``OMNIGENT_SERVER`` / harness
+  (``PANTHEON_HOST_ID`` / ``_NAME`` / ``_TOKEN`` / ``PANTHEON_SERVER`` / harness
   env), accepted whether wrapped as ``{microvmId, runHookPayload}`` or delivered
-  as the bare identity map. This server injects it into a child ``omnigent host``
+  as the bare identity map. This server injects it into a child ``pantheon host``
   process's env (never to disk) and spawns it; the host dials back over the
   launch-token tunnel. Acknowledged fast (1-60s budget); tunnel work is async.
 - ``/resume`` (runtime): the host reconnects its own tunnel on thaw; ack fast.
@@ -37,12 +37,12 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import IO
 
-_HOOKS_PORT = int(os.environ.get("OMNIGENT_MICROVM_HOOKS_PORT", "9000"))
+_HOOKS_PORT = int(os.environ.get("PANTHEON_MICROVM_HOOKS_PORT", "9000"))
 
 # The started host's stdout/stderr go here so a start failure (bad clone, missing
 # binary, unset HOME) is diagnosable instead of vanishing — the "hard-to-diagnose"
 # failure the identity gate warns about must not itself be silent.
-_HOST_LOG_PATH = os.environ.get("OMNIGENT_MICROVM_HOST_LOG", "/tmp/omnigent-host.log")
+_HOST_LOG_PATH = os.environ.get("PANTHEON_MICROVM_HOST_LOG", "/tmp/pantheon-host.log")
 
 _PREFIX = "/aws/lambda-microvms/runtime/v1"
 _READY_PATH = f"{_PREFIX}/ready"
@@ -62,7 +62,7 @@ _RUNTIME_PATHS = frozenset(
 # host only once. ThreadingHTTPServer handles each request on its own thread, so
 # the check-and-set must hold the lock — a bare Event.is_set()/set() has a window
 # where two concurrent /run deliveries both spawn a host. True while
-# start_host.sh (the crash supervisor around `omnigent host`) runs; the watcher
+# start_host.sh (the crash supervisor around `pantheon host`) runs; the watcher
 # clears it when that process exits.
 _host_started = False
 _host_start_lock = threading.Lock()
@@ -76,17 +76,17 @@ _host_env: dict[str, str] | None = None
 _host_exit_code: int | None = None
 
 # The supervisor exits with the host's own status when it stands down. This one
-# (omnigent.host.HOST_FATAL_EXIT_CODE) marks a failure no restart can fix, such
+# (pantheon.host.HOST_FATAL_EXIT_CODE) marks a failure no restart can fix, such
 # as a rejected credential or a version mismatch, so /resume leaves it down.
 _HOST_FATAL_EXIT_CODE = 78
 
 # The env keys the launcher always puts in runHookPayload; the host can't dial
 # back and authenticate without all of them.
 _REQUIRED_IDENTITY = (
-    "OMNIGENT_SERVER",
-    "OMNIGENT_HOST_ID",
-    "OMNIGENT_HOST_NAME",
-    "OMNIGENT_HOST_TOKEN",
+    "PANTHEON_SERVER",
+    "PANTHEON_HOST_ID",
+    "PANTHEON_HOST_NAME",
+    "PANTHEON_HOST_TOKEN",
 )
 
 
@@ -126,7 +126,7 @@ def _extract_identity_payload(raw_body: bytes) -> dict | None:
 
 
 def _start_host_from_payload(raw_body: bytes) -> None:
-    """Spawn ``omnigent host`` from the /run payload's identity env.
+    """Spawn ``pantheon host`` from the /run payload's identity env.
 
     The payload is the launcher's ``runHookPayload``: a flat map of env names to
     values (host identity, token, server URL, harness credentials). We inject it
@@ -184,7 +184,7 @@ def _spawn_host(env: dict[str, str]) -> None:
     # no trace. Container stdout reaches CloudWatch via the execution role.
     try:
         proc = subprocess.Popen(
-            ["/opt/omnigent/start_host.sh"],
+            ["/opt/pantheon/start_host.sh"],
             env=child_env,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,

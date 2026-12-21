@@ -21,49 +21,49 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
-from omnigent.db.db_models import DEFAULT_WORKSPACE_ID
-from omnigent.db.envelope import FACTORY_ENVELOPE_DOMAIN, set_envelope_cipher
-from omnigent.entities import Conversation
-from omnigent.factory.background import set_background_scope
-from omnigent.factory.helper_limit import DEFAULT_MAX_CONCURRENT_HELPERS
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
-from omnigent.factory.instructions import (
+from pantheon.db.db_models import DEFAULT_WORKSPACE_ID
+from pantheon.db.envelope import FACTORY_ENVELOPE_DOMAIN, set_envelope_cipher
+from pantheon.entities import Conversation
+from pantheon.factory.background import set_background_scope
+from pantheon.factory.helper_limit import DEFAULT_MAX_CONCURRENT_HELPERS
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
+from pantheon.factory.instructions import (
     UNTRUSTED_INPUT_NOTICE,
     FactoryInstructionsProvider,
     identity_block,
     mandate_block,
 )
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.role_guidance import (
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.role_guidance import (
     LEAD_SKILL,
     TICKET_WORK_INSTRUCTIONS,
     helper_limit_section,
 )
-from omnigent.runner import session_instructions as runner_instructions
-from omnigent.runner.session_init_protocol import (
+from pantheon.runner import session_instructions as runner_instructions
+from pantheon.runner.session_init_protocol import (
     SESSION_INIT_PAYLOAD_KEY,
     build_runner_session_init_payload,
     parse_runner_session_init_envelope,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import session_instructions
-from omnigent.server.app import create_app
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.fork_environment_instructions import ForkEnvironmentInstructionsProvider
-from omnigent.server.routes._sessions.orchestration import _ensure_runner_session_initialized
-from omnigent.server.runner_session_init import RunnerSessionInitializer
-from omnigent.server.session_instructions import session_init_payload_with_window
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import session_instructions
+from pantheon.server.app import create_app
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.fork_environment_instructions import ForkEnvironmentInstructionsProvider
+from pantheon.server.routes._sessions.orchestration import _ensure_runner_session_initialized
+from pantheon.server.runner_session_init import RunnerSessionInitializer
+from pantheon.server.session_instructions import session_init_payload_with_window
+from pantheon.spec.types import AgentSpec, ExecutorSpec
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store import (
     AUTO_COMPACT_WINDOW_LABEL_KEY,
     PROJECT_IDENTITY_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.project_store.factory_seal import clear_opened_settings_cache
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.project_store.factory_seal import clear_opened_settings_cache
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.db.test_envelope import _XorCipher
 from tests.server.test_factory_feature_gate import _AllowlistFlags
@@ -83,7 +83,7 @@ def _app_without_factory(db_uri: str, tmp_path: Path) -> FastAPI:
         conversation_store=SqlAlchemyConversationStore(db_uri),
         artifact_store=artifacts,
         agent_cache=AgentCache(artifact_store=artifacts, cache_dir=tmp_path / "cache"),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": "factory"}),
+        feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": "factory"}),
     )
 
 
@@ -122,7 +122,7 @@ async def _init_body(conversation: Conversation, monkeypatch: pytest.MonkeyPatch
 
 async def _launch_text(session_id: str) -> str:
     """The instructions a native launch of *session_id* composes on this runner."""
-    from omnigent.runner.native.orchestration import _native_startup_instructions
+    from pantheon.runner.native.orchestration import _native_startup_instructions
 
     spec = AgentSpec(
         spec_version=1, name="claude_code", instructions="Be concise.", executor=ExecutorSpec()
@@ -206,7 +206,7 @@ async def test_the_server_registers_the_provider_for_its_lifetime(
     async def no_memory(*_args: object, workspace: object = None) -> str:
         return ""
 
-    monkeypatch.setattr("omnigent.runner.native.orchestration.memory_startup_guidance", no_memory)
+    monkeypatch.setattr("pantheon.runner.native.orchestration.memory_startup_guidance", no_memory)
     monkeypatch.setattr(runner_instructions, "_latest", {})
     owner_id = "pilot@example.com" if server == "allowlisted-owner" else None
     conversation = _reviewer_session(db_uri, owner_id=owner_id)
@@ -422,7 +422,7 @@ async def test_a_failed_late_read_keeps_the_stored_window(
     """
     from sqlalchemy.exc import OperationalError
 
-    from omnigent.server.session_instructions import session_init_payload_with_window
+    from pantheon.server.session_instructions import session_init_payload_with_window
 
     conversation = _reviewer_session(db_uri)
     identity_id = conversation.labels[PROJECT_IDENTITY_LABEL_KEY]
@@ -442,10 +442,10 @@ async def test_a_failed_late_read_keeps_the_stored_window(
 
     async with app.router.lifespan_context(app):
         if failing_read == "project":
-            monkeypatch.setattr("omnigent.factory.runtime._ProjectReader.get", database_gone)
+            monkeypatch.setattr("pantheon.factory.runtime._ProjectReader.get", database_gone)
         else:
             # The read after the window resolves: a non-Lead role's router lookup.
-            monkeypatch.setattr("omnigent.factory.identities.router_identity", database_gone)
+            monkeypatch.setattr("pantheon.factory.identities.router_identity", database_gone)
         caplog.set_level(logging.WARNING)
         payload = build_runner_session_init_payload(conversation, server_version="test")
         body = await session_init_payload_with_window(payload, conversation)

@@ -6,7 +6,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { CompletionKind } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import { CompletionKind } from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 
 const host = vi.hoisted(() => ({ serves: true, read: vi.fn() }));
 vi.mock("@/pullRequestPage/pullRequestPageRoute", async (importOriginal) => ({

@@ -2,7 +2,7 @@
 // through the workspace API when a route serves the method; otherwise files and
 // searches use the REST routes, and Git reads say they aren't available on this host.
 
-import type { NestedRepositoryHandling } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import type { NestedRepositoryHandling } from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 import { fetchFileContentViaRest, type FileContentResponse } from "@/hooks/useFileContent";
 import {
   browseLocationBase,

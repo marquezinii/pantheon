@@ -9,7 +9,7 @@ import { z } from "zod";
 import { durableServerScope } from "@/lib/durableServerScope";
 import { getCurrentUserId, getIdentityStatus, subscribeIdentity } from "@/lib/identity";
 
-const STORAGE_KEY = "omnigent:reviewer-search";
+const STORAGE_KEY = "pantheon:reviewer-search";
 /** Moves when the saved shape changes, so older entries are dropped. */
 const SCHEMA = 1;
 export const MAX_SAVED_PEOPLE = 200;

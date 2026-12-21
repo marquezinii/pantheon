@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.entities.session_journal import (
+from pantheon.entities.session_journal import (
     NOTE_BODY_MAX_BYTES,
     PLAN_DESCRIPTION_MAX_CHARS,
     PLAN_MAX_RAW_BYTES,

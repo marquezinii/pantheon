@@ -207,7 +207,7 @@ export interface RunFailure {
 }
 
 // Keyed by the `error_code` the fire path, the persistent scheduler and the
-// stale-run reconciler record (`omnigent/server/scheduled/`). Validation
+// stale-run reconciler record (`pantheon/server/scheduled/`). Validation
 // failures carry an `ErrorCode` value, e.g. `invalid_input`.
 const RUN_FAILURES: Readonly<Record<string, RunFailure>> = {
   owner_deleted: { stage: "Owner", reason: "The owner's account was removed." },

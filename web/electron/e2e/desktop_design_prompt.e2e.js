@@ -1,5 +1,5 @@
 // Run after building web: node --test --test-concurrency=1 e2e/desktop_design_prompt.e2e.js
-// OMNIGENT_PYTHON selects the backend; OMNIGENT_DESKTOP_COMPOSITED_VIDEO=1 films both cases.
+// PANTHEON_PYTHON selects the backend; PANTHEON_DESKTOP_COMPOSITED_VIDEO=1 films both cases.
 // Design mode's cases run as an older shell (no Annotate/Draw); Annotate's, as this one.
 
 "use strict";
@@ -185,13 +185,13 @@ describe(
     before(
       async () => {
         const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-design-popup-"));
-        recordDir = process.env.OMNIGENT_DESKTOP_RECORD_DIR || path.join(tmpDir, "recordings");
+        recordDir = process.env.PANTHEON_DESKTOP_RECORD_DIR || path.join(tmpDir, "recordings");
         fs.mkdirSync(recordDir, { recursive: true });
         fixtures.native = await startFormFixture();
         fixtures.radix = await startRadixFormFixture();
         backend = await startDesignBackend(tmpDir);
         ({ electronApp, window } = await launchDesignDesktop(tmpDir, recordDir, backend.serverUrl, {
-          OMNIGENT_DESKTOP_LEGACY_DESIGN_MODE: "1",
+          PANTHEON_DESKTOP_LEGACY_DESIGN_MODE: "1",
         }));
         nativeWindow = await electronApp.browserWindow(window);
         windowIds = await nativeWindow.evaluate((win) => {
@@ -210,7 +210,7 @@ describe(
         );
         recordMessages(window, backend, messages);
         await openBrowserTab(window, backend);
-        if (process.env.OMNIGENT_DESKTOP_COMPOSITED_VIDEO === "1") {
+        if (process.env.PANTHEON_DESKTOP_COMPOSITED_VIDEO === "1") {
           const resize = window.getByRole("separator", { name: "Resize panel", exact: true });
           for (let step = 0; step < 10; step += 1) {
             // oxlint-disable-next-line no-await-in-loop -- Resize using ordered keyboard gestures.
@@ -337,7 +337,7 @@ describe(
           await page.keyboard.press("Shift+Enter");
           await assertModalIntact(page, kind);
           assert.equal(messages.length, beforeMessages, "Shift+Enter must not submit either form");
-          if (process.env.OMNIGENT_DESKTOP_COMPOSITED_VIDEO === "1") {
+          if (process.env.PANTHEON_DESKTOP_COMPOSITED_VIDEO === "1") {
             await page.waitForTimeout(1200);
           }
           await page.keyboard.press("Escape");
@@ -519,7 +519,7 @@ describe(
     before(
       async () => {
         const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-design-annotate-"));
-        recordDir = process.env.OMNIGENT_DESKTOP_RECORD_DIR || path.join(tmpDir, "recordings");
+        recordDir = process.env.PANTHEON_DESKTOP_RECORD_DIR || path.join(tmpDir, "recordings");
         fs.mkdirSync(recordDir, { recursive: true });
         fixture = await startFormFixture();
         backend = await startDesignBackend(tmpDir);

@@ -7,7 +7,7 @@ const path = require("node:path");
 
 const { workspaceSocketRequest } = require("../src/workspaceSocket");
 
-const METHOD = "/omnigent.api.workspace.v1alpha1.WorkspaceService/ReadFile";
+const METHOD = "/pantheon.api.workspace.v1alpha1.WorkspaceService/ReadFile";
 const unix = process.platform !== "win32";
 
 describe("workspaceSocketRequest", { skip: !unix && "needs Unix sockets" }, () => {
@@ -18,8 +18,8 @@ describe("workspaceSocketRequest", { skip: !unix && "needs Unix sockets" }, () =
   let responseBody = Buffer.from([0, 0, 0, 0, 1, 0xff]);
 
   before(async () => {
-    // Shaped like the host's: a 0700 omnigent-workspace-* directory.
-    directory = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-workspace-"));
+    // Shaped like the host's: a 0700 pantheon-workspace-* directory.
+    directory = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-workspace-"));
     socketPath = path.join(directory, "workspace.sock");
     server = http.createServer((req, res) => {
       const chunks = [];
@@ -69,12 +69,12 @@ describe("workspaceSocketRequest", { skip: !unix && "needs Unix sockets" }, () =
       "a socket in another directory": [{ socketPath: otherSocket }, notASocket],
       "a missing socket": [
         {
-          socketPath: path.join(path.dirname(directory), "omnigent-workspace-x", "workspace.sock"),
+          socketPath: path.join(path.dirname(directory), "pantheon-workspace-x", "workspace.sock"),
         },
         notASocket,
       ],
       "an unnormalized path": [{ socketPath: `${directory}/sub/../workspace.sock` }, notASocket],
-      "a relative path": [{ socketPath: "omnigent-workspace-x/workspace.sock" }, notASocket],
+      "a relative path": [{ socketPath: "pantheon-workspace-x/workspace.sock" }, notASocket],
       "another method path": [{ path: "/v1/sessions" }, /not a workspace API method/],
       "a path with a query": [{ path: `${METHOD}?x=1` }, /not a workspace API method/],
       "a non-binary body": [{ body: "{}" }, /invalid request body/],

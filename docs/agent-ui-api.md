@@ -1,6 +1,6 @@
 # Agent file-opening API
 
-Agents can request that Omnigent open a file in the workspace viewer. This uses
+Agents can request that Pantheon open a file in the workspace viewer. This uses
 an existing session; it does not launch an app, switch to another session, read
 file contents back to the agent, or modify the file.
 
@@ -21,8 +21,8 @@ path is limited to 4096 characters. The tool cannot target another session.
 ## HTTP endpoint
 
 ```sh
-curl -X POST "$OMNIGENT_SERVER/v1/sessions/$SESSION_ID/ui/open-file" \
-  -H "Authorization: Bearer $OMNIGENT_TOKEN" \
+curl -X POST "$PANTHEON_SERVER/v1/sessions/$SESSION_ID/ui/open-file" \
+  -H "Authorization: Bearer $PANTHEON_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"path":"docs/guide.md"}'
 ```

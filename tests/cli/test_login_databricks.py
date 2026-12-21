@@ -1,10 +1,10 @@
-"""Tests for ``omnigent login`` against Databricks-fronted servers.
+"""Tests for ``pantheon login`` against Databricks-fronted servers.
 
 Covers the two Databricks deployment shapes the login probe detects:
 
 - Databricks Apps (the edge 302s unauthenticated requests to the
   workspace OIDC authorize endpoint), and
-- workspace-hosted omnigent (the API proxy answers 401 with a
+- workspace-hosted pantheon (the API proxy answers 401 with a
   ``WWW-Authenticate: Bearer realm="DatabricksRealm"`` challenge),
 
 plus the guard rails: the ``databricks`` extra gate, the
@@ -25,7 +25,7 @@ import httpx
 import pytest
 from click.testing import CliRunner
 
-import omnigent.cli as cli_mod
+import pantheon.cli as cli_mod
 
 cli_group = cli_mod.cli
 
@@ -34,7 +34,7 @@ _WORKSPACE = "https://example.databricks.com"
 # The login pins ``--profile`` to the workspace's first DNS label.
 _PROFILE = "example"
 _APPS_REDIRECT = f"{_WORKSPACE}/oidc/oauth2/v2.0/authorize?client_id=abc&response_type=code"
-_WORKSPACE_API_URL = f"{_WORKSPACE}/api/2.0/omnigent"
+_WORKSPACE_API_URL = f"{_WORKSPACE}/api/2.0/pantheon"
 
 
 @dataclass
@@ -57,7 +57,7 @@ class _FakeHttpx:
         """
         headers = kwargs.get("headers")
         auth = headers.get("Authorization") if isinstance(headers, dict) else None
-        verifier = headers.get("X-Omnigent-Code-Verifier") if isinstance(headers, dict) else None
+        verifier = headers.get("X-Pantheon-Code-Verifier") if isinstance(headers, dict) else None
         self.requests.append(
             {
                 "url": url,
@@ -97,19 +97,19 @@ def token_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
     Logging in stores an auth record (auth_tokens.json, same seam as
     test_cli_auth) and, on success, persists the just-logged-in server as
-    the user-level default (config.yaml, via OMNIGENT_CONFIG_HOME). Both
+    the user-level default (config.yaml, via PANTHEON_CONFIG_HOME). Both
     are redirected here so tests never touch the developer's real
-    ``~/.omnigent``.
+    ``~/.pantheon``.
 
     :param tmp_path: Pytest temp directory.
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: The temp directory path.
     """
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path",
+        "pantheon.cli_auth._token_file_path",
         lambda: tmp_path / "auth_tokens.json",
     )
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     return tmp_path
 
 
@@ -157,7 +157,7 @@ def _patch_login_env(
         cli_mod, "_databricks_default_workspace_id", lambda workspace_host: default_workspace_id
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed",
+        "pantheon.onboarding.databricks_config.databricks_sdk_installed",
         lambda: sdk_installed,
     )
     tokens = list(cached_tokens if cached_tokens is not None else ["tok-cached"])
@@ -204,7 +204,7 @@ def test_login_apps_redirect_stores_pointer_record(
     The record (not a bearer) is what later commands resolve to fresh
     workspace tokens — this is the core of the no-profile Apps CUJ.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from pantheon.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -230,11 +230,11 @@ def test_login_workspace_hosted_401_uses_url_host(
 ) -> None:
     """A DatabricksRealm 401 (workspace API path) logs in to the URL's host.
 
-    Hosted omnigent lives at ``https://<workspace>/api/2.0/omnigent`` —
+    Hosted pantheon lives at ``https://<workspace>/api/2.0/pantheon`` —
     the workspace IS the server host, and the record must key on the full
     server URL (path included).
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from pantheon.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -251,7 +251,7 @@ def test_login_workspace_hosted_401_uses_url_host(
     result = CliRunner().invoke(cli_group, ["login", _WORKSPACE_API_URL])
 
     assert result.exit_code == 0, result.output
-    # Keyed by the full server URL (with the /api/2.0/omnigent path) and
+    # Keyed by the full server URL (with the /api/2.0/pantheon path) and
     # pointing at the workspace host without the path.
     assert load_databricks_workspace_host(_WORKSPACE_API_URL) == _WORKSPACE
 
@@ -267,7 +267,7 @@ def test_login_account_host_inherits_cli_selected_workspace(
     it back and routes the account token to it (``params o=…``), succeeding
     unattended — and records the inherited id for later commands.
     """
-    from omnigent.cli_auth import load_databricks_org_id, load_databricks_workspace_host
+    from pantheon.cli_auth import load_databricks_org_id, load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -301,7 +301,7 @@ def test_login_workspace_hosted_uses_cli_workspace_id_without_metadata(
     monkeypatch: pytest.MonkeyPatch, token_dir: Path
 ) -> None:
     """Workspace-hosted login can route with only the CLI profile workspace id."""
-    from omnigent.cli_auth import load_databricks_org_id, load_databricks_workspace_host
+    from pantheon.cli_auth import load_databricks_org_id, load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -383,7 +383,7 @@ def test_login_workspace_hosted_with_selector_binds_and_succeeds(
     binds the grant to the workspace) and the verify probe (``params o=<id>``,
     which routes to it), and is recorded for later commands.
     """
-    from omnigent.cli_auth import load_databricks_org_id, load_databricks_workspace_host
+    from pantheon.cli_auth import load_databricks_org_id, load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -419,7 +419,7 @@ def test_login_rejects_workspace_mismatch_without_changing_login(
     monkeypatch: pytest.MonkeyPatch, token_dir: Path, auth_path: str
 ) -> None:
     """Even an HTTP 200 must not replace a login with a different workspace."""
-    from omnigent.cli_auth import store_databricks_auth
+    from pantheon.cli_auth import store_databricks_auth
 
     store_databricks_auth(
         _WORKSPACE_API_URL, _WORKSPACE, user_id="previous@example.com", org_id="123456"
@@ -451,8 +451,8 @@ def test_login_rejects_workspace_mismatch_without_changing_login(
     assert "Requested workspace 123," in result.output
     assert "reports workspace 123456." in result.output
     assert "truncated" in result.output
-    assert "Saved Omnigent login details were not changed" in result.output
-    assert "omnigent stop" not in result.output
+    assert "Saved Pantheon login details were not changed" in result.output
+    assert "pantheon stop" not in result.output
     assert fake.requests[-1]["params"] == {"o": "123"}
     assert auth_file.read_bytes() == original_auth
     assert config_file.read_bytes() == original_config
@@ -468,7 +468,7 @@ def test_login_saves_selector_only_after_successful_verification(
     auth_path: str,
 ) -> None:
     """An accepted selector can switch workspaces, including on older servers."""
-    from omnigent.cli_auth import store_databricks_auth
+    from pantheon.cli_auth import store_databricks_auth
 
     store_databricks_auth(
         _WORKSPACE_API_URL, _WORKSPACE, user_id="previous@example.com", org_id="123456"
@@ -504,24 +504,24 @@ def test_verified_selector_write_failure_is_actionable(
     monkeypatch: pytest.MonkeyPatch, token_dir: Path, entry_point: str
 ) -> None:
     """A failed post-verification write reports how to fix it and preserves the login."""
-    from omnigent.cli_auth import store_databricks_auth
-    from omnigent.cli_diagnostics import SUPPRESS_RECOVERY_HINT_ATTR
+    from pantheon.cli_auth import store_databricks_auth
+    from pantheon.cli_diagnostics import SUPPRESS_RECOVERY_HINT_ATTR
 
     store_databricks_auth(_WORKSPACE_API_URL, _WORKSPACE, org_id="123456")
     auth_file = token_dir / "auth_tokens.json"
     original_auth = auth_file.read_bytes()
     fake = _FakeHttpx(responses=[_response(200, headers={"x-databricks-org-id": "123"})])
     _patch_login_env(monkeypatch, fake_httpx=fake)
-    monkeypatch.setattr("omnigent.chat._remote_headers", lambda **kwargs: {})
+    monkeypatch.setattr("pantheon.chat._remote_headers", lambda **kwargs: {})
 
     def fail_to_write(*args: object) -> None:
         raise PermissionError("read-only data directory")
 
-    monkeypatch.setattr("omnigent.cli_auth._write_tokens_file", fail_to_write)
+    monkeypatch.setattr("pantheon.cli_auth._write_tokens_file", fail_to_write)
     if entry_point == "login":
         result = CliRunner().invoke(cli_group, ["login", f"{_WORKSPACE_API_URL}?o=123"])
         assert result.exit_code != 0
-        assert "omnigent stop" not in result.output
+        assert "pantheon stop" not in result.output
         error_message = result.output
     else:
         resolved = cli_mod._resolve_server_url(f"{_WORKSPACE_API_URL}?o=123")
@@ -540,7 +540,7 @@ def test_rejected_login_preserves_saved_workspace(
     monkeypatch: pytest.MonkeyPatch, token_dir: Path
 ) -> None:
     """A failed token verification cannot save the URL's proposed selector."""
-    from omnigent.cli_auth import store_databricks_auth
+    from pantheon.cli_auth import store_databricks_auth
 
     store_databricks_auth(_WORKSPACE_API_URL, _WORKSPACE, org_id="123456")
     auth_file = token_dir / "auth_tokens.json"
@@ -569,7 +569,7 @@ def test_login_apps_fails_loud_without_databricks_extra(
     fallback to the OIDC flow would produce a baffling ticket-endpoint
     error instead.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from pantheon.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(responses=[_response(302, headers={"location": _APPS_REDIRECT})])
     _patch_login_env(monkeypatch, fake_httpx=fake, sdk_installed=False)
@@ -578,7 +578,7 @@ def test_login_apps_fails_loud_without_databricks_extra(
 
     assert result.exit_code != 0
     # The error must carry the canonical install hint, not a generic failure.
-    assert "omnigent[databricks]" in result.output
+    assert "pantheon[databricks]" in result.output
     assert load_databricks_workspace_host(_APPS_URL) is None
 
 
@@ -586,8 +586,8 @@ def test_login_apps_fails_loud_without_databricks_cli(
     monkeypatch: pytest.MonkeyPatch, token_dir: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """The Python extra alone cannot complete a fresh workspace browser login."""
-    from omnigent.cli_auth import load_databricks_workspace_host
-    from omnigent.cli_diagnostics import suppresses_recovery_hint
+    from pantheon.cli_auth import load_databricks_workspace_host
+    from pantheon.cli_diagnostics import suppresses_recovery_hint
 
     fake = _FakeHttpx(responses=[_response(302, headers={"location": _APPS_REDIRECT})])
     login_calls = _patch_login_env(monkeypatch, fake_httpx=fake, cached_tokens=[None])
@@ -621,7 +621,7 @@ def test_login_runs_databricks_auth_login_when_no_cached_grant(
     isn't consulted anywhere. After login the token resolves and the
     record is stored.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from pantheon.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -654,7 +654,7 @@ def test_login_fails_loud_when_app_rejects_workspace_token(
     can't reach the app; storing the record anyway would make every later
     command fail with the same opaque 403.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from pantheon.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -677,7 +677,7 @@ def test_login_accounts_mode_not_hijacked_by_databricks_detection(
     """A plain accounts-mode 401 (login_url=/login) still routes to accounts.
 
     The Databricks 401 branch keys on the DatabricksRealm challenge; an
-    omnigent accounts server has no such header and must keep its
+    pantheon accounts server has no such header and must keep its
     username/password flow.
     """
 
@@ -703,7 +703,7 @@ def test_login_stale_cached_grant_triggers_fresh_login_and_retry(
     server 302s/403s. Failing outright would strand the user; the fresh
     login replaces the bad cache entry and the retry succeeds.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from pantheon.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -831,7 +831,7 @@ def test_login_threads_org_id_through_workspace_login_and_verify(
     workspace (else it defaults to the account → HTTP 503). The selector is
     also persisted so later commands replay it.
     """
-    from omnigent.cli_auth import load_databricks_org_id, load_databricks_workspace_host
+    from pantheon.cli_auth import load_databricks_org_id, load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -872,7 +872,7 @@ def test_login_sets_default_server(monkeypatch: pytest.MonkeyPatch, token_dir: P
     """
     A successful login records the server as the user-level default.
 
-    Without this, a freshly-logged-in user who runs a bare ``omnigent`` is
+    Without this, a freshly-logged-in user who runs a bare ``pantheon`` is
     still routed at whatever default ``setup`` baked in — the "logged in,
     yet asked to log in again to a different server" CUJ. The
     just-logged-in server must become the configured default so the next
@@ -898,9 +898,9 @@ def test_login_header_mode_sets_default_server(
     """
     Header-auth mode logs in nothing but still records the default.
 
-    ``omnigent login <url>`` against a header-mode server needs no
+    ``pantheon login <url>`` against a header-mode server needs no
     credentials (a proxy injects identity), but the user's intent — "make
-    this my server" — is the same, so a bare ``omnigent`` afterwards
+    this my server" — is the same, so a bare ``pantheon`` afterwards
     targets it. This also proves the default is set for a non-Databricks
     posture, not just the Apps branch.
     """
@@ -929,7 +929,7 @@ def test_login_accounts_mode_sets_default_server(
     """
     fake = _FakeHttpx(responses=[_response(401, body={"login_url": "/login"})])
     _patch_login_env(monkeypatch, fake_httpx=fake)
-    monkeypatch.setattr("omnigent.cli._accounts_login", lambda server: None)
+    monkeypatch.setattr("pantheon.cli._accounts_login", lambda server: None)
 
     result = CliRunner().invoke(cli_group, ["login", "http://omni.internal:6767"])
 
@@ -1033,7 +1033,7 @@ def test_login_failure_leaves_default_server_unchanged(
 
     The default is persisted only after the server accepts the token —
     otherwise a failed login against a server the user can't actually
-    reach would strand every later bare ``omnigent`` on that dead URL.
+    reach would strand every later bare ``pantheon`` on that dead URL.
     """
     # Seed an existing default so we can prove it survives a failed login.
     cli_mod._save_global_config({"server": "https://existing.example.com"})
@@ -1099,15 +1099,15 @@ def test_azure_vanity_url_falls_back_to_probed_canonical_host(
             # login-target detector does not recognize.
             f"{vanity_root}/v1/me": _response(303, headers={"location": "/login"}),
             f"{canonical_root}/v1/me": _response(404, headers={"server": "databricks"}),
-            f"{canonical_root}/api/2.0/omnigent/v1/me": _response(
-                401, headers={"www-authenticate": 'DatabricksRealm realm="omnigent"'}
+            f"{canonical_root}/api/2.0/pantheon/v1/me": _response(
+                401, headers={"www-authenticate": 'DatabricksRealm realm="pantheon"'}
             ),
         },
     )
 
     result = cli_mod._resolve_server_url(f"{vanity_root}/?o=4173618801742158")
 
-    assert result.api_base == f"{canonical_root}/api/2.0/omnigent"
+    assert result.api_base == f"{canonical_root}/api/2.0/pantheon"
     # The ?o= selector rides on the resolved value even though the probes strip it.
     assert result.org_id == "4173618801742158"
     # The vanity root is probed first and the canonical host only after it fails.
@@ -1167,7 +1167,7 @@ def test_azure_vanity_url_kept_when_canonical_host_is_dead(
 def test_workspace_url_expands_bare_workspace_host(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A bare workspace URL expands to its /api/2.0/omnigent mount.
+    """A bare workspace URL expands to its /api/2.0/pantheon mount.
 
     The bare host serves the workspace web app (404 + ``server:
     databricks`` for /v1/me); the API mount answers with the
@@ -1189,7 +1189,7 @@ def test_workspace_url_expands_bare_workspace_host(
     assert cli_mod._workspace_api_server_url(_WORKSPACE) == _WORKSPACE_API_URL
 
 
-@pytest.mark.parametrize("path", ["/", "/omnigent"])
+@pytest.mark.parametrize("path", ["/", "/pantheon"])
 def test_workspace_url_names_the_requested_workspace_not_the_stored_one(
     path: str,
     monkeypatch: pytest.MonkeyPatch,
@@ -1201,7 +1201,7 @@ def test_workspace_url_names_the_requested_workspace_not_the_stored_one(
     One host fronts several workspaces; the stored record holds whichever was
     logged into last, so falling back to it named the wrong workspace.
     """
-    from omnigent.cli_auth import store_databricks_auth
+    from pantheon.cli_auth import store_databricks_auth
 
     store_databricks_auth(_WORKSPACE_API_URL, _WORKSPACE, org_id="111")
     _scripted_normalizer_httpx(
@@ -1216,14 +1216,14 @@ def test_workspace_url_names_the_requested_workspace_not_the_stored_one(
     )
 
     assert cli_mod._workspace_api_server_url(f"{_WORKSPACE}{path}?o=222") == _WORKSPACE_API_URL
-    assert f"Using {_WORKSPACE}/omnigent?o=222 " in capsys.readouterr().err
+    assert f"Using {_WORKSPACE}/pantheon?o=222 " in capsys.readouterr().err
 
 
 def test_workspace_auth_info_asks_the_resolver_for_the_requested_workspace(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The CLI helper forwards the ``?o=`` workspace to the profile walk."""
-    from omnigent.inner import databricks_executor
+    from pantheon.inner import databricks_executor
 
     calls: list[dict[str, object]] = []
 
@@ -1266,7 +1266,7 @@ def test_workspace_url_leaves_oss_server_alone(
     )
 
 
-@pytest.mark.parametrize("suffix", ["", "/omnigent"])
+@pytest.mark.parametrize("suffix", ["", "/pantheon"])
 @pytest.mark.parametrize(
     "failure",
     [httpx.ConnectError("connection refused"), httpx.InvalidURL("invalid proxy")],
@@ -1292,7 +1292,7 @@ def test_workspace_url_leaves_apps_edge_alone(
 
     Apps hosts are path-less AND answer with ``server: databricks`` —
     only the login-target detection distinguishes them from a bare
-    workspace, so a regression here would bolt /api/2.0/omnigent onto
+    workspace, so a regression here would bolt /api/2.0/pantheon onto
     every app URL.
     """
 
@@ -1332,7 +1332,7 @@ def test_workspace_url_expands_when_mount_hidden_from_anonymous_probe(
 ) -> None:
     """A mount invisible to anonymous probes expands via a cached bearer.
 
-    Azure workspace edges answer the anonymous /api/2.0/omnigent probe
+    Azure workspace edges answer the anonymous /api/2.0/pantheon probe
     with a plain 404 — not the AWS proxy's 401-with-DatabricksRealm
     challenge — so a mount that works for authenticated callers looks
     absent and the user gets stranded on the bare workspace URL. With
@@ -1346,13 +1346,13 @@ def test_workspace_url_expands_when_mount_hidden_from_anonymous_probe(
             _response(404, headers={"server": "databricks"}),
             # Mount, anonymous: hidden — plain 404, no realm challenge.
             _response(404, headers={"server": "databricks"}),
-            # Mount, authenticated: omnigent answers.
+            # Mount, authenticated: pantheon answers.
             _response(200, body={"user_id": "alice"}),
         ]
     )
     monkeypatch.setattr(httpx, "get", fake.get)
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed",
+        "pantheon.onboarding.databricks_config.databricks_sdk_installed",
         lambda: True,
     )
     minted_for: list[str] = []
@@ -1368,7 +1368,7 @@ def test_workspace_url_expands_when_mount_hidden_from_anonymous_probe(
     assert result == _WORKSPACE_API_URL
     # The bearer is minted for the workspace host (the bare URL) — that
     # is what the Databricks OAuth token cache is keyed on, not the
-    # /api/2.0/omnigent candidate.
+    # /api/2.0/pantheon candidate.
     assert minted_for == [_WORKSPACE]
     # Probe order: anonymous root, anonymous mount, authenticated mount.
     # A missing third request means the authed retry never ran; a
@@ -1382,7 +1382,7 @@ def test_workspace_url_expands_when_mount_hidden_from_anonymous_probe(
     assert [r["authorization"] for r in fake.requests] == [None, None, "Bearer tok-ws"]
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert "(Databricks workspace-hosted omnigent)." in captured.err
+    assert "(Databricks workspace-hosted pantheon)." in captured.err
 
 
 def test_workspace_url_hints_when_mount_dark_and_no_cached_grant(
@@ -1405,7 +1405,7 @@ def test_workspace_url_hints_when_mount_dark_and_no_cached_grant(
     )
     monkeypatch.setattr(httpx, "get", fake.get)
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed",
+        "pantheon.onboarding.databricks_config.databricks_sdk_installed",
         lambda: True,
     )
     monkeypatch.setattr(cli_mod, "_databricks_workspace_token", lambda workspace_host: None)
@@ -1431,7 +1431,7 @@ def test_workspace_url_hints_when_authed_probe_also_misses(
 ) -> None:
     """A mount dark even to authenticated probes declines with a hint.
 
-    A 404 with valid credentials means omnigent is genuinely not
+    A 404 with valid credentials means pantheon is genuinely not
     served on this workspace (or the grant is stale) — the URL is left
     as given, and the message distinguishes this from the
     never-logged-in case so the user doesn't loop on `auth login`.
@@ -1447,7 +1447,7 @@ def test_workspace_url_hints_when_authed_probe_also_misses(
     )
     monkeypatch.setattr(httpx, "get", fake.get)
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed",
+        "pantheon.onboarding.databricks_config.databricks_sdk_installed",
         lambda: True,
     )
     monkeypatch.setattr(cli_mod, "_databricks_workspace_token", lambda workspace_host: "tok-ws")
@@ -1484,7 +1484,7 @@ def test_workspace_url_skips_authed_probe_without_databricks_extra(
     )
     monkeypatch.setattr(httpx, "get", fake.get)
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed",
+        "pantheon.onboarding.databricks_config.databricks_sdk_installed",
         lambda: False,
     )
 
@@ -1512,8 +1512,8 @@ def test_workspace_url_skips_authed_probe_without_databricks_extra(
     [
         # The guide hands out the web URL without a scheme; default https.
         (
-            "dbc-12345678-abcd.cloud.databricks.com/omnigent",
-            "https://dbc-12345678-abcd.cloud.databricks.com/omnigent",
+            "dbc-12345678-abcd.cloud.databricks.com/pantheon",
+            "https://dbc-12345678-abcd.cloud.databricks.com/pantheon",
         ),
         ("example.cloud.databricks.com", "https://example.cloud.databricks.com"),
         # Loopback hosts stay http — local dev servers are plain http.
@@ -1530,7 +1530,7 @@ def test_with_default_scheme(raw: str, expected: str) -> None:
     """A schemeless server URL defaults to https (http for loopback).
 
     The user guide hands out the web URL without a scheme
-    (``<ws>/omnigent``); defaulting to https lets it be pasted verbatim,
+    (``<ws>/pantheon``); defaulting to https lets it be pasted verbatim,
     while loopback hosts stay http so local dev still connects.
     """
 
@@ -1544,7 +1544,7 @@ def test_resolve_server_url_defaults_scheme_and_expands(
 
     ``_resolve_server_url`` is the single seam every ``--server`` entry
     point routes through; a schemeless bare host AND the guide's
-    ``/omnigent`` web URL both reach the ``/api/2.0/omnigent`` mount over
+    ``/pantheon`` web URL both reach the ``/api/2.0/pantheon`` mount over
     https.
     """
 
@@ -1560,7 +1560,7 @@ def test_resolve_server_url_defaults_scheme_and_expands(
 
     assert cli_mod._resolve_server_url("example.databricks.com").api_base == _WORKSPACE_API_URL
     assert (
-        cli_mod._resolve_server_url("example.databricks.com/omnigent").api_base
+        cli_mod._resolve_server_url("example.databricks.com/pantheon").api_base
         == _WORKSPACE_API_URL
     )
 
@@ -1571,8 +1571,8 @@ def test_resolve_server_url_strips_query_and_expands(
     """A bare workspace URL carrying ``?o=`` still expands to the API mount.
 
     The ``?o=`` selector on the input must not corrupt the probe or defeat
-    expansion — ``omnigent run --server https://<ws>/?o=<id>`` has to reach
-    ``/api/2.0/omnigent`` (the selector rides via the login record /
+    expansion — ``pantheon run --server https://<ws>/?o=<id>`` has to reach
+    ``/api/2.0/pantheon`` (the selector rides via the login record /
     ``X-Databricks-Org-Id``, never the base URL). A regression sends every
     request to the workspace root, which bounces to ``/login``.
     """
@@ -1589,7 +1589,7 @@ def test_resolve_server_url_strips_query_and_expands(
     resolved = cli_mod._resolve_server_url(f"{_WORKSPACE}/?o=2850744067564480")
     assert resolved.api_base == _WORKSPACE_API_URL
     assert resolved.org_id == "2850744067564480"
-    from omnigent.cli_auth import databricks_request_headers
+    from pantheon.cli_auth import databricks_request_headers
 
     assert databricks_request_headers(resolved.api_base)["X-Databricks-Org-Id"] == (
         "2850744067564480"
@@ -1602,7 +1602,7 @@ def test_resolve_server_url_strips_query_and_expands(
 def test_resolve_server_url_strips_query_on_full_mount(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A full ``/api/2.0/omnigent?o=`` URL returns the clean mount with no probe.
+    """A full ``/api/2.0/pantheon?o=`` URL returns the clean mount with no probe.
 
     When the user already passes the mount path, only the ``?o=`` needs
     stripping — the path-carrying URL is returned untouched (no network probe).
@@ -1612,7 +1612,7 @@ def test_resolve_server_url_strips_query_on_full_mount(
     resolved = cli_mod._resolve_server_url(f"{_WORKSPACE_API_URL}?o=2850744067564480")
     assert resolved.api_base == _WORKSPACE_API_URL
     assert resolved.org_id == "2850744067564480"
-    from omnigent.cli_auth import databricks_request_headers
+    from pantheon.cli_auth import databricks_request_headers
 
     assert databricks_request_headers(resolved.api_base)["X-Databricks-Org-Id"] == (
         "2850744067564480"
@@ -1626,7 +1626,7 @@ def test_resolve_server_url_does_not_store_selector_off_managed_mount(
     """An arbitrary server query must not create managed routing state."""
     stored: list[tuple[str, str]] = []
     monkeypatch.setattr(
-        "omnigent.cli_auth.store_databricks_org_id",
+        "pantheon.cli_auth.store_databricks_org_id",
         lambda server, org_id: stored.append((server, org_id)),
     )
 
@@ -1642,7 +1642,7 @@ def test_resolve_server_url_keeps_selector_process_local(
     monkeypatch: pytest.MonkeyPatch, token_dir: Path, saved_login: bool
 ) -> None:
     """Parsing routes the command without creating or replacing a saved login."""
-    from omnigent.cli_auth import databricks_request_headers, store_databricks_auth
+    from pantheon.cli_auth import databricks_request_headers, store_databricks_auth
 
     if saved_login:
         store_databricks_auth(_WORKSPACE_API_URL, _WORKSPACE, org_id="123456")
@@ -1661,7 +1661,7 @@ def test_resolve_server_url_works_without_writable_auth_state(
 ) -> None:
     """URL parsing needs no disk write even when the command has a selector."""
     monkeypatch.setattr(
-        "omnigent.cli_auth.store_databricks_org_id",
+        "pantheon.cli_auth.store_databricks_org_id",
         lambda *_args: pytest.fail("URL parsing must not save an unverified selector"),
     )
     assert cli_mod._resolve_server_url(f"{_WORKSPACE_API_URL}?o=123").org_id == "123"
@@ -1671,11 +1671,11 @@ def test_workspace_url_expands_web_ui_path_to_api_mount(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """The guide's web-UI URL (``<ws>/omnigent``) expands to the API mount.
+    """The guide's web-UI URL (``<ws>/pantheon``) expands to the API mount.
 
-    The user guide hands out ``<ws>/omnigent`` for the browser;
-    a user who pastes it into ``omnigent login`` must reach the API mount
-    (``/api/2.0/omnigent``), not 404 the UI path's own /v1/me probe. The
+    The user guide hands out ``<ws>/pantheon`` for the browser;
+    a user who pastes it into ``pantheon login`` must reach the API mount
+    (``/api/2.0/pantheon``), not 404 the UI path's own /v1/me probe. The
     desktop passes this URL to ``host status --json`` and parses its
     stdout, so the expansion notice must stay on stderr.
     """
@@ -1690,22 +1690,22 @@ def test_workspace_url_expands_web_ui_path_to_api_mount(
         },
     )
 
-    assert cli_mod._workspace_api_server_url(f"{_WORKSPACE}/omnigent") == _WORKSPACE_API_URL
+    assert cli_mod._workspace_api_server_url(f"{_WORKSPACE}/pantheon") == _WORKSPACE_API_URL
     # The bare root and its API mount were probed — never the UI path itself.
-    assert f"{_WORKSPACE}/omnigent/v1/me" not in probed
+    assert f"{_WORKSPACE}/pantheon/v1/me" not in probed
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert "(Databricks workspace-hosted omnigent)." in captured.err
+    assert "(Databricks workspace-hosted pantheon)." in captured.err
 
 
 def test_workspace_url_web_ui_path_left_alone_off_workspace(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A ``/omnigent`` URL on a non-workspace host is returned untouched.
+    """A ``/pantheon`` URL on a non-workspace host is returned untouched.
 
     Only the bare root is probed; without the ``server: databricks``
     marker the pasted URL is kept verbatim, so a non-workspace server
-    served under ``/omnigent`` still works.
+    served under ``/pantheon`` still works.
     """
 
     _scripted_normalizer_httpx(
@@ -1716,8 +1716,8 @@ def test_workspace_url_web_ui_path_left_alone_off_workspace(
     )
 
     assert (
-        cli_mod._workspace_api_server_url("https://omni.example.com/omnigent")
-        == "https://omni.example.com/omnigent"
+        cli_mod._workspace_api_server_url("https://omni.example.com/pantheon")
+        == "https://omni.example.com/pantheon"
     )
 
 
@@ -1728,7 +1728,7 @@ def test_login_defaults_scheme_to_https(monkeypatch: pytest.MonkeyPatch, token_d
     to https so the probe reaches the workspace API proxy and the stored
     record keys on the https URL.
     """
-    from omnigent.cli_auth import load_databricks_workspace_host
+    from pantheon.cli_auth import load_databricks_workspace_host
 
     fake = _FakeHttpx(
         responses=[
@@ -1739,7 +1739,7 @@ def test_login_defaults_scheme_to_https(monkeypatch: pytest.MonkeyPatch, token_d
     _patch_login_env(monkeypatch, fake_httpx=fake)
 
     # Schemeless input (no https://) — the guide hands out bare URLs.
-    result = CliRunner().invoke(cli_group, ["login", "example.databricks.com/api/2.0/omnigent"])
+    result = CliRunner().invoke(cli_group, ["login", "example.databricks.com/api/2.0/pantheon"])
 
     assert result.exit_code == 0, result.output
     # The probe used the https:// default, and the record keys on it.

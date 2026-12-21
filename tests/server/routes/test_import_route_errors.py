@@ -1,6 +1,6 @@
 """Import error boundary, and import failures that say what went wrong.
 
-A storage failure that isn't an ``OmnigentError`` (a gRPC status, a DB driver
+A storage failure that isn't an ``PantheonError`` (a gRPC status, a DB driver
 error, an encryption failure) used to escape the per-session handler and the
 NDJSON stream generator, so the browser saw the body stop mid-stream ("network
 error") and lost the tally. These tests pin the boundary:
@@ -37,29 +37,29 @@ import httpx
 import sqlalchemy as sa
 from fastapi.testclient import TestClient
 
-from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-from omnigent.db.envelope import EnvelopeDecodeError, EnvelopeSizeError
-from omnigent.db.utils import clear_engine_cache
-from omnigent.errors import ErrorCode, is_permission_denied_rpc_error
-from omnigent.runtime import init as init_runtime
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import app as app_module
-from omnigent.server.app import create_app
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes import _host_launch
-from omnigent.server.routes import imports as imports_module
-from omnigent.session_import.errors import (
+from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
+from pantheon.db.envelope import EnvelopeDecodeError, EnvelopeSizeError
+from pantheon.db.utils import clear_engine_cache
+from pantheon.errors import ErrorCode, is_permission_denied_rpc_error
+from pantheon.runtime import init as init_runtime
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import app as app_module
+from pantheon.server.app import create_app
+from pantheon.server.auth import UnifiedAuthProvider
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes import _host_launch
+from pantheon.server.routes import imports as imports_module
+from pantheon.session_import.errors import (
     ImportErrorCode,
     LocalImportError,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import ConversationStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store import ConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.import_host_harness import (
     HOST_ID,
     ImportPatchTestCase,
@@ -416,7 +416,7 @@ class UnknownHostImportTest(ImportPatchTestCase):
         }
 
         async def scenario() -> tuple[httpx.Response, dict[str, str]]:
-            from omnigent.debug_logging import (
+            from pantheon.debug_logging import (
                 current_request_audit_attrs,
                 reset_request_audit_attrs,
             )
@@ -430,7 +430,7 @@ class UnknownHostImportTest(ImportPatchTestCase):
         assert response.status_code == 404, response.text
         error = response.json()["error"]
         assert error["import_code"] == ImportErrorCode.HOST_NOT_CONNECTED
-        assert "omnigent host --server" in error["message"]
+        assert "pantheon host --server" in error["message"]
         assert not store.conversations  # Nothing persisted
 
     def test_another_users_host_is_still_refused(self) -> None:
@@ -551,7 +551,7 @@ class AuditRowTest(ImportPatchTestCase):
         assert response.status_code == 400, response.text
         error = response.json()["error"]
         assert error["code"] == ErrorCode.WRONG_REPLICA
-        assert error["slice_key_header"] == OMNIGENT_SLICE_KEY_HEADER
+        assert error["slice_key_header"] == PANTHEON_SLICE_KEY_HEADER
         assert error["slice_key"] == HOST_ID
         assert error["import_code"] == ImportErrorCode.HOST_UNREACHABLE
         assert error["retryable"] is True
@@ -804,12 +804,12 @@ _MALFORMED_ID = "not-a-uuid"
 
 # A host import's per-session dedupe read.
 _EXTERNAL_ID_LOOKUP = (
-    r"SELECT\b.*\bFROM omnigent_conversation_metadata\b.*\bexternal_session_id = "
+    r"SELECT\b.*\bFROM pantheon_conversation_metadata\b.*\bexternal_session_id = "
 )
 
 
 # Driver text that can name a path, so must never reach a response.
-_DRIVER_ERROR = "disk I/O error reading /srv/private/omnigent.db"
+_DRIVER_ERROR = "disk I/O error reading /srv/private/pantheon.db"
 
 
 if __name__ == "__main__":

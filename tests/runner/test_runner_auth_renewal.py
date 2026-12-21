@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.runner import _entry
+from pantheon.runner import _entry
 
 
 @pytest.mark.parametrize("failure", ["missing", "error"])

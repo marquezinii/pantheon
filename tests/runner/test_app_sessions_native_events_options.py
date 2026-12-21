@@ -16,18 +16,18 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.harnesses.claude_native.bridge import (
+from pantheon.harnesses.claude_native import bridge as claude_native_bridge
+from pantheon.harnesses.claude_native.bridge import (
     bridge_dir_for_bridge_id,
     bridge_dir_for_conversation_id,
 )
-from omnigent.harnesses.codex_native import bridge as codex_native_bridge
-from omnigent.harnesses.cursor_native import bridge as cursor_native_bridge
-from omnigent.harnesses.kiro_native import bridge as kiro_native_bridge
-from omnigent.harnesses.qwen_native import bridge as qwen_native_bridge
-from omnigent.runner import create_runner_app, native_controls
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from omnigent.terminals import TerminalRegistry
+from pantheon.harnesses.codex_native import bridge as codex_native_bridge
+from pantheon.harnesses.cursor_native import bridge as cursor_native_bridge
+from pantheon.harnesses.kiro_native import bridge as kiro_native_bridge
+from pantheon.harnesses.qwen_native import bridge as qwen_native_bridge
+from pantheon.runner import create_runner_app, native_controls
+from pantheon.spec.types import AgentSpec, ExecutorSpec
+from pantheon.terminals import TerminalRegistry
 from tests.runner.conftest import (
     _build_app_for_spec,
     _drain_session_event_queue,
@@ -47,7 +47,7 @@ def _isolate_claude_model_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     Claude-native resolution reads these from ``os.environ``, so a developer's
     pins or saved provider config would change the verdict.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     for var in (
         "ANTHROPIC_DEFAULT_FABLE_MODEL",
         "ANTHROPIC_DEFAULT_OPUS_MODEL",
@@ -74,14 +74,14 @@ async def test_events_effort_change_on_native_session_skips_inject_for_unsupport
     """
     Unsupported / null effort values 204 without typing into tmux.
 
-    Omnigent server is harness-agnostic — it always forwards the new
+    Pantheon server is harness-agnostic — it always forwards the new
     persisted effort to ``/events``. The runner's native handler
     owns the level-validation, skipping injection when the value
     isn't in Claude's accepted set. Persistence already happened on
-    the Omnigent side; the next spawn picks up the value via ``--effort``.
+    the Pantheon side; the next spawn picks up the value via ``--effort``.
 
     Pins that the validation lives in the runner (where the
-    harness-specific knowledge belongs), not in the Omnigent server.
+    harness-specific knowledge belongs), not in the Pantheon server.
     """
 
     def _fake_inject(
@@ -142,7 +142,7 @@ async def test_events_effort_change_on_native_session_returns_503_when_bridge_no
     Sister to the happy-path test. Pins that the failure mode of the
     native effort dispatch (tmux pane gone / bridge dir not yet
     advertised) returns 503 with the same error code shape the
-    legacy route returns. Omnigent server's PATCH swallows this 503 and
+    legacy route returns. Pantheon server's PATCH swallows this 503 and
     still returns 200 with the persisted value — the next spawn
     will apply the new effort via ``--effort``.
     """
@@ -203,7 +203,7 @@ async def test_events_effort_change_on_non_native_session_is_204_noop(
     In-process harnesses (default / claude-sdk / openai-agents / codex / pi)
     get the new effort on their next turn, from the ``reasoning`` block the
     runner threads onto the forwarded body — so the event needs no injection
-    and no immediate forward. The Omnigent server POSTs ``effort_change`` to
+    and no immediate forward. The Pantheon server POSTs ``effort_change`` to
     ``/events`` for every PATCH (it's harness-agnostic), so the runner must
     accept the event and 204 — never reach the slash-command injector, never
     forward to the harness scaffold.
@@ -230,7 +230,7 @@ async def test_events_effort_change_on_non_native_session_is_204_noop(
     default_spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={}),
+        executor=ExecutorSpec(type="pantheon", config={}),
     )
 
     app, _ = await _build_app_for_spec(default_spec)
@@ -268,7 +268,7 @@ async def test_events_permission_mode_change_on_native_session_switches_and_echo
 
     Claude Code's ``--permission-mode`` is launch-only, so the runner drives
     the TUI's shift+tab cycle via the bridge. The 200 body echoes the mode the
-    pane actually landed on — the Omnigent server persists that value, so a
+    pane actually landed on — the Pantheon server persists that value, so a
     regression returning 204 (or dropping the body) would leave the web UI
     showing a mode the session isn't in.
     """
@@ -315,7 +315,7 @@ async def test_events_permission_mode_change_returns_503_when_mode_unreachable(
     A failed switch surfaces 503 so the label is never persisted.
 
     ``auto`` is only in the shift+tab cycle for accounts that have the mode.
-    The Omnigent server treats a non-2xx as "the pane did not move" and skips
+    The Pantheon server treats a non-2xx as "the pane did not move" and skips
     persisting the label, so this must not report success.
     """
 
@@ -376,7 +376,7 @@ async def test_events_permission_mode_change_on_non_native_session_is_204_noop(
     default_spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={}),
+        executor=ExecutorSpec(type="pantheon", config={}),
     )
 
     app, _ = await _build_app_for_spec(default_spec)
@@ -411,17 +411,17 @@ async def test_events_compact_on_native_session_types_slash_command(
 
     Explicit compaction on a claude-native session must run inside
     Claude Code (it owns its own context window in the terminal); the
-    Omnigent server's own compaction would only summarise the transcript
+    Pantheon server's own compaction would only summarise the transcript
     mirror. The runner's ``/events`` dispatch recognises the native
     harness and routes to ``_handle_claude_native_compact``, which
     types the slash command into the pane.
 
-    The 200 (not 204) is load-bearing: the Omnigent server reads it to know
+    The 200 (not 204) is load-bearing: the Pantheon server reads it to know
     the control was handled in the terminal. A regression returning 204 here
     would make the server return a 400 "not available for this session type"
     error instead of the native compact succeeding.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     captured: list[Any] = []
 
@@ -511,7 +511,7 @@ async def test_events_clear_on_claude_native_types_clear_into_the_tui(
     POST ``/events`` with ``{"type":"clear"}`` on a claude-native session types
     Claude Code's own ``/clear`` into the pane and returns 200.
 
-    Claude Code's /clear hook rotates the terminal onto a fresh Omnigent
+    Claude Code's /clear hook rotates the terminal onto a fresh Pantheon
     session, so the web /clear must run inside Claude Code.
     """
     captured: list[str] = []
@@ -596,7 +596,7 @@ async def test_events_run_in_background_on_non_native_session_is_204_noop(
 
     monkeypatch.setattr(claude_native_bridge, "inject_run_in_background", _fail_inject)
     app, _ = await _build_app_for_spec(
-        AgentSpec(spec_version=1, name="t", executor=ExecutorSpec(type="omnigent", config={}))
+        AgentSpec(spec_version=1, name="t", executor=ExecutorSpec(type="pantheon", config={}))
     )
 
     async with _runner_client(app) as client:
@@ -688,7 +688,7 @@ async def test_events_compact_on_codex_native_types_settles_then_submits(
     compaction must run inside Codex — the same rationale as the
     claude-native path.  The pane coordinates come from the resource
     registry (not a ``tmux.json`` sidecar).  The 200 return is
-    load-bearing: the Omnigent server reads it to skip its own
+    load-bearing: the Pantheon server reads it to skip its own
     AP-side compaction.
 
     The settle between typing and Enter is load-bearing too: typing
@@ -700,7 +700,7 @@ async def test_events_compact_on_codex_native_types_settles_then_submits(
     import time as real_time
     from typing import Any as _Any
 
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
 
     events: list[tuple[str, object]] = []
@@ -797,7 +797,7 @@ async def test_events_clear_on_codex_native_types_clear_into_the_tui(
     Codex's own ``/clear`` into its tmux pane and returns 200.
 
     Codex's /clear starts a fresh thread in the same terminal; the forwarder
-    then rotates the Omnigent session, so the web /clear must run inside Codex.
+    then rotates the Pantheon session, so the web /clear must run inside Codex.
     """
     from tests.runner.helpers import make_test_terminal_instance
 
@@ -877,7 +877,7 @@ async def test_events_compact_on_codex_native_returns_503_on_tmux_failure(
     """
     Codex-native compact returns 503 when the tmux send-keys call fails.
 
-    The 503 tells the Omnigent server the control was NOT handled, so it
+    The 503 tells the Pantheon server the control was NOT handled, so it
     can surface an error rather than silently running its own (wrong)
     compaction.
     """
@@ -966,7 +966,7 @@ async def test_events_codex_native_approval_mode_change_types_only_when_idle(
     monkeypatch.setattr(claude_native_bridge, "_capture_pane", _fake_capture_pane)
     monkeypatch.setattr(native_controls, "_CODEX_POPUP_RENDER_S", 0)
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_codex_terminal", _no_op_auto_create
+        "pantheon.runner.native.orchestration._auto_create_codex_terminal", _no_op_auto_create
     )
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
     conv_id = "3c1f6be0b1f04e45a8d9e2f7c6b5a4d3"
@@ -1036,7 +1036,7 @@ async def test_events_compact_on_cursor_native_pastes_summarize_and_raises_spinn
     cursor-agent manages its own context window in the TUI, so explicit
     compaction must run there (its built-in ``/summarize`` command) rather
     than as AP-side compaction — the same rationale as the claude-native
-    path. The 200 (not 204) is load-bearing: the Omnigent server reads it to
+    path. The 200 (not 204) is load-bearing: the Pantheon server reads it to
     know the control was handled in the terminal.
 
     Two properties are pinned here:
@@ -1056,7 +1056,7 @@ async def test_events_compact_on_cursor_native_pastes_summarize_and_raises_spinn
        the cursor forwarder when it observes the summary blob (covered by
        ``tests/test_cursor_native_forwarder.py``).
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     monkeypatch.setattr(cursor_native_bridge, "_BRIDGE_ROOT", tmp_path / "cursor-bridge")
 
@@ -1092,7 +1092,7 @@ async def test_events_compact_on_cursor_native_pastes_summarize_and_raises_spinn
 
     # 200 = cursor-native dispatch routed to the compact handler and the paste
     # succeeded. 204 would mean the dispatch fell through to the in-process
-    # no-op branch (the original gap) → Omnigent runs its own compaction and 400s.
+    # no-op branch (the original gap) → Pantheon runs its own compaction and 400s.
     assert resp.status_code == 200, (
         f"Cursor-native compact must return 200 from /events; got {resp.status_code}: {resp.text}"
     )
@@ -1163,7 +1163,7 @@ async def test_events_compact_on_cursor_native_503_dismisses_spinner_on_inject_f
     both the tmux ``RuntimeError`` and the tempfile ``OSError`` surfaces; the
     latter is unique to cursor's bracketed-paste path.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
     from tests._helpers.polling import poll_until_async
 
     monkeypatch.setattr(cursor_native_bridge, "_BRIDGE_ROOT", tmp_path / "cursor-bridge")
@@ -1248,7 +1248,7 @@ async def test_events_compact_on_pi_native_enqueues_compact_payload(
     queues a ``compact`` payload to the Pi extension inbox and returns 200.
 
     Pi owns its context window inside the resident Pi TUI process, so explicit
-    compaction must run there (the Omnigent server's AP-side compaction would
+    compaction must run there (the Pantheon server's AP-side compaction would
     only summarise the transcript mirror and desync the two, and 400s on the
     LLM-less pi-native pseudo-agent). The runner's ``compact`` dispatch routes
     to ``_handle_pi_native_compact``, which drops a ``compact`` payload into the
@@ -1259,13 +1259,13 @@ async def test_events_compact_on_pi_native_enqueues_compact_payload(
     cursor-native, so pi-native fell through to the 204 no-op.
 
     Pins:
-    1. 200 returned (not 204) so the Omnigent server skips its own AP-side
+    1. 200 returned (not 204) so the Pantheon server skips its own AP-side
        compaction.
     2. A ``compact_*`` payload is written to the session's bridge inbox.
     3. /compact is a control signal and publishes no ``session.status`` events.
     """
-    import omnigent.harnesses.pi_native.bridge as pi_native_bridge
-    from omnigent.runner.app import _session_event_queues_ref
+    import pantheon.harnesses.pi_native.bridge as pi_native_bridge
+    from pantheon.runner.app import _session_event_queues_ref
 
     conv_id = "03f435963d78fe4ea313325f729eefc5"
     monkeypatch.setattr(pi_native_bridge, "_BRIDGE_ROOT", tmp_path / "pi-bridge")
@@ -1334,9 +1334,9 @@ async def test_events_compact_on_pi_native_returns_503_when_inbox_unwritable(
     Sister to the happy-path test. If the inbox enqueue raises OSError (e.g. a
     filesystem fault), the handler surfaces 503 with the
     ``pi_native_compact_failed`` code rather than silently swallowing the
-    request; the Omnigent server then treats it as not-handled.
+    request; the Pantheon server then treats it as not-handled.
     """
-    import omnigent.harnesses.pi_native.bridge as pi_native_bridge
+    import pantheon.harnesses.pi_native.bridge as pi_native_bridge
 
     conv_id = "9c52b3dbe1d543718c1678a256017326"
     monkeypatch.setattr(pi_native_bridge, "_BRIDGE_ROOT", tmp_path / "pi-bridge")
@@ -1390,7 +1390,7 @@ async def test_events_compact_on_qwen_native_submits_compress_and_raises_spinner
     ``in_progress``; the ``completed`` edge is the compaction mirror's job once
     the ``chat_compression`` record lands (covered in test_qwen_native_forwarder).
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     captured: list[tuple[Any, str]] = []
 
@@ -1459,7 +1459,7 @@ async def test_events_compact_on_qwen_native_503_dismisses_spinner_on_submit_fai
     exception the control does not publish itself (ValueError) yields exactly
     one failure event.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
     from tests._helpers.polling import poll_until_async
 
     def _fake_submit(bridge_dir: Any, *, content: str) -> None:
@@ -1560,9 +1560,9 @@ async def _drive_opencode_native_compact(
     with_server: bool = True,
 ) -> tuple[httpx.Response, _FakeOpenCodeCompactClient]:
     """Create an opencode-native session and POST a ``compact`` control event."""
-    from omnigent.harnesses.opencode_native import bridge as opencode_native_bridge
-    from omnigent.harnesses.opencode_native.bridge import OpenCodeNativeBridgeState
-    from omnigent.runner.app import _AUTO_OPENCODE_SERVERS, _session_event_queues_ref
+    from pantheon.harnesses.opencode_native import bridge as opencode_native_bridge
+    from pantheon.harnesses.opencode_native.bridge import OpenCodeNativeBridgeState
+    from pantheon.runner.app import _AUTO_OPENCODE_SERVERS, _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
 
     spec = _harness_spec("opencode-native")
@@ -1613,7 +1613,7 @@ async def test_events_compact_on_opencode_native_calls_compact(
 ) -> None:
     """opencode-native compact calls ``POST /compact`` with no model and returns 200.
 
-    The 200 is load-bearing: the Omnigent server reads it to skip its own
+    The 200 is load-bearing: the Pantheon server reads it to skip its own
     compaction for this session.
     """
     resp, client = await _drive_opencode_native_compact(
@@ -1630,7 +1630,7 @@ async def test_events_compact_on_opencode_native_503_when_compact_raises(
     tmp_path: Path,
 ) -> None:
     """A failing ``/compact`` surfaces 503 so the server does not double-compact."""
-    from omnigent.harnesses.opencode_native.client import OpenCodeClientError
+    from pantheon.harnesses.opencode_native.client import OpenCodeClientError
 
     resp, client = await _drive_opencode_native_compact(
         monkeypatch,
@@ -1665,14 +1665,14 @@ async def test_events_clear_on_opencode_native_relaunches_fresh(
     tmp_path: Path,
 ) -> None:
     """``/clear`` relaunches OpenCode without resuming, forking, or seeding."""
-    from omnigent.runner import native_controls
+    from pantheon.runner import native_controls
     from tests.runner.helpers import make_test_terminal_instance
 
     conv_id = "4f1c2b7e9d0a4c55b1e7a3c9d2f60a18"
     spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "opencode-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "opencode-native"}),
     )
 
     async def _resolver(agent_id: str, session_id: str | None = None) -> AgentSpec:
@@ -1717,7 +1717,7 @@ async def test_events_clear_on_opencode_native_waits_for_an_idle_reap(
     The relaunch reuses the session's tool relay before it registers the new pane;
     interleaved with a reap, the reap would close the relay the new pane uses.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
     from tests.runner.helpers import make_test_terminal_instance
 
     conv_id = f"conv_{uuid.uuid4().hex[:12]}"
@@ -1762,7 +1762,7 @@ async def test_events_compact_on_non_native_session_is_204_noop(
     """
     Non-native sessions accept compact and 204 without side effects.
 
-    The Omnigent server forwards ``compact`` to ``/events`` for every harness,
+    The Pantheon server forwards ``compact`` to ``/events`` for every harness,
     so the runner must accept the event and 204 — never reach the
     slash-command injector. The server then returns a 400 to the client
     (SDK harnesses control their own context; AP-side compaction is not available).
@@ -1789,7 +1789,7 @@ async def test_events_compact_on_non_native_session_is_204_noop(
     default_spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={}),
+        executor=ExecutorSpec(type="pantheon", config={}),
     )
 
     app, _ = await _build_app_for_spec(default_spec)
@@ -1822,7 +1822,7 @@ async def test_events_compact_on_non_native_session_is_204_noop(
     "event_payload,inject_attr",
     # ``/fork`` creates a new conversation that reuses the
     # same Claude process (same bridge_dir), so the new session has
-    # bridge_id != conv_id, stored on the ``omnigent.harnesses.claude_native.main
+    # bridge_id != conv_id, stored on the ``pantheon.harnesses.claude_native.main
     # .bridge_id`` label. The runner-side native dispatch MUST
     # resolve bridge_id via ``_claude_native_bridge_id_for_session``
     # so the slash command lands in the right pane. Using
@@ -1852,7 +1852,7 @@ async def test_events_native_dispatch_resolves_bridge_id_via_label_lookup(
     handlers used ``bridge_dir_for_conversation_id(conv_id)``
     directly, which is broken for ``/fork`` sessions (bridge_id !=
     conv_id, stored on label
-    ``omnigent.claude_native.bridge_id``).
+    ``pantheon.claude_native.bridge_id``).
 
     Strategy: monkeypatch ``_claude_native_bridge_id_for_session``
     to return a sentinel bridge_id distinct from conv_id. Then
@@ -1937,7 +1937,7 @@ async def test_events_model_change_on_native_session_types_slash_command(
     runner dispatch routes model_change to the native handler and
     assembles the right slash command.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     captured: list[Any] = []
 
@@ -2067,7 +2067,7 @@ async def _post_model_change_with_status_sequence(
         ),
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.resolve_native_claude_config",
+        "pantheon.harnesses.claude_native.main.resolve_native_claude_config",
         lambda *, spec: None,
     )
     monkeypatch.setattr(
@@ -2076,11 +2076,11 @@ async def _post_model_change_with_status_sequence(
         lambda _: list(picker_values) if picker_source == "bridge" else [],
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.stored_claude_picker_values",
+        "pantheon.harnesses.claude_native.main.stored_claude_picker_values",
         lambda _config, _rows=None: list(picker_values) if picker_source == "catalog" else [],
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.stored_claude_catalog_rows",
+        "pantheon.harnesses.claude_native.main.stored_claude_catalog_rows",
         lambda _config: stored_catalog_rows,
     )
 
@@ -2089,7 +2089,7 @@ async def _post_model_change_with_status_sequence(
             return []
         return [{"id": value, "model": value} for value in picker_values]
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.main.claude_launch_catalog", _catalog)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.main.claude_launch_catalog", _catalog)
     script = list(status_values)
 
     def _scripted_status(_bridge_dir: Any) -> str | None:
@@ -2239,7 +2239,7 @@ async def test_events_model_change_confirms_unchanged_model_against_launch_pin(
         pass
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_claude_terminal",
+        "pantheon.runner.native.orchestration._auto_create_claude_terminal",
         _skip_terminal_creation,
     )
     resp = await _post_model_change_with_status_sequence(
@@ -2324,7 +2324,7 @@ async def test_events_managed_glm_switch_confirms_the_terminal_model(
 async def test_bound_claude_switch_preserves_private_model_id(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.inference_config import inference_config_scope
+    from pantheon.inference_config import inference_config_scope
 
     selected = "private/model-b[large]"
     config = {
@@ -2358,7 +2358,7 @@ async def test_bound_claude_1m_pick_is_confirmed_by_the_unmarked_status_name(
     and after. The unmarked name confirms the pick, as it does for a session
     whose model is not bound.
     """
-    from omnigent.inference_config import inference_config_scope
+    from pantheon.inference_config import inference_config_scope
 
     plain = "system.ai.claude-fable-5-1"
     selected = f"{plain}[1m]"
@@ -2387,7 +2387,7 @@ async def test_bound_claude_1m_pick_is_confirmed_by_the_unmarked_status_name(
 async def test_bound_claude_switch_does_not_fold_private_model_id(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.inference_config import inference_config_scope
+    from pantheon.inference_config import inference_config_scope
 
     selected = "private/claude-opus-4-7"
     config = {
@@ -2469,7 +2469,7 @@ async def test_events_model_change_without_status_omits_bridge_path_from_log(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """An unverifiable model switch logs session context without the bridge path."""
-    with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.runner.app"):
         resp = await _post_model_change_with_status_sequence(monkeypatch, [None])
 
     assert resp.status_code == 204, resp.text
@@ -2677,7 +2677,7 @@ async def test_events_model_change_takes_its_baseline_after_a_slow_boot(
         events.append("inject")
         state["switched"] = True
 
-    with caplog.at_level(logging.INFO, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.INFO, logger="pantheon.runner.app"):
         resp = await _post_model_change_through_a_boot(
             monkeypatch, wait=_wait, inject=_inject, status=_status
         )
@@ -3158,7 +3158,7 @@ async def test_events_model_change_fails_and_logs_when_the_prompt_never_renders(
         status_reads.append("read")
         return None
 
-    with caplog.at_level(logging.INFO, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.INFO, logger="pantheon.runner.app"):
         resp = await _post_model_change_through_a_boot(
             monkeypatch,
             wait=_wait,
@@ -3313,7 +3313,7 @@ async def test_events_model_change_applies_the_picked_alias_verbatim(
     leave resolution to Claude — anything else switches the pane to a
     model the user did not choose.
     """
-    from omnigent.harnesses.claude_native.main import ClaudeNativeUcodeConfig
+    from pantheon.harnesses.claude_native.main import ClaudeNativeUcodeConfig
 
     captured: list[str] = []
 
@@ -3338,7 +3338,7 @@ async def test_events_model_change_applies_the_picked_alias_verbatim(
         lambda _bridge_dir: list(picker_values),
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main._CLAUDE_CODE_MANAGED_SETTINGS_PATHS", ()
+        "pantheon.harnesses.claude_native.main._CLAUDE_CODE_MANAGED_SETTINGS_PATHS", ()
     )
     config = (
         ClaudeNativeUcodeConfig(env=dict(pins), model=pins.get("ANTHROPIC_DEFAULT_OPUS_MODEL"))
@@ -3346,7 +3346,7 @@ async def test_events_model_change_applies_the_picked_alias_verbatim(
         else None
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.resolve_native_claude_config",
+        "pantheon.harnesses.claude_native.main.resolve_native_claude_config",
         lambda *, spec: config,
     )
 
@@ -3437,7 +3437,7 @@ async def test_events_model_change_on_kiro_session_types_slash_command(
     Pins that the runner dispatch routes model_change to the kiro handler.
     Mirrors ``test_events_model_change_on_native_session_types_slash_command``.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     captured: list[Any] = []
 
@@ -3498,7 +3498,7 @@ async def test_events_model_change_on_native_session_skips_inject_for_empty_or_n
     Null / empty / whitespace-only model values 204 without typing.
 
     Pins that the empty-value validation lives in the runner native
-    handler, not in the Omnigent server.
+    handler, not in the Pantheon server.
     """
 
     def _fake_inject(
@@ -3553,7 +3553,7 @@ async def test_events_model_change_on_native_session_returns_503_when_bridge_not
     Sister to the happy-path test. Pins that the failure mode of the
     native model dispatch (tmux pane gone / bridge dir not yet
     advertised) returns 503 with the same error code shape the
-    legacy ``/claude-native-model`` route used. Omnigent server's PATCH
+    legacy ``/claude-native-model`` route used. Pantheon server's PATCH
     swallows this 503 and still returns 200 with the persisted
     value — the next spawn applies the new model via ``--model``.
     """
@@ -3610,7 +3610,7 @@ async def test_events_model_change_on_non_native_session_is_204_noop(
     Non-native sessions accept model_change and 204 without side effects.
 
     In-process harnesses re-read the persisted ``model_override`` on
-    each turn (or via the per-event override). Omnigent server is harness-
+    each turn (or via the per-event override). Pantheon server is harness-
     agnostic and POSTs model_change for every PATCH, so the runner
     must accept the event with a 204 — never reach the slash-command
     injector.
@@ -3637,7 +3637,7 @@ async def test_events_model_change_on_non_native_session_is_204_noop(
     default_spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={}),
+        executor=ExecutorSpec(type="pantheon", config={}),
     )
 
     app, _ = await _build_app_for_spec(default_spec)
@@ -3775,7 +3775,7 @@ async def test_events_model_change_on_cursor_native_session_returns_503_when_not
 
     Cursor analog of the claude-native 503 test: a missing tmux target
     (pane not attached yet) returns 503 with the cursor-specific error
-    code; Omnigent server swallows it and the next spawn applies ``--model``.
+    code; Pantheon server swallows it and the next spawn applies ``--model``.
     """
 
     def _fake_inject(
@@ -3912,7 +3912,7 @@ async def test_events_compact_on_claude_sdk_session_dispatches_compact_turn() ->
     turns the compact control into a resumed ``/compact`` turn and forwards it
     to the harness like any user message.
 
-    The 200 (not 204) is load-bearing: the Omnigent server reads it to know
+    The 200 (not 204) is load-bearing: the Pantheon server reads it to know
     the harness handled the control and skips its own (transcript-only,
     ineffective for SDK) compaction. A regression returning 204 would make
     the server surface a 400 "not available for this session type" error.
@@ -4064,8 +4064,8 @@ async def test_events_clear_on_claude_sdk_releases_the_idle_client(
     A clear that arrives while a message is still being ingested waits for
     it, then sees the turn it started.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.app import _session_histories_ref
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.app import _session_histories_ref
 
     app, pm = await _build_app_for_spec(_harness_spec("claude-sdk"))
     ingest_held, release_ingest = asyncio.Event(), asyncio.Event()
@@ -4169,7 +4169,7 @@ async def test_cancelled_claude_sdk_clear_does_not_block_later_input(
     never served still ahead of it, the clear's retirement waits; deleting the
     session still ends it.
     """
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
     gate: dict[str, Any] = {}
     build = runner_app.build_native_controls
@@ -4271,7 +4271,7 @@ async def test_queued_claude_sdk_clear_ends_when_its_session_is_deleted_first(
     the session is deleted (dropping its gate) before the clear resumes. The
     clear must notice its gate is gone, answer, and not recreate the gate.
     """
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
     gate: dict[str, Any] = {}
     build = runner_app.build_native_controls
@@ -4346,7 +4346,7 @@ async def test_events_legacy_clear_on_claude_sdk_stays_unsupported() -> None:
     to a new session, so the next message would restore the old context.
     The runner must leave the client and history alone and answer 204.
     """
-    from omnigent.runner.app import _session_histories_ref
+    from pantheon.runner.app import _session_histories_ref
 
     app, pm = await _build_app_for_spec(_harness_spec("claude-sdk"))
     sid = "e4a3c9d5f6b27c8d0e1f2a3b42536455"
@@ -4386,7 +4386,7 @@ async def _accumulate_session_events(
     :param timeout_s: Upper bound on how long to poll.
     :returns: Every dict event seen, in arrival order.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     seen: list[dict[str, Any]] = []
     waited = 0.0
@@ -4489,7 +4489,7 @@ async def _native_compact_session(
 
     from fastapi.responses import Response
 
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
     compacted: list[str] = []
     build_controls = runner_app.build_native_controls
@@ -4556,7 +4556,7 @@ async def test_events_compact_on_claude_sdk_publishes_in_progress_up_front() -> 
             json={"session_id": sid, "agent_id": "880b5afda28ad55ff74cbeb9b5fc67fb"},
         )
         assert create_resp.status_code == 201, create_resp.text
-        from omnigent.runner.app import _session_event_queues_ref as _queues
+        from pantheon.runner.app import _session_event_queues_ref as _queues
 
         _drain_session_event_queue(_queues.get(sid))
 
@@ -4612,7 +4612,7 @@ async def test_events_compact_on_claude_sdk_swallows_executor_duplicate_in_progr
             json={"session_id": sid, "agent_id": "880b5afda28ad55ff74cbeb9b5fc67fb"},
         )
         assert create_resp.status_code == 201, create_resp.text
-        from omnigent.runner.app import _session_event_queues_ref as _queues
+        from pantheon.runner.app import _session_event_queues_ref as _queues
 
         _drain_session_event_queue(_queues.get(sid))
 
@@ -4658,7 +4658,7 @@ async def test_events_compact_on_claude_sdk_publishes_failed_when_no_compaction(
             json={"session_id": sid, "agent_id": "880b5afda28ad55ff74cbeb9b5fc67fb"},
         )
         assert create_resp.status_code == 201, create_resp.text
-        from omnigent.runner.app import _session_event_queues_ref as _queues
+        from pantheon.runner.app import _session_event_queues_ref as _queues
 
         _drain_session_event_queue(_queues.get(sid))
 
@@ -4725,7 +4725,7 @@ async def test_events_compact_on_claude_sdk_clears_flag_on_pre_stream_failure() 
             json={"session_id": sid, "agent_id": "880b5afda28ad55ff74cbeb9b5fc67fb"},
         )
         assert create_resp.status_code == 201, create_resp.text
-        from omnigent.runner.app import _session_event_queues_ref as _queues
+        from pantheon.runner.app import _session_event_queues_ref as _queues
 
         _drain_session_event_queue(_queues.get(sid))
 
@@ -4846,7 +4846,7 @@ async def test_events_compact_on_claude_sdk_buffered_compact_failed_fallback() -
             json={"session_id": sid, "agent_id": "880b5afda28ad55ff74cbeb9b5fc67fb"},
         )
         assert create_resp.status_code == 201, create_resp.text
-        from omnigent.runner.app import _session_event_queues_ref as _queues
+        from pantheon.runner.app import _session_event_queues_ref as _queues
 
         _drain_session_event_queue(_queues.get(sid))
 
@@ -4906,8 +4906,8 @@ async def test_session_compact_tool_waits_for_native_turn_and_cleans_up(
     """
     from fastapi.responses import Response
 
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.app import _SESSION_COMPACT_POLL_INTERVAL_S
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.app import _SESSION_COMPACT_POLL_INTERVAL_S
     from tests._helpers.polling import poll_until_async
 
     compacted: list[str] = []
@@ -5081,7 +5081,7 @@ async def test_terminal_typed_turn_after_stop_can_request_compaction(
     """Idle and running edges from the status watcher reopen admission after Stop."""
     from fastapi.responses import Response
 
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
     from tests._helpers.polling import poll_until_async
 
     monkeypatch.setattr(claude_native_bridge, "_BRIDGE_ROOT", tmp_path / "claude-bridge")
@@ -5159,7 +5159,7 @@ async def test_sdk_compaction_runs_after_the_requesting_turn(
     behind it still coalesce, and a shutdown during the turn withdraws the
     request without dispatching anything.
     """
-    from omnigent.runner.app import _SESSION_COMPACT_POLL_INTERVAL_S
+    from pantheon.runner.app import _SESSION_COMPACT_POLL_INTERVAL_S
     from tests._helpers.polling import poll_until_async
 
     frames = [
@@ -5542,8 +5542,8 @@ async def test_native_stop_is_prompt_while_the_ingest_gate_is_held(
     The settle loop waits for the gate, so Stop must withdraw the request and
     return at once, letting the held message finish later.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.app import _SESSION_COMPACT_POLL_INTERVAL_S
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.app import _SESSION_COMPACT_POLL_INTERVAL_S
 
     resolve_content = runner_app._resolve_forwarded_message_content
     held, release = asyncio.Event(), asyncio.Event()
@@ -5675,8 +5675,8 @@ async def test_pending_sdk_request_follows_a_switch_to_native(
     The native control runs exactly once once the session settles; the
     claude-sdk control never posts a /compact.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.app import _SESSION_COMPACT_POLL_INTERVAL_S
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.app import _SESSION_COMPACT_POLL_INTERVAL_S
     from tests._helpers.polling import poll_until_async
 
     frames = [_sse({"type": "response.completed", "response": {"id": "resp"}})]
@@ -5762,7 +5762,7 @@ async def test_sdk_control_failure_reports_one_event_and_keeps_gate(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A claude-sdk control failing its turn start reports exactly one failure."""
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
     from tests._helpers.polling import poll_until_async
 
     build = runner_app.build_native_controls
@@ -5794,7 +5794,7 @@ async def test_sdk_control_failure_reports_one_event_and_keeps_gate(
         )
         # The accumulator stops at the first failure; count the TOTAL across
         # both reads to prove exactly one was published.
-        from omnigent.runner.app import _session_event_queues_ref
+        from pantheon.runner.app import _session_event_queues_ref
 
         events.extend(_drain_session_event_queue(_session_event_queues_ref.get(sid)))
         assert sum(event["type"] == "response.compaction.failed" for event in events) == 1
@@ -5811,7 +5811,7 @@ async def test_stop_waits_for_a_dispatching_sdk_control_and_interrupts_its_turn(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Stop waits out a dispatching claude-sdk control, then interrupts its turn."""
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
     from tests._helpers.polling import poll_until_async
 
     build = runner_app.build_native_controls

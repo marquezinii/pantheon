@@ -22,7 +22,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.harnesses.claude_native.bridge import (
+from pantheon.harnesses.claude_native.bridge import (
     build_hook_settings,
     prepare_bridge_dir,
     write_active_session_id,
@@ -34,7 +34,7 @@ _AGENT = {
     "spec_version": 1,
     "name": "allow-cache-e2e",
     "prompt": "Reply briefly.",
-    "executor": {"type": "omnigent", "config": {"harness": "claude-native"}},
+    "executor": {"type": "pantheon", "config": {"harness": "claude-native"}},
 }
 
 _PRE_TOOL_USE = json.dumps(
@@ -61,8 +61,8 @@ def test_policy_added_mid_session_applies_once_allow_window_ends(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The window delays a new policy by at most 60 s; after that the server enforces it."""
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     config = tmp_path / "server.yaml"
     config.write_text(yaml.safe_dump({"native_hook_allow_cache_seconds": 60}), encoding="utf-8")
     with (
@@ -92,7 +92,7 @@ def test_policy_added_mid_session_applies_once_allow_window_ends(
             json={
                 "name": "deny_all_tools",
                 "type": "python",
-                "handler": "omnigent.policies.builtins.safety.max_tool_calls_per_session",
+                "handler": "pantheon.policies.builtins.safety.max_tool_calls_per_session",
                 "factory_params": {"limit": 0},
             },
         )

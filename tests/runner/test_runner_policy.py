@@ -1,6 +1,6 @@
-"""Tests for ``_evaluate_policy_via_omnigent`` fail-open / fail-closed.
+"""Tests for ``_evaluate_policy_via_pantheon`` fail-open / fail-closed.
 
-The runner proxies harness policy-evaluation requests to the Omnigent
+The runner proxies harness policy-evaluation requests to the Pantheon
 server and posts the verdict back to the harness. When that round-trip
 errors or returns non-200 the default verdict must be *phase-aware*:
 
@@ -30,13 +30,13 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import policy_proxy
-from omnigent.runner.policy_proxy import (
-    _evaluate_policy_via_omnigent,
+from pantheon.runner import policy_proxy
+from pantheon.runner.policy_proxy import (
+    _evaluate_policy_via_pantheon,
 )
-from omnigent.util import http_retry
+from pantheon.util import http_retry
 
-_RUNNER_LOGGER = "omnigent.runner.app"
+_RUNNER_LOGGER = "pantheon.runner.app"
 
 
 class _RaisingServerClient:
@@ -71,12 +71,12 @@ class _CapturingHarnessClient:
 async def _run(server_client: Any, phase: str) -> dict[str, Any]:
     """Drive the proxy once and return the verdict body posted to the harness.
 
-    :param server_client: Stub Omnigent-server client.
+    :param server_client: Stub Pantheon-server client.
     :param phase: Proto phase string, e.g. ``"PHASE_TOOL_CALL"``.
     :returns: The single ``policy_verdict`` body the harness received.
     """
     harness = _CapturingHarnessClient()
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_pantheon(
         server_client=server_client,
         harness_client=harness,
         conversation_id="conv_test",
@@ -216,7 +216,7 @@ async def test_a_limit_that_outlasts_the_budget_falls_back_as_a_rate_limit(
 )
 async def test_missing_context_tool_call_fails_closed(phase: str, expected_action: str) -> None:
     """No active turn context defaults TOOL_CALL to DENY, advisory phases to ALLOW."""
-    from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
+    from pantheon.runtime.harnesses._executor_adapter import ExecutorAdapter
 
     adapter = ExecutorAdapter(executor_factory=lambda: None)  # type: ignore[arg-type,return-value]
     # No turn is active: _current_ctx is None.
@@ -275,7 +275,7 @@ async def _run_delivery(harness: Any) -> list[str]:
     async def _on_delivery_failure(conv_id: str) -> None:
         failures.append(conv_id)
 
-    await _evaluate_policy_via_omnigent(
+    await _evaluate_policy_via_pantheon(
         server_client=_StatusServerClient(200, {"result": "POLICY_ACTION_ALLOW"}),  # type: ignore[arg-type]
         harness_client=harness,
         conversation_id="conv_test",

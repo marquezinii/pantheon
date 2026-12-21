@@ -1,12 +1,12 @@
 // Reads back the message `savedWorkflowMessage` in ./workflow writes for New automation,
 // without its plan review. Trigger templates use it too, so it imports nothing.
 
-// Keep in sync with _SAVED_WORKFLOW_RUN in omnigent/server/scheduled/workflow_automations.py.
+// Keep in sync with _SAVED_WORKFLOW_RUN in pantheon/server/scheduled/workflow_automations.py.
 const SAVED_WORKFLOW_RUN =
   /^[/$]workflow Run the saved workflow "(.+)" \(ID ([0-9a-f]{32})\)\.(?:\n\n([\s\S]*))?$/;
 
 // A run's first line, for instructions whose end the prompt doesn't mark. Keep in sync
-// with _SAVED_WORKFLOW_RUN_START in omnigent/server/scheduled/workflow_automations.py.
+// with _SAVED_WORKFLOW_RUN_START in pantheon/server/scheduled/workflow_automations.py.
 const SAVED_WORKFLOW_RUN_OPENING =
   /^[/$]workflow Run the saved workflow "(.+)" \(ID ([0-9a-f]{32})\)\.(?:\n|$)/;
 

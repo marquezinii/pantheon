@@ -19,22 +19,22 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import FastAPI
 
-from omnigent.connections.databricks import DatabricksConnectionStore
-from omnigent.db.utils import now_epoch
-from omnigent.onboarding.sandboxes.databricks_sandbox import DatabricksSandboxLauncher
-from omnigent.onboarding.sandboxes.profiles import ProviderSandboxProfile
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.connections_registry import blocking_owner_resolver, connection_providers
-from omnigent.server.databricks_app import DatabricksConfig, DatabricksTokenSet
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.managed_hosts import build_owner_launcher, parse_sandbox_config
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
+from pantheon.connections.databricks import DatabricksConnectionStore
+from pantheon.db.utils import now_epoch
+from pantheon.onboarding.sandboxes.databricks_sandbox import DatabricksSandboxLauncher
+from pantheon.onboarding.sandboxes.profiles import ProviderSandboxProfile
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.connections_registry import blocking_owner_resolver, connection_providers
+from pantheon.server.databricks_app import DatabricksConfig, DatabricksTokenSet
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.managed_hosts import build_owner_launcher, parse_sandbox_config
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
 
 _WS = "https://ws.cloud.databricks.com"
 
@@ -154,7 +154,7 @@ async def test_create_app_binds_owner_launchers_to_databricks_connect(
         ),
         databricks_store=store,
         feature_flags=resolve_feature_flags(
-            {"OMNIGENT_FEATURES": "sandbox_profiles" if profiles_enabled else "-sandbox_profiles"}
+            {"PANTHEON_FEATURES": "sandbox_profiles" if profiles_enabled else "-sandbox_profiles"}
         ),
     )
     deployment = app.state.sandbox_config
@@ -185,7 +185,7 @@ async def test_create_app_without_databricks_connect_binds_nothing(
 
 
 async def test_owner_resolver_keeps_the_callers_workspace_scope() -> None:
-    from omnigent.db.db_models import current_workspace_id, workspace_scope
+    from pantheon.db.db_models import current_workspace_id, workspace_scope
 
     seen: list[int] = []
 

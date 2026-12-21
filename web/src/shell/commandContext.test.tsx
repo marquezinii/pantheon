@@ -79,9 +79,9 @@ describe("commandViewForPath", () => {
   });
 
   it("reads paths under the app's base path", () => {
-    const rebase = (path: string) => `/apps/omnigent${path === "/" ? "" : path}`;
-    expect(commandViewForPath("/apps/omnigent/c/conv_1", rebase)).toBe("session");
-    expect(commandViewForPath("/apps/omnigent", rebase)).toBe("new-session");
+    const rebase = (path: string) => `/apps/pantheon${path === "/" ? "" : path}`;
+    expect(commandViewForPath("/apps/pantheon/c/conv_1", rebase)).toBe("session");
+    expect(commandViewForPath("/apps/pantheon", rebase)).toBe("new-session");
     expect(commandViewForPath("/c/conv_1", rebase)).toBe("other");
   });
 });

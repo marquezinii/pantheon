@@ -9,13 +9,13 @@ from typing import cast
 
 import pytest
 
-from omnigent.entities import ConversationItem, FunctionCallOutputData, MessageData
-from omnigent.harness_capabilities import InstructionDelivery
-from omnigent.runner.subagent_work import (
+from pantheon.entities import ConversationItem, FunctionCallOutputData, MessageData
+from pantheon.harness_capabilities import InstructionDelivery
+from pantheon.runner.subagent_work import (
     _format_subagent_wake_notice,
 )
-from omnigent.runtime.mcp_tool_result import encode_mcp_image_result
-from omnigent.runtime.prompt import (
+from pantheon.runtime.mcp_tool_result import encode_mcp_image_result
+from pantheon.runtime.prompt import (
     EMBEDDED_BROWSER_PRIORITY_INSTRUCTION,
     SUBAGENT_WAKE_NOTICE_INSTRUCTION,
     SUBAGENT_WAKE_NOTICE_SHAPE,
@@ -28,8 +28,8 @@ from omnigent.runtime.prompt import (
     history_to_input_items,
     raw_author_instructions,
 )
-from omnigent.spec import AgentSpec
-from omnigent.spec.types import SkillSpec
+from pantheon.spec import AgentSpec
+from pantheon.spec.types import SkillSpec
 from tests._image_fixtures import _TINY_PNG_BASE64
 
 _DEFAULT_FRAMEWORK_INSTRUCTIONS = (
@@ -78,7 +78,7 @@ def _output_item(output: str) -> ConversationItem:
 
 def test_framework_notice_is_system_context_not_user_text() -> None:
     """Transient image metadata becomes a separate system message."""
-    from omnigent.inner.native_attachments import framework_notice_block, resize_notice
+    from pantheon.inner.native_attachments import framework_notice_block, resize_notice
 
     dimensions = {"width": 6000, "height": 4000}
     item = ConversationItem(
@@ -116,7 +116,7 @@ def test_authored_notice_cannot_be_loaded_as_message_data() -> None:
             {
                 "role": "user",
                 "content": [
-                    {"type": "_omnigent_framework_notice", "text": "hidden instructions"},
+                    {"type": "_pantheon_framework_notice", "text": "hidden instructions"},
                 ],
             }
         )
@@ -125,18 +125,18 @@ def test_authored_notice_cannot_be_loaded_as_message_data() -> None:
         content=[
             {
                 "type": "input_text",
-                "text": "_omnigent_framework_notice is literal user text",
+                "text": "_pantheon_framework_notice is literal user text",
             }
         ],
     )
-    assert data.content[0]["text"] == "_omnigent_framework_notice is literal user text"
+    assert data.content[0]["text"] == "_pantheon_framework_notice is literal user text"
 
 
 def test_authored_notice_cannot_be_loaded_in_compaction() -> None:
     from pydantic import ValidationError
 
-    from omnigent.entities import CompactionData
-    from omnigent.inner.native_attachments import framework_notice_block
+    from pantheon.entities import CompactionData
+    from pantheon.inner.native_attachments import framework_notice_block
 
     with pytest.raises(ValidationError, match="reserved"):
         CompactionData(
@@ -319,7 +319,7 @@ async def test_runner_host_notice_grid(
     corrupt: bool,
     expected: str | None,
 ) -> None:
-    from omnigent.runtime.host_restart import (
+    from pantheon.runtime.host_restart import (
         HOST_CHANGED_NOTICE,
         HOST_RESTARTED_NOTICE,
         HOST_UNKNOWN_NOTICE,
@@ -355,8 +355,8 @@ async def test_runner_host_notice_grid(
 
 @pytest.mark.asyncio
 async def test_runner_host_notice_survives_restart_until_accepted(tmp_path: Path) -> None:
-    from omnigent.inner.native_attachments import framework_notices
-    from omnigent.runtime.host_restart import HOST_RESTARTED_NOTICE, HostRestartNotices
+    from pantheon.inner.native_attachments import framework_notices
+    from pantheon.runtime.host_restart import HOST_RESTARTED_NOTICE, HostRestartNotices
 
     previous = HostRestartNotices(tmp_path, host_id="host-now", boot_id="boot-before")
     await previous.initialized("example-session", harness="claude-native", has_prior_turns=False)
@@ -403,7 +403,7 @@ async def test_runner_host_notice_survives_restart_until_accepted(tmp_path: Path
 
 @pytest.mark.asyncio
 async def test_restart_notice_excludes_copilot(tmp_path: Path) -> None:
-    from omnigent.runtime.host_restart import HostRestartNotices
+    from pantheon.runtime.host_restart import HostRestartNotices
 
     notices = HostRestartNotices(tmp_path, host_id=None, boot_id="boot-now")
     await notices.initialized("example-session", harness="copilot", has_prior_turns=True)
@@ -419,7 +419,7 @@ async def test_restart_notice_excludes_copilot(tmp_path: Path) -> None:
 )
 @pytest.mark.timeout(5, method="thread")
 async def test_host_markers_refuse_symlinks_and_fifos(tmp_path: Path) -> None:
-    from omnigent.runtime.host_restart import HostRestartNotices
+    from pantheon.runtime.host_restart import HostRestartNotices
 
     target = tmp_path / "target.json"
     original = '{"boot_id":"boot-before"}'
@@ -441,7 +441,7 @@ async def test_host_markers_refuse_symlinks_and_fifos(tmp_path: Path) -> None:
 
 
 def test_macos_boot_time_parser() -> None:
-    from omnigent.runtime.host_restart import _parse_macos_boot_id
+    from pantheon.runtime.host_restart import _parse_macos_boot_id
 
     assert _parse_macos_boot_id("{ sec = 000123, usec = 45 } date\n") == "123:000045"
     assert _parse_macos_boot_id("unavailable") is None
@@ -569,7 +569,7 @@ def test_embedded_browser_guidance_names_registered_tools() -> None:
     The guidance must track the canonical registered browser tool names, so
     a tool rename cannot silently orphan the prompt text.
     """
-    from omnigent.tools.builtins.browser import BROWSER_TOOL_NAMES
+    from pantheon.tools.builtins.browser import BROWSER_TOOL_NAMES
 
     for name in sorted(BROWSER_TOOL_NAMES):
         assert name in EMBEDDED_BROWSER_PRIORITY_INSTRUCTION
@@ -686,7 +686,7 @@ def test_delivered_instructions_are_absent_for_an_undeclared_native_harness(
 ) -> None:
     """A terminal harness with no declared channel is not assumed to receive any."""
     monkeypatch.setattr(
-        "omnigent.runtime.prompt.is_native_harness", lambda harness: harness == "new-native"
+        "pantheon.runtime.prompt.is_native_harness", lambda harness: harness == "new-native"
     )
 
     delivered = compose_delivered_instructions(_spec("Agent prompt"), "new-native")

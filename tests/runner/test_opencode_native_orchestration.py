@@ -8,14 +8,14 @@ from typing import Any
 
 import pytest
 
-import omnigent.runner.native.orchestration as orchestration
-from omnigent.harnesses.opencode_native import bridge as opencode_bridge
-from omnigent.harnesses.opencode_native.bridge import (
+import pantheon.runner.native.orchestration as orchestration
+from pantheon.harnesses.opencode_native import bridge as opencode_bridge
+from pantheon.harnesses.opencode_native.bridge import (
     OpenCodeNativeBridgeState,
     opencode_db_path_for_bridge_dir,
     write_bridge_state,
 )
-from omnigent.runner.native.orchestration import (
+from pantheon.runner.native.orchestration import (
     _opencode_model_options_from_catalog,
     _opencode_model_ref,
     _OpenCodeNativeLaunchConfig,
@@ -50,9 +50,9 @@ async def test_launch_config_reads_fork_source_labels(monkeypatch: Any) -> None:
     snapshot = {
         "workspace": "/tmp/repo",
         "labels": {
-            "omnigent.fork.source_id": "conv_source",
-            "omnigent.fork.source_external_session_id": "ses_src",
-            "omnigent.fork.carry_history": "1",
+            "pantheon.fork.source_id": "conv_source",
+            "pantheon.fork.source_external_session_id": "ses_src",
+            "pantheon.fork.carry_history": "1",
         },
     }
     cfg = await orchestration._opencode_native_launch_config(
@@ -227,7 +227,7 @@ def test_auto_create_opencode_terminal_has_no_v1_session_calls() -> None:
     "model,expected",
     [
         ("anthropic/claude-sonnet-4-5", {"providerID": "anthropic", "id": "claude-sonnet-4-5"}),
-        ("omnigent/omnigent/literal", {"providerID": "omnigent", "id": "omnigent/literal"}),
+        ("pantheon/pantheon/literal", {"providerID": "pantheon", "id": "pantheon/literal"}),
         ("openai/gpt-5#high", {"providerID": "openai", "id": "gpt-5", "variant": "high"}),
         (None, None),
         ("  ", None),

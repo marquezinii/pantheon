@@ -1,4 +1,4 @@
-// The host-owned Chrome runs the agent's browser tools from Python (omnigent/runner);
+// The host-owned Chrome runs the agent's browser tools from Python (pantheon/runner);
 // these fixtures pin the desktop behavior that code ports, and the Python tests read
 // the same files, so a change on either side fails one of them.
 const assert = require("node:assert/strict");

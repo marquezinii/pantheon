@@ -14,7 +14,7 @@ it("shares dismissal in the same tab, persists on remount, and isolates identiti
   act(() => first.result.current.markRead("run-1"));
   expect(second.result.current.seen.has("run-1")).toBe(true);
   expect(
-    JSON.parse(localStorage.getItem("omnigent:seen-automation-failures:v1:server-a/alice")!),
+    JSON.parse(localStorage.getItem("pantheon:seen-automation-failures:v1:server-a/alice")!),
   ).toEqual(["run-1"]);
   first.unmount();
   second.unmount();
@@ -28,7 +28,7 @@ it("shares dismissal in the same tab, persists on remount, and isolates identiti
 });
 
 it("reacts to cross-tab writes and clears", () => {
-  const key = "omnigent:seen-automation-failures:v1:cross-tab";
+  const key = "pantheon:seen-automation-failures:v1:cross-tab";
   const { result } = renderHook(() => useSeenAutomationFailures("cross-tab", true));
   act(() => {
     localStorage.setItem(key, JSON.stringify(["run"]));
@@ -43,7 +43,7 @@ it("reacts to cross-tab writes and clears", () => {
 });
 
 it.each(["invalid json", "{}", "[1,null]"])("tolerates malformed storage: %s", (raw) => {
-  localStorage.setItem("omnigent:seen-automation-failures:v1:corrupt", raw);
+  localStorage.setItem("pantheon:seen-automation-failures:v1:corrupt", raw);
   const { result } = renderHook(() => useSeenAutomationFailures("corrupt", true));
   expect(result.current.seen.size).toBe(0);
 });

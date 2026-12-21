@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.tools.builtins.browser import BROWSER_TOOL_NAMES
+from pantheon.tools.builtins.browser import BROWSER_TOOL_NAMES
 from tests.e2e.conftest import (
     configure_mock_llm,
     create_runner_bound_session,

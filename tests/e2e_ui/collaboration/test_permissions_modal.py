@@ -29,7 +29,7 @@ import httpx
 import pytest
 from playwright.sync_api import Browser, Page, expect
 
-from omnigent.runner.identity import token_bound_runner_id
+from pantheon.runner.identity import token_bound_runner_id
 from tests._helpers.browser import user_page
 from tests._helpers.session import post_session_bundle
 from tests.e2e_ui.collaboration._multi_user_server import (
@@ -69,8 +69,8 @@ def multi_user_runner_server(
         mock_llm_server_url,
         tmp_path,
         extra_server_env={
-            "OMNIGENT_AUTH_HEADER": "Authorization",
-            "OMNIGENT_AUTH_HEADER_STRIP_PREFIX": "Bearer ",
+            "PANTHEON_AUTH_HEADER": "Authorization",
+            "PANTHEON_AUTH_HEADER_STRIP_PREFIX": "Bearer ",
         },
         admin_headers={"Authorization": f"Bearer {ADMIN_EMAIL}"},
     )
@@ -80,19 +80,19 @@ def multi_user_runner_server(
     runner_env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith("OMNIGENT_RUNNER_")
-        and key not in ("RUNNER_SERVER_URL", "OMNIGENT_PROCESS_LOG_FILE")
+        if not key.startswith("PANTHEON_RUNNER_")
+        and key not in ("RUNNER_SERVER_URL", "PANTHEON_PROCESS_LOG_FILE")
     }
     runner_env.update(
         {
             "PYTHONPATH": str(_REPO_ROOT),
             "HOME": str(tmp_path),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "runner-data"),
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "runner-config"),
-            "OMNIGENT_RUNNER_ID": runner_id,
-            "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-            "OMNIGENT_RUNNER_INITIAL_AUTH_TOKEN": ADMIN_EMAIL,
-            "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+            "PANTHEON_DATA_DIR": str(tmp_path / "runner-data"),
+            "PANTHEON_CONFIG_HOME": str(tmp_path / "runner-config"),
+            "PANTHEON_RUNNER_ID": runner_id,
+            "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+            "PANTHEON_RUNNER_INITIAL_AUTH_TOKEN": ADMIN_EMAIL,
+            "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
             "RUNNER_SERVER_URL": server.base_url,
             "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
             "OPENAI_API_KEY": "mock-key",
@@ -102,7 +102,7 @@ def multi_user_runner_server(
     try:
         with (tmp_path / "runner.log").open("w") as log:
             runner = subprocess.Popen(
-                [sys.executable, "-m", "omnigent.runner._entry"],
+                [sys.executable, "-m", "pantheon.runner._entry"],
                 env=runner_env,
                 cwd=tmp_path,
                 stdout=log,
@@ -207,7 +207,7 @@ def test_single_user_hides_share_button(
     page: Page,
     seeded_session: tuple[str, str],
 ) -> None:
-    """The shared e2e server is single-user (OMNIGENT_LOCAL_SINGLE_USER=1), so
+    """The shared e2e server is single-user (PANTHEON_LOCAL_SINGLE_USER=1), so
     there are no other users to share with and the header Share button is
     omitted entirely — not merely disabled.
 
@@ -289,7 +289,7 @@ def test_share_modal_qr_code_opens_mobile_deep_link(
     multi_user_server: MultiUserServer,
 ) -> None:
     """The "Open in mobile app" button opens a QR code dialog encoding the
-    session's ``omnigent://<host>/c/<id>`` deep link.
+    session's ``pantheon://<host>/c/<id>`` deep link.
 
     Pins the new QR flow added to ``PermissionsModal.tsx``: the button sits next
     to "Copy link", clicking it opens a second dialog with the QR code visible,
@@ -315,7 +315,7 @@ def test_share_modal_qr_code_opens_mobile_deep_link(
     qr_dialog = page.get_by_role("dialog").filter(has_text="Scan with your phone").last
     expect(qr_dialog).to_be_visible(timeout=10_000)
     # The QR code is an SVG element inside the dialog.
-    qr_svg = qr_dialog.locator("[aria-label='QR code to open this session in the Omnigent app']")
+    qr_svg = qr_dialog.locator("[aria-label='QR code to open this session in the Pantheon app']")
     expect(qr_svg).to_be_visible(timeout=10_000)
 
     # Closing the QR dialog returns to the share modal (not dismissed

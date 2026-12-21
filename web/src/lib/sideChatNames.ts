@@ -2,7 +2,7 @@
 // their own: another account in the same browser profile never sees them, and a
 // client that rewrites the whole workspace store can't erase them.
 
-const KEY_PREFIX = "omnigent:side-chat-names:";
+const KEY_PREFIX = "pantheon:side-chat-names:";
 // Sessions whose names are kept; the least-recently-named go first.
 const MAX_SESSIONS = 100;
 

@@ -22,8 +22,8 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -53,8 +53,8 @@ def _stack(root: Path, *, runner: bool) -> Iterator[tuple[httpx.Client, ServerRu
             trust_env=False,
             timeout=60,
             headers={
-                "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                "x-omnigent-background-session-titles": "off",
+                "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
+                "x-pantheon-background-session-titles": "off",
             },
         ) as client:
             yield client, stack
@@ -91,7 +91,7 @@ def _file_sharing_session(
             "name": name,
             "prompt": "Follow the scripted mock tool calls exactly.",
             "executor": {
-                "type": "omnigent",
+                "type": "pantheon",
                 "model": model,
                 "config": {"harness": "openai-agents"},
                 "auth": auth,

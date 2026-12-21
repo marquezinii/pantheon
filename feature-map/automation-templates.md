@@ -57,12 +57,12 @@ to customize.
   Calendar (in the event description). Sessions start whether it is checked or not.
 - `slack-thread-replies`: Slack **Message posted in a channel** triggers also send
   later replies in a handled message's thread to the session that handled it. The
-  session must reply to each reply marked as mentioning the Omnigent bot; for other
+  session must reply to each reply marked as mentioning the Pantheon bot; for other
   replies it may respond when asked or needed, not for acknowledgements or
   conversation between people. The manager recognizes the bot by name: it checks
-  mentioned users with `users.info` and treats a bot named `omni` or `Omnigent`
-  (ignoring case) as the Omnigent bot, saving the verified IDs for later runs, and
-  plain `@omni` or `@Omnigent` text also counts; it marks replies before truncating
+  mentioned users with `users.info` and treats a bot named `omni` or `Pantheon`
+  (ignoring case) as the Pantheon bot, saving the verified IDs for later runs, and
+  plain `@omni` or `@Pantheon` text also counts; it marks replies before truncating
   text. A mention whose lookup fails is marked unknown, and the reply is still
   forwarded for the non-mention judgment. Factory followed threads use the same rule,
   while Factory's top-level messages still need the exact canonical bot mention. No
@@ -83,7 +83,7 @@ to customize.
   its prompt text can't be saved until the workflow is removed.
 - `prompt-editing`: the rendered template prompt is never shown or editable; there is
   no System prompt, Preview prompt, or Edit as prompt. A trigger saves its form state
-  as a one-line `<!-- omnigent-trigger v1 {...} -->` header above the rendered prompt.
+  as a one-line `<!-- pantheon-trigger v1 {...} -->` header above the rendered prompt.
   Edit automation reads that header and reopens the trigger form with its scope,
   conditions, instructions, link-back and worker settings; saving re-renders the
   prompt from the form. The server strips the header before the message reaches the
@@ -127,7 +127,7 @@ to customize.
   Headerless tasks retain their existing default behavior. A note warns that saving replaces the old trigger, and the
   save always starts a new polling session (the reset checkbox is locked on); a
   task-session trigger's first match after that starts a new task session.
-- `default-project`: new automations select Omnigent Automation. Saving reuses or
+- `default-project`: new automations select Pantheon Automation. Saving reuses or
   creates that project; canceling creates nothing. The project picker can choose
   another project or remove the default. Editing preserves the saved project.
 - `notifications`: Advanced settings has a Notifications switch, on by default and

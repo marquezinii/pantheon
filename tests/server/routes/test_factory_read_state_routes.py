@@ -12,14 +12,14 @@ import pytest
 import pytest_asyncio
 import sqlalchemy as sa
 
-from omnigent.db.db_models import SqlPreference
-from omnigent.db.preference_rows import upsert_preference_row
-from omnigent.db.utils import get_or_create_engine, make_named_managed_session_maker
-from omnigent.factory import seen as seen_module
-from omnigent.factory.seen import SEEN_MARKERS_MAX, SeenState, seen_key
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.server.auth import LEVEL_EDIT
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.db.db_models import SqlPreference
+from pantheon.db.preference_rows import upsert_preference_row
+from pantheon.db.utils import get_or_create_engine, make_named_managed_session_maker
+from pantheon.factory import seen as seen_module
+from pantheon.factory.seen import SEEN_MARKERS_MAX, SeenState, seen_key
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.server.auth import LEVEL_EDIT
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests.server.routes.test_factory_routes import (
     AS_ALICE,
     AS_BOB,
@@ -107,9 +107,9 @@ async def test_people_mark_what_they_have_read(
 async def test_deleting_the_project_removes_everyones_read_state(
     board: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.factory.runtime.PROJECT_DELETE_MAX_BATCHES", 1)
-    monkeypatch.setattr("omnigent.factory.runtime.SHARED_PROJECT_PAGE", 1)
-    monkeypatch.setattr("omnigent.factory.share_provider.DELETE_BATCH", 1)
+    monkeypatch.setattr("pantheon.factory.runtime.PROJECT_DELETE_MAX_BATCHES", 1)
+    monkeypatch.setattr("pantheon.factory.runtime.SHARED_PROJECT_PAGE", 1)
+    monkeypatch.setattr("pantheon.factory.share_provider.DELETE_BATCH", 1)
     client, project_id, url = board
     _share(db_uri, project_id, LEVEL_EDIT)
     project = SqlAlchemyProjectStore(db_uri).get(project_id, user_id=ALICE)

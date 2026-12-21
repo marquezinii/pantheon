@@ -52,7 +52,7 @@ Exactly one work source selects the mode:
 An explicit `bug_url` is authoritative. A recovered mismatch is
 `needs_more_info`, not permission to resolve a different issue. `target_repo`
 selects the checkout and all repository-specific operations; its default is
-`omnigent-ai/omnigent`. Verify the remote and current revisions before acting.
+`marquezinii/pantheon`. Verify the remote and current revisions before acting.
 Only share this session publicly when the input explicitly sets `public: true`;
 then sharing is the first preflight action.
 
@@ -142,5 +142,5 @@ Remove redundant or stale comments in added or changed material before committin
 including inherited tests you modify.
 
 Under a network-restricted `--server`, public npm/PyPI registries are blocked.
-Read `dev/agent-environment.md` in the Omnigent source checkout before installing
+Read `dev/agent-environment.md` in the Pantheon source checkout before installing
 packages, and use the configured internal proxies or the target workflow's setup.

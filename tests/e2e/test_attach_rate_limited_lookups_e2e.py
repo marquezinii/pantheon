@@ -2,10 +2,10 @@
 
 A real server of its own, a real host daemon and the runner it launches, on the mock LLM,
 with a session on that host. The CLI reaches the server through the in-test door from the
-``omnigent run`` rate-limit E2E: it lets a given number of ``GET /v1/sessions/{id}``
+``pantheon run`` rate-limit E2E: it lets a given number of ``GET /v1/sessions/{id}``
 lookups through, then answers the next two with 429 and ``Retry-After``.
 
-``omnigent attach <id>`` and interactive ``omnigent run --resume <id>`` read the session
+``pantheon attach <id>`` and interactive ``pantheon run --resume <id>`` read the session
 before they join it: a check that it is live, then the facts the REPL needs (its runner,
 agent and harness). ``run --resume`` first probes whether it is a native session. Each
 case rate limits one of those lookups. The real CLI must wait it out and join the session.
@@ -90,7 +90,7 @@ def rig(tmp_path_factory: pytest.TempPathFactory, mock_llm_server_url: str) -> I
 
 def _join(rig: _Rig, server_url: str, command: str, home: Path) -> tuple[bool, str]:
     """Run the real CLI's join command under a PTY; return whether it reached the REPL."""
-    from tests.e2e.omnigent._pexpect_harness import (
+    from tests.e2e.pantheon._pexpect_harness import (
         PROMPT_READY,
         STATE_SLEEPING,
         clean_exit,
@@ -107,7 +107,7 @@ def _join(rig: _Rig, server_url: str, command: str, home: Path) -> tuple[bool, s
     )
     child = pexpect.spawn(
         sys.executable,
-        ["-c", "from omnigent.cli import main\n\nmain()\n", *args],
+        ["-c", "from pantheon.cli import main\n\nmain()\n", *args],
         env={**env, "TERM": "xterm-256color", "LINES": "40", "COLUMNS": "120"},
         cwd=str(_REPO_ROOT),
         encoding="utf-8",

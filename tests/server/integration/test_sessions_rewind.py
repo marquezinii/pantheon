@@ -15,16 +15,16 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent._wrapper_labels import WRAPPER_LABEL_KEY
-from omnigent.entities import USER_SESSION_TITLE_MAX_CHARS, MessageData, NewConversationItem
-from omnigent.server.auth import LEVEL_EDIT
-from omnigent.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY, managed_repo_labels
-from omnigent.server.routes.sessions import routes_core
-from omnigent.stores.conversation_store import (
+from pantheon._wrapper_labels import WRAPPER_LABEL_KEY
+from pantheon.entities import USER_SESSION_TITLE_MAX_CHARS, MessageData, NewConversationItem
+from pantheon.server.auth import LEVEL_EDIT
+from pantheon.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY, managed_repo_labels
+from pantheon.server.routes.sessions import routes_core
+from pantheon.stores.conversation_store import (
     FORK_CARRY_HISTORY_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from tests.server.integration._session_continuation import (
     _EDITOR,
     _HOST_ID,

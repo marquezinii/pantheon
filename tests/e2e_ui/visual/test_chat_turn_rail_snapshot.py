@@ -131,7 +131,7 @@ _SESSION_BODY = {
     "status": "idle",
     "created_at": _UPDATED_AT_S,
     "updated_at": _UPDATED_AT_S,
-    "labels": {"omnigent.wrapper": "claude-code-native-ui"},
+    "labels": {"pantheon.wrapper": "claude-code-native-ui"},
     "harness": "claude",
     "llm_model": "system.ai.claude-sonnet-5",
     "model_options": _MODEL_OPTIONS,

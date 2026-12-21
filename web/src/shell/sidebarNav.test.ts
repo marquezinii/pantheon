@@ -67,13 +67,13 @@ describe("filterConversations", () => {
   it("matches native wrapper default labels for untitled sessions", () => {
     const conversations = [
       conversation("conv_native", null, new Date(2026, 4, 14, 9), {
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        labels: { "pantheon.wrapper": "claude-code-native-ui" },
       }),
       conversation("conv_codex", null, new Date(2026, 4, 14, 8), {
-        labels: { "omnigent.wrapper": "codex-native-ui" },
+        labels: { "pantheon.wrapper": "codex-native-ui" },
       }),
       conversation("conv_pi", null, new Date(2026, 4, 14, 8), {
-        labels: { "omnigent.wrapper": "pi-native-ui" },
+        labels: { "pantheon.wrapper": "pi-native-ui" },
       }),
       conversation("conv_other", null, new Date(2026, 4, 14, 8)),
     ];
@@ -172,7 +172,7 @@ describe("orderByPinnedTimestamp", () => {
   const pinned = (id: string, pinnedAt: number | undefined, updatedAt: Date) =>
     conversation(id, id, new Date(2026, 4, 14, 8), {
       updatedAt,
-      labels: pinnedAt === undefined ? {} : { "omnigent.pinned": String(pinnedAt) },
+      labels: pinnedAt === undefined ? {} : { "pantheon.pinned": String(pinnedAt) },
     });
 
   it("orders oldest pin first, ignoring updated_at", () => {
@@ -211,7 +211,7 @@ describe("orderByPinnedTimestamp", () => {
     };
     const other = pinned("other", 1000, new Date(2026, 4, 14, 9));
     expect(orderByPinnedTimestamp([other, member]).map((row) => row.id)).toEqual(["peer", "other"]);
-    expect(member.labels["omnigent.pinned"]).toBeUndefined();
+    expect(member.labels["pantheon.pinned"]).toBeUndefined();
   });
 
   it("does not mutate the input array", () => {
@@ -227,7 +227,7 @@ describe("pinOrderWrites", () => {
   const pins = (...values: (number | undefined)[]) =>
     values.map((value, index) =>
       conversation(`conv_${index}`, null, new Date(2026, 4, 14, 8), {
-        labels: value === undefined ? {} : { "omnigent.pinned": String(value) },
+        labels: value === undefined ? {} : { "pantheon.pinned": String(value) },
       }),
     );
 
@@ -319,7 +319,7 @@ describe("pinOrderWrites", () => {
     rows[1].family = family;
     rows[2].family = family;
     expect(pinOrderWrites(rows, "conv_0", "conv_1")).toEqual([{ id: "conv_0", pinnedAt: 201 }]);
-    rows[0].labels = { "omnigent.pinned": "200" };
+    rows[0].labels = { "pantheon.pinned": "200" };
     expect(pinOrderWrites(rows, "new", "conv_1")).toEqual([
       { id: "new", pinnedAt: 201 },
       { id: "conv_1", pinnedAt: 202 },
@@ -331,7 +331,7 @@ describe("pinOrderWrites", () => {
     const rows = pins(1000, 2000, 3000, 4000);
     const writes = new Map(pinOrderWrites(rows, "conv_3", "conv_1").map((w) => [w.id, w.pinnedAt]));
     const next = rows.map((c) =>
-      writes.has(c.id) ? { ...c, labels: { "omnigent.pinned": String(writes.get(c.id)) } } : c,
+      writes.has(c.id) ? { ...c, labels: { "pantheon.pinned": String(writes.get(c.id)) } } : c,
     );
     expect(orderByPinnedTimestamp(next).map((c) => c.id)).toEqual([
       "conv_0",
@@ -364,7 +364,7 @@ describe("pinOrderWrites", () => {
     ]);
     const byId = new Map(writes.map((w) => [w.id, w.pinnedAt]));
     const next = [...rows, conversation("new", null, new Date(2026, 4, 14, 8))].map((c) =>
-      byId.has(c.id) ? { ...c, labels: { "omnigent.pinned": String(byId.get(c.id)) } } : c,
+      byId.has(c.id) ? { ...c, labels: { "pantheon.pinned": String(byId.get(c.id)) } } : c,
     );
     expect(orderByPinnedTimestamp(next).map((c) => c.id)).toEqual([
       "conv_0",
@@ -404,42 +404,42 @@ describe("pinOrderWrites", () => {
 describe("getConversationAgentType", () => {
   it("returns 'Claude Code' for claude-native-ui sessions", () => {
     const conv = conversation("conv_native", null, new Date(2026, 4, 14, 9), {
-      labels: { "omnigent.wrapper": "claude-code-native-ui" },
+      labels: { "pantheon.wrapper": "claude-code-native-ui" },
     });
     // claude-code-native-ui is the wrapper label assigned to sessions started
-    // via `omnigent claude`. Any other label value must not match.
+    // via `pantheon claude`. Any other label value must not match.
     expect(getConversationAgentType(conv)).toBe("Claude Code");
   });
 
   it("returns 'Codex' for codex-native-ui sessions", () => {
     const conv = conversation("conv_codex", null, new Date(2026, 4, 14, 9), {
-      labels: { "omnigent.wrapper": "codex-native-ui" },
+      labels: { "pantheon.wrapper": "codex-native-ui" },
     });
     // codex-native-ui is the wrapper label assigned to sessions started
-    // via `omnigent codex`. It gets its own filter bucket and row icon.
+    // via `pantheon codex`. It gets its own filter bucket and row icon.
     expect(getConversationAgentType(conv)).toBe("Codex");
   });
 
   it("returns 'Pi' for pi-native-ui sessions", () => {
     const conv = conversation("conv_pi", null, new Date(2026, 4, 14, 9), {
-      labels: { "omnigent.wrapper": "pi-native-ui" },
+      labels: { "pantheon.wrapper": "pi-native-ui" },
     });
     expect(getConversationAgentType(conv)).toBe("Pi");
   });
 
   it("returns 'Kiro' for kiro-native-ui sessions", () => {
     const conv = conversation("conv_kiro", null, new Date(2026, 4, 14, 9), {
-      labels: { "omnigent.wrapper": "kiro-native-ui" },
+      labels: { "pantheon.wrapper": "kiro-native-ui" },
     });
     expect(getConversationAgentType(conv)).toBe("Kiro");
   });
 
   it("returns 'Antigravity' for antigravity-native-ui sessions", () => {
     const conv = conversation("conv_agy", null, new Date(2026, 4, 14, 9), {
-      labels: { "omnigent.wrapper": "antigravity-native-ui" },
+      labels: { "pantheon.wrapper": "antigravity-native-ui" },
     });
     // antigravity-native-ui is the wrapper label assigned to sessions started
-    // via `omnigent antigravity` or the web-UI Antigravity picker. It gets its
+    // via `pantheon antigravity` or the web-UI Antigravity picker. It gets its
     // own filter bucket and friendly sidebar name.
     expect(getConversationAgentType(conv)).toBe("Antigravity");
   });
@@ -466,19 +466,19 @@ describe("getConversationAgentType", () => {
     // wrapper label wins so the filter bucket stays consistent with the row icon.
     const claudeConv: Conversation = {
       ...conversation("conv_both", null, new Date(2026, 4, 14, 9), {
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        labels: { "pantheon.wrapper": "claude-code-native-ui" },
       }),
       agent_name: "some_agent",
     };
     const codexConv: Conversation = {
       ...conversation("conv_both_codex", null, new Date(2026, 4, 14, 9), {
-        labels: { "omnigent.wrapper": "codex-native-ui" },
+        labels: { "pantheon.wrapper": "codex-native-ui" },
       }),
       agent_name: "some_agent",
     };
     const piConv: Conversation = {
       ...conversation("conv_both_pi", null, new Date(2026, 4, 14, 9), {
-        labels: { "omnigent.wrapper": "pi-native-ui" },
+        labels: { "pantheon.wrapper": "pi-native-ui" },
       }),
       agent_name: "some_agent",
     };
@@ -502,42 +502,42 @@ describe("getConversationIconKind", () => {
     expect(
       getConversationIconKind(
         conversation("conv_claude", null, new Date(2026, 4, 14, 9), {
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "pantheon.wrapper": "claude-code-native-ui" },
         }),
       ),
     ).toBe("claude");
     expect(
       getConversationIconKind(
         conversation("conv_codex", null, new Date(2026, 4, 14, 9), {
-          labels: { "omnigent.wrapper": "codex-native-ui" },
+          labels: { "pantheon.wrapper": "codex-native-ui" },
         }),
       ),
     ).toBe("codex");
     expect(
       getConversationIconKind(
         conversation("conv_opencode", null, new Date(2026, 4, 14, 9), {
-          labels: { "omnigent.wrapper": "opencode-native-ui" },
+          labels: { "pantheon.wrapper": "opencode-native-ui" },
         }),
       ),
     ).toBe("opencode");
     expect(
       getConversationIconKind(
         conversation("conv_pi", null, new Date(2026, 4, 14, 9), {
-          labels: { "omnigent.wrapper": "pi-native-ui" },
+          labels: { "pantheon.wrapper": "pi-native-ui" },
         }),
       ),
     ).toBe("pi");
     expect(
       getConversationIconKind(
         conversation("conv_kiro", null, new Date(2026, 4, 14, 9), {
-          labels: { "omnigent.wrapper": "kiro-native-ui" },
+          labels: { "pantheon.wrapper": "kiro-native-ui" },
         }),
       ),
     ).toBe("kiro");
     expect(
       getConversationIconKind(
         conversation("conv_agy", null, new Date(2026, 4, 14, 9), {
-          labels: { "omnigent.wrapper": "antigravity-native-ui" },
+          labels: { "pantheon.wrapper": "antigravity-native-ui" },
         }),
       ),
     ).toBe("antigravity");
@@ -571,7 +571,7 @@ describe("conversationDisplayLabel", () => {
     expect(
       conversationDisplayLabel(
         conversation("conv_abcdefghijklmnopqrstuvwxyz", null, new Date(2026, 4, 14, 9), {
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "pantheon.wrapper": "claude-code-native-ui" },
         }),
       ),
     ).toBe("Claude Code");
@@ -581,7 +581,7 @@ describe("conversationDisplayLabel", () => {
     expect(
       conversationDisplayLabel(
         conversation("conv_abcdefghijklmnopqrstuvwxyz", null, new Date(2026, 4, 14, 9), {
-          labels: { "omnigent.wrapper": "codex-native-ui" },
+          labels: { "pantheon.wrapper": "codex-native-ui" },
         }),
       ),
     ).toBe("Codex");
@@ -591,7 +591,7 @@ describe("conversationDisplayLabel", () => {
     expect(
       conversationDisplayLabel(
         conversation("conv_abcdefghijklmnopqrstuvwxyz", null, new Date(2026, 4, 14, 9), {
-          labels: { "omnigent.wrapper": "pi-native-ui" },
+          labels: { "pantheon.wrapper": "pi-native-ui" },
         }),
       ),
     ).toBe("Pi");
@@ -604,7 +604,7 @@ describe("conversationDisplayLabel", () => {
           "conv_abcdefghijklmnopqrstuvwxyz",
           "investigate the regression",
           new Date(2026, 4, 14, 9),
-          { labels: { "omnigent.wrapper": "claude-code-native-ui" } },
+          { labels: { "pantheon.wrapper": "claude-code-native-ui" } },
         ),
       ),
     ).toBe("investigate the regression");
@@ -616,7 +616,7 @@ describe("conversationDisplayLabel", () => {
       expect(
         conversationDisplayLabel(
           conversation("conv_abcdefghijklmnopqrstuvwxyz", null, new Date(2026, 4, 14, 9), {
-            labels: { "omnigent.wrapper": "claude-code-native-ui" },
+            labels: { "pantheon.wrapper": "claude-code-native-ui" },
           }),
         ),
       ).toBe("debug the login redirect");
@@ -635,7 +635,7 @@ describe("conversationDisplayLabel", () => {
             "debug the login redirect",
             new Date(2026, 4, 14, 9),
             {
-              labels: { "omnigent.wrapper": "claude-code-native-ui" },
+              labels: { "pantheon.wrapper": "claude-code-native-ui" },
             },
           ),
         ),
@@ -649,7 +649,7 @@ describe("conversationDisplayLabel", () => {
             "Login redirect loop",
             new Date(2026, 4, 14, 9),
             {
-              labels: { "omnigent.wrapper": "claude-code-native-ui" },
+              labels: { "pantheon.wrapper": "claude-code-native-ui" },
             },
           ),
         ),
@@ -665,7 +665,7 @@ describe("conversationDisplayLabel", () => {
     expect(
       conversationDisplayLabel(
         conversation("conv_abcdefghijklmnopqrstuvwxyz", null, new Date(2026, 4, 14, 9), {
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "pantheon.wrapper": "claude-code-native-ui" },
         }),
       ),
     ).toBe("Claude Code");
@@ -1171,9 +1171,9 @@ describe("Custom order", () => {
 });
 
 describe("automation runs shared with the viewer", () => {
-  const ORIGIN = "omnigent.scheduled_task_origin";
-  const INITIAL_RUN = "omnigent.scheduled_task_initial_run";
-  const LAUNCH = "omnigent.scheduled_task_launch";
+  const ORIGIN = "pantheon.scheduled_task_origin";
+  const INITIAL_RUN = "pantheon.scheduled_task_initial_run";
+  const LAUNCH = "pantheon.scheduled_task_launch";
   const session = (labels: Record<string, string>, owner: string | null = "alice@example.com") =>
     ({ ...conversation("conv_1", "Run", new Date(0), { labels }), owner }) as Conversation;
 
@@ -1197,7 +1197,7 @@ describe("automation runs shared with the viewer", () => {
 
   it("files a shared run only in the default automation folder, when asked", () => {
     const run = session({ [LAUNCH]: "st_1", omni_project: "Alpha" });
-    const automation = { id: "p_1", name: "Omnigent Automation" };
+    const automation = { id: "p_1", name: "Pantheon Automation" };
     expect(sessionInSidebarFolder(run, automation, "bob@example.com", true)).toBe(true);
     expect(sessionInSidebarFolder(run, automation, "bob@example.com", false)).toBe(false);
     // Not where its owner filed it.
@@ -1211,7 +1211,7 @@ describe("automation runs shared with the viewer", () => {
       { id: "p_a", name: "Alpha" },
       { id: "p_z", name: "Zeta" },
     ];
-    const placeholder = { id: null, name: "Omnigent Automation", placeholder: true };
+    const placeholder = { id: null, name: "Pantheon Automation", placeholder: true };
     expect(withAutomationFolder(projects, true, false)).toEqual([
       projects[0],
       placeholder,
@@ -1225,7 +1225,7 @@ describe("automation runs shared with the viewer", () => {
     // A manual order puts unranked projects last.
     expect(withAutomationFolder(projects, true, true)).toEqual([...projects, placeholder]);
     expect(withAutomationFolder(projects, false, false)).toBe(projects);
-    const existing = [{ id: null, name: "Omnigent Automation" }];
+    const existing = [{ id: null, name: "Pantheon Automation" }];
     expect(withAutomationFolder(existing, true, false)).toBe(existing);
   });
 });

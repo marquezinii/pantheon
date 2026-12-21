@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.llms.adapters.databricks import DatabricksAdapter
+from pantheon.llms.adapters.databricks import DatabricksAdapter
 
 
 @pytest.fixture
@@ -140,8 +140,8 @@ def test_profile_auth_respects_authorization_headers(
 def test_gateway_url_fallback_keeps_selected_profile(
     monkeypatch: pytest.MonkeyPatch, databricks_requests: list[httpx.Request]
 ) -> None:
-    from omnigent.llms.adapters import databricks as adapter_mod
-    from omnigent.runtime.credentials.databricks import WorkspaceCreds
+    from pantheon.llms.adapters import databricks as adapter_mod
+    from pantheon.runtime.credentials.databricks import WorkspaceCreds
 
     adapter = DatabricksAdapter()
     monkeypatch.setattr(adapter, "_resolve_via_sdk", lambda profile: None)
@@ -188,7 +188,7 @@ def test_profile_token_requires_exact_workspace_authority(
     databricks_requests: list[httpx.Request],
     base_url: str,
 ) -> None:
-    from omnigent.errors import ErrorCode, OmnigentError
+    from pantheon.errors import ErrorCode, PantheonError
 
     adapter = DatabricksAdapter()
     monkeypatch.setattr(
@@ -199,7 +199,7 @@ def test_profile_token_requires_exact_workspace_authority(
             "api_key": "workspace-token",
         },
     )
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(PantheonError) as raised:
         asyncio.run(
             adapter.chat_completions(
                 [],
@@ -324,12 +324,12 @@ def test_missing_base_url_raises_when_no_auto_resolve(monkeypatch: Any) -> None:
     """
     When ``connection_params`` has no ``base_url`` and auto-resolution from
     ``~/.databrickscfg`` also fails, ``chat_completions`` raises
-    ``OmnigentError``.
+    ``PantheonError``.
     """
     import asyncio
 
-    from omnigent.errors import OmnigentError
-    from omnigent.llms.adapters import databricks as adapter_mod
+    from pantheon.errors import PantheonError
+    from pantheon.llms.adapters import databricks as adapter_mod
 
     def _raise(profile: Any) -> None:
         raise OSError("Could not resolve Databricks workspace credentials.")
@@ -351,15 +351,15 @@ def test_missing_base_url_raises_when_no_auto_resolve(monkeypatch: Any) -> None:
 
     try:
         asyncio.run(call())
-        raise AssertionError("Expected OmnigentError was not raised")
-    except OmnigentError as exc:
+        raise AssertionError("Expected PantheonError was not raised")
+    except PantheonError as exc:
         assert "Could not resolve" in str(exc)
 
 
 def test_auto_resolve_used_when_no_connection_params(monkeypatch: Any) -> None:
     """
     When ``connection_params`` is absent, the adapter calls
-    :func:`~omnigent.runtime.credentials.databricks.resolve_databricks_workspace`
+    :func:`~pantheon.runtime.credentials.databricks.resolve_databricks_workspace`
     and uses the result.
 
     We don't make a real HTTP call here — we just verify that the resolved
@@ -367,8 +367,8 @@ def test_auto_resolve_used_when_no_connection_params(monkeypatch: Any) -> None:
     """
     import asyncio
 
-    from omnigent.llms.adapters import databricks as adapter_mod
-    from omnigent.runtime.credentials.databricks import WorkspaceCreds
+    from pantheon.llms.adapters import databricks as adapter_mod
+    from pantheon.runtime.credentials.databricks import WorkspaceCreds
 
     monkeypatch.setattr(
         adapter_mod,
@@ -392,7 +392,7 @@ def test_auto_resolve_used_when_no_connection_params(monkeypatch: Any) -> None:
         captured.append({"connection_params": connection_params})
         return {}
 
-    from omnigent.llms.adapters.openai import OpenAICompatibleAdapter
+    from pantheon.llms.adapters.openai import OpenAICompatibleAdapter
 
     monkeypatch.setattr(OpenAICompatibleAdapter, "chat_completions", _fake_parent)
 

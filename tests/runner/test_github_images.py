@@ -16,12 +16,12 @@ import httpcore
 import httpx
 import pytest
 
-from omnigent.inner.async_utils import run_sync_on_thread
-from omnigent.runner import github_images
-from omnigent.runner import github_resource as github
-from omnigent.runner.github_images import ImageRefused, checked_image_url, read_pull_request_image
-from omnigent.runner.session_prs import PullRequestRef
-from omnigent.util import tls
+from pantheon.inner.async_utils import run_sync_on_thread
+from pantheon.runner import github_images
+from pantheon.runner import github_resource as github
+from pantheon.runner.github_images import ImageRefused, checked_image_url, read_pull_request_image
+from pantheon.runner.session_prs import PullRequestRef
+from pantheon.util import tls
 from tests._helpers.https_server import enable_https
 
 TOKEN = "ghp_example_token_value"
@@ -89,7 +89,7 @@ def isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     """No stored or configured gh hosts, no GH_HOST and every read slot free."""
     monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path / "gh"))
     monkeypatch.delenv("GH_HOST", raising=False)
-    monkeypatch.delenv("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", raising=False)
+    monkeypatch.delenv("PANTHEON_GIT_PROVIDER_GITHUB_HOSTS", raising=False)
     monkeypatch.setattr(github_images, "_read_slots", threading.BoundedSemaphore(4))
     yield
 

@@ -10,22 +10,22 @@ import sqlalchemy as sa
 from fastapi import FastAPI
 from pydantic import BaseModel, ValidationError
 
-from omnigent.db.db_models import (
+from pantheon.db.db_models import (
     SqlProjectTicket,
     SqlProjectTicketEvent,
     SqlSessionPermission,
     current_workspace_id,
 )
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.access import agent_caller
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-from omnigent.factory.intake import FileTicket, file_ticket, read_audit
-from omnigent.factory.runtime import TicketActivityChange, collect_ticket_writes
-from omnigent.factory.ticket_routes import CommentCreate, TicketCreate, TicketEdit
-from omnigent.factory.ticket_store import EventActor
-from omnigent.factory.tickets import get_ticket
-from omnigent.factory.tools import _write_receipt
-from omnigent.planes.api import (
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory.access import agent_caller
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID
+from pantheon.factory.intake import FileTicket, file_ticket, read_audit
+from pantheon.factory.runtime import TicketActivityChange, collect_ticket_writes
+from pantheon.factory.ticket_routes import CommentCreate, TicketCreate, TicketEdit
+from pantheon.factory.ticket_store import EventActor
+from pantheon.factory.tickets import get_ticket
+from pantheon.factory.tools import _write_receipt
+from pantheon.planes.api import (
     CommentReceipt,
     IntakeReceipt,
     TicketCommentRequest,
@@ -38,13 +38,13 @@ from omnigent.planes.api import (
     TicketWriteErrorCode,
     TicketWrites,
 )
-from omnigent.planes.inprocess import InProcessTicketWrites
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ
-from omnigent.server.permissions import session_owner_id
-from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
-from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL, TURN_LEVEL_CAP_LABEL
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.planes.inprocess import InProcessTicketWrites
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ
+from pantheon.server.permissions import session_owner_id
+from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL
+from pantheon.session_level_cap import FORWARDED_INPUT_CAP_LABEL, TURN_LEVEL_CAP_LABEL
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import recorded_statements
 from tests.factory.test_notifications import OWNER, _Board
 
@@ -262,7 +262,7 @@ async def test_ticket_write_contract(
                     title="Refused",
                 )
             )
-            with pytest.raises(OmnigentError) as local:
+            with pytest.raises(PantheonError) as local:
                 file_ticket(
                     factory,
                     unprojected,
@@ -330,7 +330,7 @@ async def test_ticket_write_contract(
 
         def fail_enrichment(*_args: Any) -> None:
             if written:
-                raise OmnigentError("Receipt read failed", code=ErrorCode.FORBIDDEN)
+                raise PantheonError("Receipt read failed", code=ErrorCode.FORBIDDEN)
 
         engine = factory.tickets._engine
         sa.event.listen(engine, "before_cursor_execute", fail_enrichment)

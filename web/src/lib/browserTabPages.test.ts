@@ -29,7 +29,7 @@ afterEach(() => {
   identity.userId = "user-a";
   identity.listeners.clear();
   vi.mocked(mainBrowserTabs).mockReturnValue(null);
-  Reflect.deleteProperty(window, "omnigentDesktop");
+  Reflect.deleteProperty(window, "pantheonDesktop");
 });
 
 describe("parseBrowserViewId", () => {
@@ -224,7 +224,7 @@ describe("saved browser pages", () => {
     const unsubscribe = vi.fn();
     const unsubscribeClosed = vi.fn();
     Object.assign(window, {
-      omnigentDesktop: {
+      pantheonDesktop: {
         onBrowserUrlChanged: (callback: typeof listener) => {
           listener = callback;
           return unsubscribe;
@@ -276,7 +276,7 @@ describe("saved browser pages", () => {
   });
 
   it("is a no-op on a shell without the URL event", () => {
-    Object.assign(window, { omnigentDesktop: {} });
+    Object.assign(window, { pantheonDesktop: {} });
     expect(() => startSavingBrowserPages()()).not.toThrow();
   });
 });

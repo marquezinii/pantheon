@@ -2,12 +2,12 @@
  * The Electron server-selector-v2 flow: landing → deployment mode → server
  * select, inside one card that resizes between steps. Mounted only by
  * `server-selector-v2.tsx` (the Electron setup page), wired to the native
- * `omnigentSetup` bridge via the `setup` prop.
+ * `pantheonSetup` bridge via the `setup` prop.
  */
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Settings } from "lucide-react";
-import { AnimatedOmnigentPanel } from "@/components/onboarding/AnimatedOmnigentPanel";
+import { AnimatedPantheonPanel } from "@/components/onboarding/AnimatedPantheonPanel";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -79,7 +79,7 @@ export interface ServerSelectorV2Setup {
   managedServerNames?: Record<string, string>;
   /** Names servers gave themselves, origin → name. Display only. */
   serverNames?: Record<string, string>;
-  /** Whether the `omnigent` CLI is already installed. Drives the "Install" vs
+  /** Whether the `pantheon` CLI is already installed. Drives the "Install" vs
    *  "Start"/"Open" action label and whether install runs first. */
   installed?: boolean;
   /** Whether the shell can install the CLI automatically. */
@@ -111,7 +111,7 @@ export interface ServerSelectorV2Setup {
    *  an unsubscribe. Absent on older shells / browser preview → the terminal
    *  step shows the coarse phases only. */
   onSetupLog?: (cb: (line: string) => void) => () => void;
-  /** Install the omnigent CLI (macOS). Present only when the CLI is missing and
+  /** Install the pantheon CLI (macOS). Present only when the CLI is missing and
    *  the shell supports it; absent → the install step is skipped. */
   onInstallCli?: () => Promise<SetupResult>;
   /** Subscribe to the CLI installer's output lines; returns an unsubscribe. */
@@ -249,7 +249,7 @@ export function ServerSelectorV2({ setup }: { setup: ServerSelectorV2Setup }) {
   const shellPhase = useRef<ConnectPhase>("connecting");
   const confirmedHttpUrl = useRef<string | undefined>(undefined);
   const confirmServer = (url: string) => {
-    if (!globalThis.omnigentUrl.isPlainHttpRemote(url) || confirmedHttpUrl.current === url)
+    if (!globalThis.pantheonUrl.isPlainHttpRemote(url) || confirmedHttpUrl.current === url)
       return true;
     if (
       !window.confirm(
@@ -476,7 +476,7 @@ export function ServerSelectorV2({ setup }: { setup: ServerSelectorV2Setup }) {
         </DropdownMenu>
       </div>
 
-      <AnimatedOmnigentPanel
+      <AnimatedPantheonPanel
         height={height}
         panelHeight={panelHeight}
         bandContent={bandContent}
@@ -592,7 +592,7 @@ export function ServerSelectorV2({ setup }: { setup: ServerSelectorV2Setup }) {
             onAddModeChange={setServerAddMode}
           />
         )}
-      </AnimatedOmnigentPanel>
+      </AnimatedPantheonPanel>
 
       <LandingFooter />
     </div>
@@ -616,6 +616,6 @@ function terminalRunningCopy(
   }
   if (kind === "connect") return { label: "Connecting", hint: "Connecting to the server…" };
   return localServerRunning
-    ? { label: "Opening Omnigent", hint: "Connecting to the local server…" }
-    : { label: "Starting Omnigent", hint: "Starting the local server…" };
+    ? { label: "Opening Pantheon", hint: "Connecting to the local server…" }
+    : { label: "Starting Pantheon", hint: "Starting the local server…" };
 }

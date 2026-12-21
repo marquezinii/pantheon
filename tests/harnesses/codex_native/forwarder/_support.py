@@ -7,8 +7,8 @@ from typing import Any
 
 import httpx
 
-from omnigent.harnesses.codex_native import forwarder as fwd
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native import forwarder as fwd
+from pantheon.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     codex_home_for_bridge_dir,
     write_bridge_state,
@@ -148,7 +148,7 @@ async def _deliver_to_parent(
     """
     Deliver one Codex notification to the parent session ``conv_x``.
 
-    :param client: Recording HTTP client standing in for the Omnigent server.
+    :param client: Recording HTTP client standing in for the Pantheon server.
     :param bridge_dir: Native Codex bridge directory (the test ``tmp_path``).
     :param state: Forwarder state for the connection under test.
     :param event: Codex notification envelope for thread ``thread_123``.

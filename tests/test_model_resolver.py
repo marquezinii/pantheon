@@ -6,15 +6,15 @@ from collections.abc import Sequence
 
 import pytest
 
-from omnigent.models.model_catalog import ModelEntry
-from omnigent.models.model_metadata import (
+from pantheon.models.model_catalog import ModelEntry
+from pantheon.models.model_metadata import (
     ModelCapability,
     ModelCostTier,
     ModelIntent,
     ModelMetadata,
     ModelWireAPI,
 )
-from omnigent.models.model_resolver import (
+from pantheon.models.model_resolver import (
     ModelCandidate,
     ModelPreferencePolicy,
     ModelResolutionError,

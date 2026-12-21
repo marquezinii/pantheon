@@ -9,33 +9,33 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.errors import OmnigentError
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.managed_hosts import parse_sandbox_config
-from omnigent.server.permissions import project_session_access_scope
-from omnigent.server.routes import sessions as sessions_module
-from omnigent.server.routes._sessions import common as sessions_common
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.session_orchestration import require_owned_session
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import (
+from pantheon.errors import PantheonError
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from pantheon.runner.tool_dispatch import execute_tool
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_READ
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.managed_hosts import parse_sandbox_config
+from pantheon.server.permissions import project_session_access_scope
+from pantheon.server.routes import sessions as sessions_module
+from pantheon.server.routes._sessions import common as sessions_common
+from pantheon.server.routes._sessions import orchestration
+from pantheon.server.session_orchestration import require_owned_session
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store import (
     CREATED_BY_SESSION_LABEL_KEY,
     SCHEDULED_TASK_ORIGIN_LABEL_KEY,
     SIDE_CHAT_LABEL_KEY,
     SIDE_CHAT_SOURCE_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests._helpers.home_space import (
     ALICE,
     BOB,
@@ -82,7 +82,7 @@ async def test_checked_project_does_not_exempt_other_project_or_inherited_source
             (child.id, other["project"]),
         ]
         for session_id, checked_project_id in cases:
-            with pytest.raises(OmnigentError, match="shared with edit access"):
+            with pytest.raises(PantheonError, match="shared with edit access"):
                 require_owned_session(
                     session_id,
                     ALICE,
@@ -97,7 +97,7 @@ async def test_checked_project_does_not_exempt_other_project_or_inherited_source
 @pytest.fixture(autouse=True, params=[False, True], ids=["standalone", "nested"])
 def orchestration_environment(monkeypatch, request):
     monkeypatch.setenv(
-        "OMNIGENT_FEATURES", "sibling_sessions" if request.param else "-sibling_sessions"
+        "PANTHEON_FEATURES", "sibling_sessions" if request.param else "-sibling_sessions"
     )
     return request.param
 
@@ -105,7 +105,7 @@ def orchestration_environment(monkeypatch, request):
 @pytest.fixture
 def auth_app(runtime_init: None, db_uri: str, tmp_path: Path) -> FastAPI:
     """An auth-enabled app with projects and managed sandboxes."""
-    from omnigent.server.auth import UnifiedAuthProvider
+    from pantheon.server.auth import UnifiedAuthProvider
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
@@ -122,7 +122,7 @@ def auth_app(runtime_init: None, db_uri: str, tmp_path: Path) -> FastAPI:
             {
                 "provider": "modal",
                 "server_url": "https://managed-test.example.com",
-                "modal": {"image": "docker.io/test/omnigent-host:latest"},
+                "modal": {"image": "docker.io/test/pantheon-host:latest"},
             }
         ),
     )
@@ -145,7 +145,7 @@ async def _start_worker(
     ``tool_args`` to its arguments; with one it posts that body to the
     orchestrated create route the tool uses, e.g. to send an explicit null.
     """
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     auth_client.headers.update(runner_headers or _bind_runner(db_uri, source["id"]))
     _stub_late_runner_bind(monkeypatch)
@@ -241,7 +241,7 @@ async def test_worker_is_filed_in_the_project_of_the_session_that_started_it(
         flags = "factory," + (
             "sibling_sessions" if orchestration_environment else "-sibling_sessions"
         )
-        auth_app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": flags})
+        auth_app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": flags})
         runner_headers = _bind_runner(db_uri, source["id"])
         auth_client.headers.update(runner_headers)
     sender = source
@@ -451,7 +451,7 @@ async def test_a_client_sibling_keeps_its_source_project(auth_client, db_uri):
 
 @_NESTED_ONLY
 async def test_another_project_keeps_the_destination_policy(auth_client, auth_app, db_uri):
-    from omnigent.server.sharing_settings import SiblingSessionDestinations
+    from pantheon.server.sharing_settings import SiblingSessionDestinations
 
     auth_client.headers["X-Forwarded-Email"] = "alice"
     source = await _create_session_as(auth_client, "", "alice")
@@ -487,7 +487,7 @@ async def test_the_tool_files_a_worker_in_a_named_project_without_its_defaults(
     )
 
     if by_id:
-        from omnigent.server.feature_flags import Feature, FeatureFlags
+        from pantheon.server.feature_flags import Feature, FeatureFlags
 
         auth_app.state.feature_flags = FeatureFlags(
             auth_app.state.feature_flags.enabled_features | {Feature.SCRIPTED_SESSIONS}
@@ -546,7 +546,7 @@ async def test_a_name_only_another_user_has_gets_a_new_project(
 async def test_same_host_worker_in_a_named_project_starts_no_worktree(
     auth_client, auth_app, db_uri, monkeypatch
 ):
-    from omnigent.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
+    from pantheon.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
     from tests.server.integration.test_sessions_permissions import _register_online_host
 
     auth_client.headers["X-Forwarded-Email"] = "alice"
@@ -734,7 +734,7 @@ async def test_project_update_refuses_sessions_it_cannot_refile(auth_client, pee
 async def test_project_update_allows_a_source_shared_with_edit_access(
     auth_client, peers, db_uri, monkeypatch
 ):
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     async def launch(**_kwargs):
         return None
@@ -872,7 +872,7 @@ async def test_the_tool_archives_sub_agents_in_any_of_the_owners_trees(
         agent_id=source["agent_id"],
         parent_conversation_id=target["id"],
         title="Stopped worker",
-        labels={"omnigent.closed": "true"},
+        labels={"pantheon.closed": "true"},
     )
     children = (other_tree_child, own_child, closed_child)
     runner_id = store.get_conversation(source["id"]).runner_id
@@ -908,7 +908,7 @@ async def test_the_tool_archives_sub_agents_in_any_of_the_owners_trees(
     for child in children:
         title = child.title
         saved = store.get_conversation(child.id)
-        assert saved.archived is True and saved.labels["omnigent.closed"] == "true"
+        assert saved.archived is True and saved.labels["pantheon.closed"] == "true"
         assert saved.title == f"{title}:closed:{child.id}"
         shown = (await auth_client.get(f"/v1/sessions/{child.id}")).json()
         assert shown["title"] == title

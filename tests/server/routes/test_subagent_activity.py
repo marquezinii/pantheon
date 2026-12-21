@@ -6,17 +6,17 @@ from unittest.mock import Mock
 import pytest
 from sqlalchemy import event
 
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.server.routes._sessions.orchestration import (
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.server.routes._sessions.orchestration import (
     _persist_external_conversation_item,
     _persist_external_conversation_items,
 )
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.subagent_activity import (
+from pantheon.server.schemas import SessionEventInput
+from pantheon.server.subagent_activity import (
     claude_subagent_completion_markers,
     record_subagent_activity,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 @pytest.mark.parametrize("explicit_turn", [False, True])
@@ -28,7 +28,7 @@ async def test_lifecycle_publishes_once_per_child_turn(
     parent = store.create_conversation()
     child = store.create_conversation(parent_conversation_id=parent.id, title="researcher:Audit")
     publish = Mock()
-    monkeypatch.setattr("omnigent.server.subagent_activity.session_stream.publish", publish)
+    monkeypatch.setattr("pantheon.server.subagent_activity.session_stream.publish", publish)
     await record_subagent_activity(child.id, "delegated", store, parent_id="wrong-parent")
     await record_subagent_activity(child.id, "returned", store)
     assert store.list_items(parent.id).data == []
@@ -76,10 +76,10 @@ async def test_side_chat_child_records_no_lifecycle_notices(
     parent = store.create_conversation()
     child = store.create_conversation(
         parent_conversation_id=parent.id,
-        labels={"omnigent.codex_native.agent_nickname": "Side chat"},
+        labels={"pantheon.codex_native.agent_nickname": "Side chat"},
     )
     publish = Mock()
-    monkeypatch.setattr("omnigent.server.subagent_activity.session_stream.publish", publish)
+    monkeypatch.setattr("pantheon.server.subagent_activity.session_stream.publish", publish)
     await record_subagent_activity(child.id, "delegated", store)
     await record_subagent_activity(child.id, "returned", store, turn_id="t1")
     assert store.list_items(parent.id).data == []
@@ -224,9 +224,9 @@ async def test_claude_completion_survives_retries_and_late_child_discovery(
         store.set_labels(
             child.id,
             {
-                "omnigent.claude_native.subagent_id": "agent-1",
-                "omnigent.claude_native.tool_use_id": "tool-1",
-                "omnigent.claude_native.description": "Inspect authentication",
+                "pantheon.claude_native.subagent_id": "agent-1",
+                "pantheon.claude_native.tool_use_id": "tool-1",
+                "pantheon.claude_native.description": "Inspect authentication",
             },
         )
         await record_subagent_activity(child.id, "delegated", store)

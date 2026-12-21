@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
+from pantheon.harnesses.codex_native import forwarder as codex_native_forwarder
 from tests.harnesses.codex_native.session._support import (
     _forwarder_context,
 )
@@ -208,7 +208,7 @@ def test_forwarder_retries_transient_external_item_rejection(
     tmp_path: Path,
 ) -> None:
     """
-    Transient Omnigent failures do not drop the mirrored Codex item.
+    Transient Pantheon failures do not drop the mirrored Codex item.
 
     This test fails if ``_post_external_item`` gives up after the first
     retryable HTTP status instead of retrying the same item post.
@@ -216,7 +216,7 @@ def test_forwarder_retries_transient_external_item_rejection(
     posted: list[dict[str, Any]] = []
     sleep_delays: list[float] = []
     # The top of the retry jitter is the unjittered first delay.
-    monkeypatch.setattr("omnigent.util.http_retry.random.random", lambda: 1.0)
+    monkeypatch.setattr("pantheon.util.http_retry.random.random", lambda: 1.0)
 
     async def fake_sleep(seconds: float) -> None:
         """
@@ -284,7 +284,7 @@ def test_forwarder_logs_rejected_external_item(
     tmp_path: Path,
 ) -> None:
     """
-    Omnigent 4xx responses are logged so mirror failures are diagnosable.
+    Pantheon 4xx responses are logged so mirror failures are diagnosable.
     """
 
     def handler(_request: httpx.Request) -> httpx.Response:

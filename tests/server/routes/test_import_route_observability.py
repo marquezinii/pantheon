@@ -12,10 +12,10 @@ from typing import Any
 
 import httpx
 
-from omnigent.debug_logging import current_request_audit_attrs, reset_request_audit_attrs
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes import imports as imports_module
-from omnigent.session_import.errors import ImportErrorCode
+from pantheon.debug_logging import current_request_audit_attrs, reset_request_audit_attrs
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes import imports as imports_module
+from pantheon.session_import.errors import ImportErrorCode
 from tests._helpers.import_host_harness import (
     HOST_ID,
     ImportPatchTestCase,

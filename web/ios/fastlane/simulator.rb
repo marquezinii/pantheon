@@ -1,10 +1,10 @@
 require "json"
 
 # Picks the simulator for the `simulator` lane from `xcrun simctl list devices available --json`.
-module OmnigentSimulator
+module PantheonSimulator
   module_function
 
-  # An explicit `device:` option wins over OMNIGENT_IOS_SIMULATOR; blanks mean unset.
+  # An explicit `device:` option wins over PANTHEON_IOS_SIMULATOR; blanks mean unset.
   def requested_name(option, env)
     [option, env].map { |value| value.to_s.strip }.find { |value| !value.empty? }
   end

@@ -25,7 +25,7 @@ an existing PR.
   This takes precedence even when CI appended a generic publisher contract.
 - **Workflow-owned publication (`skip_push: false` plus an explicit CI publisher
   contract)** — do not push or make any `gh` write. Prepare and validate
-  `.omnigent/pr-body.md` using the body-writing instructions in Step 3.4, but do
+  `.pantheon/pr-body.md` using the body-writing instructions in Step 3.4, but do
   not run its `gh pr create` command. Complete the deferred live-validation
   preparation described in Step 4.4, then write the final handoff and stop. The
   publisher performs the GitHub writes; do not run the PR-facing
@@ -43,7 +43,7 @@ a reviewable proposal, not proof the bug is fixed. For workflow-owned publicatio
 prepare the same body and incomplete handoff and obey the supplied publisher
 contract; do not assume it supports drafts. `skip_push` still means local only.
 
-In workflow-owned mode, `.omnigent/` is intentionally gitignored, so body
+In workflow-owned mode, `.pantheon/` is intentionally gitignored, so body
 transport does not rely on the file being committed. The workflow captures
 `pr-body.md` separately in the resolve artifact bundle alongside the committed
 checkpoint, then restores it into the publication worktree before running the PR
@@ -53,7 +53,7 @@ fallback from machine-oriented handoff fields.
 
 ### Checked publication provided by CI
 
-When `.omnigent/pr-gate.json` exists, use the `pr.py` helper supplied in the
+When `.pantheon/pr-gate.json` exists, use the `pr.py` helper supplied in the
 `resolve-drive-pr` skill directory. This mode replaces the direct GitHub write
 and token-recovery recipes below. Keep Git pushes on the supplied credential;
 never decode another token or change credential configuration.
@@ -90,7 +90,7 @@ publication helper and has explicitly authorized direct publication.
 Any write to GitHub — `git push`, `gh pr create`, `gh pr edit --add-reviewer`,
 `gh pr comment`, `gh pr close` — needs the resolve-agent App installation token
 (`omni-resolve-agent[bot]`, Contents and Pull requests: write;
-Actions: read and write on `omnigent-ai/omnigent`). Actions access is needed to
+Actions: read and write on `marquezinii/pantheon`). Actions access is needed to
 read review runs and completion artifacts and dispatch both review workflows.
 
 **Your shell does not inherit it in a usable env var**:
@@ -119,19 +119,19 @@ gh auth setup-git   # route git pushes through gh's credential helper with this 
 - Do this **once** at the start of Step 3 (and again in Step 4 if a later
   `gh`/`git push` call reports it lost auth). Then push, open the PR, request the
   reviewer, and comment normally — all of them use this token. Confirm it works
-  and is write-scoped with `gh auth status` / a cheap `gh api /repos/omnigent-ai/omnigent`
+  and is write-scoped with `gh auth status` / a cheap `gh api /repos/marquezinii/pantheon`
   before relying on it.
 - **Do not go hunting elsewhere first.** The token is **not** reachable via
   `/proc/*/environ` (that is denied in the session sandbox), and the ambient
-  `github-actions[bot]` credential is read-only on `omnigent-ai/omnigent` (it's
-  scoped to `omnigent-internal`) — both are dead ends that waste the turn. The
+  `github-actions[bot]` credential is read-only on `marquezinii/pantheon` (it's
+  scoped to `pantheon-internal`) — both are dead ends that waste the turn. The
   extraheader above is the one that works.
 - If the extraheader is genuinely absent (rare — e.g. a `skip_push` run, or the
   checkout didn't persist it), report that exact fact in `maintainer_review` with
   the command output. **Never** substitute a guess like "token expired" or "PAT
   is read-only" — those are false and drop the hand-off silently. Only a real,
   quoted failure goes in `maintainer_review`.
-- CI may also configure `omnigent.forkPushTokenFile`. That is a separate
+- CI may also configure `pantheon.forkPushTokenFile`. That is a separate
   maintainer credential for one purpose only: pushing a fix to an existing fork
   PR whose author enabled maintainer edits. Never export it as `GH_TOKEN` and
   never pass it to `gh`; PR creation, comments, reviews, labels, and every other
@@ -144,7 +144,7 @@ Once the set is genuinely green:
    branch. Reused unchanged tests need no new commit. Follow the repo's commit
    conventions. Before omitting an investigative test introduced for this task,
    retain its original paths, command, tested revision, result, and source under
-   `.omnigent/repro-evidence/`, or cite the intact CI repro baseline/bundle.
+   `.pantheon/repro-evidence/`, or cite the intact CI repro baseline/bundle.
    Follow the [evidence retention rules in 2B.4](../resolve-author-fix/SKILL.md#2b4--select-permanent-regression-coverage):
    identify the CI run/artifact/path or verified persistent local copy, and
    distinguish pending workflow upload from confirmed storage. A worktree-local
@@ -153,8 +153,8 @@ Once the set is genuinely green:
    `test_audit`; no reproduction-only source is required in the PR. This does not
    authorize deleting existing repository tests solely to reduce LOC.
    **Never commit workspace artifacts.** In particular, **never** stage or commit
-   the `recordings/` clips or any `.omnigent/` handoff files (e.g.
-   `.omnigent/repro-handoff.json`): recordings are workspace artifacts that ride
+   the `recordings/` clips or any `.pantheon/` handoff files (e.g.
+   `.pantheon/repro-handoff.json`): recordings are workspace artifacts that ride
    in the PR's Demo section / CI artifact bundle, not in the diff (see
    [`dev/recording-lanes.md`](../../../recording-lanes.md)). Do **not** use a blanket
    `git add -A` / `git add .` that sweeps them in — stage the fix and test paths
@@ -188,12 +188,12 @@ Once the set is genuinely green:
    present on the machine, just not exported to your shell.
 4. **Open a ready-for-review PR** with `gh pr create`, unless the draft proposal
    exception above applies. Automated review runs on ready PRs. Create
-   `.omnigent/` if needed. If the target repository provides
+   `.pantheon/` if needed. If the target repository provides
    `.github/pull_request_template.md`, copy it to
-   `.omnigent/pr-body.md` and edit that file. Otherwise create
-   `.omnigent/pr-body.md` with concise **Related issue**, **Summary**, and **Test
+   `.pantheon/pr-body.md` and edit that file. Otherwise create
+   `.pantheon/pr-body.md` with concise **Related issue**, **Summary**, and **Test
    Plan** sections. Pass the finished file to `gh pr create --body-file
-   .omnigent/pr-body.md`. The
+   .pantheon/pr-body.md`. The
    workflow-owned publisher also restores this file from the resolve artifact
    bundle if it has to finish publication after your session ends, so write it
    before the GitHub call or final handoff. Link the bug in the template's
@@ -233,7 +233,7 @@ Once the set is genuinely green:
    locally before publishing it:
 
    ```bash
-   PR_BODY="$(cat .omnigent/pr-body.md)" \
+   PR_BODY="$(cat .pantheon/pr-body.md)" \
      python .github/scripts/pr-template/validate.py
    ```
 
@@ -269,7 +269,7 @@ Once the set is genuinely green:
 
    ```bash
    python .github/scripts/pr-template/hygiene.py \
-     --base origin/main --body-file .omnigent/pr-body.md
+     --base origin/main --body-file .pantheon/pr-body.md
    ```
 
    Use the target's default branch when it is not `main`. Review warnings about

@@ -43,7 +43,7 @@ jobs:
     name: Regenerate lockfiles (no token)
     # Same-repo Dependabot PRs only: the publisher pushes to the head branch.
     if: >-
-      github.repository == 'omnigent-ai/omnigent'
+      github.repository == 'marquezinii/pantheon'
       && github.event.pull_request.user.login == 'dependabot[bot]'
       && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
@@ -60,7 +60,7 @@ jobs:
       # Pinned to a known main commit rather than the checked-out tree, since
       # the tree is the PR head (same pattern as the `/regen` workflow).
       - name: Set up uv (clean public resolution, no proxy cache)
-        uses: omnigent-ai/omnigent/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
+        uses: marquezinii/pantheon/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
         with:
           enable-cache: false
           version: "0.13.4"

@@ -37,7 +37,7 @@ pytestmark = pytest.mark.skipif(
 _MIN_SERVER_VERSION = "0.26.0"
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-# omnigent/server/auth.py LEVEL_EDIT, mirrored so a renumbering trips this test. Browsing a
+# pantheon/server/auth.py LEVEL_EDIT, mirrored so a renumbering trips this test. Browsing a
 # shared workspace takes edit access unless the owner enables file sharing.
 _LEVEL_EDIT = 2
 _COLLABORATOR = "collaborator@example.test"
@@ -98,8 +98,8 @@ def linked_workspace(
     env = {
         "OPENAI_API_KEY": "mock-key",
         "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
     }
     with (
         server_runner(root / "stack", workspace=workspace, server_env=env) as stack,

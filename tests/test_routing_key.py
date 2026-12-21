@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from omnigent import routing_key
+from pantheon import routing_key
 
 
 @pytest.fixture
 def key_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setattr("omnigent.host.local_server._local_data_dir", lambda: tmp_path)
+    monkeypatch.setattr("pantheon.host.local_server._local_data_dir", lambda: tmp_path)
     monkeypatch.setattr(routing_key, "_cached", None)
     return tmp_path
 
@@ -35,7 +35,7 @@ def test_invalid_stored_key_is_replaced(key_dir: Path, stored: bytes) -> None:
 def test_unwritable_data_dir_keeps_a_process_key(tmp_path: Path, monkeypatch) -> None:
     blocker = tmp_path / "file"
     blocker.write_text("")
-    monkeypatch.setattr("omnigent.host.local_server._local_data_dir", lambda: blocker / "sub")
+    monkeypatch.setattr("pantheon.host.local_server._local_data_dir", lambda: blocker / "sub")
     monkeypatch.setattr(routing_key, "_cached", None)
     key = routing_key.client_routing_key()
     assert routing_key.client_routing_key() == key

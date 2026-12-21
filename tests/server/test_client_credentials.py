@@ -30,11 +30,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.datastructures import FormData
 
-from omnigent.entities import Account
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.device_grant_store import hash_secret
-from omnigent.server.oidc import OIDCConfig, mint_session_token
-from omnigent.server.routes.client_credentials import (
+from pantheon.entities import Account
+from pantheon.server.auth import UnifiedAuthProvider
+from pantheon.server.device_grant_store import hash_secret
+from pantheon.server.oidc import OIDCConfig, mint_session_token
+from pantheon.server.routes.client_credentials import (
     _SECRET_HASH_RE,
     _TOKEN_RATE_MAX,
     MachineClientConfig,
@@ -42,7 +42,7 @@ from omnigent.server.routes.client_credentials import (
     _presented_client,
     create_client_credentials_handler,
 )
-from omnigent.server.routes.device_auth import (
+from pantheon.server.routes.device_auth import (
     LOGIN_GRANT_CLIENT_ID,
     create_device_auth_router,
     create_oauth_token_router,
@@ -50,7 +50,7 @@ from omnigent.server.routes.device_auth import (
 )
 
 _COOKIE_SECRET = b"c" * 32
-_CLIENT_ID = "svc-omnigent"
+_CLIENT_ID = "svc-pantheon"
 _CLIENT_SECRET = "top-secret-machine-key"
 _SECRET_HASH = hash_secret(_CLIENT_SECRET, _COOKIE_SECRET)
 _MACHINE_SUB = "machine@example.com"
@@ -134,21 +134,21 @@ def _make_oidc_provider(*, provider_type: str = "github") -> UnifiedAuthProvider
 
 
 def _configure(monkeypatch: pytest.MonkeyPatch, *, ttl: str | None = None) -> None:
-    monkeypatch.setenv("OMNIGENT_MACHINE_CLIENT_ID", _CLIENT_ID)
-    monkeypatch.setenv("OMNIGENT_MACHINE_CLIENT_SECRET_HASH", _SECRET_HASH)
-    monkeypatch.setenv("OMNIGENT_MACHINE_SUB", _MACHINE_SUB)
+    monkeypatch.setenv("PANTHEON_MACHINE_CLIENT_ID", _CLIENT_ID)
+    monkeypatch.setenv("PANTHEON_MACHINE_CLIENT_SECRET_HASH", _SECRET_HASH)
+    monkeypatch.setenv("PANTHEON_MACHINE_SUB", _MACHINE_SUB)
     if ttl is not None:
-        monkeypatch.setenv("OMNIGENT_MACHINE_TOKEN_TTL", ttl)
+        monkeypatch.setenv("PANTHEON_MACHINE_TOKEN_TTL", ttl)
     else:
-        monkeypatch.delenv("OMNIGENT_MACHINE_TOKEN_TTL", raising=False)
+        monkeypatch.delenv("PANTHEON_MACHINE_TOKEN_TTL", raising=False)
 
 
 def _clear(monkeypatch: pytest.MonkeyPatch) -> None:
     for var in (
-        "OMNIGENT_MACHINE_CLIENT_ID",
-        "OMNIGENT_MACHINE_CLIENT_SECRET_HASH",
-        "OMNIGENT_MACHINE_SUB",
-        "OMNIGENT_MACHINE_TOKEN_TTL",
+        "PANTHEON_MACHINE_CLIENT_ID",
+        "PANTHEON_MACHINE_CLIENT_SECRET_HASH",
+        "PANTHEON_MACHINE_SUB",
+        "PANTHEON_MACHINE_TOKEN_TTL",
     ):
         monkeypatch.delenv(var, raising=False)
 
@@ -231,9 +231,9 @@ def test_config_disabled_when_unset(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize(
     "present",
     [
-        "OMNIGENT_MACHINE_CLIENT_ID",
-        "OMNIGENT_MACHINE_CLIENT_SECRET_HASH",
-        "OMNIGENT_MACHINE_SUB",
+        "PANTHEON_MACHINE_CLIENT_ID",
+        "PANTHEON_MACHINE_CLIENT_SECRET_HASH",
+        "PANTHEON_MACHINE_SUB",
     ],
 )
 def test_config_partial_is_an_error(monkeypatch: pytest.MonkeyPatch, present: str) -> None:
@@ -258,7 +258,7 @@ def test_config_raw_secret_in_place_of_hash_is_an_error(
     endpoint that 401s every correct credential for no visible reason.
     """
     _configure(monkeypatch)
-    monkeypatch.setenv("OMNIGENT_MACHINE_CLIENT_SECRET_HASH", _CLIENT_SECRET)
+    monkeypatch.setenv("PANTHEON_MACHINE_CLIENT_SECRET_HASH", _CLIENT_SECRET)
     with pytest.raises(RuntimeError, match="hash_secret digest"):
         MachineClientConfig.from_env()
 
@@ -269,7 +269,7 @@ def test_config_malformed_secret_hash_is_an_error(
 ) -> None:
     """Too short, non-hex, and too long are all refused."""
     _configure(monkeypatch)
-    monkeypatch.setenv("OMNIGENT_MACHINE_CLIENT_SECRET_HASH", bad)
+    monkeypatch.setenv("PANTHEON_MACHINE_CLIENT_SECRET_HASH", bad)
     with pytest.raises(RuntimeError, match="hash_secret digest"):
         MachineClientConfig.from_env()
 
@@ -291,7 +291,7 @@ def test_secret_hash_pattern_is_anchored() -> None:
 def test_config_uppercase_secret_hash_is_normalised(monkeypatch: pytest.MonkeyPatch) -> None:
     """An uppercased digest still matches — the comparison is exact-string."""
     _configure(monkeypatch)
-    monkeypatch.setenv("OMNIGENT_MACHINE_CLIENT_SECRET_HASH", _SECRET_HASH.upper())
+    monkeypatch.setenv("PANTHEON_MACHINE_CLIENT_SECRET_HASH", _SECRET_HASH.upper())
     config = MachineClientConfig.from_env()
     assert config is not None
     assert _client_matches(_CLIENT_ID, _CLIENT_SECRET, config, _COOKIE_SECRET) is True
@@ -303,7 +303,7 @@ def test_config_reserved_principal_is_an_error(
 ) -> None:
     """The machine principal must be a distinct identity, never a sentinel."""
     _configure(monkeypatch)
-    monkeypatch.setenv("OMNIGENT_MACHINE_SUB", reserved)
+    monkeypatch.setenv("PANTHEON_MACHINE_SUB", reserved)
     with pytest.raises(RuntimeError, match="reserved identity"):
         MachineClientConfig.from_env()
 
@@ -612,9 +612,9 @@ def test_token_basic_auth_urlencoded_secret_succeeds(monkeypatch: pytest.MonkeyP
     """A secret needing form-urlencoding round-trips through the Basic header."""
     secret = "p@ss word/+%"
     _clear(monkeypatch)
-    monkeypatch.setenv("OMNIGENT_MACHINE_CLIENT_ID", _CLIENT_ID)
-    monkeypatch.setenv("OMNIGENT_MACHINE_CLIENT_SECRET_HASH", hash_secret(secret, _COOKIE_SECRET))
-    monkeypatch.setenv("OMNIGENT_MACHINE_SUB", _MACHINE_SUB)
+    monkeypatch.setenv("PANTHEON_MACHINE_CLIENT_ID", _CLIENT_ID)
+    monkeypatch.setenv("PANTHEON_MACHINE_CLIENT_SECRET_HASH", hash_secret(secret, _COOKIE_SECRET))
+    monkeypatch.setenv("PANTHEON_MACHINE_SUB", _MACHINE_SUB)
     handler = create_client_credentials_handler(
         _make_oidc_provider(),
         _FakeStore(),  # type: ignore[arg-type]
@@ -665,7 +665,7 @@ def test_machine_grant_registers_no_second_token_route(monkeypatch: pytest.Monke
     )
     # Flatten include markers (fastapi 0.162) so the count covers the router's
     # served endpoints, not just its top-level entries.
-    from omnigent.planes.routes import iter_effective_routes
+    from pantheon.planes.routes import iter_effective_routes
 
     paths = [route.path for route in iter_effective_routes(router.routes)]
     assert paths.count("/oauth/token") == 1

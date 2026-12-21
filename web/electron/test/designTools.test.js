@@ -423,7 +423,7 @@ describe("design tools: the overlay", () => {
         get: (id) => (id === "view-1" ? tool.entry : undefined),
       }),
     });
-    const focusedView = () => handlers.get("omnigent:browser-focused-view")({ sender: {} });
+    const focusedView = () => handlers.get("pantheon:browser-focused-view")({ sender: {} });
     assert.equal(focusedView(), "view-1");
     overlay.webContents.focusedNow = false;
     assert.equal(focusedView(), null);
@@ -652,7 +652,7 @@ describe("design tools: IPC", () => {
       const handlers = new Map();
       const ipcMain = { handle: (channel, fn) => handlers.set(channel, fn) };
       registerDesignToolsIpc({ ipcMain, gateRegistry: () => ({ error: "denied" }) });
-      assert.equal(handlers.has("omnigent:browser-design-tools"), true);
+      assert.equal(handlers.has("pantheon:browser-design-tools"), true);
     } finally {
       Module["_load"] = load;
     }
@@ -662,7 +662,7 @@ describe("design tools: IPC", () => {
     const handlers = new Map();
     const ipcMain = { handle: (channel, fn) => handlers.set(channel, fn) };
     registerDesignToolsIpc({ ipcMain, gateRegistry: gate, tools: createDesignTools() });
-    return handlers.get("omnigent:browser-design-tools");
+    return handlers.get("pantheon:browser-design-tools");
   }
 
   it("refuses a sender outside the connected server's page", async () => {

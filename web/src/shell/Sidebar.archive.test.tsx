@@ -49,7 +49,7 @@ const CONV: Conversation = {
   title: "My Session",
   created_at: 1_700_000_000,
   updated_at: 1_700_000_000,
-  labels: { "omnigent.wrapper": "claude-code-native-ui" },
+  labels: { "pantheon.wrapper": "claude-code-native-ui" },
   permission_level: null,
   status: "idle",
 };
@@ -181,7 +181,7 @@ describe("archive flow", () => {
 
 describe("archive worktree prompt", () => {
   const WORKTREE_CONV: Conversation = { ...CONV, git_branch: "feature/x" };
-  const PREF_KEY = "omnigent:delete-worktrees-on-archive";
+  const PREF_KEY = "pantheon:delete-worktrees-on-archive";
 
   it("archives a non-worktree session without prompting", () => {
     mockConversations([CONV]);
@@ -512,7 +512,7 @@ describe("archiving the open session", () => {
 
 describe("session row quick actions setting", () => {
   it("keeps Pin and Archive in the row menu only when the quick buttons are turned off", () => {
-    localStorage.setItem("omnigent:session-row-quick-actions", "false");
+    localStorage.setItem("pantheon:session-row-quick-actions", "false");
     mockConversations([CONV]);
     renderSidebar();
 

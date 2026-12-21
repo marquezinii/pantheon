@@ -50,7 +50,7 @@ function session(label: string | undefined, hostId: string | null = null) {
     id: sid,
     hostId,
     parentSessionId: null,
-    labels: label ? { "omnigent.browser_agent_tools": label } : {},
+    labels: label ? { "pantheon.browser_agent_tools": label } : {},
   }));
 }
 
@@ -66,7 +66,7 @@ function app({ older = false } = {}) {
     browserHasView: vi.fn().mockResolvedValue({ exists: false }),
     browserClose: vi.fn().mockResolvedValue({ ok: true, removed: true }),
   };
-  Object.assign(window, { omnigentDesktop: desktop });
+  Object.assign(window, { pantheonDesktop: desktop });
 }
 
 /** The relay's dispatch, standing in: records where each action ran. */
@@ -118,7 +118,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  Reflect.deleteProperty(window, "omnigentDesktop");
+  Reflect.deleteProperty(window, "pantheonDesktop");
 });
 
 describe("which tools run", () => {
@@ -163,7 +163,7 @@ describe("which tools run", () => {
     await new Promise((resolve) => {
       setTimeout(resolve, 40);
     });
-    answer({ id, labels: { "omnigent.browser_agent_tools": "on" } });
+    answer({ id, labels: { "pantheon.browser_agent_tools": "on" } });
     expect(await late).toEqual({ ok: false, error: AGENT_ACTION_EXPIRED_ERROR });
     expect(perform()).not.toHaveBeenCalled();
     getSessionSlim.mockClear();
@@ -184,7 +184,7 @@ describe("which tools run", () => {
     );
     const pressing = run("press_key", { key: "Enter" });
     writeBrowserAgentToolsEnabled(false);
-    answer({ id, labels: { "omnigent.browser_agent_tools": "on" } });
+    answer({ id, labels: { "pantheon.browser_agent_tools": "on" } });
     expect((await pressing).error).toContain("browser_press_key is turned off");
     expect(perform()).not.toHaveBeenCalled();
   });
@@ -200,7 +200,7 @@ describe("which tools run", () => {
     );
     const checking = macChromeToolsError(id, "press_key", { key: "Enter" }, Date.now() + 30_000);
     writeBrowserAgentToolsEnabled(false);
-    answer({ id, labels: { "omnigent.browser_agent_tools": "on" } });
+    answer({ id, labels: { "pantheon.browser_agent_tools": "on" } });
     expect(await checking).toContain("browser_press_key is turned off");
   });
 });
@@ -224,7 +224,7 @@ describe("in a desktop app without the tools", () => {
         // oxlint-disable-next-line no-await-in-loop -- One action at a time.
         expect((await run(action, { ref: 1 })).error, action).toMatch(
           new RegExp(
-            `started in a newer Omnigent desktop app; update this app to use browser_${action}`,
+            `started in a newer Pantheon desktop app; update this app to use browser_${action}`,
           ),
         );
       }

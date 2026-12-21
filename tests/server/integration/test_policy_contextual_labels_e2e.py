@@ -34,7 +34,7 @@ POLICY_REGISTRY = [{"handler": f"{__name__}._deny_all_tool_calls", "kind": "call
 
 @pytest.fixture(autouse=True)
 def _register_test_policy_handlers() -> Iterator[None]:
-    from omnigent.policies.registry import load_registry
+    from pantheon.policies.registry import load_registry
 
     # HTTP uploads accept custom policies only when the server registers them.
     load_registry([__name__])

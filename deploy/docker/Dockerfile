@@ -1,4 +1,4 @@
-# Omnigent images: server (default target) + host (`--target host`).
+# Pantheon images: server (default target) + host (`--target host`).
 #
 # The default/final target builds the server image (external-runner
 # mode): the FastAPI / WebSocket coordinator — HTTP + SSE routes, the
@@ -7,15 +7,15 @@
 # and dial in via WS /v1/runner/tunnel.
 #
 # As a consequence: no tmux, no git, no harness SDK runtime
-# requirements in the final image. The omnigent package is still
+# requirements in the final image. The pantheon package is still
 # installed in full (its pyproject pulls claude-agent-sdk +
 # openai-agents transitively), so the bits are on disk; they are
 # simply never imported because HarnessProcessManager is never
 # invoked in this deployment mode.
 #
-# The `host` target is the inverse: a prebaked Omnigent HOST image for
-# remote sandboxes (e.g. `omnigent sandbox create --provider modal`)
-# and server-launched managed hosts. It bakes the full omnigent
+# The `host` target is the inverse: a prebaked Pantheon HOST image for
+# remote sandboxes (e.g. `pantheon sandbox create --provider modal`)
+# and server-launched managed hosts. It bakes the full pantheon
 # install plus the tools a host needs at runtime — git (workspaces /
 # worktrees), tmux (terminal sessions spawned by native harnesses),
 # and the coding-harness CLIs (claude / codex / pi, via Node; kiro-cli via
@@ -36,10 +36,10 @@
 #
 # Build (from repo root):
 #
-#   docker build -t omnigent-server:latest \
+#   docker build -t pantheon-server:latest \
 #                -f deploy/docker/Dockerfile .
 #
-#   docker build -t omnigent-host:latest --target host \
+#   docker build -t pantheon-host:latest --target host \
 #                -f deploy/docker/Dockerfile .
 #
 # To bake extra harness CLIs into a host image beyond the default set, build
@@ -50,7 +50,7 @@
 # Behind corporate package proxies (the host target also installs the
 # harness CLIs from npm, so it needs the npm proxy too):
 #
-#   docker build -t omnigent-server:latest \
+#   docker build -t pantheon-server:latest \
 #                -f deploy/docker/Dockerfile \
 #                --build-arg PYPI_INDEX_URL=https://pypi-proxy.example.com/simple \
 #                --build-arg NPM_CONFIG_REGISTRY=https://npm-proxy.example.com .
@@ -66,9 +66,9 @@ ARG NODE_VERSION=22
 # ── Web UI builder ──────────────────────────────────────
 # Builds the web SPA so `docker build` works from a clean checkout —
 # no separate `cd web && npm run build` step, no "SPA bundle missing"
-# hard-fail. vite.config emits to ../omnigent/server/static/web-ui
+# hard-fail. vite.config emits to ../pantheon/server/static/web-ui
 # (relative to web/), so from /web/web the bundle lands at
-# /web/omnigent/server/static/web-ui, which the server builder overlays.
+# /web/pantheon/server/static/web-ui, which the server builder overlays.
 # Server-only: the host target never reaches this stage.
 #
 # Pinned to the build host's platform: the bundle is arch-independent
@@ -96,7 +96,7 @@ RUN npm install -g pnpm@11.15.1
 RUN pnpm install --frozen-lockfile --filter web
 
 COPY web/ ./web/
-ARG VITE_OMNIGENT_HOST_ROUTING=false
+ARG VITE_PANTHEON_HOST_ROUTING=false
 RUN pnpm --filter web run build
 
 # ── Python builder (shared: server + host) ──────────────
@@ -128,14 +128,14 @@ COPY pyproject.toml setup.py ./
 # dependency bytes baked in by the install step.
 COPY LICENSE NOTICE ./
 COPY sdks/ ./sdks/
-COPY omnigent/ ./omnigent/
-# The built-in polly agent's packaged bundle (omnigent/resources/examples/
+COPY pantheon/ ./pantheon/
+# The built-in polly agent's packaged bundle (pantheon/resources/examples/
 # polly) is a symlink into the top-level examples/ tree. Ship examples/ so the
 # symlink resolves at boot; without it the new-session picker silently drops
 # polly (the seeder skips it when its bundle is absent). ~120K of YAML.
 COPY examples/ ./examples/
-# setup.py's _bundle_scripts copies this into omnigent/resources/scripts/
-# and aborts the build when it's absent (`omnigent uninstall` needs it).
+# setup.py's _bundle_scripts copies this into pantheon/resources/scripts/
+# and aborts the build when it's absent (`pantheon uninstall` needs it).
 COPY scripts/uninstall_oss.sh ./scripts/uninstall_oss.sh
 
 # Standalone venv we can copy out as a single directory. VIRTUAL_ENV
@@ -146,7 +146,7 @@ RUN python -m venv /opt/venv
 ENV VIRTUAL_ENV=/opt/venv \
     PATH="/opt/venv/bin:${PATH}"
 
-# Install omnigent. Editable install (-e) is required because
+# Install pantheon. Editable install (-e) is required because
 # pyproject.toml declares the sibling SDKs as editable path deps via
 # [tool.uv.sources]. The runtime stages preserve /build/ so the venv's
 # .pth references stay valid.
@@ -162,8 +162,8 @@ ARG PYPI_INDEX_URL=https://pypi.org/simple
 # Overlay the SPA bundle built in the web-builder stage, so a clean
 # checkout (with no prebuilt bundle on the host) still produces a
 # complete image. This replaces the old "prebuild or hard-fail" check.
-COPY --from=web-builder /web/omnigent/server/static/web-ui ./omnigent/server/static/web-ui
-RUN test -f ./omnigent/server/static/web-ui/index.html \
+COPY --from=web-builder /web/pantheon/server/static/web-ui ./pantheon/server/static/web-ui
+RUN test -f ./pantheon/server/static/web-ui/index.html \
     || (echo "ERROR: SPA bundle missing after web-builder stage — check the web build." && exit 1)
 
 # psycopg[binary] is not a baseline dep — pulled in by the
@@ -173,10 +173,10 @@ RUN uv pip install --no-cache-dir --index-url ${PYPI_INDEX_URL} 'psycopg[binary]
 # Optional managed-sandbox provider extras for the SERVER (the launcher imports
 # the provider SDK — e.g. the kubernetes client for `sandbox.provider:
 # kubernetes`). Off by default; the runner host image needs none of these. Build
-# with `--build-arg OMNIGENT_EXTRAS=kubernetes` (comma-separate for several).
-ARG OMNIGENT_EXTRAS=
-RUN if [ -n "${OMNIGENT_EXTRAS}" ]; then \
-        uv pip install --no-cache-dir --index-url ${PYPI_INDEX_URL} -e ".[${OMNIGENT_EXTRAS}]"; \
+# with `--build-arg PANTHEON_EXTRAS=kubernetes` (comma-separate for several).
+ARG PANTHEON_EXTRAS=
+RUN if [ -n "${PANTHEON_EXTRAS}" ]; then \
+        uv pip install --no-cache-dir --index-url ${PYPI_INDEX_URL} -e ".[${PANTHEON_EXTRAS}]"; \
     fi
 
 # ── Node alias stage ─────────────────────────────────────
@@ -185,7 +185,7 @@ RUN if [ -n "${OMNIGENT_EXTRAS}" ]; then \
 FROM node:${NODE_VERSION}-slim AS node-runtime
 
 # ── Host runtime base (shared by the host targets) ─────
-# Prebaked Omnigent host for remote sandboxes: full omnigent install,
+# Prebaked Pantheon host for remote sandboxes: full pantheon install,
 # git + tmux for harness runtime needs, procps + lsof so the antigravity-native
 # executor can discover agy's connect-RPC port (antigravity_native_rpc.py uses
 # `pgrep` in _list_agy_pids to find agy processes — with a /proc-scan fallback if
@@ -217,7 +217,7 @@ ENV NPM_CONFIG_REGISTRY=${NPM_CONFIG_REGISTRY}
 # IS_SANDBOX: devcontainer-convention flag consulted by Claude Code —
 # it refuses --dangerously-skip-permissions under root without it, and
 # sandbox containers run as root. The host forwards it to runners (see
-# _RUNNER_ENV_ALLOWLIST in omnigent/host/connect.py) so the
+# _RUNNER_ENV_ALLOWLIST in pantheon/host/connect.py) so the
 # claude-sdk harness can start. Only this image sets it; laptops never
 # have it.
 ENV PYTHONUNBUFFERED=1 \
@@ -263,8 +263,8 @@ COPY --from=node-runtime /usr/local/lib/node_modules /usr/local/lib/node_modules
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
-# The harness CLI set mirrors omnigent/onboarding/harness_install.py
-# (the binary/package map `omnigent setup` installs from) — keep the
+# The harness CLI set mirrors pantheon/onboarding/harness_install.py
+# (the binary/package map `pantheon setup` installs from) — keep the
 # two in sync. Unpinned on purpose: the official image is rebuilt by
 # CI, so it tracks the same "latest" a laptop install would get.
 RUN npm install -g --no-audit --no-fund \
@@ -311,7 +311,7 @@ RUN set -eu; \
       echo "ERROR: kiro-cli reports '${installed:-<none>}', expected '$KIRO_CLI_VERSION'." >&2; exit 1; }; \
     echo "kiro-cli ${KIRO_CLI_VERSION} pinned (sha256 verified)"
 # Antigravity CLI (`agy`) — the antigravity-native harness shells out to `agy`
-# on the host, launching it in a tmux pane (see omnigent/antigravity_native*.py),
+# on the host, launching it in a tmux pane (see pantheon/antigravity_native*.py),
 # so a managed host image must carry it. It is NOT an npm package
 # (harness_install.py lists agy as a non-npm, installer-script harness), so it
 # can't join the `npm install -g` set above. The tarball holds a single
@@ -322,7 +322,7 @@ RUN set -eu; \
 # Version + integrity pin: the native harness is behaviorally coupled to a
 # specific agy build (out-of-order transcript writes, connect-RPC quirks, and TUI
 # injection are all verified against 1.1.16 — grep ``agy 1.1.16`` under
-# omnigent/antigravity_native*). The official ``install.sh`` bootstrapper has NO
+# pantheon/antigravity_native*). The official ``install.sh`` bootstrapper has NO
 # version flag — it always fetches the LATEST build from an auto-updater manifest
 # and old builds are not retained at any stable, reconstructable URL — so it
 # cannot pin anything. Instead we fetch the exact, immutable per-arch release
@@ -362,7 +362,7 @@ RUN set -eu; \
     echo "agy ${AGY_VERSION} pinned (sha256 verified)"
 
 # GitHub CLI (`gh`) — the read-only "GitHub" side panel shells out to `gh` in the
-# runner (omnigent/runner/github_resource.py: `gh pr view` / `gh pr diff` /
+# runner (pantheon/runner/github_resource.py: `gh pr view` / `gh pr diff` /
 # `gh api .../pulls/<n>/files`) to render the session branch's PR + file diffs, so
 # a managed host image must carry it or the panel degrades to a "gh not installed"
 # state. Pinned + SHA256-verified per arch, like agy above; to bump, update
@@ -410,7 +410,7 @@ WORKDIR /root
 
 # CMD only — Modal's `Image.from_registry` (and the sandbox launchers
 # generally) supply their own entrypoint command; an ENTRYPOINT here
-# would hijack it. The hold-open default mirrors what `omnigent
+# would hijack it. The hold-open default mirrors what `pantheon
 # sandbox create` runs so a bare `docker run` behaves the same way.
 CMD ["sleep", "infinity"]
 
@@ -428,13 +428,13 @@ RUN pip install --no-cache-dir /build /build/sdks/python-client /build/sdks/ui \
 
 # Sandbox launchers run `bash -lc`, whose /etc/profile resets PATH to the system
 # Python; profile.d snippets are sourced after that, so this restores the venv.
-RUN echo 'export PATH="/opt/venv/bin:${PATH}"' > /etc/profile.d/omnigent-venv.sh
+RUN echo 'export PATH="/opt/venv/bin:${PATH}"' > /etc/profile.d/pantheon-venv.sh
 
 # Precompile the standard library and installed packages: neither the base image
 # nor the uv-built venv ships bytecode and PYTHONDONTWRITEBYTECODE stops caching,
 # so every Python start (host, runner, git helper) would recompile its imports.
 RUN python -c "import compileall, os, sys; [compileall.compile_dir(path, quiet=2, workers=0) for path in sys.path if os.path.isdir(path)]" \
- && python -c "import importlib.util as u, os, sys; missing = [name for name in ('asyncio', 'httpx', 'omnigent.host.connect') if not os.path.exists(u.cache_from_source(u.find_spec(name).origin))]; sys.exit(f'no bytecode for {missing}' if missing else 0)" \
+ && python -c "import importlib.util as u, os, sys; missing = [name for name in ('asyncio', 'httpx', 'pantheon.host.connect') if not os.path.exists(u.cache_from_source(u.find_spec(name).origin))]; sys.exit(f'no bytecode for {missing}' if missing else 0)" \
  && chown -R --from=root:root sandbox:sandbox /opt/venv
 
 # ── OpenShell host venv builder ─────────────────────────
@@ -458,10 +458,10 @@ COPY --from=builder /build /build
 COPY --from=openshell-venv-builder --chown=sandbox:sandbox /sandbox/.venv /sandbox/.venv
 ENV VIRTUAL_ENV=/sandbox/.venv \
     PATH="/sandbox/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-RUN echo 'export PATH="/sandbox/.venv/bin:${PATH}"' > /etc/profile.d/omnigent-venv.sh
+RUN echo 'export PATH="/sandbox/.venv/bin:${PATH}"' > /etc/profile.d/pantheon-venv.sh
 # Precompile, as in the host target: it needs the venv, so it cannot sit in host-base.
 RUN python -c "import compileall, os, sys; [compileall.compile_dir(path, quiet=2, workers=0) for path in sys.path if os.path.isdir(path)]" \
- && python -c "import importlib.util as u, os, sys; missing = [name for name in ('asyncio', 'httpx', 'omnigent.host.connect') if not os.path.exists(u.cache_from_source(u.find_spec(name).origin))]; sys.exit(f'no bytecode for {missing}' if missing else 0)" \
+ && python -c "import importlib.util as u, os, sys; missing = [name for name in ('asyncio', 'httpx', 'pantheon.host.connect') if not os.path.exists(u.cache_from_source(u.find_spec(name).origin))]; sys.exit(f'no bytecode for {missing}' if missing else 0)" \
  && chown -R --from=root:root sandbox:sandbox /sandbox/.venv
 WORKDIR /sandbox
 
@@ -479,7 +479,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # Preserve /build/ in the runtime stage — the venv's editable install
-# .pth files reference /build/omnigent and /build/sdks/* by absolute
+# .pth files reference /build/pantheon and /build/sdks/* by absolute
 # path. Copying these to /app/ would break the import paths silently.
 COPY --from=server-builder /opt/venv /opt/venv
 COPY --from=server-builder /build /build

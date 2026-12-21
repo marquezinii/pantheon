@@ -13,13 +13,13 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.harnesses.claude_native.program_status import (
+from pantheon.debug_logging import record_to_row
+from pantheon.harnesses.claude_native.program_status import (
     ERROR_HOOK_GRACE_S as _GRACE_S,
 )
-from omnigent.harnesses.claude_native.program_status import ClaudeProgramStatusPoller
-from omnigent.harnesses.claude_native.status_file import SessionStatusPoller
-from omnigent.terminals.program_status import ProgramStatusReader
+from pantheon.harnesses.claude_native.program_status import ClaudeProgramStatusPoller
+from pantheon.harnesses.claude_native.status_file import SessionStatusPoller
+from pantheon.terminals.program_status import ProgramStatusReader
 
 _ERROR_REPORT = {"state": "error", "app": "claude-code", "message": "API Error: 499"}
 # What Claude reports after a turn fails authentication, until the user signs in.
@@ -447,7 +447,7 @@ def test_error_report_leaves_the_failed_edge_to_the_stop_failure_hook(
             config_dir=tmp_path,
         ),
         on_status,
-        omnigent_session_id="synthetic-session",
+        pantheon_session_id="synthetic-session",
         terminal_instance_id="synthetic-terminal",
         terminal_launch_id="synthetic-launch",
     )

@@ -24,7 +24,7 @@
 // `allowImportingTsExtensions`, and Vite resolves it the same either way.
 import { getThemeRoots } from "./host.ts";
 
-export const STORAGE_KEY = "omnigent:ui-theme-palette";
+export const STORAGE_KEY = "pantheon:ui-theme-palette";
 
 /** Selectable color palettes. The first entry is the default (brand) look. */
 export const themePalettes = [
@@ -220,7 +220,7 @@ export interface PaletteMeta {
 export const PALETTES: readonly PaletteMeta[] = [
   {
     id: "omni",
-    label: "Omnigent",
+    label: "Pantheon",
     blurb: "The signature pink brand look.",
     light: {
       bg: "#fdf7fb",

@@ -27,22 +27,22 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.runtime import user_session_stream
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import RESERVED_USER_LOCAL, UnifiedAuthProvider
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.runtime import user_session_stream
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import RESERVED_USER_LOCAL, UnifiedAuthProvider
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import (
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import (
     SqlAlchemyPermissionStore,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 ALICE = "alice@example.com"
 BOB = "bob@example.com"
@@ -722,7 +722,7 @@ async def test_project_order_round_trip(project_client: httpx.AsyncClient, db_ur
     # A fresh store reads the persisted preference without a users-table column.
     from sqlalchemy import inspect
 
-    from omnigent.db.utils import get_or_create_engine
+    from pantheon.db.utils import get_or_create_engine
 
     assert "project_order" not in {
         column["name"] for column in inspect(get_or_create_engine(db_uri)).get_columns("users")
@@ -770,8 +770,8 @@ async def test_corrupt_order_does_not_break_project_discovery(
 ) -> None:
     from sqlalchemy import LargeBinary, bindparam, update
 
-    from omnigent.db.db_models import SqlPreference
-    from omnigent.db.utils import get_or_create_engine
+    from pantheon.db.db_models import SqlPreference
+    from pantheon.db.utils import get_or_create_engine
 
     for name in ("Z", "A"):
         (await project_client.post("/v1/projects", json={"name": name})).raise_for_status()

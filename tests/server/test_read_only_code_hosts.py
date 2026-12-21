@@ -6,8 +6,8 @@ import logging
 
 import pytest
 
-from omnigent.server import server_config
-from omnigent.server.read_only_code_hosts import (
+from pantheon.server import server_config
+from pantheon.server.read_only_code_hosts import (
     CODE_HOST_WRITE_CAPABILITIES,
     is_read_only_pull_request,
     mark_read_only,

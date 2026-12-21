@@ -1,6 +1,6 @@
 """E2E: the "Open links in the in-app browser" setting on the desktop shell.
 
-Plain Chromium stands in for Electron via a minimal ``window.omnigentDesktop``
+Plain Chromium stands in for Electron via a minimal ``window.pantheonDesktop``
 stub (as in ``test_browser_tab.py``) that records ``browserOpenOrNavigate``.
 """
 
@@ -38,7 +38,7 @@ window.__emitBrowserMetadata = (conversationId, title) => {{
     callback({{ conversationId, url: window.__views[conversationId], title }});
   }}
 }};
-window.omnigentDesktop = {{
+window.pantheonDesktop = {{
   kind: "electron",
   setBadgeCount() {{}},
   notify: () => Promise.resolve(false),

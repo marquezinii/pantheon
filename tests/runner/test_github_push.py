@@ -9,11 +9,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.runner import github_resource, pr_observer
-from omnigent.runner.git_providers import github_push
-from omnigent.runner.git_providers.github_push import push_operation, pushed_prs
-from omnigent.runner.pr_observer import _shell_segments, observe_tool_completion
-from omnigent.runner.session_prs import SessionPrRegistry
+from pantheon.runner import github_resource, pr_observer
+from pantheon.runner.git_providers import github_push
+from pantheon.runner.git_providers.github_push import push_operation, pushed_prs
+from pantheon.runner.pr_observer import _shell_segments, observe_tool_completion
+from pantheon.runner.session_prs import SessionPrRegistry
 
 PR_URL = "https://github.com/upstream/project/pull/42"
 PUSH_OUTPUT = (
@@ -267,7 +267,7 @@ def test_serialized_shell_envelope_reaches_the_push_lookup_decoded(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """``sys_os_shell`` serializes its envelope; git's status lines arrive in its stderr."""
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     row = {
         "state": "open",
         "head": {"ref": "feature/topic", "repo": {"full_name": "contributor/project"}},

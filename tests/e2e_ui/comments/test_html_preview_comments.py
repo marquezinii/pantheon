@@ -202,7 +202,7 @@ def test_html_comment_external_runtime_connects_under_strict_csp(
     """The emitted external bridge connects when inherited CSP blocks inline JS."""
     del built_spa
     assets = list(
-        (_REPO_ROOT / "omnigent/server/static/web-ui/assets").glob("htmlCommentBridgeRuntime-*.js")
+        (_REPO_ROOT / "pantheon/server/static/web-ui/assets").glob("htmlCommentBridgeRuntime-*.js")
     )
     assert len(assets) == 1, f"expected one emitted bridge asset, found {assets}"
 

@@ -26,7 +26,7 @@ describe("sidebarViewPreferences", () => {
 
   it("restores saved Status grouping while preserving ordering and metadata", () => {
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "pantheon:sidebar-view",
       JSON.stringify({ grouping: "status", ordering: "created", show: ["branch"] }),
     );
     expect(readSidebarViewPreferences()).toEqual({
@@ -38,7 +38,7 @@ describe("sidebarViewPreferences", () => {
 
   it("falls back per field on unknown or corrupt values", () => {
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "pantheon:sidebar-view",
       JSON.stringify({ grouping: "project", ordering: "status", show: ["pr", "branch", 3] }),
     );
     expect(readSidebarViewPreferences()).toEqual({
@@ -47,7 +47,7 @@ describe("sidebarViewPreferences", () => {
       show: ["branch"],
     });
 
-    localStorage.setItem("omnigent:sidebar-view", "{not json");
+    localStorage.setItem("pantheon:sidebar-view", "{not json");
     expect(readSidebarViewPreferences()).toEqual(DEFAULT_SIDEBAR_VIEW);
   });
 
@@ -57,12 +57,12 @@ describe("sidebarViewPreferences", () => {
     expect(readSidebarViewPreferences()).toMatchObject({ ordering: "custom", custom });
 
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "pantheon:sidebar-view",
       JSON.stringify({ ordering: "custom", custom: { base: "custom", since: 1, ids: [] } }),
     );
     expect(readSidebarViewPreferences()).toEqual(DEFAULT_SIDEBAR_VIEW);
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "pantheon:sidebar-view",
       JSON.stringify({
         ordering: "custom",
         custom: { base: "updated", since: 1, ids: ["a", 2, "a"] },
@@ -76,7 +76,7 @@ describe("sidebarViewPreferences", () => {
       throw new DOMException("Storage is disabled", "SecurityError");
     });
     expect(readSidebarViewPreferences()).toEqual(DEFAULT_SIDEBAR_VIEW);
-    expect(getItem).toHaveBeenCalledWith("omnigent:sidebar-view");
+    expect(getItem).toHaveBeenCalledWith("pantheon:sidebar-view");
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("Quota exceeded", "QuotaExceededError");
     });
@@ -85,7 +85,7 @@ describe("sidebarViewPreferences", () => {
 
   it("normalizes show fields to menu order", () => {
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "pantheon:sidebar-view",
       JSON.stringify({ show: ["branch", "updated", "branch"] }),
     );
     expect(readSidebarViewPreferences().show).toEqual(["updated", "branch"]);

@@ -89,16 +89,16 @@ function resolve(fn) {
   return match;
 }
 const cases = [
-  ["omnigent/inner/foo.py", "inner"],
-  ["omnigent/inner/claude_sdk_executor.py", "harness-claude"],
-  ["omnigent/inner/kimi_executor.py", "harness-kimi"],
-  ["omnigent/inner/kiro_native_harness.py", "harness-kiro"],
+  ["pantheon/inner/foo.py", "inner"],
+  ["pantheon/inner/claude_sdk_executor.py", "harness-claude"],
+  ["pantheon/inner/kimi_executor.py", "harness-kimi"],
+  ["pantheon/inner/kiro_native_harness.py", "harness-kiro"],
   ["web/src/main.tsx", "web"],
   ["web/ios/App.swift", "mobile-app"],
   ["web/android/app/src/main/MainActivity.kt", "android-app"],
   ["web/electron/main.ts", "desktop-app"],
-  ["omnigent/server/api.py", "server"],
-  ["omnigent/server/auth.py", "auth"],
+  ["pantheon/server/api.py", "server"],
+  ["pantheon/server/auth.py", "auth"],
 ];
 for (const [fn, key] of cases) {
   const m = resolve(fn);

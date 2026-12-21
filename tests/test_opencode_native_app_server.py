@@ -13,8 +13,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.opencode_native import app_server as appsrv
-from omnigent.harnesses.opencode_native.app_server import (
+from pantheon.harnesses.opencode_native import app_server as appsrv
+from pantheon.harnesses.opencode_native.app_server import (
     OpenCodeCliNotFoundError,
     OpenCodeNativeServer,
     OpenCodeVersionError,
@@ -26,7 +26,7 @@ from omnigent.harnesses.opencode_native.app_server import (
     opencode_terminal_env,
     parse_opencode_version,
 )
-from omnigent.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR
+from pantheon.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR
 
 
 class _FakeStdin:
@@ -156,7 +156,7 @@ def test_filtered_server_env_sets_xdg_and_password(
 def test_filtered_server_env_honors_runner_passthrough(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", "GH_TOKEN, GH_CONFIG_DIR, MISSING")
+    monkeypatch.setenv("PANTHEON_RUNNER_ENV_PASSTHROUGH", "GH_TOKEN, GH_CONFIG_DIR, MISSING")
     monkeypatch.setenv("GH_TOKEN", "ghp_example")
     monkeypatch.setenv("GH_CONFIG_DIR", "/home/user/.config/gh")
     monkeypatch.setenv("UNLISTED_SECRET", "nope")
@@ -173,7 +173,7 @@ def test_filtered_server_env_keeps_variables_forwarded_for_the_session(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setenv(
-        "OMNIGENT_RUNNER_SESSION_ENV_NAMES", "ARCATERM_CAPABILITY,ARCATERM_EMPTY,OPENCODE_CONFIG"
+        "PANTHEON_RUNNER_SESSION_ENV_NAMES", "ARCATERM_CAPABILITY,ARCATERM_EMPTY,OPENCODE_CONFIG"
     )
     monkeypatch.setenv("ARCATERM_CAPABILITY", "capability-for-pane-1")
     monkeypatch.setenv("ARCATERM_EMPTY", "")
@@ -203,7 +203,7 @@ def test_filtered_server_env_drops_global_opencode_config(
     monkeypatch.setenv("OPENCODE_CONFIG_CONTENT", '{"model": "project/model"}')
     monkeypatch.setenv("OPENCODE_DISABLE_AUTOUPDATE", "1")
     monkeypatch.setenv(
-        "OMNIGENT_RUNNER_ENV_PASSTHROUGH", "OPENCODE_CONFIG,OPENCODE_CONFIG_CONTENT"
+        "PANTHEON_RUNNER_ENV_PASSTHROUGH", "OPENCODE_CONFIG,OPENCODE_CONFIG_CONTENT"
     )
     env = filtered_server_env(bridge_dir=tmp_path, auth_secret="pw")
     assert "OPENCODE_CONFIG" not in env
@@ -226,7 +226,7 @@ def test_filtered_server_env_keeps_host_gh_login_visible(
     monkeypatch.setenv("HOME", str(host_home))
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
     monkeypatch.delenv("GH_CONFIG_DIR", raising=False)
-    monkeypatch.delenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_ENV_PASSTHROUGH", raising=False)
     if host_layout == "home_config":
         gh_config = host_home / ".config" / "gh"
     elif host_layout == "xdg_config_home":
@@ -254,7 +254,7 @@ def test_filtered_server_env_without_host_gh_dir_stays_isolated(
     """With no resolvable host gh dir, env construction still succeeds and omits
     GH_CONFIG_DIR rather than raising, keeping the XDG isolation intact."""
     monkeypatch.delenv("GH_CONFIG_DIR", raising=False)
-    monkeypatch.delenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_ENV_PASSTHROUGH", raising=False)
 
     def _no_host_dir() -> str:
         raise RuntimeError("host gh config dir unknown")
@@ -283,7 +283,7 @@ def test_filtered_server_env_drops_inherited_opencode_state(
     monkeypatch.setenv("OPENCODE_PASSWORD", "parent-secret")
     monkeypatch.setenv("OPENCODE_SERVER_PASSWORD", "parent-secret")
     monkeypatch.setenv(
-        "OMNIGENT_RUNNER_ENV_PASSTHROUGH", "OPENCODE_CONFIG_DIR,OPENCODE_DB,OPENCODE_PASSWORD"
+        "PANTHEON_RUNNER_ENV_PASSTHROUGH", "OPENCODE_CONFIG_DIR,OPENCODE_DB,OPENCODE_PASSWORD"
     )
     env = filtered_server_env(bridge_dir=tmp_path, auth_secret="pw")
     assert "OPENCODE_CONFIG_DIR" not in env
@@ -533,7 +533,7 @@ async def test_start_raises_on_unsupported_version_without_env(
 ) -> None:
     monkeypatch.setattr(appsrv.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(appsrv, "resolve_opencode_version", lambda _path: "1.18.16")
-    monkeypatch.delenv("OMNIGENT_OPENCODE_SKIP_VERSION_CHECK", raising=False)
+    monkeypatch.delenv("PANTHEON_OPENCODE_SKIP_VERSION_CHECK", raising=False)
     server = OpenCodeNativeServer(
         bridge_dir=tmp_path,
         workspace=tmp_path,
@@ -561,7 +561,7 @@ async def test_start_skips_version_gate_when_env_set(
 ) -> None:
     monkeypatch.setattr(appsrv.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(appsrv, "resolve_opencode_version", lambda _path: "1.18.16")
-    monkeypatch.setenv("OMNIGENT_OPENCODE_SKIP_VERSION_CHECK", "1")
+    monkeypatch.setenv("PANTHEON_OPENCODE_SKIP_VERSION_CHECK", "1")
     server = OpenCodeNativeServer(
         bridge_dir=tmp_path,
         workspace=tmp_path,

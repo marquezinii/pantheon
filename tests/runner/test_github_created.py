@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runner import github_resource, pr_observer
-from omnigent.runner.git_providers import github_created
-from omnigent.runner.git_providers.github_created import created_prs
-from omnigent.runner.pr_observer import observe_hook, observe_tool_completion
-from omnigent.runner.session_prs import SessionPrRegistry
+from pantheon.runner import github_resource, pr_observer
+from pantheon.runner.git_providers import github_created
+from pantheon.runner.git_providers.github_created import created_prs
+from pantheon.runner.pr_observer import observe_hook, observe_tool_completion
+from pantheon.runner.session_prs import SessionPrRegistry
 
 NEW = "https://github.com/example/one/pull/41"
 NEWER = "https://github.com/example/one/pull/42"
@@ -81,7 +81,7 @@ def observe_create(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gh: list[list[str]]
 ) -> Callable[[str, str], dict[str, str]]:
     """Report a Claude Bash call whose metadata names NEWER as created; return the registry."""
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
 
     def observe(command: str, stdout: str) -> dict[str, str]:
         with _drained_lookups(monkeypatch):
@@ -256,7 +256,7 @@ def test_serialized_shell_envelopes_keep_stderr_and_failures_out(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gh: list[list[str]], envelope: dict
 ) -> None:
     """``sys_os_shell`` returns its envelope as JSON text; stderr and exit codes still apply."""
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     with _drained_lookups(monkeypatch):
         observe_tool_completion(
             "conv_serialized",

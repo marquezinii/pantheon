@@ -63,7 +63,7 @@ _EVALUATE_ROUTE = re.compile(r"/v1/sessions/(?P<session_id>[^/?\s]+)/policies/ev
 _PII_POLICY: dict[str, Any] = {
     "no_pii": {
         "type": "function",
-        "handler": "omnigent.policies.builtins.safety.deny_pii_in_llm_request",
+        "handler": "pantheon.policies.builtins.safety.deny_pii_in_llm_request",
         "factory_params": {"pii_types": ["email"]},
     },
 }
@@ -239,7 +239,7 @@ class _EvaluateLimitingDoor:
 
 def _runner_log_tail(host_home: Path) -> str:
     """Return the tail of the host-launched runners' logs, for failure messages."""
-    logs = sorted((host_home / ".omnigent" / "logs" / "runner").glob("runner-*.log"))
+    logs = sorted((host_home / ".pantheon" / "logs" / "runner").glob("runner-*.log"))
     return "\n".join(f"--- {log.name}\n{log.read_text(errors='replace')[-3000:]}" for log in logs)
 
 

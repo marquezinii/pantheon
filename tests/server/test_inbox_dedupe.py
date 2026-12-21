@@ -6,9 +6,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities import InboxItem
-from omnigent.server import inbox_dedupe
-from omnigent.server.inbox_dedupe import (
+from pantheon.entities import InboxItem
+from pantheon.server import inbox_dedupe
+from pantheon.server.inbox_dedupe import (
     DedupeInputs,
     InvalidLinkError,
     canonical_link,
@@ -17,7 +17,7 @@ from omnigent.server.inbox_dedupe import (
     normalize_topic,
     server_card_key,
 )
-from omnigent.stores.inbox_item_store import is_server_card_key
+from pantheon.stores.inbox_item_store import is_server_card_key
 
 
 @pytest.mark.parametrize(

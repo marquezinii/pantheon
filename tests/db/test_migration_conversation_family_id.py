@@ -9,15 +9,15 @@ from alembic import command
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
-from omnigent.db.db_models import SqlConversationMetadata, Uuid16
+from pantheon.db.db_models import SqlConversationMetadata, Uuid16
 
 
 def test_family_id_migration_preserves_metadata_and_indexes_membership() -> None:
     migration = import_module(
-        "omnigent.db.migrations.versions.f1c7a9e2b406_add_conversation_family_id"
+        "pantheon.db.migrations.versions.f1c7a9e2b406_add_conversation_family_id"
     )
     table = sa.Table(
-        "omnigent_conversation_metadata",
+        "pantheon_conversation_metadata",
         sa.MetaData(),
         sa.Column("workspace_id", sa.BigInteger(), primary_key=True),
         sa.Column("id", Uuid16(), primary_key=True),
@@ -43,16 +43,16 @@ def test_family_id_migration_preserves_metadata_and_indexes_membership() -> None
         indexes = sa.inspect(connection).get_indexes(table.name)
         assert indexes[0]["column_names"] == ["workspace_id", "family_id", "id"]
         assert connection.exec_driver_sql(
-            "SELECT COUNT(*) FROM omnigent_conversation_metadata WHERE family_id IS NULL"
+            "SELECT COUNT(*) FROM pantheon_conversation_metadata WHERE family_id IS NULL"
         ).scalar_one() == len(original)
 
         family = bytes.fromhex("a" * 32)
         connection.exec_driver_sql(
-            "UPDATE omnigent_conversation_metadata SET family_id = ? WHERE id != ?",
+            "UPDATE pantheon_conversation_metadata SET family_id = ? WHERE id != ?",
             (family, bytes.fromhex("3" * 32)),
         )
         query = (
-            "SELECT id FROM omnigent_conversation_metadata "
+            "SELECT id FROM pantheon_conversation_metadata "
             "WHERE workspace_id = ? AND family_id = ? AND id > ? ORDER BY id LIMIT 1"
         )
         params = (0, family, bytes.fromhex("1" * 32))
@@ -67,7 +67,7 @@ def test_family_id_migration_preserves_metadata_and_indexes_membership() -> None
         connection.execute(table.insert(), {"workspace_id": 0, "id": "4" * 32})
         assert (
             connection.exec_driver_sql(
-                "SELECT family_id FROM omnigent_conversation_metadata "
+                "SELECT family_id FROM pantheon_conversation_metadata "
                 "WHERE workspace_id = 0 AND id = ?",
                 (bytes.fromhex("4" * 32),),
             ).scalar_one()
@@ -83,8 +83,8 @@ def test_family_id_migration_preserves_metadata_and_indexes_membership() -> None
 
 
 def test_family_schema_bootstrap_and_upgrade_agree(db_uri: str) -> None:
-    from omnigent.db.cockroachdb import _crdb_server_version, _prepare_crdb_schema_transaction
-    from omnigent.db.utils import (
+    from pantheon.db.cockroachdb import _crdb_server_version, _prepare_crdb_schema_transaction
+    from pantheon.db.utils import (
         _build_alembic_config,
         _get_current_db_revision,
         get_or_create_engine,
@@ -93,9 +93,9 @@ def test_family_schema_bootstrap_and_upgrade_agree(db_uri: str) -> None:
     engine = get_or_create_engine(db_uri)
     original_revision = _get_current_db_revision(engine)
     migration = import_module(
-        "omnigent.db.migrations.versions.f1c7a9e2b406_add_conversation_family_id"
+        "pantheon.db.migrations.versions.f1c7a9e2b406_add_conversation_family_id"
     )
-    table = "omnigent_conversation_metadata"
+    table = "pantheon_conversation_metadata"
     index = "ix_conversation_metadata_family_id"
 
     def schema():

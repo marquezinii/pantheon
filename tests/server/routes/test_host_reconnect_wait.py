@@ -6,12 +6,12 @@ import asyncio
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.host.frames import HostHelloFrame
-from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes._sessions.orchestration import _wait_for_host_reconnect
+from pantheon.db.db_models import workspace_scope
+from pantheon.host.frames import HostHelloFrame
+from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
+from pantheon.runner.transports.ws_tunnel.registry import TunnelRegistry
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes._sessions.orchestration import _wait_for_host_reconnect
 from tests.server.test_host_registry import FakeWebSocket
 
 pytestmark = pytest.mark.asyncio

@@ -51,7 +51,7 @@ describe("remarkFindUnclosedFences", () => {
 
     transform(tree, file);
 
-    expect([...(file.data.omnigentUnclosedFenceStarts as Set<number>)]).toEqual([20]);
+    expect([...(file.data.pantheonUnclosedFenceStarts as Set<number>)]).toEqual([20]);
   });
 });
 
@@ -66,7 +66,7 @@ describe("rehypeMarkUnclosedFences", () => {
   it("marks only the pre whose fence the parser found unclosed", () => {
     const closed = pre(0);
     const unclosed = pre(20);
-    const file = { data: { omnigentUnclosedFenceStarts: new Set([20]) } };
+    const file = { data: { pantheonUnclosedFenceStarts: new Set([20]) } };
 
     rehypeMarkUnclosedFences()({ type: "root", children: [closed, unclosed] }, file);
 

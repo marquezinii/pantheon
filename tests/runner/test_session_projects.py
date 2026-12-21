@@ -5,9 +5,9 @@ import json
 import httpx
 import pytest
 
-from omnigent.runner import session_projects
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.runner.session_projects import (
+from pantheon.runner import session_projects
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.runner.session_projects import (
     execute_project_list,
     execute_project_update,
     execute_session_update,
@@ -299,7 +299,7 @@ async def test_update_renames_pins_and_archives_in_one_patch_with_the_source_hea
     assert first.headers[ORCHESTRATION_SOURCE_HEADER] == SOURCE
     body = json.loads(first.content)
     assert body["title"] == "Release notes"
-    assert set(body) == {"title", "labels"} and int(body["labels"]["omnigent.pinned"]) > 0
+    assert set(body) == {"title", "labels"} and int(body["labels"]["pantheon.pinned"]) > 0
     assert json.loads(second.content) == {"archived": True}
 
 
@@ -309,7 +309,7 @@ async def test_update_skips_the_patch_when_nothing_changes():
         "id": PARENT,
         "title": "Same",
         "archived": True,
-        "labels": {"omnigent.pinned": "1700000000000"},
+        "labels": {"pantheon.pinned": "1700000000000"},
     }
     async with _client(_organize_server(requests, snapshot)) as client:
         result = json.loads(
@@ -325,7 +325,7 @@ async def test_update_skips_the_patch_when_nothing_changes():
     assert result["status"] == "unchanged"
     assert unpinned["status"] == "updated"
     (patched,) = [r for r in requests if r.method == "PATCH"]
-    assert json.loads(patched.content) == {"labels": {"omnigent.pinned": ""}}
+    assert json.loads(patched.content) == {"labels": {"pantheon.pinned": ""}}
 
 
 async def test_update_lets_a_family_member_rename_but_not_refile():
@@ -451,7 +451,7 @@ async def test_list_forwards_search_and_filters_and_marks_pinned_and_archived():
             return httpx.Response(200, json={"data": []})
         seen.append(request.url.params)
         rows = [
-            {"id": PARENT, "status": "idle", "labels": {"omnigent.pinned": "1"}},
+            {"id": PARENT, "status": "idle", "labels": {"pantheon.pinned": "1"}},
             {"id": FAMILY_MEMBER, "status": "idle", "archived": True},
         ]
         return httpx.Response(200, json={"data": rows, "has_more": False})
@@ -657,7 +657,7 @@ async def test_project_rename_reports_members_it_could_not_move_across_pages():
 
 
 async def test_project_rename_warns_when_the_member_walk_hits_its_page_cap(monkeypatch):
-    from omnigent.runner import session_projects
+    from pantheon.runner import session_projects
 
     monkeypatch.setattr(session_projects, "_MAX_LOOKUP_PAGES", 2)
     requests: list[httpx.Request] = []
@@ -711,7 +711,7 @@ async def test_update_sends_title_archive_and_an_existing_project_in_one_patch()
 
 @pytest.mark.parametrize("failure", ["http-503", "page-cap"])
 async def test_project_update_writes_nothing_when_project_discovery_fails(failure, monkeypatch):
-    from omnigent.runner import session_projects
+    from pantheon.runner import session_projects
 
     monkeypatch.setattr(session_projects, "_MAX_LOOKUP_PAGES", 2)
     requests: list[httpx.Request] = []
@@ -947,7 +947,7 @@ async def test_update_archives_and_closes_a_sub_agent_on_the_callers_runner(titl
     (patch,) = [r for r in requests if r.method == "PATCH"]
     assert patch.url.path == f"/v1/sessions/{SUB_AGENT}"
     assert patch.headers[ORCHESTRATION_SOURCE_HEADER] == SOURCE
-    expected = {"archived": True, "labels": {"omnigent.closed": "true"}}
+    expected = {"archived": True, "labels": {"pantheon.closed": "true"}}
     if stored_title is not None:
         expected["title"] = stored_title
         assert len(stored_title) <= 200
@@ -994,7 +994,7 @@ async def test_update_tombstones_a_label_only_closed_sub_agent(archived):
         "parent_session_id": PARENT,
         "title": "researcher:auth",
         "archived": archived,
-        "labels": {"omnigent.closed": "true"},
+        "labels": {"pantheon.closed": "true"},
     }
     async with _client(_organize_server(requests, snapshot)) as client:
         result = json.loads(
@@ -1007,7 +1007,7 @@ async def test_update_tombstones_a_label_only_closed_sub_agent(archived):
     expected = {
         "archived": True,
         "title": f"researcher:auth:closed:{SUB_AGENT}",
-        "labels": {"omnigent.closed": "true"},
+        "labels": {"pantheon.closed": "true"},
     }
     assert json.loads(patch.content) == expected
 

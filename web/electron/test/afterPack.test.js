@@ -14,11 +14,11 @@ const X64 = 1;
 const ARM64 = 3;
 const UNIVERSAL = 4;
 
-/** A packed `Omnigent.app` holding the given Keychain bindings; returns the pack context. */
+/** A packed `Pantheon.app` holding the given Keychain bindings; returns the pack context. */
 function packedApp(root, arch, bindings, platform = "darwin") {
   const unpacked = path.join(
     root,
-    "Omnigent.app",
+    "Pantheon.app",
     "Contents",
     "Resources",
     "app.asar.unpacked",
@@ -35,7 +35,7 @@ function packedApp(root, arch, bindings, platform = "darwin") {
     electronPlatformName: platform,
     arch,
     appOutDir: root,
-    packager: { appInfo: { productFilename: "Omnigent" } },
+    packager: { appInfo: { productFilename: "Pantheon" } },
   };
 }
 
@@ -46,7 +46,7 @@ describe("afterPack", () => {
     ["a universal app with one binding", UNIVERSAL, ["arm64"], /keyring\.darwin-x64\.node/],
   ]) {
     it(`refuses ${name} and says how to install it`, async () => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-after-pack-"));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-after-pack-"));
       try {
         await assert.rejects(afterPack(packedApp(root, arch, bindings)), (err) => {
           assert.match(err.message, missing);
@@ -55,7 +55,7 @@ describe("afterPack", () => {
         });
         // Nothing was added to an app that is about to be thrown away.
         assert.equal(
-          fs.existsSync(path.join(root, "Omnigent.app", "Contents", "Resources", "Assets.car")),
+          fs.existsSync(path.join(root, "Pantheon.app", "Contents", "Resources", "Assets.car")),
           false,
         );
       } finally {
@@ -65,11 +65,11 @@ describe("afterPack", () => {
   }
 
   it("accepts an app that carries the binding for its CPU", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-after-pack-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-after-pack-"));
     try {
       await afterPack(packedApp(root, ARM64, ["x64", "arm64"]));
       assert.equal(
-        fs.existsSync(path.join(root, "Omnigent.app", "Contents", "Resources", "Assets.car")),
+        fs.existsSync(path.join(root, "Pantheon.app", "Contents", "Resources", "Assets.car")),
         true,
       );
     } finally {
@@ -78,7 +78,7 @@ describe("afterPack", () => {
   });
 
   it("leaves other platforms alone", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-after-pack-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-after-pack-"));
     try {
       await afterPack(packedApp(root, X64, [], "linux"));
     } finally {

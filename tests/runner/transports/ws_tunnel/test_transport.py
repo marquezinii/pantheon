@@ -11,7 +11,7 @@ import asyncio
 import httpx
 import pytest
 
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.runner.transports.ws_tunnel.frames import (
     HelloFrame,
     RequestCancelFrame,
     RequestFrame,
@@ -20,8 +20,8 @@ from omnigent.runner.transports.ws_tunnel.frames import (
     ResponseHeadFrame,
     decode_frame,
 )
-from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-from omnigent.runner.transports.ws_tunnel.transport import (
+from pantheon.runner.transports.ws_tunnel.registry import TunnelRegistry
+from pantheon.runner.transports.ws_tunnel.transport import (
     CANCEL_ON_ABANDON,
     WSTunnelTransport,
     _TunneledByteStream,
@@ -134,7 +134,7 @@ async def test_handle_async_request_returns_response() -> None:
 
     response = await task
     assert response.status_code == 200
-    assert response.extensions["omnigent_runner_connection"] == {
+    assert response.extensions["pantheon_runner_connection"] == {
         "runner_id": "r1",
         "runner_version": session.hello.runner_version,
         "connection_id": session.hello.connection_id,
@@ -150,7 +150,7 @@ async def test_handle_async_request_returns_response() -> None:
     # After iteration, the request should be closed.
     assert req_id not in session.in_flight
     replacement = reg.register("r1", _NoopWS(), _hello())
-    assert response.extensions["omnigent_runner_connection"]["generation"] == session.generation
+    assert response.extensions["pantheon_runner_connection"]["generation"] == session.generation
     assert replacement.generation != session.generation
 
 
@@ -354,7 +354,7 @@ async def _abandon_post(
 @pytest.mark.asyncio
 async def test_a_request_abandoned_while_queued_is_never_written_and_frees_its_body() -> None:
     """A slow tunnel mustn't keep an abandoned upload's bytes, or still deliver them."""
-    from omnigent.server.routes.runner_tunnel import _sender_loop
+    from pantheon.server.routes.runner_tunnel import _sender_loop
 
     ws = _RecordingWS()
     reg = TunnelRegistry()

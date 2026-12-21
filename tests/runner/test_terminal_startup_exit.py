@@ -8,11 +8,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.inner.datamodel import TerminalEnvSpec
-from omnigent.inner.terminal import TerminalCreateResult
-from omnigent.runner.native import orchestration
-from omnigent.runner.resource_registry import (
+from pantheon.debug_logging import record_to_row
+from pantheon.inner.datamodel import TerminalEnvSpec
+from pantheon.inner.terminal import TerminalCreateResult
+from pantheon.runner.native import orchestration
+from pantheon.runner.resource_registry import (
     CLAUDE_NATIVE_TERMINAL_ROLE,
     CODEX_NATIVE_TERMINAL_ROLE,
     PI_NATIVE_TERMINAL_ROLE,
@@ -20,8 +20,8 @@ from omnigent.runner.resource_registry import (
     TerminalExitEvent,
     TerminalLifecycle,
 )
-from omnigent.terminals import registry as terminal_registry_module
-from omnigent.terminals.registry import TerminalRegistry
+from pantheon.terminals import registry as terminal_registry_module
+from pantheon.terminals.registry import TerminalRegistry
 from tests.runner.helpers import make_test_terminal_instance
 
 
@@ -38,7 +38,7 @@ async def test_dead_before_observation_records_exit_without_publishing_a_resourc
     capture: str,
     role: str,
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_HARNESS_STDERR_ENABLED", capture)
+    monkeypatch.setenv("PANTHEON_HARNESS_STDERR_ENABLED", capture)
     terminals = TerminalRegistry()
     resources = SessionResourceRegistry(terminal_registry=terminals)
     resources._set_session_status_memo("failed-child", "running", record_activity=True)
@@ -84,7 +84,7 @@ async def test_dead_before_observation_records_exit_without_publishing_a_resourc
         else resources.launch_required_terminal
     )
 
-    with caplog.at_level(logging.INFO, logger="omnigent.runner.resource_registry"):
+    with caplog.at_level(logging.INFO, logger="pantheon.runner.resource_registry"):
         with pytest.raises(RuntimeError, match="exit status 2") as exited:
             await launch(
                 "failed-child",
@@ -145,7 +145,7 @@ async def test_dead_before_observation_records_exit_without_publishing_a_resourc
     assert context["failure_id"] == error["error_id"]
     assert context["failure_source"] == "native_terminal_start"
     assert context["exception_type"] == "TerminalExitedDuringLaunch"
-    assert context["native_launch_code_origin"].startswith("omnigent.")
+    assert context["native_launch_code_origin"].startswith("pantheon.")
     assert "private-startup-token" not in str(context)
     assert event == {
         "type": "session.status",
@@ -192,7 +192,7 @@ async def test_observed_exit_before_input_ready_records_redacted_pane(
     secret = "private-startup-token-" * 20
     instance._remember_pane_snapshot(f"Authorization: Bearer {secret}\n{pane}" if pane else "")
 
-    with caplog.at_level(logging.INFO, logger="omnigent.runner.resource_registry"):
+    with caplog.at_level(logging.INFO, logger="pantheon.runner.resource_registry"):
         await resources._finalize_terminal_exit(
             session_id="startup-exit",
             terminal_name="claude",

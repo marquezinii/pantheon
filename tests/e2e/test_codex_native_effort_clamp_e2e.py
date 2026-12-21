@@ -1,7 +1,7 @@
 """End-to-end test: native Codex sessions preserve ``max``/``ultra`` effort.
 
 Regression guard: launching a native Codex session (``codex-native`` harness,
-e.g. ``omnigent codex``) copies the user's ``config.toml`` into the per-session
+e.g. ``pantheon codex``) copies the user's ``config.toml`` into the per-session
 ``CODEX_HOME`` via ``_populate_codex_home_config``, and
 ``_normalize_copied_codex_effort`` used to validate the copied top-level
 ``model_reasoning_effort`` against ``CODEX_EFFORTS`` (the in-process Responses
@@ -9,7 +9,7 @@ API ladder, capped at ``xhigh``) instead of ``CODEX_NATIVE_EFFORTS`` (which
 carries ``max`` and ``ultra``). A user with ``model_reasoning_effort = "max"``
 (or ``"ultra"``) therefore had their reasoning effort silently clamped to
 ``"xhigh"`` in the session copy at
-``~/.omnigent/codex-native/<session>/codex-home/config.toml``.
+``~/.pantheon/codex-native/<session>/codex-home/config.toml``.
 
 Unlike the sibling
 ``test_codex_native_session_config_preserves_effort_e2e.py`` (which covers the
@@ -17,8 +17,8 @@ default ``~/.codex`` source resolved from ``HOME`` with ``CODEX_HOME`` unset),
 this test pins the copy source explicitly via the ``CODEX_HOME`` environment
 variable, so both config-source resolution paths stay guarded.
 
-This drives the real user journey end-to-end: a real ``omnigent server``, the
-real ``omnigent codex --server`` CLI wrapper (which spawns its own runner and a
+This drives the real user journey end-to-end: a real ``pantheon server``, the
+real ``pantheon codex --server`` CLI wrapper (which spawns its own runner and a
 ``codex-native-ui`` session), and the real per-session ``CODEX_HOME``
 materialization — then asserts the copied effort survived verbatim and the
 user's real config was never touched.
@@ -26,7 +26,7 @@ user's real config was never touched.
 Environment requirements
 ------------------------
 * A ``codex`` CLI on ``PATH``. No Codex **login** is required (unlike the
-  sibling ``OMNIGENT_E2E_CODEX_NATIVE``-gated turn-driving tests): the bug
+  sibling ``PANTHEON_E2E_CODEX_NATIVE``-gated turn-driving tests): the bug
   fires while the runner materializes the session ``CODEX_HOME`` at launch,
   before any Codex authentication or model turn, so this test never waits on
   the TUI becoming interactive.
@@ -47,10 +47,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.testing.process_reaper import reap_leaked_omnigent_processes
+from pantheon.testing.process_reaper import reap_leaked_pantheon_processes
 from tests.e2e._native_resume_helpers import (
     cli_env,
-    omnigent_console_script,
+    pantheon_console_script,
     spawn_cli_background,
 )
 
@@ -76,12 +76,12 @@ def _wait_for_session_config(home_dir: Path, timeout: float) -> Path:
     Poll for the per-session ``codex-home/config.toml`` under *home_dir*.
 
     :param home_dir: The (isolated) ``$HOME`` the CLI and its runner use; the
-        bridge root is ``<home>/.omnigent/codex-native/``.
+        bridge root is ``<home>/.pantheon/codex-native/``.
     :param timeout: Max seconds to wait for the copy to materialize.
     :returns: Path to the session's private ``config.toml``.
     :raises AssertionError: If no session config appears within *timeout*.
     """
-    root = home_dir / ".omnigent" / "codex-native"
+    root = home_dir / ".pantheon" / "codex-native"
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         matches = sorted(root.glob("*/codex-home/config.toml"))
@@ -100,10 +100,10 @@ def test_codex_native_session_config_preserves_native_effort(
     effort: str,
 ) -> None:
     """
-    ``omnigent codex`` keeps ``model_reasoning_effort = "max"/"ultra"`` intact.
+    ``pantheon codex`` keeps ``model_reasoning_effort = "max"/"ultra"`` intact.
 
     Stages a user home whose ``~/.codex/config.toml`` sets a codex-native
-    reasoning effort above ``xhigh``, launches the real ``omnigent codex
+    reasoning effort above ``xhigh``, launches the real ``pantheon codex
     --server`` CLI against a real server, waits for the runner to materialize
     the per-session ``CODEX_HOME`` copy, and asserts the copied top-level
     ``model_reasoning_effort`` is the configured value — not clamped to
@@ -125,13 +125,13 @@ def test_codex_native_session_config_preserves_native_effort(
 
     env = cli_env()
     # Isolate the journey from the invoking machine: the bridge root
-    # (~/.omnigent/codex-native) derives from the data dir, and the copy *source*
+    # (~/.pantheon/codex-native) derives from the data dir, and the copy *source*
     # from CODEX_HOME (defaulted to ~/.codex — pinned explicitly for determinism).
     env["HOME"] = str(home_dir)
-    env["OMNIGENT_DATA_DIR"] = str(home_dir / ".omnigent")
+    env["PANTHEON_DATA_DIR"] = str(home_dir / ".pantheon")
     env["CODEX_HOME"] = str(codex_src)
 
-    omni = str(omnigent_console_script())
+    omni = str(pantheon_console_script())
     handle = spawn_cli_background(
         [omni, "codex", "--server", resume_test_server],
         env=env,
@@ -161,4 +161,4 @@ def test_codex_native_session_config_preserves_native_effort(
         )
     finally:
         handle.terminate()
-        reap_leaked_omnigent_processes(home_dir / ".omnigent")
+        reap_leaked_pantheon_processes(home_dir / ".pantheon")

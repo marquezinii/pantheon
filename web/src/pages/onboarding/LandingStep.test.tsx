@@ -34,11 +34,11 @@ describe("LandingStep", () => {
   });
 
   it("makes the first preset's split button the only CTA", () => {
-    const props = renderLanding({ managedServers: ["https://team.example.com/omnigent?o=1"] });
+    const props = renderLanding({ managedServers: ["https://team.example.com/pantheon?o=1"] });
 
     // Primary button names the first preset's host label.
     fireEvent.click(screen.getByRole("button", { name: "Join your team (team)" }));
-    expect(props.onJoinManaged).toHaveBeenCalledWith("https://team.example.com/omnigent?o=1");
+    expect(props.onJoinManaged).toHaveBeenCalledWith("https://team.example.com/pantheon?o=1");
     expect(screen.queryByRole("button", { name: /get started locally/i })).not.toBeInTheDocument();
   });
 

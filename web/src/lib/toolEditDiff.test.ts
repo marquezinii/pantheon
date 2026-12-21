@@ -54,9 +54,9 @@ describe("getFileEditDiff", () => {
       additions: 2,
       removals: 1,
     });
-    const omnigentEdits = [{ oldText: "x = 1", newText: "x = 2" }];
+    const pantheonEdits = [{ oldText: "x = 1", newText: "x = 2" }];
     expect(
-      getFileEditDiff("mcp__omnigent__sys_os_edit", { path: "a.py", edits: omnigentEdits }),
+      getFileEditDiff("mcp__pantheon__sys_os_edit", { path: "a.py", edits: pantheonEdits }),
     ).toMatchObject({
       files: [{ path: "a.py", text: "-x = 1\n+x = 2" }],
       additions: 1,
@@ -302,7 +302,7 @@ describe("getFileEditDiff", () => {
     it.each([
       ["Write", { file_path: "/repo/a.py", content }, "File created successfully at: /repo/a.py"],
       [
-        "mcp__omnigent__sys_os_write",
+        "mcp__pantheon__sys_os_write",
         { path: "/repo/a.py", content },
         JSON.stringify([{ type: "text", text: '{"path": "/repo/a.py", "created": true}' }]),
       ],

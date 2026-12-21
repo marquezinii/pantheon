@@ -1,5 +1,5 @@
 // The id a native terminal session's server gives a posted message while it waits for the
-// agent (`make_pending_id` in omnigent/runtime/pending_inputs.py): the outbox hears that the
+// agent (`make_pending_id` in pantheon/runtime/pending_inputs.py): the outbox hears that the
 // message arrived by this id, which the session's receipt names.
 
 // uuid5's namespace for URLs (RFC 4122).
@@ -54,7 +54,7 @@ export function sha1(input: Uint8Array): Uint8Array {
 /** The server's pending-input id for a stable id. */
 export async function nativePendingId(sessionId: string, stableId: string): Promise<string> {
   const namespace = Uint8Array.from(URL_NAMESPACE.match(/../g)!, (byte) => parseInt(byte, 16));
-  const name = new TextEncoder().encode(`omnigent:pending-input:${sessionId}:${stableId}`);
+  const name = new TextEncoder().encode(`pantheon:pending-input:${sessionId}:${stableId}`);
   const input = new Uint8Array(namespace.length + name.length);
   input.set(namespace);
   input.set(name, namespace.length);

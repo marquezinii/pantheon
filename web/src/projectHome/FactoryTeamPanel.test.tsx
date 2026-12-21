@@ -176,7 +176,7 @@ it("follows a listed role session through its states without any request", () =>
   act(() => setSession({ status: "failed" }));
   expect(reviewer()).toHaveAccessibleDescription("Failed");
   act(() =>
-    setSession({ status: "idle", labels: { "omnigent.latest_activity_error": "disconnected" } }),
+    setSession({ status: "idle", labels: { "pantheon.latest_activity_error": "disconnected" } }),
   );
   expect(reviewer()).toHaveAccessibleDescription("Disconnected");
   expect(sessionReads).toEqual([]);

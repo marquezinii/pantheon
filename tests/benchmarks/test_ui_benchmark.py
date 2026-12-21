@@ -19,7 +19,7 @@ from unittest.mock import AsyncMock, call
 
 import pytest
 
-from dev.benchmarks.omnigent import schema
+from dev.benchmarks.pantheon import schema
 from dev.benchmarks.ui import run as ui_run
 from dev.benchmarks.ui.run import (
     assess_reports,

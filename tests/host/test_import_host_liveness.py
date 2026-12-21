@@ -12,9 +12,9 @@ from unittest import mock
 
 import pytest
 
-from omnigent.host import connect as connect_module
-from omnigent.host.connect import HostProcess
-from omnigent.host.frames import (
+from pantheon.host import connect as connect_module
+from pantheon.host.connect import HostProcess
+from pantheon.host.frames import (
     MAX_IMPORT_SKIP_IDS,
     HostImportedLocalSession,
     HostImportLocalByIdFrame,
@@ -30,7 +30,7 @@ from omnigent.host.frames import (
     decode_imported_local_session_json,
     encode_host_frame,
 )
-from omnigent.host.identity import HostIdentity
+from pantheon.host.identity import HostIdentity
 from tests._helpers.import_host_harness import (
     HOST_ID,
     RecordingWs,

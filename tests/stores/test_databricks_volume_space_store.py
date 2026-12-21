@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-import omnigent.stores.space_store.databricks_volume as volume_module
-from omnigent.stores.space_store import (
+import pantheon.stores.space_store.databricks_volume as volume_module
+from pantheon.stores.space_store import (
     Busy,
     CapacityExceeded,
     Conflict,
@@ -20,7 +20,7 @@ from omnigent.stores.space_store import (
     NotFound,
     SpaceStore,
 )
-from omnigent.stores.space_store.databricks_volume import AdvisoryLocks
+from pantheon.stores.space_store.databricks_volume import AdvisoryLocks
 from tests.stores.fake_databricks_files import (
     VOLUME_ROOT,
     VOLUME_URI,
@@ -143,7 +143,7 @@ def _real_lock_stores(db_uri: str, *, count: int = 1, maintain: bool = True):  #
 def test_construction_touches_no_storage() -> None:
     from sqlalchemy import create_engine
 
-    from omnigent.stores.space_store.databricks_volume import DatabricksVolumeSpaceStore
+    from pantheon.stores.space_store.databricks_volume import DatabricksVolumeSpaceStore
 
     # No coordination, or a non-PostgreSQL one, is refused at construction:
     # the store coordinates through PostgreSQL advisory locks.
@@ -169,7 +169,7 @@ def test_construction_touches_no_storage() -> None:
     # operation: construction connects to neither storage nor database.
     quiet = FakeDatabricksFiles()
     db_store = _volume_store(
-        db_uri="postgresql+psycopg://user:pass@example.invalid/omnigent",
+        db_uri="postgresql+psycopg://user:pass@example.invalid/pantheon",
         workspace_client=FakeWorkspaceClient(quiet),
         maintain=False,
     )
@@ -892,10 +892,10 @@ def _postgres_engine(db_uri: str):  # type: ignore[no-untyped-def]
 def test_advisory_locks_exclude_and_release_on_a_real_postgres(db_uri: str) -> None:
     engine = _postgres_engine(db_uri)
     try:
-        from omnigent.db.utils import make_named_managed_session_maker
+        from pantheon.db.utils import make_named_managed_session_maker
 
         locks = AdvisoryLocks(
-            make_named_managed_session_maker(engine, query_name_prefix="omnigent.test.space_store")
+            make_named_managed_session_maker(engine, query_name_prefix="pantheon.test.space_store")
         )
         key = f"space-store-test-{time.time_ns()}"
         held = threading.Event()
@@ -955,7 +955,7 @@ def test_advisory_locks_exclude_and_release_on_a_real_postgres(db_uri: str) -> N
         # A timed-out nested acquisition keeps the outer critical section:
         # the savepoint rolls the aborted statement back, so the session's
         # earlier locks stay held and the session stays usable.
-        from omnigent.stores.space_store.databricks_volume import (
+        from pantheon.stores.space_store.databricks_volume import (
             _LOCK_NS,
             _lock_material,
         )
@@ -1169,7 +1169,7 @@ def test_a_batch_reads_its_paths_together_under_one_session(coordination: dict) 
 
     # The document store's bulk listing reads its pages through these batch
     # hooks, so a page's record downloads fly together: eight at once.
-    from omnigent.spaces.documents import ImmutableDocumentStore
+    from pantheon.spaces.documents import ImmutableDocumentStore
 
     documents = ImmutableDocumentStore(store.space_files(store.create(ALICE, "Deck").id), "data")
     for number in range(12):
@@ -1198,7 +1198,7 @@ def test_a_batch_racing_a_committed_delete_answers_what_the_tree_is_now(
     # resolution answers what the tree is now — and a path moved again
     # answers NotFound. An invalid path still reports its own refusal.
     monkeypatch.setattr(volume_module, "_LOCK_WAIT_S", 0.2)
-    from omnigent.stores.space_store import InvalidInput
+    from pantheon.stores.space_store import InvalidInput
 
     store, files_api, _ = make_volume_space_store(maintain=False)
     dead = store.create(ALICE, "Dead")
@@ -1248,7 +1248,7 @@ def test_an_oversized_file_is_refused_without_reading_its_whole_body() -> None:
     # download stream is closed, so it never sits whole in memory.
     import io
 
-    from omnigent.stores.space_store import MAX_FILE_BYTES
+    from pantheon.stores.space_store import MAX_FILE_BYTES
 
     class CountingStream(io.BytesIO):
         consumed = 0
@@ -1291,7 +1291,7 @@ def test_independent_record_creates_in_one_collection_all_land(
     # A create's directory and order-slot locks end with their own operation,
     # so creates of different records in one collection never wait out each
     # other's whole record write.
-    from omnigent.spaces.documents import ImmutableDocumentStore
+    from pantheon.spaces.documents import ImmutableDocumentStore
 
     class SlowFiles(FakeDatabricksFiles):
         delay_s = 0.0
@@ -2119,7 +2119,7 @@ def test_a_file_over_a_retired_directory_too_big_for_one_step_is_busy() -> None:
     # the first retired slot clears and the step after the write is skipped,
     # and a second retired slot in the same request answers busy instead of
     # making a second step of calls.
-    from omnigent.stores.space_store import request_cleanup_state
+    from pantheon.stores.space_store import request_cleanup_state
 
     for name in ("one", "two"):
         handle.mkdirs(name)
@@ -2689,7 +2689,7 @@ def test_a_kept_oversized_note_copies_through_either_sdk_upload_path(
     import requests as requests_module
     from databricks.sdk import WorkspaceClient
 
-    from omnigent.stores.space_store import MAX_FILE_BYTES
+    from pantheon.stores.space_store import MAX_FILE_BYTES
 
     if not experimental:
         monkeypatch.setenv("DATABRICKS_DISABLE_EXPERIMENTAL_FILES_API_CLIENT", "true")
@@ -2975,7 +2975,7 @@ def test_cleanup_runs_once_per_request_after_its_outermost_write(
     # the route wrapper installs a "drained" box before running the
     # handler, and the store checks and sets it. Only the first scope's
     # exit lists the trash; the later ones run no SDK call at all.
-    from omnigent.stores.space_store import request_cleanup_state
+    from pantheon.stores.space_store import request_cleanup_state
 
     token = request_cleanup_state.set({"drained": False})
     try:

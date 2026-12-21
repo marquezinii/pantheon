@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from "r
 import { Route, Routes } from "react-router-dom";
 import { ChatPage as ChatPageImpl } from "@/pages/ChatPage";
 import { NotFoundPage as NotFoundPageImpl } from "@/pages/NotFoundPage";
-import { useOmnigentPageView } from "@/lib/analytics";
+import { usePantheonPageView } from "@/lib/analytics";
 import { PageLoading, PaneLoading } from "@/components/PageLoading";
 import { ChunkLoadErrorBoundary } from "@/components/ChunkLoadErrorBoundary";
 import { RenderErrorBoundary } from "@/components/RenderErrorBoundary";
@@ -19,7 +19,7 @@ import { ExtensionPageRoute } from "@/extensions/ExtensionPageRoute";
 
 // Bind a page component to its analytics page-view id. Declaring the id here,
 // beside the component, keeps the route table clean and means no route ships
-// without one. Re-fires on pathname change (see useOmnigentPageView), so a page
+// without one. Re-fires on pathname change (see usePantheonPageView), so a page
 // kept mounted across a param change (ChatPage across `/` ↔ `/c/:id`) still emits
 // one view per destination under the same id.
 //
@@ -27,7 +27,7 @@ import { ExtensionPageRoute } from "@/extensions/ExtensionPageRoute";
 // depends on route/query parameters.
 function withPageView<P extends object>(id: string, Component: ComponentType<P>): ComponentType<P> {
   return function WithPageView(props: P) {
-    useOmnigentPageView(id);
+    usePantheonPageView(id);
     return <Component {...props} />;
   };
 }
@@ -198,7 +198,7 @@ function AppRedirect({ to }: { to: string }) {
 
 interface AppProps {
   /**
-   * Mount prefix when embedded (e.g. `/ml/omnigent-embed`). The route table
+   * Mount prefix when embedded (e.g. `/ml/pantheon-embed`). The route table
    * matches the FULL pathname, so paths are declared as `${basename}/c/:id`.
    *
    * Why not rely on descendant-route prefix stripping? When embedded, web's

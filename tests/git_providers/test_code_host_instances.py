@@ -16,8 +16,8 @@ from typing import Any
 
 import pytest
 
-import omnigent.git_providers.code_host_instances as code_host_instances
-from omnigent.git_providers.code_host_instances import (
+import pantheon.git_providers.code_host_instances as code_host_instances
+from pantheon.git_providers.code_host_instances import (
     NO_INSTANCES,
     CodeHostInstance,
     CodeHostInstanceError,
@@ -355,7 +355,7 @@ def test_the_instance_modules_import_only_the_standard_library() -> None:
     roots = [path for path in sys.path if path]
     probe = (
         f"import sys\nsys.path[:0] = {roots!r}\nbefore = set(sys.modules)\n"
-        "import omnigent.git_providers.code_host_instances\n"
+        "import pantheon.git_providers.code_host_instances\n"
         "loaded = set(sys.modules) - before\n"
         "print('\\n'.join(sorted(loaded)))\n"
     )
@@ -372,7 +372,7 @@ def test_the_instance_modules_import_only_the_standard_library() -> None:
         name
         for name in result.stdout.split()
         if name.partition(".")[0] not in sys.stdlib_module_names
-        and name not in {"omnigent", "omnigent._env_compat"}
-        and not name.startswith("omnigent.git_providers")
+        and name not in {"pantheon", "pantheon._env_compat"}
+        and not name.startswith("pantheon.git_providers")
     ]
     assert outside == []

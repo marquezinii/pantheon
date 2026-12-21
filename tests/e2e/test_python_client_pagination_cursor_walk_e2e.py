@@ -16,9 +16,9 @@ import uuid
 from typing import Any
 
 import httpx
-from omnigent_client._sessions import SessionsNamespace
+from pantheon_client._sessions import SessionsNamespace
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests.e2e.conftest import lookup_agent_id
 
 
@@ -74,7 +74,7 @@ def _create_session(client: httpx.Client, *, agent_id: str, parent_id: str | Non
     body: dict[str, Any] = {"agent_id": agent_id}
     if parent_id is not None:
         body["parent_session_id"] = parent_id
-    resp = client.post("/v1/sessions", json=body, headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN})
+    resp = client.post("/v1/sessions", json=body, headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN})
     resp.raise_for_status()
     return str(resp.json()["id"])
 

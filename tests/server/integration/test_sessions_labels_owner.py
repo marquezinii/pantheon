@@ -65,15 +65,15 @@ async def test_labels_set_via_create(
     native_clear: bool,
 ) -> None:
     """Create keeps user labels and discards server startup state, including native /clear."""
-    from omnigent.native._native_supersession import clear_replacement_create_body
+    from pantheon.native._native_supersession import clear_replacement_create_body
 
     agent = await create_test_agent(client)
     labels = {
         "env": "staging",
         "team": "platform",
-        "omnigent.startup": "failed",
-        "omnigent.startup.failure.0": "provider quota exceeded",
-        "omnigent.startup.failure.settled_by": "",
+        "pantheon.startup": "failed",
+        "pantheon.startup.failure.0": "provider quota exceeded",
+        "pantheon.startup.failure.settled_by": "",
     }
     body = (
         clear_replacement_create_body({}, agent_id=agent["id"], labels=labels)
@@ -88,16 +88,16 @@ async def test_labels_set_via_create(
     data = resp.json()
     assert data["labels"]["env"] == "staging"
     assert data["labels"]["team"] == "platform"
-    assert not any(key.startswith("omnigent.startup") for key in data["labels"])
+    assert not any(key.startswith("pantheon.startup") for key in data["labels"])
 
 
 @pytest.mark.parametrize(
     "startup_key",
     [
-        "omnigent.startup",
-        "OMNIGENT.STARTUP.FAILURE.0",
+        "pantheon.startup",
+        "PANTHEON.STARTUP.FAILURE.0",
         "omn\u00edgent.startup.failure.0",
-        "omnigent.startup ",
+        "pantheon.startup ",
     ],
 )
 async def test_labels_updated_via_patch(
@@ -115,23 +115,23 @@ async def test_labels_updated_via_patch(
     sid = session["id"]
 
     rejected = await client.patch(
-        f"/v1/sessions/{sid}", json={"labels": {"omnigent.recovery.attempts": "0"}}
+        f"/v1/sessions/{sid}", json={"labels": {"pantheon.recovery.attempts": "0"}}
     )
     assert rejected.status_code == 400
     assert "server-internal" in rejected.text
 
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.db.utils import get_or_create_engine
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     store = SqlAlchemyConversationStore(db_uri)
     failure = {
-        "omnigent.startup": "failed",
-        "omnigent.startup.failure.0": "provider quota exceeded",
+        "pantheon.startup": "failed",
+        "pantheon.startup.failure.0": "provider quota exceeded",
     }
     store.set_labels(sid, failure)
     patched = await client.patch(f"/v1/sessions/{sid}", json={"labels": {startup_key: "forged"}})
     mysql = get_or_create_engine(db_uri).dialect.name == "mysql"
-    collides = mysql or startup_key in ("omnigent.startup", "OMNIGENT.STARTUP.FAILURE.0")
+    collides = mysql or startup_key in ("pantheon.startup", "PANTHEON.STARTUP.FAILURE.0")
     assert patched.status_code == (400 if collides else 200), patched.text
     if collides:
         assert "server-owned" in patched.text
@@ -157,22 +157,22 @@ async def test_patch_checks_all_label_batches_before_writing(
 ) -> None:
     from sqlalchemy import event
 
-    from omnigent.db.query_context import current_query_name
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.db.query_context import current_query_name
+    from pantheon.db.utils import get_or_create_engine
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     agent = await create_test_agent(client)
     session = await _create_session(client, agent["id"])
     session_id = session["id"]
     path = f"/v1/sessions/{session_id}"
     engine = get_or_create_engine(db_uri)
-    SqlAlchemyConversationStore(db_uri).set_labels(session_id, {"omnigent.startup": "failed"})
+    SqlAlchemyConversationStore(db_uri).set_labels(session_id, {"pantheon.startup": "failed"})
     labels = {f"tag-{index}": str(index) for index in range(500)}
-    protected = "omnigent.startup " if engine.dialect.name == "mysql" else "omnigent.startup"
+    protected = "pantheon.startup " if engine.dialect.name == "mysql" else "pantheon.startup"
     rejected = await client.patch(path, json={"labels": {**labels, protected: "forged"}})
     assert rejected.status_code == 400, rejected.text
     stored = (await client.get(f"{path}/labels")).json()["labels"]
-    assert stored["omnigent.startup"] == "failed"
+    assert stored["pantheon.startup"] == "failed"
     assert labels.keys().isdisjoint(stored)
 
     labels["last"] = "saved"
@@ -180,7 +180,7 @@ async def test_patch_checks_all_label_batches_before_writing(
 
     def record_lookup(_conn, _clause, _multiparams, params, _options) -> None:
         if (
-            current_query_name() == "omnigent.conversation_store.select_conversation_labels"
+            current_query_name() == "pantheon.conversation_store.select_conversation_labels"
             and "keys" in params
         ):
             batch_sizes.append(len(params["keys"]))

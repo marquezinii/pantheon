@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner.codex_executor import CodexExecutor, _require_brokered_codex_version
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.executor import TextChunk, TurnComplete
-from omnigent.inner.model_egress import FrozenModelRoute
-from omnigent.inner.model_signer import SignerLaunchConfig
+from pantheon.inner.codex_executor import CodexExecutor, _require_brokered_codex_version
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.executor import TextChunk, TurnComplete
+from pantheon.inner.model_egress import FrozenModelRoute
+from pantheon.inner.model_signer import SignerLaunchConfig
 
 _CODEX = Path("/opt/homebrew/bin/codex")
 _MARKER = "BROKERED_E2E_OK upstream_saw_signer_only_fake_bearer=true"
@@ -53,7 +53,7 @@ async def test_real_codex_seatbelt_signer_turn_and_cleanup(
     )
     events: list[object] = []
     public_dir: Path | None = None
-    private_dirs_before = set(Path("/tmp").glob("omnigent-model-signer-private-*"))
+    private_dirs_before = set(Path("/tmp").glob("pantheon-model-signer-private-*"))
 
     async def _collect_turn() -> None:
         async for event in executor.run_turn(
@@ -102,8 +102,8 @@ async def test_real_codex_seatbelt_signer_turn_and_cleanup(
     assert _MARKER in response, repr(events)
     assert public_dir is not None
     assert not public_dir.exists()
-    assert set(Path("/tmp").glob("omnigent-model-signer-private-*")) == private_dirs_before
-    assert not list(tmp_path.glob("omnigent-codex-tmp/omnigent-codex-home-*"))
+    assert set(Path("/tmp").glob("pantheon-model-signer-private-*")) == private_dirs_before
+    assert not list(tmp_path.glob("pantheon-codex-tmp/pantheon-codex-home-*"))
     assert shutil.which("sandbox-exec") is not None
 
 

@@ -32,7 +32,7 @@ def test_native_cli_turn_status_reaches_the_debug_sink_with_its_session(
     configure_mock_llm(isolated_mock_llm_server_url, [{"text": answer}], key=model)
     source = tmp_path / "source-home"
     source.mkdir()
-    runtime = {"OMNIGENT_HARNESS_TMP_PARENT": os.environ.get("OMNIGENT_HARNESS_TMP_PARENT")}
+    runtime = {"PANTHEON_HARNESS_TMP_PARENT": os.environ.get("PANTHEON_HARNESS_TMP_PARENT")}
     with (
         contextlib.closing(_ZeroBusCapture()) as capture,
         server_runner(
@@ -44,10 +44,10 @@ def test_native_cli_turn_status_reaches_the_debug_sink_with_its_session(
             env={
                 **runtime,
                 "CODEX_HOME": str(source),
-                "OMNIGENT_DEBUG_LOG_CLIENT_ID": "e2e-client",
-                "OMNIGENT_DEBUG_LOG_CLIENT_SECRET": "e2e-secret",
-                "OMNIGENT_DEBUG_LOG_WORKSPACE_URL": capture.base_url,
-                "OMNIGENT_DEBUG_LOG_ENDPOINT": capture.insert_url,
+                "PANTHEON_DEBUG_LOG_CLIENT_ID": "e2e-client",
+                "PANTHEON_DEBUG_LOG_CLIENT_SECRET": "e2e-secret",
+                "PANTHEON_DEBUG_LOG_WORKSPACE_URL": capture.base_url,
+                "PANTHEON_DEBUG_LOG_ENDPOINT": capture.insert_url,
             }
         )
         with httpx.Client(base_url=stack.base_url, trust_env=False, timeout=30) as client:

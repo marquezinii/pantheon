@@ -12,7 +12,7 @@ from typing import Any, cast
 import pytest
 from playwright.async_api import Browser, BrowserContext, Route, async_playwright
 
-from dev.benchmarks.omnigent.environment import BenchEnvironment
+from dev.benchmarks.pantheon.environment import BenchEnvironment
 from dev.benchmarks.ui.run import (
     _MIN_ELEMENTS,
     _TRANSCRIPT_TURNS,

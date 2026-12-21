@@ -5,7 +5,7 @@ session: its row, its metadata row and its labels. The session-updates stream re
 its watched sessions the same way in bulk. Each read is a few primary-key statements,
 so what it costs is mostly the server building and running them, not the database.
 
-This boots a real ``omnigent server`` on SQLite, seeds ``SESSIONS`` sessions with
+This boots a real ``pantheon server`` on SQLite, seeds ``SESSIONS`` sessions with
 labels and metadata through the store, and reads them round-robin with
 ``GET /v1/sessions/{id}/labels``, a route that does that read and little else. It
 counts the instructions every server thread retires over each batch of requests
@@ -20,9 +20,9 @@ Correctness always runs: every session's labels come back, a missing session is 
 returns every watched session with its labels.
 
 The budget is a constant, identical on every branch, and runs only with
-``OMNIGENT_CPU_BUDGETS=1`` where ``perf_event_open`` may count the server's threads:
+``PANTHEON_CPU_BUDGETS=1`` where ``perf_event_open`` may count the server's threads:
 
-    OMNIGENT_CPU_BUDGETS=1 .venv/bin/python -m pytest \\
+    PANTHEON_CPU_BUDGETS=1 .venv/bin/python -m pytest \\
         tests/e2e/test_session_reads_server_cpu_e2e.py -q -s
 """
 
@@ -43,7 +43,7 @@ import httpx
 import pytest
 from websockets.sync.client import connect
 
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.cpu_budget import requires_cpu_budgets, server_pid
 from tests._helpers.instruction_count import count_process, instruction_counting_unavailable
 from tests._helpers.live_server import isolated_local_server

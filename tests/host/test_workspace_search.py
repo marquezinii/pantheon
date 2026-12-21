@@ -19,7 +19,7 @@ import pytest
 from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from pantheon.api.workspace.v1alpha1.workspace_pb2 import (
     ENTRY_TYPE_DIRECTORY,
     ENTRY_TYPE_FILE,
     FILE_SEARCH_MODE_FUZZY,
@@ -36,9 +36,9 @@ from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
     SearchTextRequest,
     SearchTextResponse,
 )
-from omnigent.host import workspace_fuzzy, workspace_search, workspace_text_priority
-from omnigent.host.workspace_git import files as files_module
-from omnigent.host.workspace_search import DirectoryScope, search_files, search_text
+from pantheon.host import workspace_fuzzy, workspace_search, workspace_text_priority
+from pantheon.host.workspace_git import files as files_module
+from pantheon.host.workspace_search import DirectoryScope, search_files, search_text
 from tests.host.test_workspace_git_runner import _alive, _fake_git, _git, _repository
 
 pytestmark = pytest.mark.skipif(
@@ -850,7 +850,7 @@ async def test_closing_a_text_search_early_stops_ripgrep(
     await stream.aclose()
 
     assert len(first.matches) == 100
-    from omnigent.host.workspace_git import runner
+    from pantheon.host.workspace_git import runner
 
     await asyncio.gather(*runner._cleanups)
     leftover = [int(pid) for pid in pids.read_text().split()]
@@ -878,7 +878,7 @@ async def test_a_slow_reader_does_not_use_up_the_search_time(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The time limit bounds ripgrep, not how long the client takes to read the matches."""
-    monkeypatch.setattr("omnigent.host.workspace_search.SCRIPT_TIMEOUT_S", 2)
+    monkeypatch.setattr("pantheon.host.workspace_search.SCRIPT_TIMEOUT_S", 2)
     matches = f"while [ $i -lt $n ]; do printf '%s\\n' '{_RG_MATCH}'; i=$((i+1)); done\n"
     # The last matches come after the reader has held two batches past the limit.
     _fake_rg(tmp_path, monkeypatch, f"i=0; n=200; {matches}sleep 2.6; n=250; {matches}")

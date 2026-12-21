@@ -63,7 +63,7 @@ describe("useSessionCommandFacts", () => {
       () =>
         useSessionCommandFacts({
           ...filed,
-          labels: { "omnigent.project_identity_id": "reviewer-role" },
+          labels: { "pantheon.project_identity_id": "reviewer-role" },
         }),
       { wrapper: ({ children }) => <Providers factoryAvailable>{children}</Providers> },
     );
@@ -71,7 +71,7 @@ describe("useSessionCommandFacts", () => {
   });
   it("refreshes role action facts when Factory availability changes live", () => {
     let factoryAvailable = false;
-    const labelled = { ...filed, labels: { "omnigent.project_identity_id": "reviewer-role" } };
+    const labelled = { ...filed, labels: { "pantheon.project_identity_id": "reviewer-role" } };
     const { result, rerender } = renderHook(() => useSessionCommandFacts(labelled), {
       wrapper: ({ children }) => (
         <Providers factoryAvailable={factoryAvailable}>{children}</Providers>

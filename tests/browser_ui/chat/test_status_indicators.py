@@ -81,7 +81,7 @@ def test_mobile_layout_reveals_timestamps_and_pending_steering(
 ) -> None:
     chat = chat_session_contract
     chat.harness = "codex-native"
-    chat.update_session(labels={"omnigent.wrapper": "codex-native-ui"})
+    chat.update_session(labels={"pantheon.wrapper": "codex-native-ui"})
     chat.contract.json(f"/v1/sessions/{chat.session_id}/codex_goal", {"goal": None})
     chat.set_items(
         [
@@ -106,7 +106,7 @@ def test_mobile_layout_reveals_timestamps_and_pending_steering(
     assert timestamp.evaluate(opacity) >= 0.39
     chat.emit_busy("current")
     expect(page.get_by_test_id("working-indicator")).to_be_visible()
-    page.evaluate("localStorage.setItem('omnigent:always-steer', 'true')")
+    page.evaluate("localStorage.setItem('pantheon:always-steer', 'true')")
     chat.event_ack = {"queued": True, "pending_id": "steer"}
     page.get_by_label("Message the agent").fill("Keep this explanation visible on touch")
     page.get_by_role("button", name="Send", exact=True).click()
@@ -171,13 +171,13 @@ def test_steering_explanation_reveals_on_hover_and_restores_opacity_when_read(
     """Unread content is faded; hover/focus reveals aligned details without moving it."""
     chat = chat_session_contract
     chat.harness = "codex-native"
-    chat.update_session(status="running", labels={"omnigent.wrapper": "codex-native-ui"})
+    chat.update_session(status="running", labels={"pantheon.wrapper": "codex-native-ui"})
     chat.contract.json(f"/v1/sessions/{chat.session_id}/codex_goal", {"goal": None})
     chat.reject_uploads = False
     if width == 640:
         # The desktop app retains hover controls in a narrow window.
         page.add_init_script(
-            """window.omnigentDesktop = {
+            """window.pantheonDesktop = {
               kind: "electron",
               setBadgeCount() {},
               notify() { return Promise.resolve(false); },
@@ -190,7 +190,7 @@ def test_steering_explanation_reveals_on_hover_and_restores_opacity_when_read(
     chat.wait_for_stream()
     chat.emit_busy("current")
     expect(page.get_by_test_id("working-indicator")).to_be_visible()
-    page.evaluate("localStorage.setItem('omnigent:always-steer', 'true')")
+    page.evaluate("localStorage.setItem('pantheon:always-steer', 'true')")
     chat.event_ack = {"queued": True, "pending_id": "steer"}
     if message != "attachment":
         text = "floo" if message == "short" else "Read this after your current step. " * 8

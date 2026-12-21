@@ -11,7 +11,7 @@ import {
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  delete window.__OMNIGENT_BASE_PATH__;
+  delete window.__PANTHEON_BASE_PATH__;
   delete document.documentElement.dataset.sessionWindow;
   delete document.documentElement.dataset.sessionWindowFor;
   window.name = "";
@@ -29,7 +29,7 @@ describe("session window", () => {
     [
       "the desktop app",
       "/c/conv_1?window=session",
-      { omnigentDesktop: { kind: "electron" } },
+      { pantheonDesktop: { kind: "electron" } },
       true,
     ],
     ["a copied link with no opener", "/c/conv_1?window=session", { opener: null }, false],
@@ -42,12 +42,12 @@ describe("session window", () => {
   });
 
   it("opens a named, sized popup on the session under the deployment base path", () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__PANTHEON_BASE_PATH__ = "/proxy/6767";
     const popup = { location: { pathname: "blank", href: "about:blank" }, focus: vi.fn() };
     const open = vi.spyOn(window, "open").mockReturnValue(popup as unknown as Window);
 
     expect(openBrowserSessionWindow("conv_1")).toBe(true);
-    expect(open).toHaveBeenCalledWith("", "omnigent-session-conv_1", "popup,width=960,height=820");
+    expect(open).toHaveBeenCalledWith("", "pantheon-session-conv_1", "popup,width=960,height=820");
     expect(popup.location.href).toBe("/proxy/6767/c/conv_1?window=session");
     expect(popup.focus).toHaveBeenCalled();
   });
@@ -107,7 +107,7 @@ describe("session window", () => {
 
   it("opens another window from a pop-out that moved away from the requested session", () => {
     window.history.replaceState(null, "", "/c/conv_2?window=session");
-    window.name = "omnigent-session-conv_1";
+    window.name = "pantheon-session-conv_1";
     const popup = { location: { pathname: "blank", href: "about:blank" }, focus: vi.fn() };
     const open = vi
       .spyOn(window, "open")
@@ -116,21 +116,21 @@ describe("session window", () => {
       );
 
     expect(openBrowserSessionWindow("conv_1")).toBe(true);
-    expect(open).toHaveBeenCalledWith("", "omnigent-session-conv_1", "popup,width=960,height=820");
+    expect(open).toHaveBeenCalledWith("", "pantheon-session-conv_1", "popup,width=960,height=820");
     expect(popup.location.href).toBe("/c/conv_1?window=session");
     expect(window.location.pathname).toBe("/c/conv_2");
   });
 
   it("keeps a pop-out's name while it still shows its session", () => {
     window.history.replaceState(null, "", "/c/conv_1?window=session");
-    window.name = "omnigent-session-conv_1";
+    window.name = "pantheon-session-conv_1";
     const focus = vi.spyOn(window, "focus").mockImplementation(() => {});
     vi.spyOn(window, "open").mockImplementation((_url, name) =>
       name === window.name ? window : null,
     );
 
     expect(openBrowserSessionWindow("conv_1")).toBe(true);
-    expect(window.name).toBe("omnigent-session-conv_1");
+    expect(window.name).toBe("pantheon-session-conv_1");
     expect(focus).toHaveBeenCalled();
     expect(window.location.pathname).toBe("/c/conv_1");
   });

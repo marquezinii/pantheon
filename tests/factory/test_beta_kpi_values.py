@@ -10,13 +10,13 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.beta_factory_models import SqlBetaFactoryDoc
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.factory.beta.cost import total_key
-from omnigent.factory.beta.store import BetaStoreError, SqlAlchemyBetaFactoryStore, day_of
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from pantheon.db.beta_factory_models import SqlBetaFactoryDoc
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.factory.beta.cost import total_key
+from pantheon.factory.beta.store import BetaStoreError, SqlAlchemyBetaFactoryStore, day_of
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID
+from pantheon.factory.runtime import FactoryRuntime
+from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 from tests._helpers.statements import recorded_statements
 from tests.factory._beta_helpers import FakeClock, opt_in_runtime, recorded_build_budget
 
@@ -44,7 +44,7 @@ def build_attribution(
     max_steps: int = 200,
 ) -> dict[str, Any]:
     """Drive the explicit refresh steps before a scenario reads its snapshot."""
-    from omnigent.factory.beta.attribution_snapshot import refresh_snapshot
+    from pantheon.factory.beta.attribution_snapshot import refresh_snapshot
 
     for _ in range(max_steps):
         if before_step is not None:
@@ -78,9 +78,9 @@ def test_snapshot_refresh_stops_lease_queries_when_factory_closes(
     closing: str,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    from omnigent.factory.beta import attribution_snapshot as snapshots
-    from omnigent.stores.project_store.access import DefaultProjectAccessProvider
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.factory.beta import attribution_snapshot as snapshots
+    from pantheon.stores.project_store.access import DefaultProjectAccessProvider
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
     # Keep the real settings cache and beta gate; pause only at its check boundary.
     factory = FactoryRuntime(
@@ -181,7 +181,7 @@ def test_snapshot_reset_preserves_other_windows_and_replays(
     head_loss: str,
 ) -> None:
     """Interrupted orphan cleanup preserves every readable window."""
-    from omnigent.factory.beta import attribution_snapshot as snapshots
+    from pantheon.factory.beta import attribution_snapshot as snapshots
 
     root = runtime.conversation_store.create_conversation(
         project_id=project, labels={PROJECT_IDENTITY_LABEL_KEY: LEAD_IDENTITY_UUID}
@@ -370,7 +370,7 @@ def test_snapshot_reset_preserves_other_windows_and_replays(
 def test_ticket_snapshot_uses_exact_group_and_rechecks_head(
     runtime: FactoryRuntime, project: str, monkeypatch: pytest.MonkeyPatch, state: str
 ) -> None:
-    from omnigent.factory.beta import attribution_snapshot as snapshots
+    from pantheon.factory.beta import attribution_snapshot as snapshots
 
     build_attribution(runtime, project, days=1, now=NOW)
     head = runtime.beta.get_doc(project, snapshots.HEAD_KIND, "1")

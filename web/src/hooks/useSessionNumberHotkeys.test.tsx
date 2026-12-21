@@ -62,7 +62,7 @@ beforeEach(() => {
 afterEach(() => {
   document.body.innerHTML = "";
   window.history.replaceState(null, "", "/");
-  delete window.__OMNIGENT_BASE_PATH__;
+  delete window.__PANTHEON_BASE_PATH__;
   rebasePath.mockImplementation((path) => path);
 });
 

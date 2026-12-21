@@ -1,4 +1,4 @@
-"""Start a real ``omnigent server`` against the crash-looping stub cluster.
+"""Start a real ``pantheon server`` against the crash-looping stub cluster.
 
 Shared by the HTTP and browser guards for the workspace-prep crash loop: the
 server runs as a subprocess with ``sandbox.provider: kubernetes`` and the stub
@@ -40,8 +40,8 @@ def write_server_config(tmp_path: Path, port: int, pod_ready_timeout_s: int) -> 
                     "server_url": f"http://127.0.0.1:{port}",
                     "provider": "kubernetes",
                     "kubernetes": {
-                        "image": "ghcr.io/omnigent-ai/omnigent-host:e2e",
-                        "namespace": "omnigent-sandboxes",
+                        "image": "ghcr.io/marquezinii/pantheon-host:e2e",
+                        "namespace": "pantheon-sandboxes",
                         "in_cluster": False,
                         "kubeconfig": str(kubeconfig),
                         "pod_ready_timeout_s": pod_ready_timeout_s,
@@ -56,14 +56,14 @@ def write_server_config(tmp_path: Path, port: int, pod_ready_timeout_s: int) -> 
 def spawn_server(
     tmp_path: Path, port: int, pod_ready_timeout_s: int
 ) -> tuple[subprocess.Popen[bytes], Path]:
-    """Start a real ``omnigent server`` subprocess wired to the stub SDK."""
+    """Start a real ``pantheon server`` subprocess wired to the stub SDK."""
     stub_root = tmp_path / "k8s_stub"
     write_stub_sdk(stub_root)
     # A server spawned from inside a runner must not inherit that runner's identity.
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith(("OMNIGENT_RUNNER_", "OMNIGENT_HOST_"))
+        if not key.startswith(("PANTHEON_RUNNER_", "PANTHEON_HOST_"))
     }
     env.update(
         {
@@ -77,7 +77,7 @@ def spawn_server(
                 ]
             ),
             "OPENAI_API_KEY": "unused-no-turn-runs",
-            "OMNIGENT_BUILTIN_AGENT_DIRS": str(
+            "PANTHEON_BUILTIN_AGENT_DIRS": str(
                 REPO_ROOT / "tests" / "resources" / "agents" / f"{AGENT_NAME}.yaml"
             ),
         }
@@ -89,7 +89,7 @@ def spawn_server(
             [
                 sys.executable,
                 "-m",
-                "omnigent.cli",
+                "pantheon.cli",
                 "server",
                 "--host",
                 "127.0.0.1",

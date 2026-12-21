@@ -18,7 +18,7 @@ import httpx
 import pytest
 from playwright.sync_api import Page, Route, expect
 
-from omnigent.harnesses.claude_native.bridge import managed_mcp_relay_entry
+from pantheon.harnesses.claude_native.bridge import managed_mcp_relay_entry
 from tests._helpers.compat import runner_executable
 from tests._helpers.host import isolated_host
 from tests._helpers.live_server import reserve_port
@@ -32,7 +32,7 @@ _SIGN_IN_URL = "https://example.test/sign-in/linear"
 _MODEL = "claude-sonnet-4-20250514"
 _NOTE_TEXT = "the shared note says hello"
 _NOTE_TOOL = f"mcp__{_USER_SERVER}__read_note"
-_SESSION_TOOL = "mcp__omnigent__sys_session_get_info"
+_SESSION_TOOL = "mcp__pantheon__sys_session_get_info"
 _ASSISTANT = '[data-testid="message-bubble"][data-role="assistant"]'
 _WORKING = '[data-testid="working-indicator"]'
 # The CLI and host inventory would read an inherited config dir instead of the seeded HOME.
@@ -55,10 +55,10 @@ def _host_command(base_url: str, managed_path: Path) -> list[str]:
     bootstrap = (
         "import runpy, sys\n"
         "from pathlib import Path\n"
-        "import omnigent.host.mcp_inventory as inventory\n"
+        "import pantheon.host.mcp_inventory as inventory\n"
         f"inventory._managed_mcp_paths = lambda: (Path({str(managed_path)!r}),)\n"
-        f"sys.argv = ['omnigent.host._daemon_entry', '--server', {base_url!r}]\n"
-        "runpy.run_module('omnigent.host._daemon_entry', run_name='__main__')\n"
+        f"sys.argv = ['pantheon.host._daemon_entry', '--server', {base_url!r}]\n"
+        "runpy.run_module('pantheon.host._daemon_entry', run_name='__main__')\n"
     )
     return [runner_executable(), "-c", bootstrap]
 
@@ -67,7 +67,7 @@ def _write_auth_status(home: Path, name: str, status: str) -> None:
     entry = {"harness": "claude", "name": name, "status": status}
     if status == "sign_in_required":
         entry["sign_in_url"] = _SIGN_IN_URL
-    path = home / ".omnigent" / "mcp-auth-status.json"
+    path = home / ".pantheon" / "mcp-auth-status.json"
     staged = path.with_suffix(".tmp")
     staged.write_text(json.dumps({"servers": [entry]}))
     staged.replace(path)
@@ -121,7 +121,7 @@ def _claude_sdk_session(
 
 
 def _skip_imports_review(page: Page, host_id: str) -> None:
-    reviewed_key = json.dumps(f"omnigent:imports-reviewed:{host_id}")
+    reviewed_key = json.dumps(f"pantheon:imports-reviewed:{host_id}")
     page.add_init_script(f"localStorage.setItem({reviewed_key}, 'true')")
 
 
@@ -146,7 +146,7 @@ def test_claude_sdk_mcp_panel_lists_host_managed_server_sign_in_state(
         )
     )
     home = tmp_path / "host" / "home"
-    (home / ".omnigent").mkdir(parents=True)
+    (home / ".pantheon").mkdir(parents=True)
     _write_auth_status(home, _MANAGED_SERVER, "sign_in_required")
     with _hosted_session_page(
         request,
@@ -267,7 +267,7 @@ def _script_two_turns(
         {"tool_calls": [{"call_id": f"read-{uid}", "name": _NOTE_TOOL, "arguments": "{}"}]},
         *[{"text": "turn two finished"}] * 4,
     ]
-    # Only the session's main model advertises Omnigent tools, so CLI side requests
+    # Only the session's main model advertises Pantheon tools, so CLI side requests
     # cannot drain these scripts.
     for token, responses in ((first, first_turn), (second, second_turn)):
         configure_mock_llm(
@@ -344,7 +344,7 @@ def test_claude_sdk_session_reaches_mcp_server_signed_in_mid_session(
     managed = tmp_path / "managed" / "managed-mcp.json"
     managed.parent.mkdir(parents=True)
     home = tmp_path / "host" / "home"
-    (home / ".omnigent").mkdir(parents=True)
+    (home / ".pantheon").mkdir(parents=True)
     with _SignInGate() as gate:
         (home / ".claude.json").write_text(
             json.dumps({"mcpServers": {_USER_SERVER: {"type": "http", "url": gate.url}}})
@@ -367,7 +367,7 @@ def test_claude_sdk_session_reaches_mcp_server_signed_in_mid_session(
 
 
 # Readers of a recorded run need a moment on each state; unrecorded runs skip it.
-_HOLD_MS = 4000 if os.environ.get("OMNIGENT_E2E_RECORD_DIR") else 0
+_HOLD_MS = 4000 if os.environ.get("PANTHEON_E2E_RECORD_DIR") else 0
 
 
 def _mark_host_as_sandbox(page: Page, host_id: str) -> None:
@@ -406,7 +406,7 @@ def test_claude_sdk_mcp_panel_shows_live_state_and_reconnects(
     managed = tmp_path / "managed" / "managed-mcp.json"
     managed.parent.mkdir(parents=True)
     home = tmp_path / "host" / "home"
-    (home / ".omnigent").mkdir(parents=True)
+    (home / ".pantheon").mkdir(parents=True)
     with _SignInGate() as gate:
         (home / ".claude.json").write_text(
             json.dumps({"mcpServers": {_USER_SERVER: {"type": "http", "url": gate.url}}})
@@ -480,9 +480,9 @@ def test_claude_sdk_mcp_panel_shows_live_state_and_reconnects(
 
 def _deployable_managed_mcp_path() -> Path:
     """The platform's real managed-mcp.json, which the CLI reads from no other place."""
-    if os.environ.get("OMNIGENT_TEST_CLAUDE_MANAGED_MCP") != "1":
+    if os.environ.get("PANTHEON_TEST_CLAUDE_MANAGED_MCP") != "1":
         pytest.skip(
-            "deploys a machine-wide managed-mcp.json; set OMNIGENT_TEST_CLAUDE_MANAGED_MCP=1"
+            "deploys a machine-wide managed-mcp.json; set PANTHEON_TEST_CLAUDE_MANAGED_MCP=1"
         )
     # Spelled out: the suite's autouse fixture empties the managed chain in this process.
     managed_dir = (
@@ -502,7 +502,7 @@ def _deployable_managed_mcp_path() -> Path:
 # Under bubblewrap the CLI has a private /tmp and a fixed /etc, so the relay bridge
 # and the managed config reach it only through its own launcher's grants.
 @pytest.mark.parametrize("sandbox", [None, "linux_bwrap"], ids=["default", "bwrap"])
-def test_claude_sdk_session_under_managed_mcp_config_keeps_omnigent_tools(
+def test_claude_sdk_session_under_managed_mcp_config_keeps_pantheon_tools(
     request: pytest.FixtureRequest,
     live_server: str,
     mock_llm_server_url: str,
@@ -516,7 +516,7 @@ def test_claude_sdk_session_under_managed_mcp_config_keeps_omnigent_tools(
     managed = _deployable_managed_mcp_path()
     uid = uuid.uuid4().hex[:6]
     # Claude Code would refuse to start had the session passed --mcp-config, and a
-    # reply that needs the Omnigent tool proves the relay entry delivered it.
+    # reply that needs the Pantheon tool proves the relay entry delivered it.
     first, second = _script_two_turns(
         mock_llm_server_url,
         uid,
@@ -526,7 +526,7 @@ def test_claude_sdk_session_under_managed_mcp_config_keeps_omnigent_tools(
         ],
     )
     home = tmp_path / "host" / "home"
-    (home / ".omnigent").mkdir(parents=True)
+    (home / ".pantheon").mkdir(parents=True)
     # Claude Code loads no user server while the managed file exists, so /mcp hides it.
     (home / ".claude.json").write_text(
         json.dumps({"mcpServers": {"personal": {"type": "http", "url": "https://p.test/mcp"}}})
@@ -536,7 +536,7 @@ def test_claude_sdk_session_under_managed_mcp_config_keeps_omnigent_tools(
             json.dumps(
                 {
                     "mcpServers": {
-                        "omnigent": managed_mcp_relay_entry(),
+                        "pantheon": managed_mcp_relay_entry(),
                         _USER_SERVER: {"type": "http", "url": gate.url},
                     }
                 }
@@ -564,7 +564,7 @@ def test_claude_sdk_session_under_managed_mcp_config_keeps_omnigent_tools(
             row = menu.get_by_test_id(f"mcp-server-row-{_USER_SERVER}")
             expect(row).to_contain_text("Sign-in required", timeout=15_000)
             expect(menu.get_by_test_id("mcp-server-row-personal")).to_have_count(0)
-            expect(menu.get_by_test_id("mcp-server-row-omnigent")).to_have_count(0)
+            expect(menu.get_by_test_id("mcp-server-row-pantheon")).to_have_count(0)
 
             _complete_sign_in(gate, home)
             expect(row).to_contain_text("Connected", timeout=20_000)

@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useResolvedThemeMode } from "@/components/theme/useResolvedThemeMode";
 import { resolveIdentity } from "@/lib/identity";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonServerIdentity } from "@/lib/host";
 import { fetchPullRequestInfo, type PullRequest } from "@/hooks/usePullRequests";
 import {
   fetchSessionPullRequests,
@@ -54,7 +54,7 @@ async function mapStorageErrors<T>(operation: () => Promise<T>): Promise<T> {
 async function storageFor(extensionId: string): Promise<ExtensionUserStorage> {
   const [userId, serverIdentity] = await Promise.all([
     resolveIdentity(),
-    Promise.resolve(getOmnigentServerIdentity()),
+    Promise.resolve(getPantheonServerIdentity()),
   ]);
   if (!userId || !serverIdentity) {
     throw new ExtensionHostServiceError(

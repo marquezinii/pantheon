@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
-import { getOmnigentHostGeneration, getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonHostGeneration, getPantheonServerIdentity } from "@/lib/host";
 import { authenticatedFetch } from "@/lib/identity";
 import { useViewerId } from "./useViewerId";
 
@@ -33,7 +33,7 @@ function useSettingsKey() {
   const viewerId = useViewerId();
   return [
     "proactive-agent-settings",
-    getOmnigentServerIdentity() ?? `mount:${getOmnigentHostGeneration()}`,
+    getPantheonServerIdentity() ?? `mount:${getPantheonHostGeneration()}`,
     viewerId,
   ];
 }

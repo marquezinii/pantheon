@@ -8,9 +8,9 @@ evaluated for another's session. See OMNI-7361.
 
 from __future__ import annotations
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.runtime.policies import builder
-from omnigent.runtime.policies.builder import _resolve_session_owner_cached
+from pantheon.db.db_models import workspace_scope
+from pantheon.runtime.policies import builder
+from pantheon.runtime.policies.builder import _resolve_session_owner_cached
 
 
 class _FakeOwnerStore:

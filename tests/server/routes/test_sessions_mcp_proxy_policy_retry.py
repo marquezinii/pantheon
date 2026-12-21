@@ -19,18 +19,18 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.entities.conversation import Conversation
-from omnigent.policies.types import EvaluationContext, PolicyResult
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.server.routes import sessions as sessions_mod
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.routes.sessions import (
+from pantheon.entities.conversation import Conversation
+from pantheon.policies.types import EvaluationContext, PolicyResult
+from pantheon.runtime.policies.engine import PolicyEngine
+from pantheon.server.routes import sessions as sessions_mod
+from pantheon.server.routes._sessions import orchestration
+from pantheon.server.routes.sessions import (
     _handle_mcp_tools_call,
     _pending_policy_ask_writes,
     _PendingPolicyAskWrites,
 )
-from omnigent.spec.types import LabelDef, Phase, PolicyAction, StateUpdate, StateUpdateAction
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.spec.types import LabelDef, Phase, PolicyAction, StateUpdate, StateUpdateAction
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 # ---------------------------------------------------------------------------
 # Stubs — real types, no MagicMock
@@ -562,7 +562,7 @@ async def test_from_mcp_entry_survives_events_handler_accept() -> None:
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.server.routes.sessions import _apply_pending_policy_ask_writes
+    from pantheon.server.routes.sessions import _apply_pending_policy_ask_writes
 
     eid = "elicit_MCP_owned"
     _pending_policy_ask_writes[eid] = _PendingPolicyAskWrites(
@@ -599,7 +599,7 @@ async def test_non_mcp_entry_popped_by_events_handler_on_accept(
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.server.routes.sessions import _apply_pending_policy_ask_writes
+    from pantheon.server.routes.sessions import _apply_pending_policy_ask_writes
 
     eid = "elicit_RELAY_owned"
     _pending_policy_ask_writes[eid] = _PendingPolicyAskWrites(
@@ -656,8 +656,8 @@ async def test_duplicate_accept_verdicts_apply_relay_writes_once(
     """
     import asyncio
 
-    from omnigent.server.routes.sessions import _apply_pending_policy_ask_writes
-    from omnigent.spec.types import StateUpdate, StateUpdateAction
+    from pantheon.server.routes.sessions import _apply_pending_policy_ask_writes
+    from pantheon.spec.types import StateUpdate, StateUpdateAction
 
     eid = "elicit_DUPLICATE_verdicts"
     _pending_policy_ask_writes[eid] = _PendingPolicyAskWrites(
@@ -863,7 +863,7 @@ async def test_retry_dispatches_policy_owned_arguments(
     execution: str,
 ) -> None:
     """Approval preserves the reviewed call; ALLOW uses the current policy result."""
-    from omnigent.factory.notifications import LEVEL_CAP_ACTOR_KEY
+    from pantheon.factory.notifications import LEVEL_CAP_ACTOR_KEY
 
     eid = "elicit_reviewed_call"
     original_arguments = {"value": "original"}

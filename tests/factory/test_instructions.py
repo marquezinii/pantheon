@@ -16,10 +16,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.factory.helper_limit import DEFAULT_MAX_CONCURRENT_HELPERS
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
-from omnigent.factory.instructions import (
+from pantheon.entities import Conversation
+from pantheon.factory.helper_limit import DEFAULT_MAX_CONCURRENT_HELPERS
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID, SqlAlchemyProjectIdentityStore
+from pantheon.factory.instructions import (
     UNTRUSTED_INPUT_NOTICE,
     WRAPPER_TAGS,
     FactoryInstructionsProvider,
@@ -27,22 +27,22 @@ from omnigent.factory.instructions import (
     identity_block,
     mandate_block,
 )
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.role_guidance import (
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.role_guidance import (
     LEAD_SKILL,
     TICKET_WORK_INSTRUCTIONS,
     helper_limit_section,
 )
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.runner.session_init_protocol import (
+from pantheon.factory.runtime import FactoryRuntime
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.runner.session_init_protocol import (
     SESSION_INIT_PAYLOAD_KEY,
     build_runner_session_init_payload,
 )
-from omnigent.server import session_instructions
-from omnigent.server.auth import LEVEL_EDIT
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.server import session_instructions
+from pantheon.server.auth import LEVEL_EDIT
+from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 
 #: The notice's bytes, so a change to its text is always a deliberate one.
@@ -159,10 +159,10 @@ def test_each_session_gets_the_mandate_then_only_its_own_identity(
         assert text(unrelated) == f"{mandate}\n\n{TICKET_WORK_INSTRUCTIONS}"
 
     # Start text is owner-written identity-level guidance, bounded and unable to replace gates.
-    from omnigent.errors import OmnigentError
-    from omnigent.factory import role_guidance
-    from omnigent.factory.project_settings import factory_settings
-    from omnigent.factory.work_rules import default_work_rules, work_rules_fingerprint
+    from pantheon.errors import PantheonError
+    from pantheon.factory import role_guidance
+    from pantheon.factory.project_settings import factory_settings
+    from pantheon.factory.work_rules import default_work_rules, work_rules_fingerprint
 
     def save_rules() -> None:
         current = runtime.project(project_id)
@@ -193,7 +193,7 @@ def test_each_session_gets_the_mandate_then_only_its_own_identity(
         assert "never widen it" in guidance and "or remove any structured gate" in guidance
         assert "approved" in guidance
     rules["kinds"][0]["start"]["instructions"] += "é"
-    with pytest.raises(OmnigentError, match="512 bytes"):
+    with pytest.raises(PantheonError, match="512 bytes"):
         save_rules()
     rules["kinds"][0]["start"]["instructions"] = BREAKOUTS[0]
     save_rules()
@@ -437,7 +437,7 @@ def test_the_lead_is_offered_a_home_space_on_an_unshared_project_with_spaces_on(
     assert on is not None and on.count(HOME_SPACE_HEADING) == 1
     assert 'overview", so you can tell it' in on
     # The Lead links it itself, replies briefly, and falls back to the menu only on refusal.
-    assert "link it yourself with `omnigent_factory__home_space_set`" in on
+    assert "link it yourself with `pantheon_factory__home_space_set`" in on
     assert "one short sentence" in on and "ask the owner to link it" not in on
     assert "If the tool refuses, tell the owner in one sentence" in on
 

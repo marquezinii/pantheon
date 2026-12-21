@@ -1,6 +1,6 @@
 "use strict";
 
-const api = window.omnigentAbout;
+const api = window.pantheonAbout;
 const appIcon = document.getElementById("app-icon");
 const productKind = document.getElementById("product-kind");
 const desktopHeading = document.getElementById("desktop-heading");
@@ -20,7 +20,7 @@ const closeButton = document.getElementById("close");
 
 function versionOnly(value) {
   if (typeof value !== "string" || value.trim() === "") return "Unavailable";
-  return value.match(/^omnigent\s+(\S+)/i)?.[1] ?? value;
+  return value.match(/^pantheon\s+(\S+)/i)?.[1] ?? value;
 }
 
 function showResult(element, result) {
@@ -64,7 +64,7 @@ function renderDesktopUpdate(status) {
     desktopCheck.hidden = false;
     showResult(desktopResult, {
       state: "up-to-date",
-      message: "Omnigent Desktop is up to date.",
+      message: "Pantheon Desktop is up to date.",
     });
     return;
   }
@@ -125,7 +125,7 @@ async function loadInfo() {
     }
     const platformName = info?.platformName || "Desktop";
     productKind.textContent = platformName;
-    desktopHeading.textContent = `Omnigent ${platformName} app`;
+    desktopHeading.textContent = `Pantheon ${platformName} app`;
     desktopVersion.textContent = info?.desktopVersion || "Unavailable";
 
     const cli = info?.cli;

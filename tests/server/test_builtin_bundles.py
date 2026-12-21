@@ -1,4 +1,4 @@
-"""Tests for the built-in agent bundle builders in ``omnigent/server/app.py``.
+"""Tests for the built-in agent bundle builders in ``pantheon/server/app.py``.
 
 The server seeds Web-UI-launchable agents (claude-native, codex-native, and
 the shipped ``debby`` / ``polly`` examples) by materializing each spec into a
@@ -19,11 +19,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from omnigent.errors import OmnigentError
-from omnigent.harness_plugins import native_provider_for_key
-from omnigent.native.native_coding_agents import NATIVE_CODING_AGENTS as _NATIVE_CODING_AGENTS
-from omnigent.server import app
-from omnigent.spec import load, materialize_bundle
+from pantheon.errors import PantheonError
+from pantheon.harness_plugins import native_provider_for_key
+from pantheon.native.native_coding_agents import NATIVE_CODING_AGENTS as _NATIVE_CODING_AGENTS
+from pantheon.server import app
+from pantheon.spec import load, materialize_bundle
 
 # Native built-ins are seeded through one registry-driven builder,
 # ``_build_native_bundle(provider)`` (PR 1.7). We exercise EVERY native agent
@@ -127,7 +127,7 @@ def test_bundle_builder_is_reproducible(
 # REAL shipped definitions (not synthetic minimal specs — see
 # tests/spec/test_load.py for those) so a regression in either the prune logic
 # OR the polly/debby structure (e.g. a parent that becomes un-prunable) is
-# caught here. See omnigent.spec.load(..., prune_invalid_sub_agents=True).
+# caught here. See pantheon.spec.load(..., prune_invalid_sub_agents=True).
 
 # (name, bundle source dir, sub-agents the shipped definition declares today)
 _SHIPPED_SUB_AGENT_EXAMPLES = [
@@ -198,7 +198,7 @@ def test_shipped_example_survives_unknown_harness_sub_agent(
                 "spec_version": 1,
                 "name": "future_worker",
                 "executor": {
-                    "type": "omnigent",
+                    "type": "pantheon",
                     "config": {"harness": "harness-from-a-newer-server"},
                 },
             }
@@ -213,7 +213,7 @@ def test_shipped_example_survives_unknown_harness_sub_agent(
 
     # Strict: the whole spec still fails (this is what matei hit, preserved for
     # authoring/upload so real harness typos surface to the author).
-    with pytest.raises(OmnigentError, match="invalid agent spec"):
+    with pytest.raises(PantheonError, match="invalid agent spec"):
         load(bundle, expand_env=False)
 
     # Execution path: parent + real workers survive; only the unknown one drops.
@@ -263,8 +263,8 @@ def test_native_seed_ids_are_byte_stable() -> None:
     id is a hash of the agent name, so the set of names AND their ids must not
     drift when the 11 hand-written seed helpers collapse into one loop.
     """
-    from omnigent.db.utils import builtin_agent_id
-    from omnigent.native.native_coding_agents import NATIVE_CODING_AGENTS
+    from pantheon.db.utils import builtin_agent_id
+    from pantheon.native.native_coding_agents import NATIVE_CODING_AGENTS
 
     actual = {a.agent_name: builtin_agent_id(a.agent_name) for a in NATIVE_CODING_AGENTS}
     assert actual == _EXPECTED_BUILTIN_AGENT_IDS, (
@@ -279,8 +279,8 @@ def test_native_seed_loop_covers_every_native_agent() -> None:
     A native agent with no provider row would be silently dropped from the
     seeded set (the loop raises instead — this pins that contract).
     """
-    from omnigent.harness_plugins import native_provider_for_key
-    from omnigent.native.native_coding_agents import NATIVE_CODING_AGENTS
+    from pantheon.harness_plugins import native_provider_for_key
+    from pantheon.native.native_coding_agents import NATIVE_CODING_AGENTS
 
     missing = [a.key for a in NATIVE_CODING_AGENTS if native_provider_for_key(a.key) is None]
     assert missing == [], f"native agents without a provider row to seed from: {missing}"

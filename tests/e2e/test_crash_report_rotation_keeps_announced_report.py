@@ -1,6 +1,6 @@
 """The crash report the CLI just saved must survive its own rotation pass.
 
-``omnigent/crash_handler.py::_save_report`` writes ``crash-<stamp>.md`` and
+``pantheon/crash_handler.py::_save_report`` writes ``crash-<stamp>.md`` and
 then rotates the crashes directory down to ``keep_reports`` files sorted by
 modification time alone. Nothing excludes the report that was just written:
 whenever its mtime does not sort strictly newest — mtimes tied at the
@@ -11,8 +11,8 @@ crash screen then points the user at a file that no longer exists and the
 newest crash's details are lost.
 
 Both tests drive the real user journey end-to-end: seed ten prior reports
-(the CLI's rotation limit) in an isolated ``OMNIGENT_DATA_DIR``, crash the
-real ``python -m omnigent setup`` subprocess via a hand-corrupted
+(the CLI's rotation limit) in an isolated ``PANTHEON_DATA_DIR``, crash the
+real ``python -m pantheon setup`` subprocess via a hand-corrupted
 ``config.yaml`` (a YAML list where a mapping belongs — any unhandled CLI
 exception works as the trigger), read the report path the crash screen
 announces, and assert that file still exists afterwards. Before the fix the
@@ -78,7 +78,7 @@ if _dir and _ns:
 
 
 def _seed_corrupt_config(config_home: Path) -> None:
-    """Make the next ``omnigent setup`` crash: a hand-edited ``config.yaml``
+    """Make the next ``pantheon setup`` crash: a hand-edited ``config.yaml``
     whose top level is a list raises an unhandled AttributeError."""
     config_home.mkdir(parents=True, exist_ok=True)
     (config_home / "config.yaml").write_text("- oops\n- edited by hand\n", encoding="utf-8")
@@ -98,14 +98,14 @@ def _crash_real_cli(tmp_path: Path, extra_env: dict[str, str]) -> tuple[Path, st
     env.update(
         {
             "HOME": str(tmp_path),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "data"),
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "cfg"),
+            "PANTHEON_DATA_DIR": str(tmp_path / "data"),
+            "PANTHEON_CONFIG_HOME": str(tmp_path / "cfg"),
         }
     )
     env.update(extra_env)
 
     result = subprocess.run(
-        [sys.executable, "-m", "omnigent", "setup"],
+        [sys.executable, "-m", "pantheon", "setup"],
         capture_output=True,
         text=True,
         env=env,
@@ -116,7 +116,7 @@ def _crash_real_cli(tmp_path: Path, extra_env: dict[str, str]) -> tuple[Path, st
 
     stderr = result.stderr
     assert result.returncode == 1, (
-        "expected `omnigent setup` to crash on the corrupted config "
+        "expected `pantheon setup` to crash on the corrupted config "
         f"(exit 1), got exit {result.returncode}:\n{stderr}\n{result.stdout}"
     )
     assert "ran into an issue" in stderr, f"crash screen missing from stderr:\n{stderr}"

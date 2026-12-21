@@ -5,8 +5,8 @@ from __future__ import annotations
 import os
 from unittest.mock import patch
 
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.inner.terminal import terminal_pane_environment
+from pantheon.inner.sandbox import SandboxPolicy
+from pantheon.inner.terminal import terminal_pane_environment
 
 
 def _sandbox(*, env_passthrough: list[str] | None = None) -> SandboxPolicy:

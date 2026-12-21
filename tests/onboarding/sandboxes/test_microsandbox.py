@@ -1,4 +1,4 @@
-"""Tests for :mod:`omnigent.onboarding.sandboxes.microsandbox`."""
+"""Tests for :mod:`pantheon.onboarding.sandboxes.microsandbox`."""
 
 from __future__ import annotations
 
@@ -13,13 +13,13 @@ from pathlib import Path
 import click
 import pytest
 
-from omnigent.onboarding.sandboxes import microsandbox as msmod
-from omnigent.onboarding.sandboxes.base import (
+from pantheon.onboarding.sandboxes import microsandbox as msmod
+from pantheon.onboarding.sandboxes.base import (
     DEFAULT_HOST_IMAGE,
     SandboxGoneError,
     host_image_wheel_install_command,
 )
-from omnigent.onboarding.sandboxes.microsandbox import (
+from pantheon.onboarding.sandboxes.microsandbox import (
     HOST_IMAGE_ENV_VAR,
     SANDBOX_ENV_PASSTHROUGH_ENV_VAR,
     MicrosandboxSandboxLauncher,
@@ -469,10 +469,10 @@ def test_prepare_rejects_intel_macos(
 ) -> None:
     """macOS requires Apple Silicon - Intel Macs have no libkrun support."""
     monkeypatch.setattr(
-        "omnigent.onboarding.sandboxes.microsandbox.platform.system", lambda: "Darwin"
+        "pantheon.onboarding.sandboxes.microsandbox.platform.system", lambda: "Darwin"
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.sandboxes.microsandbox.platform.machine", lambda: "x86_64"
+        "pantheon.onboarding.sandboxes.microsandbox.platform.machine", lambda: "x86_64"
     )
     with pytest.raises(click.ClickException, match="Apple Silicon"):
         MicrosandboxSandboxLauncher().prepare()
@@ -483,10 +483,10 @@ def test_prepare_passes_on_apple_silicon(
 ) -> None:
     """Apple Silicon macOS passes preflight."""
     monkeypatch.setattr(
-        "omnigent.onboarding.sandboxes.microsandbox.platform.system", lambda: "Darwin"
+        "pantheon.onboarding.sandboxes.microsandbox.platform.system", lambda: "Darwin"
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.sandboxes.microsandbox.platform.machine", lambda: "arm64"
+        "pantheon.onboarding.sandboxes.microsandbox.platform.machine", lambda: "arm64"
     )
     MicrosandboxSandboxLauncher().prepare()
 
@@ -496,7 +496,7 @@ def test_prepare_linux_requires_kvm(
 ) -> None:
     """Linux without /dev/kvm fails loud (no hypervisor)."""
     monkeypatch.setattr(
-        "omnigent.onboarding.sandboxes.microsandbox.platform.system", lambda: "Linux"
+        "pantheon.onboarding.sandboxes.microsandbox.platform.system", lambda: "Linux"
     )
     monkeypatch.setattr("os.path.exists", lambda path: False)
     with pytest.raises(click.ClickException, match="KVM"):
@@ -535,14 +535,14 @@ def test_provision_defaults_official_image_detached_sized(
     assert create.kwargs["env"] == {}
     assert create.kwargs["detached"] is True
     assert create.kwargs["idle_timeout"] == msmod.DEFAULT_IDLE_TIMEOUT_S
-    assert create.kwargs["labels"] == {"omnigent-name": "managed-abc"}
+    assert create.kwargs["labels"] == {"pantheon-name": "managed-abc"}
 
 
 def test_provision_ids_are_collision_free(fake_microsandbox: _FakeMicrosandboxState) -> None:
     """Sandbox names are the id, so repeated creates under one label must not collide."""
     launcher = MicrosandboxSandboxLauncher()
-    first = launcher.provision("omnigent-host")
-    second = launcher.provision("omnigent-host")
+    first = launcher.provision("pantheon-host")
+    second = launcher.provision("pantheon-host")
     assert first != second
 
 
@@ -679,7 +679,7 @@ def test_provision_public_server_url_does_not_open_host_port(
     fake_microsandbox: _FakeMicrosandboxState,
 ) -> None:
     """A public CLI target needs no guest-to-host allow-rule."""
-    MicrosandboxSandboxLauncher(server_url="https://omnigent.example.com").provision("a")
+    MicrosandboxSandboxLauncher(server_url="https://pantheon.example.com").provision("a")
 
     [create] = fake_microsandbox.create_calls
     destinations = {rule.destination for rule in create.kwargs["network"].policy.rules}
@@ -950,7 +950,7 @@ def test_exec_foreground_uses_tty_and_term(
         _FakeExecEvent("exited", code=0),
     ]
 
-    rc = launcher.exec_foreground(sandbox_id, "omnigent host --server https://s")
+    rc = launcher.exec_foreground(sandbox_id, "pantheon host --server https://s")
 
     assert rc == 0
     call = sandbox.shell_calls[-1]
@@ -1107,7 +1107,7 @@ def test_attach_missing_sandbox_fails_with_create_hint(
     fake_microsandbox: _FakeMicrosandboxState,
 ) -> None:
     """Attach to a removed sandbox names the create command."""
-    with pytest.raises(click.ClickException, match="omnigent sandbox create"):
+    with pytest.raises(click.ClickException, match="pantheon sandbox create"):
         MicrosandboxSandboxLauncher().attach("ms-gone")
 
 

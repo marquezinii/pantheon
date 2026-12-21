@@ -14,9 +14,9 @@ import zstandard
 from sqlalchemy.dialects import mysql, postgresql, sqlite
 from sqlalchemy.schema import CreateTable
 
-from omnigent.db import envelope
-from omnigent.db.compression import encode
-from omnigent.db.envelope import (
+from pantheon.db import envelope
+from pantheon.db.compression import encode
+from pantheon.db.envelope import (
     ENVELOPE_FORMAT,
     EnvelopeCipherUnavailableError,
     EnvelopedJSON,
@@ -326,7 +326,7 @@ class _BatchCipher(_XorCipher):
 def test_batch_helpers_preserve_mixed_types_order_bounds_and_domains(
     workspace: int, batched: bool
 ) -> None:
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     factory = _BatchCipher("factory") if batched else _XorCipher("factory")
     default = _BatchCipher("default") if batched else _XorCipher("default")
@@ -372,7 +372,7 @@ def test_factory_registration_does_not_change_default_columns_or_legacy_reads(
 
 @pytest.mark.parametrize("text", [False, True])
 def test_batch_size_bounds_match_column_types(text: bool) -> None:
-    from omnigent.db.db_models import current_workspace_id
+    from pantheon.db.db_models import current_workspace_id
 
     workspace = current_workspace_id()
     seal_many = envelope.seal_text_envelopes if text else envelope.seal_envelopes
@@ -405,7 +405,7 @@ def test_batch_size_bounds_match_column_types(text: bool) -> None:
 
 @pytest.mark.parametrize("failure", ["encrypt", "decrypt", "count", "damage", "header", "scope"])
 def test_batch_failure_kinds_and_workspace_checks(failure: str) -> None:
-    from omnigent.db.db_models import current_workspace_id
+    from pantheon.db.db_models import current_workspace_id
 
     workspace = current_workspace_id()
     cipher = _BatchCipher()
@@ -457,7 +457,7 @@ def test_single_value_cipher_fallback_preserves_damage_slots(
     monkeypatch: pytest.MonkeyPatch,
     damage: bool,
 ) -> None:
-    from omnigent.db.db_models import current_workspace_id
+    from pantheon.db.db_models import current_workspace_id
 
     cipher = _XorCipher()
     set_envelope_cipher(cipher)
@@ -497,8 +497,8 @@ class _OverheadCipher:
 
 
 def _factory_capacity_cases() -> dict[tuple[str, str], Any]:
-    from omnigent.db import beta_factory_models
-    from omnigent.factory import identity_store, tickets
+    from pantheon.db import beta_factory_models
+    from pantheon.factory import identity_store, tickets
 
     rng = random.Random(1)
 
@@ -551,7 +551,7 @@ def test_factory_column_capacity_includes_cipher_overhead(
     column_name: str,
     value: Any,
 ) -> None:
-    from omnigent.db import beta_factory_models, db_models
+    from pantheon.db import beta_factory_models, db_models
 
     models = [
         db_models.SqlProjectTicket,
@@ -592,7 +592,7 @@ def test_cipher_workspace_errors_are_never_reclassified(
     batched: bool,
     operation: str,
 ) -> None:
-    from omnigent.db.db_models import current_workspace_id
+    from pantheon.db.db_models import current_workspace_id
 
     cipher = _BatchCipher() if batched else _XorCipher()
     set_envelope_cipher(cipher)

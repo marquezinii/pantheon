@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import type { GlobalShortcutSaveResult, GlobalShortcutStatus } from "@/lib/nativeBridge";
 import { GlobalShortcutControl } from "./GlobalShortcutControl";
 
-const SWITCH_NAME = "Show Omnigent from anywhere";
+const SWITCH_NAME = "Show Pantheon from anywhere";
 const renderControl = (props: Parameters<typeof GlobalShortcutControl>[0] = {}) =>
   render(<GlobalShortcutControl {...props} />, { wrapper: MemoryRouter });
 const RECORDER_TEST_ID = "global-shortcut-recorder";
@@ -22,13 +22,13 @@ function installBridge(
     getGlobalShortcut: vi.fn().mockResolvedValue(setting),
     setGlobalShortcut: vi.fn().mockResolvedValue(saveResult),
   };
-  (window as unknown as Record<string, unknown>).omnigentDesktop = bridge;
+  (window as unknown as Record<string, unknown>).pantheonDesktop = bridge;
   return bridge;
 }
 
 afterEach(() => {
   cleanup();
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
 });
 
 describe("GlobalShortcutControl", () => {
@@ -44,7 +44,7 @@ describe("GlobalShortcutControl", () => {
   ] as const)(
     "marks the %s shortcut system-wide, since it works from any app",
     async (shortcutId, prefix, features) => {
-      (window as unknown as Record<string, unknown>).omnigentDesktop = {
+      (window as unknown as Record<string, unknown>).pantheonDesktop = {
         ...installBridge(),
         getDesktopFeatures: vi.fn().mockResolvedValue(features),
       };
@@ -261,7 +261,7 @@ describe("GlobalShortcutControl", () => {
       ...installBridge({ enabled: true, accelerator: "CommandOrControl+Shift+Space" }),
       getDesktopFeatures: vi.fn().mockResolvedValue({ floatingComposerShortcut: true }),
     };
-    (window as unknown as Record<string, unknown>).omnigentDesktop = bridge;
+    (window as unknown as Record<string, unknown>).pantheonDesktop = bridge;
     renderControl({ shortcutId: "floatingComposer" });
     const toggle = await screen.findByRole("switch", { name: "Open New Agent from anywhere" });
 
@@ -281,7 +281,7 @@ describe("GlobalShortcutControl", () => {
       ...installBridge(),
       getDesktopFeatures: vi.fn().mockResolvedValue({ floatingComposer: true }),
     };
-    (window as unknown as Record<string, unknown>).omnigentDesktop = bridge;
+    (window as unknown as Record<string, unknown>).pantheonDesktop = bridge;
     const { container } = renderControl({ shortcutId: "floatingComposer" });
     await act(async () => {});
 
@@ -290,7 +290,7 @@ describe("GlobalShortcutControl", () => {
   });
 
   it("records the New Agent chord in the shell by id, and shows why a taken one is refused", async () => {
-    const error = "Another Omnigent shortcut already uses that chord. Choose a different one.";
+    const error = "Another Pantheon shortcut already uses that chord. Choose a different one.";
     const bridge = {
       ...installBridge(
         { enabled: true, accelerator: "CommandOrControl+Shift+Space" },
@@ -299,7 +299,7 @@ describe("GlobalShortcutControl", () => {
       getDesktopFeatures: vi.fn().mockResolvedValue({ floatingComposerShortcut: true }),
       recordGlobalShortcut: vi.fn().mockResolvedValue("Alt+Space"),
     };
-    (window as unknown as Record<string, unknown>).omnigentDesktop = bridge;
+    (window as unknown as Record<string, unknown>).pantheonDesktop = bridge;
     renderControl({ shortcutId: "floatingComposer" });
 
     fireEvent.click(await screen.findByTestId("floating-composer-shortcut-recorder"));

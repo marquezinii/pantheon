@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.harnesses.hermes_native import bridge as b
+from pantheon.harnesses.hermes_native import bridge as b
 
 
 def test_bridge_dir_is_per_session_and_under_root() -> None:
@@ -464,14 +464,14 @@ def test_write_policy_hook_config_creates_expected_files(tmp_path) -> None:
 
     # Wrapper shell script exists and is owner-only (it bakes a one-shot auth
     # token, so the secret is never world-readable).
-    wrapper = hermes_home / "omnigent-policy-hook.sh"
+    wrapper = hermes_home / "pantheon-policy-hook.sh"
     assert wrapper.is_file()
     assert wrapper.stat().st_mode & 0o777 == 0o700
     wrapper_text = wrapper.read_text()
     # Values are shlex-quoted (shell-safe URLs/ids need no quotes).
-    assert "_OMNIGENT_SERVER_URL=http://localhost:6767" in wrapper_text
-    assert "_OMNIGENT_SESSION_ID=session-123" in wrapper_text
-    assert "_OMNIGENT_AUTH_HEADERS=" in wrapper_text
+    assert "_PANTHEON_SERVER_URL=http://localhost:6767" in wrapper_text
+    assert "_PANTHEON_SESSION_ID=session-123" in wrapper_text
+    assert "_PANTHEON_AUTH_HEADERS=" in wrapper_text
     assert sys.executable in wrapper_text
     assert "hermes_policy_hook.py" in wrapper_text
 
@@ -489,7 +489,7 @@ def test_write_policy_hook_config_creates_expected_files(tmp_path) -> None:
     assert allowlist["approvals"][0]["command"] == str(wrapper)
 
     # MCP server registered.
-    mcp = config["mcp_servers"]["omnigent"]
+    mcp = config["mcp_servers"]["pantheon"]
     assert mcp["command"] == sys.executable
     assert "serve-mcp" in mcp["args"]
     assert "--bridge-dir" in mcp["args"]
@@ -515,9 +515,9 @@ def test_write_policy_hook_config_wrapper_execs_existing_hook(tmp_path) -> None:
 
     hermes_home = b.write_policy_hook_config(bridge_dir, "http://localhost:6767", "session-123")
 
-    hook = _wrapper_hook_path(hermes_home / "omnigent-policy-hook.sh")
+    hook = _wrapper_hook_path(hermes_home / "pantheon-policy-hook.sh")
     assert hook.is_file(), f"wrapper execs a non-existent hook: {hook}"
-    from omnigent.inner import hermes_policy_hook
+    from pantheon.inner import hermes_policy_hook
 
     assert hook == Path(hermes_policy_hook.__file__).resolve()
 
@@ -532,7 +532,7 @@ def test_inject_relay_into_policy_hook_wrapper_execs_existing_hook(tmp_path: Pat
         session_id="conv_h",
     )
 
-    hook = _wrapper_hook_path(hermes_home / "omnigent-policy-hook.sh")
+    hook = _wrapper_hook_path(hermes_home / "pantheon-policy-hook.sh")
     assert hook.is_file(), f"relay-rewritten wrapper execs a non-existent hook: {hook}"
 
 
@@ -579,15 +579,15 @@ def test_ci_provider_headers_survive_hermes_policy_config(
     tmp_path, monkeypatch, caplog, context, legacy
 ) -> None:
     """Native and headless policy setup share the provider-scoped header boundary."""
-    from omnigent.databricks_ai_gateway import REQUEST_TAGS_HEADER
+    from pantheon.databricks_ai_gateway import REQUEST_TAGS_HEADER
 
-    monkeypatch.delenv("OMNIGENT_CI_PIPELINE", raising=False)
-    monkeypatch.delenv("OMNIGENT_CI_CONTEXT", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_PIPELINE", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_CONTEXT", raising=False)
     if context is not None:
-        monkeypatch.setenv("OMNIGENT_CI_CONTEXT", context)
+        monkeypatch.setenv("PANTHEON_CI_CONTEXT", context)
     if context in (None, "invalid"):
         monkeypatch.setattr(
-            "omnigent.databricks_ai_gateway.urlparse",
+            "pantheon.databricks_ai_gateway.urlparse",
             lambda _: pytest.fail("Disabled telemetry must not parse URLs"),
         )
     gateway = {
@@ -755,21 +755,21 @@ def test_mint_hermes_session_id_returns_uuid() -> None:
 
 
 def test_inject_relay_into_policy_hook_rewrites_wrapper(tmp_path: Path) -> None:
-    """inject_relay_into_policy_hook rewrites omnigent-policy-hook.sh with relay env vars."""
-    from omnigent.harnesses.hermes_native.bridge import inject_relay_into_policy_hook
+    """inject_relay_into_policy_hook rewrites pantheon-policy-hook.sh with relay env vars."""
+    from pantheon.harnesses.hermes_native.bridge import inject_relay_into_policy_hook
 
     hermes_home = tmp_path / "hermes_home"
     hermes_home.mkdir(mode=0o700)
-    wrapper = hermes_home / "omnigent-policy-hook.sh"
-    wrapper.write_text("#!/bin/sh\nexport _OMNIGENT_AUTH_HEADERS=old\nexec python hook.py\n")
+    wrapper = hermes_home / "pantheon-policy-hook.sh"
+    wrapper.write_text("#!/bin/sh\nexport _PANTHEON_AUTH_HEADERS=old\nexec python hook.py\n")
     wrapper.chmod(0o700)
 
     bridge_dir = tmp_path
     # put hermes_home under bridge_dir/_HERMES_HOME_SUBDIR
-    import omnigent.harnesses.hermes_native.bridge as _b
+    import pantheon.harnesses.hermes_native.bridge as _b
 
     (bridge_dir / _b._HERMES_HOME_SUBDIR).mkdir(parents=True, exist_ok=True)
-    real_wrapper = bridge_dir / _b._HERMES_HOME_SUBDIR / "omnigent-policy-hook.sh"
+    real_wrapper = bridge_dir / _b._HERMES_HOME_SUBDIR / "pantheon-policy-hook.sh"
     real_wrapper.write_text("#!/bin/sh\n")
     real_wrapper.chmod(0o700)
 
@@ -783,26 +783,26 @@ def test_inject_relay_into_policy_hook_rewrites_wrapper(tmp_path: Path) -> None:
 
     assert updated is True
     text = real_wrapper.read_text()
-    assert "_OMNIGENT_RELAY_URL" in text
+    assert "_PANTHEON_RELAY_URL" in text
     assert "http://127.0.0.1:9999" in text
-    assert "_OMNIGENT_RELAY_TOKEN" in text
+    assert "_PANTHEON_RELAY_TOKEN" in text
     assert "relay-tok" in text
     # Original server vars still present for fallback path.
-    assert "_OMNIGENT_SERVER_URL" in text
+    assert "_PANTHEON_SERVER_URL" in text
 
 
 def test_inject_relay_into_policy_hook_returns_false_when_wrapper_absent(
     tmp_path: Path,
 ) -> None:
     """inject_relay_into_policy_hook returns False when wrapper script is missing."""
-    from omnigent.harnesses.hermes_native.bridge import inject_relay_into_policy_hook
+    from pantheon.harnesses.hermes_native.bridge import inject_relay_into_policy_hook
 
     assert inject_relay_into_policy_hook(tmp_path, "http://x", "tok", "http://ap", "sid") is False
 
 
 # --- interpreter built without the _sqlite3 C extension ---------------------
 
-_BRIDGE_MODULE = "omnigent.harnesses.hermes_native.bridge"
+_BRIDGE_MODULE = "pantheon.harnesses.hermes_native.bridge"
 
 
 @contextlib.contextmanager
@@ -831,10 +831,10 @@ def _sqlite3_blocked():
 
 def test_orphan_sweep_imports_hermes_without_sqlite3(monkeypatch: pytest.MonkeyPatch) -> None:
     """The maintenance entry point must complete the Hermes import without SQLite."""
-    from omnigent import harness_plugins
-    from omnigent.native import native_bridge_common
+    from pantheon import harness_plugins
+    from pantheon.native import native_bridge_common
 
-    parent = importlib.import_module("omnigent.harnesses.hermes_native")
+    parent = importlib.import_module("pantheon.harnesses.hermes_native")
     original_import = importlib.import_module
     loaded: list[str] = []
     saved_bridge = sys.modules.pop(_BRIDGE_MODULE, None)

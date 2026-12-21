@@ -11,8 +11,8 @@ from typing import Any
 
 import httpx
 
-from omnigent.host.frames import HostImportLocalDoneFrame
-from omnigent.session_import.models import SessionImportEmptyError
+from pantheon.host.frames import HostImportLocalDoneFrame
+from pantheon.session_import.models import SessionImportEmptyError
 from tests._helpers.import_host_harness import (
     HOST_ID,
     ImportPatchTestCase,

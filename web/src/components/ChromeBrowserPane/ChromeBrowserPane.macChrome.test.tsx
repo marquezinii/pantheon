@@ -77,7 +77,7 @@ vi.mock("./chromeBrowserSetupApi", async (importOriginal) => ({
 
 const THIS_MAC = "mac-this";
 const BINDING = "/v1/sessions/conv_1/resources/chrome_browser/desktop";
-const PORT_MESSAGE = "omnigent:mac-chrome-viewer-port";
+const PORT_MESSAGE = "pantheon:mac-chrome-viewer-port";
 const STATE = {
   type: "state",
   url: "https://example.com/",
@@ -253,7 +253,7 @@ beforeEach(() => {
     copyAllSites: true,
   } as MacChromeViewerBridge;
   // The agent part of the bridge beside the viewer part, as the preload exposes them.
-  vi.stubGlobal("omnigentDesktop", { kind: "electron", macChrome: bridge });
+  vi.stubGlobal("pantheonDesktop", { kind: "electron", macChrome: bridge });
   vi.stubGlobal(
     "createImageBitmap",
     vi.fn(async () => ({ width: 1280, height: 800, close: vi.fn() })),
@@ -384,7 +384,7 @@ describe("ChromeBrowserPane on the desktop's Mac Chrome", () => {
       await vi.advanceTimersByTimeAsync(5_000);
     });
     expect(
-      await screen.findByText(/This session's Chrome runs in the Omnigent desktop app on your Mac/),
+      await screen.findByText(/This session's Chrome runs in the Pantheon desktop app on your Mac/),
     ).toBeVisible();
     expect(attachCount).toBe(1);
     expect(screen.getByRole("button", { name: "Use this Mac's Chrome instead" })).toBeVisible();
@@ -394,7 +394,7 @@ describe("ChromeBrowserPane on the desktop's Mac Chrome", () => {
     server.device = "mac-other";
     await hostHasNoChrome();
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "This session's Chrome runs in the Omnigent desktop app on your Mac.",
+      "This session's Chrome runs in the Pantheon desktop app on your Mac.",
     );
     expect(attachCount).toBe(0);
     await userEvent.click(screen.getByRole("button", { name: "Use this Mac's Chrome instead" }));
@@ -422,7 +422,7 @@ describe("ChromeBrowserPane on the desktop's Mac Chrome", () => {
   });
 
   it("points a plain browser to the Mac without offering to move it", async () => {
-    vi.stubGlobal("omnigentDesktop", undefined);
+    vi.stubGlobal("pantheonDesktop", undefined);
     server.device = "mac-other";
     await hostHasNoChrome();
     expect(await screen.findByText(/Open the desktop app there to see it/)).toBeVisible();

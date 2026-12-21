@@ -9,8 +9,8 @@ from typing import Any
 import pytest
 import yaml
 
-from omnigent.spec import load
-from omnigent.tools.manager import ToolManager
+from pantheon.spec import load
+from pantheon.tools.manager import ToolManager
 from tests.harness_bench.driver import TurnResult
 from tests.harness_bench.full_server import _TOOL_NAME, _build_bench_agent_config
 from tests.harness_bench.full_server_driver import FullServerDriver

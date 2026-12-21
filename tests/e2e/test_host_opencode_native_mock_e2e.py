@@ -13,7 +13,7 @@ mock mode only (no ``--llm-api-key``)::
     npm install -g @opencode/cli@2.0.32
     uv run pytest tests/e2e/test_host_opencode_native_mock_e2e.py --reruns 0 -v
 
-Set ``OMNIGENT_E2E_OPENCODE_REQUIRED=1`` to fail instead of skip when the CLI
+Set ``PANTHEON_E2E_OPENCODE_REQUIRED=1`` to fail instead of skip when the CLI
 is missing or unsupported, as CI's ``E2E Harness (opencode)`` job does.
 """
 
@@ -29,8 +29,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.entities.session_resources import terminal_resource_id
-from omnigent.harnesses.opencode_native import bridge as opencode_bridge
+from pantheon.entities.session_resources import terminal_resource_id
+from pantheon.harnesses.opencode_native import bridge as opencode_bridge
 from tests._helpers.host import Host, isolated_host
 from tests._helpers.polling import poll_until
 from tests.e2e import _opencode_native_helpers as oc
@@ -113,7 +113,7 @@ def opencode_host(
     reset_mock_llm(mock_url)
     # Bridge state lives under the isolated host's data directory.
     monkeypatch.setattr(
-        opencode_bridge, "_BRIDGE_ROOT", host.home / ".omnigent" / "opencode-native"
+        opencode_bridge, "_BRIDGE_ROOT", host.home / ".pantheon" / "opencode-native"
     )
     handle = oc.OpenCodeHost(
         client=http_client,
@@ -207,10 +207,10 @@ def test_approved_tool_result_reaches_the_next_request(
     )
     items = oc.wait_for_idle_after(client, session_id, min_assistant=1, timeout=_TURN_TIMEOUT_S)
 
-    assert any("omnigent_marker.txt" in out for out in oc.outputs(items)), oc.transcript(items)
+    assert any("pantheon_marker.txt" in out for out in oc.outputs(items)), oc.transcript(items)
     assert oc.assistant_texts(items)[-1] == f"LISTED-{marker}", oc.transcript(items)
     follow_up = [
-        r for r in _requests_with(mock_url, marker) if "omnigent_marker.txt" in json.dumps(r)
+        r for r in _requests_with(mock_url, marker) if "pantheon_marker.txt" in json.dumps(r)
     ]
     assert follow_up, "the tool output never reached the model's next request"
 

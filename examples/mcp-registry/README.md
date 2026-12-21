@@ -6,7 +6,7 @@ refreshes upstream credentials. Runners receive a catalog reference and tool sch
 
 The **registry** is administrator-owned configuration: service IDs, destinations,
 authentication and allowed tools/users. The **gateway** executes requests through
-a per-service `/v1/mcp/{service}` endpoint. An Omnigent policy adapter validates
+a per-service `/v1/mcp/{service}` endpoint. An Pantheon policy adapter validates
 session context and applies request/response policies around the execution backend.
 
 See the [architecture overview](../../designs/MCP_REGISTRY_GATEWAY.md) for component
@@ -25,7 +25,7 @@ flowchart LR
     proxy[Existing ProxyMcpManager]
     harness --> proxy
   end
-  subgraph server[Omnigent server]
+  subgraph server[Pantheon server]
     catalog[Registry YAML]
     api[Catalog and account API]
     gateway[General MCP endpoint / policy adapter]
@@ -52,7 +52,7 @@ flowchart LR
 ```
 
 The upstream MCP server lives at the administrator's URL. It is an outbound
-request from the Omnigent server. A `transport: registry` entry does not start a
+request from the Pantheon server. A `transport: registry` entry does not start a
 local MCP subprocess. Existing direct HTTP and stdio entries retain their behavior.
 
 ## Server and execution-host versions
@@ -67,7 +67,7 @@ execution there; the new feature needs a capable server and runner.
 
 Install the MCP registry build on both the server and every execution host that
 will run selected registry services. For this prototype, use the same commit on
-both sides, including the Omnigent package baked into sandbox images. Restart the
+both sides, including the Pantheon package baked into sandbox images. Restart the
 host daemon and the session's runner after updating; changing a checkout does not
 replace an already running `uv tool` installation or daemon.
 
@@ -133,7 +133,7 @@ on the server.
 ```mermaid
 sequenceDiagram
   participant UI as Browser / New session
-  participant Server as Omnigent server
+  participant Server as Pantheon server
   participant Store as Agent + session stores
   participant Sandbox as Execution host / harness
   participant MCP as Remote MCP service
@@ -145,7 +145,7 @@ sequenceDiagram
   Server->>Sandbox: Launch with session identity
   UI->>Server: First message
   Server->>Sandbox: Dispatch first turn
-  Sandbox->>Server: POST /v1/mcp/service + X-Omnigent-Session-Id
+  Sandbox->>Server: POST /v1/mcp/service + X-Pantheon-Session-Id
   Server->>Server: Validate tool and policies, resolve/refresh credential
   Server->>MCP: Call with server-held access token
   MCP-->>Server: Result
@@ -182,16 +182,16 @@ Terminal 1 — server, with isolated state:
 
 ```bash
 export MCP_DEMO_STATE="$(mktemp -d)"
-export OMNIGENT_DATA_DIR="$MCP_DEMO_STATE/data"
-export OMNIGENT_CONFIG_HOME="$MCP_DEMO_STATE/config"
-export OMNIGENT_LOCAL_SINGLE_USER=1
-export OMNIGENT_MCP_REGISTRY="$PWD/examples/mcp-registry/registry.yaml"
-export OMNIGENT_CREDENTIAL_CIPHER=vault
-export OMNIGENT_CREDENTIAL_VAULT_KEY=mcp-demo
+export PANTHEON_DATA_DIR="$MCP_DEMO_STATE/data"
+export PANTHEON_CONFIG_HOME="$MCP_DEMO_STATE/config"
+export PANTHEON_LOCAL_SINGLE_USER=1
+export PANTHEON_MCP_REGISTRY="$PWD/examples/mcp-registry/registry.yaml"
+export PANTHEON_CREDENTIAL_CIPHER=vault
+export PANTHEON_CREDENTIAL_VAULT_KEY=mcp-demo
 export VAULT_ADDR=http://127.0.0.1:18781
 export VAULT_TOKEN=local-mcp-demo-only
-export OMNIGENT_MCP_OAUTH_STATE_SECRET="$(uv run --no-sync python -c 'import secrets; print(secrets.token_urlsafe(40))')"
-uv run --no-sync omnigent server --host 0.0.0.0 --port 18780 \
+export PANTHEON_MCP_OAUTH_STATE_SECRET="$(uv run --no-sync python -c 'import secrets; print(secrets.token_urlsafe(40))')"
+uv run --no-sync pantheon server --host 0.0.0.0 --port 18780 \
   --database-uri "sqlite:///$MCP_DEMO_STATE/demo.db" \
   --artifact-location "$MCP_DEMO_STATE/artifacts"
 ```
@@ -264,12 +264,12 @@ when finished. Keep the isolated state directory only if you need its logs.
 Keep terminals 1–3 running and replace terminal 4 with a local host process:
 
 ```bash
-export OMNIGENT_DATA_DIR="$MCP_DEMO_STATE/local-host-data"
-export OMNIGENT_CONFIG_HOME="$MCP_DEMO_STATE/local-host-config"
-export OMNIGENT_LOCAL_SINGLE_USER=1
+export PANTHEON_DATA_DIR="$MCP_DEMO_STATE/local-host-data"
+export PANTHEON_CONFIG_HOME="$MCP_DEMO_STATE/local-host-config"
+export PANTHEON_LOCAL_SINGLE_USER=1
 export OPENAI_BASE_URL=http://127.0.0.1:18783/v1
 export OPENAI_API_KEY=mock-key
-uv run --no-sync omnigent host --server http://localhost:18780 --no-open --non-interactive
+uv run --no-sync pantheon host --server http://localhost:18780 --no-open --non-interactive
 ```
 
 Set `MCP_DEMO_STATE` to the directory created in terminal 1. In New session, choose
@@ -280,13 +280,13 @@ is needed for this path; the local host still needs a connection to the server.
 
 ## Administrator configuration
 
-Set `OMNIGENT_MCP_REGISTRY` to a YAML file and restart the server after editing it.
+Set `PANTHEON_MCP_REGISTRY` to a YAML file and restart the server after editing it.
 Invalid configuration fails startup. This prototype uses a file rather than a new
 admin database/UI. Settings shows users only the entries they can access.
 
 | Field | Purpose |
 | --- | --- |
-| `public_url` | External Omnigent base URL used for OAuth callbacks; HTTPS except localhost. |
+| `public_url` | External Pantheon base URL used for OAuth callbacks; HTTPS except localhost. |
 | `services[].id` | Stable service key, also used in agent bundles and `service__tool` names. |
 | `url` | Administrator-approved Streamable HTTP MCP destination. |
 | `tools` | Required, nonempty list of allowed upstream tool names. |
@@ -300,10 +300,10 @@ For generic OAuth, register the callback
 `<public_url>/v1/connections/mcp-<service-id>/callback` with the provider.
 PKCE S256 is used. Confidential clients send the secret named by
 `client_secret_env` in the token request body. Configure a stable random
-`OMNIGENT_MCP_OAUTH_STATE_SECRET` of at least 32 characters.
+`PANTHEON_MCP_OAUTH_STATE_SECRET` of at least 32 characters.
 
 The local demo accepts only its registered callback URL, defaulting to
-`http://localhost:18780/v1/connections/mcp-tracker/callback`. If the Omnigent
+`http://localhost:18780/v1/connections/mcp-tracker/callback`. If the Pantheon
 port or base path changes, start the provider with `--redirect-uri <callback>`.
 Disconnected Databricks services ask for a workspace URL in the launch picker
 before opening the existing Databricks OAuth flow.
@@ -313,7 +313,7 @@ there is no plaintext fallback. Connections are scoped to workspace and user.
 
 KMS-backed connections must fit within 4096 bytes after JSON serialization and
 UTF-8 encoding, including both access and refresh tokens, unless the
-`kms_envelope_writes` feature is on (`OMNIGENT_FEATURES=kms_envelope_writes`).
+`kms_envelope_writes` feature is on (`PANTHEON_FEATURES=kms_envelope_writes`).
 While it is off, oversized credentials are rejected before encryption with an
 operator-facing message. While it is on, they are envelope-encrypted with a KMS
 data key, which also needs the `kms:GenerateDataKey` permission. Follow the
@@ -360,7 +360,7 @@ administrator's allowlist always applies.
 ```mermaid
 sequenceDiagram
   participant H as Harness on local / remote / sandbox host
-  participant G as Omnigent general MCP gateway / policy adapter
+  participant G as Pantheon general MCP gateway / policy adapter
   participant P as Existing policy layer
   participant C as Encrypted credential store
   participant O as External OAuth provider
@@ -383,11 +383,11 @@ sequenceDiagram
 
 ## Embedding and downstream compatibility
 
-The registry and gateway are enabled only when `OMNIGENT_MCP_REGISTRY` is configured.
+The registry and gateway are enabled only when `PANTHEON_MCP_REGISTRY` is configured.
 The picker appears only when the server advertises the `mcp` connection capability.
 Existing HTTP/stdio configurations keep their existing routing and behavior.
 Registry calls now use `POST /v1/mcp/{service}` with the required
-`X-Omnigent-Session-Id` header. The server validates access to that session; the
+`X-Pantheon-Session-Id` header. The server validates access to that session; the
 header alone grants no authority. Sessionless gateway calls are not supported.
 The existing session proxy remains available for runtime tools and older runners.
 
@@ -406,7 +406,7 @@ Service names and the account-settings link come from the OSS registry; MAS's
 provider icons and host-owned OAuth remain specific to its catalog.
 
 `web/src/lib/mcpPreferences.ts` preserves MAS's `readLastMcpServices` /
-`writeLastMcpServices` API and `omnigent:last-mcp-services` JSON string-array format.
+`writeLastMcpServices` API and `pantheon:last-mcp-services` JSON string-array format.
 The helper and its test cases match managed behavior; comments are shortened.
 A source sync keeps protected overlays verbatim, even when an equivalent file
 now exists upstream. Retire only the preference overlays when the pinned OSS
@@ -416,10 +416,10 @@ commit includes this UI change:
 | --- | --- | --- |
 | `src/lib/mcpPreferences.ts` and `src/lib/mcpPreferences.test.ts` | Adopt the upstream files; remove their two `ui.overlay` entries from `source/MANIFEST.toml` and their two `manifest_selectors` from `contracts.ui_tooling` in `source/contracts.toml`. | These helpers are upstreamed. Keeping comment-only differences would create unnecessary replacement patches. |
 | `src/shell/McpConnectionPicker.tsx` and `src/hooks/useMcpConnections.ts` | Keep both overlays. | MAS still owns the catalog and authorization popup through its embed host. The OSS registry picker does not replace that integration. |
-| `src/shell/NewChatDialog.tsx` and its tests | Keep the managed selection, OAuth, persistence and launch-label hunks when reconciling the generated patches. | `selectedMcps` and `omnigent.sandbox.mcp_services` still drive managed launches. Git credential, repository-access and provider controls also share these patches. |
+| `src/shell/NewChatDialog.tsx` and its tests | Keep the managed selection, OAuth, persistence and launch-label hunks when reconciling the generated patches. | `selectedMcps` and `pantheon.sandbox.mcp_services` still drive managed launches. Git credential, repository-access and provider controls also share these patches. |
 | `src/lib/host.ts` | Keep the `mcpConnections` capability and its `list` / `authorize` methods. | The managed picker still calls this API. |
 
-Paths in the table are relative to `third_party/omnigent_ui` or
+Paths in the table are relative to `third_party/pantheon_ui` or
 `third_party/sync`, under `agentbricks/mas`. Do not delete an entire generated
 patch because a helper or a visual detail has moved upstream.
 
@@ -432,7 +432,7 @@ these UI files does not opt MAS into the OSS registry. Enabling both catalogs on
 one origin would share this preference slot and needs an explicit integration
 decision, rather than interpreting MAS service names as OSS registry IDs.
 
-Use Universe's current `sync-omnigent` skill for the actual source sync and
+Use Universe's current `sync-pantheon` skill for the actual source sync and
 conflict resolution. Start `source:sync -- sync --ref <target-commit>` in a clean,
 dedicated worktree before editing. Retire the preference overlays during conflict
 reconciliation, before `finish`; if sync completed automatically, make the
@@ -452,9 +452,9 @@ source fidelity; the managed browser journey is still needed to verify behavior.
 ### Bring your own gateway
 
 For a standard Streamable HTTP gateway, use its URL as an approved registry entry
-with the credential it expects. Omnigent applies policies before forwarding the
+with the credential it expects. Pantheon applies policies before forwarding the
 call and again before returning the result. The external gateway owns downstream
-routing and credentials; it does not need to understand Omnigent sessions.
+routing and credentials; it does not need to understand Pantheon sessions.
 
 For a proprietary gateway, implement `McpGatewayBackend` and pass it to
 `create_app(mcp_gateway_backend=...)`. The same `McpPolicyAdapter` protects both
@@ -462,7 +462,7 @@ backends. See the [API extension contract](../../designs/MCP_REGISTRY_API.md#exe
 This does not replace catalog/account UI or implement enterprise token exchange.
 
 To inspect the gateway directly, use an authenticated client to POST to
-`/v1/mcp/tracker` with `X-Omnigent-Session-Id: <your-selected-session>`. Send
+`/v1/mcp/tracker` with `X-Pantheon-Session-Id: <your-selected-session>`. Send
 `{"jsonrpc":"2.0","id":1,"method":"tools/list"}` and then a `tools/call` for
 `read_ticket` with `{"ticket_id":"TEST-123"}`. Wire tool names have no service
 prefix; the runner adds `tracker__` when exposing them to the harness.

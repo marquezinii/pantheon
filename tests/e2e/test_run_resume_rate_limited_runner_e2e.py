@@ -1,4 +1,4 @@
-"""E2E: `omnigent run --resume -p` sends to a session whose runner is only rate limited.
+"""E2E: `pantheon run --resume -p` sends to a session whose runner is only rate limited.
 
 A real server of its own, a real host daemon and the runner it launches, with the
 mock LLM behind the runner. The host's runner is the only one on the server. The
@@ -8,7 +8,7 @@ upgrades with 429 and ``Retry-After`` while a limit lasts. The CLI talks to the
 server directly.
 
 During the limit the runner is alive on its host but not connected. The real
-``omnigent run --resume <id> -p`` must send the prompt and print the reply once
+``pantheon run --resume <id> -p`` must send the prompt and print the reply once
 the runner reconnects, as the web does. It must not refuse with "no online
 runner" and tell the user to start another host, which adds load to the limit.
 
@@ -49,7 +49,7 @@ _CLI_TIMEOUT_S = 150.0
 def _run_resume(
     server_url: str, session_id: str, prompt: str, home: Path
 ) -> tuple[int, str, float]:
-    """Run the real `omnigent run --resume <id> -p <prompt>`; return exit code, output, seconds."""
+    """Run the real `pantheon run --resume <id> -p <prompt>`; return exit code, output, seconds."""
     home.mkdir(parents=True, exist_ok=True)
     env = isolated_process_env(home, {"TERM": "dumb"}, None)
     started = time.monotonic()
@@ -57,7 +57,7 @@ def _run_resume(
         [
             sys.executable,
             "-c",
-            "from omnigent.cli import main\n\nmain()\n",
+            "from pantheon.cli import main\n\nmain()\n",
             *("run", "--resume", session_id, "-p", prompt, "--server", server_url),
         ],
         env=env,

@@ -27,7 +27,7 @@ record omissions rather than treating unselected checks as passed.
 | `compaction` | P1 | Supported compaction finishes and a later turn works with retained context; pending messages are not lost. |
 | `images` | P1 | A supported image reaches the model and its reply uses the image; unsupported inputs are rejected without losing the draft. |
 | `fork` | P1 | A supported fork uses copied history on its first turn and remains separate from its parent. |
-| `mcp` | P1 | A configured, supported Omnigent MCP connection can call a harmless tool and show its result. |
+| `mcp` | P1 | A configured, supported Pantheon MCP connection can call a harmless tool and show its result. |
 | `user-resources` | P1 | Supported user skills, extensions, prompts and packages remain available after launch/resume; relative paths, disabled resources and owner context controls retain their meaning. In sandboxed Claude SDK, inline skill commands run under the same filesystem and network restrictions as Bash. |
 | `interactive-input` | P1 | Supported questions and editor dialogs preserve literal/empty answers, settle cancellation, and allow a later turn to complete. |
 
@@ -41,17 +41,17 @@ does not make the surfaces interchangeable.
 | Web new session | Pick a native harness or SDK custom agent, host/workspace, model and effort, then send. See [Composer](./composer.md) and [Custom agents](./custom-agents.md). |
 | Web existing session | Send follow-ups, edit configuration, interrupt, answer approvals, reload or fork. See [Composer](./composer.md), [Sessions](./sessions.md) and [Native harnesses](./native-harnesses.md). |
 | Native terminal / CLI | Launch using the harness's CLI entry, use supported native controls, and switch Terminal ↔ Chat. See [Native harnesses](./native-harnesses.md) and [Terminals](./terminals.md). |
-| SDK CLI / API | Launch a custom agent with `omnigent run` or the session API; verify the server/runner contract, including [confinement refusal and retry](#custom-agent-confinement-and-retry). The [bench](../tests/harness_bench/README.md#transport-selection) uses this boundary, not browser rendering. |
+| SDK CLI / API | Launch a custom agent with `pantheon run` or the session API; verify the server/runner contract, including [confinement refusal and retry](#custom-agent-confinement-and-retry). The [bench](../tests/harness_bench/README.md#transport-selection) uses this boundary, not browser rendering. |
 | Alternate UI surfaces | Exercise mobile, fork-dialog configuration and Inbox approvals when the change affects them. Use the owning recipes above, not desktop Chat as a substitute. |
 
 ## Driving it with the repro environment
 
-Preconditions: read the [verification skill](./skills/verify-omnigent/SKILL.md)
+Preconditions: read the [verification skill](./skills/verify-pantheon/SKILL.md)
 and the owning feature recipes. Use only an isolated instance you started.
 Record the exact commit, CLI/SDK versions and CI pins, OS, provider/model,
 transport, relevant feature gates and sandbox state. Keep native and SDK
 results separate, including `pi-native` versus `pi`. OSS using a Databricks
-gateway is still OSS; Managed means Databricks-deployed Omnigent and needs its
+gateway is still OSS; Managed means Databricks-deployed Pantheon and needs its
 own deployment evidence.
 
 ### Select harnesses and existing checks
@@ -84,7 +84,7 @@ uv run --no-sync python -m tests.harness_bench --no-live --markdown \
 ```
 
 Omit the harness filters to include every official bench profile. Read the
-[capability registry](../omnigent/harness_plugins.py) and owning recipes for
+[capability registry](../pantheon/harness_plugins.py) and owning recipes for
 axes the bench does not measure, such as model families, resources, native
 child discovery and startup settings. Do not duplicate the registry as a
 second maintained capability matrix here.
@@ -98,7 +98,7 @@ Each comparison cell needs two independent statements:
 
 Unknown declarations are not unsupported features. In particular, a generic
 elicitation flag does not describe every policy bridge or extension dialog;
-Omnigent subagent tools and vendor-child discovery are different journeys.
+Pantheon subagent tools and vendor-child discovery are different journeys.
 Compare like-for-like observations before calling one harness more reliable.
 Keep OSS, live-gateway and Managed evidence separate. For a short CUJ table,
 include core turns, model/effort choice, history recovery, user resources,
@@ -126,14 +126,14 @@ no harness-specific tests exist. No passing per-harness results are implied.
 | `compaction` | — | No shared probe. Use the Composer compaction recipe, [agent-requested self-compaction](./session-orchestration.md#driving-it-with-the-repro-environment), and the harness's supported entry points. |
 | `images` | — | No shared probe. Attachment UI alone does not establish delivery to a real harness/model. |
 | `fork` | `fork_replay` | Copied-history use through server/runner; fork dialog, alternate targets and parent isolation need the Sessions recipe. |
-| `mcp` | `omnigent_mcp` | Read-only relay tool for supported natives; Settings inventory alone is not a tool-execution check. |
+| `mcp` | `pantheon_mcp` | Read-only relay tool for supported natives; Settings inventory alone is not a tool-execution check. |
 | `user-resources` | — | Use the Pi resource recipes below and the native skill/plugin recipes. The real Claude CLI skill, hook, MCP and Bash containment cases are in `tests/inner/test_claude_worker_containment.py` (opt-in); file linking alone does not prove runtime discovery or marketplace compatibility. |
 | `interactive-input` | — | `tests/e2e/test_pi_extension_ui_round_trip.py` drives SDK/native Pi through the approval API. The [native dialog recipe](./native-harnesses.md#driving-it-with-the-repro-environment) separately covers browser answers. No shared cross-harness dialog probe. |
 
 Start the tool/history/effort continuity work by extending compatible scenarios,
 not by copying their server/runner setup:
 
-- SDK Pi: `tests/e2e/omnigent/test_pi_retry_session_sync_e2e.py::test_pi_session_stays_in_sync_after_retry_recovery`.
+- SDK Pi: `tests/e2e/pantheon/test_pi_retry_session_sync_e2e.py::test_pi_session_stays_in_sync_after_retry_recovery`.
 - Native Pi: `tests/e2e/test_pi_native_model_scope_e2e.py::test_generic_provider_delivers_effort_through_native_tool_turn`.
 - Browser selection: the [Composer model/effort recipes](./composer.md#driving-it-with-the-repro-environment).
 
@@ -163,7 +163,7 @@ option and retry in the same session while retaining its sandbox and path/networ
 restrictions. The retry must execute an allowed operation and still deny access
 outside the policy. Do not remove confinement to turn a refusal into a pass.
 The CLI journey similarly requires correcting the policy before rerunning
-`omnigent run`; a fresh CLI invocation does not establish same-session recovery.
+`pantheon run`; a fresh CLI invocation does not establish same-session recovery.
 
 `tests/e2e/test_codex_sandbox_policy_retry_e2e.py` covers API refusal and
 same-session recovery with a real server, runner and Codex worker plus a scripted
@@ -213,15 +213,15 @@ and loses recent kept context. Component tests cover these failure paths separat
 ### Pi SDK bundled resources (own environment)
 
 For `launch-reply`, launch an uploaded Pi agent bundle through the server/runner,
-then run `omnigent run <bundle>` from a sibling workspace under Linux Bubblewrap.
+then run `pantheon run <bundle>` from a sibling workspace under Linux Bubblewrap.
 Include an extension,
 a skill and bundle-root instructions; verify all reach the provider request and
 that tools still use the session workspace. Existing scenarios:
-`tests/e2e/omnigent/test_pi_bundle_extensions_cwd_e2e.py`,
-`tests/e2e/omnigent/test_pi_bundle_project_resources_e2e.py`, and
-`tests/e2e/omnigent/test_pi_managed_extensions_e2e.py`.
+`tests/e2e/pantheon/test_pi_bundle_extensions_cwd_e2e.py`,
+`tests/e2e/pantheon/test_pi_bundle_project_resources_e2e.py`, and
+`tests/e2e/pantheon/test_pi_managed_extensions_e2e.py`.
 The managed-extensions filename refers to extension provisioning, not Managed
-Omnigent. The uploaded-bundle and existing global-extension CLI scenarios cover
+Pantheon. The uploaded-bundle and existing global-extension CLI scenarios cover
 unsandboxed startup;
 the separate CLI bundle case covers real Bubblewrap isolation; a macOS skip does not
 validate that boundary. Native Pi resource discovery is a separate path.
@@ -229,7 +229,7 @@ validate that boundary. Native Pi resource discovery is a separate path.
 Run the scoped `launch-reply` checks (own environments; real Pi, scripted provider):
 
 ```sh
-uv run --no-sync pytest tests/e2e/omnigent/test_pi_bundle_extensions_cwd_e2e.py tests/e2e/omnigent/test_pi_bundle_project_resources_e2e.py tests/e2e/omnigent/test_pi_managed_extensions_e2e.py --reruns 0 -q
+uv run --no-sync pytest tests/e2e/pantheon/test_pi_bundle_extensions_cwd_e2e.py tests/e2e/pantheon/test_pi_bundle_project_resources_e2e.py tests/e2e/pantheon/test_pi_managed_extensions_e2e.py --reruns 0 -q
 ```
 
 
@@ -237,15 +237,15 @@ uv run --no-sync pytest tests/e2e/omnigent/test_pi_bundle_extensions_cwd_e2e.py 
 
 For `user-resources`, `launch-reply` and `reload-resume`, configure Pi skills/extensions in the
 user agent root, with relative local-package paths and disabled-resource patterns.
-`tests/e2e/omnigent/test_pi_managed_extensions_e2e.py` drives SDK CLI startup with
+`tests/e2e/pantheon/test_pi_managed_extensions_e2e.py` drives SDK CLI startup with
 default and relative custom roots; inspect provider requests for loaded skills,
 package markers, excluded extensions, and unchanged SDK tool restrictions.
-`tests/e2e/omnigent/test_pi_context_files_e2e.py` checks that context/prompt controls
+`tests/e2e/pantheon/test_pi_context_files_e2e.py` checks that context/prompt controls
 and `skills: none` still apply, and that the user root's `AGENTS.md` follows
 `context_files`. Native startup/resume is covered by
 `tests/e2e/test_pi_native_cold_resume_model_rewrite_e2e.py` through server/host/runner.
 A host custom root uses the existing explicit
-`OMNIGENT_RUNNER_ENV_PASSTHROUGH=PI_CODING_AGENT_DIR` setting.
+`PANTHEON_RUNNER_ENV_PASSTHROUGH=PI_CODING_AGENT_DIR` setting.
 
 These scenarios use real Pi with scripted providers or prompt-observer extensions;
 they do not establish marketplace compatibility, browser rendering, live MCP OAuth,

@@ -46,7 +46,7 @@ def _issue(labels=()) -> BronzeIssue:
         number=7,
         title="Session fails",
         body="Cannot start a session",
-        url="https://github.com/omnigent-ai/omnigent/issues/7",
+        url="https://github.com/marquezinii/pantheon/issues/7",
         author="community",
         labels=labels,
         created_at=datetime(2026, 8, 6, tzinfo=UTC),
@@ -140,7 +140,7 @@ def test_event_artifact_contains_classification_and_mutation(tmp_path) -> None:
     assert payload["mutation"]["target"]["needs_info"] is False
     assert payload["model_endpoint"] == "test-endpoint"
     assert payload["source_revision"] == "abc123"
-    assert "<!-- omnigent-issue-prioritization-v2" in payload["comment"]["body"]
+    assert "<!-- pantheon-issue-prioritization-v2" in payload["comment"]["body"]
     assert '"base_score":60.0' in payload["comment"]["body"]
     assert {path.name for path in tmp_path.iterdir()} == {
         "config.json",
@@ -212,7 +212,7 @@ def test_intake_assigns_before_duplicate_closure() -> None:
         3,
         (),
         0.99,
-        "<!-- omnigent-duplicate-check -->\nClosing",
+        "<!-- pantheon-duplicate-check -->\nClosing",
         True,
     )
 
@@ -247,7 +247,7 @@ def test_event_fetches_related_issues_for_intake_and_edits(
 
         def issue_corpus(self):
             if corpus_status:
-                return github.GitHubClient("test-token", "omnigent-ai/omnigent").issue_corpus()
+                return github.GitHubClient("test-token", "marquezinii/pantheon").issue_corpus()
             return (
                 {
                     "number": 3,
@@ -313,7 +313,7 @@ def test_event_fetches_related_issues_for_intake_and_edits(
         "--issue-number",
         "7",
         "--github-repo",
-        "omnigent-ai/omnigent",
+        "marquezinii/pantheon",
         "--model-endpoint",
         "test-endpoint",
         "--areas",

@@ -20,7 +20,7 @@ vi.mock("@/hooks/useViewerId", () => ({
   useViewerId: () => identity.viewer,
   useIdentityReady: () => identity.ready,
 }));
-vi.mock("@/lib/host", () => ({ getOmnigentServerIdentity: () => identity.server }));
+vi.mock("@/lib/host", () => ({ getPantheonServerIdentity: () => identity.server }));
 
 function Probe() {
   const grids = useGridSessions();
@@ -90,7 +90,7 @@ afterEach(() => {
 });
 
 it("blocks creation and saved grids in the mobile layout without touching storage", () => {
-  const key = "omnigent:session-grids:one:alice";
+  const key = "pantheon:session-grids:one:alice";
   const saved = JSON.stringify([
     { id: "saved", layout: splitGrid("first", "first", "second", "right") },
   ]);
@@ -143,11 +143,11 @@ it("gates creation and keeps an unsaved grid usable when storage is full", () =>
   fireEvent(
     window,
     new StorageEvent("storage", {
-      key: "omnigent:session-grids:one:alice",
+      key: "pantheon:session-grids:one:alice",
       storageArea: localStorage,
     }),
   );
-  expect(read).not.toHaveBeenCalledWith("omnigent:session-grids:one:alice");
+  expect(read).not.toHaveBeenCalledWith("pantheon:session-grids:one:alice");
   fireEvent.click(screen.getByText("Split"));
   expect(screen.getByTestId("path")).toHaveTextContent("/c/first");
   expect(localStorage.length).toBe(0);
@@ -167,7 +167,7 @@ it("gates creation and keeps an unsaved grid usable when storage is full", () =>
 });
 
 it("syncs other tabs' grids before editing and observes removals", () => {
-  const key = "omnigent:session-grids:one:alice";
+  const key = "pantheon:session-grids:one:alice";
   const layout = splitGrid("first", "first", "second", "right")!;
   const grid = { id: "shared", layout };
   localStorage.setItem(key, JSON.stringify([grid]));
@@ -229,7 +229,7 @@ vi.mock("@/hooks/useSidebarData", () => ({
 }));
 
 it("never accesses anonymous grids and preserves the session subtree through identity recovery", () => {
-  const key = "omnigent:session-grids:one:anonymous";
+  const key = "pantheon:session-grids:one:anonymous";
   localStorage.setItem(
     key,
     JSON.stringify([{ id: "old", layout: splitGrid("first", "first", "second", "right") }]),

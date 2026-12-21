@@ -61,10 +61,10 @@ permissions:
   contents: read
 
 env:
-  OMNIGENT_CI_PIPELINE: flake-stress-e2e
+  PANTHEON_CI_PIPELINE: flake-stress-e2e
   # No web SPA build during `uv sync`: this job never serves the bundle
   # and the build hits public npm with no registry mirror (mirrors e2e.yml).
-  OMNIGENT_SKIP_WEB_UI: "true"
+  PANTHEON_SKIP_WEB_UI: "true"
   # Pin the PyPI index for uv/pip resolution (same as flake-stress.yml).
   UV_INDEX_URL: https://pypi.org/simple
   PIP_INDEX_URL: https://pypi.org/simple
@@ -203,7 +203,7 @@ jobs:
           python-version-file: ".python-version"
 
       - name: Set up uv
-        uses: omnigent-ai/omnigent/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
+        uses: marquezinii/pantheon/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
         with:
           enable-cache: true
 
@@ -251,17 +251,17 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Install Claude Code CLI
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: claude
 
       - name: Install Codex CLI
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: codex
 
       - name: Install Pi CLI
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: pi
 
@@ -282,12 +282,12 @@ jobs:
           # Spread interchangeable gateway models across tests + drain the
           # low-quota gpt-5-4 model, so sustained 429s don't masquerade as
           # flakes (mirrors e2e.yml).
-          OMNIGENT_TEST_MODEL_SPREAD: "1"
-          OMNIGENT_TEST_MODEL_POOL_GPT: ${{ vars.OMNIGENT_CI_E2E_MODEL_POOL_GPT }}
+          PANTHEON_TEST_MODEL_SPREAD: "1"
+          PANTHEON_TEST_MODEL_POOL_GPT: ${{ vars.PANTHEON_CI_E2E_MODEL_POOL_GPT }}
         run: |
           uv run --no-sync python - <<'PY'
           try:
-              from omnigent.databricks_ai_gateway import ci_request_tags
+              from pantheon.databricks_ai_gateway import ci_request_tags
           except ImportError:
               print("::warning::Selected revision predates CI attribution; usage will be untagged.")
           else:

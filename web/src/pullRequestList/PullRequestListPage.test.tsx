@@ -770,7 +770,7 @@ beforeEach(() => {
   fixture.stacksFlag = false;
   fixture.windowFlag = true;
   fixture.readWindows = [];
-  localStorage.removeItem("omnigent:pull-requests-collapsed-stacks");
+  localStorage.removeItem("pantheon:pull-requests-collapsed-stacks");
   resetCollapsedStacks();
 });
 
@@ -2899,7 +2899,7 @@ describe("PullRequestListPage with stacks", () => {
     expect(rowFor(prUrl(101))).toBeNull();
     expect(rowFor(prUrl(100))).toHaveAttribute("aria-expanded", "false");
     expect(within(rowFor(prUrl(100))).getByText("+2 in stack")).toBeVisible();
-    expect(localStorage.getItem("omnigent:pull-requests-collapsed-stacks")).toContain(prUrl(100));
+    expect(localStorage.getItem("pantheon:pull-requests-collapsed-stacks")).toContain(prUrl(100));
   });
 
   it("leaves a folded stack's hidden rows out of its group's Select all", async () => {
@@ -2972,7 +2972,7 @@ describe("PullRequestListPage with stacks", () => {
     expect(activeNumber()).toBe(102);
     const foldElsewhere = (urls: string[]) =>
       act(() => {
-        const key = "omnigent:pull-requests-collapsed-stacks";
+        const key = "pantheon:pull-requests-collapsed-stacks";
         if (urls.length > 0) {
           localStorage.setItem(
             key,

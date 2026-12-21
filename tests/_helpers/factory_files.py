@@ -5,12 +5,12 @@ from __future__ import annotations
 import uuid
 from pathlib import Path
 
-from omnigent.entities import StoredFile
-from omnigent.factory.file_lifecycle import FactoryFileLifecycle
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.entities import StoredFile
+from pantheon.factory.file_lifecycle import FactoryFileLifecycle
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 FILE_OWNER = "owner@example.com"
 

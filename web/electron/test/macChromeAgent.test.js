@@ -17,7 +17,7 @@ const { MacChromeTabs } = require("../src/macChromeTabs");
 const { UNCHECKED_METHODS, runStep } = require("../src/macChromeStep");
 const { FakeCdpBrowser, fakeLauncher } = require("./fixtures/fakeCdpBrowser");
 
-const SERVER = "https://omnigent.example.com";
+const SERVER = "https://pantheon.example.com";
 const hosts = [];
 
 afterEach(async () => {
@@ -70,7 +70,7 @@ function setup({ consentAnswers = [], executablePath, resolveHost, resolveProxy,
   };
   const invoke = (channel, args, from = event()) => handlers.get(channel)(from, args);
   const agent = (sessionId, op, extra = {}) =>
-    invoke("omnigent:mac-chrome:agent", {
+    invoke("pantheon:mac-chrome:agent", {
       sessionId,
       op,
       actionId: `baction_${nextAction++}`,
@@ -79,7 +79,7 @@ function setup({ consentAnswers = [], executablePath, resolveHost, resolveProxy,
       ...extra,
     });
   // Only main's dialog allows a session: these tests answer it.
-  const allow = (sessionId) => invoke("omnigent:mac-chrome:consent", { sessionId, op: "ask" });
+  const allow = (sessionId) => invoke("pantheon:mac-chrome:consent", { sessionId, op: "ask" });
   return { host, invoke, agent, allow, browsers, dialogs, event, userDataPath };
 }
 
@@ -116,15 +116,15 @@ describe("macChrome agent IPC — who may use it", () => {
   it("answers only a server window's own page", async () => {
     const { invoke, event } = setup();
     assert.throws(
-      () => invoke("omnigent:mac-chrome:device-id", {}, event(`${SERVER}/`, false)),
+      () => invoke("pantheon:mac-chrome:device-id", {}, event(`${SERVER}/`, false)),
       /server window/,
     );
     const framed = event();
     framed.senderFrame = { url: `${SERVER}/frame` };
-    assert.throws(() => invoke("omnigent:mac-chrome:device-id", {}, framed), /own page/);
-    const id = await invoke("omnigent:mac-chrome:device-id", {});
+    assert.throws(() => invoke("pantheon:mac-chrome:device-id", {}, framed), /own page/);
+    const id = await invoke("pantheon:mac-chrome:device-id", {});
     assert.match(id, /^mac-[0-9a-f-]{36}$/);
-    assert.equal(await invoke("omnigent:mac-chrome:device-id", {}), id, "minted once");
+    assert.equal(await invoke("pantheon:mac-chrome:device-id", {}), id, "minted once");
   });
 
   it("refuses actions until the session's consent is given, without launching Chrome", async () => {
@@ -145,7 +145,7 @@ describe("macChrome agent IPC — who may use it", () => {
   it("asks consent once through the dialog, and revokes it", async () => {
     const { invoke, dialogs } = setup({ consentAnswers: [true] });
     const consent = (op) =>
-      invoke("omnigent:mac-chrome:consent", { sessionId: "s1", op, sessionTitle: "T" });
+      invoke("pantheon:mac-chrome:consent", { sessionId: "s1", op, sessionTitle: "T" });
     assert.equal(await consent("get"), null);
     assert.equal(await consent("ask"), true);
     assert.equal(await consent("ask"), true);
@@ -889,10 +889,10 @@ describe("macChrome agent IPC — leases, users and availability", () => {
   it("has no renderer path that allows a session", async () => {
     const { invoke, dialogs } = setup();
     await assert.rejects(
-      invoke("omnigent:mac-chrome:consent", { sessionId: "s1", op: "allow" }),
+      invoke("pantheon:mac-chrome:consent", { sessionId: "s1", op: "allow" }),
       /Unknown consent operation/,
     );
-    assert.equal(await invoke("omnigent:mac-chrome:consent", { sessionId: "s1", op: "get" }), null);
+    assert.equal(await invoke("pantheon:mac-chrome:consent", { sessionId: "s1", op: "get" }), null);
     assert.equal(dialogs.length, 0);
   });
 
@@ -957,7 +957,7 @@ describe("macChrome agent IPC — leases, users and availability", () => {
 
   it("says Chrome can't run here, so the relay uses the embedded browser", async () => {
     const { agent, allow, invoke } = setup({ executablePath: "/nonexistent/Google Chrome" });
-    assert.deepEqual(await invoke("omnigent:mac-chrome:available", {}), {
+    assert.deepEqual(await invoke("pantheon:mac-chrome:available", {}), {
       ok: false,
       reason: "chrome_not_installed",
     });
@@ -1370,7 +1370,7 @@ describe("macChrome agent — page data only from a document the agent may read"
       // oxlint-disable-next-line no-await-in-loop -- Chrome is starting
       await settle();
       // oxlint-disable-next-line no-await-in-loop -- the revoke lands while it starts
-      await invoke("omnigent:mac-chrome:consent", { sessionId: "s1", op: "revoke" });
+      await invoke("pantheon:mac-chrome:consent", { sessionId: "s1", op: "revoke" });
       // oxlint-disable-next-line no-await-in-loop -- a new grant doesn't revive the old step
       if (allowedAgain) await allow("s1");
       release();
@@ -1426,7 +1426,7 @@ describe("macChrome agent — page data only from a document the agent may read"
       step: 1,
     });
     assert.equal(first.ok, true);
-    await invoke("omnigent:mac-chrome:consent", { sessionId: "s1", op: "revoke" });
+    await invoke("pantheon:mac-chrome:consent", { sessionId: "s1", op: "revoke" });
     await allow("s1");
     const navigations = browsers[0].sent.filter((m) => m.method === "Page.navigate").length;
     const later = await agent("s1", "navigate", {
@@ -1471,7 +1471,7 @@ describe("macChrome agent — a step's guard, checked as each command goes out",
     return dns;
   }
   const revoke = (invoke) =>
-    invoke("omnigent:mac-chrome:consent", { sessionId: "s1", op: "revoke" });
+    invoke("pantheon:mac-chrome:consent", { sessionId: "s1", op: "revoke" });
   const sentOf = (browser, method) => browser.sent.filter((m) => m.method.startsWith(method));
 
   it("sends no navigation revoked while its DNS answer was awaited", async () => {

@@ -33,7 +33,7 @@ import httpx
 import pytest
 from starlette.requests import Request
 
-from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
+from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
@@ -86,16 +86,16 @@ def _stop_hook(hook: subprocess.Popen[bytes]) -> None:
 def _run_repark(tmp_path: Path) -> dict[str, Any]:
     """Drive the scenario and return what happened."""
     host_key = uuid.uuid4().hex
-    to_host = {OMNIGENT_SLICE_KEY_HEADER: host_key}
+    to_host = {PANTHEON_SLICE_KEY_HEADER: host_key}
     config = tmp_path / "config"
-    allowed = {"PATH", "LANG", "TMPDIR", "OMNIGENT_HARNESS_TMP_PARENT"}
+    allowed = {"PATH", "LANG", "TMPDIR", "PANTHEON_HARNESS_TMP_PARENT"}
     base_env = {k: v for k, v in os.environ.items() if k in allowed}
     server_env = {
-        "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_AUTH_PROVIDER": "header",
-        "OMNIGENT_LOCAL_SINGLE_USER": "1",
-        "OMNIGENT_CONFIG_HOME": str(config),
+        "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_AUTH_PROVIDER": "header",
+        "PANTHEON_LOCAL_SINGLE_USER": "1",
+        "PANTHEON_CONFIG_HOME": str(config),
     }
     token = secrets.token_urlsafe(32)
     summary: dict[str, Any] = {
@@ -155,7 +155,7 @@ def _run_repark(tmp_path: Path) -> dict[str, Any]:
         client = resources.enter_context(
             httpx.Client(
                 base_url=ingress.url,
-                headers={"x-omnigent-background-session-titles": "off"},
+                headers={"x-pantheon-background-session-titles": "off"},
                 timeout=60,
                 trust_env=False,
             )
@@ -171,7 +171,7 @@ def _run_repark(tmp_path: Path) -> dict[str, Any]:
             headers=to_host,
         )
         session_id = session["session_id"]
-        # The bridge dir the hook reads for the active Omnigent session.
+        # The bridge dir the hook reads for the active Pantheon session.
         bridge = tmp_path / "bridge"
         bridge.mkdir()
         (bridge / "bridge.json").write_text(
@@ -185,9 +185,9 @@ def _run_repark(tmp_path: Path) -> dict[str, Any]:
             "TMPDIR": os.environ.get("TMPDIR", "/tmp"),
             "PYTHONPATH": str(_REPO),
             # What a runner's hook process inherits in managed mode: the host key.
-            "OMNIGENT_RUNNER_SLICE_KEY": host_key,
-            "OMNIGENT_HOST_SLICE_KEY_ENABLED": "1",
-            "OMNIGENT_NO_UPDATE_CHECK": "1",
+            "PANTHEON_RUNNER_SLICE_KEY": host_key,
+            "PANTHEON_HOST_SLICE_KEY_ENABLED": "1",
+            "PANTHEON_NO_UPDATE_CHECK": "1",
         }
         payload = {
             "session_id": str(uuid.uuid4()),
@@ -202,13 +202,13 @@ def _run_repark(tmp_path: Path) -> dict[str, Any]:
             [
                 sys.executable,
                 "-m",
-                "omnigent.harnesses.claude_native.hook",
+                "pantheon.harnesses.claude_native.hook",
                 "permission-request",
                 "--bridge-dir",
                 str(bridge),
-                "--omnigent-server-url",
+                "--pantheon-server-url",
                 ingress.url,
-                "--omnigent-auth-headers-json",
+                "--pantheon-auth-headers-json",
                 "{}",
             ],
             cwd=_REPO,

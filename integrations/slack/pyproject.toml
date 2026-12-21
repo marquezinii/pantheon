@@ -3,9 +3,9 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "omnigent-slack"
+name = "pantheon-slack"
 version = "0.27.0.dev0"
-description = "Slack Socket Mode bot that drives Omnigent sessions."
+description = "Slack Socket Mode bot that drives Pantheon sessions."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.12"
@@ -20,4 +20,4 @@ dependencies = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/omnigent_slack"]
+packages = ["src/pantheon_slack"]

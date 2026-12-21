@@ -18,7 +18,7 @@ import httpx
 USER_EMAIL = "onboarding@example.test"
 WORKSPACE_ID = "1234567890123456"
 ACCESS_TOKEN = "local-onboarding-access-token"
-MOUNT = "/api/2.0/omnigent"
+MOUNT = "/api/2.0/pantheon"
 
 
 def write_pat_profile(path: Path, workspace_url: str, token: str) -> None:
@@ -78,7 +78,7 @@ class HostLoginWorkspace(AbstractContextManager):
 
     def seed_login(self, home: Path) -> None:
         """Store a login for this edge and a matching ``local-test`` PAT profile under ``home``."""
-        data = home / ".omnigent"
+        data = home / ".pantheon"
         data.mkdir(parents=True)
         login = {
             "auth_type": "databricks",

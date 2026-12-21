@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.policies.types import PolicyAction, PolicyResult
-from omnigent.server.routes._sessions.common import deny_sentinel
+from pantheon.policies.types import PolicyAction, PolicyResult
+from pantheon.server.routes._sessions.common import deny_sentinel
 
 
 def _deny(reason: str | None, policy: str | None = "block_shell") -> PolicyResult:

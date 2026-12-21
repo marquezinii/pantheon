@@ -70,8 +70,8 @@ def _seed_error_item(
     :param remediation: Optional next step shown in the expanded body.
     :raises RuntimeError: If the server under test isn't one we spawned.
     """
-    from omnigent.entities import ErrorData, NewConversationItem
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.entities import ErrorData, NewConversationItem
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
 
@@ -160,7 +160,7 @@ def test_provider_auth_recovery_command_copies_to_clipboard(
                 "code": "PROVIDER_AUTH_REQUIRED",
                 "message": "Your Databricks model credential is unavailable or expired.",
                 "title": "Sign in to continue",
-                "cause": "Omnigent could not obtain a model credential for this session.",
+                "cause": "Pantheon could not obtain a model credential for this session.",
                 "remediation": "ucode configure",
             },
         },

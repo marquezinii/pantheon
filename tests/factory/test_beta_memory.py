@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.factory.beta.memory import (
+from pantheon.factory.beta.memory import (
     MAX_TEXT_BYTES,
     ProjectMemory,
     validate_path,
 )
-from omnigent.factory.beta.store import BetaCapError, BetaStoreError, SqlAlchemyBetaFactoryStore
+from pantheon.factory.beta.store import BetaCapError, BetaStoreError, SqlAlchemyBetaFactoryStore
 
 
 def test_utf8_text_limit_preserves_existing_memory(

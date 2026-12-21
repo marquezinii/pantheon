@@ -8,23 +8,23 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.inner.bwrap_sandbox import BwrapSandboxBackend
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, WritePathSpec, parse_write_paths
-from omnigent.inner.loader import _parse_os_env_sandbox_spec
-from omnigent.inner.sandbox import (
+from pantheon.errors import PantheonError
+from pantheon.inner.bwrap_sandbox import BwrapSandboxBackend
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, WritePathSpec, parse_write_paths
+from pantheon.inner.loader import _parse_os_env_sandbox_spec
+from pantheon.inner.sandbox import (
     SandboxPolicy,
     resolve_sandbox,
     with_additional_read_roots,
     with_additional_write_files,
     with_additional_write_roots,
 )
-from omnigent.sandbox.copy_on_write import (
+from pantheon.sandbox.copy_on_write import (
     CopyOnWriteEnvironment,
     _isolated_entry_argv,
     wrap_shared_namespace,
 )
-from omnigent.spec.parser import _parse_os_env_sandbox
+from pantheon.spec.parser import _parse_os_env_sandbox
 
 
 @pytest.mark.parametrize("parser", [_parse_os_env_sandbox_spec, _parse_os_env_sandbox])
@@ -70,14 +70,14 @@ def test_write_path_forms_and_roundtrip(parser) -> None:
 )
 def test_invalid_write_paths_fail_loud(parser, raw) -> None:
     value = raw if parser is parse_write_paths else {"type": "linux_bwrap", "write_paths": raw}
-    with pytest.raises((ValueError, OmnigentError)):
+    with pytest.raises((ValueError, PantheonError)):
         parser(value)
 
 
 @pytest.mark.parametrize("backend", ["none", "darwin_seatbelt", "windows_jobobject"])
 @pytest.mark.parametrize("parser", [_parse_os_env_sandbox_spec, _parse_os_env_sandbox])
 def test_unsupported_backends_reject_cow(parser, backend: str) -> None:
-    with pytest.raises((ValueError, OmnigentError), match="copy_on_write"):
+    with pytest.raises((ValueError, PantheonError), match="copy_on_write"):
         parser({"type": backend, "write_paths": [{"path": ".", "copy_on_write": True}]})
 
 
@@ -89,8 +89,8 @@ def test_programmatic_configuration_cannot_bypass_backend_check(tmp_path: Path) 
 
 @pytest.fixture
 def backend(monkeypatch) -> BwrapSandboxBackend:
-    monkeypatch.setattr("omnigent.inner.bwrap_sandbox.sys.platform", "linux")
-    monkeypatch.setattr("omnigent.inner.bwrap_sandbox.shutil.which", lambda _: "/usr/bin/bwrap")
+    monkeypatch.setattr("pantheon.inner.bwrap_sandbox.sys.platform", "linux")
+    monkeypatch.setattr("pantheon.inner.bwrap_sandbox.shutil.which", lambda _: "/usr/bin/bwrap")
     return BwrapSandboxBackend()
 
 
@@ -241,7 +241,7 @@ def test_unprepared_policy_never_runs_with_persistent_writes(tmp_path: Path) -> 
 
 
 def test_missing_bubblewrap_is_actionable(tmp_path, monkeypatch) -> None:
-    monkeypatch.setattr("omnigent.sandbox.copy_on_write.shutil.which", lambda _: None)
+    monkeypatch.setattr("pantheon.sandbox.copy_on_write.shutil.which", lambda _: None)
     environment = CopyOnWriteEnvironment([tmp_path])
     with pytest.raises(OSError, match=r"Bubblewrap.*0\.11"):
         environment.prepare(_policy(tmp_path))
@@ -252,7 +252,7 @@ def test_missing_bubblewrap_is_actionable(tmp_path, monkeypatch) -> None:
 def test_missing_bubblewrap_requirements_depend_on_grant(
     backend, tmp_path, monkeypatch, copy_on_write
 ) -> None:
-    monkeypatch.setattr("omnigent.inner.bwrap_sandbox.shutil.which", lambda _: None)
+    monkeypatch.setattr("pantheon.inner.bwrap_sandbox.shutil.which", lambda _: None)
     spec = OSEnvSpec(sandbox=OSEnvSandboxSpec(write_paths=[WritePathSpec(".", copy_on_write)]))
     with pytest.raises(OSError) as error:
         backend.resolve(spec, tmp_path)
@@ -263,10 +263,10 @@ def test_missing_bubblewrap_requirements_depend_on_grant(
 
 @pytest.mark.parametrize("grants", [["."], [WritePathSpec(".", False)]])
 def test_persistent_grants_never_initialize_or_probe_cow(backend, tmp_path, monkeypatch, grants):
-    from omnigent.inner.os_env import create_os_environment
+    from pantheon.inner.os_env import create_os_environment
 
     constructor = Mock(side_effect=AssertionError("Ordinary writes must not initialize COW"))
-    monkeypatch.setattr("omnigent.inner.os_env.CopyOnWriteEnvironment", constructor)
+    monkeypatch.setattr("pantheon.inner.os_env.CopyOnWriteEnvironment", constructor)
     spec = OSEnvSpec(cwd=str(tmp_path), sandbox=OSEnvSandboxSpec(write_paths=grants))
     policy = backend.resolve(spec, tmp_path)
     environment = create_os_environment(spec, sandbox_policy=policy)
@@ -283,9 +283,9 @@ def test_persistent_grants_never_initialize_or_probe_cow(backend, tmp_path, monk
 
 
 def test_unlaunchable_bubblewrap_reports_requirements(tmp_path, monkeypatch):
-    monkeypatch.setattr("omnigent.sandbox.copy_on_write.shutil.which", lambda _: "bwrap")
+    monkeypatch.setattr("pantheon.sandbox.copy_on_write.shutil.which", lambda _: "bwrap")
     monkeypatch.setattr(
-        "omnigent.sandbox.copy_on_write.subprocess.Popen",
+        "pantheon.sandbox.copy_on_write.subprocess.Popen",
         Mock(side_effect=PermissionError("launcher is not executable")),
     )
     environment = CopyOnWriteEnvironment([tmp_path])
@@ -310,15 +310,15 @@ def mount_process(monkeypatch):
         kwargs["stderr"].write(process.mount_error)
         return process
 
-    monkeypatch.setattr("omnigent.sandbox.copy_on_write.shutil.which", lambda _: "bwrap")
-    monkeypatch.setattr("omnigent.sandbox.copy_on_write.subprocess.Popen", launch)
+    monkeypatch.setattr("pantheon.sandbox.copy_on_write.shutil.which", lambda _: "bwrap")
+    monkeypatch.setattr("pantheon.sandbox.copy_on_write.subprocess.Popen", launch)
     selector = Mock()
     selector.select.return_value = [1]
     selector_context = Mock()
     selector_context.__enter__ = Mock(return_value=selector)
     selector_context.__exit__ = Mock(return_value=False)
     monkeypatch.setattr(
-        "omnigent.sandbox.copy_on_write.selectors.DefaultSelector", lambda: selector_context
+        "pantheon.sandbox.copy_on_write.selectors.DefaultSelector", lambda: selector_context
     )
     return process, selector
 
@@ -340,7 +340,7 @@ def test_failed_start_reaps_process(tmp_path, monkeypatch, mount_process, timeou
     process.mount_error = diagnostic
     selector.select.return_value = [] if timeout else [1]
     monkeypatch.setattr(
-        "omnigent.sandbox.copy_on_write.os.uname", lambda: Mock(release="6.8.0-policy-blocked")
+        "pantheon.sandbox.copy_on_write.os.uname", lambda: Mock(release="6.8.0-policy-blocked")
     )
     environment = CopyOnWriteEnvironment([tmp_path])
     with pytest.raises(OSError, match="Timed out" if timeout else "kernel") as error:
@@ -363,7 +363,7 @@ def test_keeper_checks_tmpfs_xattrs_before_reporting_ready(
 ):
     import os
 
-    from omnigent.sandbox.copy_on_write import _run_keeper
+    from pantheon.sandbox.copy_on_write import _run_keeper
 
     process, _ = mount_process
     environment = CopyOnWriteEnvironment([tmp_path])
@@ -383,7 +383,7 @@ def test_keeper_checks_tmpfs_xattrs_before_reporting_ready(
 def test_keeper_rejects_missing_xattr_support(tmp_path, monkeypatch, capsys):
     import os
 
-    from omnigent.sandbox.copy_on_write import _run_keeper
+    from pantheon.sandbox.copy_on_write import _run_keeper
 
     monkeypatch.delattr(os, "setxattr", raising=False)
     with pytest.raises(OSError, match="requires Linux extended attribute support"):
@@ -415,7 +415,7 @@ def test_working_kernel_backport_is_accepted(tmp_path, monkeypatch, mount_proces
     process, _ = mount_process
     process.stdout = io.StringIO("123\n")
     monkeypatch.setattr(
-        "omnigent.sandbox.copy_on_write.os.uname", lambda: Mock(release="5.4.0-backport")
+        "pantheon.sandbox.copy_on_write.os.uname", lambda: Mock(release="5.4.0-backport")
     )
     import os
 
@@ -426,7 +426,7 @@ def test_working_kernel_backport_is_accepted(tmp_path, monkeypatch, mount_proces
             return Mock(st_ino=456)
         return original_stat(path, *args, **kwargs)
 
-    monkeypatch.setattr("omnigent.sandbox.copy_on_write.os.stat", stat)
+    monkeypatch.setattr("pantheon.sandbox.copy_on_write.os.stat", stat)
     environment = CopyOnWriteEnvironment([tmp_path])
     policy = _policy(tmp_path)
     try:
@@ -437,16 +437,16 @@ def test_working_kernel_backport_is_accepted(tmp_path, monkeypatch, mount_proces
 
 
 def test_stale_namespace_closes_pinned_descriptors(monkeypatch) -> None:
-    from omnigent.sandbox.copy_on_write import _enter
+    from pantheon.sandbox.copy_on_write import _enter
 
-    monkeypatch.setattr("omnigent.sandbox.copy_on_write.os.open", Mock(side_effect=[10, 11, 12]))
+    monkeypatch.setattr("pantheon.sandbox.copy_on_write.os.open", Mock(side_effect=[10, 11, 12]))
     monkeypatch.setattr(
-        "omnigent.sandbox.copy_on_write.os.fstat", Mock(return_value=Mock(st_ino=999))
+        "pantheon.sandbox.copy_on_write.os.fstat", Mock(return_value=Mock(st_ino=999))
     )
     close = Mock()
-    monkeypatch.setattr("omnigent.sandbox.copy_on_write.os.close", close)
+    monkeypatch.setattr("pantheon.sandbox.copy_on_write.os.close", close)
     execvp = Mock()
-    monkeypatch.setattr("omnigent.sandbox.copy_on_write.os.execvp", execvp)
+    monkeypatch.setattr("pantheon.sandbox.copy_on_write.os.execvp", execvp)
     with pytest.raises(RuntimeError, match="replaced"):
         _enter([100, 200, 300], ["bwrap"])
     assert [call.args[0] for call in close.call_args_list] == [10, 11, 12]
@@ -455,8 +455,8 @@ def test_stale_namespace_closes_pinned_descriptors(monkeypatch) -> None:
 
 @pytest.mark.parametrize("active", [False, True])
 def test_framework_runtime_handle_never_reaches_tool_environment(tmp_path, active) -> None:
-    from omnigent.inner.os_env import build_helper_env
-    from omnigent.sandbox.copy_on_write import SHARED_ENVIRONMENT_VAR
+    from pantheon.inner.os_env import build_helper_env
+    from pantheon.sandbox.copy_on_write import SHARED_ENVIRONMENT_VAR
 
     policy = _policy(tmp_path)
     policy.active = active
@@ -467,7 +467,7 @@ def test_framework_runtime_handle_never_reaches_tool_environment(tmp_path, activ
 
 
 def test_framework_runtime_handle_matches_declared_roots(tmp_path, monkeypatch) -> None:
-    from omnigent.sandbox.copy_on_write import (
+    from pantheon.sandbox.copy_on_write import (
         SHARED_ENVIRONMENT_VAR,
         attach_shared_environment,
         export_shared_environment,
@@ -484,8 +484,8 @@ def test_framework_runtime_handle_matches_declared_roots(tmp_path, monkeypatch) 
 
 
 def test_terminal_cannot_override_copy_on_write_to_persistent_writes() -> None:
-    from omnigent.inner.datamodel import TerminalEnvSpec
-    from omnigent.inner.terminal import build_terminal_os_env_spec
+    from pantheon.inner.datamodel import TerminalEnvSpec
+    from pantheon.inner.terminal import build_terminal_os_env_spec
 
     parent = OSEnvSpec(
         sandbox=OSEnvSandboxSpec(type="linux_bwrap", write_paths=[WritePathSpec(".", True)])
@@ -509,7 +509,7 @@ def test_keeper_timeout_stops_process_tree(monkeypatch):
     process = Mock()
     process.wait.side_effect = [subprocess.TimeoutExpired("bwrap", 5), 0]
     kill = Mock()
-    monkeypatch.setattr("omnigent.inner._proc.kill_tree", kill)
+    monkeypatch.setattr("pantheon.inner._proc.kill_tree", kill)
     CopyOnWriteEnvironment._stop(process)
     process.stdin.close.assert_called_once()
     kill.assert_called_once_with(process)
@@ -521,8 +521,8 @@ def test_keeper_timeout_stops_process_tree(monkeypatch):
 def test_agent_parser_rejects_unshared_harness(tmp_path, harness, legacy):
     import yaml
 
-    from omnigent.inner.loader import _parse_agent_def
-    from omnigent.spec.parser import parse
+    from pantheon.inner.loader import _parse_agent_def
+    from pantheon.spec.parser import parse
 
     config = {
         "spec_version": 1,
@@ -536,7 +536,7 @@ def test_agent_parser_rejects_unshared_harness(tmp_path, harness, legacy):
         },
     }
     if not legacy:
-        config["executor"] = {"type": "omnigent", "config": {"harness": harness}}
+        config["executor"] = {"type": "pantheon", "config": {"harness": harness}}
     (tmp_path / "config.yaml").write_text(yaml.safe_dump(config))
 
     def load():

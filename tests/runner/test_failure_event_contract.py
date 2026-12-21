@@ -12,10 +12,10 @@ import pytest
 from fastapi import FastAPI
 from pydantic import TypeAdapter
 
-from omnigent.runner import create_runner_app
-from omnigent.runner.app import _is_context_overflow_error
-from omnigent.server.schemas import FailedEvent, ServerStreamEvent
-from omnigent.spec.types import AgentSpec
+from pantheon.runner import create_runner_app
+from pantheon.runner.app import _is_context_overflow_error
+from pantheon.server.schemas import FailedEvent, ServerStreamEvent
+from pantheon.spec.types import AgentSpec
 from tests.runner.conftest import (
     _drain_session_event_queue,
     _FakeProcessManager,

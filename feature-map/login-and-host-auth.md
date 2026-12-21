@@ -1,18 +1,18 @@
 # Login and host authentication
 
-Users sign the CLI in to an Omnigent server with `omnigent login`, and register
-their machine as a host with `omnigent host` so sessions can run on it. The
+Users sign the CLI in to an Pantheon server with `pantheon login`, and register
+their machine as a host with `pantheon host` so sessions can run on it. The
 sign-in flow depends on the server: an accounts server asks for a username and
 password, an OIDC server uses a browser ticket, a header-mode server needs no
 login, and a Databricks-fronted server uses the user's Databricks workspace
 credentials. Databricks credentials come in several kinds, and which one a host
 actually uses decides how it behaves when a token expires. Applications can
-also embed Omnigent with their own authentication provider; their users should
-be able to write resources without a separate Omnigent account.
+also embed Pantheon with their own authentication provider; their users should
+be able to write resources without a separate Pantheon account.
 
 ## Sub-features
 
-- `login-auto-detect`: `omnigent login <url>` detects the server's sign-in mode.
+- `login-auto-detect`: `pantheon login <url>` detects the server's sign-in mode.
   States: accounts, OIDC, header mode, Databricks-fronted, and a workspace URL
   with an org selector.
 - `workspace-selector-validation`: a URL's `?o=` routes the current command
@@ -35,7 +35,7 @@ be able to write resources without a separate Omnigent account.
   pending host sign-in, its first message waits on that same runner until the
   sign-in finishes or its bounded wait expires. A runner the server refuses on
   credentials before it connects is reported with a sign-in-again instruction
-  naming `omnigent login`, not as a runner crash.
+  naming `pantheon login`, not as a runner crash.
 - `proxy-env`: login detects the right mode and host tunnels connect with HTTP
   proxy variables set; loopback servers stay direct. Tunnels use CONNECT; if
   the proxy cannot open it, they log a warning and dial the server directly.
@@ -52,17 +52,17 @@ be able to write resources without a separate Omnigent account.
   a launch doesn't reuse it; it refuses and names the login and `host stop`
   commands that fix it. Without file locks (Windows), daemons check only each
   other's records, so two that start at the same moment can both connect.
-- `host-inline-login`: `omnigent host` against a Databricks-fronted server that
+- `host-inline-login`: `pantheon host` against a Databricks-fronted server that
   the user is not signed in to runs the login flow first; `--non-interactive`
   fails with the login command instead. States: missing Databricks SDK extra,
   missing Databricks CLI, first browser login followed by host registration,
   and a saved login reused on the next invocation.
 - `desktop-ssh-connect`: in the desktop app (macOS and Linux), **Connect a host**
   connects a machine the user reaches over SSH. The app runs the system `ssh`
-  with the user's config, runs `omnigent login` there with the sign-in callback
-  port forwarded to the laptop, then starts `omnigent host --background`.
+  with the user's config, runs `pantheon login` there with the sign-in callback
+  port forwarded to the laptop, then starts `pantheon host --background`.
   States: consent, trusting a new host key, a key passphrase or password,
-  installing omnigent when it is missing, finishing in the browser (with a
+  installing pantheon when it is missing, finishing in the browser (with a
   confirmation code on OIDC servers), connected (the new host selected),
   already connected, connected but the new host unconfirmed (the dialog stays
   open to pick it from the host list), closing the window mid sign-in (nothing
@@ -73,7 +73,7 @@ be able to write resources without a separate Omnigent account.
   Hidden where **Run on Arca** is offered (the managed-features flag on a
   managed server).
 - `desktop-join-install-cli`: in desktop onboarding (the V2 server selector,
-  the macOS default), a new user without the `omnigent` CLI who joins a server
+  the macOS default), a new user without the `pantheon` CLI who joins a server
   from the **Join your team** list, or from the managed-server landing when the
   server has no runner to set up, chooses **Just join** (the default: opens the
   server, installs nothing) or **Install CLI first** (installs the CLI, signs
@@ -118,11 +118,11 @@ be able to write resources without a separate Omnigent account.
 
 ## How to get to it (user POV)
 
-**CLI sign-in:** `omnigent login <server-url>`.
+**CLI sign-in:** `pantheon login <server-url>`.
 
-**Host:** `omnigent host <server-url>` (or `--server`), `omnigent host ""` for a
+**Host:** `pantheon host <server-url>` (or `--server`), `pantheon host ""` for a
 local server, `--background`, `--no-open`, `--open-in-desktop` (or
-`OMNIGENT_HOST_OPEN_IN_DESKTOP=1`), `--non-interactive`, `--chrome-browser`
+`PANTHEON_HOST_OPEN_IN_DESKTOP=1`), `--non-interactive`, `--chrome-browser`
 (a host-owned Chrome for the Chrome browser tab; foreground only), and the
 management commands `status`, `stop`, `stop-session`, `reset-id`, `enable`,
 and `disable`. With `--open-in-desktop`, a supported desktop app accepts
@@ -166,14 +166,14 @@ This entry point has no CLI login step.
 
 Preconditions: the verification instance runs a header-mode server with no
 sign-in and no host daemon, so most of this feature cannot be driven there.
-Never run these commands against the real `~/.omnigent` or `~/.databrickscfg`.
+Never run these commands against the real `~/.pantheon` or `~/.databrickscfg`.
 
 - **Isolated CLI loop:** use [cli-setup-verify](../.claude/skills/cli-setup-verify/SKILL.md),
-  which drives the real `omnigent` binary in a PTY with a throwaway config and
+  which drives the real `pantheon` binary in a PTY with a throwaway config and
   data directory, for sign-in prompts and host commands.
 - **`cli-browser-ticket-consent`:** run
   `tests/e2e_ui/auth/test_oidc_login_flow.py::test_oidc_cli_ticket_completes_through_browser`
-  against its isolated OIDC test server. Start `omnigent login <server-url>`
+  against its isolated OIDC test server. Start `pantheon login <server-url>`
   with throwaway configuration, sign in in the browser, compare the code, and
   approve to complete the waiting CLI. Start a separate login and deny it to
   confirm polling stops; closing the page without deciding must leave it pending.
@@ -184,7 +184,7 @@ Never run these commands against the real `~/.omnigent` or `~/.databrickscfg`.
   `tests/e2e/test_host_tunnel_mandatory_proxy_e2e.py::test_host_comes_online_through_mandatory_proxy`
   starts its own server and CONNECT proxy and checks host and session-runner
   connectivity with plain `uv run pytest`. It explicitly opts runners into
-  proxy inheritance through `OMNIGENT_RUNNER_ENV_PASSTHROUGH`; host proxy
+  proxy inheritance through `PANTHEON_RUNNER_ENV_PASSTHROUGH`; host proxy
   credentials are excluded from runners by default. List the proxy variable
   names to forward, including any `NO_PROXY` or empty lowercase overrides.
 - **`profile-selection`:**
@@ -215,7 +215,7 @@ Never run these commands against the real `~/.omnigent` or `~/.databrickscfg`.
 - **`desktop-ssh-connect`:**
   `tests/e2e/test_desktop_ssh_connect.py::test_ssh_connect_signs_in_through_forward_and_starts_host`
   runs the app's production connect code against a real `sshd`, with the laptop
-  side in an unprivileged network namespace, through the real omnigent and
+  side in an unprivileged network namespace, through the real pantheon and
   Databricks CLIs and the mock workspace. It needs Linux with `unshare -rn`,
   `sshd`, node, openssl and the Databricks CLI; CI runners lack `sshd` and the
   Databricks CLI, so it skips there. The window's states render from
@@ -225,7 +225,7 @@ Never run these commands against the real `~/.omnigent` or `~/.databrickscfg`.
   and workspace.
 - **`databricks-credential-kind`:** needs a real workspace and one test
   profile of each kind. No e2e covers the host daemon against a real workspace.
-- **`host-lifecycle`:** run `omnigent host --help` and the management commands
+- **`host-lifecycle`:** run `pantheon host --help` and the management commands
   inside cli-setup-verify's sandbox; the system service commands change the
   user's login items, so only run them on a disposable machine. One host per
   workspace: `tests/host/test_daemon_lifecycle.py` (the `test_daemon_yields_*`
@@ -259,10 +259,10 @@ Never run these commands against the real `~/.omnigent` or `~/.databrickscfg`.
 - **`host-inline-login` (own environment, Linux):** run
   `uv run --no-sync pytest tests/e2e/test_host_inline_login.py --reruns 0 -q`.
   It starts an isolated real server and a local HTTPS mock workspace, then
-  drives the real Omnigent and Databricks CLIs through a PTY. First, with the
+  drives the real Pantheon and Databricks CLIs through a PTY. First, with the
   Databricks CLI absent from PATH, the command must exit with a two-line error
   naming the missing CLI and giving an install link and retry guidance, without
-  the unrelated `omnigent stop` hint, opening a browser, or registering a host.
+  the unrelated `pantheon stop` hint, opening a browser, or registering a host.
   Restore the CLI and retry the same command and home: Chromium completes the
   OAuth callback, the command continues to `Connected as`, and `GET /v1/hosts`
   confirms this user's host is
@@ -316,7 +316,7 @@ Never run these commands against the real `~/.omnigent` or `~/.databrickscfg`.
   in the simulator per `web/ios/README.md` ("OIDC sign-in", Manual verification)
   against an OIDC server whose manifest lists the app's redirect. The
   verification instance is header mode, so it can't show this. Component tests:
-  `web/ios/OmnigentTests/OidcWebSessionTests.swift`, `OidcCredentialsTests.swift`,
+  `web/ios/PantheonTests/OidcWebSessionTests.swift`, `OidcCredentialsTests.swift`,
   and `ServerManifestTests.swift`; server flow:
   `tests/server/integration/test_oidc_native_login.py`.
 - **`android-oidc-browser-sign-in` (Android app, own environment):** drive the
@@ -324,7 +324,7 @@ Never run these commands against the real `~/.omnigent` or `~/.databrickscfg`.
   verification) against an OIDC server whose manifest lists the app's redirect.
   The verification instance is header mode, so it can't show this. Component
   tests: `OidcSessionControllerTest.kt`, `OidcCredentialsTest.kt`, and
-  `ServerManifestTest.kt` in `web/android/app/src/test/java/ai/omnigent/android/`;
+  `ServerManifestTest.kt` in `web/android/app/src/test/java/ai/pantheon/android/`;
   server flow: `tests/server/integration/test_oidc_native_login.py`.
 - **Desktop sign-out (Server menu and sidebar picker):** connect the desktop to an
   OIDC server or a Databricks workspace, choose **Server → Sign Out of Server**,
@@ -342,7 +342,7 @@ Never run these commands against the real `~/.omnigent` or `~/.databrickscfg`.
   changing forwarded credentials. `host enable` saves explicitly forwarded values
   in plaintext in the per-user service definition, readable only by its owner
   (0600), so the service can retain them across logins.
-- Under a CLI wrapper (`OMNIGENT_WRAPPER_COMMAND`), `host enable` launches the
+- Under a CLI wrapper (`PANTHEON_WRAPPER_COMMAND`), `host enable` launches the
   service through the wrapper's resolved path and the hidden `host-service-entry`
   command, not the current interpreter, which can live in a cache venv deleted
   between boots. Re-running `host enable` repairs a service definition that still
@@ -368,16 +368,16 @@ Never run these commands against the real `~/.omnigent` or `~/.databrickscfg`.
 - Sign-in can open a browser even with `--no-open`; use `--non-interactive` in
   scripted runs.
 - For a fresh-machine event, check `databricks --version` before running
-  `omnigent host <server-url>`. Installing Omnigent's Databricks Python extra
+  `pantheon host <server-url>`. Installing Pantheon's Databricks Python extra
   does not install the Databricks CLI executable. If the CLI is missing, follow
   the printed install link, verify it is on PATH in the same terminal, and retry
   the same host command. A successful browser sign-in must also return to the
   Databricks CLI's localhost callback on the machine running the command;
   signing in on another machine does not complete that callback.
-- The iOS app also needs the server to list `ai.omnigent.ios:/oauth/callback`
+- The iOS app also needs the server to list `ai.pantheon.ios:/oauth/callback`
   in its manifest; an OIDC server without it keeps the ticket sign-in in Safari.
 - The Android app also needs the server to list
-  `ai.omnigent.android:/oauth/callback` in its manifest; an OIDC server without
+  `ai.pantheon.android:/oauth/callback` in its manifest; an OIDC server without
   it keeps the ticket sign-in in the browser. Browsers without Auth Tab hand the
   redirect to the app through a Custom Tab intent instead, so check both when a
   sign-in never returns to the app.

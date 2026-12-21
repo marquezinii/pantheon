@@ -29,7 +29,7 @@ interface MarkdownFile {
 export const UNCLOSED_FENCE_PROP = "data-unclosed-fence";
 
 // Where, in the parsed text, each fenced code block that never closed starts.
-const UNCLOSED_FENCE_STARTS = "omnigentUnclosedFenceStarts";
+const UNCLOSED_FENCE_STARTS = "pantheonUnclosedFenceStarts";
 
 /**
  * Parser extension that counts each fenced code block's fences: the opening

@@ -8,7 +8,7 @@ export const FACTORY_MEDIA_MAX_BYTES = 50 * 1024 * 1024;
  * The title that marks a text link the attach flow wrote. Only these links are attachments;
  * any other link to a project file in ticket text is left alone.
  */
-export const TEXT_ATTACHMENT_TITLE = "omnigent-ticket-text-attachment";
+export const TEXT_ATTACHMENT_TITLE = "pantheon-ticket-text-attachment";
 /** The server's text upload cap, MAX_TEXT_UPLOAD_BYTES in content_resolver.py. */
 export const FACTORY_TEXT_MAX_BYTES = 10 * 1024 * 1024;
 export const FACTORY_MEDIA_ACCEPT =

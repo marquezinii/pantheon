@@ -11,8 +11,8 @@ from pathlib import Path
 import click
 import pytest
 
-from omnigent._platform import IS_WINDOWS
-from omnigent.host.session_env import (
+from pantheon._platform import IS_WINDOWS
+from pantheon.host.session_env import (
     SESSION_ENV_PASSTHROUGH_ENV_VAR,
     _handoff_path,
     consume_session_env_handoff,
@@ -29,7 +29,7 @@ _PLANTED_LAUNCH = "planted-launch"
 @pytest.fixture(autouse=True)
 def _data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     data_dir = tmp_path / "data"
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(data_dir))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(data_dir))
     return data_dir
 
 
@@ -69,8 +69,8 @@ def test_requested_session_env_is_empty_without_a_list() -> None:
 @pytest.mark.parametrize(
     "name",
     [
-        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN",
-        "omnigent_data_dir",
+        "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN",
+        "pantheon_data_dir",
         "RUNNER_SERVER_URL",
         "Runner_Server_Url",
         "BAD-NAME",
@@ -174,7 +174,7 @@ def test_consume_ignores_and_removes_a_handoff_other_users_can_read(
 def test_windows_launch_refuses_values_before_writing_any(
     _data_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.host.session_env.IS_WINDOWS", True)
+    monkeypatch.setattr("pantheon.host.session_env.IS_WINDOWS", True)
     permissive_dir = _data_dir / "session-env"
     permissive_dir.mkdir(parents=True)
     os.chmod(permissive_dir, 0o777)
@@ -193,7 +193,7 @@ def test_windows_daemon_ignores_and_removes_a_handoff_it_cannot_verify(
     _data_dir: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _plant_handoff("conv_a", {"ARCATERM_CAPABILITY": "capability-from-elsewhere"})
-    monkeypatch.setattr("omnigent.host.session_env.IS_WINDOWS", True)
+    monkeypatch.setattr("pantheon.host.session_env.IS_WINDOWS", True)
 
     assert consume_session_env_handoff("conv_a", _PLANTED_LAUNCH) == {}
     assert _handoff_files(_data_dir) == []
@@ -268,7 +268,7 @@ def test_consume_keeps_only_forwardable_string_values(_data_dir: Path) -> None:
         "conv_a",
         {
             "ARCATERM_CAPABILITY": "capability-for-pane-1",
-            "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": "forged",
+            "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": "forged",
             "RUNNER_SERVER_URL": "http://elsewhere",
             "MACTERM_SESSION": 7,
         },

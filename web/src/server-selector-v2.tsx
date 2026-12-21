@@ -2,7 +2,7 @@
 //
 // Loaded from a file:// window (see electron/src/main.js `setupPagePath`).
 // Renders the ServerSelectorV2, wiring it
-// to the shell's `omnigentSetup` preload bridge (server URL, recent / managed
+// to the shell's `pantheonSetup` preload bridge (server URL, recent / managed
 // servers, connect, start-local). Theme follows the OS via index.css.
 
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
@@ -19,10 +19,10 @@ import { maybeMockSetup } from "./pages/onboarding/mockSetup";
 import "./index.css";
 
 const DEFAULT_URL = "http://localhost:6767";
-const CLOUD_DOCS_URL = "https://omnigent.ai/docs/deploy/overview";
+const CLOUD_DOCS_URL = "https://pantheon.invalid/docs/deploy/overview";
 
-/** The `omnigentSetup` preload bridge (see electron/src/preload.js). */
-interface OmnigentSetup {
+/** The `pantheonSetup` preload bridge (see electron/src/preload.js). */
+interface PantheonSetup {
   getServerUrl: () => Promise<string | null>;
   setServerUrl: (url: string, opts?: { requestId?: string }) => Promise<ConnectResult>;
   cancelServerConnection?: (requestId: string) => Promise<boolean>;
@@ -54,8 +54,8 @@ interface OmnigentSetup {
   onCliInstallLog?: (cb: (line: string) => void) => () => void;
 }
 
-function setupBridge(): OmnigentSetup | undefined {
-  return (window as unknown as { omnigentSetup?: OmnigentSetup }).omnigentSetup;
+function setupBridge(): PantheonSetup | undefined {
+  return (window as unknown as { pantheonSetup?: PantheonSetup }).pantheonSetup;
 }
 
 // Mock-or-real router: with `?mock=1` render the URL-param mock (dev only, see
@@ -86,7 +86,7 @@ export function BridgeSetupApp() {
   const [managedServers, setManagedServers] = useState<string[]>([]);
   const [managedServerNames, setManagedServerNames] = useState<Record<string, string>>({});
   const [serverNames, setServerNames] = useState<Record<string, string>>({});
-  // Whether the `omnigent` CLI is installed — decides "Install" vs "Start"/"Open".
+  // Whether the `pantheon` CLI is installed — decides "Install" vs "Start"/"Open".
   // Undefined until the probe resolves.
   const [installed, setInstalled] = useState<boolean | undefined>(undefined);
   // Whether the local server is already up → local actions "Open" vs "Start".
@@ -272,9 +272,9 @@ export function BridgeSetupApp() {
               // failure rather than proceeding to start/connect with no CLI.
               if (result?.ok && result.installed !== true) {
                 const errorMessage =
-                  "The installer finished but the omnigent CLI still isn't detected.";
+                  "The installer finished but the pantheon CLI still isn't detected.";
                 const errorAction =
-                  "Try opening a new terminal, or install it from https://omnigent.ai/.";
+                  "Try opening a new terminal, or install it from https://pantheon.invalid/.";
                 return {
                   ok: false,
                   error: `${errorMessage} ${errorAction}`,

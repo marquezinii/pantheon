@@ -10,7 +10,7 @@ from contextlib import suppress
 
 import httpx
 
-from omnigent.util.threaded_auth import ThreadedAuth
+from pantheon.util.threaded_auth import ThreadedAuth
 from tests.budgets import budget
 
 

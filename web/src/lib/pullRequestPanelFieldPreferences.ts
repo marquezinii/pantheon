@@ -52,7 +52,7 @@ function parseFields(stored: string): string | undefined {
 // The canonical JSON string is the stored value, so equal choices compare equal
 // for useSyncExternalStore and the default is never written.
 const pullRequestPanelFieldsPreference = createStoredPreference(
-  "omnigent:pull-request-panel-fields",
+  "pantheon:pull-request-panel-fields",
   parseFields,
   serializeFields(DEFAULT_PULL_REQUEST_PANEL_FIELDS),
 );

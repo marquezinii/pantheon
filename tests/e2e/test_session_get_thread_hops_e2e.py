@@ -7,7 +7,7 @@ executor's queue, which dominates the request's time on a busy server. Several o
 the snapshot's reads did almost no work yet each took its own hop, one after the
 other.
 
-This boots a real ``omnigent server`` on SQLite and a real runner connected over
+This boots a real ``pantheon server`` on SQLite and a real runner connected over
 the runner tunnel, creates a session from an uploaded openai-agents bundle and
 binds it to the runner. A server bootstrap (identical on every branch) wraps
 ``asyncio.to_thread``, which ``to_thread_joined`` also goes through, with a
@@ -44,7 +44,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.compat import (
     COMPAT_SERVER_VERSION_ENV,
     compat_server_python,
@@ -139,7 +139,7 @@ async def _handle_counting(self, scope, receive, send):
 
 fastapi.routing.APIRoute.handle = _handle_counting
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -161,7 +161,7 @@ def _spec(name: str) -> dict[str, object]:
         "name": name,
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": "gpt-4o",
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "unused", "base_url": "http://127.0.0.1:9/v1"},
@@ -222,7 +222,7 @@ def reads(tmp_path_factory: pytest.TempPathFactory) -> Iterator[list[Read]]:
                 client.post,
                 "/v1/sessions",
                 bundle_files({"config.yaml": yaml.safe_dump(_spec(name)).encode()}),
-                headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
             )
             created.raise_for_status()
             session_id = str(created.json()["session_id"])

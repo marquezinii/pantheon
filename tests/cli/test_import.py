@@ -1,4 +1,4 @@
-"""Tests for the top-level ``omnigent import`` command."""
+"""Tests for the top-level ``pantheon import`` command."""
 
 from __future__ import annotations
 
@@ -16,9 +16,9 @@ import pytest
 import respx
 from click.testing import CliRunner
 
-from omnigent.cli import _CLICK_SUBCOMMANDS, cli
-from omnigent.harnesses.opencode_native.app_server import OpenCodeCliNotFoundError
-from omnigent.harnesses.opencode_native.client import OpenCodeSession
+from pantheon.cli import _CLICK_SUBCOMMANDS, cli
+from pantheon.harnesses.opencode_native.app_server import OpenCodeCliNotFoundError
+from pantheon.harnesses.opencode_native.client import OpenCodeSession
 from tests._helpers.codex_rollout import CodexRollout, codex_message
 
 _BASE = "http://localhost:6767"
@@ -61,7 +61,7 @@ def _write_claude_transcript(
 
 @respx.mock
 def test_import_command_loads_local_session_and_posts_normalized_items(tmp_path: Path) -> None:
-    """The CLI reads local history and submits only Omnigent item shapes."""
+    """The CLI reads local history and submits only Pantheon item shapes."""
     session_id = "a1b2c3d4-1234-5678-9abc-def012345678"
     _write_claude_transcript(tmp_path, session_id, text="inspect TODO.md")
     route = respx.post(f"{_BASE}/v1/imports").mock(
@@ -71,7 +71,7 @@ def test_import_command_loads_local_session_and_posts_normalized_items(tmp_path:
         )
     )
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "claude", "--session", session_id],
@@ -124,7 +124,7 @@ def test_import_command_marks_a_codex_archived_thread_as_archived(tmp_path: Path
         )
     )
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "codex", "--session", session_id],
@@ -186,7 +186,7 @@ def test_import_command_retries_from_the_last_compaction_when_rejected_as_too_la
         ]
     )
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "codex", "--session", session_id],
@@ -213,7 +213,7 @@ def test_import_command_notes_a_session_cut_to_fit_the_import_caps(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, batch: bool
 ) -> None:
     """A thread the loader cuts to fit the item cap gets the same note as a refused body."""
-    from omnigent.session_import import local as local_import
+    from pantheon.session_import import local as local_import
 
     monkeypatch.setattr(local_import, "MAX_IMPORT_ITEMS", 4)
     session_id = "019e96aa-0be2-7343-8d3b-6f914d60936c"
@@ -235,7 +235,7 @@ def test_import_command_notes_a_session_cut_to_fit_the_import_caps(
 
     selector = ["--last", "1"] if batch else ["--session", session_id]
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "codex", *selector],
@@ -254,7 +254,7 @@ def test_import_command_notes_a_claude_session_cut_at_its_last_compaction(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, large: bool
 ) -> None:
     """A Claude transcript trimmed at its last compaction says so; a small one imports whole."""
-    from omnigent.session_import import local as local_import
+    from pantheon.session_import import local as local_import
     from tests._helpers.claude_compaction import retained_compaction_transcript
 
     session_id = "a1b2c3d4-1234-5678-9abc-def012345678"
@@ -272,7 +272,7 @@ def test_import_command_notes_a_claude_session_cut_at_its_last_compaction(
         )
     )
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "claude", "--session", session_id],
@@ -297,7 +297,7 @@ def test_import_command_sends_force_override(tmp_path: Path) -> None:
         )
     )
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "claude", "--session", session_id, "--force"],
@@ -335,7 +335,7 @@ def test_import_command_sends_compactions_only_with_full_history(
     )
     flag = ["--full-history"] if full_history else []
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "claude", "--session", session_id, *flag],
@@ -362,7 +362,7 @@ def test_import_command_names_and_files_the_imported_session(tmp_path: Path) -> 
         )
     )
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             [
@@ -398,7 +398,7 @@ def test_import_command_title_requires_a_single_session() -> None:
 @respx.mock
 def test_import_command_binds_local_host_when_configured(tmp_path: Path) -> None:
     """A machine that is itself a host binds the imported session to it."""
-    from omnigent.host.identity import HostIdentity
+    from pantheon.host.identity import HostIdentity
 
     session_id = "a1b2c3d4-1234-5678-9abc-def01234567a"
     _write_claude_transcript(tmp_path, session_id, text="bind me")
@@ -411,11 +411,11 @@ def test_import_command_binds_local_host_when_configured(tmp_path: Path) -> None
 
     identity = HostIdentity(host_id="a1b2c3d4e5f67890abcdef1234567890", name="my-box")
     with (
-        patch("omnigent.cli._resolve_attach_server", return_value=_BASE),
+        patch("pantheon.cli._resolve_attach_server", return_value=_BASE),
         # The autouse _no_ambient_host fixture stubs this to None; re-patch so
         # this machine looks like a configured host.
         patch(
-            "omnigent.host.identity.load_host_identity_if_present",
+            "pantheon.host.identity.load_host_identity_if_present",
             return_value=identity,
         ),
     ):
@@ -440,10 +440,10 @@ def test_import_command_keys_its_request_by_the_host_it_names(
     The default routing key reads the identity at its default path; the import's
     host comes from the effective config path, so only an explicit key matches it.
     """
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-    from omnigent.host.identity import HostIdentity
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
+    from pantheon.host.identity import HostIdentity
 
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("PANTHEON_HOST_SLICE_KEY_ENABLED", "1")
     session_id = "a1b2c3d4-1234-5678-9abc-def01234567d"
     _write_claude_transcript(tmp_path, session_id, text="route me")
     route = respx.post(f"{_BASE}/v1/imports").mock(
@@ -458,8 +458,8 @@ def test_import_command_keys_its_request_by_the_host_it_names(
         return identity if config_path is not None else None
 
     with (
-        patch("omnigent.cli._resolve_attach_server", return_value=_BASE),
-        patch("omnigent.host.identity.load_host_identity_if_present", _identity_at),
+        patch("pantheon.cli._resolve_attach_server", return_value=_BASE),
+        patch("pantheon.host.identity.load_host_identity_if_present", _identity_at),
     ):
         result = CliRunner().invoke(
             cli,
@@ -470,13 +470,13 @@ def test_import_command_keys_its_request_by_the_host_it_names(
     assert result.exit_code == 0, result.output
     request = route.calls.last.request
     assert json.loads(request.content)["host_id"] == identity.host_id
-    assert request.headers[OMNIGENT_SLICE_KEY_HEADER] == identity.host_id
+    assert request.headers[PANTHEON_SLICE_KEY_HEADER] == identity.host_id
 
 
 @respx.mock
 def test_import_command_no_host_skips_binding(tmp_path: Path) -> None:
     """``--no-host`` leaves the imported session unbound even on a registered host."""
-    from omnigent.host.identity import HostIdentity
+    from pantheon.host.identity import HostIdentity
 
     session_id = "a1b2c3d4-1234-5678-9abc-def01234567c"
     _write_claude_transcript(tmp_path, session_id, text="stay unbound")
@@ -490,8 +490,8 @@ def test_import_command_no_host_skips_binding(tmp_path: Path) -> None:
     identity = HostIdentity(host_id="a1b2c3d4e5f67890abcdef1234567890", name="my-box")
     identity_read = MagicMock(return_value=identity)
     with (
-        patch("omnigent.cli._resolve_attach_server", return_value=_BASE),
-        patch("omnigent.host.identity.load_host_identity_if_present", identity_read),
+        patch("pantheon.cli._resolve_attach_server", return_value=_BASE),
+        patch("pantheon.host.identity.load_host_identity_if_present", identity_read),
     ):
         result = CliRunner().invoke(
             cli,
@@ -516,7 +516,7 @@ def test_import_command_omits_host_id_when_not_a_host(tmp_path: Path) -> None:
         )
     )
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "claude", "--session", session_id],
@@ -564,7 +564,7 @@ def test_import_command_accepts_qwen_session(tmp_path: Path) -> None:
         )
     )
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "qwen", "--session", session_id],
@@ -604,8 +604,8 @@ def test_import_command_accepts_opencode_session() -> None:
         yield _Client()
 
     with (
-        patch("omnigent.cli._resolve_attach_server", return_value=_BASE),
-        patch("omnigent.session_import.local._opencode_import_client", _import_client),
+        patch("pantheon.cli._resolve_attach_server", return_value=_BASE),
+        patch("pantheon.session_import.local._opencode_import_client", _import_client),
     ):
         result = CliRunner().invoke(
             cli,
@@ -623,9 +623,9 @@ def test_import_command_accepts_opencode_session() -> None:
 def test_import_command_reports_opencode_discovery_failure() -> None:
     """Batch discovery surfaces a missing or broken OpenCode CLI cleanly."""
     with (
-        patch("omnigent.session_import.local._opencode_user_store_exists", return_value=True),
+        patch("pantheon.session_import.local._opencode_user_store_exists", return_value=True),
         patch(
-            "omnigent.session_import.local.find_opencode_cli",
+            "pantheon.session_import.local.find_opencode_cli",
             side_effect=OpenCodeCliNotFoundError("opencode CLI not found on PATH"),
         ),
     ):
@@ -668,7 +668,7 @@ def test_import_command_imports_last_sessions_oldest_first_and_skips_duplicates(
 
     route = respx.post(f"{_BASE}/v1/imports").mock(side_effect=_respond)
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "claude", "--last", "2", "--project", "proj_1"],
@@ -719,7 +719,7 @@ def test_import_command_batch_reports_oldest_first_despite_completion_order(
 
     respx.post(f"{_BASE}/v1/imports").mock(side_effect=_respond)
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "claude", "--last", "3"],
@@ -756,7 +756,7 @@ def test_import_command_continues_batch_after_session_failure(tmp_path: Path) ->
         ]
     )
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "claude", "--last", "2"],
@@ -797,7 +797,7 @@ def test_import_command_continues_batch_after_network_failure(tmp_path: Path) ->
 
     respx.post(f"{_BASE}/v1/imports").mock(side_effect=_respond)
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "claude", "--last", "2"],
@@ -807,13 +807,13 @@ def test_import_command_continues_batch_after_network_failure(tmp_path: Path) ->
     assert result.exit_code == 1, result.output
     assert "Imported: 1" in result.output
     assert "Failed: 1" in result.output
-    assert "Could not reach the Omnigent server" in result.output
+    assert "Could not reach the Pantheon server" in result.output
 
 
 @respx.mock
 def test_import_command_reports_a_ban_as_the_servers_rejection(tmp_path: Path) -> None:
     """The administrator ban ends a single import after one send, as the ban itself."""
-    from omnigent.server_rejection import BAN_DETAIL, ServerRejectionError
+    from pantheon.server_rejection import BAN_DETAIL, ServerRejectionError
 
     session_id = "a1b2c3d4-1234-5678-9abc-def0123456b0"
     _write_claude_transcript(tmp_path, session_id, text="prompt")
@@ -821,7 +821,7 @@ def test_import_command_reports_a_ban_as_the_servers_rejection(tmp_path: Path) -
         return_value=httpx.Response(403, json={"detail": BAN_DETAIL})
     )
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "claude", "--session", session_id],
@@ -844,7 +844,7 @@ def test_import_command_batch_reports_the_rate_limit_only_if_every_failure_was_o
     One chat's 429 is past the retry budget, so it's reported without a wait. Another
     chat's ordinary failure keeps the plain error, so a script can tell the two apart.
     """
-    from omnigent.server_rejection import RATE_LIMITED_EXIT_CODE, ServerRejectionError
+    from pantheon.server_rejection import RATE_LIMITED_EXIT_CODE, ServerRejectionError
 
     session_ids = [f"a1b2c3d4-1234-5678-9abc-def0123456b{index}" for index in (1, 2, 3)]
     for modified_at, session_id in enumerate(session_ids, start=1):
@@ -865,7 +865,7 @@ def test_import_command_batch_reports_the_rate_limit_only_if_every_failure_was_o
 
     route = respx.post(f"{_BASE}/v1/imports").mock(side_effect=_respond)
 
-    with patch("omnigent.cli._resolve_attach_server", return_value=_BASE):
+    with patch("pantheon.cli._resolve_attach_server", return_value=_BASE):
         result = CliRunner().invoke(
             cli,
             ["import", "--harness", "claude", "--last", "3"],
@@ -927,8 +927,8 @@ def test_import_command_all_harnesses_requires_last() -> None:
 @respx.mock
 def test_import_command_all_harnesses_spans_sources() -> None:
     """``--harness all --last`` imports the globally-recent targets across harnesses."""
-    from omnigent.entities import NewConversationItem, parse_item_data
-    from omnigent.session_import.models import LocalSessionImport
+    from pantheon.entities import NewConversationItem, parse_item_data
+    from pantheon.session_import.models import LocalSessionImport
 
     # The cross-harness selector already merged/ranked; the CLI just loads these.
     def fake_across(*, limit: int) -> list[tuple[str, str]]:
@@ -957,9 +957,9 @@ def test_import_command_all_harnesses_spans_sources() -> None:
     )
 
     with (
-        patch("omnigent.cli._resolve_attach_server", return_value=_BASE),
-        patch("omnigent.session_import.local.list_recent_sessions_across_harnesses", fake_across),
-        patch("omnigent.session_import.local.load_local_session", fake_load),
+        patch("pantheon.cli._resolve_attach_server", return_value=_BASE),
+        patch("pantheon.session_import.local.list_recent_sessions_across_harnesses", fake_across),
+        patch("pantheon.session_import.local.load_local_session", fake_load),
     ):
         result = CliRunner().invoke(cli, ["import", "--harness", "all", "--last", "5"])
 

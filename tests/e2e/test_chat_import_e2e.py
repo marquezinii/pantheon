@@ -150,13 +150,13 @@ def _write_opencode_store(root: Path, mock_url: str) -> tuple[Path, str, Path]:
     OpenCode only persists messages from a turn that runs, so ``opencode serve``
     answers one prompt from the scripted mock model.
     """
-    from omnigent.harnesses.opencode_native.app_server import OpenCodeNativeServer
-    from omnigent.harnesses.opencode_native.bridge import (
+    from pantheon.harnesses.opencode_native.app_server import OpenCodeNativeServer
+    from pantheon.harnesses.opencode_native.bridge import (
         opencode_db_path_for_bridge_dir,
         xdg_config_home_for_bridge_dir,
     )
-    from omnigent.harnesses.opencode_native.forwarder import _history_message_settled
-    from omnigent.harnesses.opencode_native.provider import (
+    from pantheon.harnesses.opencode_native.forwarder import _history_message_settled
+    from pantheon.harnesses.opencode_native.provider import (
         OpenCodeGatewayResolution,
         build_opencode_config,
         write_opencode_provider_config,
@@ -284,8 +284,8 @@ def test_cli_imports_claude_chat_into_live_server(live_server: str, tmp_path: Pa
     env.update(
         {
             "HOME": str(tmp_path),
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "omnigent-data"),
+            "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
+            "PANTHEON_DATA_DIR": str(tmp_path / "pantheon-data"),
         }
     )
 
@@ -293,7 +293,7 @@ def test_cli_imports_claude_chat_into_live_server(live_server: str, tmp_path: Pa
         [
             sys.executable,
             "-m",
-            "omnigent",
+            "pantheon",
             "import",
             "--harness",
             "claude",
@@ -356,8 +356,8 @@ def test_cli_imports_recent_claude_chats_as_batch(live_server: str, tmp_path: Pa
     env.update(
         {
             "HOME": str(tmp_path),
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "omnigent-data"),
+            "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
+            "PANTHEON_DATA_DIR": str(tmp_path / "pantheon-data"),
         }
     )
 
@@ -365,7 +365,7 @@ def test_cli_imports_recent_claude_chats_as_batch(live_server: str, tmp_path: Pa
         [
             sys.executable,
             "-m",
-            "omnigent",
+            "pantheon",
             "import",
             "--harness",
             "claude",
@@ -446,8 +446,8 @@ def test_cli_imports_recent_codex_chats_as_batch(live_server: str, tmp_path: Pat
         {
             "HOME": str(tmp_path),
             "CODEX_HOME": str(tmp_path / ".codex"),
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "omnigent-data"),
+            "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
+            "PANTHEON_DATA_DIR": str(tmp_path / "pantheon-data"),
         }
     )
 
@@ -455,7 +455,7 @@ def test_cli_imports_recent_codex_chats_as_batch(live_server: str, tmp_path: Pat
         [
             sys.executable,
             "-m",
-            "omnigent",
+            "pantheon",
             "import",
             "--harness",
             "codex",
@@ -500,14 +500,14 @@ def test_cli_force_replaces_imported_chat(
         {
             "HOME": str(tmp_path),
             "CODEX_HOME": str(tmp_path / ".codex"),
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "omnigent-data"),
+            "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
+            "PANTHEON_DATA_DIR": str(tmp_path / "pantheon-data"),
         }
     )
     command = [
         sys.executable,
         "-m",
-        "omnigent",
+        "pantheon",
         "import",
         "--harness",
         harness,
@@ -568,8 +568,8 @@ def test_cli_imports_jsonl_harness_chat_end_to_end(
             "QWEN_HOME": str(tmp_path / ".qwen"),
             "PI_CODING_AGENT_DIR": str(tmp_path / ".pi" / "agent"),
             "KIMI_CODE_HOME": str(tmp_path / ".kimi-code"),
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "omnigent-data"),
+            "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
+            "PANTHEON_DATA_DIR": str(tmp_path / "pantheon-data"),
         }
     )
 
@@ -577,7 +577,7 @@ def test_cli_imports_jsonl_harness_chat_end_to_end(
         [
             sys.executable,
             "-m",
-            "omnigent",
+            "pantheon",
             "import",
             "--harness",
             harness,
@@ -641,8 +641,8 @@ def test_cli_imports_opencode_store_end_to_end(
         {
             "HOME": str(tmp_path),
             "OPENCODE_DB": str(store),
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "omnigent-data"),
+            "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
+            "PANTHEON_DATA_DIR": str(tmp_path / "pantheon-data"),
         }
     )
 
@@ -650,7 +650,7 @@ def test_cli_imports_opencode_store_end_to_end(
         [
             sys.executable,
             "-m",
-            "omnigent",
+            "pantheon",
             "import",
             "--harness",
             "opencode",

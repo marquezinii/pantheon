@@ -58,7 +58,7 @@ export function steppedRecentIndex(
 
 // Persisted per device, so ⌃] still knows the last
 // session after a reload or relaunch.
-const STORAGE_KEY = "omnigent:recent-session-history";
+const STORAGE_KEY = "pantheon:recent-session-history";
 
 /** The persisted visit history; empty when missing, malformed, or unreadable. */
 export function readRecentSessionHistory(): string[] {

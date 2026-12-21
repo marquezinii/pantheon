@@ -29,8 +29,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.runner import create_runner_app, subagent_work
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from pantheon.runner import create_runner_app, subagent_work
+from pantheon.spec.types import AgentSpec, ExecutorSpec
 from tests._helpers.polling import poll_until_async
 from tests.runner.conftest import (
     _FakeProcessManager,
@@ -45,7 +45,7 @@ def _native_app(harness: str) -> Any:
     spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": harness}),
     )
 
     async def _resolver(agent_id: str, session_id: str | None = None) -> AgentSpec:
@@ -64,7 +64,7 @@ class _Rig:
     """One registered parent-inbox/child-work pair on a fresh runner app."""
 
     def __init__(self, harness: str) -> None:
-        from omnigent.runner import app as runner_app
+        from pantheon.runner import app as runner_app
 
         self.runner_app = runner_app
         self.parent_id = uuid.uuid4().hex
@@ -187,9 +187,9 @@ async def test_codex_resume_idle_wakes_only_recovered_dispatch(
     resume_error: dict[str, str] | None,
     expected_status: str,
 ) -> None:
-    from omnigent.harnesses.codex_native import forwarder
-    from omnigent.harnesses.codex_native.bridge import read_bridge_state
-    from omnigent.runner.native import orchestration
+    from pantheon.harnesses.codex_native import forwarder
+    from pantheon.harnesses.codex_native.bridge import read_bridge_state
+    from pantheon.runner.native import orchestration
     from tests.harnesses.codex_native.session._support import (
         _forwarder_context,
         _write_forwarder_bridge,
@@ -249,8 +249,8 @@ async def test_codex_resume_idle_wakes_only_recovered_dispatch(
 def _accept_claude_interrupt(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Make the claude-native Escape inject succeed without a real pane."""
     del tmp_path
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
-    from omnigent.runner.native import interrupt as interrupt_mod
+    import pantheon.harnesses.claude_native.bridge as claude_bridge
+    from pantheon.runner.native import interrupt as interrupt_mod
 
     async def _fake_bridge_id(*, server_client: Any, session_id: str) -> str:
         del server_client
@@ -263,8 +263,8 @@ def _accept_claude_interrupt(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
 
 def _accept_opencode_interrupt(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Make OpenCode's native abort report that it stopped active work."""
-    import omnigent.harnesses.opencode_native.app_server as opencode_app_server
-    import omnigent.harnesses.opencode_native.bridge as opencode_bridge
+    import pantheon.harnesses.opencode_native.app_server as opencode_app_server
+    import pantheon.harnesses.opencode_native.bridge as opencode_bridge
 
     class _InterruptingClient:
         async def interrupt(self, session_id: str) -> bool:
@@ -335,8 +335,8 @@ async def test_settled_outcome_is_redelivered_on_retried_quiescence_idle(
     but it must still push the recorded outcome once the inbox exists, or the
     503-retry contract silently dies for outcome-confirming harnesses.
     """
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
-    from omnigent.runner.native import interrupt as interrupt_mod
+    import pantheon.harnesses.claude_native.bridge as claude_bridge
+    from pantheon.runner.native import interrupt as interrupt_mod
 
     async def _fake_bridge_id(*, server_client: Any, session_id: str) -> str:
         del server_client
@@ -428,8 +428,8 @@ async def test_grace_timer_cancel_does_not_settle_reused_dispatch() -> None:
 
 def _patch_claude_interrupt(monkeypatch: pytest.MonkeyPatch, *, grace_s: float) -> None:
     """Stub the claude bridge injection and shorten the grace timer for a test."""
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
-    from omnigent.runner.native import interrupt as interrupt_mod
+    import pantheon.harnesses.claude_native.bridge as claude_bridge
+    from pantheon.runner.native import interrupt as interrupt_mod
 
     async def _fake_bridge_id(*, server_client: Any, session_id: str) -> str:
         del server_client
@@ -505,7 +505,7 @@ async def test_confirmed_completion_corrects_drained_grace_cancel(
     later confirmed completion must still correct the record and re-reach the
     parent, not be swallowed by the tombstone.
     """
-    from omnigent.runner.tool_dispatch import _cleanup_drained_subagent_work
+    from pantheon.runner.tool_dispatch import _cleanup_drained_subagent_work
 
     _patch_claude_interrupt(monkeypatch, grace_s=0.05)
 
@@ -555,8 +555,8 @@ async def test_confirmed_stop_blocks_late_completion_after_drain(
     drained path finalizes the retained provisional record while the still-
     registered path confirms the live entry in place.
     """
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
-    from omnigent.runner.tool_dispatch import _cleanup_drained_subagent_work
+    import pantheon.harnesses.claude_native.bridge as claude_bridge
+    from pantheon.runner.tool_dispatch import _cleanup_drained_subagent_work
 
     _patch_claude_interrupt(monkeypatch, grace_s=0.05)
     monkeypatch.setattr(claude_bridge, "kill_session", lambda bridge_dir, *, timeout_s: None)
@@ -929,7 +929,7 @@ def test_corrected_completion_redelivers_when_inbox_returns() -> None:
 
 def test_cancelled_inbox_line_surfaces_output_before_cancellation() -> None:
     """The parent-readable line keeps a cancelled dispatch's real output."""
-    from omnigent.runner.tool_dispatch import _format_async_task_item
+    from pantheon.runner.tool_dispatch import _format_async_task_item
 
     payload = {
         "type": "sub_agent",
@@ -950,7 +950,7 @@ def test_cancelled_inbox_line_surfaces_output_before_cancellation() -> None:
 
 def test_corrected_completion_line_notes_superseded_cancellation() -> None:
     """A completion correcting a cancellation tells the parent it superseded it."""
-    from omnigent.runner.tool_dispatch import _format_async_task_item
+    from pantheon.runner.tool_dispatch import _format_async_task_item
 
     payload = {
         "type": "sub_agent",

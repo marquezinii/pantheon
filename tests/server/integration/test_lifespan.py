@@ -1,8 +1,8 @@
 """Tests for the FastAPI app lifespan hook.
 
 Exercises the ``_lifespan`` context manager in
-``omnigent.server.app`` to verify shutdown wiring for the
-:class:`TerminalRegistry`. Per ``designs/OMNIGENT_TERMINAL_BRIDGE.md``
+``pantheon.server.app`` to verify shutdown wiring for the
+:class:`TerminalRegistry`. Per ``designs/PANTHEON_TERMINAL_BRIDGE.md``
 §4.4, every live tmux session must be closed when the server's
 lifespan exits.
 """
@@ -32,18 +32,18 @@ async def test_lifespan_usage_telemetry_uses_server_ci_environment(
     ci: bool,
 ) -> None:
     """Server CI suppresses usage telemetry without a runner or host opt-out."""
-    import omnigent.telemetry.client as telemetry
-    from omnigent.telemetry.environment import CI_ENV_VARS
-    from omnigent.telemetry.events import SessionStoppedEvent
+    import pantheon.telemetry.client as telemetry
+    from pantheon.telemetry.environment import CI_ENV_VARS
+    from pantheon.telemetry.events import SessionStoppedEvent
 
     for name in CI_ENV_VARS | {
-        "OMNIGENT_ANALYTICS",
+        "PANTHEON_ANALYTICS",
         "DISABLE_TELEMETRY",
-        "OMNIGENT_DISABLE_TELEMETRY",
+        "PANTHEON_DISABLE_TELEMETRY",
         "DO_NOT_TRACK",
     }:
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     if ci:
         monkeypatch.setenv("CI", "true")
     monkeypatch.setattr(telemetry, "_CLIENT", None)
@@ -51,7 +51,7 @@ async def test_lifespan_usage_telemetry_uses_server_ci_environment(
     client_factory = Mock()
     monkeypatch.setattr(telemetry, "TelemetryClient", client_factory)
     installation_id = Mock(return_value="server-installation")
-    monkeypatch.setattr("omnigent.telemetry.installation_id.get_installation_id", installation_id)
+    monkeypatch.setattr("pantheon.telemetry.installation_id.get_installation_id", installation_id)
     event = SessionStoppedEvent("server-installation", "test-session", None)
 
     async with app.router.lifespan_context(app):
@@ -90,7 +90,7 @@ async def test_lifespan_shutdown_invokes_registry_shutdown(
     verifying the *call*. The terminal-side cleanup behavior
     itself is covered by ``tests/terminals/test_registry.py``.
     """
-    from omnigent.runtime import get_terminal_registry
+    from pantheon.runtime import get_terminal_registry
 
     registry = get_terminal_registry()
     real_shutdown = registry.shutdown
@@ -129,8 +129,8 @@ async def test_lifespan_starts_periodic_metrics_otel_publisher(
     If this wiring regresses, request/resource gauges stop exporting
     even though per-request duration histograms still work.
     """
-    from omnigent.server import app as server_app
-    from omnigent.server.performance_metrics import (
+    from pantheon.server import app as server_app
+    from pantheon.server.performance_metrics import (
         ServerMetricsOtelPublisher,
         ServerPerformanceMetrics,
     )
@@ -170,7 +170,7 @@ async def test_lifespan_starts_periodic_metrics_otel_publisher(
         watchdogs = [
             thread
             for thread in set(threading.enumerate()) - threads_before
-            if thread.name == "omnigent-event-loop-watchdog"
+            if thread.name == "pantheon-event-loop-watchdog"
         ]
         assert len(watchdogs) == 1
     watchdogs[0].join(timeout=budget(3))
@@ -189,13 +189,13 @@ async def test_lifespan_freezes_startup_heap_until_shutdown(
 ) -> None:
     """The startup heap stays frozen while the server runs and is released at shutdown.
 
-    A false ``OMNIGENT_SERVER_GC_FREEZE`` leaves the process's GC freezing alone, so a
+    A false ``PANTHEON_SERVER_GC_FREEZE`` leaves the process's GC freezing alone, so a
     deployment that freezes its own heap keeps it frozen through the server's lifespan.
     """
     if setting is None:
-        monkeypatch.delenv("OMNIGENT_SERVER_GC_FREEZE", raising=False)
+        monkeypatch.delenv("PANTHEON_SERVER_GC_FREEZE", raising=False)
     else:
-        monkeypatch.setenv("OMNIGENT_SERVER_GC_FREEZE", setting)
+        monkeypatch.setenv("PANTHEON_SERVER_GC_FREEZE", setting)
     if not freezes:
         gc.freeze()  # The deployment's own freeze.
     try:
@@ -223,9 +223,9 @@ async def test_lifespan_releases_startup_heap_when_it_fails_after_freezing(
     failure: str,
 ) -> None:
     """A server that fails while serving, or partway through shutdown, still unfreezes."""
-    from omnigent.runtime import get_terminal_registry
+    from pantheon.runtime import get_terminal_registry
 
-    monkeypatch.delenv("OMNIGENT_SERVER_GC_FREEZE", raising=False)
+    monkeypatch.delenv("PANTHEON_SERVER_GC_FREEZE", raising=False)
     registry = get_terminal_registry()
     real_shutdown = registry.shutdown
 

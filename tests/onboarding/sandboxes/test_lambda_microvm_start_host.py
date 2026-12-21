@@ -5,7 +5,7 @@ The hooks server reruns the script when ``/resume`` restarts a host that stood
 down, so a second run in the same VM must keep the first run's checkout and
 start the host again instead of failing on the existing clone. The script also
 installs the payload's host config and runs the host under the crash
-supervisor, both rendered by the image's omnigent (here, this interpreter's).
+supervisor, both rendered by the image's pantheon (here, this interpreter's).
 """
 
 from __future__ import annotations
@@ -59,25 +59,25 @@ def _run_start_host(
 ) -> subprocess.CompletedProcess[str]:
     env = {
         "HOME": str(home),
-        # The fake `omnigent` first; then this interpreter's directory so the
+        # The fake `pantheon` first; then this interpreter's directory so the
         # script's python3 can render the supervisor; then the rest.
         "PATH": os.pathsep.join(
             [str(bin_dir), str(Path(sys.executable).parent), os.environ.get("PATH", "")]
         ),
-        "OMNIGENT_SERVER": "https://srv.example.com",
+        "PANTHEON_SERVER": "https://srv.example.com",
         **(extra_env or {}),
     }
     if repo is not None:
-        env["OMNIGENT_REPO_URL"] = str(repo)
-        env.setdefault("OMNIGENT_REPO_NAME", "myrepo")
+        env["PANTHEON_REPO_URL"] = str(repo)
+        env.setdefault("PANTHEON_REPO_NAME", "myrepo")
     return subprocess.run(
         ["bash", str(_SCRIPT)], env=env, capture_output=True, text=True, timeout=60
     )
 
 
-def _fake_omnigent(bin_dir: Path, body: str) -> None:
-    """Install a fake `omnigent` that runs the sh *body*."""
-    fake = bin_dir / "omnigent"
+def _fake_pantheon(bin_dir: Path, body: str) -> None:
+    """Install a fake `pantheon` that runs the sh *body*."""
+    fake = bin_dir / "pantheon"
     fake.write_text(f"#!/bin/sh\n{body}\n")
     fake.chmod(0o755)
 
@@ -94,12 +94,12 @@ def test_second_run_keeps_the_checkout_and_starts_the_host(
     home.mkdir()
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    _fake_omnigent(bin_dir, 'echo "fake omnigent $*"\nexit 0')
+    _fake_pantheon(bin_dir, 'echo "fake pantheon $*"\nexit 0')
 
-    extra_env = {"OMNIGENT_REPO_NAME": repo_name}
+    extra_env = {"PANTHEON_REPO_NAME": repo_name}
     first = _run_start_host(home, bin_dir, bare_repo, extra_env)
     assert first.returncode == 0, first.stderr
-    assert "fake omnigent host --server https://srv.example.com" in first.stdout
+    assert "fake pantheon host --server https://srv.example.com" in first.stdout
     clone = home / "workspace" / clone_name
     assert (clone / ".git").is_dir()
     assert (clone / "README").read_text() == "hello\n"
@@ -108,7 +108,7 @@ def test_second_run_keeps_the_checkout_and_starts_the_host(
 
     second = _run_start_host(home, bin_dir, bare_repo, extra_env)
     assert second.returncode == 0, second.stderr
-    assert "fake omnigent host --server https://srv.example.com" in second.stdout
+    assert "fake pantheon host --server https://srv.example.com" in second.stdout
     assert marker.read_text() == "keep me\n"
 
 
@@ -124,7 +124,7 @@ def test_a_crashed_host_is_restarted_by_the_supervisor(tmp_path: Path) -> None:
     bin_dir.mkdir()
     runs = tmp_path / "runs"
     # Crash on the first start, exit cleanly on the second.
-    _fake_omnigent(
+    _fake_pantheon(
         bin_dir,
         f'echo run >> "{runs}"\n[ "$(wc -l < "{runs}")" -ge 2 ] && exit 0\nexit 1',
     )
@@ -137,9 +137,9 @@ def test_a_crashed_host_is_restarted_by_the_supervisor(tmp_path: Path) -> None:
 
 
 def test_host_config_json_is_installed_before_the_host_starts(tmp_path: Path) -> None:
-    """OMNIGENT_HOST_CONFIG_JSON becomes the host's config.yaml.
+    """PANTHEON_HOST_CONFIG_JSON becomes the host's config.yaml.
 
-    The payload carries only the config; the image's omnigent renders the shared
+    The payload carries only the config; the image's pantheon renders the shared
     write command, which must have run by the time the host reads its config.
     """
     home = tmp_path / "home"
@@ -148,7 +148,7 @@ def test_host_config_json_is_installed_before_the_host_starts(tmp_path: Path) ->
     bin_dir.mkdir()
     config_home = tmp_path / "config"
     seen = tmp_path / "seen.yaml"
-    _fake_omnigent(bin_dir, f'cat "{config_home}/config.yaml" > "{seen}"\nexit 0')
+    _fake_pantheon(bin_dir, f'cat "{config_home}/config.yaml" > "{seen}"\nexit 0')
     host_config = {
         "providers": {
             "litellm": {
@@ -163,8 +163,8 @@ def test_host_config_json_is_installed_before_the_host_starts(tmp_path: Path) ->
         home,
         bin_dir,
         extra_env={
-            "OMNIGENT_CONFIG_HOME": str(config_home),
-            "OMNIGENT_HOST_CONFIG_JSON": json.dumps(host_config, separators=(",", ":")),
+            "PANTHEON_CONFIG_HOME": str(config_home),
+            "PANTHEON_HOST_CONFIG_JSON": json.dumps(host_config, separators=(",", ":")),
         },
     )
 
@@ -180,14 +180,14 @@ def test_unparseable_host_config_stops_the_start(tmp_path: Path) -> None:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     started = tmp_path / "started"
-    _fake_omnigent(bin_dir, f'touch "{started}"\nexit 0')
+    _fake_pantheon(bin_dir, f'touch "{started}"\nexit 0')
 
     result = _run_start_host(
         home,
         bin_dir,
         extra_env={
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-            "OMNIGENT_HOST_CONFIG_JSON": "{not json",
+            "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
+            "PANTHEON_HOST_CONFIG_JSON": "{not json",
         },
     )
 
@@ -206,7 +206,7 @@ def test_a_failed_host_config_write_stops_the_start(tmp_path: Path) -> None:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     started = tmp_path / "started"
-    _fake_omnigent(bin_dir, f'touch "{started}"\nexit 0')
+    _fake_pantheon(bin_dir, f'touch "{started}"\nexit 0')
     not_a_dir = tmp_path / "config"
     not_a_dir.write_text("a file where the config directory should be\n")
 
@@ -214,8 +214,8 @@ def test_a_failed_host_config_write_stops_the_start(tmp_path: Path) -> None:
         home,
         bin_dir,
         extra_env={
-            "OMNIGENT_CONFIG_HOME": str(not_a_dir),
-            "OMNIGENT_HOST_CONFIG_JSON": json.dumps({"providers": {}}),
+            "PANTHEON_CONFIG_HOME": str(not_a_dir),
+            "PANTHEON_HOST_CONFIG_JSON": json.dumps({"providers": {}}),
         },
     )
 

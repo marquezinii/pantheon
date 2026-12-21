@@ -12,11 +12,11 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from omnigent.harnesses.opencode_native.app_server import (
+from pantheon.harnesses.opencode_native.app_server import (
     filtered_server_env,
     opencode_terminal_env,
 )
-from omnigent.harnesses.opencode_native.provider import (
+from pantheon.harnesses.opencode_native.provider import (
     ASK_ALL_PERMISSIONS,
     build_opencode_config,
     build_opencode_config_gate_pin,
@@ -24,7 +24,7 @@ from omnigent.harnesses.opencode_native.provider import (
 
 _ASK_ALL = [dict(rule) for rule in ASK_ALL_PERMISSIONS]
 _ALLOW_ALL = [{"action": "*", "resource": "*", "effect": "allow"}]
-_BRIDGE_PLUGIN = "/runner/bridge/omnigent-policy"
+_BRIDGE_PLUGIN = "/runner/bridge/pantheon-policy"
 _PROJECT_DISABLE_ENV_VARS = ("OPENCODE_CONFIG_PROJECT_DISABLE", "OPENCODE_DISABLE_PROJECT_CONFIG")
 
 
@@ -249,7 +249,7 @@ class LaunchEnvironmentTest(unittest.TestCase):
             expected,
         )
 
-    def test_omnigent_bridge_plugin_stays_registered_with_ask_all_first(self) -> None:
+    def test_pantheon_bridge_plugin_stays_registered_with_ask_all_first(self) -> None:
         config = build_opencode_config(
             model=None,
             gateway=None,

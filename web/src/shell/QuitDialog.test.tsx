@@ -15,7 +15,7 @@ describe("QuitDialog", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Quit Omnigent?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Quit Pantheon?" })).toBeInTheDocument();
     expect(
       screen.getByText("Sessions running on this computer will go offline."),
     ).toBeInTheDocument();

@@ -11,7 +11,7 @@ export function stubIOSKeyboard(): (keyboardHeight: number) => void {
   vi.stubGlobal("innerWidth", 390);
   vi.stubGlobal("innerHeight", 844);
   vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { height: 844, offsetTop: 0 }));
-  vi.stubGlobal("omnigentNative", {
+  vi.stubGlobal("pantheonNative", {
     kind: "ios",
     getKeyboardViewport: () => ({ width: 390, height: 844 - keyboardHeight }),
     onKeyboardViewportChanged: (callback: () => void) => {

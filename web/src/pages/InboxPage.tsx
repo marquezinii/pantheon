@@ -121,7 +121,7 @@ import { describeSendFailure } from "@/lib/sendFailure";
 import { ApiError, HOST_OFFLINE_CODE, SANDBOX_STARTING_CODE, postEvent } from "@/lib/sessionsApi";
 import { Link, useNavigate } from "@/lib/routing";
 import { readOnlyReasonForSessionLabels } from "@/lib/sessionCapabilities";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { usePantheonAnalytics } from "@/lib/analytics";
 import { userColor, userInitials } from "@/lib/userBadge";
 import { cn } from "@/lib/utils";
 import { FileViewerContext } from "@/shell/FileViewerContext";
@@ -197,7 +197,7 @@ const PRIMARY_ACTION =
 
 export function InboxPage() {
   const queryClient = useQueryClient();
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = usePantheonAnalytics();
   useEffect(() => {
     void queryClient.invalidateQueries({ queryKey: ["automation-inbox"] });
     void queryClient.invalidateQueries({ queryKey: [PROACTIVE_INBOX_QUERY_ROOT] });

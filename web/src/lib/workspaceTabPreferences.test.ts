@@ -19,7 +19,7 @@ import {
   writeSessionWorkspaceState,
 } from "./sessionWorkspaceState";
 
-const STORAGE_KEY = "omnigent:default-workspace-tab";
+const STORAGE_KEY = "pantheon:default-workspace-tab";
 
 afterEach(() => {
   localStorage.clear();
@@ -162,7 +162,7 @@ describe("workspaceTabPreferences — change notifications", () => {
     window.dispatchEvent(new StorageEvent("storage", { key: PINNED_WORKSPACE_TABS_STORAGE_KEY }));
     window.dispatchEvent(new StorageEvent("storage", { key: null }));
     expect(heard).toHaveBeenCalledTimes(5);
-    window.dispatchEvent(new StorageEvent("storage", { key: "omnigent:something-else" }));
+    window.dispatchEvent(new StorageEvent("storage", { key: "pantheon:something-else" }));
     expect(heard).toHaveBeenCalledTimes(5);
     notifyWorkspaceTabPreferencesChanged();
     expect(heard).toHaveBeenCalledTimes(6);

@@ -118,7 +118,7 @@ export const WIRE_FULL_ROW = {
   created_at: 1_700_000_000,
   updated_at: 1_700_000_100,
   title: "Example title",
-  labels: { omni_project: "Example", "omnigent.pinned": "1700000000000" },
+  labels: { omni_project: "Example", "pantheon.pinned": "1700000000000" },
   runner_id: "run_1",
   host_id: "host_1",
   runner_online: true,

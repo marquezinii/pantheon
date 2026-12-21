@@ -35,7 +35,7 @@ def create_session(client, *, guardrails=None):
 
 @pytest.fixture
 def setup_app(tmp_path, monkeypatch, request, db_uri):
-    import omnigent.server.app as app_module
+    import pantheon.server.app as app_module
 
     # Tests add API routes after create_app; the SPA catch-all would hide them.
     monkeypatch.setattr(app_module, "_WEB_UI_DIST", tmp_path / "no-web-ui")
@@ -43,21 +43,21 @@ def setup_app(tmp_path, monkeypatch, request, db_uri):
     original = app_module.create_app
 
     def capture(**kwargs):
-        from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+        from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
             SqlAlchemyScheduledTaskStore,
         )
 
         kwargs["scheduled_task_store"] = SqlAlchemyScheduledTaskStore(db_uri)
-        from omnigent.server.feature_flags import resolve_feature_flags
+        from pantheon.server.feature_flags import resolve_feature_flags
 
         persistent = getattr(request, "param", False)
         kwargs["feature_flags"] = resolve_feature_flags(
-            {"OMNIGENT_FEATURES": "automations_v2" if persistent else "-automations_v2"}
+            {"PANTHEON_FEATURES": "automations_v2" if persistent else "-automations_v2"}
         )
         if persistent:
             from unittest.mock import AsyncMock
 
-            from omnigent.server.scheduled.dispatch_scheduler import ScheduledTaskDispatchHooks
+            from pantheon.server.scheduled.dispatch_scheduler import ScheduledTaskDispatchHooks
 
             kwargs["scheduled_task_dispatch"] = ScheduledTaskDispatchHooks(
                 AsyncMock(), AsyncMock(return_value=None)
@@ -66,7 +66,7 @@ def setup_app(tmp_path, monkeypatch, request, db_uri):
         return original(**kwargs)
 
     monkeypatch.setattr(app_module, "create_app", capture)
-    monkeypatch.delenv("OMNIGENT_OIDC_ISSUER", raising=False)
+    monkeypatch.delenv("PANTHEON_OIDC_ISSUER", raising=False)
     yield_from = _build_accounts_app(
         tmp_path, monkeypatch, init_admin_password="admin-pw-12345", db_uri=db_uri
     )
@@ -87,7 +87,7 @@ def setup_app(tmp_path, monkeypatch, request, db_uri):
 
 @pytest.mark.parametrize("revocation", ["delete", "reset"])
 def test_login_cannot_issue_refresh_after_revocation(setup_app, monkeypatch, revocation):
-    import omnigent.server.routes.device_auth as device_auth
+    import pantheon.server.routes.device_auth as device_auth
 
     admin, alice, stores, _ = setup_app
     reached, resume = Event(), Event()
@@ -176,7 +176,7 @@ def _redeem_path(redeem_url: str) -> str:
 def test_password_rotation_revokes_issued_credentials_and_keeps_work(setup_app, revocation):
     import uuid
 
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+    from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
 
     admin, alice, stores, _ = setup_app
     accounts, tasks, hosts = (
@@ -267,7 +267,7 @@ async def test_connected_host_cannot_launch_after_reset_until_it_reconnects(setu
 
     from asgiref.testing import ApplicationCommunicator
 
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
     from tests.server.helpers import wait_for_tunnel_registration
     from tests.server.integration.test_host_tunnel_route import (
         _make_hello,
@@ -322,7 +322,7 @@ async def test_connected_host_cannot_launch_after_reset_until_it_reconnects(setu
         assert conn is not None
         current = stores["account_store"].get_user("alice").account_generation
         assert conn.account_generation != current
-        with pytest.raises(OmnigentError, match="revoked"):
+        with pytest.raises(PantheonError, match="revoked"):
             await registry.admit_launch(conn, session_id)
     finally:
         await disconnect(connection)
@@ -350,7 +350,7 @@ async def test_connected_host_cannot_launch_after_reset_until_it_reconnects(setu
 def test_daily_budget_write_obeys_account_lifecycle(
     setup_app, monkeypatch, operation, actor, revocation
 ):
-    from omnigent.db.utils import now_epoch, utc_day
+    from pantheon.db.utils import now_epoch, utc_day
 
     admin, alice, stores, _ = setup_app
     conversations = stores["conversation_store"]
@@ -360,7 +360,7 @@ def test_daily_budget_write_obeys_account_lifecycle(
             "daily_budget": {
                 "type": "function",
                 "function": {
-                    "path": "omnigent.policies.builtins.cost.user_daily_cost_budget",
+                    "path": "pantheon.policies.builtins.cost.user_daily_cost_budget",
                     "arguments": {"max_cost_usd": 1.0, "ask_thresholds_usd": [0.05]},
                 },
             }
@@ -475,7 +475,7 @@ async def test_accounts_auth_checks_once_per_request_without_blocking_loop(setup
 
     import httpx
 
-    from omnigent.db.account_authority import account_generation, current_account_user
+    from pantheon.db.account_authority import account_generation, current_account_user
 
     admin, alice, stores, _ = setup_app
     auth = stores["auth_provider"]
@@ -533,9 +533,9 @@ async def test_accounts_auth_checks_once_per_request_without_blocking_loop(setup
 
 
 def test_cached_auth_identity_does_not_cross_provider_or_workspace(setup_app):
-    from omnigent.db.account_authority import current_account_user
-    from omnigent.db.db_models import workspace_scope
-    from omnigent.server.auth import UnifiedAuthProvider
+    from pantheon.db.account_authority import current_account_user
+    from pantheon.db.db_models import workspace_scope
+    from pantheon.server.auth import UnifiedAuthProvider
 
     admin, alice, stores, _ = setup_app
     auth = stores["auth_provider"]
@@ -680,7 +680,7 @@ async def test_late_schedule_registration_stops_after_account_deletion(setup_app
 def test_account_deletion_prevents_future_persistent_dispatch(setup_app, monkeypatch):
     from unittest.mock import Mock
 
-    from omnigent.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
+    from pantheon.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
     from tests.server.scheduled.test_scheduler import FakeClock
 
     admin, alice, stores, _ = setup_app
@@ -726,7 +726,7 @@ def test_account_deletion_prevents_future_persistent_dispatch(setup_app, monkeyp
 
 
 def test_replica_cache_cannot_restore_account(setup_app):
-    from omnigent.server.auth import create_auth_provider
+    from pantheon.server.auth import create_auth_provider
 
     admin, alice, stores, create_app = setup_app
     replica_args = dict(stores)
@@ -758,10 +758,10 @@ async def test_stale_schedule_cannot_contact_replacement_host(
     import json
     import uuid
 
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.host.frames import HostHelloFrame
-    from omnigent.server.routes import _workspace_validation as workspace_module
-    from omnigent.server.scheduled import fire as fire_module
+    from pantheon.db.account_authority import account_authority_scope
+    from pantheon.host.frames import HostHelloFrame
+    from pantheon.server.routes import _workspace_validation as workspace_module
+    from pantheon.server.scheduled import fire as fire_module
 
     admin, alice, stores, _ = setup_app
     agent_id = create_session(alice).json()["agent_id"]
@@ -907,15 +907,15 @@ async def test_scheduled_dispatch_obeys_revocation_boundary(
     import json
     import uuid
 
-    from omnigent.host.frames import HostHelloFrame
-    from omnigent.server.routes import _host_launch
-    from omnigent.server.scheduled.fire import (
+    from pantheon.host.frames import HostHelloFrame
+    from pantheon.server.routes import _host_launch
+    from pantheon.server.scheduled.fire import (
         FireDeps,
         _FireDispatch,
         _make_connected_host_dispatch,
         _run_fire,
     )
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     admin, alice, stores, _ = setup_app
     created = create_session(alice)
@@ -924,7 +924,7 @@ async def test_scheduled_dispatch_obeys_revocation_boundary(
     host_id = uuid.uuid4().hex
     host = stores["host_store"].upsert_on_connect(host_id, "review-host", "alice")
     registry = admin.app.state.host_registry
-    from omnigent.db.account_authority import account_authority_scope
+    from pantheon.db.account_authority import account_authority_scope
 
     with account_authority_scope("alice", host.account_generation):
         conn = registry.register(
@@ -1021,7 +1021,7 @@ def test_runner_token_uses_saved_account_authority(
 ):
     import uuid
 
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+    from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
 
     admin, alice, stores, _ = setup_app
     created = create_session(alice)
@@ -1089,7 +1089,7 @@ def test_runner_token_uses_saved_account_authority(
 def test_oauth_connection_state_cannot_cross_username_reuse(setup_app):
     from urllib.parse import parse_qs, urlsplit
 
-    from omnigent.server.routes.connections_base import ConnectStart, create_connection_router
+    from pantheon.server.routes.connections_base import ConnectStart, create_connection_router
 
     admin, alice, stores, _ = setup_app
     completed = []
@@ -1139,8 +1139,8 @@ def test_oauth_connection_state_cannot_cross_username_reuse(setup_app):
 
 @pytest.mark.parametrize("cached_admin", [False, True])
 def test_replacement_account_cannot_reuse_replica_permission_cache(setup_app, cached_admin):
-    from omnigent.server.auth import create_auth_provider
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.server.auth import create_auth_provider
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     admin, alice, stores, create_app = setup_app
     if cached_admin:
@@ -1177,8 +1177,8 @@ def test_replacement_account_cannot_reuse_replica_permission_cache(setup_app, ca
 def test_replacement_account_cannot_read_predecessor_tasks(setup_app):
     import uuid
 
-    from omnigent.server.routes.scheduled_tasks import create_scheduled_tasks_router
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.server.routes.scheduled_tasks import create_scheduled_tasks_router
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     admin, alice, stores, _ = setup_app
     tasks = SqlAlchemyScheduledTaskStore(stores["account_store"].storage_location)
@@ -1237,9 +1237,9 @@ def test_replacement_account_cannot_read_predecessor_tasks(setup_app):
 def test_http_launch_rechecks_revocation_before_binding(setup_app, monkeypatch, launch_kind):
     import uuid
 
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.host.frames import HostHelloFrame
-    from omnigent.server.routes import _host_launch, _workspace_validation, hosts
+    from pantheon.db.account_authority import account_authority_scope
+    from pantheon.host.frames import HostHelloFrame
+    from pantheon.server.routes import _host_launch, _workspace_validation, hosts
 
     admin, alice, stores, _ = setup_app
     created = create_session(alice)
@@ -1336,9 +1336,9 @@ async def test_existing_session_transfers_between_hosts(setup_app, workflow):
     import httpx
     from asgiref.testing import ApplicationCommunicator
 
-    from omnigent.host.daemon_launch import launch_or_reuse_daemon_runner
-    from omnigent.host.frames import HostHelloFrame, encode_host_frame
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+    from pantheon.host.daemon_launch import launch_or_reuse_daemon_runner
+    from pantheon.host.frames import HostHelloFrame, encode_host_frame
+    from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
 
     admin, alice, stores, _ = setup_app
     app = admin.app

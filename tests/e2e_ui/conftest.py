@@ -1,6 +1,6 @@
 """Fixtures for browser-driven e2e tests of the web SPA.
 
-The suite spawns a real ``omnigent server --agent`` subprocess against
+The suite spawns a real ``pantheon server --agent`` subprocess against
 ``examples/hello_world.yaml`` and drives the rendered SPA with
 Playwright. The server is wired to a mock LLM server so the suite
 runs deterministically without real credentials. The suite is excluded
@@ -18,16 +18,16 @@ Local usage::
 
     # iterate against an already-running server (dev hosts/ports need opt-in)
     cd web && npm run dev &
-    omnigent server --agent examples/hello_world.yaml &
-    OMNIGENT_E2E_ALLOW_DEV_BASE_URL=1 \
+    pantheon server --agent examples/hello_world.yaml &
+    PANTHEON_E2E_ALLOW_DEV_BASE_URL=1 \
       uv run --no-sync pytest tests/e2e_ui --ui-base-url http://127.0.0.1:5173
 
-``omnigent server`` is documented at ``omnigent/cli.py:server``:
-it spins up uvicorn with the Omnigent app and spawns an out-of-process
+``pantheon server`` is documented at ``pantheon/cli.py:server``:
+it spins up uvicorn with the Pantheon app and spawns an out-of-process
 runner that reconnects over the WebSocket tunnel. The fixture passes
 ``--database-uri`` and ``--artifact-location`` pointing at the
 pytest tmp dir so the test never touches the user's default
-``sqlite:///omnigent.db`` / ``./artifacts``.
+``sqlite:///pantheon.db`` / ``./artifacts``.
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ from playwright.sync_api import (
     expect,
 )
 
-from omnigent.process_logging import PROCESS_LOG_FILE_ENV_VAR, process_log_dir
+from pantheon.process_logging import PROCESS_LOG_FILE_ENV_VAR, process_log_dir
 from tests._helpers.compat import (
     COMPAT_SERVER_VERSION_ENV,
     apply_runner_env,
@@ -112,7 +112,7 @@ from tests.helpers.ui_configuration import (
     pytest_unconfigure as pytest_unconfigure,
 )
 from tests.helpers.ui_configuration import (
-    temp_omnigent_mock_config as _temp_omnigent_mock_config,
+    temp_pantheon_mock_config as _temp_pantheon_mock_config,
 )
 from tests.helpers.ui_server_compat import (
     _enforce_min_server_version as _enforce_min_server_version,
@@ -123,9 +123,9 @@ from tests.helpers.ui_server_compat import (
 from tests.helpers.ui_url_safety import DEV_PORTS
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_RECORD_DIR_ENV = "OMNIGENT_E2E_RECORD_DIR"
+_RECORD_DIR_ENV = "PANTHEON_E2E_RECORD_DIR"
 _CODEX_GOAL_MIN_VERSION = (0, 139, 0)
-_PUBLIC_LOOPBACK_HOST = "omnigent-e2e-public.test"
+_PUBLIC_LOOPBACK_HOST = "pantheon-e2e-public.test"
 
 
 # A pooled connection the server closes as the replay goes out surfaces as one
@@ -226,19 +226,19 @@ _server_state: dict[str, object] = ServerState()
 
 
 _WEB_DIR = _REPO_ROOT / "web"
-_BUILD_OUTPUT = _REPO_ROOT / "omnigent" / "server" / "static" / "web-ui"
+_BUILD_OUTPUT = _REPO_ROOT / "pantheon" / "server" / "static" / "web-ui"
 
-# ``omnigent server --agent`` runs the spec through the strict
+# ``pantheon server --agent`` runs the spec through the strict
 # validator at registration time (no shim defaults applied), so the
 # YAML must carry an explicit ``executor`` block — otherwise the
 # server rejects with ``executor.config.harness: required when
-# executor.type is 'omnigent'``. The model name (gpt-4o-mini) is a plain
+# executor.type is 'pantheon'``. The model name (gpt-4o-mini) is a plain
 # (non-``databricks-``) name on purpose: the openai-agents harness then
 # resolves no provider auth and falls back to ``OPENAI_BASE_URL`` (the
 # in-process mock) rather than routing to the Databricks gateway, which
 # would need real credentials CI does not have. A ``databricks-``-prefixed
 # model forces Databricks DEFAULT-profile auth (see
-# omnigent/runtime/workflow.py) and fails with DatabricksAuthError in CI.
+# pantheon/runtime/workflow.py) and fails with DatabricksAuthError in CI.
 _TEST_AGENT_YAML = """\
 name: hello_world
 prompt: You are a friendly assistant. Say hello and answer questions.
@@ -272,9 +272,9 @@ def _build_hello_world_bundle() -> bytes:
     """Build a gzipped tarball from ``_TEST_AGENT_YAML``.
 
     Uses a non-``config.yaml`` archive name so the bundle routes
-    through the omnigent compat adapter (which translates
+    through the pantheon compat adapter (which translates
     ``executor.harness`` → ``executor.config.harness`` and sets
-    ``executor.type: omnigent``). Using ``config.yaml`` would
+    ``executor.type: pantheon``). Using ``config.yaml`` would
     go through the strict ``spec_version: 1`` parser which doesn't
     accept the shorthand.
 
@@ -305,7 +305,7 @@ _HEALTH_POLL_INTERVAL_S = 0.5
 
 # Fork-into-another-agent target built-ins (test_fork_switch_agent.py).
 # Built-ins can only be seeded at server
-# startup via ``OMNIGENT_BUILTIN_AGENT_DIRS``, so ``live_server`` writes
+# startup via ``PANTHEON_BUILTIN_AGENT_DIRS``, so ``live_server`` writes
 # these two specs to disk and threads them through that env var. Both run
 # the same openai-agents harness as ``hello_world`` (same provider family
 # → the picker's ``forkSwitchPreservesHistory`` gate offers them); the
@@ -368,7 +368,7 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         action="store_true",
         default=False,
         help=(
-            "Reuse whatever's already in omnigent/server/static/web-ui/ "
+            "Reuse whatever's already in pantheon/server/static/web-ui/ "
             "instead of rebuilding. Fails if no build is present."
         ),
     )
@@ -418,7 +418,7 @@ def browser_type_launch_args(
     # container's small /dev/shm. Neither flag changes rasterized output, so a
     # baseline stays identical to a sandboxed run. Env-gated so the unpinned
     # e2e-ui runners (non-root) are unaffected.
-    if os.environ.get("OMNIGENT_PW_NO_SANDBOX"):
+    if os.environ.get("PANTHEON_PW_NO_SANDBOX"):
         launch_args["args"] = [
             *launch_args.get("args", []),
             "--no-sandbox",
@@ -437,7 +437,7 @@ def browser_context_args(request: pytest.FixtureRequest) -> dict[str, Any]:
     pytest-playwright's session-scoped options are built from the configured
     ``--video``, and an attempt that does not record drops their video
     directory. When
-    ``OMNIGENT_E2E_RECORD_DIR`` is set, those fixtures record their video
+    ``PANTHEON_E2E_RECORD_DIR`` is set, those fixtures record their video
     there unless ``--video`` already chose a directory.
     """
     with ui_retry_capture.configured_capture(request.config):
@@ -569,9 +569,9 @@ def _register_agent_yaml(
 ) -> str | None:
     """Register an agent via multipart ``POST /v1/sessions`` from a raw YAML body.
 
-    ``arcname`` defaults to ``config.yaml`` for native Omnigent specs. Pass a
-    ``*.yaml`` filename for omnigent-flavored single-file specs; the
-    compat loader only routes those through the omnigent translator when
+    ``arcname`` defaults to ``config.yaml`` for native Pantheon specs. Pass a
+    ``*.yaml`` filename for pantheon-flavored single-file specs; the
+    compat loader only routes those through the pantheon translator when
     the extracted bundle has no root ``config.yaml``.
 
     Returns the new agent id on 201, or None on 409 (already registered against
@@ -639,13 +639,13 @@ def mock_llm_server_url(
 
     The mock server is a lightweight FastAPI/uvicorn subprocess that
     serves an OpenAI-compatible ``/v1/`` endpoint. The ``live_server``
-    fixture points the spawned omnigent server at this URL so all agent
+    fixture points the spawned pantheon server at this URL so all agent
     LLM calls hit the mock rather than a real provider.
 
     :param tmp_path_factory: Pytest temp path factory for logs.
     :returns: The mock server base URL, e.g. ``"http://127.0.0.1:51235"``.
     """
-    if url := prepared_repro_environment()["OMNIGENT_REPRO_MODEL_URL"]:
+    if url := prepared_repro_environment()["PANTHEON_REPRO_MODEL_URL"]:
         yield url
         return
     mock_log = tmp_path_factory.mktemp("mock_llm_logs") / "mock_llm.log"
@@ -765,14 +765,14 @@ def seed_committed_items(
     indistinguishable from a real turn's (same shape, ids, FTS rows).
 
     :param session_id: Session to append to, e.g. ``"conv_abc123"``.
-    :param items: ``omnigent.entities.NewConversationItem`` values, in
+    :param items: ``pantheon.entities.NewConversationItem`` values, in
         transcript order.
     :param database_uri: Store of a server the test started itself, e.g.
         ``"sqlite:////tmp/server.db"``; defaults to ``live_server``'s.
     :raises RuntimeError: If the server under test isn't one we spawned
         (``--ui-base-url``), so its database isn't reachable from here.
     """
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
 
@@ -806,7 +806,7 @@ def seed_committed_turn(
         actions pass it as the turn anchor (e.g. a fork's truncation point).
     :param database_uri: Passed to :func:`seed_committed_items`.
     """
-    from omnigent.entities import MessageData, NewConversationItem
+    from pantheon.entities import MessageData, NewConversationItem
 
     seed_committed_items(
         session_id,
@@ -843,7 +843,7 @@ def set_session_task_summary(session_id: str, task_summary: str) -> None:
     :raises RuntimeError: If the server under test isn't one we spawned
         (``--ui-base-url``), so its database isn't reachable from here.
     """
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
 
@@ -917,7 +917,7 @@ def _write_codex_unknown_version_shim(directory: Path, codex_path: str) -> Path:
 @pytest.fixture(scope="session")
 def built_spa(request: pytest.FixtureRequest) -> None:
     """
-    Build the web SPA into ``omnigent/server/static/web-ui/``.
+    Build the web SPA into ``pantheon/server/static/web-ui/``.
 
     Vite's ``emptyOutDir: true`` (see ``web/vite.config.ts``)
     nukes the output directory before writing, so concurrent
@@ -930,7 +930,7 @@ def built_spa(request: pytest.FixtureRequest) -> None:
         ``--ui-skip-build``.
     :returns: ``None``. Side effect is the populated build dir.
     """
-    if prepared_repro_environment()["OMNIGENT_REPRO_SERVER_URL"] or request.config.getoption(
+    if prepared_repro_environment()["PANTHEON_REPRO_SERVER_URL"] or request.config.getoption(
         "--ui-base-url"
     ):
         return
@@ -969,20 +969,20 @@ def _spawn_runner_against_external_server(
     """Spawn a runner subprocess that tunnels into an already-running server.
 
     Used when ``--ui-base-url`` is set: the user owns the
-    ``omnigent server`` process (and its pre-registered ``hello_world``
+    ``pantheon server`` process (and its pre-registered ``hello_world``
     agent), but the runner-bound fixtures still need a runner id this
-    process controls. Mirrors :func:`omnigent.cli._start_cli_runner_process`
+    process controls. Mirrors :func:`pantheon.cli._start_cli_runner_process`
     minus the click plumbing, then polls
     ``GET /v1/runners/{id}/status`` until the WS tunnel is up.
 
     The unauthenticated local server derives ``expected_runner_id``
     from the binding token via
-    :func:`omnigent.runner.identity.token_bound_runner_id`, so we use
+    :func:`pantheon.runner.identity.token_bound_runner_id`, so we use
     the same derivation here rather than picking a human-friendly id.
     """
     import secrets
 
-    from omnigent.runner.identity import token_bound_runner_id
+    from pantheon.runner.identity import token_bound_runner_id
 
     runner_tmp = tmp_path_factory.mktemp("e2e_ui_external_runner")
     log_path = runner_tmp / "runner.log"
@@ -992,14 +992,14 @@ def _spawn_runner_against_external_server(
     env = {
         **os.environ,
         "PYTHONPATH": f"{_REPO_ROOT}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
-        "OMNIGENT_RUNNER_ID": runner_id,
-        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+        "PANTHEON_RUNNER_ID": runner_id,
+        "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+        "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
         "RUNNER_SERVER_URL": base_url,
     }
     log_handle = open(log_path, "w")  # noqa: SIM115 — closed in finally
     proc = subprocess.Popen(
-        [runner_executable(), "-m", "omnigent.runner._entry"],
+        [runner_executable(), "-m", "pantheon.runner._entry"],
         env=apply_runner_env(env),
         cwd=compat_runner_cwd(),
         stdout=log_handle,
@@ -1073,7 +1073,7 @@ def live_server(
     request: pytest.FixtureRequest,
 ) -> Iterator[str]:
     """
-    Spawn ``omnigent server --agent examples/hello_world.yaml`` and
+    Spawn ``pantheon server --agent examples/hello_world.yaml`` and
     yield its base URL.
 
     The server picks a random free port so back-to-back sessions
@@ -1094,7 +1094,7 @@ def live_server(
     :param tmp_path_factory: Pytest temp path factory for the log,
         the SQLite DB, and the artifact dir — all per-session, so
         the test never reads from or writes to the user's default
-        ``./omnigent.db`` / ``./artifacts``.
+        ``./pantheon.db`` / ``./artifacts``.
     :param request: pytest request — reads ``--ui-base-url`` to
         bypass the spawn entirely.
     :returns: The server's base URL, e.g. ``"http://127.0.0.1:51234"``.
@@ -1103,9 +1103,9 @@ def live_server(
         :data:`_HEALTH_TIMEOUT_S` seconds.
     """
     prepared = prepared_repro_environment()
-    if base_url := prepared["OMNIGENT_REPRO_SERVER_URL"]:
+    if base_url := prepared["PANTHEON_REPRO_SERVER_URL"]:
         _server_state.update(
-            runner_id=prepared["OMNIGENT_REPRO_RUNNER_ID"],
+            runner_id=prepared["PANTHEON_REPRO_RUNNER_ID"],
             server_url=base_url,
             mock_llm_url=mock_llm_server_url,
             workflow_owned=True,
@@ -1141,24 +1141,24 @@ def live_server(
         builtin_dirs.append(str(probe_path))
     import secrets as _secrets
 
-    from omnigent.runner.identity import token_bound_runner_id
+    from pantheon.runner.identity import token_bound_runner_id
 
     binding_token = _secrets.token_urlsafe(32)
     runner_id = token_bound_runner_id(binding_token)
-    # PYTHONPATH forces the subprocess to import omnigent from
+    # PYTHONPATH forces the subprocess to import pantheon from
     # the worktree, not whatever's pip-installed in .venv —
     # otherwise a branch with code changes would silently run
     # against stale code. Same trick the existing live_server
     # helper uses (tests/_helpers/live_server.py:160-167).
-    # OMNIGENT_RUNNER_TUNNEL_TOKEN lets the server accept
+    # PANTHEON_RUNNER_TUNNEL_TOKEN lets the server accept
     # exactly the sibling runner's WebSocket tunnel.
     mock_url = mock_llm_server_url
     # Under the session data dir's logs, where existing log readers already look.
     server_process_log = process_log_dir("server") / f"server-{server_tmp.name}.log"
     env: dict[str, str] = {
         **os.environ,
-        "OMNIGENT_RUNNER_TUNNEL_TOKEN": binding_token,
-        "OMNIGENT_BUILTIN_AGENT_DIRS": os.pathsep.join(builtin_dirs),
+        "PANTHEON_RUNNER_TUNNEL_TOKEN": binding_token,
+        "PANTHEON_BUILTIN_AGENT_DIRS": os.pathsep.join(builtin_dirs),
         # Point the openai-agents harness at the mock LLM server so no
         # real provider credentials are needed.
         "OPENAI_BASE_URL": f"{mock_url}/v1",
@@ -1168,23 +1168,23 @@ def live_server(
         # Deterministic dictation engine: /v1/info advertises dictation and
         # WS /v1/dictation/stream transcribes any audio into FAKE_SCRIPT,
         # so chat/test_dictation.py needs no sherpa models or real ASR.
-        "OMNIGENT_DICTATION_ENGINE": os.environ.get("OMNIGENT_DICTATION_ENGINE", "fake"),
+        "PANTHEON_DICTATION_ENGINE": os.environ.get("PANTHEON_DICTATION_ENGINE", "fake"),
         # In compat mode the server binary runs from the pinned old venv, but
         # the SPA was built from HEAD into _BUILD_OUTPUT. Point the old server
         # at that directory so it serves the HEAD bundle instead of whatever
         # stale (or absent) bundle ships in its own site-packages.
-        "OMNIGENT_WEB_UI_DIST": str(_BUILD_OUTPUT),
+        "PANTHEON_WEB_UI_DIST": str(_BUILD_OUTPUT),
         # Product logs go to this file, not stdio, unless stderr is a terminal.
         PROCESS_LOG_FILE_ENV_VAR: str(server_process_log),
     }
     # In normal runs, prepend the worktree so the server imports from the
-    # checked-out source. In compat mode (OMNIGENT_COMPAT_SERVER_PYTHON set),
+    # checked-out source. In compat mode (PANTHEON_COMPAT_SERVER_PYTHON set),
     # drop PYTHONPATH so the pinned old build in the compat venv resolves
     # instead of being shadowed by the worktree.
     apply_server_env(env, _REPO_ROOT)
     # The shared server keeps per-task timers; dedicated v2 suites start their own.
     # Pre-0.22 compatibility servers already default to the timers.
-    features = env.get("OMNIGENT_FEATURES", "")
+    features = env.get("PANTHEON_FEATURES", "")
     compat_version = env.get(COMPAT_SERVER_VERSION_ENV) or "0"
     # Workflow scenarios opt in only on servers that recognize the flag.
     if "workflows" not in features and (
@@ -1196,11 +1196,11 @@ def live_server(
         compat_server_python() is None or meets_min_server_version(compat_version, "0.25.0")
     ):
         features = ",".join(filter(None, (features, "terminal_file_upload")))
-    env["OMNIGENT_FEATURES"] = features
+    env["PANTHEON_FEATURES"] = features
     if "automations_v2" not in features and (
         compat_server_python() is None or meets_min_server_version(compat_version, "0.22.0")
     ):
-        env["OMNIGENT_FEATURES"] = ",".join(filter(None, (features, "-automations_v2")))
+        env["PANTHEON_FEATURES"] = ",".join(filter(None, (features, "-automations_v2")))
     log_handle = open(log_path, "w")  # noqa: SIM115 — handle lives for Popen lifetime; closed in finally
     server_argv = [
         server_executable(),
@@ -1212,10 +1212,10 @@ def live_server(
         # presence-leave assertion in test_collab_realtime clears in ~1s
         # instead of the prod 15s dwell (which only exists to absorb the
         # ingress' ~5-min stream recycle a test server never hits).
-        # Mirrors ``python -m omnigent`` (omnigent/__main__.py).
+        # Mirrors ``python -m pantheon`` (pantheon/__main__.py).
         "-c",
-        "import omnigent.server.presence as _p; _p._LEAVE_GRACE_S = 1.0; "
-        + "from omnigent.cli import main; main()",
+        "import pantheon.server.presence as _p; _p._LEAVE_GRACE_S = 1.0; "
+        + "from pantheon.cli import main; main()",
         "server",
         "--host",
         "127.0.0.1",
@@ -1253,9 +1253,9 @@ def live_server(
     runner_env = {
         **os.environ,
         "PYTHONPATH": f"{_REPO_ROOT}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
-        "OMNIGENT_RUNNER_ID": runner_id,
-        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+        "PANTHEON_RUNNER_ID": runner_id,
+        "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+        "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
         "RUNNER_SERVER_URL": base_url,
         # Route the openai-agents harness to the mock LLM server so no
         # real provider credentials are needed for agent turns. Without
@@ -1265,7 +1265,7 @@ def live_server(
         PROCESS_LOG_FILE_ENV_VAR: str(runner_process_log),
     }
     runner_proc = subprocess.Popen(
-        [runner_executable(), "-m", "omnigent.runner._entry"],
+        [runner_executable(), "-m", "pantheon.runner._entry"],
         env=apply_runner_env(runner_env),
         cwd=compat_runner_cwd(),
         stdout=runner_log_handle,
@@ -1325,7 +1325,7 @@ def live_server(
         log_handle.close()
         log_text = log_path.read_text() if log_path.exists() else ""
         raise RuntimeError(
-            f"`omnigent server` did not become healthy within "
+            f"`pantheon server` did not become healthy within "
             f"{_HEALTH_TIMEOUT_S:.0f}s on {base_url} "
             f"(last_error={last_error}).\n"
             f"Server log at {log_path}:\n{log_text[-3000:]}"
@@ -1446,7 +1446,7 @@ def seeded_session(
     and test reordering can place the runner-killing test anywhere.
 
     :param live_server: Spawned server fixture — its
-        ``OMNIGENT_RUNNER_ID`` and pre-registered agent are reused.
+        ``PANTHEON_RUNNER_ID`` and pre-registered agent are reused.
     :param tmp_path_factory: Pytest temp path factory (for a respawn log).
     :returns: ``(base_url, session_id)``. Tests typically navigate to
         ``f"{base_url}/c/{session_id}"``.
@@ -1542,7 +1542,7 @@ def _ensure_runner_online(
 
     if _server_state.get("workflow_owned"):
         raise RuntimeError(
-            "Workflow-owned reproduction runner is offline; inspect .omnigent/repro-env logs"
+            "Workflow-owned reproduction runner is offline; inspect .pantheon/repro-env logs"
         )
     binding_token = str(_server_state["binding_token"])
     mock_url = str(_server_state.get("mock_llm_url", ""))
@@ -1556,9 +1556,9 @@ def _ensure_runner_online(
     env = {
         **os.environ,
         "PYTHONPATH": f"{_REPO_ROOT}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
-        "OMNIGENT_RUNNER_ID": runner_id,
-        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+        "PANTHEON_RUNNER_ID": runner_id,
+        "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+        "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
         "RUNNER_SERVER_URL": base_url,
         PROCESS_LOG_FILE_ENV_VAR: str(runner_process_log),
         # Mirror the live_server runner's mock-LLM routing so the
@@ -1568,7 +1568,7 @@ def _ensure_runner_online(
         ),
     }
     proc = subprocess.Popen(
-        [runner_executable(), "-m", "omnigent.runner._entry"],
+        [runner_executable(), "-m", "pantheon.runner._entry"],
         env=apply_runner_env(env),
         cwd=compat_runner_cwd(),
         stdout=log_handle,
@@ -1662,9 +1662,9 @@ def extra_agent(live_server: str) -> Iterator[str]:
 
 _TERMINAL_AGENT_NAME = "terminal_demo"
 # Inline YAML for the right-panel terminal/browser test. This is an
-# omnigent-flavored single-file YAML (intentionally no
+# pantheon-flavored single-file YAML (intentionally no
 # ``spec_version``): AP-native YAML currently ignores ``terminals:``,
-# while the omnigent-compat translator threads the declaration into
+# while the pantheon-compat translator threads the declaration into
 # ``AgentSpec.terminals`` so the AP-side ``sys_terminal_*`` tools are
 # available. The terminal is named ``zsh`` because that is the user-facing
 # behavior the UI test covers, but it runs portable ``bash`` underneath so
@@ -1815,7 +1815,7 @@ def terminal_session(
         gzip.GzipFile(fileobj=buf, mode="wb", mtime=0) as gz,
         tarfile.open(fileobj=gz, mode="w") as tar,
     ):
-        # Use the omnigent shorthand YAML with a non-config.yaml
+        # Use the pantheon shorthand YAML with a non-config.yaml
         # name so the bundle routes through the compat adapter, which
         # parses `terminals:`. The spec_version:1 parser silently
         # drops the terminals key.
@@ -1878,8 +1878,8 @@ def _two_agent_chat_yaml(verification_code: str, question_code: str) -> str:
     """Build the two-agent Hitchhiker's Guide chat spec for one test run.
 
     A parent agent (Arthur) with an inline ``type: agent`` sub-agent
-    (Deep Thought) — the omnigent-flavored shape parsed by
-    ``omnigent/inner/loader.py:_parse_tool``, same as the
+    (Deep Thought) — the pantheon-flavored shape parsed by
+    ``pantheon/inner/loader.py:_parse_tool``, same as the
     ``named-sub-agent-test`` e2e fixture. The parent is forbidden from
     answering the Ultimate Question itself, and both nonces appear ONLY
     in the sub-agent's prompt: if either code shows up in the parent's
@@ -2037,7 +2037,7 @@ def two_agent_chat_session(
     runner_id = str(_server_state["runner_id"])
 
     yaml_bytes = yaml_text.encode()
-    # Non-config.yaml arcname routes the bundle through the omnigent
+    # Non-config.yaml arcname routes the bundle through the pantheon
     # compat adapter, whose loader parses the inline `type: agent`
     # tool. The spec_version:1 parser does not accept this shorthand.
     bundle_bytes = bundle_files({f"{_TWO_AGENT_PARENT_NAME}.yaml": yaml_bytes})
@@ -2124,7 +2124,7 @@ guardrails:
     blast_radius:
       type: function
       function:
-        path: omnigent.inner.nessie.policies.blast_radius
+        path: pantheon.inner.nessie.policies.blast_radius
         arguments:
           # A plain `git push` is recoverable-but-outward → ASK (vs the
           # always-DENY catastrophic set). This is the prompt the UI renders.
@@ -2400,7 +2400,7 @@ def _workspace_panel_test_baseline(request: pytest.FixtureRequest) -> None:
     if "page" not in request.fixturenames:
         return
     page = request.getfixturevalue("page")
-    page.add_init_script("window.localStorage.setItem('omnigent:default-workspace-panel', 'open')")
+    page.add_init_script("window.localStorage.setItem('pantheon:default-workspace-panel', 'open')")
 
 
 def _install_record_video_patches(monkeypatch: pytest.MonkeyPatch, record_dir: str) -> None:
@@ -2441,7 +2441,7 @@ def _install_record_video_patches(monkeypatch: pytest.MonkeyPatch, record_dir: s
 def _record_video(
     monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[None]:
-    """Record async and sync browser journeys when OMNIGENT_E2E_RECORD_DIR is set.
+    """Record async and sync browser journeys when PANTHEON_E2E_RECORD_DIR is set.
 
     Patch Browser methods for direct calls; browser_context_args covers sync
     fixtures. Preserve explicit recording paths. Playwright writes the video
@@ -2828,7 +2828,7 @@ def runner_id(live_server: str) -> str:
 @pytest.fixture
 def server_pid(live_server: str) -> int:
     """
-    PID of the ``omnigent server`` process spawned by
+    PID of the ``pantheon server`` process spawned by
     :func:`live_server`.
 
     Depends on ``live_server`` to guarantee the process is running.
@@ -2853,7 +2853,7 @@ def server_pid(live_server: str) -> int:
 #
 # ``native_claude_session`` is the native-CLI counterpart: it spins up a real
 # ``claude-native`` ("Claude Code") wrapper session — the same terminal-first
-# spec ``omnigent claude`` ships — and yields ``(base_url, session_id)``. The
+# spec ``pantheon claude`` ships — and yields ``(base_url, session_id)``. The
 # runner auto-launches Claude Code in the session terminal on bind, including
 # the gateway auth it derives from the runner's own credentials and the
 # first-run trust/onboarding pre-accept, so no CLI client is needed. In CI the
@@ -2863,7 +2863,7 @@ def server_pid(live_server: str) -> int:
 #
 # ``native_codex_session`` is the sibling native-CLI fixture for the
 # ``codex-native`` ("Codex") wrapper: it spins up a real Codex wrapper session —
-# the same terminal-first spec ``omnigent codex`` ships — and yields
+# the same terminal-first spec ``pantheon codex`` ships — and yields
 # ``(base_url, session_id)``. The runner auto-launches Codex in the session
 # terminal on bind (gateway auth derived from the runner's own credentials +
 # first-run pre-accept handled runner-side), exactly like the claude fixture.
@@ -2957,12 +2957,12 @@ def _create_native_claude_session(
 ) -> str:
     """Register the ``claude-native`` wrapper agent and bind its session.
 
-    Reuses the exact terminal-first spec ``omnigent claude`` ships
-    (:func:`omnigent.harnesses.claude_native.main._materialize_claude_agent_spec`) so the
+    Reuses the exact terminal-first spec ``pantheon claude`` ships
+    (:func:`pantheon.harnesses.claude_native.main._materialize_claude_agent_spec`) so the
     fixture never drifts from production, and stamps the same wrapper /
-    terminal-first labels (``omnigent.wrapper`` + ``omnigent.ui = terminal``)
+    terminal-first labels (``pantheon.wrapper`` + ``pantheon.ui = terminal``)
     the CLI writes. The spec carries no ``spec_version``, so it is bundled
-    under a ``*.yaml`` arcname to route through the omnigent compat translator
+    under a ``*.yaml`` arcname to route through the pantheon compat translator
     (which preserves ``executor.harness`` + ``terminals:``); a ``config.yaml``
     arcname would hit the strict parser and reject it.
 
@@ -2976,7 +2976,7 @@ def _create_native_claude_session(
     :param terminal_launch_args: Pass-through ``claude`` CLI args persisted on
         the session (``conversations.terminal_launch_args``); the runner threads
         them into the terminal launch before its own bridge/MCP/hook wiring (see
-        ``_build_claude_native_base_args`` in ``omnigent/runner/app.py``). Used
+        ``_build_claude_native_base_args`` in ``pantheon/runner/app.py``). Used
         by the plan-mode fixture to pass ``["--permission-mode", "plan"]`` so
         Claude boots into plan mode and reaches for ``ExitPlanMode``. ``None``
         launches with the production defaults.
@@ -3096,12 +3096,12 @@ def _create_native_codex_session(
 ) -> str:
     """Register the ``codex-native`` wrapper agent and bind its session.
 
-    Reuses the exact terminal-first spec ``omnigent codex`` ships
-    (:func:`omnigent.harnesses.codex_native.main._materialize_codex_agent_spec`) so the
+    Reuses the exact terminal-first spec ``pantheon codex`` ships
+    (:func:`pantheon.harnesses.codex_native.main._materialize_codex_agent_spec`) so the
     fixture never drifts from production, and stamps the same wrapper /
-    terminal-first labels (``omnigent.wrapper`` + ``omnigent.ui = terminal``)
+    terminal-first labels (``pantheon.wrapper`` + ``pantheon.ui = terminal``)
     the CLI writes. The spec carries no ``spec_version``, so it is bundled
-    under a ``*.yaml`` arcname to route through the omnigent compat translator
+    under a ``*.yaml`` arcname to route through the pantheon compat translator
     (which preserves ``executor.harness`` + ``terminals:``); a ``config.yaml``
     arcname would hit the strict parser and reject it.
 
@@ -3189,7 +3189,7 @@ def native_claude_mock_session_context(
     validate_native_claude_mock_routing(mock_llm_server_url)
     respawned = _ensure_runner_online(live_server, tmp_path_factory)
     runner_id = str(_server_state["runner_id"])
-    with _temp_omnigent_mock_config(
+    with _temp_pantheon_mock_config(
         mock_llm_server_url, "claude", workflow_owned=bool(_server_state.get("workflow_owned"))
     ):
         # Keep the default create call unchanged; tests/test_ui_fixture_wiring.py pins it.
@@ -3239,7 +3239,7 @@ def native_codex_mock_session(
     """
     respawned = _ensure_runner_online(live_server, tmp_path_factory)
     runner_id = str(_server_state["runner_id"])
-    with _temp_omnigent_mock_config(
+    with _temp_pantheon_mock_config(
         mock_llm_server_url, "codex", workflow_owned=bool(_server_state.get("workflow_owned"))
     ):
         session_id = _create_native_codex_session(
@@ -3303,7 +3303,7 @@ def mocked_native_codex_session(
 
     This intentionally does not reuse the session-scoped ``live_server``:
     native Codex reads provider config and bridge roots in subprocesses, so
-    the mock ``OMNIGENT_CONFIG_HOME`` / ``HOME`` / source ``CODEX_HOME`` must
+    the mock ``PANTHEON_CONFIG_HOME`` / ``HOME`` / source ``CODEX_HOME`` must
     be present before the AP server and runner start. Keeping a dedicated
     server prevents those mock-only env vars from affecting unrelated UI tests
     in the same shard.
@@ -3377,7 +3377,7 @@ def mocked_native_codex_session(
 
     import secrets as _secrets
 
-    from omnigent.runner.identity import token_bound_runner_id
+    from pantheon.runner.identity import token_bound_runner_id
 
     binding_token = _secrets.token_urlsafe(32)
     runner_id = token_bound_runner_id(binding_token)
@@ -3385,29 +3385,29 @@ def mocked_native_codex_session(
     shared_env = {
         **os.environ,
         "PYTHONPATH": f"{_REPO_ROOT}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
-        "OMNIGENT_CONFIG_HOME": str(config_home),
-        "OMNIGENT_CODEX_NATIVE_STATE_DIR": str(state_dir),
+        "PANTHEON_CONFIG_HOME": str(config_home),
+        "PANTHEON_CODEX_NATIVE_STATE_DIR": str(state_dir),
         "CODEX_HOME": str(source_codex_home),
         "HOME": str(home_dir),
-        "OMNIGENT_CODEX_PATH": str(codex_shim),
+        "PANTHEON_CODEX_PATH": str(codex_shim),
     }
     server_env = {
         **shared_env,
-        "OMNIGENT_RUNNER_TUNNEL_TOKEN": binding_token,
+        "PANTHEON_RUNNER_TUNNEL_TOKEN": binding_token,
     }
     runner_env = {
         **shared_env,
-        "OMNIGENT_RUNNER_ID": runner_id,
-        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+        "PANTHEON_RUNNER_ID": runner_id,
+        "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+        "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
         "RUNNER_SERVER_URL": base_url,
     }
 
     server_command = [
         sys.executable,
         "-c",
-        "import omnigent.server.presence as _p; _p._LEAVE_GRACE_S = 1.0; "
-        + "from omnigent.cli import main; main()",
+        "import pantheon.server.presence as _p; _p._LEAVE_GRACE_S = 1.0; "
+        + "from pantheon.cli import main; main()",
         "server",
         "--host",
         "127.0.0.1",
@@ -3480,7 +3480,7 @@ def mocked_native_codex_session(
     try:
         proc = _spawn_server()
         runner_proc = subprocess.Popen(
-            [runner_executable(), "-m", "omnigent.runner._entry"],
+            [runner_executable(), "-m", "pantheon.runner._entry"],
             env=apply_runner_env(runner_env),
             cwd=compat_runner_cwd(),
             stdout=runner_log_handle,
@@ -3536,10 +3536,10 @@ def mocked_native_codex_session(
 # ---------------------------------------------------------------------------
 # ``native_cursor_session`` is the sibling native-CLI fixture for the
 # ``cursor-native`` ("Cursor") wrapper: it spins up a real Cursor wrapper
-# session — the same terminal-first spec ``omnigent cursor`` ships — and yields
+# session — the same terminal-first spec ``pantheon cursor`` ships — and yields
 # ``(base_url, session_id)``. The runner auto-launches ``cursor-agent`` in the
 # session terminal on bind (``_auto_create_cursor_terminal`` in
-# ``omnigent/runner/app.py``), exactly like the claude/codex fixtures.
+# ``pantheon/runner/app.py``), exactly like the claude/codex fixtures.
 #
 # Two things differ from claude/codex, both stemming from cursor-agent owning
 # its own auth/approval:
@@ -3566,17 +3566,17 @@ def _create_native_cursor_session(
 ) -> str:
     """Register the ``cursor-native`` wrapper agent and bind its session.
 
-    Reuses the exact terminal-first spec ``omnigent cursor`` ships
-    (:func:`omnigent.harnesses.cursor_native.main._materialize_cursor_agent_spec`) so the
+    Reuses the exact terminal-first spec ``pantheon cursor`` ships
+    (:func:`pantheon.harnesses.cursor_native.main._materialize_cursor_agent_spec`) so the
     fixture never drifts from production, and stamps the same wrapper /
-    terminal-first labels (``omnigent.wrapper`` + ``omnigent.ui = terminal``)
+    terminal-first labels (``pantheon.wrapper`` + ``pantheon.ui = terminal``)
     the CLI writes. The spec carries no ``spec_version``, so it is bundled
-    under a ``*.yaml`` arcname to route through the omnigent compat translator
+    under a ``*.yaml`` arcname to route through the pantheon compat translator
     (which preserves ``executor.harness`` + ``terminals:``); a ``config.yaml``
     arcname would hit the strict parser and reject it.
 
     Binding the session to the runner triggers the runner's cursor-native
-    auto-bootstrap (:func:`omnigent.runner.app._auto_create_cursor_terminal`):
+    auto-bootstrap (:func:`pantheon.runner.app._auto_create_cursor_terminal`):
     it launches ``cursor-agent`` in the session terminal — with the ``-f``
     force/trust arg threaded via ``terminal_launch_args`` so the unattended
     tmux pane never blocks on Cursor's workspace-trust / per-tool prompts — and
@@ -3603,11 +3603,11 @@ def _create_native_goose_session(base_url: str, runner_id: str) -> str:
     """Register the ``goose-native`` wrapper agent and bind its session.
 
     Mirrors :func:`_create_native_cursor_session`: reuses the exact terminal-first
-    spec ``omnigent goose`` ships
-    (:func:`omnigent.harnesses.goose_native.main._materialize_goose_agent_spec`) and stamps the
+    spec ``pantheon goose`` ships
+    (:func:`pantheon.harnesses.goose_native.main._materialize_goose_agent_spec`) and stamps the
     same wrapper / terminal-first labels. Binding triggers the runner's
     goose-native auto-bootstrap
-    (:func:`omnigent.runner.app._auto_create_goose_terminal`), which launches
+    (:func:`pantheon.runner.app._auto_create_goose_terminal`), which launches
     ``goose session`` in the session terminal and starts the forwarder that
     mirrors the TUI transcript back as conversation items. Goose's tool-approval
     gating is its own ``GOOSE_MODE`` (no ``-f`` equivalent), so no launch args.
@@ -3662,11 +3662,11 @@ def _create_native_kiro_session(base_url: str, runner_id: str) -> str:
     """Register the ``kiro-native`` wrapper agent and bind its session.
 
     Mirrors :func:`_create_native_goose_session`: reuses the terminal-first spec
-    ``omnigent kiro`` ships
-    (:func:`omnigent.harnesses.kiro_native.main._materialize_kiro_agent_spec`) and stamps the
+    ``pantheon kiro`` ships
+    (:func:`pantheon.harnesses.kiro_native.main._materialize_kiro_agent_spec`) and stamps the
     same wrapper / terminal-first labels. Binding triggers the runner's
     kiro-native auto-bootstrap
-    (:func:`omnigent.runner.app._auto_create_kiro_terminal`), which launches the
+    (:func:`pantheon.runner.app._auto_create_kiro_terminal`), which launches the
     ``kiro-cli`` TUI in the session terminal and starts the forwarder that mirrors
     the TUI transcript back as conversation items.
 
@@ -3720,11 +3720,11 @@ def _create_native_hermes_session(base_url: str, runner_id: str) -> str:
     """Register the ``hermes-native`` wrapper agent and bind its session.
 
     Mirrors :func:`_create_native_goose_session`: reuses the exact terminal-first
-    spec ``omnigent hermes`` ships
-    (:func:`omnigent.harnesses.hermes_native.main._materialize_hermes_agent_spec`) and stamps the
+    spec ``pantheon hermes`` ships
+    (:func:`pantheon.harnesses.hermes_native.main._materialize_hermes_agent_spec`) and stamps the
     same wrapper / terminal-first labels. Binding triggers the runner's
     hermes-native auto-bootstrap
-    (:func:`omnigent.runner.app._auto_create_hermes_terminal`), which launches the
+    (:func:`pantheon.runner.app._auto_create_hermes_terminal`), which launches the
     ``hermes`` TUI in the session terminal and starts the forwarder that mirrors
     the TUI transcript back as conversation items.
 
@@ -3819,7 +3819,7 @@ def native_cursor_approval_session(
 
     Identical to :func:`native_cursor_session` but omits the force/trust flag,
     so ``cursor-agent`` raises its real per-tool approval prompts. The runner-
-    side mirror (:mod:`omnigent.harnesses.cursor_native.permissions`) surfaces those as
+    side mirror (:mod:`pantheon.harnesses.cursor_native.permissions`) surfaces those as
     web ``response.elicitation_request`` cards — what the approval-ordering test
     drives. The first-run workspace-trust modal is dismissed by the executor's
     inject path on the first composer turn.

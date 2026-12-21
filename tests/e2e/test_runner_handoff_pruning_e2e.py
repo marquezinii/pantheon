@@ -20,7 +20,7 @@ import os
 import time
 from pathlib import Path
 
-from omnigent.server import shutdown_state
+from pantheon.server import shutdown_state
 
 checks = 0
 
@@ -60,7 +60,7 @@ def observed_clear(runner_id):
 
 shutdown_state.clear_runner_handoff = observed_clear
 
-from omnigent.cli import main
+from pantheon.cli import main
 main()
 """
 
@@ -74,7 +74,7 @@ def test_runner_registration_prunes_only_expired_handoffs(tmp_path: Path) -> Non
         server_cwd=_REPO,
         server_env={
             "E2E_HANDOFF_REPORT": str(report_path),
-            "OMNIGENT_SKIP_WEB_UI": "true",
+            "PANTHEON_SKIP_WEB_UI": "true",
         },
         poll_interval=0.1,
     ) as stack:

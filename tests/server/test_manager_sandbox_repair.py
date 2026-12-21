@@ -15,16 +15,16 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities import (
+from pantheon.entities import (
     FunctionCallData,
     FunctionCallOutputData,
     MessageData,
     NewConversationItem,
 )
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.beta import slack_link
-from omnigent.factory.slack_trigger import factory_target
-from omnigent.server.startup_inputs import StartupInputContext, session_inputs
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory.beta import slack_link
+from pantheon.factory.slack_trigger import factory_target
+from pantheon.server.startup_inputs import StartupInputContext, session_inputs
 from tests.server.scheduled.test_fire import FakeStartupInputs, _drain_managed_launches
 from tests.server.test_factory_beta_slack_link import (  # noqa: F401 - the make fixture
     CHANNEL,
@@ -170,8 +170,8 @@ def _watchers(app: Any, project: str, binding_id: str, owner: str | None) -> lis
 
 async def _restart(app: Any) -> None:
     """A process restart: in-flight launches die with this server's launch tracker."""
-    from omnigent.factory.slack_manager_sessions import configure_slack_managers
-    from omnigent.server.routes import sessions
+    from pantheon.factory.slack_manager_sessions import configure_slack_managers
+    from pantheon.server.routes import sessions
 
     for launch in list(sessions._managed_launch_tasks):
         launch.cancel()
@@ -181,7 +181,7 @@ async def _restart(app: Any) -> None:
 
 async def _recover(app: Any, task_id: str, fake: Any) -> None:
     """The restarted scheduler's recovery settles starts whose lease has lapsed."""
-    from omnigent.server.scheduled.fire import ClaimedRunExecutor
+    from pantheon.server.scheduled.fire import ClaimedRunExecutor
 
     tasks = app.state.scheduled_task_store
     deps = _deps_for_app(app, fake=fake, startup=FakeStartupInputs())
@@ -205,7 +205,7 @@ async def _recover(app: Any, task_id: str, fake: Any) -> None:
 
 async def _deliver(app: Any, task_id: str, fake: Any, monkeypatch: Any) -> tuple[Any, str]:
     """The replacement's first start and prompt acceptance; returns it and the prompt."""
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     startup = session_inputs(app)
     assert startup is not None
@@ -238,7 +238,7 @@ async def _manager_turn_forwards(
     app: Any, client: Any, db_uri: str, session_id: str, title: str, *, token: str | None = None
 ) -> Any:
     """One manager turn's ``sys_session_message`` to the Lead, as its runner sends it."""
-    from omnigent.runner.identity import (
+    from pantheon.runner.identity import (
         ORCHESTRATION_SOURCE_HEADER,
         RUNNER_TUNNEL_TOKEN_HEADER,
         token_bound_runner_id,
@@ -359,7 +359,7 @@ async def test_after_a_crash_a_later_repair_restores_one_watcher_from_the_saved_
     crash: str,
 ) -> None:
     """Each crash point, then a restart: Repair leaves one watcher, no sandbox, full record."""
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
     from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
 
     fake = _fake_launcher()
@@ -377,8 +377,8 @@ async def test_after_a_crash_a_later_repair_restores_one_watcher_from_the_saved_
     assert len(_lead_inputs(app, project)) == 1
     first = None
     if crash == "hour_old_check":
-        from omnigent.server.scheduled.schedule import manual_trigger_key, occurrence_host_id
-        from omnigent.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
+        from pantheon.server.scheduled.schedule import manual_trigger_key, occurrence_host_id
+        from pantheon.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
 
         # A full page of hour-old runs remains inside the lookup's freshness window.
         in_flight_runs = [
@@ -457,7 +457,7 @@ async def test_after_a_crash_a_later_repair_restores_one_watcher_from_the_saved_
         for index in range(5):
             tasks.create_run(uuid.uuid4().hex, watcher.id, "succeeded", index)
         old_runs = len(tasks.list_runs(watcher.id)[0])
-        stopped = OmnigentError("the server stopped", code=ErrorCode.CONFLICT)
+        stopped = PantheonError("the server stopped", code=ErrorCode.CONFLICT)
         _crash_once(monkeypatch, tasks, "create", stopped)
         assert (await _repair(client, project, binding)).status_code == 409
         assert tasks.get(watcher.id).state == "deleted"
@@ -527,10 +527,10 @@ async def test_after_a_crash_a_later_repair_restores_one_watcher_from_the_saved_
         assert _sandbox_id_under(app, old) in (None, *fake.terminated)
     assert "sb-lead" not in fake.terminated
     assert _sandbox_id_under(app, replacement) not in fake.terminated
-    assert "<omnigent-slack-recovery>" in prompt
+    assert "<pantheon-slack-recovery>" in prompt
     if crash == "no_watcher":
         assert residual.startswith("This is not a full recovery")
-        assert "Slack threads:" not in prompt.split("<omnigent-slack-recovery>")[1]
+        assert "Slack threads:" not in prompt.split("<pantheon-slack-recovery>")[1]
     else:
         _assert_full_record(prompt, residual, facts, resent=crash == "bound_never_replied")
     if crash in ("bound_never_replied", "replacement_gone"):
@@ -595,7 +595,7 @@ async def test_an_unreadable_record_keeps_the_old_watcher_and_deletes_nothing(
     status: int,
     says: str,
 ) -> None:
-    from omnigent.factory.beta.slack_recovery import RECOVERY_PAGE_ITEMS
+    from pantheon.factory.beta.slack_recovery import RECOVERY_PAGE_ITEMS
 
     fake = _fake_launcher()
     app, client, project, binding, watcher = await _old_watcher(make, fake, monkeypatch)
@@ -711,7 +711,7 @@ async def test_a_resume_after_a_repairs_final_sync_is_applied_on_release(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A Resume landing after the held create's last sync activates the replacement."""
-    from omnigent.factory.beta import slack_manager
+    from pantheon.factory.beta import slack_manager
 
     fake = _fake_launcher()
     app, client, project, binding, _watcher = await _old_watcher(make, fake, monkeypatch)

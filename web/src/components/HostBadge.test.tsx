@@ -169,7 +169,7 @@ describe("HostBadge", () => {
       useSessionMock.mockReturnValue({
         session: {
           hostId: "host_a1b2",
-          labels: source === "managed snapshot" ? { "omnigent.host_type": "managed" } : {},
+          labels: source === "managed snapshot" ? { "pantheon.host_type": "managed" } : {},
         },
       });
       useHostsMock.mockReturnValue({
@@ -378,13 +378,13 @@ describe("HostBadge", () => {
 
   it("names an Arclet in the composer tooltip by its own host name", async () => {
     useHostsMock.mockReturnValue({
-      data: [host({ name: "omnigent-arclet-1234567890", sandbox_provider: "arclet" })],
+      data: [host({ name: "pantheon-arclet-1234567890", sandbox_provider: "arclet" })],
     });
     render(<HostBadge sessionId="conv_1" appearance="composer" />);
     fireEvent.focus(screen.getByTestId("composer-host-select"));
     const tooltip = await screen.findByTestId("composer-host-tooltip");
     expect(tooltip).toHaveTextContent("Host: Arclet Sandbox");
-    expect(tooltip).toHaveTextContent("Name: omnigent-arclet-1234567890");
+    expect(tooltip).toHaveTextContent("Name: pantheon-arclet-1234567890");
     expect(tooltip).toHaveTextContent("Status: Connected");
   });
 
@@ -705,7 +705,7 @@ describe("HostBadge", () => {
 
   it("spins the chip and menu dot while waking an asleep sandbox, then shows it online", async () => {
     useHostsMock.mockReturnValue({
-      data: [host({ name: "omnigent-arclet-1234", sandbox_provider: "arclet" })],
+      data: [host({ name: "pantheon-arclet-1234", sandbox_provider: "arclet" })],
     });
     useSessionMock.mockReturnValue({
       session: { hostId: "host_a1b2", hostResumable: true },

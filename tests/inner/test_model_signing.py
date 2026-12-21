@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.inner.model_egress import FrozenModelRoute
-from omnigent.inner.model_signing import SigningRejected, reconstruct_signed_request
+from pantheon.inner.model_egress import FrozenModelRoute
+from pantheon.inner.model_signing import SigningRejected, reconstruct_signed_request
 
 _HOST = "workspace.cloud.databricks.com"
 _PATH = "/serving-endpoints/openai/responses"
@@ -69,13 +69,13 @@ def test_reconstructs_authority_and_bearer_from_frozen_inputs() -> None:
             "databricks-ucode-v1",
             "workspace.cloud.databricks.com",
             "/ai-gateway/codex/v1/responses",
-            "omnigent-desktop, ug",
+            "pantheon-desktop, ug",
         ),
         (
             "databricks-ucode-v1",
             "workspace.ai-gateway.cloud.databricks.com",
             "/v1/responses",
-            "omnigent-desktop, ug",
+            "pantheon-desktop, ug",
         ),
         ("databricks-ucode-v1", _HOST, _PATH, None),
         (
@@ -94,9 +94,9 @@ def test_signer_synthesizes_gateway_attribution(
     path: str,
     surfaces: str | None,
 ) -> None:
-    from omnigent.inner.model_signer_service import _gateway_attribution
+    from pantheon.inner.model_signer_service import _gateway_attribution
 
-    monkeypatch.setenv("OMNIGENT_CLIENT_SURFACE", "desktop")
+    monkeypatch.setenv("PANTHEON_CLIENT_SURFACE", "desktop")
     route = FrozenModelRoute(method="POST", host=host, path=path)
     request = reconstruct_signed_request(
         route=route,

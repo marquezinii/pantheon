@@ -3,7 +3,7 @@
 
 import { createStoredChoicePreference } from "./storedChoicePreference";
 
-export const NESTED_AGENTS_PLACEMENT_STORAGE_KEY = "omnigent:nested-agents-placement";
+export const NESTED_AGENTS_PLACEMENT_STORAGE_KEY = "pantheon:nested-agents-placement";
 
 export const nestedAgentsPlacements = ["sidebar", "title"] as const;
 export type NestedAgentsPlacement = (typeof nestedAgentsPlacements)[number];

@@ -1,4 +1,4 @@
-"""``omnigent login`` behavior under a proxy-configured environment.
+"""``pantheon login`` behavior under a proxy-configured environment.
 
 The login flow probes ``GET /v1/me`` and drives the detected auth flow with
 plain httpx calls. Those calls must follow the repo's loopback convention
@@ -9,7 +9,7 @@ the proxy's own answer (e.g. an unconditional 403) replaces the server's
 dying on ``POST /auth/cli-login`` with a misleading provider hint.
 
 For non-loopback targets the proxy is honored (it may be the only route to
-the server), so a probe answer that matches no Omnigent auth mode must fail
+the server), so a probe answer that matches no Pantheon auth mode must fail
 on the probe itself — naming the suspect proxy — instead of falling into
 the OIDC ticket flow.
 """
@@ -28,7 +28,7 @@ import httpx
 import pytest
 from click.testing import CliRunner
 
-import omnigent.cli as cli_mod
+import pantheon.cli as cli_mod
 
 cli_group = cli_mod.cli
 
@@ -53,10 +53,10 @@ def token_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     :returns: The temp directory path.
     """
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path",
+        "pantheon.cli_auth._token_file_path",
         lambda: tmp_path / "auth_tokens.json",
     )
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     return tmp_path
 
 
@@ -222,7 +222,7 @@ def test_login_unexpected_probe_answer_fails_on_probe_not_cli_login(
     assert result.exit_code != 0
     assert "Unexpected response from http://omni.internal:8000/v1/me: HTTP 403" in result.output
     assert "NO_PROXY" in result.output
-    assert "OMNIGENT_AUTH_PROVIDER" not in result.output
+    assert "PANTHEON_AUTH_PROVIDER" not in result.output
     assert posted == []
 
 
@@ -324,7 +324,7 @@ def test_login_unrecognized_401_falls_back_to_oidc_ticket_flow(
 
     assert result.exit_code != 0
     assert posted == ["http://omni.internal:8000/auth/cli-login"]
-    assert "OMNIGENT_AUTH_PROVIDER" in result.output
+    assert "PANTHEON_AUTH_PROVIDER" in result.output
 
 
 def test_login_probe_keeps_env_proxy_support_for_non_loopback(

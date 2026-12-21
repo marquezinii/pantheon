@@ -1,4 +1,4 @@
-"""Unit tests for :mod:`omnigent.harnesses.cursor_native.bridge` composer handling.
+"""Unit tests for :mod:`pantheon.harnesses.cursor_native.bridge` composer handling.
 
 Focused on the leftover-draft clear (:func:`_clear_composer`) and its use by
 :func:`inject_user_message`. cursor-agent restores the interrupted prompt into
@@ -15,8 +15,8 @@ from pathlib import Path
 import click
 import pytest
 
-from omnigent.harnesses.cursor_native import bridge as cursor_native_bridge
-from omnigent.harnesses.cursor_native.bridge import write_tmux_target
+from pantheon.harnesses.cursor_native import bridge as cursor_native_bridge
+from pantheon.harnesses.cursor_native.bridge import write_tmux_target
 
 _SOCK = "/tmp/example/cursor.sock"
 _TARGET = "cursor:0.0"
@@ -373,7 +373,7 @@ class TestHooksConfig:
         # The recorder is invoked isolated (-I) on the usage module, with the
         # absolute bridge dir baked in so it writes where the forwarder reads.
         assert "-I" in command
-        assert "omnigent.harnesses.cursor_native.usage" in command
+        assert "pantheon.harnesses.cursor_native.usage" in command
         assert "record-usage" in command
         assert "/tmp/bridge" in command
         assert command.startswith("/usr/bin/python3")
@@ -422,9 +422,9 @@ class TestHooksConfig:
         assert payload["hooks"]["preToolUse"] == [{"command": "./scripts/pre-tool-guard.sh"}]
         stop_commands = [entry["command"] for entry in payload["hooks"]["stop"]]
         assert "./scripts/notify-done.sh" in stop_commands
-        # ...and Omnigent's usage stop hook is registered alongside them.
+        # ...and Pantheon's usage stop hook is registered alongside them.
         assert any(
-            "omnigent.harnesses.cursor_native.usage" in command for command in stop_commands
+            "pantheon.harnesses.cursor_native.usage" in command for command in stop_commands
         )
 
     def test_write_hooks_config_replaces_stale_usage_hook(self, tmp_path: Path) -> None:
@@ -439,7 +439,7 @@ class TestHooksConfig:
         usage_commands = [
             entry["command"]
             for entry in payload["hooks"]["stop"]
-            if "omnigent.harnesses.cursor_native.usage" in entry["command"]
+            if "pantheon.harnesses.cursor_native.usage" in entry["command"]
         ]
         # Relaunching must not accumulate recorders pointing at dead bridge dirs.
         assert len(usage_commands) == 1
@@ -459,7 +459,7 @@ class TestHooksConfig:
         assert payload["version"] == 1
         stop_commands = [entry["command"] for entry in payload["hooks"]["stop"]]
         assert any(
-            "omnigent.harnesses.cursor_native.usage" in command for command in stop_commands
+            "pantheon.harnesses.cursor_native.usage" in command for command in stop_commands
         )
 
     def test_write_hooks_config_tolerates_invalid_utf8_file(self, tmp_path: Path) -> None:
@@ -479,7 +479,7 @@ class TestHooksConfig:
         assert payload["version"] == 1
         stop_commands = [entry["command"] for entry in payload["hooks"]["stop"]]
         assert any(
-            "omnigent.harnesses.cursor_native.usage" in command for command in stop_commands
+            "pantheon.harnesses.cursor_native.usage" in command for command in stop_commands
         )
 
     def test_write_mcp_config_tolerates_invalid_utf8_file(
@@ -502,12 +502,12 @@ class TestHooksConfig:
         path = cursor_native_bridge.write_mcp_config(workspace, tmp_path / "bridge")
 
         payload = json.loads(path.read_text())
-        assert "omnigent" in payload["mcpServers"]
+        assert "pantheon" in payload["mcpServers"]
 
     def test_mcp_config_auto_approves_self_compaction(self, tmp_path: Path) -> None:
         config = cursor_native_bridge.build_mcp_config(tmp_path / "bridge")
 
-        assert "sys_session_compact" in config["mcpServers"]["omnigent"]["autoApprove"]
+        assert "sys_session_compact" in config["mcpServers"]["pantheon"]["autoApprove"]
 
 
 class TestMcpBridgeConfigSecureDir:
@@ -518,9 +518,9 @@ class TestMcpBridgeConfigSecureDir:
         """Point the bridge root at a production-shaped tree under ``tmp_path``.
 
         ``_ensure_secure_bridge_dir`` anchors the ancestor walk at the uid-scoped
-        dir's parent, so mirror ``<trusted>/omnigent-<uid>/cursor-native/<digest>``.
+        dir's parent, so mirror ``<trusted>/pantheon-<uid>/cursor-native/<digest>``.
         """
-        uid_dir = tmp_path / "omnigent-test"
+        uid_dir = tmp_path / "pantheon-test"
         monkeypatch.setattr(cursor_native_bridge, "_BRIDGE_ROOT", uid_dir / "cursor-native")
         return uid_dir, cursor_native_bridge.bridge_dir_for_session_id("sess")
 
@@ -561,7 +561,7 @@ class TestMcpBridgeConfigSecureDir:
     ) -> None:
         """A pre-existing world-writable ancestor owned by another uid is refused.
 
-        Models the attacker pre-creating ``$TMPDIR/omnigent-<uid>`` as a 0o777
+        Models the attacker pre-creating ``$TMPDIR/pantheon-<uid>`` as a 0o777
         directory they own: the ancestor walk must reject it rather than write the
         token into a tree somebody else controls.
         """

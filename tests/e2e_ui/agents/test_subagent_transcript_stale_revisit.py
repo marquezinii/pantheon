@@ -97,7 +97,7 @@ class StaleTranscriptSession:
 def _dispatcher_yaml(code: str, mock_base: str) -> str:
     """Build the dispatcher spec (parent + one inline worker sub-agent).
 
-    Mirrors the omnigent-flavored inline ``type: agent`` shape the sibling
+    Mirrors the pantheon-flavored inline ``type: agent`` shape the sibling
     ``joke_subagents_session`` fixture uses, plus an explicit ``auth`` block
     per executor (same as the wake-loss journey) so the harness talks to the
     mock LLM regardless of ambient credential config. The nonce lives ONLY in
@@ -213,7 +213,7 @@ def stale_transcript_session(
     runner_id = str(_server_state["runner_id"])
 
     yaml_bytes = yaml_text.encode()
-    # Non-config.yaml arcname routes the bundle through the omnigent
+    # Non-config.yaml arcname routes the bundle through the pantheon
     # compat adapter, whose loader parses the inline `type: agent` tools.
     bundle_bytes = bundle_files({f"{_AGENT_NAME}.yaml": yaml_bytes})
     create_resp = post_session_bundle(

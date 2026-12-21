@@ -26,7 +26,7 @@ import type {
   SessionHost,
 } from "./types";
 
-export const PULL_REQUEST_METADATA_CHANNEL = "omnigent-pr-metadata";
+export const PULL_REQUEST_METADATA_CHANNEL = "pantheon-pr-metadata";
 export const MAX_MEMORY_ENTRIES = 2000;
 export const FLUSH_DELAY_MS = 250;
 /** An optimistic value outliving its mutation this long is dropped, so none sticks. */

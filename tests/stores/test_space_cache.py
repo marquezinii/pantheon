@@ -14,14 +14,14 @@ from typing import Any
 
 import pytest
 
-from omnigent.stores.space_store import (
+from pantheon.stores.space_store import (
     Conflict,
     CorruptData,
     NotFound,
     SpaceFiles,
 )
-from omnigent.stores.space_store.cache import _MISS, SpaceCache
-from omnigent.stores.space_store.local import LocalSpaceFiles
+from pantheon.stores.space_store.cache import _MISS, SpaceCache
+from pantheon.stores.space_store.local import LocalSpaceFiles
 from tests._helpers.file_access import posix_path
 from tests.stores.fake_databricks_files import make_volume_space_store
 
@@ -579,7 +579,7 @@ def test_a_cache_wide_or_whole_space_drop_refuses_fills_in_flight_and_frees_entr
 
 
 def test_reset_yields_during_scoped_drop_reclamation(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.stores.space_store import cache as cache_module
+    from pantheon.stores.space_store import cache as cache_module
 
     cache = _cache()
     freed = 0
@@ -615,7 +615,7 @@ def test_a_whole_space_drop_of_a_large_space_never_serves_an_entry_it_has_not_ye
 ) -> None:
     # Eviction runs a chunk per lock hold. Between chunks, an entry from before the drop is a
     # miss, and one filled after the drop is served and kept.
-    from omnigent.stores.space_store import cache as cache_module
+    from pantheon.stores.space_store import cache as cache_module
 
     cache = _cache()
     old_keys = [
@@ -774,8 +774,8 @@ class FakeClock:
 def test_a_claim_deleted_during_its_paused_create_is_not_read_back_from_the_cache(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.spaces.documents import ImmutableDocumentStore, StoreLimits
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces.documents import ImmutableDocumentStore, StoreLimits
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     store = LocalSpaceStore(str(tmp_path / "spaces"))
     space = store.create("alice@example.com", "Board")

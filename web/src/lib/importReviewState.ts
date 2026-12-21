@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import type { OnboardingRunner } from "@/lib/nativeBridge";
 
-const KEY_PREFIX = "omnigent:imports-reviewed:";
+const KEY_PREFIX = "pantheon:imports-reviewed:";
 
 export function importsReviewed(hostId: string): boolean {
   if (typeof window === "undefined") return true;

@@ -13,7 +13,7 @@ edges at the runner's HTTP boundary (``POST /v1/sessions/{id}/events``):
 - an oversized pane snapshot is bounded by the shared trim budget;
 - a drop caused by the runner's own required-terminal release reports that
   exit, while an exit recorded before the turn is not blamed for its drop;
-- a pane Omnigent closed at its delivery timeout reports that timeout and the
+- a pane Pantheon closed at its delivery timeout reports that timeout and the
   pane's output when the release severs the stream first, and the release
   waits for the turn's own error before it does.
 """
@@ -32,11 +32,11 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import create_runner_app, subagent_work
-from omnigent.runner.resource_registry import TerminalExitEvent, TerminalLifecycle
-from omnigent.server.schemas import CancelledEvent
-from omnigent.spec.types import AgentSpec
-from omnigent.terminals.registry import TerminalRegistry
+from pantheon.runner import create_runner_app, subagent_work
+from pantheon.runner.resource_registry import TerminalExitEvent, TerminalLifecycle
+from pantheon.server.schemas import CancelledEvent
+from pantheon.spec.types import AgentSpec
+from pantheon.terminals.registry import TerminalRegistry
 from tests.runner.conftest import (
     _drain_session_event_queue,
     _FakeProcessManager,
@@ -52,7 +52,7 @@ _AGENT_ID = "965906f5d9fb596610dda599a80faaee"
 @pytest.fixture(autouse=True)
 def _mock_harness_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._build_openai_agents_sdk_spawn_env", lambda spec: {}
+        "pantheon.runtime.workflow._build_openai_agents_sdk_spawn_env", lambda spec: {}
     )
 
 
@@ -244,7 +244,7 @@ async def test_stream_failure_logs_harness_and_response(
         else []
     )
     app = _make_app(cause="private transport detail", frames=frames)
-    with caplog.at_level(logging.ERROR, logger="omnigent.runner.app"):
+    with caplog.at_level(logging.ERROR, logger="pantheon.runner.app"):
         failed, _ = await _failed_event_message(app, _CONV_ID)
 
     records = [
@@ -406,7 +406,7 @@ async def test_normal_stream_close_preserves_terminal_lifecycle(
             await stream_closed.wait()
             terminal_exited()
 
-        monkeypatch.setattr("omnigent.runner.app._evaluate_policy_via_omnigent", complete_dispatch)
+        monkeypatch.setattr("pantheon.runner.app._evaluate_policy_via_pantheon", complete_dispatch)
         frames.append(_sse({"type": "policy_evaluation.requested", "evaluation_id": "test-eval"}))
     frames.append(
         _sse(
@@ -529,7 +529,7 @@ async def test_oversized_pane_snapshot_is_bounded(tmp_path: Path) -> None:
 def _required_terminal_exit(
     session_was_idle: bool,
     expected_close: bool = False,
-    closed_outside_omnigent: bool = False,
+    closed_outside_pantheon: bool = False,
     session_was_waiting: bool = False,
 ) -> TerminalExitEvent:
     """Build the exit the registry publishes when the session's Claude pane dies."""
@@ -546,13 +546,13 @@ def _required_terminal_exit(
         session_was_idle=session_was_idle,
         session_was_waiting=session_was_waiting,
         expected_close=expected_close,
-        closed_outside_omnigent=closed_outside_omnigent,
+        closed_outside_pantheon=closed_outside_pantheon,
     )
 
 
 def _session_statuses(conv_id: str) -> list[dict[str, Any]]:
     """Drain and return every ``session.status`` event published for *conv_id*."""
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     queue = _session_event_queues_ref.get(conv_id)
     statuses: list[dict[str, Any]] = []
@@ -565,7 +565,7 @@ def _session_statuses(conv_id: str) -> list[dict[str, Any]]:
 
 def _failed_statuses(conv_id: str) -> list[dict[str, Any]]:
     """Drain and return the ``session.status: failed`` events published for *conv_id*."""
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     queue = _session_event_queues_ref.get(conv_id)
     statuses: list[dict[str, Any]] = []
@@ -582,14 +582,14 @@ def _failed_statuses(conv_id: str) -> list[dict[str, Any]]:
 
 @pytest.mark.asyncio
 async def test_expected_close_of_the_pane_publishes_no_terminal_failure() -> None:
-    """A pane Omnigent closed to fail its turn adds no terminal-exit failure.
+    """A pane Pantheon closed to fail its turn adds no terminal-exit failure.
 
     The delivery timeout's own error fails the turn. The exit that the reap
     causes must not publish a second ``session.status: failed``, which would
     show the person two failure banners and make the terminal exit the
     first error.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     _session_event_queues_ref.pop(_CONV_ID, None)
     app = _make_app(cause="unused")
@@ -604,16 +604,16 @@ async def test_expected_close_of_the_pane_publishes_no_terminal_failure() -> Non
 
 
 @pytest.mark.asyncio
-async def test_session_killed_outside_omnigent_names_that_cause() -> None:
-    """A Claude session killed outside Omnigent fails with that cause, not a bare exit."""
-    from omnigent.runner.app import _session_event_queues_ref
-    from omnigent.runner.launch_failure import TERMINAL_CLOSED_OUTSIDE_OMNIGENT
+async def test_session_killed_outside_pantheon_names_that_cause() -> None:
+    """A Claude session killed outside Pantheon fails with that cause, not a bare exit."""
+    from pantheon.runner.app import _session_event_queues_ref
+    from pantheon.runner.launch_failure import TERMINAL_CLOSED_OUTSIDE_PANTHEON
 
     _session_event_queues_ref.pop(_CONV_ID, None)
     app = _make_app(cause="unused")
     publish = app.state.session_resource_registry._terminal_exit_publisher
     try:
-        publish(_required_terminal_exit(session_was_idle=False, closed_outside_omnigent=True))
+        publish(_required_terminal_exit(session_was_idle=False, closed_outside_pantheon=True))
         statuses = _failed_statuses(_CONV_ID)
     finally:
         _session_event_queues_ref.pop(_CONV_ID, None)
@@ -621,8 +621,8 @@ async def test_session_killed_outside_omnigent_names_that_cause() -> None:
     assert len(statuses) == 1
     error = statuses[0]["error"]
     assert error["code"] == "required_terminal_exited"
-    assert error["title"] == TERMINAL_CLOSED_OUTSIDE_OMNIGENT.title
-    assert error["message"].startswith(TERMINAL_CLOSED_OUTSIDE_OMNIGENT.title)
+    assert error["title"] == TERMINAL_CLOSED_OUTSIDE_PANTHEON.title
+    assert error["message"].startswith(TERMINAL_CLOSED_OUTSIDE_PANTHEON.title)
 
 
 @pytest.mark.asyncio
@@ -640,7 +640,7 @@ async def test_stream_drop_after_required_terminal_exit_reports_the_exit(
     handler itself publishes nothing. The stream's failure must carry the exit's
     diagnostics instead, and the turn must still surface as failed exactly that way.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     # Earlier tests in this module publish to the same conversation's queue.
     _session_event_queues_ref.pop(_CONV_ID, None)
@@ -651,7 +651,7 @@ async def test_stream_drop_after_required_terminal_exit_reports_the_exit(
     )
     publish["exit"] = app.state.session_resource_registry._terminal_exit_publisher
     try:
-        with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+        with caplog.at_level(logging.WARNING, logger="pantheon.runner.app"):
             failed, message = await _failed_event_message(app, _CONV_ID)
         statuses = _failed_statuses(_CONV_ID)
     finally:
@@ -686,7 +686,7 @@ async def test_stream_drop_after_required_terminal_exit_during_a_background_agen
     The release that follows may still sever a stream, which must not turn this
     clean exit into a failure.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     _session_event_queues_ref.pop(_CONV_ID, None)
     publish: dict[str, Callable[[TerminalExitEvent], None]] = {}
@@ -698,7 +698,7 @@ async def test_stream_drop_after_required_terminal_exit_during_a_background_agen
     )
     publish["exit"] = app.state.session_resource_registry._terminal_exit_publisher
     try:
-        with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+        with caplog.at_level(logging.WARNING, logger="pantheon.runner.app"):
             events = await _streamed_events(app, _CONV_ID)
         statuses = [s["status"] for s in _session_statuses(_CONV_ID)]
     finally:
@@ -717,7 +717,7 @@ async def test_stream_drop_after_required_terminal_exit_during_a_background_agen
 async def test_stream_drop_after_an_expected_close_reports_the_delivery_timeout(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A drop caused by releasing a pane Omnigent closed names that close, with the pane.
+    """A drop caused by releasing a pane Pantheon closed names that close, with the pane.
 
     The claude-native executor reaps a pane whose input box never rendered and
     then reports the readiness timeout. Releasing the harness subprocess 2 s
@@ -726,7 +726,7 @@ async def test_stream_drop_after_an_expected_close_reports_the_delivery_timeout(
     ReadError`` with no pane: the launcher prompt that held the terminal was
     invisible to the person and to the failure's classification.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     _session_event_queues_ref.pop(_CONV_ID, None)
     publish: dict[str, Callable[[TerminalExitEvent], None]] = {}
@@ -738,7 +738,7 @@ async def test_stream_drop_after_an_expected_close_reports_the_delivery_timeout(
     )
     publish["exit"] = app.state.session_resource_registry._terminal_exit_publisher
     try:
-        with caplog.at_level(logging.WARNING, logger="omnigent.runner.app"):
+        with caplog.at_level(logging.WARNING, logger="pantheon.runner.app"):
             failed, message = await _failed_event_message(app, _CONV_ID)
     finally:
         _session_event_queues_ref.pop(_CONV_ID, None)
@@ -808,11 +808,11 @@ async def test_expected_close_release_waits_for_the_turns_own_error(
 ) -> None:
     """The harness is released only once the turn's own failure has been streamed.
 
-    The plain terminal-exit grace is short; a pane Omnigent closed itself waits
+    The plain terminal-exit grace is short; a pane Pantheon closed itself waits
     longer, so the executor's readiness error, not the release, ends the stream.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.app import _session_event_queues_ref
 
     monkeypatch.setattr(runner_app, "_TERMINAL_EXIT_RELEASE_GRACE_S", 0.01)
     monkeypatch.setattr(runner_app, "_EXPECTED_CLOSE_RELEASE_GRACE_S", 5.0, raising=False)
@@ -897,8 +897,8 @@ async def test_expected_close_release_is_bounded_when_the_executor_never_reports
     When no failure frame ever arrives, the grace expires, the release severs
     the stream, and the drop reports the closed pane as undelivered.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.app import _session_event_queues_ref
 
     monkeypatch.setattr(runner_app, "_EXPECTED_CLOSE_RELEASE_GRACE_S", 0.2)
     _session_event_queues_ref.pop(_CONV_ID, None)
@@ -935,7 +935,7 @@ async def test_earlier_terminal_exit_does_not_relabel_a_later_stream_drop(
     voluntary: bool,
 ) -> None:
     """An exit recorded before the turn started is not blamed for its drop."""
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     app = _make_app(cause="stream dropped mid-turn")
     exit_event = _required_terminal_exit(True)
@@ -963,7 +963,7 @@ async def test_clean_terminal_exit_cancels_its_live_stream(
     terminal_name: str, tracked_child: bool, response_created: bool
 ) -> None:
     """Releasing a voluntarily exited pane must not turn its stream into a failure."""
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     _session_event_queues_ref.pop(_CONV_ID, None)
     publish: dict[str, Callable[[TerminalExitEvent], None]] = {}

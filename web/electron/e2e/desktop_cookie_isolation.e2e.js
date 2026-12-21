@@ -8,7 +8,7 @@
 // cookie; with per-conversation partitions B's jar starts empty.
 //
 // Run from web/electron after building the SPA:
-//   OMNIGENT_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_cookie_isolation.e2e.js
+//   PANTHEON_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_cookie_isolation.e2e.js
 
 "use strict";
 
@@ -31,14 +31,14 @@ const {
 const deps = desktopDepsAvailable();
 
 // Drive the preload-exposed browser APIs from the shell renderer. Each helper
-// runs in the SPA window's context, where window.omnigentDesktop exists.
+// runs in the SPA window's context, where window.pantheonDesktop exists.
 async function openView(window, conversationId, url) {
   return openBrowserFixture(window, conversationId, url);
 }
 
 async function setActive(window, conversationId) {
   const result = await window.evaluate(
-    (cid) => window.omnigentDesktop.browserSetActive(cid),
+    (cid) => window.pantheonDesktop.browserSetActive(cid),
     conversationId,
   );
   assert.equal(result.ok, true, `activate ${conversationId} failed: ${result.error}`);
@@ -108,7 +108,7 @@ describe(
     before(async () => {
       tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-desktop-e2e-"));
       recordDir =
-        process.env.OMNIGENT_DESKTOP_RECORD_DIR ||
+        process.env.PANTHEON_DESKTOP_RECORD_DIR ||
         fs.mkdtempSync(path.join(os.tmpdir(), "desktop-cookie-isolation-"));
       server = await spawnServer(tmpDir);
     });
@@ -131,7 +131,7 @@ describe(
           await window
             .getByText("What should we build?")
             .waitFor({ state: "visible", timeout: 20_000 });
-          await window.waitForFunction(() => !!window.omnigentDesktop?.browserPerformAction);
+          await window.waitForFunction(() => !!window.pantheonDesktop?.browserPerformAction);
           const opened = await openView(window, conversationId, `${server.serverUrl}/health`);
           assert.equal(opened.ok, true, opened.error);
           await setActive(window, conversationId);
@@ -155,7 +155,7 @@ describe(
               transport === "typed"
                 ? window.evaluate(
                     ({ cid, action: requestedAction, params: requestedParams }) =>
-                      window.omnigentDesktop.browserPerformAction(
+                      window.pantheonDesktop.browserPerformAction(
                         cid,
                         requestedAction,
                         requestedParams,
@@ -163,7 +163,7 @@ describe(
                     { cid: conversationId, action, params },
                   )
                 : window.evaluate(
-                    ({ cid, script }) => window.omnigentDesktop.browserExecute(cid, script),
+                    ({ cid, script }) => window.pantheonDesktop.browserExecute(cid, script),
                     { cid: conversationId, script: buildBrowserActionScript(action, params) },
                   );
             const snapshot = await perform("snapshot");
@@ -219,8 +219,8 @@ describe(
           // The SPA is up — its preload bridge carries the browser APIs.
           await window.waitForFunction(
             () =>
-              !!window.omnigentDesktop &&
-              typeof window.omnigentDesktop.browserOpenOrNavigate === "function",
+              !!window.pantheonDesktop &&
+              typeof window.pantheonDesktop.browserOpenOrNavigate === "function",
             null,
             { timeout: 20_000 },
           );
@@ -243,7 +243,7 @@ describe(
 
           const blocked = await window.evaluate(
             (url) =>
-              window.omnigentDesktop.browserOpenOrNavigate("restricted-fixture", url, undefined, {
+              window.pantheonDesktop.browserOpenOrNavigate("restricted-fixture", url, undefined, {
                 agent: false,
               }),
             server.serverUrl,
@@ -269,7 +269,7 @@ describe(
           assert.equal(changed.ok, true, `cookie update failed: ${changed.error}`);
           await waitForIdentityCookie(window, "conv_A", "agent_identity=bob");
           const closed = await window.evaluate(
-            (id) => window.omnigentDesktop.browserClose(id),
+            (id) => window.pantheonDesktop.browserClose(id),
             firstTab,
           );
           assert.equal(closed.ok, true, `tab close failed: ${closed.error}`);

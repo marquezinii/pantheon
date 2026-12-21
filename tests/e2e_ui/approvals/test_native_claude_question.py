@@ -17,7 +17,7 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.harnesses.claude_native import bridge
+from pantheon.harnesses.claude_native import bridge
 from tests._helpers.polling import poll_until
 from tests.e2e._native_resume_helpers import wait_for_terminal_ready
 from tests.e2e.conftest import get_mock_requests

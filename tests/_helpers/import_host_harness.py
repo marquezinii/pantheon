@@ -27,28 +27,28 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from omnigent.db.utils import clear_engine_cache
-from omnigent.entities import Conversation, ConversationItem, MessageData, NewConversationItem
-from omnigent.errors import OmnigentError
-from omnigent.host.connect import HostProcess
-from omnigent.host.frames import (
+from pantheon.db.utils import clear_engine_cache
+from pantheon.entities import Conversation, ConversationItem, MessageData, NewConversationItem
+from pantheon.errors import PantheonError
+from pantheon.host.connect import HostProcess
+from pantheon.host.frames import (
     HOST_CAPABILITIES,
     HostHelloFrame,
     HostImportLocalByIdFrame,
     HostImportLocalFrame,
     decode_host_frame,
 )
-from omnigent.host.identity import HostIdentity
-from omnigent.server import feature_flags
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes import host_tunnel
-from omnigent.server.routes import imports as imports_module
-from omnigent.session_import import MAX_IMPORT_ITEMS
-from omnigent.session_import.models import LocalSessionImport
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import Host
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.host.identity import HostIdentity
+from pantheon.server import feature_flags
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes import host_tunnel
+from pantheon.server.routes import imports as imports_module
+from pantheon.session_import import MAX_IMPORT_ITEMS
+from pantheon.session_import.models import LocalSessionImport
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import Host
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 HOST_ID = "0123456789abcdef0123456789abcdef"
 
@@ -319,7 +319,7 @@ def patch_local_sessions(
         return value
 
     stack = contextlib.ExitStack()
-    local = "omnigent.session_import.local"
+    local = "pantheon.session_import.local"
     stack.enter_context(mock.patch(f"{local}.list_recent_sessions_across_harnesses", _across))
     stack.enter_context(mock.patch(f"{local}.list_recent_local_session_ids", _recent))
     stack.enter_context(mock.patch(f"{local}.load_local_session", _load))
@@ -386,9 +386,9 @@ def imports_app(
     if ping_interval_s is not None:
         app.state.host_ping_interval_s = lambda: ping_interval_s
 
-    @app.exception_handler(OmnigentError)
-    async def _handle(_request: Request, exc: OmnigentError) -> JSONResponse:
-        # Mirrors omnigent.server.app's handler: fields only add to the error object.
+    @app.exception_handler(PantheonError)
+    async def _handle(_request: Request, exc: PantheonError) -> JSONResponse:
+        # Mirrors pantheon.server.app's handler: fields only add to the error object.
         return JSONResponse(
             status_code=exc.http_status,
             content={"error": {**exc.fields, "code": exc.code, "message": exc.message}},

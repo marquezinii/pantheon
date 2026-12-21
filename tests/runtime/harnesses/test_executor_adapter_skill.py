@@ -14,7 +14,7 @@ from opentelemetry.sdk.trace import ReadableSpan, TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-from omnigent.inner.executor import (
+from pantheon.inner.executor import (
     ExecutorError,
     ExecutorEvent,
     MockExecutor,
@@ -24,26 +24,26 @@ from omnigent.inner.executor import (
     TurnCancelled,
     TurnComplete,
 )
-from omnigent.inner.tracing import disable_tracing, enable_tracing
-from omnigent.runtime import skill_metrics, telemetry
-from omnigent.runtime.harnesses._executor_adapter import (
+from pantheon.inner.tracing import disable_tracing, enable_tracing
+from pantheon.runtime import skill_metrics, telemetry
+from pantheon.runtime.harnesses._executor_adapter import (
     _SKILL_TOOL_NAMES,
     ExecutorAdapter,
     _extract_skill_name,
     _strip_mcp_tool_prefix,
 )
-from omnigent.runtime.harnesses._scaffold import TurnContext
-from omnigent.server.schemas import CreateResponseRequest
+from pantheon.runtime.harnesses._scaffold import TurnContext
+from pantheon.server.schemas import CreateResponseRequest
 
 # --- Skill-name extraction ---
 
 
 def test_skill_tool_names_cover_native_and_builtin() -> None:
-    """Both Claude Code's native ``Skill`` and Omnigent's ``load_skill`` count."""
+    """Both Claude Code's native ``Skill`` and Pantheon's ``load_skill`` count."""
     assert "Skill" in _SKILL_TOOL_NAMES
     assert "load_skill" in _SKILL_TOOL_NAMES
     # load_skill arrives MCP-prefixed under the claude-sdk harness.
-    assert _strip_mcp_tool_prefix("mcp__omnigent__load_skill") == "load_skill"
+    assert _strip_mcp_tool_prefix("mcp__pantheon__load_skill") == "load_skill"
 
 
 def test_extract_skill_name_load_skill_name_key() -> None:
@@ -124,7 +124,7 @@ def recorded(monkeypatch: pytest.MonkeyPatch) -> _Recorded:
 @pytest.fixture
 def exporter(monkeypatch: pytest.MonkeyPatch) -> Iterator[InMemorySpanExporter]:
     """Enable tracing on a fresh provider with the active-skill processor."""
-    monkeypatch.delenv("OMNIGENT_OTEL_CAPTURE_CONTENT", raising=False)
+    monkeypatch.delenv("PANTHEON_OTEL_CAPTURE_CONTENT", raising=False)
     monkeypatch.setattr(telemetry, "_capture_content", False)
     previous = otel_trace._TRACER_PROVIDER  # type: ignore[attr-defined]
     previous_done = otel_trace._TRACER_PROVIDER_SET_ONCE._done  # type: ignore[attr-defined]
@@ -182,7 +182,7 @@ async def test_each_skill_call_is_counted_and_timed(
     await _run(
         [
             *_tool("Skill", {"skill": "a"}, "c1"),
-            *_tool("mcp__omnigent__load_skill", {"name": "b"}, "c2"),
+            *_tool("mcp__pantheon__load_skill", {"name": "b"}, "c2"),
             *_tool("Bash", {"command": "ls"}, "c3"),
             *_tool("Skill", {"skill": "a"}, "c4"),
             *_tool("Read", {"path": "x"}, "c5"),
@@ -199,8 +199,8 @@ async def test_each_skill_call_is_counted_and_timed(
     assert recorded.tool_calls == [("b", "Bash"), ("a", "Read")]
 
     spans = _tool_spans(exporter)
-    names = [(s.attributes or {}).get("omnigent.skill.name") for s in spans]
-    active = [(s.attributes or {}).get("omnigent.skill.active") for s in spans]
+    names = [(s.attributes or {}).get("pantheon.skill.name") for s in spans]
+    active = [(s.attributes or {}).get("pantheon.skill.active") for s in spans]
     assert names == ["a", "b", None, "a", None]
     # A skill's own span starts before it activates, so it carries the prior skill.
     assert active == [None, "a", "b", "b", "a"]

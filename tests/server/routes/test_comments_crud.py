@@ -9,11 +9,11 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from omnigent.db.db_models import SqlComment, current_workspace_id
-from omnigent.db.utils import generate_agent_id
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.db.db_models import SqlComment, current_workspace_id
+from pantheon.db.utils import generate_agent_id
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 

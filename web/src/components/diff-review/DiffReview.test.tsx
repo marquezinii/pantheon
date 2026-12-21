@@ -1122,7 +1122,7 @@ describe("DiffReview rich Markdown diff", () => {
       for (const apply of presentation.queue.splice(0)) apply();
     });
   };
-  const storedRich = () => window.localStorage.getItem("omnigent.diffReview.richMarkdownFiles");
+  const storedRich = () => window.localStorage.getItem("pantheon.diffReview.richMarkdownFiles");
 
   it("goes back to the source diff when switched twice before the rich diff shows", () => {
     render(<DiffReview {...markdownProps()} />);
@@ -1282,7 +1282,7 @@ describe("DiffReview rich Markdown diff", () => {
 
   it("says when the file's comments are on its source diff", async () => {
     window.localStorage.setItem(
-      "omnigent.diffReview.richMarkdownFiles",
+      "pantheon.diffReview.richMarkdownFiles",
       JSON.stringify([`test-review\u0000${MARKDOWN}`]),
     );
     const highlights = [{ path: MARKDOWN, start: 0, end: 4, active: false }];
@@ -1318,7 +1318,7 @@ describe("DiffReview rich Markdown diff", () => {
 
   it("finds a match in the source diff of a file too large for its rich diff", async () => {
     window.localStorage.setItem(
-      "omnigent.diffReview.richMarkdownFiles",
+      "pantheon.diffReview.richMarkdownFiles",
       JSON.stringify([`test-review\u0000${MARKDOWN}`]),
     );
     // Without a worker the page diffs at most 100,000 characters, so this preview is unavailable.
@@ -1349,7 +1349,7 @@ describe("DiffReview rich Markdown diff", () => {
 
   it("shows the source diff for a new line request, and lets the reader switch back", async () => {
     window.localStorage.setItem(
-      "omnigent.diffReview.richMarkdownFiles",
+      "pantheon.diffReview.richMarkdownFiles",
       JSON.stringify([`test-review\u0000${MARKDOWN}`]),
     );
     const view = render(<DiffReview {...markdownProps()} />);
@@ -2055,7 +2055,7 @@ describe("file headers", () => {
     const marked = render(<DiffReview {...review({ commandHeading: "Changes" })} />);
     clickViewed(SECOND);
     marked.unmount();
-    const kept = window.localStorage.getItem("omnigent.diffReview.viewedFiles");
+    const kept = window.localStorage.getItem("pantheon.diffReview.viewedFiles");
     render(<DiffReview {...review({ commandHeading: "Changes", viewedMarks: false })} />);
     expect(header(SECOND).queryByRole("button", { name: `Viewed ${SECOND}` })).toBeNull();
     // The toolbar keeps the plain count of files.
@@ -2066,7 +2066,7 @@ describe("file headers", () => {
     for (const id of ["toggle-viewed", "mark-all-viewed", "mark-all-not-viewed"]) {
       expect(paletteCommand(id)).toBeUndefined();
     }
-    expect(window.localStorage.getItem("omnigent.diffReview.viewedFiles")).toBe(kept);
+    expect(window.localStorage.getItem("pantheon.diffReview.viewedFiles")).toBe(kept);
   });
 
   it("marks the current file viewed from ⌘K", () => {

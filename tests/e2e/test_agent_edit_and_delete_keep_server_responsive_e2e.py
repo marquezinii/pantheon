@@ -29,7 +29,7 @@ from pathlib import Path
 import httpx
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.live_server import isolated_local_server
 from tests._helpers.loop_responsiveness import (
     ProbeWindow,
@@ -82,7 +82,7 @@ async def _serve_noting_loop_thread(self, *args, **kwargs):
 
 uvicorn.server.Server.serve = _serve_noting_loop_thread
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -91,7 +91,7 @@ _CACHE_DELETE_DELAY_S = 2.0
 # holds every call for the whole delay.
 _MAX_PROBE_LATENCY_S = 0.5
 _MIN_PROBE_CALLS = 5
-_INTERNAL = {"Origin": OMNIGENT_INTERNAL_WS_ORIGIN}
+_INTERNAL = {"Origin": PANTHEON_INTERNAL_WS_ORIGIN}
 
 
 def _hits(path: Path) -> list[tuple[float, str]]:
@@ -110,7 +110,7 @@ def _install_agent(client: httpx.Client) -> str:
         "description": "before",
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": "slow-disk-agent",
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "unused", "base_url": "http://127.0.0.1:9/v1"},

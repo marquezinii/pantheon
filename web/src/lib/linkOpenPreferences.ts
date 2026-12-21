@@ -1,8 +1,8 @@
-// Per-device preference: where omnigent opens a page for the user. Without the Chrome browser
+// Per-device preference: where pantheon opens a page for the user. Without the Chrome browser
 // it is the "Open links in the in-app browser" switch, stored as "true" or "false"; with it,
 // one Default browser choice kept under the same key, which also takes "chrome".
 
-const STORAGE_KEY = "omnigent:open-links-in-app";
+const STORAGE_KEY = "pantheon:open-links-in-app";
 const CHROME_VALUE = "chrome";
 
 /** Where links and the workspace's new browser tab open. */

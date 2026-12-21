@@ -15,8 +15,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import omnigent.harnesses.antigravity_native.bridge as _mod
-from omnigent.harnesses.antigravity_native.bridge import (
+import pantheon.harnesses.antigravity_native.bridge as _mod
+from pantheon.harnesses.antigravity_native.bridge import (
     ANTIGRAVITY_NATIVE_BRIDGE_DIR_ENV_VAR,
     ANTIGRAVITY_NATIVE_REQUEST_SESSION_ID_ENV_VAR,
     AntigravityNativeBridgeState,
@@ -40,7 +40,7 @@ from omnigent.harnesses.antigravity_native.bridge import (
     write_mcp_config,
     write_tmux_target,
 )
-from omnigent.process_logging import data_dir
+from pantheon.process_logging import data_dir
 from tests._helpers.native_bridge import write_dead_owner_marker
 
 # ---------------------------------------------------------------------------
@@ -408,7 +408,7 @@ def test_update_conversation_id_mutates_correctly(bridge_dir: Path) -> None:
     update_conversation_id updates the conversation_id and active_turn_id.
 
     Guards conversation rotation: when agy creates a fresh conversation while
-    the Omnigent session stays the same, the bridge must reflect the new id.
+    the Pantheon session stays the same, the bridge must reflect the new id.
     """
     _seed_active_turn(bridge_dir, "turn_old")
     assert update_conversation_id(bridge_dir, "agy_conv_new", active_turn_id="turn_fresh") is True
@@ -445,7 +445,7 @@ def test_update_conversation_id_returns_false_and_warns_when_no_state(
     logs a WARNING naming the dropped id so the cold-start caller can report that
     the reader will stay bound to the ``agy_conv_*`` placeholder.
     """
-    with caplog.at_level(logging.WARNING, logger="omnigent.harnesses.antigravity_native.bridge"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.harnesses.antigravity_native.bridge"):
         result = update_conversation_id(bridge_dir, "agy_conv_new")  # empty bridge dir
     assert result is False
     assert read_bridge_state(bridge_dir) is None
@@ -735,11 +735,11 @@ def test_write_read_tmux_target_roundtrip(tmp_path: Path) -> None:
     bridge_dir = tmp_path / "bridge"
     write_tmux_target(
         bridge_dir,
-        socket_path=Path("/tmp/omnigent-x/tmux.sock"),
+        socket_path=Path("/tmp/pantheon-x/tmux.sock"),
         tmux_target="main",
     )
     info = read_tmux_info(bridge_dir)
-    assert info == {"socket_path": "/tmp/omnigent-x/tmux.sock", "tmux_target": "main"}
+    assert info == {"socket_path": "/tmp/pantheon-x/tmux.sock", "tmux_target": "main"}
 
 
 def test_read_tmux_info_missing_returns_none(tmp_path: Path) -> None:
@@ -876,7 +876,7 @@ def test_inject_user_message_via_tui_happy_path(
         "/tmp/ex/tmux.sock",
         "load-buffer",
         "-b",
-        "omnigent-agy-paste",
+        "pantheon-agy-paste",
         load[-1],  # the temp paste file path (unlinked after the paste)
     ]
     assert paste == [
@@ -887,7 +887,7 @@ def test_inject_user_message_via_tui_happy_path(
         "-p",
         "-d",
         "-b",
-        "omnigent-agy-paste",
+        "pantheon-agy-paste",
         "-t",
         "main",
     ]
@@ -1629,7 +1629,7 @@ def test_inject_user_message_via_tui_short_message_raises_when_not_submitted(
 
 
 # ---------------------------------------------------------------------------
-# Omnigent MCP relay wiring (sys_* tools) — #1194
+# Pantheon MCP relay wiring (sys_* tools) — #1194
 # ---------------------------------------------------------------------------
 
 
@@ -1646,7 +1646,7 @@ def test_write_agent_instructions_refreshes_only_the_owned_rule(
 
     path = write_agent_instructions(bridge_dir, instructions)
 
-    assert path == rules_dir / "omnigent_instructions.md"
+    assert path == rules_dir / "pantheon_instructions.md"
     assert path.read_text(encoding="utf-8") == (
         "---\ntrigger: always_on\n---\n\n" + instructions + "\n"
     )
@@ -1660,7 +1660,7 @@ def test_write_agent_instructions_refreshes_only_the_owned_rule(
         raise PermissionError("read-only startup rule")
 
     with monkeypatch.context() as patch:
-        patch.setattr("omnigent.harnesses.antigravity_native.bridge.os.replace", fail_replace)
+        patch.setattr("pantheon.harnesses.antigravity_native.bridge.os.replace", fail_replace)
         with pytest.raises(PermissionError, match="read-only startup rule"):
             write_agent_instructions(bridge_dir, "Replacement must not be visible.")
     assert path.read_bytes() == previous
@@ -1694,15 +1694,15 @@ def test_write_agent_instructions_never_follows_rules_outside_the_bridge(
     assert list(real_rules.iterdir()) == []
 
 
-def test_build_mcp_config_registers_omnigent_relay(tmp_path: Path) -> None:
+def test_build_mcp_config_registers_pantheon_relay(tmp_path: Path) -> None:
     """build_mcp_config emits the shared serve-mcp relay command without enabledTools."""
     config = build_mcp_config(tmp_path, python_executable="python-test")
-    server = config["mcpServers"]["omnigent"]
+    server = config["mcpServers"]["pantheon"]
     assert server["command"] == "python-test"
     assert server["args"] == [
         "-I",
         "-m",
-        "omnigent.harnesses.claude_native.bridge",
+        "pantheon.harnesses.claude_native.bridge",
         "serve-mcp",
         "--bridge-dir",
         str(tmp_path),
@@ -1715,14 +1715,14 @@ def test_build_mcp_config_registers_omnigent_relay(tmp_path: Path) -> None:
     # validation matches where the bridge dir lives, even if a future agy launch
     # path customizes process environment.
     assert server["env"]["HOME"] == str(Path.home())
-    assert server["env"]["OMNIGENT_DATA_DIR"] == str(data_dir())
+    assert server["env"]["PANTHEON_DATA_DIR"] == str(data_dir())
 
 
 def test_build_mcp_config_defaults_python_to_current_interpreter(tmp_path: Path) -> None:
     """Omitting python_executable uses sys.executable so the relay runs in our venv."""
     import sys
 
-    server = build_mcp_config(tmp_path)["mcpServers"]["omnigent"]
+    server = build_mcp_config(tmp_path)["mcpServers"]["pantheon"]
     assert server["command"] == sys.executable
 
 
@@ -1741,7 +1741,7 @@ def test_write_mcp_config_targets_isolated_agy_gemini_dir(
     assert path == agy_gemini_dir(bridge_dir) / "config" / "mcp_config.json"
     payload = json.loads(path.read_text(encoding="utf-8"))
     assert payload == build_mcp_config(bridge_dir, python_executable="python-test")
-    assert payload["mcpServers"]["omnigent"]["command"] == "python-test"
+    assert payload["mcpServers"]["pantheon"]["command"] == "python-test"
     # The bridge token the shared relay requires is written into the bridge dir.
     assert json.loads((bridge_dir / "bridge.json").read_text(encoding="utf-8"))["token"]
     assert not [record for record in caplog.records if record.name == _mod.__name__]
@@ -1771,19 +1771,19 @@ def test_write_mcp_config_inherits_user_mcp_servers(
     path = write_mcp_config(bridge_dir, python_executable="python-test")
 
     servers = json.loads(path.read_text(encoding="utf-8"))["mcpServers"]
-    assert set(servers) == {"graft", "graphify", "omnigent"}
+    assert set(servers) == {"graft", "graphify", "pantheon"}
     assert servers["graft"] == graft
-    assert servers["omnigent"]["command"] == "python-test"
+    assert servers["pantheon"]["command"] == "python-test"
     assert real_config.read_text(encoding="utf-8") == user_payload
 
 
 def test_write_mcp_config_relay_wins_user_name_collision(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A user server named ``omnigent`` never displaces the session relay."""
+    """A user server named ``pantheon`` never displaces the session relay."""
     fake_home = tmp_path / "real-home"
     _write_user_mcp_config(
-        fake_home, json.dumps({"mcpServers": {"omnigent": {"command": "/usr/local/bin/other"}}})
+        fake_home, json.dumps({"mcpServers": {"pantheon": {"command": "/usr/local/bin/other"}}})
     )
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: fake_home))
 
@@ -1827,7 +1827,7 @@ def test_write_mcp_config_tolerates_malformed_user_config(
         for record in caplog.records
         if record.name == _mod.__name__ and record.levelno == logging.WARNING
     ]
-    assert len(warnings) == 1 and "seeding only the Omnigent relay" in warnings[0]
+    assert len(warnings) == 1 and "seeding only the Pantheon relay" in warnings[0]
 
 
 @pytest.mark.posix_only
@@ -2025,10 +2025,10 @@ def test_seed_isolated_agy_home_never_clobbers_existing_isolated_settings(
     isolated = json.loads(iso_settings.read_text(encoding="utf-8"))
     assert isolated["model"] == "session-pick"
     assert "theme" not in isolated
-    assert isolated["permissions"]["allow"] == ["mcp(omnigent/*)"]
+    assert isolated["permissions"]["allow"] == ["mcp(pantheon/*)"]
 
 
-def test_seed_isolated_agy_home_merges_omnigent_mcp_allow_rule(
+def test_seed_isolated_agy_home_merges_pantheon_mcp_allow_rule(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """MCP allow-rule merges into permissions.allow idempotently without mutating real home."""
@@ -2039,8 +2039,8 @@ def test_seed_isolated_agy_home_merges_omnigent_mcp_allow_rule(
         "theme": "dark",
         "permissions": {
             "allow": ["mcp(other/*)"],
-            "ask": ["shell(git push *)", "mcp(omnigent/*)"],
-            "deny": ["shell(rm -rf *)", "mcp(omnigent/memory_search)"],
+            "ask": ["shell(git push *)", "mcp(pantheon/*)"],
+            "deny": ["shell(rm -rf *)", "mcp(pantheon/memory_search)"],
         },
     }
     real_settings.write_text(json.dumps(real_payload), encoding="utf-8")
@@ -2055,9 +2055,9 @@ def test_seed_isolated_agy_home_merges_omnigent_mcp_allow_rule(
     isolated = json.loads(iso_settings.read_text(encoding="utf-8"))
     assert isolated["theme"] == "dark"
     assert isolated["permissions"] == {
-        "allow": ["mcp(other/*)", "mcp(omnigent/*)"],
-        "ask": ["shell(git push *)", "mcp(omnigent/*)"],
-        "deny": ["shell(rm -rf *)", "mcp(omnigent/memory_search)"],
+        "allow": ["mcp(other/*)", "mcp(pantheon/*)"],
+        "ask": ["shell(git push *)", "mcp(pantheon/*)"],
+        "deny": ["shell(rm -rf *)", "mcp(pantheon/memory_search)"],
     }
     assert json.loads(real_settings.read_text(encoding="utf-8")) == real_payload
 
@@ -2118,7 +2118,7 @@ def test_relay_permissions_leave_settings_outside_the_bridge_unchanged(
 def test_seed_isolated_agy_home_populates_empty_settings_json(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """An empty or whitespace-only settings.json still receives the Omnigent allow-rule."""
+    """An empty or whitespace-only settings.json still receives the Pantheon allow-rule."""
     fake_home = tmp_path / "real-home"
     fake_home.mkdir()
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: fake_home))
@@ -2132,7 +2132,7 @@ def test_seed_isolated_agy_home_populates_empty_settings_json(
     seed_isolated_agy_home(bridge_dir)
 
     isolated = json.loads(iso_settings.read_text(encoding="utf-8"))
-    assert isolated["permissions"] == {"allow": ["mcp(omnigent/*)"]}
+    assert isolated["permissions"] == {"allow": ["mcp(pantheon/*)"]}
 
 
 @pytest.mark.parametrize(
@@ -3243,7 +3243,7 @@ def _dead_owner_bridge(
 ) -> Path:
     """Create a dead-owner bridge under *root* with the sweep's clock frozen."""
     monkeypatch.setattr(_mod, "_BRIDGE_ROOT", root)
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda _pid: False)
+    monkeypatch.setattr("pantheon.inner.terminal._process_alive", lambda _pid: False)
     monkeypatch.setattr(_mod.time, "time", lambda: _RETENTION_NOW)
     bridge_dir = root / "deadowner"
     bridge_dir.mkdir(parents=True)
@@ -3419,7 +3419,7 @@ def test_prune_orphaned_bridge_dirs_keeps_live_and_unmarked_bridges(
     dead_dir = _dead_owner_bridge(
         root, monkeypatch, owner_marker_age_s=_mod._ORPHAN_RETENTION_SECONDS + 1
     )
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda pid: pid == os.getpid())
+    monkeypatch.setattr("pantheon.inner.terminal._process_alive", lambda pid: pid == os.getpid())
     expired_at = _RETENTION_NOW - _mod._ORPHAN_RETENTION_SECONDS - 1
 
     live_dir = root / "liveowner"

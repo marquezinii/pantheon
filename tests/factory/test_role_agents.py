@@ -12,34 +12,34 @@ from typing import Any
 
 import pytest
 
-from omnigent.db.db_models import current_workspace_id
-from omnigent.db.utils import builtin_agent_id
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import identities, project_agents, role_agents
-from omnigent.factory.access import FactoryCaller
-from omnigent.factory.identity_store import (
+from pantheon.db.db_models import current_workspace_id
+from pantheon.db.utils import builtin_agent_id
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory import identities, project_agents, role_agents
+from pantheon.factory.access import FactoryCaller
+from pantheon.factory.identity_store import (
     IDENTITY_MAX_COUNT,
     LEAD_IDENTITY_UUID,
     identity_key,
 )
-from omnigent.factory.role_agents import (
+from pantheon.factory.role_agents import (
     mint_lead_agent,
     mint_role_copy,
     native_copy_id,
     native_role_copy_source,
     role_agent_id,
 )
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.auth import LEVEL_MANAGE
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.factory.runtime import FactoryRuntime
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.auth import LEVEL_MANAGE
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.session import bundle_files
 
 OWNER, MANAGER = "owner@example.com", "manager@example.com"
@@ -196,17 +196,17 @@ def test_a_rejected_create_allocates_no_agent_and_a_failed_one_rolls_back(
 
     # The reserved Lead name, a duplicate name and a full project are all refused
     # before the default's bundle is even read: no copy, no agent row.
-    with pytest.raises(OmnigentError) as reserved:
+    with pytest.raises(PantheonError) as reserved:
         _role(factory, owner, "Lead")
     assert reserved.value.code == ErrorCode.INVALID_INPUT
-    with pytest.raises(OmnigentError) as duplicate:
+    with pytest.raises(PantheonError) as duplicate:
         _role(factory, owner, "pm")
     assert duplicate.value.code == ErrorCode.ALREADY_EXISTS
 
     # A create that fails after validation — inside the write transaction, past
     # the locked checks — persists neither its role nor its agent row; only its
     # bundle copy stays behind, which nothing references.
-    from omnigent.factory import identity_store
+    from pantheon.factory import identity_store
 
     def refuse(session: Any) -> None:
         raise RuntimeError("forced failure past the checks")
@@ -225,7 +225,7 @@ def test_a_rejected_create_allocates_no_agent_and_a_failed_one_rolls_back(
     remaining = IDENTITY_MAX_COUNT - 1  # PM holds a slot; the Lead's doesn't count
     for i in range(remaining):
         _role(factory, owner, f"Fill {i}")
-    with pytest.raises(OmnigentError) as full:
+    with pytest.raises(PantheonError) as full:
         _role(factory, owner, "Overflow")
     assert full.value.code == ErrorCode.INVALID_INPUT and "at most" in str(full.value)
     # One read and one copy per accepted create; the refused ones spent none.
@@ -452,7 +452,7 @@ def test_concurrent_resets_share_the_one_copy(board: Any) -> None:
         if agent.id == resets["second"]
     ]
     assert len(copies) == 1 and copies[0].id == derived
-    from omnigent.factory.identities import agent_is_role_copy
+    from pantheon.factory.identities import agent_is_role_copy
 
     assert agent_is_role_copy(factory.project(project_id), stored) is True
 

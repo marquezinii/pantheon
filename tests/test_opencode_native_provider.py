@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.opencode_native.bridge import write_opencode_policy_plugin
-from omnigent.harnesses.opencode_native.provider import (
+from pantheon.harnesses.opencode_native.bridge import write_opencode_policy_plugin
+from pantheon.harnesses.opencode_native.provider import (
     ASK_ALL_PERMISSIONS,
     OPENAI_COMPATIBLE_PACKAGE,
     OpenCodeGatewayResolution,
@@ -20,7 +20,7 @@ from omnigent.harnesses.opencode_native.provider import (
     _strip_trailing_commas,
     build_opencode_config,
     build_opencode_mcp_block,
-    build_opencode_omnigent_mcp_server,
+    build_opencode_pantheon_mcp_server,
     build_opencode_provider_block,
     managed_connect_opencode_config,
     maybe_merge_user_provider_config,
@@ -28,23 +28,23 @@ from omnigent.harnesses.opencode_native.provider import (
     write_opencode_instructions,
     write_opencode_provider_config,
 )
-from omnigent.process_logging import data_dir
+from pantheon.process_logging import data_dir
 
 
 @pytest.fixture(autouse=True)
 def _stub_catalog_default(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "omnigent.models.model_catalog.resolve_catalog_model",
+        "pantheon.models.model_catalog.resolve_catalog_model",
         lambda provider_name, *, family, **kwargs: types.SimpleNamespace(
             model_id=f"catalog-{provider_name}-{family}-default"
         ),
     )
 
 
-def test_build_omnigent_mcp_server_points_serve_mcp_at_bridge_dir() -> None:
-    block = build_opencode_omnigent_mcp_server(Path("/tmp/bridge-xyz"))
-    assert set(block) == {"omnigent"}
-    entry = block["omnigent"]
+def test_build_pantheon_mcp_server_points_serve_mcp_at_bridge_dir() -> None:
+    block = build_opencode_pantheon_mcp_server(Path("/tmp/bridge-xyz"))
+    assert set(block) == {"pantheon"}
+    entry = block["pantheon"]
     assert entry["type"] == "local"
     # Relay tools keep their names and are individually permission-gated.
     assert entry["codemode"] is False
@@ -55,14 +55,14 @@ def test_build_omnigent_mcp_server_points_serve_mcp_at_bridge_dir() -> None:
     cmd = entry["command"]
     # Launches the SHARED serve-mcp relay, pointed at THIS bridge dir.
     assert cmd[-3:] == ["serve-mcp", "--bridge-dir", "/tmp/bridge-xyz"]
-    assert "omnigent.harnesses.claude_native.bridge" in cmd
+    assert "pantheon.harnesses.claude_native.bridge" in cmd
     assert entry.get("environment", {}).get("PYTHONUNBUFFERED") == "1"
-    assert entry["environment"]["OMNIGENT_DATA_DIR"] == str(data_dir())
+    assert entry["environment"]["PANTHEON_DATA_DIR"] == str(data_dir())
 
 
-def test_build_omnigent_mcp_server_honors_python_executable() -> None:
-    block = build_opencode_omnigent_mcp_server(Path("/tmp/b"), python_executable="/custom/python")
-    assert block["omnigent"]["command"][0] == "/custom/python"
+def test_build_pantheon_mcp_server_honors_python_executable() -> None:
+    block = build_opencode_pantheon_mcp_server(Path("/tmp/b"), python_executable="/custom/python")
+    assert block["pantheon"]["command"][0] == "/custom/python"
 
 
 @pytest.mark.parametrize(
@@ -72,17 +72,17 @@ def test_build_omnigent_mcp_server_honors_python_executable() -> None:
         {"command": "python", "args": [], "env": {"TOKEN": 1}},
     ],
 )
-def test_build_omnigent_mcp_server_rejects_non_string_values(
+def test_build_pantheon_mcp_server_rejects_non_string_values(
     monkeypatch: pytest.MonkeyPatch,
     server: dict[str, object],
 ) -> None:
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.build_mcp_config",
-        lambda bridge_dir, *, python_executable=None: {"mcpServers": {"omnigent": server}},
+        "pantheon.harnesses.claude_native.bridge.build_mcp_config",
+        lambda bridge_dir, *, python_executable=None: {"mcpServers": {"pantheon": server}},
     )
 
     with pytest.raises(ValueError, match="Claude MCP server"):
-        build_opencode_omnigent_mcp_server(Path("/tmp/b"))
+        build_opencode_pantheon_mcp_server(Path("/tmp/b"))
 
 
 def test_qualified_model_joins_provider_and_endpoint() -> None:
@@ -145,9 +145,9 @@ def test_write_provider_config_is_0600_and_valid_json(tmp_path: Path) -> None:
 def test_write_provider_config_attributes_unity_gateway_models(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, client_surface: str | None
 ) -> None:
-    """Each model of a Unity Gateway provider names OpenCode and Omnigent (+ ug)."""
-    monkeypatch.delenv("OMNIGENT_CI_PIPELINE", raising=False)
-    monkeypatch.delenv("OMNIGENT_CI_CONTEXT", raising=False)
+    """Each model of a Unity Gateway provider names OpenCode and Pantheon (+ ug)."""
+    monkeypatch.delenv("PANTHEON_CI_PIPELINE", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_CONTEXT", raising=False)
     config = {
         "providers": {
             "databricks": {
@@ -170,7 +170,7 @@ def test_write_provider_config_attributes_unity_gateway_models(
         "User-Agent": "ucode/0.1.0 opencode/1.2.0",
         "Databricks-Custom-Coding-Agent": "opencode",
         "Databricks-Custom-Client-Surfaces": (
-            "omnigent-desktop, ug" if client_surface else "omnigent, ug"
+            "pantheon-desktop, ug" if client_surface else "pantheon, ug"
         ),
     }
     assert providers["serving"]["models"]["databricks-x"] == {"name": "databricks-x"}
@@ -302,7 +302,7 @@ def test_resolve_gateway_single_model_when_discovery_unavailable(
 def test_resolve_gateway_env_default_applies(monkeypatch: pytest.MonkeyPatch) -> None:
     # No session model pinned -> the deployment env default steers the endpoint.
     _install_fake_sdk(monkeypatch, host="https://ws.databricks.com", token="t")
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_GATEWAY_MODEL", "databricks-kimi-k3")
+    monkeypatch.setenv("PANTHEON_DATABRICKS_GATEWAY_MODEL", "databricks-kimi-k3")
     res = resolve_databricks_gateway("oss")
     assert res is not None
     assert res.model_id == "databricks-kimi-k3"
@@ -312,7 +312,7 @@ def test_resolve_gateway_session_model_beats_env_default(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _install_fake_sdk(monkeypatch, host="https://ws.databricks.com", token="t")
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_GATEWAY_MODEL", "databricks-kimi-k3")
+    monkeypatch.setenv("PANTHEON_DATABRICKS_GATEWAY_MODEL", "databricks-kimi-k3")
     res = resolve_databricks_gateway("oss", model_id="databricks-gpt-5-5")
     assert res is not None
     assert res.model_id == "databricks-gpt-5-5"
@@ -323,7 +323,7 @@ def test_resolve_gateway_env_default_ignored_when_not_gateway_id(
 ) -> None:
     # A non ``databricks-*`` env value is not a routable endpoint -> catalog wins.
     _install_fake_sdk(monkeypatch, host="https://ws.databricks.com", token="t")
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_GATEWAY_MODEL", "kimi-k3")
+    monkeypatch.setenv("PANTHEON_DATABRICKS_GATEWAY_MODEL", "kimi-k3")
     res = resolve_databricks_gateway("oss")
     assert res is not None
     assert res.model_id == "catalog-databricks-claude-default"
@@ -332,7 +332,7 @@ def test_resolve_gateway_env_default_ignored_when_not_gateway_id(
 def test_build_mcp_block_stdio_and_http() -> None:
     from types import SimpleNamespace as N
 
-    from omnigent.harnesses.opencode_native.provider import build_opencode_mcp_block
+    from pantheon.harnesses.opencode_native.provider import build_opencode_mcp_block
 
     servers = [
         N(
@@ -377,7 +377,7 @@ def test_build_mcp_block_stdio_and_http() -> None:
 def test_build_mcp_block_http_databricks_injects_bearer(monkeypatch: pytest.MonkeyPatch) -> None:
     from types import SimpleNamespace as N
 
-    import omnigent.harnesses.opencode_native.provider as prov
+    import pantheon.harnesses.opencode_native.provider as prov
 
     monkeypatch.setattr(prov, "_databricks_bearer_token", lambda _p: "tok123")
     servers = [
@@ -510,10 +510,10 @@ def test_merge_plugins_v1_and_v2_after_synthesized(
         '{"plugin": ["/opt/a", ["pkg-b", {"k": 1}], "", 42], '
         '"plugins": ["/opt/a", {"package": "pkg-c"}, {"bad": 1}]}',
     )
-    result = maybe_merge_user_provider_config({"plugins": ["/b/omnigent-policy", "/opt/a"]})
+    result = maybe_merge_user_provider_config({"plugins": ["/b/pantheon-policy", "/opt/a"]})
     assert "plugin" not in result
     assert result["plugins"] == [
-        "/b/omnigent-policy",
+        "/b/pantheon-policy",
         "/opt/a",
         {"package": "pkg-b", "options": {"k": 1}},
         {"package": "pkg-c"},
@@ -525,15 +525,15 @@ def test_merge_mcp_v1_flat_and_v2_servers(monkeypatch: pytest.MonkeyPatch, tmp_p
         monkeypatch,
         tmp_path,
         '{"mcp": {"legacy": {"type": "local", "command": ["x"], "enabled": false,'
-        ' "timeout": 5000}, "omnigent": {"type": "local", "command": ["user"]},'
+        ' "timeout": 5000}, "pantheon": {"type": "local", "command": ["user"]},'
         ' "servers": {"modern": {"type": "remote", "url": "https://m"}}}}',
     )
     config: dict[str, object] = {
-        "mcp": {"servers": {"omnigent": {"type": "local", "command": ["r"]}}}
+        "mcp": {"servers": {"pantheon": {"type": "local", "command": ["r"]}}}
     }
     result = maybe_merge_user_provider_config(config)
     servers = result["mcp"]["servers"]
-    assert servers["omnigent"] == {"type": "local", "command": ["r"]}  # synthesized wins
+    assert servers["pantheon"] == {"type": "local", "command": ["r"]}  # synthesized wins
     assert servers["legacy"] == {
         "type": "local",
         "command": ["x"],
@@ -561,7 +561,7 @@ def test_task_scoped_merge_excludes_ambient_user_mcp_servers(
         ),
     )
     config: dict[str, object] = {
-        "mcp": {"servers": {"omnigent": {"type": "local", "command": ["relay"]}}}
+        "mcp": {"servers": {"pantheon": {"type": "local", "command": ["relay"]}}}
     }
 
     result = maybe_merge_user_provider_config(config, include_user_mcp_servers=False)
@@ -596,11 +596,11 @@ def test_merge_lifts_flat_synthesized_mcp_into_servers(
         tmp_path,
         '{"mcp": {"servers": {"gh": {"type": "remote", "url": "https://gh"}}}}',
     )
-    config: dict[str, object] = {"mcp": {"omnigent": {"type": "local", "command": ["r"]}}}
+    config: dict[str, object] = {"mcp": {"pantheon": {"type": "local", "command": ["r"]}}}
     result = maybe_merge_user_provider_config(config)
     assert result["mcp"] == {
         "servers": {
-            "omnigent": {"type": "local", "command": ["r"]},
+            "pantheon": {"type": "local", "command": ["r"]},
             "gh": {"type": "remote", "url": "https://gh", "codemode": False},
         }
     }
@@ -735,9 +735,9 @@ def test_merge_user_provider_config_later_plugin_list_replaces_earlier(
         },
     )
 
-    result = maybe_merge_user_provider_config({"plugins": ["/tmp/omnigent-policy"]})
+    result = maybe_merge_user_provider_config({"plugins": ["/tmp/pantheon-policy"]})
 
-    assert result["plugins"] == ["/tmp/omnigent-policy", "/opt/plugins/from-jsonc"]
+    assert result["plugins"] == ["/tmp/pantheon-policy", "/opt/plugins/from-jsonc"]
 
 
 @pytest.mark.parametrize(
@@ -768,7 +768,7 @@ def test_merge_user_provider_config_skips_bad_file_keeps_others(
 def test_build_mcp_block_preserves_custom_timeout() -> None:
     from types import SimpleNamespace as N
 
-    from omnigent.harnesses.opencode_native.provider import build_opencode_mcp_block
+    from pantheon.harnesses.opencode_native.provider import build_opencode_mcp_block
 
     servers = [
         N(
@@ -799,7 +799,7 @@ def test_build_mcp_block_preserves_custom_timeout() -> None:
 
 
 def test_extract_progress_token_variants() -> None:
-    from omnigent.harnesses.claude_native.bridge import _extract_progress_token
+    from pantheon.harnesses.claude_native.bridge import _extract_progress_token
 
     # Meta style (MCP standard)
     assert _extract_progress_token({"_meta": {"progressToken": "tok-123"}}) == "tok-123"
@@ -829,7 +829,7 @@ def test_mcp_progress_heartbeat_lifecycle() -> None:
         with stdout_lock:
             written_messages.append(payload)
 
-    import omnigent.harnesses.claude_native.bridge as bridge_mod
+    import pantheon.harnesses.claude_native.bridge as bridge_mod
 
     orig_write = bridge_mod._write_jsonrpc
     bridge_mod._write_jsonrpc = fake_write
@@ -881,7 +881,7 @@ def _ucode_home(tmp_path: Path, base_url: str) -> Path:
 
 def _sidecar(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "omnigent.host.databricks_credential._read_sidecar",
+        "pantheon.host.databricks_credential._read_sidecar",
         lambda path: {
             "server": "s",
             "host_id": "h",
@@ -911,7 +911,7 @@ def test_managed_connect_opencode_config_is_v2(
     assert provider["package"] == "aisdk:@ai-sdk/anthropic"
     assert provider["settings"]["baseURL"] == "https://ws/serving-endpoints/anthropic"
     assert "provider" not in config and "plugin" not in config
-    plugin_dir = bridge_dir / "omnigent-ucode-auth"
+    plugin_dir = bridge_dir / "pantheon-ucode-auth"
     assert config["plugins"] == [str(plugin_dir)]
     src = (plugin_dir / "server.js").read_text(encoding="utf-8")
     assert 'const PROVIDERS = ["databricks-anthropic"]' in src
@@ -923,7 +923,7 @@ def test_managed_connect_opencode_config_is_v2(
 def test_managed_connect_opencode_config_none_without_sidecar(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr("omnigent.host.databricks_credential._read_sidecar", lambda path: None)
+    monkeypatch.setattr("pantheon.host.databricks_credential._read_sidecar", lambda path: None)
     assert managed_connect_opencode_config(tmp_path / "xdg", tmp_path / "bridge") is None
 
 
@@ -952,8 +952,8 @@ def test_ucode_auth_plugin_stamps_bearer(tmp_path: Path) -> None:
     import shutil
     import subprocess
 
-    from omnigent.harnesses.opencode_native.bridge import write_plugin_package
-    from omnigent.harnesses.opencode_native.provider import render_ucode_auth_plugin
+    from pantheon.harnesses.opencode_native.bridge import write_plugin_package
+    from pantheon.harnesses.opencode_native.provider import render_ucode_auth_plugin
 
     node = shutil.which("node")
     if node is None:
@@ -964,7 +964,7 @@ def test_ucode_auth_plugin_stamps_bearer(tmp_path: Path) -> None:
     (bin_dir / "mint").chmod(0o755)
     plugin_dir = write_plugin_package(
         tmp_path,
-        "omnigent-ucode-auth",
+        "pantheon-ucode-auth",
         source=render_ucode_auth_plugin(providers=["databricks-oss"], auth_command=["mint"]),
     )
     harness = tmp_path / "h.mjs"
@@ -995,7 +995,7 @@ def test_ucode_auth_plugin_stamps_bearer(tmp_path: Path) -> None:
         ).stdout
     )
     assert out == {
-        "id": "omnigent-ucode-auth",
+        "id": "pantheon-ucode-auth",
         "hooks": ["http.request:databricks-oss", "http.response:databricks-oss"],
         "auth": "Bearer tok-123",
         "body": "{}",
@@ -1019,17 +1019,17 @@ def test_build_opencode_config_full_v2_shape() -> None:
     cfg = build_opencode_config(
         model="anthropic/claude-sonnet-4-5",
         gateway=gateway,
-        mcp_servers={"omnigent": {"type": "local", "command": ["py"], "codemode": False}},
-        plugin_paths=["/b/ucode-auth", "/b/omnigent-policy", "/b/omnigent-policy"],
+        mcp_servers={"pantheon": {"type": "local", "command": ["py"], "codemode": False}},
+        plugin_paths=["/b/ucode-auth", "/b/pantheon-policy", "/b/pantheon-policy"],
         instructions="/x/opencode/AGENTS.md",
     )
     # The gateway pins the model to its own provider.
     assert cfg["model"] == "databricks-gateway/databricks-x"
     assert set(cfg["providers"]) == {"databricks-gateway"}
     assert cfg["mcp"] == {
-        "servers": {"omnigent": {"type": "local", "command": ["py"], "codemode": False}}
+        "servers": {"pantheon": {"type": "local", "command": ["py"], "codemode": False}}
     }
-    assert cfg["plugins"] == ["/b/ucode-auth", "/b/omnigent-policy"]
+    assert cfg["plugins"] == ["/b/ucode-auth", "/b/pantheon-policy"]
     assert cfg["instructions"] == ["/x/opencode/AGENTS.md"]
     assert "compaction" not in cfg
     for v1_key in ("provider", "permission", "plugin"):
@@ -1110,7 +1110,7 @@ def test_runner_assembly_shape_matches_v2_contract(
     bridge_dir = tmp_path / "bridge"
     xdg = bridge_dir / "xdg-config"
     mcp_servers = build_opencode_mcp_block([])
-    mcp_servers.update(build_opencode_omnigent_mcp_server(bridge_dir))
+    mcp_servers.update(build_opencode_pantheon_mcp_server(bridge_dir))
     plugin_paths = [str(write_opencode_policy_plugin(bridge_dir))]
     instructions = write_opencode_instructions(xdg, "Agent rules.")
     config = maybe_merge_user_provider_config(
@@ -1125,20 +1125,20 @@ def test_runner_assembly_shape_matches_v2_contract(
     path = write_opencode_provider_config(xdg, config)
     written = json.loads(path.read_text(encoding="utf-8"))
     assert written["permissions"] == [{"action": "*", "resource": "*", "effect": "ask"}]
-    assert written["mcp"]["servers"]["omnigent"]["codemode"] is False
-    assert written["plugins"] == [str(bridge_dir / "omnigent-policy")]
+    assert written["mcp"]["servers"]["pantheon"]["codemode"] is False
+    assert written["plugins"] == [str(bridge_dir / "pantheon-policy")]
     assert written["instructions"] == [str(xdg / "opencode" / "AGENTS.md")]
     assert written["model"] == "anthropic/claude-sonnet-4-5"
     assert not {"provider", "permission", "plugin"} & set(written)
 
 
 def test_runner_imports_v2_builders() -> None:
-    import omnigent.harnesses.opencode_native.provider as prov
+    import pantheon.harnesses.opencode_native.provider as prov
 
     for name in (
         "build_opencode_config",
         "build_opencode_mcp_block",
-        "build_opencode_omnigent_mcp_server",
+        "build_opencode_pantheon_mcp_server",
         "managed_connect_opencode_config",
         "maybe_merge_user_provider_config",
         "resolve_bound_opencode_gateway",

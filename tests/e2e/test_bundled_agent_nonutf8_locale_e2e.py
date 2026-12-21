@@ -5,10 +5,10 @@ Reproduces the reported crash: on a machine whose preferred encoding is not
 UTF-8 (the reporter's Chinese Windows 10 install defaults to cp936/GBK),
 every bundled agent dies at launch::
 
-    $ omnigent debby -p "hello"
+    $ pantheon debby -p "hello"
     UnicodeDecodeError: 'gbk' codec can't decode byte 0x94 in position 10
 
-``_bundled_agent_brain_harness`` (``omnigent/cli.py``) reads the bundled
+``_bundled_agent_brain_harness`` (``pantheon/cli.py``) reads the bundled
 agent's ``config.yaml`` with ``Path.read_text()`` and no ``encoding=``, so
 the read uses ``locale.getpreferredencoding()``. The file begins with a
 UTF-8 em-dash (``# Debby — ...``), and the ``except (OSError,
@@ -17,7 +17,7 @@ yaml.YAMLError)`` guard around the read does not cover
 escapes the handler and crashes the CLI before any credential or provider
 is consulted.
 
-This test drives the real user journey: it spawns ``python -m omnigent
+This test drives the real user journey: it spawns ``python -m pantheon
 <agent> -p "hello"`` under a pseudo-TTY with the child forced onto a
 non-UTF-8 preferred encoding — ``LC_ALL=C`` with PEP 538 locale coercion
 and PEP 540 UTF-8 mode explicitly off, which resolves to ASCII on Linux,
@@ -43,7 +43,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.testing.process_reaper import reap_leaked_omnigent_processes
+from pantheon.testing.process_reaper import reap_leaked_pantheon_processes
 
 pexpect = pytest.importorskip("pexpect")
 
@@ -63,20 +63,20 @@ def _non_utf8_env(home: Path) -> dict[str, str]:
     the portable equivalent: the POSIX locale (ASCII preferred encoding),
     with PEP 538 C-locale coercion and PEP 540 UTF-8 mode explicitly
     disabled so Python does not silently rescue the locale. HOME points at
-    a fresh directory so no local omnigent config alters the journey, and
-    ambient OMNIGENT_* runner/host vars are stripped so the child behaves
+    a fresh directory so no local pantheon config alters the journey, and
+    ambient PANTHEON_* runner/host vars are stripped so the child behaves
     like a user's own shell.
     """
-    env = {k: v for k, v in os.environ.items() if not k.startswith("OMNIGENT_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PANTHEON_")}
     env.pop("RUNNER_SERVER_URL", None)
     env["HOME"] = str(home)
-    env["OMNIGENT_DATA_DIR"] = str(home / ".omnigent")
+    env["PANTHEON_DATA_DIR"] = str(home / ".pantheon")
     env["XDG_CONFIG_HOME"] = str(home / ".config")
     env["LC_ALL"] = "C"
     env["LANG"] = "C"
     env["PYTHONUTF8"] = "0"
     env["PYTHONCOERCECLOCALE"] = "0"
-    # Resolve `-m omnigent` to this worktree, not a shadowing install.
+    # Resolve `-m pantheon` to this worktree, not a shadowing install.
     env["PYTHONPATH"] = str(_REPO_ROOT)
     return env
 
@@ -96,7 +96,7 @@ def _preferred_encoding(env: dict[str, str]) -> str:
 
 @pytest.mark.parametrize("agent", ["debby", "polly"])
 def test_bundled_agent_launch_survives_non_utf8_locale(agent: str, tmp_path: Path) -> None:
-    """``omnigent debby|polly -p "hello"`` must not die decoding its own config."""
+    """``pantheon debby|polly -p "hello"`` must not die decoding its own config."""
     home = tmp_path / "home"
     home.mkdir()
     env = _non_utf8_env(home)
@@ -110,7 +110,7 @@ def test_bundled_agent_launch_survives_non_utf8_locale(agent: str, tmp_path: Pat
 
     child = pexpect.spawn(
         sys.executable,
-        ["-m", "omnigent", agent, "-p", "hello"],
+        ["-m", "pantheon", agent, "-p", "hello"],
         cwd=str(tmp_path),
         env=env,
         encoding="utf-8",
@@ -131,7 +131,7 @@ def test_bundled_agent_launch_survives_non_utf8_locale(agent: str, tmp_path: Pat
                 (child.before or "") + (child.after if isinstance(child.after, str) else "")
             )[:2000]
             pytest.fail(
-                f'`omnigent {agent} -p "hello"` crashed with UnicodeDecodeError under a '
+                f'`pantheon {agent} -p "hello"` crashed with UnicodeDecodeError under a '
                 f"non-UTF-8 locale (preferred encoding {encoding!r}): the bundled "
                 f"config.yaml is read with locale-dependent Path.read_text() and the "
                 f"decode error is not swallowed. Crash detail: UnicodeDecodeError{detail}"
@@ -148,5 +148,5 @@ def test_bundled_agent_launch_survives_non_utf8_locale(agent: str, tmp_path: Pat
         with contextlib.suppress(Exception):
             child.close(force=True)
         # Detached host/server processes outlive the CLI and can claim a later test's host.
-        _, survivors = reap_leaked_omnigent_processes(home / ".omnigent")
+        _, survivors = reap_leaked_pantheon_processes(home / ".pantheon")
         assert not survivors, f"Test runtime processes survived cleanup: {survivors}"

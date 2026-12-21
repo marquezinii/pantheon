@@ -15,7 +15,7 @@ from pathlib import Path
 #: managed and requirements layers) read on Linux.
 SYSTEM_CONFIG_DIRS = ("claude-code", "codex")
 
-# Runs before Omnigent is imported, while the interpreter is still single-threaded,
+# Runs before Pantheon is imported, while the interpreter is still single-threaded,
 # which a new user namespace requires.
 _BOOTSTRAP = """
 import ctypes, os, runpy, sys
@@ -34,8 +34,8 @@ for source, target, kind, flags, data in (
         raise OSError(ctypes.get_errno(), f"cannot mount {{target!r}} for test system config")
 {run}
 """
-_RUN_RUNNER = """sys.argv = ["omnigent.runner._entry"]
-runpy.run_module("omnigent.runner._entry", run_name="__main__", alter_sys=True)"""
+_RUN_RUNNER = """sys.argv = ["pantheon.runner._entry"]
+runpy.run_module("pantheon.runner._entry", run_name="__main__", alter_sys=True)"""
 
 
 def system_config_isolation_unavailable() -> str | None:
@@ -81,7 +81,7 @@ def system_config_runner_bootstrap(files: Mapping[str, str]) -> AbstractContextM
 def _bootstrap(files: Mapping[str, str], run: str) -> Iterator[str]:
     # An overlay's upper layer cannot live on overlayfs, which /tmp can be.
     parent = "/dev/shm" if os.access("/dev/shm", os.W_OK) else None
-    root = Path(tempfile.mkdtemp(prefix="omnigent-etc-", dir=parent))
+    root = Path(tempfile.mkdtemp(prefix="pantheon-etc-", dir=parent))
     try:
         upper, work = root / "upper", root / "work"
         work.mkdir()

@@ -1,7 +1,7 @@
 // The workspace API methods the workspace sidebar reads through, with the signatures of
 // the workspace API client. Each answers null when no route serves it for the session.
 
-import type { NestedRepositoryHandling } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import type { NestedRepositoryHandling } from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 import type { FileContentResponse } from "@/hooks/useFileContent";
 import type { ContentSearchResult } from "@/lib/contentSearch";
 import type { RevisionSpec } from "@/lib/customComparison";

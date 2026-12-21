@@ -23,9 +23,9 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.policies.types import EvaluationContext
-from omnigent.runtime.policies.builder import any_policies_apply, build_policy_engine
-from omnigent.spec.types import (
+from pantheon.policies.types import EvaluationContext
+from pantheon.runtime.policies.builder import any_policies_apply, build_policy_engine
+from pantheon.spec.types import (
     AgentSpec,
     FunctionPolicySpec,
     FunctionRef,
@@ -33,11 +33,11 @@ from omnigent.spec.types import (
     Phase,
     PolicyAction,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 
-_LIMIT_HANDLER = "omnigent.policies.builtins.safety.max_tool_calls_per_session"
+_LIMIT_HANDLER = "pantheon.policies.builtins.safety.max_tool_calls_per_session"
 
 
 def _limit_policy(name: str, limit: int) -> FunctionPolicySpec:

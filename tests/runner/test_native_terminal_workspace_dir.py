@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runner.native.orchestration import _runner_workspace_dir
+from pantheon.runner.native.orchestration import _runner_workspace_dir
 
 
 def test_env_wins_without_touching_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -17,7 +17,7 @@ def test_env_wins_without_touching_cwd(tmp_path: Path, monkeypatch: pytest.Monke
     runner whose worktree had been removed under it died with ``FileNotFoundError``
     from ``os.getcwd()`` while the answer sat in the environment all along.
     """
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(tmp_path))
 
     def _dead_cwd() -> Path:
         raise FileNotFoundError(2, "No such file or directory")
@@ -28,21 +28,21 @@ def test_env_wins_without_touching_cwd(tmp_path: Path, monkeypatch: pytest.Monke
 
 
 def test_falls_back_to_cwd_when_unset(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("OMNIGENT_RUNNER_WORKSPACE", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_WORKSPACE", raising=False)
     monkeypatch.chdir(tmp_path)
 
     assert Path(_runner_workspace_dir()).resolve() == tmp_path.resolve()
 
 
 def test_empty_env_value_falls_back(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", "")
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", "")
     monkeypatch.chdir(tmp_path)
 
     assert Path(_runner_workspace_dir()).resolve() == tmp_path.resolve()
 
 
 def test_dead_cwd_without_env_reports_the_condition(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("OMNIGENT_RUNNER_WORKSPACE", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_WORKSPACE", raising=False)
 
     def _dead_cwd() -> Path:
         raise FileNotFoundError(2, "No such file or directory")
@@ -61,7 +61,7 @@ def test_removed_worktree_is_the_real_shape(
     worktree.mkdir()
     monkeypatch.chdir(worktree)
     worktree.rmdir()
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(tmp_path))
 
     with pytest.raises(FileNotFoundError):
         os.getcwd()

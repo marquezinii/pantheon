@@ -19,7 +19,7 @@ message POST spawns for a dormant resumable host) against the production
 ``create_app`` and host tunnel; only the sandbox itself is faked. The fake
 models the agent-sandbox provider faithfully — resume wipes the ephemeral HOME,
 ``start_host`` recreates only what it is told to — and mirrors the real host's
-workspace check in ``omnigent/host/connect.py`` (refuse with
+workspace check in ``pantheon/host/connect.py`` (refuse with
 ``workspace_missing`` when the workspace dir is absent). Whether each repo is
 reconstructed on wake therefore depends entirely on what the real wake path
 passes into ``start_host``; the fake presupposes nothing.
@@ -40,8 +40,8 @@ from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.entities import Conversation
-from omnigent.host.frames import (
+from pantheon.entities import Conversation
+from pantheon.host.frames import (
     WORKSPACE_MISSING_ERROR_CODE,
     HostHelloFrame,
     HostLaunchRunnerFrame,
@@ -49,25 +49,25 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.onboarding.sandboxes.types import SandboxCapabilities
-from omnigent.runner.identity import token_bound_runner_id
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.managed_hosts import (
+from pantheon.onboarding.sandboxes.types import SandboxCapabilities
+from pantheon.runner.identity import token_bound_runner_id
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.managed_hosts import (
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
     RepoWorkspace,
 )
-from omnigent.server.routes import sessions as sessions_module
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.server.routes import sessions as sessions_module
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
 from tests.server.helpers import (
     FakeSandboxLauncher,
     HostStartInvocation,
@@ -187,7 +187,7 @@ async def _serve_agent_sandbox_host(
 
     Connects to the app's REAL host tunnel with only the launch token, sends
     hello, then answers the first launch frame the way the real host in
-    ``omnigent/host/connect.py`` does: ``launched`` when the requested workspace
+    ``pantheon/host/connect.py`` does: ``launched`` when the requested workspace
     directory exists in the sandbox, else refuse with ``workspace_missing``.
     The answered result is recorded on ``fake.launch_results``.
 
@@ -195,7 +195,7 @@ async def _serve_agent_sandbox_host(
         so the ASGI task (and the online host row) stay alive.
     """
     scope = _websocket_scope(f"/v1/hosts/{host_id}/tunnel")
-    scope["headers"] = [(b"x-omnigent-host-token", token.encode("ascii"))]
+    scope["headers"] = [(b"x-pantheon-host-token", token.encode("ascii"))]
     comm = ApplicationCommunicator(app, scope)
     await comm.send_input({"type": "websocket.connect"})
     accepted = await comm.receive_output(timeout=5.0)
@@ -297,11 +297,11 @@ async def test_agent_sandbox_wake_reconstructs_repo_workspaces(
     """
     # A healthy fake host registers well under a second; shrink the online-poll
     # budget so a wake/registration regression fails in seconds.
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 10)
     # Keep the runner-connect wait short (it is stubbed to succeed below, so this
     # only bounds any residual waiting).
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
+        "pantheon.server.routes.sessions._HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2
     )
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
@@ -317,7 +317,7 @@ async def test_agent_sandbox_wake_reconstructs_repo_workspaces(
             provider="agent_sandbox",
         )
     )
-    from omnigent.server.feature_flags import Feature, FeatureFlags
+    from pantheon.server.feature_flags import Feature, FeatureFlags
 
     app = create_app(
         mcp_disabled_servers=mcp_gate == "on",

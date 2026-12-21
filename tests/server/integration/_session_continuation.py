@@ -21,15 +21,15 @@ import pytest_asyncio
 from fastapi import FastAPI
 from sqlalchemy import update
 
-from omnigent.db.db_models import SqlConversationMetadata, current_workspace_id
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.server.auth import RESERVED_USER_LOCAL
-from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-from omnigent.server.routes import sessions as sessions_module
-from omnigent.server.routes.sessions import routes_core
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
+from pantheon.db.db_models import SqlConversationMetadata, current_workspace_id
+from pantheon.db.utils import get_or_create_engine
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.server.auth import RESERVED_USER_LOCAL
+from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+from pantheon.server.routes import sessions as sessions_module
+from pantheon.server.routes.sessions import routes_core
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
 from tests.server.helpers import FakeSandboxLauncher, create_test_agent, register_test_runner
 
 _RUNNER_ID = "runner_live"

@@ -11,12 +11,12 @@ try:
     import tomllib
 except ImportError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # type: ignore[no-redef]
-from omnigent.harnesses.codex_native import app_server, launch_args
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.harnesses.codex_native import app_server, launch_args
+from pantheon.harnesses.codex_native.app_server import (
     _materialize_codex_profile_for_start,
     _sync_codex_developer_instructions,
 )
-from omnigent.inner.codex_executor import (
+from pantheon.inner.codex_executor import (
     _populate_codex_home_config,
 )
 
@@ -52,7 +52,7 @@ def test_sync_developer_instructions_preserves_and_restores_user_config(
     assert config["model"] == "gpt-5.5"
     assert config["developer_instructions"] == f"Keep user guidance.\n\n{expected}"
     state = tomllib.loads(
-        (codex_home / ".omnigent-developer-instructions-state.toml").read_text(encoding="utf-8")
+        (codex_home / ".pantheon-developer-instructions-state.toml").read_text(encoding="utf-8")
     )
     assert state == {"base": "Keep user guidance.", "applied": config["developer_instructions"]}
 
@@ -395,7 +395,7 @@ def test_legacy_instruction_sidecar_preserves_appended_edit_on_first_profile_sel
     source_home.mkdir()
     config_path = codex_home / "config.toml"
     config_path.write_text('developer_instructions = "USER\\n\\nAGENT\\n\\nPRIVATE"\n')
-    (codex_home / ".omnigent-developer-instructions-base").write_text("USER")
+    (codex_home / ".pantheon-developer-instructions-base").write_text("USER")
     (source_home / "first.config.toml").write_text('developer_instructions = "FIRST"\n')
 
     for profile in ("first", None):
@@ -462,8 +462,8 @@ def test_migrates_instruction_state_corrupted_by_older_profile_startup(
     (source_home / "config.toml").write_text('developer_instructions = "USER"\n')
     (source_home / "second.config.toml").write_text('developer_instructions = "SECOND"\n')
     (codex_home / "config.toml").write_text(tomlkit.dumps({"developer_instructions": current}))
-    (codex_home / ".omnigent-developer-instructions-base").write_text("FIRST")
-    (codex_home / ".omnigent-config-profile.toml").write_text(
+    (codex_home / ".pantheon-developer-instructions-base").write_text("FIRST")
+    (codex_home / ".pantheon-config-profile.toml").write_text(
         tomlkit.dumps(
             {
                 "base": {"developer_instructions": old_base},
@@ -485,7 +485,7 @@ def test_migrates_instruction_state_corrupted_by_older_profile_startup(
 
     config = tomllib.loads((codex_home / "config.toml").read_text())
     assert config["developer_instructions"] == expected
-    profile_state = tomllib.loads((codex_home / ".omnigent-config-profile.toml").read_text())
+    profile_state = tomllib.loads((codex_home / ".pantheon-config-profile.toml").read_text())
     assert "developer_instructions" not in profile_state["base"]
     assert "developer_instructions" not in profile_state["applied"]
 
@@ -503,8 +503,8 @@ def test_instruction_migration_recovers_after_interrupted_journal_write(
     config_path = codex_home / "config.toml"
     config_path.write_text('developer_instructions = "FIRST\\n\\nAGENT"\n')
     (source_home / "config.toml").write_text('developer_instructions = "USER"\n')
-    (codex_home / ".omnigent-developer-instructions-base").write_text("FIRST")
-    (codex_home / ".omnigent-config-profile.toml").write_text(
+    (codex_home / ".pantheon-developer-instructions-base").write_text("FIRST")
+    (codex_home / ".pantheon-config-profile.toml").write_text(
         tomlkit.dumps(
             {
                 "base": {"developer_instructions": "FIRST\n\nAGENT"},
@@ -556,9 +556,9 @@ def test_invalid_pending_profile_state_does_not_run_instruction_migration(
     source_home.mkdir()
     config_path = codex_home / "config.toml"
     config_path.write_text('model = "unexpected"\ndeveloper_instructions = "CURRENT"\n')
-    base_path = codex_home / ".omnigent-developer-instructions-base"
+    base_path = codex_home / ".pantheon-developer-instructions-base"
     base_path.write_text("SAVED")
-    state_path = codex_home / ".omnigent-config-profile.toml"
+    state_path = codex_home / ".pantheon-config-profile.toml"
     state_path.write_text(
         tomlkit.dumps(
             {
@@ -590,9 +590,9 @@ def test_migration_with_invalid_source_config_fails_without_mutation(tmp_path: P
     config_path.write_text('developer_instructions = "FIRST\\n\\nAGENT"\n')
     source_path = source_home / "config.toml"
     source_path.write_text("invalid = [")
-    base_path = codex_home / ".omnigent-developer-instructions-base"
+    base_path = codex_home / ".pantheon-developer-instructions-base"
     base_path.write_text("FIRST")
-    state_path = codex_home / ".omnigent-config-profile.toml"
+    state_path = codex_home / ".pantheon-config-profile.toml"
     state_path.write_text(
         tomlkit.dumps(
             {
@@ -628,7 +628,7 @@ def test_invalid_selected_profile_fails_before_instruction_restore(
     _sync_codex_developer_instructions(codex_home, "AGENT")
     if profile_content is not None:
         (source_home / "missing.config.toml").write_text(profile_content)
-    instruction_state = codex_home / ".omnigent-developer-instructions-state.toml"
+    instruction_state = codex_home / ".pantheon-developer-instructions-state.toml"
     original_config = config_path.read_text()
     original_state = instruction_state.read_text()
 
@@ -652,7 +652,7 @@ def test_routed_spawn_note_appends_then_restores_the_user_base(tmp_path: Path) -
     launch and gone again on a resumed / pinned launch, which is what keeps a
     session that leaves auto-harness mode from carrying stale routing framing.
     """
-    from omnigent.inner.hook_scripts.subagent_router import smart_routing_spawn_note
+    from pantheon.inner.hook_scripts.subagent_router import smart_routing_spawn_note
 
     note = smart_routing_spawn_note("codex-native")
     codex_home = tmp_path / "codex-home"
@@ -666,7 +666,7 @@ def test_routed_spawn_note_appends_then_restores_the_user_base(tmp_path: Path) -
     assert active == f"Keep user guidance.\n\n{note}"
     assert "sys_session_create" in active
     # Codex takes bare MCP names plus a namespace, never a prefixed spelling.
-    assert "mcp__omnigent__" not in active
+    assert "mcp__pantheon__" not in active
 
     _sync_codex_developer_instructions(codex_home, None)
 

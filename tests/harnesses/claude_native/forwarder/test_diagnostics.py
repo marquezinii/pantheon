@@ -14,9 +14,9 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.bridge as bridge
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
+import pantheon.harnesses.claude_native.bridge as bridge
+import pantheon.harnesses.claude_native.forwarder as forwarder
+from pantheon.harnesses.claude_native.bridge import (
     record_hook_event,
 )
 from tests._helpers.polling import poll_until_async
@@ -33,7 +33,7 @@ def test_observer_hook_stderr_is_logged_incrementally(
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
     stderr_path = bridge_dir / forwarder.OBSERVER_HOOK_STDERR_FILE
-    stderr_path.write_text("ModuleNotFoundError: No module named 'omnigent'\n", encoding="utf-8")
+    stderr_path.write_text("ModuleNotFoundError: No module named 'pantheon'\n", encoding="utf-8")
     caplog.set_level(logging.ERROR, logger=forwarder.__name__)
 
     offset = forwarder._log_new_observer_hook_stderr(
@@ -42,7 +42,7 @@ def test_observer_hook_stderr_is_logged_incrementally(
         byte_offset=0,
     )
     assert offset == stderr_path.stat().st_size
-    assert "No module named 'omnigent'" in caplog.text
+    assert "No module named 'pantheon'" in caplog.text
     assert caplog.records[-1].session_id == "conv_abc"
 
     with stderr_path.open("a", encoding="utf-8") as handle:
@@ -53,7 +53,7 @@ def test_observer_hook_stderr_is_logged_incrementally(
         byte_offset=offset,
     )
     assert offset == stderr_path.stat().st_size
-    assert caplog.text.count("No module named 'omnigent'") == 1
+    assert caplog.text.count("No module named 'pantheon'") == 1
     assert caplog.text.count("bridge directory is not writable") == 1
 
     record_count = len(caplog.records)
@@ -223,9 +223,9 @@ async def test_degraded_sync_log_belongs_to_the_destination_session(
     caplog: pytest.LogCaptureFixture,
     http_status: int | None,
 ) -> None:
-    from omnigent.debug_logging import current_session_id_scope, record_to_row
+    from pantheon.debug_logging import current_session_id_scope, record_to_row
 
-    monkeypatch.setenv("OMNIGENT_RUNNER_PRIMARY_SESSION_ID", "parent-session")
+    monkeypatch.setenv("PANTHEON_RUNNER_PRIMARY_SESSION_ID", "parent-session")
     monkeypatch.setattr(forwarder, "_forward_health", forwarder._ForwardHealth())
     transcript_path = tmp_path / "transcript.jsonl"
     transcript_path.write_text(
@@ -524,7 +524,7 @@ def test_denied_transcript_read_is_not_cached_as_zero_cost(
     """
     # The test environment has no provider pricing table, so price the model explicitly.
     monkeypatch.setattr(bridge, "_transcript_model_pricing", lambda *a, **k: object())
-    monkeypatch.setattr("omnigent.llms.context_window.compute_llm_cost", lambda *a, **k: 0.25)
+    monkeypatch.setattr("pantheon.llms.context_window.compute_llm_cost", lambda *a, **k: 0.25)
     transcript_path = tmp_path / "parent.jsonl"
     transcript_path.write_text(_priced_assistant_line("a1") + "\n", encoding="utf-8")
     expected = forwarder.compute_transcript_cumulative_cost(

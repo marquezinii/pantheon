@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.harnesses.claude_native.bridge import (
+from pantheon.harnesses.claude_native import bridge as claude_native_bridge
+from pantheon.harnesses.claude_native.bridge import (
     ClaudeTerminalDialog,
     inject_slash_command,
     inject_user_message,
@@ -52,7 +52,7 @@ _FOLDER_TRUST = f"""\
 _ADDED_DIRECTORY_TRUST = f"""\
 {_RULE}
  Adding a new directory:
- /tmp/omnigent-1000/claude-native/0123456789abcdef0123456789abcdef/agent-skills
+ /tmp/pantheon-1000/claude-native/0123456789abcdef0123456789abcdef/agent-skills
  This session hasn't worked here before. Is this a directory you created or one you trust?
  Claude Code'll be able to read, edit, and execute files here. Its skills, commands, and agents
  load and can run commands, and so can the git settings of its repository. Your answer holds for

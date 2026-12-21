@@ -18,12 +18,12 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.entities import NewConversationItem
-from omnigent.entities.conversation import ConversationItem
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.routes._sessions.helpers import _stable_id_reuse_is_exact_retry
-from omnigent.server.routes.sessions import _build_new_item
-from omnigent.server.schemas import SessionEventInput
+from pantheon.entities import NewConversationItem
+from pantheon.entities.conversation import ConversationItem
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.routes._sessions.helpers import _stable_id_reuse_is_exact_retry
+from pantheon.server.routes.sessions import _build_new_item
+from pantheon.server.schemas import SessionEventInput
 from tests.server.helpers import create_test_agent
 
 _STABLE_ID = "0f" * 16  # 32 lowercase hex chars, the shape web clients mint
@@ -114,7 +114,7 @@ def test_stable_id_reuse_by_the_same_author_is_a_retry_only_when_the_body_matche
 
 def test_stable_id_reuse_by_another_author_is_refused() -> None:
     """A visible item id must never let someone else's prompt run under that item."""
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(PantheonError) as excinfo:
         _stable_id_reuse_is_exact_retry(
             _persisted(created_by="user_a"), _resend(created_by="user_b")
         )
@@ -144,7 +144,7 @@ def _stub_runner(
     async def get_runner_client(*_: Any, **__: Any) -> httpx.AsyncClient:
         return fake_runner
 
-    monkeypatch.setattr("omnigent.server.routes.sessions._get_runner_client", get_runner_client)
+    monkeypatch.setattr("pantheon.server.routes.sessions._get_runner_client", get_runner_client)
     return fake_runner
 
 
@@ -192,7 +192,7 @@ async def test_runner_rejected_send_stays_persisted_without_delivery_acknowledge
     """
     consumed: list[str] = []
     monkeypatch.setattr(
-        "omnigent.server.routes._sessions.orchestration._publish_input_consumed",
+        "pantheon.server.routes._sessions.orchestration._publish_input_consumed",
         lambda _session_id, item, *_args, **_kwargs: consumed.append(item.id),
     )
     fake_runner = _stub_runner(monkeypatch, status=501)
@@ -227,10 +227,10 @@ async def test_web_send_of_an_edited_body_under_a_persisted_stable_id_gets_a_fre
     app: FastAPI, db_uri: str, previous_turn: str
 ) -> None:
     """Real intake must execute edited sends despite an alias shared with an earlier turn."""
-    from omnigent.runner import create_runner_app
-    from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-    from omnigent.server.routes import sessions
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.runner import create_runner_app
+    from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
+    from pantheon.server.routes import sessions
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from tests._helpers.polling import poll_until_async
     from tests.runner.conftest import (
         _BlockingHarnessClient,

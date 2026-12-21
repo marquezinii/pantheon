@@ -3,48 +3,48 @@ import { render, renderHook, act } from "@testing-library/react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
 
-import { setOmnigentHostConfig, type OmnigentAnalyticsEvent } from "@/lib/host";
+import { setPantheonHostConfig, type PantheonAnalyticsEvent } from "@/lib/host";
 import {
-  emitOmnigentAnalytics,
+  emitPantheonAnalytics,
   emitInteractionPhase,
-  useOmnigentAnalytics,
-  useOmnigentPageView,
+  usePantheonAnalytics,
+  usePantheonPageView,
 } from "@/lib/analytics";
 import { startTimedInteraction } from "@/lib/analyticsEmit";
 
 afterEach(() => {
   // Reset the module-singleton host config between tests. The empty-config
   // guard only blocks clobbering a fetcher, so an analytics-only reset clears.
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
-describe("emitOmnigentAnalytics", () => {
+describe("emitPantheonAnalytics", () => {
   it("is a no-op when no host sink is configured", () => {
     // No throw, nothing to observe — standalone behavior.
-    expect(() => emitOmnigentAnalytics({ type: "click", componentId: "x" })).not.toThrow();
+    expect(() => emitPantheonAnalytics({ type: "click", componentId: "x" })).not.toThrow();
   });
 
   it("forwards the event to the host sink when configured", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
-    const event: OmnigentAnalyticsEvent = {
+    setPantheonHostConfig({ analytics });
+    const event: PantheonAnalyticsEvent = {
       type: "click",
       componentId: "x",
       componentKind: "button",
     };
-    emitOmnigentAnalytics(event);
+    emitPantheonAnalytics(event);
     expect(analytics).toHaveBeenCalledExactlyOnceWith(event);
   });
 
   it("swallows a throwing host sink so it can't break the primary action", () => {
     // The wrappers emit BEFORE running the caller's handler, so a sink that
     // throws must not propagate up and suppress the user's action.
-    setOmnigentHostConfig({
+    setPantheonHostConfig({
       analytics: () => {
         throw new Error("host sink blew up");
       },
     });
-    expect(() => emitOmnigentAnalytics({ type: "click", componentId: "x" })).not.toThrow();
+    expect(() => emitPantheonAnalytics({ type: "click", componentId: "x" })).not.toThrow();
   });
 });
 
@@ -61,7 +61,7 @@ describe("emitInteractionPhase", () => {
 
   it("forwards a start phase, then a complete phase carrying status and duration", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
 
     emitInteractionPhase({ interactionId: "run_1", interactionKind: "agent_run", phase: "start" });
     expect(analytics).toHaveBeenLastCalledWith({
@@ -92,7 +92,7 @@ describe("emitInteractionPhase", () => {
 describe("startTimedInteraction", () => {
   it("emits start immediately, then complete(success) with duration on complete()", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
 
     const interaction = startTimedInteraction("get_session", "sess_1");
     expect(analytics).toHaveBeenCalledExactlyOnceWith({
@@ -115,7 +115,7 @@ describe("startTimedInteraction", () => {
 
   it("fail() completes with a failure status", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
 
     startTimedInteraction("create_session_sandbox", "sess_2").fail();
 
@@ -131,7 +131,7 @@ describe("startTimedInteraction", () => {
 
   it("is idempotent — only the first settle emits a complete", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
 
     const interaction = startTimedInteraction("list_sessions", "l1");
     interaction.complete();
@@ -147,7 +147,7 @@ describe("startTimedInteraction", () => {
 
   it("generates one correlation id shared by start and complete when none is given", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
 
     startTimedInteraction("list_sessions").complete();
 
@@ -159,7 +159,7 @@ describe("startTimedInteraction", () => {
   });
 
   it("never throws even when the host sink throws (telemetry can't break the caller)", () => {
-    setOmnigentHostConfig({
+    setPantheonHostConfig({
       analytics: () => {
         throw new Error("host sink blew up");
       },
@@ -169,11 +169,11 @@ describe("startTimedInteraction", () => {
   });
 });
 
-describe("useOmnigentAnalytics", () => {
+describe("usePantheonAnalytics", () => {
   it("forwards trackInteraction to the host sink", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
-    const { result } = renderHook(() => useOmnigentAnalytics());
+    setPantheonHostConfig({ analytics });
+    const { result } = renderHook(() => usePantheonAnalytics());
 
     result.current.trackInteraction({
       interactionId: "call_1",
@@ -194,8 +194,8 @@ describe("useOmnigentAnalytics", () => {
 
   it("redacts field values by default and forwards only when declared PII-free", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
-    const { result } = renderHook(() => useOmnigentAnalytics());
+    setPantheonHostConfig({ analytics });
+    const { result } = renderHook(() => usePantheonAnalytics());
 
     result.current.trackValueChange("field", "input", "secret text");
     expect(analytics).toHaveBeenLastCalledWith({
@@ -215,8 +215,8 @@ describe("useOmnigentAnalytics", () => {
   });
 });
 
-describe("useOmnigentPageView", () => {
-  // useOmnigentPageView reads useLocation, so it needs a router. Render at a
+describe("usePantheonPageView", () => {
+  // usePantheonPageView reads useLocation, so it needs a router. Render at a
   // fixed path and let a rerender's `path` prop drive navigation.
   const atPath = (path: string) => {
     const Wrapper = ({ children }: { children: ReactNode }) => (
@@ -227,28 +227,28 @@ describe("useOmnigentPageView", () => {
 
   it("fires exactly one page_view on mount", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
-    renderHook(() => useOmnigentPageView("chat"), { wrapper: atPath("/c/a") });
+    setPantheonHostConfig({ analytics });
+    renderHook(() => usePantheonPageView("chat"), { wrapper: atPath("/c/a") });
     expect(analytics).toHaveBeenCalledExactlyOnceWith({ type: "page_view", pageId: "chat" });
   });
 
   it("does not re-fire on re-render at the same path", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
-    const { rerender } = renderHook(() => useOmnigentPageView("chat"), { wrapper: atPath("/c/a") });
+    setPantheonHostConfig({ analytics });
+    const { rerender } = renderHook(() => usePantheonPageView("chat"), { wrapper: atPath("/c/a") });
     rerender();
     expect(analytics).toHaveBeenCalledTimes(1);
   });
 
   it("re-fires under the same pageId when the pathname changes (chat /c/a -> /c/b)", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     // One mounted component (like ChatPage) that navigates between conversations
     // in place. The hook must re-emit on the pathname change even though pageId
     // stays "chat" — the regression this guards against.
     let navigate: ReturnType<typeof useNavigate>;
     function ChatLike() {
-      useOmnigentPageView("chat");
+      usePantheonPageView("chat");
       navigate = useNavigate();
       return null;
     }

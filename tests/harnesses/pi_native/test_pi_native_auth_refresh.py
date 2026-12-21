@@ -19,17 +19,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent import cli_auth
-from omnigent.harnesses.pi_native import auth_command, auth_refresh, credentials
-from omnigent.runner import _entry as runner_entry
+from pantheon import cli_auth
+from pantheon.harnesses.pi_native import auth_command, auth_refresh, credentials
+from pantheon.runner import _entry as runner_entry
 from tests._helpers.polling import poll_until_async
 
-_URL = "https://example.cloud.databricks.com/api/2.0/omnigent"
+_URL = "https://example.cloud.databricks.com/api/2.0/pantheon"
 
 
 def _config(bridge_dir: Path) -> Path:
     path = bridge_dir / "config.json"
-    headers = {"Authorization": "Bearer stale", "X-Omnigent-Runner-Tunnel-Token": "keep"}
+    headers = {"Authorization": "Bearer stale", "X-Pantheon-Runner-Tunnel-Token": "keep"}
     path.write_text(json.dumps({"authHeaders": headers}))
     return path
 
@@ -74,7 +74,7 @@ async def test_refresh_retries_failures_and_keeps_launch_headers(
     finally:
         await _cancel(task)
 
-    assert json.loads(path.read_text())["authHeaders"]["X-Omnigent-Runner-Tunnel-Token"] == "keep"
+    assert json.loads(path.read_text())["authHeaders"]["X-Pantheon-Runner-Tunnel-Token"] == "keep"
     assert calls == [{"url": _URL, "_allow_initial_token": False}] * 4
     assert [r.getMessage() for r in caplog.records] == [
         "Pi bridge auth refresh failed (RuntimeError)"
@@ -88,8 +88,8 @@ async def test_default_interval_renews_cached_token_before_expiry(
     """The runner's real OIDC factory must renew before the bridge bearer lapses."""
     path = _config(tmp_path)
     now = 0.0
-    monkeypatch.delenv("OMNIGENT_PROXY_BEARER_FILE", raising=False)
-    monkeypatch.delenv("OMNIGENT_RUNNER_DELEGATED_AUTH", raising=False)
+    monkeypatch.delenv("PANTHEON_PROXY_BEARER_FILE", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_DELEGATED_AUTH", raising=False)
     monkeypatch.setattr(cli_auth, "_token_file_path", lambda: tmp_path / "tokens.json")
     monkeypatch.setattr(cli_auth, "time", SimpleNamespace(time=lambda: now))
     cli_auth.store_token(_URL, "stale", "test@example.com", expires_at=150)
@@ -299,7 +299,7 @@ async def test_model_auth_refresh_preserves_request_failure_result(
         capture_output=True,
         text=True,
         timeout=5,
-        env={**os.environ, "OMNIGENT_PI_NATIVE_PID": "123"},
+        env={**os.environ, "PANTHEON_PI_NATIVE_PID": "123"},
     )
     assert result.returncode == 1
     auth_dir = tmp_path / auth_command.AUTH_DIR_NAME
@@ -327,7 +327,7 @@ async def test_interrupted_model_refresh_reaps_helper_without_publishing_token(
 ) -> None:
     if os.name != "posix" or shutil.which("node") is None:
         pytest.skip("the native Pi token wrapper requires POSIX and Node")
-    from omnigent.inner._proc import process_alive
+    from pantheon.inner._proc import process_alive
 
     pid_file = tmp_path / "pid"
     script = (

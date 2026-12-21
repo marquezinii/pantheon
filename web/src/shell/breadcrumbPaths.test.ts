@@ -109,8 +109,8 @@ describe("segment folders", () => {
   });
 
   it("titles the workspace root with the workspace's name", () => {
-    expect(folderTitle("", "omnigent")).toBe("omnigent");
-    expect(folderTitle("src/shell", "omnigent")).toBe("src/shell");
+    expect(folderTitle("", "pantheon")).toBe("pantheon");
+    expect(folderTitle("src/shell", "pantheon")).toBe("src/shell");
   });
 });
 

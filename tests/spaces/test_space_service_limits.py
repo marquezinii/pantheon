@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from omnigent.spaces.constraints import MAX_GUARD_BYTES
-from omnigent.spaces.documents import DEFAULT_LIMITS
+from pantheon.spaces.constraints import MAX_GUARD_BYTES
+from pantheon.spaces.documents import DEFAULT_LIMITS
 
 _LIMITS_FILE = (
     Path(__file__).resolve().parents[2] / "web/src/spaces/templates/spaceServiceLimits.json"

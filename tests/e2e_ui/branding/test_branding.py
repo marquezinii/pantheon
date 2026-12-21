@@ -11,7 +11,7 @@ rendered result.
 Covered: custom app name (browser-tab title + sidebar wordmark), custom hero
 heading, an explicit empty heading that hides the hero line instead of falling
 back to the default, the custom in-app logo and favicon, and the "Powered by
-Omnigent" credit — which appears only when branding is set.
+Pantheon" credit — which appears only when branding is set.
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ def test_custom_branding_reshapes_the_landing(page: Page, live_server: str) -> N
     )
 
     # The credit shows because branding is set.
-    expect(page.get_by_test_id("powered-by-omnigent")).to_be_visible()
+    expect(page.get_by_test_id("powered-by-pantheon")).to_be_visible()
 
 
 def test_empty_heading_hides_the_hero_line(page: Page, live_server: str) -> None:
@@ -96,11 +96,11 @@ def test_empty_heading_hides_the_hero_line(page: Page, live_server: str) -> None
     # Neither the custom nor the built-in default heading appears.
     expect(page.get_by_text("What should we build?")).to_have_count(0)
     # The landing did load branded (credit present), so this is a real hide.
-    expect(page.get_by_test_id("powered-by-omnigent")).to_be_visible()
+    expect(page.get_by_test_id("powered-by-pantheon")).to_be_visible()
 
 
 def test_powered_by_false_hides_the_credit(page: Page, live_server: str) -> None:
-    """A branded deployment can explicitly hide the Omnigent attribution."""
+    """A branded deployment can explicitly hide the Pantheon attribution."""
     base_url = live_server
     _stub_logos(page)
     _stub_info(
@@ -110,7 +110,7 @@ def test_powered_by_false_hides_the_credit(page: Page, live_server: str) -> None
     _open_landing(page, base_url)
 
     expect(page.get_by_role("heading", name="Acme Corp")).to_be_visible()
-    expect(page.get_by_test_id("powered-by-omnigent")).to_have_count(0)
+    expect(page.get_by_test_id("powered-by-pantheon")).to_have_count(0)
 
 
 def test_unbranded_keeps_defaults_and_hides_credit(page: Page, live_server: str) -> None:
@@ -120,6 +120,6 @@ def test_unbranded_keeps_defaults_and_hides_credit(page: Page, live_server: str)
     _open_landing(page, base_url)
 
     expect(page.get_by_role("heading", name="What should we build?")).to_be_visible()
-    # Exact, so a project such as "Omnigent Automation" another test created can't match.
-    expect(page.get_by_role("link", name="Omnigent", exact=True)).to_be_visible()
-    expect(page.get_by_test_id("powered-by-omnigent")).to_have_count(0)
+    # Exact, so a project such as "Pantheon Automation" another test created can't match.
+    expect(page.get_by_role("link", name="Pantheon", exact=True)).to_be_visible()
+    expect(page.get_by_test_id("powered-by-pantheon")).to_have_count(0)

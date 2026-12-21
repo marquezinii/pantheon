@@ -6,7 +6,7 @@ import time
 
 import pytest
 
-from omnigent.harnesses.diagnostics import (
+from pantheon.harnesses.diagnostics import (
     bounded_diagnostic_tail,
     detect_sign_in_prompt,
     launcher_install_prompt,
@@ -189,7 +189,7 @@ def test_cookie_redaction_precedes_diagnostic_tail_clipping() -> None:
         ),
         # The launcher's prompt: the address is the last thing printed while it waits.
         (
-            "dbcert: Certificate requested by: omnigent\n"
+            "dbcert: Certificate requested by: pantheon\n"
             "dbcert: Logging in via SSO...\n"
             "dbcert: If the browser does not open automatically, please open the following URL:\n"
             "\n\thttps://databricks.okta.com/oauth2/v1/authorize?client_id=0oa1&state=T4IU\n\n",
@@ -207,7 +207,7 @@ def test_detect_sign_in_prompt_lifts_url_and_code(
     assert prompt.code == expected_code
 
 
-@pytest.mark.parametrize("screen", [None, "", "Starting MCP servers: omnigent", "code: HQ7M-2KPD"])
+@pytest.mark.parametrize("screen", [None, "", "Starting MCP servers: pantheon", "code: HQ7M-2KPD"])
 def test_detect_sign_in_prompt_requires_an_address(screen: str | None) -> None:
     """A code without a link gives the user nothing to open, so it is not a prompt."""
     assert detect_sign_in_prompt(screen) is None
@@ -218,10 +218,10 @@ def test_detect_sign_in_prompt_requires_an_address(screen: str | None) -> None:
     [
         # An agent banner quoting its instructions, with a docs pointer.
         "│ Logfood ingests eng data. Look them up at https://go/eng-data-access.\n"
-        "└ SessionStart says: Open this session in Omnigent: http://127.0.0.1:8931/c/abc\n",
+        "└ SessionStart says: Open this session in Pantheon: http://127.0.0.1:8931/c/abc\n",
         # Ordinary tool output.
-        "Opened https://github.com/omnigent-ai/omnigent/pull/3792) for review.\n",
-        "Tracked in https://linear.app/omnigent/issues/OMNI-1006\n",
+        "Opened https://github.com/marquezinii/pantheon/pull/3792) for review.\n",
+        "Tracked in https://linear.app/pantheon/issues/OMNI-1006\n",
     ],
 )
 def test_detect_sign_in_prompt_ignores_ordinary_addresses(screen: str) -> None:

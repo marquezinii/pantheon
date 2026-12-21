@@ -44,8 +44,8 @@ it.each([
   [{ name: "my-arca", sandbox_provider: "databricks-arca" }, "arca.ssh"],
   [{ name: "conversant-crane", sandbox_provider: "arclet" }, "arclet_conversant-crane.ssh"],
   [
-    { name: "omnigent-arclet-session", sandbox_provider: "arclet" },
-    "arclet_omnigent-arclet-session.ssh",
+    { name: "pantheon-arclet-session", sandbox_provider: "arclet" },
+    "arclet_pantheon-arclet-session.ssh",
   ],
   [{ name: "x".repeat(64), sandbox_provider: "arclet" }, `arclet_${"x".repeat(64)}.ssh`],
 ] as const)("infers the standard SSH target from %j", (host, expected) => {
@@ -129,7 +129,7 @@ it("does not turn an invalid remote target into a local link", () => {
 });
 
 it("uses the existing Electron protocol handler", () => {
-  vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+  vi.stubGlobal("pantheonDesktop", { kind: "electron" });
   const open = vi.fn();
   vi.stubGlobal("open", open);
   launchEditorLink("cursor://vscode-remote/ssh-remote+arclet_dev.ssh/repo");
@@ -142,7 +142,7 @@ it("uses the existing Electron protocol handler", () => {
 });
 
 it("hands browser links off synchronously through a same-context anchor, avoiding frame-src CSP", () => {
-  vi.stubGlobal("omnigentDesktop", undefined);
+  vi.stubGlobal("pantheonDesktop", undefined);
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
     this: HTMLAnchorElement,
   ) {

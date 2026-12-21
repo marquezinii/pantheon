@@ -18,13 +18,13 @@ from fastapi import Request
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Scope
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.db.query_context import current_query_name
-from omnigent.db.utils import get_or_create_engine
-from omnigent.runtime import set_runner_client
-from omnigent.server.app import request_route_template_for_metrics
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.single_flight import PollSingleFlightMiddleware
+from pantheon.db.db_models import workspace_scope
+from pantheon.db.query_context import current_query_name
+from pantheon.db.utils import get_or_create_engine
+from pantheon.runtime import set_runner_client
+from pantheon.server.app import request_route_template_for_metrics
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.single_flight import PollSingleFlightMiddleware
 from tests.budgets import budget
 from tests.server.routes.test_factory_routes import _project
 from tests.server.test_project_access_provider import ALICE, BOB, _build_app, _seed_session
@@ -171,7 +171,7 @@ async def test_poll_burst_shares_only_the_same_viewer(
     if isolation in {"duplicate_order", "custom_auth"}:
         expected_last = [_seed_session(db_uri, BOB)]
     if isolation == "custom_auth":
-        monkeypatch.setenv("OMNIGENT_AUTH_HEADER", "X-Request-Id")
+        monkeypatch.setenv("PANTHEON_AUTH_HEADER", "X-Request-Id")
     app = _build_app(db_uri, tmp_path, None, f"-factory,{POLL_FEATURES}")
     polls = [
         _Poll(app)
@@ -205,7 +205,7 @@ async def test_poll_burst_shares_only_the_same_viewer(
         executions = 2
     tasks = [asyncio.create_task(poll.run()) for poll in polls]
     try:
-        with _blocked_reads(db_uri, "omnigent.conversation_store.list_conversations") as gate:
+        with _blocked_reads(db_uri, "pantheon.conversation_store.list_conversations") as gate:
             entered, release, statements = gate
             await asyncio.gather(*(poll.started.wait() for poll in polls))
             await asyncio.wait_for(entered.wait(), budget(5))
@@ -342,7 +342,7 @@ async def test_github_poll_bursts_share_only_identical_inflight_reads(
                 ("-factory", False, 20),
                 (f"-factory,{POLL_FEATURES}", False, 1),
             ):
-                app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": features})
+                app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": features})
                 entered, release = asyncio.Event(), asyncio.Event()
                 before = len(requests)
                 polls = [
@@ -409,9 +409,9 @@ async def test_board_poll_burst_executes_one_store_read(
             (f"factory,{POLL_FEATURES}", 1),
             ("factory", 20),
         ):
-            app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": features})
+            app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": features})
             polls = [_Poll(app, f"/v1/projects/{project}/tickets") for _ in range(20)]
-            with _blocked_reads(db_uri, "omnigent.factory.ticket_store.list_tickets") as gate:
+            with _blocked_reads(db_uri, "pantheon.factory.ticket_store.list_tickets") as gate:
                 entered, release, statements = gate
                 tasks = [asyncio.create_task(poll.run()) for poll in polls]
                 try:

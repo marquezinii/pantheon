@@ -20,7 +20,7 @@ from typing import Any
 import httpx
 from playwright.sync_api import Page, expect
 
-from omnigent.harnesses.claude_native.forwarder import (
+from pantheon.harnesses.claude_native.forwarder import (
     _forward_available_subagents,
     _PostRetryTracker,
     _read_subagent_forward_state,
@@ -45,7 +45,7 @@ _INTERMEDIATE_TEXT = (
 )
 
 # Markers for the runner's sub-agent wake notice (see
-# ``omnigent.runner.subagent_work._format_subagent_wake_notice``).
+# ``pantheon.runner.subagent_work._format_subagent_wake_notice``).
 _FALSE_NOTICE_MARKER = "finished (completed)"
 _NOTICE_PREFIX = "[System: sub-agent"
 
@@ -144,7 +144,7 @@ def _run_forwarder_tick(
     ``external_subagent_start`` registration, transcript item mirroring, and
     the ``subagent.status`` idle observation.
 
-    :param base_url: Spawned Omnigent server base URL.
+    :param base_url: Spawned Pantheon server base URL.
     :param parent_session_id: Parent conversation id.
     :param bridge_dir: Bridge dir for the forwarder's cursor files.
     :param transcript_path: Parent transcript JSONL path.
@@ -179,7 +179,7 @@ def _run_forwarder_tick(
 def _session_items(base_url: str, session_id: str) -> list[dict[str, Any]]:
     """Return a session's persisted items from the live server.
 
-    :param base_url: Spawned Omnigent server base URL.
+    :param base_url: Spawned Pantheon server base URL.
     :param session_id: Conversation id to read.
     :returns: The raw item dicts, in transcript order.
     """
@@ -242,7 +242,7 @@ def _parent_false_notice(
     The Claude-labelled parent persists injected messages only once Claude
     records them, so the notice is looked for in the model requests too.
 
-    :param base_url: Spawned Omnigent server base URL.
+    :param base_url: Spawned Pantheon server base URL.
     :param session_id: Parent conversation id.
     :param mock_url: Mock LLM server base URL.
     :param requests_before: Captured requests to skip, from before the lull.
@@ -272,7 +272,7 @@ def _nudge_and_find_false_notice(
     """Send the parent one follow-up turn and return a false completion notice if one lands.
 
     :param page: Page open on the parent session.
-    :param base_url: Spawned Omnigent server base URL.
+    :param base_url: Spawned Pantheon server base URL.
     :param session_id: Parent conversation id.
     :param mock_url: Mock LLM server base URL.
     :param requests_before: Captured requests to skip, from before the lull.
@@ -338,11 +338,11 @@ def test_midtask_lull_must_not_deliver_false_completion(
         page.get_by_text("background sub-agent is still running", exact=False).first
     ).to_be_visible(timeout=90_000)
 
-    # 2. Stamp the parent as a Claude Code session, the way ``omnigent
+    # 2. Stamp the parent as a Claude Code session, the way ``pantheon
     # claude`` marks a real one, so the sub-agent events are accepted for it.
     patched = httpx.patch(
         f"{base_url}/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.wrapper": "claude-code-native-ui"}},
+        json={"labels": {"pantheon.wrapper": "claude-code-native-ui"}},
         timeout=10.0,
     )
     assert patched.status_code == 200, patched.text

@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host import mcp_inventory
-from omnigent.host.mcp_inventory import ConfiguredMcpServer
-from omnigent.inner import pi_mcp
-from omnigent.inner.pi_mcp import merge_pi_mcp_config, pi_mcp_servers_from_host
-from omnigent.inner.pi_settings import prepare_managed_pi_agent_dir
-from omnigent.runner.identity import RUNNER_AUTH_SECRET_ENV_VARS
+from pantheon.host import mcp_inventory
+from pantheon.host.mcp_inventory import ConfiguredMcpServer
+from pantheon.inner import pi_mcp
+from pantheon.inner.pi_mcp import merge_pi_mcp_config, pi_mcp_servers_from_host
+from pantheon.inner.pi_settings import prepare_managed_pi_agent_dir
+from pantheon.runner.identity import RUNNER_AUTH_SECRET_ENV_VARS
 
 
 def _server(
@@ -513,7 +513,7 @@ def test_unreadable_user_config_is_linked_not_replaced(
     user_file = pi_agent / "mcp.json"
     user_file.write_text("{not json", encoding="utf-8")
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.inner.pi_mcp"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.inner.pi_mcp"):
         managed = _prepare(home, pi_agent)
 
     assert (managed / "mcp.json").resolve() == user_file.resolve()

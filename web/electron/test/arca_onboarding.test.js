@@ -16,7 +16,7 @@ function fakeChild() {
 }
 
 function setup(child, options = {}) {
-  return startArcaSetup("https://account.databricks.com/omnigent?o=123", {
+  return startArcaSetup("https://account.databricks.com/pantheon?o=123", {
     resolveArcaPath: () => "/fixture/arca",
     spawn: () => child,
     killGraceMs: 5,
@@ -26,7 +26,7 @@ function setup(child, options = {}) {
 
 describe("Arca onboarding setup", () => {
   it("uses a remote TTY and the sign-in browser without changing ordinary connection arguments", () => {
-    const url = "https://account.databricks.com/omnigent?o=123";
+    const url = "https://account.databricks.com/pantheon?o=123";
     const args = buildSetupArgs(url);
     assert.equal(args[0], "ssh");
     assert.ok(args.includes("-tt"));
@@ -70,7 +70,7 @@ describe("Arca onboarding setup", () => {
       onOutput: (text) => output.push(text),
     });
     child.stdout.emit("data", "Isaac login: https://example.com/oauth?state=SECRET");
-    child.stderr.emit("data", "Omnigent login: https://example.com/auth/login?ticket=SECRET");
+    child.stderr.emit("data", "Pantheon login: https://example.com/auth/login?ticket=SECRET");
     let result;
     void run.promise.then((value) => {
       result = value;
@@ -88,7 +88,7 @@ describe("Arca onboarding setup", () => {
     ["Your certificate has expired. Run `arca login`.", 1, "arca-auth"],
     ["Error connecting to arca.", 1, "unreachable"],
     ["bash: isaac: command not found", 127, "missing-remote-cli"],
-    ["OMNIGENT_AUTH_REQUIRED", 1, "omni-auth"],
+    ["PANTHEON_AUTH_REQUIRED", 1, "omni-auth"],
     ["https://example.com/auth/login?ticket=SECRET", 1, "unknown"],
     ["private SSH details", 255, "unreachable"],
   ]) {
@@ -109,7 +109,7 @@ describe("Arca onboarding setup", () => {
   it("separates the safe browser sign-in recovery from the legacy error", async () => {
     const child = fakeChild();
     const run = setup(child);
-    child.stderr.emit("data", "OMNIGENT_AUTH_REQUIRED");
+    child.stderr.emit("data", "PANTHEON_AUTH_REQUIRED");
     child.emit("exit", 1);
     child.emit("close", 1);
 

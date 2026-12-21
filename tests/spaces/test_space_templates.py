@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.spaces.access import TEMPLATE_ONLY
-from omnigent.spaces.service import SpaceError, SpaceService
-from omnigent.stores.space_store import (
+from pantheon.spaces.access import TEMPLATE_ONLY
+from pantheon.spaces.service import SpaceError, SpaceService
+from pantheon.stores.space_store import (
     CapacityExceeded,
     Conflict,
     InvalidInput,
@@ -155,7 +155,7 @@ def test_creating_from_a_template_copies_defaults_never_live_records(spaces: Fix
     assert ids(user, made, "courses") == ["c1"]
     assert ids(user, made, "lessons") == ["l1"]
     assert ids(user, made, "progress") == []
-    from omnigent.spaces.documents import ImmutableDocumentStore
+    from pantheon.spaces.documents import ImmutableDocumentStore
 
     source = ImmutableDocumentStore(spaces.store.space_files(made["id"]), "code/state").get(
         "template", "source"
@@ -242,7 +242,7 @@ def test_using_a_template_without_sample_data_starts_with_no_records(spaces: Fix
 def test_a_grant_landing_while_a_template_is_created_removes_the_new_space(
     spaces: Fixture,
 ) -> None:
-    from omnigent.spaces import service as service_module
+    from pantheon.spaces import service as service_module
 
     owner = spaces.service(1)
     real = service_module.SpaceService._save_settings
@@ -268,7 +268,7 @@ def test_a_grant_landing_while_a_template_is_created_removes_the_new_space(
 def test_a_failed_grant_check_removes_the_new_template_and_its_grants(
     spaces: Fixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.spaces import service as service_module
+    from pantheon.spaces import service as service_module
 
     owner = spaces.service(1)
     real = service_module.SpaceService._save_settings
@@ -319,7 +319,7 @@ def test_a_template_reports_the_viewers_newest_unpublished_draft(spaces: Fixture
 def test_a_pending_draft_write_that_loses_to_another_upload_is_retried(
     spaces: Fixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.spaces.documents import ImmutableDocumentStore
+    from pantheon.spaces.documents import ImmutableDocumentStore
 
     owner = spaces.service(1)
     app = owner.create("Synthetic course", as_template=True)
@@ -347,7 +347,7 @@ def test_a_pending_draft_write_that_loses_to_another_upload_is_retried(
 def test_an_ordinary_space_keeps_no_pending_draft(
     spaces: Fixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.spaces.documents import ImmutableDocumentStore
+    from pantheon.spaces.documents import ImmutableDocumentStore
 
     owner = spaces.service(1)
     app = owner.create("Synthetic board")
@@ -520,7 +520,7 @@ def test_defaults_must_fit_the_revision(spaces: Fixture, defaults: dict, match: 
 
 
 def test_defaults_are_bounded(spaces: Fixture, monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.spaces import service as service_module
+    from pantheon.spaces import service as service_module
 
     monkeypatch.setattr(service_module, "MAX_DEFAULT_RECORDS", 1)
     owner = spaces.service(1)
@@ -601,7 +601,7 @@ def test_starter_collections_from_an_earlier_client_are_refused_not_ignored(
 def test_a_shelf_that_cant_be_written_never_fails_a_template_read(
     spaces: Fixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.spaces import service as service_module
+    from pantheon.spaces import service as service_module
     from tests.spaces.test_space_opened import UnlistedAccess
 
     access = UnlistedAccess(spaces.store)
@@ -627,7 +627,7 @@ def test_a_publish_whose_copy_fails_changes_nothing_for_template_users(
 ) -> None:
     """Publishing copies the revision into code/ before naming it, so a copy that fails (a
     full disk) leaves the template on its previous revision, listed and usable."""
-    from omnigent.spaces import service as service_module
+    from pantheon.spaces import service as service_module
     from tests.spaces.test_space_opened import UnlistedAccess
 
     access = UnlistedAccess(spaces.store)
@@ -657,8 +657,8 @@ def test_a_publish_whose_lock_copy_fails_raises_and_a_retry_publishes(
     the publish fails instead of acknowledging a copy that never happened, the
     template users keep the previous revision, and a retry publishes."""
     pytest.importorskip("databricks.sdk")
-    from omnigent.stores.space_store import Busy
-    from omnigent.stores.space_store.databricks_volume import (
+    from pantheon.stores.space_store import Busy
+    from pantheon.stores.space_store.databricks_volume import (
         _PATH_NS,
         DatabricksVolumeSpaceStore,
         _lock_material,
@@ -720,7 +720,7 @@ def test_a_publish_that_fails_after_its_copy_keeps_the_draft_pending(
 ) -> None:
     """The copy is made before the publication is written: when the write then fails, the
     publication is unchanged and the draft the copy came from is still pending."""
-    from omnigent.spaces.documents import ImmutableDocumentStore
+    from pantheon.spaces.documents import ImmutableDocumentStore
 
     owner = spaces.service(1)
     app = owner.create("Synthetic course", as_template=True)
@@ -751,7 +751,7 @@ def test_a_publish_before_or_after_a_template_is_created_leaves_no_agent_publish
     """A space is discoverable before its template mode is saved. An agent that publishes in
     that window (the space still reads as a space) must not leave a template it published: the
     new space is removed instead, and an agent's publish after the mode is saved is refused."""
-    from omnigent.spaces import service as service_module
+    from pantheon.spaces import service as service_module
 
     owner = spaces.service(1)
     real_make = service_module.SpaceService._make_template
@@ -789,7 +789,7 @@ def test_a_publication_keeps_a_bounded_history_and_publishing_keeps_working(
 ) -> None:
     """The publication document has a size limit, so its list of published revisions is bounded;
     publishing many distinct revisions still works."""
-    from omnigent.spaces import service as service_module
+    from pantheon.spaces import service as service_module
 
     owner = spaces.service(1)
     app = owner.create("Synthetic course", as_template=True)
@@ -811,7 +811,7 @@ def test_a_publish_that_fails_only_in_clearing_its_pending_draft_still_succeeds(
     """Clearing the pending draft is best effort. When it fails after the publication is
     written, the publish succeeds, and rolling back to an older revision doesn't bring the
     published draft back as pending."""
-    from omnigent.spaces.documents import ImmutableDocumentStore
+    from pantheon.spaces.documents import ImmutableDocumentStore
 
     owner = spaces.service(1)
     app = owner.create("Synthetic course", as_template=True)
@@ -846,7 +846,7 @@ def test_a_publish_that_fails_only_in_clearing_its_pending_draft_still_succeeds(
 def test_shared_templates_page_without_skipping_when_one_becomes_unavailable(
     spaces: Fixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.spaces import service as service_module
+    from pantheon.spaces import service as service_module
     from tests.spaces.test_space_opened import UnlistedAccess
 
     access = UnlistedAccess(spaces.store)
@@ -966,7 +966,7 @@ def test_a_rename_waits_out_another_change_holding_the_space(spaces: Fixture) ->
 
 
 def test_template_reads_lock_what_full_scope_writers_lock(spaces: Fixture) -> None:
-    from omnigent.stores.space_store import PrefixedFiles
+    from pantheon.stores.space_store import PrefixedFiles
 
     names: list[str] = []
     files = spaces.store.space_files(spaces.service(1).create("Board")["id"])

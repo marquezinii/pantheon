@@ -154,8 +154,8 @@ def test_github_resources_survive_mixed_versions_and_parked_runner(
     )
     monkeypatch.setenv("PATH", f"{binary}{os.pathsep}{os.environ['PATH']}")
     # The host and every runner it launches share an isolated persistent config.
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / ".omnigent"))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / ".pantheon"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     configure_mock_llm(mock_llm_server_url, [{"text": "COMPAT_READY"}])
     daemon = _spawn_host_daemon(
         tmp_path=tmp_path, live_server=live_server, mock_llm_server_url=mock_llm_server_url
@@ -195,7 +195,7 @@ def test_github_resources_survive_mixed_versions_and_parked_runner(
             [
                 runner_executable(),
                 "-m",
-                "omnigent",
+                "pantheon",
                 "session",
                 "export",
                 "--id",

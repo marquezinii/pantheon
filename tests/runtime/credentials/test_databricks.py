@@ -1,4 +1,4 @@
-"""Tests for omnigent.runtime.credentials.databricks."""
+"""Tests for pantheon.runtime.credentials.databricks."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runtime.credentials.databricks import (
+from pantheon.runtime.credentials.databricks import (
     WorkspaceCreds,
     resolve_databricks_workspace,
 )
@@ -154,7 +154,7 @@ def test_absent_named_profile_raises_not_falls_back_to_default(
 def test_databricks_config_profile_env_var_typo_raises_not_falls_back_to_default(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Simulates: `omnigent run foo.yaml --profile typo-profile --model databricks/m`
+    # Simulates: `pantheon run foo.yaml --profile typo-profile --model databricks/m`
     # _propagate_profile_to_environment sets DATABRICKS_CONFIG_PROFILE="typo-profile".
     # DatabricksAdapter calls resolve_databricks_workspace(None).
     # Without the effective_profile fix, the configparser path receives profile=None,
@@ -310,7 +310,7 @@ def test_oauth_profile_error_recommends_extra_when_sdk_absent(
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
     # Simulate the base install: the SDK package is not importable.
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks._databricks_sdk_importable",
+        "pantheon.runtime.credentials.databricks._databricks_sdk_importable",
         lambda: False,
     )
 
@@ -321,7 +321,7 @@ def test_oauth_profile_error_recommends_extra_when_sdk_absent(
     assert "[oss]" in msg
     assert "malformed" not in msg.lower()
     # Points at the missing package / extra, not the CLI/login session.
-    assert "omnigent[databricks]" in msg
+    assert "pantheon[databricks]" in msg
     assert "databricks auth login" not in msg
 
 
@@ -437,11 +437,11 @@ def test_sdk_value_error_does_not_emit_warning(
     )
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
 
-    with caplog.at_level(logging.DEBUG, logger="omnigent.runtime.credentials.databricks"):
+    with caplog.at_level(logging.DEBUG, logger="pantheon.runtime.credentials.databricks"):
         resolve_databricks_workspace(profile="dev")
 
     module_records = [
-        r for r in caplog.records if r.name == "omnigent.runtime.credentials.databricks"
+        r for r in caplog.records if r.name == "pantheon.runtime.credentials.databricks"
     ]
     # WARNING+ would re-introduce the stderr traceback.
     warnings_or_louder = [r for r in module_records if r.levelno >= logging.WARNING]
@@ -473,7 +473,7 @@ def test_sdk_value_error_omits_frames_at_default_level(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    # A TTY-hosted `omnigent host` mirrors INFO records to the terminal,
+    # A TTY-hosted `pantheon host` mirrors INFO records to the terminal,
     # so at the default level this record must stay frame-free.
     cfg = _write_cfg(
         tmp_path,
@@ -481,7 +481,7 @@ def test_sdk_value_error_omits_frames_at_default_level(
     )
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
 
-    with caplog.at_level(logging.INFO, logger="omnigent.runtime.credentials.databricks"):
+    with caplog.at_level(logging.INFO, logger="pantheon.runtime.credentials.databricks"):
         resolve_databricks_workspace(profile="dev")
 
     info_records = [r for r in caplog.records if "Config(profile=" in r.getMessage()]

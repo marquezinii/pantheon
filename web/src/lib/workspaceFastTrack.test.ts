@@ -19,7 +19,7 @@ function holdingShell(capabilities: string[], { cancel = true }: { cancel?: bool
       }),
   );
   const cancelWorkspaceRequest = vi.fn(async () => ({ ok: true }));
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).pantheonDesktop = {
     kind: "electron",
     workspaceRequest,
     ...(cancel ? { cancelWorkspaceRequest } : {}),
@@ -32,7 +32,7 @@ function holdingShell(capabilities: string[], { cancel = true }: { cancel?: bool
 }
 
 afterEach(() => {
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
   resetWorkspaceFastTrackForTests();
 });
 

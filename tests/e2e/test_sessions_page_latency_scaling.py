@@ -31,8 +31,8 @@ from pathlib import Path
 import pytest
 import sqlalchemy as sa
 
-from dev.benchmarks.omnigent.environment import BenchEnvironment
-from dev.benchmarks.omnigent.seed import seed
+from dev.benchmarks.pantheon.environment import BenchEnvironment
+from dev.benchmarks.pantheon.seed import seed
 
 # The sidebar's page read: first 20 sessions, newest first (the route's
 # defaults for order/sort/kind match what the SPA requests).

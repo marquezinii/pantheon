@@ -22,13 +22,13 @@ async def test_child_create_rejects_unavailable_harness(
 ) -> None:
     agent = await create_test_agent(client)
     parent = (await client.post("/v1/sessions", json={"agent_id": agent["id"]})).json()
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     store = SqlAlchemyConversationStore(db_uri)
     store.set_host_id(parent["id"], "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", workspace="/tmp/workspace")
     store.set_runner_id(parent["id"], "runner_test")
-    from omnigent.harness_availability import HarnessAvailability
-    from omnigent.stores.host_store import HostStore
+    from pantheon.harness_availability import HarnessAvailability
+    from pantheon.stores.host_store import HostStore
 
     report: dict[str, HarnessAvailability] = {"claude-sdk": True}
     if readiness != "absent":
@@ -48,7 +48,7 @@ async def test_child_create_rejects_unavailable_harness(
                     "agent.tar.gz",
                     build_agent_bundle(
                         "jcode-child",
-                        executor={"type": "omnigent", "config": {"harness": "jcode"}},
+                        executor={"type": "pantheon", "config": {"harness": "jcode"}},
                     ),
                     "application/gzip",
                 )
@@ -85,8 +85,8 @@ async def test_child_create_preserves_ready_and_unknown_hosts(
     db_uri: str,
     readiness: dict | None,
 ) -> None:
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.host_store import HostStore
 
     agent = await create_test_agent(client)
     parent = (await client.post("/v1/sessions", json={"agent_id": agent["id"]})).json()
@@ -122,8 +122,8 @@ async def test_child_create_gates_only_the_tmux_backed_harness(
     expected_status: int,
 ) -> None:
     """A host without usable tmux blocks its native harness with tmux repair steps."""
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.host_store import HostStore
 
     agent = await create_test_agent(client)
     parent = (await client.post("/v1/sessions", json={"agent_id": agent["id"]})).json()
@@ -151,7 +151,7 @@ async def test_child_create_gates_only_the_tmux_backed_harness(
         error = response.json()["error"]
         assert error["code"] == "harness_not_configured"
         assert "tmux 3.3 or newer" in error["message"]
-        assert "quit and reopen the Omnigent app" in error["message"]
+        assert "quit and reopen the Pantheon app" in error["message"]
 
 
 @pytest.mark.parametrize("bundle", [False, True])
@@ -164,9 +164,9 @@ async def test_top_level_create_rejects_unavailable_harness(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from omnigent.server.routes import _session_create_validation
-    from omnigent.server.routes._sessions import orchestration
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.routes import _session_create_validation
+    from pantheon.server.routes._sessions import orchestration
+    from pantheon.stores.host_store import HostStore
 
     monkeypatch.setattr(
         orchestration, "_validate_session_workspace", AsyncMock(return_value="/tmp/workspace")
@@ -198,7 +198,7 @@ async def test_top_level_create_rejects_unavailable_harness(
                 "bundle": (
                     "agent.tar.gz",
                     build_agent_bundle(
-                        "jcode-top", executor={"type": "omnigent", "config": {"harness": "jcode"}}
+                        "jcode-top", executor={"type": "pantheon", "config": {"harness": "jcode"}}
                     ),
                     "application/gzip",
                 )
@@ -221,9 +221,9 @@ async def test_agent_id_child_uses_parent_host_even_if_request_names_another(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from omnigent.server.routes._sessions import orchestration
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.routes._sessions import orchestration
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.host_store import HostStore
 
     monkeypatch.setattr(
         orchestration, "_validate_session_workspace", AsyncMock(return_value="/tmp/workspace")
@@ -234,7 +234,7 @@ async def test_agent_id_child_uses_parent_host_even_if_request_names_another(
         client,
         name="jcode-worker",
         executor={
-            "type": "omnigent",
+            "type": "pantheon",
             "config": {"harness": "jcode"},
         },
     )
@@ -274,9 +274,9 @@ async def test_loaded_parent_does_not_require_another_session_read(
     db_uri: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.routes._session_harness_readiness import validate_create_harness_readiness
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.routes._session_harness_readiness import validate_create_harness_readiness
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.host_store import HostStore
 
     agent = await create_test_agent(client)
     parent_id = (await client.post("/v1/sessions", json={"agent_id": agent["id"]})).json()["id"]
@@ -316,10 +316,10 @@ async def test_nested_parent_readiness_has_bounded_reads(
 ) -> None:
     from unittest.mock import Mock
 
-    from omnigent.errors import OmnigentError
-    from omnigent.server.routes._session_harness_readiness import validate_create_harness_readiness
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.errors import PantheonError
+    from pantheon.server.routes._session_harness_readiness import validate_create_harness_readiness
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.host_store import HostStore
 
     agent = await create_test_agent(client)
     store = SqlAlchemyConversationStore(db_uri)
@@ -354,6 +354,6 @@ async def test_nested_parent_readiness_has_bounded_reads(
         host_store=hosts,
         parent=parent,
     )
-    with pytest.raises(OmnigentError, match="not configured"):
+    with pytest.raises(PantheonError, match="not configured"):
         await validation
     assert read.call_count == min(depth, 16)

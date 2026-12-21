@@ -4,7 +4,7 @@ A plane is the part of the server responsible for a set of routes, writes
 and workers. There are two planes, project and session. The default
 `create_app(plane="all")` runs both in one process. The supervisor can run
 them in separate processes sharing a database
-(`omnigent/server/app.py:2519`, `omnigent/planes/supervisor.py:516`).
+(`pantheon/server/app.py:2519`, `pantheon/planes/supervisor.py:516`).
 
 ## Ownership
 
@@ -16,48 +16,48 @@ Follow the state being changed. Adding a session to a ticket changes the
 project's record of work. Delivering a turn to that session changes its
 conversation. The project plane owns the link and the session plane owns
 the turn, even when both requests carry the same project id
-(`omnigent/factory/ticket_store.py:2803`, `omnigent/planes/handlers.py:116`).
+(`pantheon/factory/ticket_store.py:2803`, `pantheon/planes/handlers.py:116`).
 
 The project plane owns the following state and the background work that
 updates, retries or removes it.
 
 - Projects and their settings (`projects.config`), identities and shares
-  (`omnigent/db/db_models.py:976`, `:1000`, `:1352`, `:1414`).
+  (`pantheon/db/db_models.py:976`, `:1000`, `:1352`, `:1414`).
 - Tickets, their number counters and session links. Labels live in
   `project_tickets.tags`. Comments are events in `project_ticket_events`.
   That same table is the notification outbox. The delivery worker updates
   each event's notification state and delivery metadata
-  (`omnigent/db/db_models.py:1085-1086`, `:1198`, `:1207`, `:1245`, `:1297`,
-  `omnigent/factory/ticket_store.py:1933-1937`, `omnigent/factory/notifications.py:1`).
+  (`pantheon/db/db_models.py:1085-1086`, `:1198`, `:1207`, `:1245`, `:1297`,
+  `pantheon/factory/ticket_store.py:1933-1937`, `pantheon/factory/notifications.py:1`).
 - Project agents, files, file comments and board read markers. Files and
   comments use a reserved id derived from the project id in the shared
   `files` and `comments` tables. Read markers use a per-project preference key
-  (`omnigent/factory/project_agents.py:1`, `omnigent/factory/files.py:1`,
-  `omnigent/factory/file_comments.py:1`, `omnigent/factory/seen.py:40`).
+  (`pantheon/factory/project_agents.py:1`, `pantheon/factory/files.py:1`,
+  `pantheon/factory/file_comments.py:1`, `pantheon/factory/seen.py:40`).
 - Project memory, usage, cost totals and Slack links. The beta store keeps
   project documents and events. A Slack binding and its workspace channel
-  claim change together (`omnigent/db/beta_factory_models.py:46`, `:109`,
-  `omnigent/factory/beta/store.py:1`, `omnigent/factory/beta/slack_link.py:291`).
+  claim change together (`pantheon/db/beta_factory_models.py:46`, `:109`,
+  `pantheon/factory/beta/store.py:1`, `pantheon/factory/beta/slack_link.py:291`).
 - Project-scoped automation settings, including a Slack link's watcher.
   A scheduled task can have a project assignment, and a link can also own
-  a watcher through its saved task id (`omnigent/db/db_models.py:2191`,
-  `omnigent/factory/beta/slack_manager.py:1070`).
+  a watcher through its saved task id (`pantheon/db/db_models.py:2191`,
+  `pantheon/factory/beta/slack_manager.py:1070`).
 
 The session plane owns sessions, conversations, their items and labels,
 runners and hosts. The transcript belongs to session even when the
-conversation belongs to a project (`omnigent/db/db_models.py:1471`, `:1586`,
-`:1698`, `omnigent/server/app.py:2897`).
+conversation belongs to a project (`pantheon/db/db_models.py:1471`, `:1586`,
+`:1698`, `pantheon/server/app.py:2897`).
 
 ## Cross-plane access
 
-Use a narrow call in `omnigent/planes/` for another plane's writes. The
+Use a narrow call in `pantheon/planes/` for another plane's writes. The
 project process can only read the conversation store through listed methods.
-Session has no equivalent store guard (`omnigent/server/app.py:2768`,
-`omnigent/planes/guards.py:9-11`, `:16`).
+Session has no equivalent store guard (`pantheon/server/app.py:2768`,
+`pantheon/planes/guards.py:9-11`, `:16`).
 
 The supervised pair wires turn delivery over HTTP. Only tests construct
 `HttpRoleSessions` and `HttpSessionEvents`. Paths below are relative to
-`omnigent/`.
+`pantheon/`.
 
 - **Turn delivery (project to session).** Project installs `HttpTurnDelivery`
   and session opens a private listener (`planes/listeners.py:75-79`, `:83-85`).

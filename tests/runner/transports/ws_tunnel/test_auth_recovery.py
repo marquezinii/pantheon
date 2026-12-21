@@ -11,9 +11,9 @@ from websockets.datastructures import Headers
 from websockets.exceptions import InvalidStatus, InvalidURI
 from websockets.http11 import Response
 
-from omnigent.runner import _entry
-from omnigent.runner.transports.ws_tunnel import serve as serve_module
-from omnigent.util.tunnel_limits import TUNNEL_AUTH_RETRY_CAP_S
+from pantheon.runner import _entry
+from pantheon.runner.transports.ws_tunnel import serve as serve_module
+from pantheon.util.tunnel_limits import TUNNEL_AUTH_RETRY_CAP_S
 
 
 @pytest.mark.parametrize("status", [401, 403, 302])

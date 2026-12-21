@@ -6,7 +6,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from omnigent.runtime import disconnect_outcome
+from pantheon.runtime import disconnect_outcome
 from tests.debug_log_helpers import capture_debug_rows
 
 

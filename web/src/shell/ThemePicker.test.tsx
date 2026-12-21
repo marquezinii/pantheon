@@ -84,7 +84,7 @@ describe("ThemePicker", () => {
   it("lists the current theme, Appearance, then the other palettes", () => {
     renderPicker();
     expect(optionLabels()).toEqual([
-      "Omnigent Default",
+      "Pantheon Default",
       "Appearance",
       "Dracula",
       "GitHub",
@@ -98,10 +98,10 @@ describe("ThemePicker", () => {
     expect(screen.getByRole("option", { name: /Appearance/ })).toHaveTextContent("System");
   });
 
-  it("offers Omnigent Default and names the current palette when another is committed", () => {
+  it("offers Pantheon Default and names the current palette when another is committed", () => {
     act(() => commitThemePalette("nord"));
     renderPicker();
-    expect(optionLabels().slice(0, 3)).toEqual(["Current theme", "Appearance", "Omnigent Default"]);
+    expect(optionLabels().slice(0, 3)).toEqual(["Current theme", "Appearance", "Pantheon Default"]);
     expect(screen.getByRole("option", { name: /Current theme/ })).toHaveTextContent(
       "Nord · System",
     );

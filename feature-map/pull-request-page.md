@@ -112,7 +112,7 @@ answer, how a pending review is finished or discarded, and the commit history.
 ## How to get to it (user POV)
 
 - `tabs-sidebar`: Start the server with
-  `OMNIGENT_FEATURES=workspace_sidebar_v2,pull_requests_v2`, in a desktop app
+  `PANTHEON_FEATURES=workspace_sidebar_v2,pull_requests_v2`, in a desktop app
   or a desktop browser. Open a session whose host serves the pull request
   methods. Choose **New tab → Pull Requests** in the workspace sidebar, then
   select a pull request. It opens in a tab of its own. A session with one pull
@@ -131,8 +131,8 @@ the same entry points show the classic panel. See
 ## Driving it with the repro environment
 
 Preconditions: Build this checkout and launch the isolated instance with
-[Verify Omnigent](skills/verify-omnigent/SKILL.md), with
-`OMNIGENT_FEATURES=workspace_sidebar_v2,pull_requests_v2`. Finish, Discard and
+[Verify Pantheon](skills/verify-pantheon/SKILL.md), with
+`PANTHEON_FEATURES=workspace_sidebar_v2,pull_requests_v2`. Finish, Discard and
 comment recovery need a disposable GitHub pull request and a signed-in host
 account.
 

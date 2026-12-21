@@ -1,7 +1,7 @@
 """Tests for utility endpoints on the FastAPI app (health + version).
 
 These endpoints are defined inline in ``create_app()`` in
-``omnigent/server/app.py`` rather than in a route sub-module, so
+``pantheon/server/app.py`` rather than in a route sub-module, so
 they live here following the source ↔ test directory mirroring rule.
 """
 
@@ -21,19 +21,19 @@ import pytest
 from fastapi import FastAPI, Request
 from PIL import Image
 
-from omnigent.db.utils import get_or_create_engine
-from omnigent.native.native_coding_agents import (
+from pantheon.db.utils import get_or_create_engine
+from pantheon.native.native_coding_agents import (
     ANTIGRAVITY_NATIVE_AGENT_NAME,
     QWEN_NATIVE_AGENT_NAME,
 )
-from omnigent.planes.routes import iter_effective_routes
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import app as server_app
-from omnigent.server.proactive_agent import PROACTIVE_AGENT_NAME
-from omnigent.server.seeded_agents import SEEDED_AGENTS_ENV
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.planes.routes import iter_effective_routes
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import app as server_app
+from pantheon.server.proactive_agent import PROACTIVE_AGENT_NAME
+from pantheon.server.seeded_agents import SEEDED_AGENTS_ENV
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.statements import recorded_statements
 from tests.server.test_session_read_checkout_budget import meter_engine
 
@@ -52,7 +52,7 @@ async def test_health_returns_ok(client: httpx.AsyncClient) -> None:
 async def test_version_returns_source_of_truth_version(
     client: httpx.AsyncClient,
 ) -> None:
-    """GET /api/version returns ``omnigent.version.VERSION``.
+    """GET /api/version returns ``pantheon.version.VERSION``.
 
     The endpoint surfaces the shared source-of-truth constant, authoritative
     regardless of how the package was installed. We deliberately do NOT assert
@@ -61,7 +61,7 @@ async def test_version_returns_source_of_truth_version(
     install, or ``"source"`` placeholder metadata) — asserting equality would
     re-couple to exactly the metadata this change moved off of.
     """
-    from omnigent.version import VERSION
+    from pantheon.version import VERSION
 
     resp = await client.get("/api/version")
     assert resp.status_code == 200
@@ -71,28 +71,28 @@ async def test_version_returns_source_of_truth_version(
     # fetchVersion() falls back to "unknown" in every bug report.
     assert "version" in body
     assert body["version"] == VERSION, (
-        f"Expected version {VERSION!r} from omnigent.version.VERSION, got {body['version']!r}."
+        f"Expected version {VERSION!r} from pantheon.version.VERSION, got {body['version']!r}."
     )
 
 
 def test_server_version_reads_version_constant() -> None:
-    """The server version is the shared ``omnigent.version.VERSION`` constant."""
-    from omnigent.version import VERSION
+    """The server version is the shared ``pantheon.version.VERSION`` constant."""
+    from pantheon.version import VERSION
 
     assert server_app._server_version() == VERSION
 
 
 @pytest.mark.asyncio
 async def test_well_known_manifest_shape(client: httpx.AsyncClient) -> None:
-    """GET /.well-known/omnigent.json returns the version manifest.
+    """GET /.well-known/pantheon.json returns the version manifest.
 
     The desktop shell reads this BEFORE loading the SPA to decide how to open a
     window, so the envelope keys are a contract: every one asserted here is a
     key a shipped shell may branch on.
     """
-    from omnigent.version import VERSION
+    from pantheon.version import VERSION
 
-    resp = await client.get("/.well-known/omnigent.json")
+    resp = await client.get("/.well-known/pantheon.json")
     assert resp.status_code == 200
     # JSON, not the SPA's index.html — see the not-swallowed test below.
     assert resp.headers["content-type"].startswith("application/json")
@@ -126,7 +126,7 @@ async def test_well_known_manifest_is_unauthed(client: httpx.AsyncClient) -> Non
     The shell consults it before the app loads — i.e. before any login could
     have happened — so an auth gate here would defeat its purpose entirely.
     """
-    resp = await client.get("/.well-known/omnigent.json", headers={"Cookie": ""})
+    resp = await client.get("/.well-known/pantheon.json", headers={"Cookie": ""})
     assert resp.status_code == 200
     assert resp.json()["manifest_version"] >= 1
 
@@ -141,7 +141,7 @@ def test_well_known_prefix_is_not_spa_fallback() -> None:
     manifest. The 404 is what makes "no manifest" detectable, and therefore
     what makes the pre-manifest fallback path work at all.
     """
-    assert server_app._is_web_ui_api_fallback_path(".well-known/omnigent.json")
+    assert server_app._is_web_ui_api_fallback_path(".well-known/pantheon.json")
     assert server_app._is_web_ui_api_fallback_path(".well-known/anything-else")
     # Sanity: a real client route still falls through to index.html.
     assert not server_app._is_web_ui_api_fallback_path("c/conv_abc123")
@@ -181,7 +181,7 @@ def _register_live_runner(app: FastAPI, runner_id: str) -> None:
         registry on ``app.state.tunnel_registry``).
     :param runner_id: Runner id to register, e.g. ``"rnr_live"``.
     """
-    from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
+    from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
 
     app.state.tunnel_registry.register(
         runner_id,
@@ -217,9 +217,9 @@ def _build_liveness_app(
     :returns: A :class:`_LivenessApp` carrying the app to drive
         ``/health`` against and the store to seed conversations in.
     """
-    from omnigent.server.app import create_app
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.app import create_app
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.host_store import HostStore
 
     conversation_store = SqlAlchemyConversationStore(db_uri)
     host_store = HostStore(db_uri)
@@ -297,7 +297,7 @@ async def test_health_batch_reports_strict_runner_and_host_liveness(
     stopped = conversation_store.create_conversation(
         runner_id="rnr_dead4", host_id="2fd786c75c03cfbbec099a6820c08b62", workspace="/tmp/ws"
     )
-    conversation_store.set_labels(stopped.id, {"omnigent.stopped": "true"})
+    conversation_store.set_labels(stopped.id, {"pantheon.stopped": "true"})
 
     ids = ",".join(
         [
@@ -432,7 +432,7 @@ async def test_health_reports_host_version_from_live_registry(
     session info popover renders next to the server version. This is the
     non-``None`` counterpart to the DB-only rows in the batch test.
     """
-    from omnigent.host.frames import HostHelloFrame
+    from pantheon.host.frames import HostHelloFrame
 
     wired = _build_liveness_app(db_uri, tmp_path)
     app = wired.app
@@ -471,7 +471,7 @@ async def test_info_includes_server_version(
     constant (same source as ``/api/version``) — so the web UI can show it
     in the session info popover's version footer without a second fetch.
     """
-    from omnigent.version import VERSION
+    from pantheon.version import VERSION
 
     resp = await client.get("/v1/info")
     assert resp.status_code == 200
@@ -497,7 +497,7 @@ def _build_branding_app(
     server_config: dict[str, object] | None = None,
     **create_app_kwargs: Any,
 ) -> FastAPI:
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
     artifact_store = LocalArtifactStore(str(tmp_path / f"artifacts-{label}"))
     return server_app.create_app(
@@ -522,7 +522,7 @@ async def test_info_harness_install_gate_overrides_feature_snapshot(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Static and callable gates keep both info fields synchronized."""
-    monkeypatch.setenv("OMNIGENT_FEATURES", "harness_install,sidebar_owner_filter_all_default")
+    monkeypatch.setenv("PANTHEON_FEATURES", "harness_install,sidebar_owner_filter_all_default")
     env_app = _build_branding_app(db_uri, tmp_path, "install-env")
     static_off_app = _build_branding_app(
         db_uri,
@@ -531,7 +531,7 @@ async def test_info_harness_install_gate_overrides_feature_snapshot(
         harness_install=False,
         sidebar_owner_filter_all_default=False,
     )
-    monkeypatch.setenv("OMNIGENT_FEATURES", "")
+    monkeypatch.setenv("PANTHEON_FEATURES", "")
     static_on_app = _build_branding_app(
         db_uri,
         tmp_path,
@@ -731,7 +731,7 @@ async def test_branding_logo_route_serves_only_validated_asset_pre_auth(
     assets.mkdir()
     payload = _branding_png((25, 100, 200, 255))
     (assets / "logo.png").write_bytes(payload)
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(config))
+    monkeypatch.setenv("PANTHEON_CONFIG", str(config))
 
     app = _build_branding_app(db_uri, tmp_path, "pre-auth")
     transport = httpx.ASGITransport(app=app)
@@ -773,7 +773,7 @@ async def test_branding_snapshot_performs_no_request_time_io_or_decode(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    from omnigent.server import server_config as server_config_module
+    from pantheon.server import server_config as server_config_module
 
     config = tmp_path / "config.yaml"
     config.write_text(
@@ -789,7 +789,7 @@ async def test_branding_snapshot_performs_no_request_time_io_or_decode(
     logo = assets / "logo.png"
     payload = _branding_png((25, 100, 200, 255))
     logo.write_bytes(payload)
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(config))
+    monkeypatch.setenv("PANTHEON_CONFIG", str(config))
 
     config_loads = 0
     logo_reads = 0
@@ -879,7 +879,7 @@ async def test_well_known_manifest_server_name(
     )
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        manifest = (await client.get("/.well-known/omnigent.json")).json()
+        manifest = (await client.get("/.well-known/pantheon.json")).json()
         info_branding = (await client.get("/v1/info")).json()["branding"]
 
     assert manifest["server_name"] == expected
@@ -903,7 +903,7 @@ async def test_branding_snapshot_is_immutable_and_isolated_per_app(
     first_logo = first_assets / "logo.png"
     first_payload = _branding_png((25, 100, 200, 255))
     first_logo.write_bytes(first_payload)
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(first_config))
+    monkeypatch.setenv("PANTHEON_CONFIG", str(first_config))
     first_app = _build_branding_app(db_uri, tmp_path, "first")
 
     updated_payload = _branding_png((200, 100, 25, 255))
@@ -918,10 +918,10 @@ async def test_branding_snapshot_is_immutable_and_isolated_per_app(
     second_assets.mkdir()
     second_payload = _branding_png((100, 25, 200, 255))
     (second_assets / "logo.png").write_bytes(second_payload)
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(second_config))
+    monkeypatch.setenv("PANTHEON_CONFIG", str(second_config))
     second_app = _build_branding_app(db_uri, tmp_path, "second")
 
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(first_config))
+    monkeypatch.setenv("PANTHEON_CONFIG", str(first_config))
     recreated_app = _build_branding_app(db_uri, tmp_path, "recreated")
 
     async def _branding(app: FastAPI) -> tuple[dict[str, object], bytes]:
@@ -957,7 +957,7 @@ async def test_branding_missing_at_startup_remains_missing_until_app_recreation(
     config.write_text("branding:\n  logo: logo.png\n")
     assets = tmp_path / "branding-assets"
     assets.mkdir()
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(config))
+    monkeypatch.setenv("PANTHEON_CONFIG", str(config))
     missing_app = _build_branding_app(db_uri, tmp_path, "missing")
 
     payload = _branding_png((25, 100, 200, 255))
@@ -1040,7 +1040,7 @@ async def test_health_unbound_fork_of_coding_session_reads_offline(
     previously short-circuited to "online" unconditionally. The
     fork-source label (set when the source had a workspace) flips that:
 
-    - a fork carrying ``omnigent.fork.source_id`` reads offline, so the
+    - a fork carrying ``pantheon.fork.source_id`` reads offline, so the
       first message routes into the directory picker instead of dropping
       against a runner that can't start;
     - a fork without it (chat-only source, CUJ 2) stays online and
@@ -1050,12 +1050,12 @@ async def test_health_unbound_fork_of_coding_session_reads_offline(
     ``_bulk_runner_online``: if that branch reverts to ``True`` for all
     unbound sessions, the coding-fork assertion fails.
     """
-    from omnigent.server.app import create_app
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.server.app import create_app
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.host_store import HostStore
 
     conversation_store = SqlAlchemyConversationStore(db_uri)
     host_store = HostStore(db_uri)
@@ -1065,7 +1065,7 @@ async def test_health_unbound_fork_of_coding_session_reads_offline(
     # difference between them.
     coding_fork = conversation_store.create_conversation()
     conversation_store.set_labels(
-        coding_fork.id, {"omnigent.fork.source_id": "e9f8f58523cec9a57d3bdf93be543e8c"}
+        coding_fork.id, {"pantheon.fork.source_id": "e9f8f58523cec9a57d3bdf93be543e8c"}
     )
     chat_fork = conversation_store.create_conversation()
 
@@ -1109,12 +1109,12 @@ def test_generic_credentials_route_does_not_shadow_detected(
     """
     from starlette.routing import Match
 
-    from omnigent.server.app import create_app
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.server.app import create_app
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.host_store import HostStore
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     app = create_app(
@@ -1175,21 +1175,21 @@ def test_create_app_sends_the_env_chrome_profile_setup_only_while_the_feature_is
     expected: str | None,
 ) -> None:
     """An explicit setting wins over the server's env var; feature off sends nothing."""
-    from omnigent.runner.chrome_browser_profile import (
+    from pantheon.runner.chrome_browser_profile import (
         ChromeBrowserProfileSetup,
         parse_profile_setup,
     )
-    from omnigent.server.app import create_app
-    from omnigent.server.feature_flags import resolve_feature_flags
-    from omnigent.server.routes import host_tunnel
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.app import create_app
+    from pantheon.server.feature_flags import resolve_feature_flags
+    from pantheon.server.routes import host_tunnel
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.host_store import HostStore
 
     parse_profile_setup.cache_clear()
     if env_value is None:
-        monkeypatch.delenv("OMNIGENT_CHROME_BROWSER_PROFILE_SETUP", raising=False)
+        monkeypatch.delenv("PANTHEON_CHROME_BROWSER_PROFILE_SETUP", raising=False)
     else:
-        monkeypatch.setenv("OMNIGENT_CHROME_BROWSER_PROFILE_SETUP", env_value)
+        monkeypatch.setenv("PANTHEON_CHROME_BROWSER_PROFILE_SETUP", env_value)
     sent: list[object] = []
     build_router = host_tunnel.create_host_tunnel_router
 
@@ -1206,7 +1206,7 @@ def test_create_app_sends_the_env_chrome_profile_setup_only_while_the_feature_is
         artifact_store=artifact_store,
         host_store=HostStore(db_uri),
         agent_cache=AgentCache(artifact_store=artifact_store, cache_dir=tmp_path / "cache"),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": features}),
+        feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": features}),
         chrome_browser_profile_setup=(
             ChromeBrowserProfileSetup(setup_start_url=_EXPLICIT_START_URL) if explicit else None
         ),
@@ -1224,11 +1224,11 @@ async def test_create_app_mounts_the_chrome_browser_routes_and_says_when_theyre_
     """Always mounted, so a server with the feature off says so instead of a bare 404."""
     from httpx import ASGITransport, AsyncClient
 
-    from omnigent.server.app import create_app
-    from omnigent.server.feature_flags import resolve_feature_flags
-    from omnigent.server.routes.chrome_browser_setup import CHROME_BROWSER_TURNED_OFF
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.app import create_app
+    from pantheon.server.feature_flags import resolve_feature_flags
+    from pantheon.server.routes.chrome_browser_setup import CHROME_BROWSER_TURNED_OFF
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.host_store import HostStore
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     app = create_app(
@@ -1238,7 +1238,7 @@ async def test_create_app_mounts_the_chrome_browser_routes_and_says_when_theyre_
         artifact_store=artifact_store,
         host_store=HostStore(db_uri),
         agent_cache=AgentCache(artifact_store=artifact_store, cache_dir=tmp_path / "cache"),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": features}),
+        feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": features}),
     )
     path = "/v1/hosts/0123456789abcdef0123456789abcdef/chrome_browser/host_chrome"
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -1260,26 +1260,26 @@ async def test_health_unbound_imported_session_reads_offline(
     """
     An unbound imported transcript reads offline; a plain session online.
 
-    Both are unbound (no runner, no host). The ``omnigent.import.source``
+    Both are unbound (no runner, no host). The ``pantheon.import.source``
     label is the difference: an import has no live executor anywhere, so it
     must launch a runner on a host first and reads ``runner_online: false``
     (routing the open view to the resume picker). A plain unbound session
     resumes in-process and stays online. Regression guard for the
     ``imported`` branch of ``_bulk_session_liveness``.
     """
-    from omnigent.server.app import create_app
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.server.app import create_app
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.host_store import HostStore
 
     conversation_store = SqlAlchemyConversationStore(db_uri)
     host_store = HostStore(db_uri)
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
 
     imported = conversation_store.create_conversation()
-    conversation_store.set_labels(imported.id, {"omnigent.import.source": "claude"})
+    conversation_store.set_labels(imported.id, {"pantheon.import.source": "claude"})
     plain = conversation_store.create_conversation()
 
     app = create_app(
@@ -1327,13 +1327,13 @@ async def test_host_route_for_live_host_on_another_replica(
     model picker loading for a host that is online on another replica.
     ``None`` omits ``host_sharded`` to cover the constructor default.
     """
-    from omnigent.server.app import create_app
-    from omnigent.server.routes._host_launch import configure_host_sharding
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.server.app import create_app
+    from pantheon.server.routes._host_launch import configure_host_sharding
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.host_store import HostStore
 
     host_id = "host_0123456789abcdef0123456789abcdef"
     host_store = HostStore(db_uri)
@@ -1362,10 +1362,10 @@ async def test_host_route_for_live_host_on_another_replica(
 
 
 _LIVE_HOST_ID = "0123456789abcdef0123456789abcdef"
-_SLICE_KEY_HEADER = "X-Databricks-Omnigent-Slice-Key"
+_SLICE_KEY_HEADER = "X-Databricks-Pantheon-Slice-Key"
 _RESEND_KEYED = f"resend with header {_SLICE_KEY_HEADER}: {_LIVE_HOST_ID}"
 _RESEND_KEYLESS = (
-    f"resend without the {_SLICE_KEY_HEADER} header or omnigent_slice_key query parameter"
+    f"resend without the {_SLICE_KEY_HEADER} header or pantheon_slice_key query parameter"
 )
 
 
@@ -1383,15 +1383,15 @@ _RESEND_KEYLESS = (
         # Ingress hashes the literal key; the host dials with the bare id.
         ({_SLICE_KEY_HEADER: f"host_{_LIVE_HOST_ID}"}, {}, _LIVE_HOST_ID, _RESEND_KEYED),
         ({_SLICE_KEY_HEADER: _LIVE_HOST_ID}, {}, None, _RESEND_KEYLESS),
-        ({}, {"omnigent_slice_key": _LIVE_HOST_ID}, None, _RESEND_KEYLESS),
+        ({}, {"pantheon_slice_key": _LIVE_HOST_ID}, None, _RESEND_KEYLESS),
         # Like ingress, a non-empty header wins over the query fallback.
         (
             {_SLICE_KEY_HEADER: "fedcba9876543210fedcba9876543210"},
-            {"omnigent_slice_key": _LIVE_HOST_ID},
+            {"pantheon_slice_key": _LIVE_HOST_ID},
             _LIVE_HOST_ID,
             _RESEND_KEYED,
         ),
-        ({_SLICE_KEY_HEADER: ""}, {"omnigent_slice_key": _LIVE_HOST_ID}, None, _RESEND_KEYLESS),
+        ({_SLICE_KEY_HEADER: ""}, {"pantheon_slice_key": _LIVE_HOST_ID}, None, _RESEND_KEYLESS),
     ],
     ids=[
         "keyless",
@@ -1418,10 +1418,10 @@ async def test_wrong_replica_names_the_slice_key_that_reaches_the_host(
     request already keyed to the host must be resent keyless, because its tunnel
     dialed the default route.
     """
-    from omnigent.server.app import create_app
-    from omnigent.server.routes._host_launch import configure_host_sharding
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.app import create_app
+    from pantheon.server.routes._host_launch import configure_host_sharding
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.host_store import HostStore
     from tests.server.helpers import create_test_agent
 
     host_store = HostStore(db_uri)
@@ -1526,7 +1526,7 @@ def polly_src_copy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def _independent_seed_stores(tmp_path: Path, label: str) -> _SeedStores:
     """A fresh, migrated, independent set of seed stores under ``tmp_path``."""
-    from omnigent.db.utils import get_or_create_engine
+    from pantheon.db.utils import get_or_create_engine
 
     uri = f"sqlite:///{tmp_path / f'{label}.db'}"
     get_or_create_engine(uri)  # run migrations, same path as production
@@ -1545,7 +1545,7 @@ def test_builtin_agent_id_is_stable_across_independent_stores(tmp_path: Path) ->
     """A built-in's id is identical across two independent fresh stores — the
     contract the multi-tenant deployment needs. A revert to the random
     ``generate_agent_id()`` makes the two ids differ and fails this test."""
-    from omnigent.db.utils import builtin_agent_id
+    from pantheon.db.utils import builtin_agent_id
 
     a = _independent_seed_stores(tmp_path, "a")
     b = _independent_seed_stores(tmp_path, "b")
@@ -1563,7 +1563,7 @@ def test_ensure_extra_builtin_agents_skips_bad_path_and_seeds_good(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A bad entry in OMNIGENT_BUILTIN_AGENT_DIRS is logged + skipped, not fatal.
+    """A bad entry in PANTHEON_BUILTIN_AGENT_DIRS is logged + skipped, not fatal.
 
     Operator-supplied paths may be wrong (typo, stale mount). One bad entry
     must not crash server startup nor block a valid entry from registering.
@@ -1601,7 +1601,7 @@ def test_ensure_default_native_agents_seeds_qwen_card(seed_stores: _SeedStores) 
     The native seeding loop registers qwen-native-ui as a picker-renderable built-in.
 
     The new-session picker reads built-ins from ``GET /v1/agents``; without this
-    seeder Qwen Code only appears after the ``omnigent qwen`` CLI first registers
+    seeder Qwen Code only appears after the ``pantheon qwen`` CLI first registers
     it, so it was absent from the Web UI dropdown.
     """
     server_app._ensure_default_native_agents(
@@ -1628,8 +1628,8 @@ def test_ensure_default_native_agents_seeds_every_native_agent(
     :func:`builtin_agent_id`, with a retrievable bundle. A harness dropped from
     the loop — or seeded under the wrong name/id — is caught here.
     """
-    from omnigent.db.utils import builtin_agent_id
-    from omnigent.native.native_coding_agents import NATIVE_CODING_AGENTS
+    from pantheon.db.utils import builtin_agent_id
+    from pantheon.native.native_coding_agents import NATIVE_CODING_AGENTS
 
     server_app._ensure_default_native_agents(
         seed_stores.agent_store,
@@ -1656,23 +1656,23 @@ def test_ensure_default_acp_agents_seeds_configured_agent(
     This is the ACP analogue of the native seeding: the New-Session picker reads
     built-ins from ``GET /v1/agents``, so a configured ACP agent must seed to
     appear — the same way ``opencode-native-ui`` etc. do. It is the operator's
-    own agent, so an ``OMNIGENT_SEEDED_AGENTS`` allowlist never trims it; the
+    own agent, so an ``PANTHEON_SEEDED_AGENTS`` allowlist never trims it; the
     packaged ACP rows do obey the allowlist.
 
     **What breaks if this fails**: a user with Devin (or any ``acp:`` agent) set
     up on their machine never sees it in the web picker.
     """
-    from omnigent.db.utils import builtin_agent_id
-    from omnigent.onboarding.acp_auth import AcpAgentEntry
+    from pantheon.db.utils import builtin_agent_id
+    from pantheon.onboarding.acp_auth import AcpAgentEntry
 
     # A display label with a space ("Gemini CLI") must not become the agent name
     # (spec names are [a-zA-Z0-9_-]+); the slug is used instead.
     entry = AcpAgentEntry(
         slug="gemini-cli", name="Gemini CLI", command="gemini --experimental-acp"
     )
-    monkeypatch.setattr("omnigent.onboarding.acp_auth.acp_agents", lambda *a, **k: [entry])
+    monkeypatch.setattr("pantheon.onboarding.acp_auth.acp_agents", lambda *a, **k: [entry])
     # No builtin ACP CLI installed, so only the configured agent seeds.
-    monkeypatch.setattr("omnigent._platform.resolve_cli_binary", lambda _b, **k: None)
+    monkeypatch.setattr("pantheon._platform.resolve_cli_binary", lambda _b, **k: None)
 
     owned = server_app._ensure_default_acp_agents(
         seed_stores.agent_store, seed_stores.artifact_store, seed_stores.agent_cache, allowlist
@@ -1717,11 +1717,11 @@ def test_ensure_default_acp_agents_seeds_builtin_cli_rows_without_a_local_binary
     runner attached to it has them installed — the row is never seeded, so no
     per-host filter can bring it back.
     """
-    from omnigent.acp_cli_harnesses import ACP_CLI_HARNESSES
+    from pantheon.acp_cli_harnesses import ACP_CLI_HARNESSES
 
-    monkeypatch.setattr("omnigent.onboarding.acp_auth.acp_agents", lambda *a, **k: [])
+    monkeypatch.setattr("pantheon.onboarding.acp_auth.acp_agents", lambda *a, **k: [])
     # No vendor CLI resolves here — the remote-server / app-container shape.
-    monkeypatch.setattr("omnigent._platform.resolve_cli_binary", lambda _b, **k: None)
+    monkeypatch.setattr("pantheon._platform.resolve_cli_binary", lambda _b, **k: None)
 
     server_app._ensure_default_acp_agents(
         seed_stores.agent_store, seed_stores.artifact_store, seed_stores.agent_cache
@@ -1750,15 +1750,15 @@ def test_ensure_default_acp_agents_configured_agent_beats_same_slug_builtin(
     import io
     import tarfile
 
-    from omnigent.db.utils import builtin_agent_id
-    from omnigent.onboarding.acp_auth import AcpAgentEntry
-    from omnigent.spec import load
+    from pantheon.db.utils import builtin_agent_id
+    from pantheon.onboarding.acp_auth import AcpAgentEntry
+    from pantheon.spec import load
 
     entry = AcpAgentEntry(slug="devin", name="Devin", command="devin acp --model swe-1-7-medium")
-    monkeypatch.setattr("omnigent.onboarding.acp_auth.acp_agents", lambda *a, **k: [entry])
+    monkeypatch.setattr("pantheon.onboarding.acp_auth.acp_agents", lambda *a, **k: [entry])
     # Both vendor CLIs are installed, so the devin row would otherwise seed too.
     monkeypatch.setattr(
-        "omnigent._platform.resolve_cli_binary", lambda _b, **k: "/usr/local/bin/x"
+        "pantheon._platform.resolve_cli_binary", lambda _b, **k: "/usr/local/bin/x"
     )
 
     server_app._ensure_default_acp_agents(
@@ -1794,10 +1794,10 @@ def test_ensure_default_acp_agents_seeds_no_slug_rows_without_acp_config(
     **What breaks if this fails**: the picker grows a row for a slug no config
     defines, and choosing it fails at spawn with an unresolvable ACP command.
     """
-    from omnigent.acp_cli_harnesses import ACP_CLI_HARNESSES
+    from pantheon.acp_cli_harnesses import ACP_CLI_HARNESSES
 
-    monkeypatch.setattr("omnigent.onboarding.acp_auth.acp_agents", lambda *a, **k: [])
-    monkeypatch.setattr("omnigent._platform.resolve_cli_binary", lambda _b, **k: None)
+    monkeypatch.setattr("pantheon.onboarding.acp_auth.acp_agents", lambda *a, **k: [])
+    monkeypatch.setattr("pantheon._platform.resolve_cli_binary", lambda _b, **k: None)
 
     server_app._ensure_default_acp_agents(
         seed_stores.agent_store, seed_stores.artifact_store, seed_stores.agent_cache
@@ -1819,8 +1819,8 @@ def test_ensure_default_acp_agents_survives_unreadable_config(
     def _boom(*_a: object, **_k: object) -> list[object]:
         raise ValueError("bad acp: block")
 
-    monkeypatch.setattr("omnigent.onboarding.acp_auth.acp_agents", _boom)
-    monkeypatch.setattr("omnigent._platform.resolve_cli_binary", lambda _b, **k: None)
+    monkeypatch.setattr("pantheon.onboarding.acp_auth.acp_agents", _boom)
+    monkeypatch.setattr("pantheon._platform.resolve_cli_binary", lambda _b, **k: None)
 
     # Must not raise — startup calls this and a bad user config can't take the
     # whole server down.
@@ -1856,7 +1856,7 @@ def test_build_acp_bundle_carries_the_harness_id(tmp_path: Path) -> None:
     import io
     import tarfile
 
-    from omnigent.spec import load
+    from pantheon.spec import load
 
     data = server_app._build_acp_bundle(harness="acp:devin", name="devin")
     dest = tmp_path / "bundle"
@@ -1871,10 +1871,10 @@ def test_ensure_default_native_agents_raises_when_provider_missing(
     seed_stores: _SeedStores, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A native agent with no provider row raises instead of silently unseeding."""
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
 
     monkeypatch.setattr(server_app, "native_provider_for_key", lambda _key: None)
-    with pytest.raises(OmnigentError, match="no provider row to seed from"):
+    with pytest.raises(PantheonError, match="no provider row to seed from"):
         server_app._ensure_default_native_agents(
             seed_stores.agent_store,
             seed_stores.artifact_store,
@@ -1884,17 +1884,17 @@ def test_ensure_default_native_agents_raises_when_provider_missing(
 
 def test_build_native_bundle_raises_without_materialize_hook() -> None:
     """A provider missing its ``materialize_agent_spec`` hook raises loudly."""
-    from omnigent.errors import OmnigentError
-    from omnigent.harness_plugins import NativeHarnessProvider
+    from pantheon.errors import PantheonError
+    from pantheon.harness_plugins import NativeHarnessProvider
 
     provider = NativeHarnessProvider(
         key="ghost",
-        run_native="omnigent.ghost_native:run_ghost_native",
-        auto_create_terminal="omnigent.runner.native:_launch_ghost",
-        input_ready_probe="omnigent.ghost_native.bridge:native_input_ready",
+        run_native="pantheon.ghost_native:run_ghost_native",
+        auto_create_terminal="pantheon.runner.native:_launch_ghost",
+        input_ready_probe="pantheon.ghost_native.bridge:native_input_ready",
         materialize_agent_spec=None,
     )
-    with pytest.raises(OmnigentError, match="no materialize_agent_spec hook"):
+    with pytest.raises(PantheonError, match="no materialize_agent_spec hook"):
         server_app._build_native_bundle(provider)
 
 
@@ -2469,12 +2469,12 @@ def test_ensure_default_agents_hides_a_built_in_row_an_earlier_version_seeded(
     devin_hidden: bool,
 ) -> None:
     """A retired built-in obeys the allowlist like a packaged one; other server agents don't."""
-    from omnigent.db.utils import builtin_agent_id, generate_agent_id
+    from pantheon.db.utils import builtin_agent_id, generate_agent_id
 
     # Later rows sort after earlier ones, so the retired row lands past the first page.
     ticks = iter(range(1_000, 100_000))
     monkeypatch.setattr(
-        "omnigent.stores.agent_store.sqlalchemy_store.now_epoch", lambda: next(ticks)
+        "pantheon.stores.agent_store.sqlalchemy_store.now_epoch", lambda: next(ticks)
     )
     seed_stores.agent_store.create(generate_agent_id(), "house-agent", "house/bundle")
     for index in range(100):
@@ -2524,7 +2524,7 @@ def test_ensure_default_agents_allowlist_recognizes_every_packaged_name(
     seed_stores: _SeedStores, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An empty allowlist hides every packaged row; naming them all hides none."""
-    monkeypatch.setattr("omnigent.onboarding.acp_auth.acp_agents", lambda *a, **k: [])
+    monkeypatch.setattr("pantheon.onboarding.acp_auth.acp_agents", lambda *a, **k: [])
     stores = (seed_stores.agent_store, seed_stores.artifact_store, seed_stores.agent_cache)
     monkeypatch.setenv(SEEDED_AGENTS_ENV, "")
     packaged = server_app._ensure_default_agents(*stores)
@@ -2548,9 +2548,9 @@ def _build_api_only_app(db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyP
     mount the SPA), so point ``_WEB_UI_DIST`` at an empty path to force the
     API-only fallback branch under test.
     """
-    from omnigent.server.app import create_app
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.app import create_app
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.host_store import HostStore
 
     monkeypatch.setattr(server_app, "_WEB_UI_DIST", tmp_path / "no-web-ui")
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
@@ -2579,7 +2579,7 @@ async def test_api_only_root_serves_html_200_to_any_client(
             assert resp.status_code == 200, headers
             assert resp.headers["content-type"].startswith("text/html"), headers
             assert "web UI" in resp.text
-            assert "OMNIGENT_SKIP_WEB_UI" in resp.text
+            assert "PANTHEON_SKIP_WEB_UI" in resp.text
 
 
 @pytest.mark.asyncio
@@ -2629,7 +2629,7 @@ async def test_health_derives_runner_online_from_fresh_row_stamp(
     """
     import time
 
-    from omnigent.stores.conversation_store import RUNNER_LIVENESS_TTL_S
+    from pantheon.stores.conversation_store import RUNNER_LIVENESS_TTL_S
 
     wired = _build_liveness_app(db_uri, tmp_path)
     app = wired.app
@@ -2683,7 +2683,7 @@ def test_load_debug_routers_module_without_list_is_skipped() -> None:
 
 def test_load_debug_routers_collects_entries() -> None:
     """The benchmark debug router module exposes a mountable DEBUG_ROUTERS entry."""
-    entries = server_app._load_debug_routers(["dev.benchmarks.omnigent.debug_router"])
+    entries = server_app._load_debug_routers(["dev.benchmarks.pantheon.debug_router"])
     assert len(entries) == 1
     _router, prefix, tags = entries[0]
     assert prefix == "/debug"
@@ -2724,9 +2724,9 @@ async def test_offline_runner_is_logged_as_state_while_real_faults_stay_errors(
     :param caplog: Pytest log capture fixture.
     :returns: None.
     """
-    from omnigent.errors import ErrorCode, OmnigentError
+    from pantheon.errors import ErrorCode, PantheonError
 
-    handler = app.exception_handlers[OmnigentError]
+    handler = app.exception_handlers[PantheonError]
     request = Request(
         {
             "type": "http",
@@ -2743,18 +2743,18 @@ async def test_offline_runner_is_logged_as_state_while_real_faults_stay_errors(
         ErrorCode.HOST_OFFLINE,
         ErrorCode.SANDBOX_STARTING,
     )
-    with caplog.at_level(logging.WARNING, logger="omnigent.server.app"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.server.app"):
         states = [
-            await handler(request, OmnigentError("runner 'runner_token_x' is offline", code=code))
+            await handler(request, PantheonError("runner 'runner_token_x' is offline", code=code))
             for code in state_codes
         ]
-        fault = await handler(request, OmnigentError("boom", code=ErrorCode.INTERNAL_ERROR))
+        fault = await handler(request, PantheonError("boom", code=ErrorCode.INTERNAL_ERROR))
 
     # The wire contract is untouched: only the log level moves.
     assert [r.status_code for r in states] == [503] * len(state_codes)
     assert fault.status_code == 500
 
-    records = [r for r in caplog.records if r.name == "omnigent.server.app"]
+    records = [r for r in caplog.records if r.name == "pantheon.server.app"]
     assert len(records) == len(state_codes) + 1, f"expected one record per error, got {records}"
     *unavailable, internal = records
     for record in unavailable:
@@ -2802,15 +2802,15 @@ async def test_rate_limited_error_says_when_to_retry(
     """
     import json
 
-    from omnigent.errors import ErrorCode, OmnigentError, RateLimitedError
+    from pantheon.errors import ErrorCode, PantheonError, RateLimitedError
 
-    handler = app.exception_handlers[OmnigentError]
+    handler = app.exception_handlers[PantheonError]
     limited = await handler(
         _terminal_request(),
         RateLimitedError("Rate limited by the server.", retry_after_s=retry_after_s),
     )
     missing = await handler(
-        _terminal_request(), OmnigentError("No such terminal.", code=ErrorCode.NOT_FOUND)
+        _terminal_request(), PantheonError("No such terminal.", code=ErrorCode.NOT_FOUND)
     )
 
     assert limited.status_code == 429
@@ -2837,10 +2837,10 @@ async def test_the_cli_waits_out_a_short_hint_on_a_rate_limited_error(
     :param monkeypatch: Pytest attribute patcher, for the transport's clock and sleep.
     :returns: None.
     """
-    from omnigent import sdk_rate_limit
-    from omnigent.errors import OmnigentError, RateLimitedError
+    from pantheon import sdk_rate_limit
+    from pantheon.errors import PantheonError, RateLimitedError
 
-    limited = await app.exception_handlers[OmnigentError](
+    limited = await app.exception_handlers[PantheonError](
         _terminal_request(),
         RateLimitedError("Rate limited by the server.", retry_after_s=1.0),
     )
@@ -2912,7 +2912,7 @@ async def test_peer_cancelled_rpc_is_booked_upstream_while_real_faults_stay_unha
         }
     )
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.server.app"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.server.app"):
         cancelled = await handler(request, RpcError("RPC terminated with CANCELLED"))
         fault = await handler(request, RuntimeError("boom"))
 
@@ -2925,7 +2925,7 @@ async def test_peer_cancelled_rpc_is_booked_upstream_while_real_faults_stay_unha
     assert cancelled.headers["connection"] == "close"
     assert fault.headers["connection"] == "close"
 
-    records = [r for r in caplog.records if r.name == "omnigent.server.app"]
+    records = [r for r in caplog.records if r.name == "pantheon.server.app"]
     assert len(records) == 2, f"expected one record per exception, got {records}"
     upstream, unhandled = records
     assert upstream.levelno == logging.WARNING
@@ -2952,7 +2952,7 @@ async def test_missing_conversation_is_a_404_not_an_unhandled_error(
     """
     import json
 
-    from omnigent.stores.conversation_store import ConversationNotFoundError
+    from pantheon.stores.conversation_store import ConversationNotFoundError
 
     handler = app.exception_handlers[ConversationNotFoundError]
     request = Request(
@@ -2966,14 +2966,14 @@ async def test_missing_conversation_is_a_404_not_an_unhandled_error(
         }
     )
 
-    with caplog.at_level(logging.INFO, logger="omnigent.server.app"):
+    with caplog.at_level(logging.INFO, logger="pantheon.server.app"):
         response = await handler(
             request, ConversationNotFoundError("parent conversation 776940532653827 not found")
         )
 
     assert response.status_code == 404
     assert json.loads(response.body)["error"]["code"] == "not_found"
-    records = [r for r in caplog.records if r.name == "omnigent.server.app"]
+    records = [r for r in caplog.records if r.name == "pantheon.server.app"]
     assert len(records) == 1, f"expected exactly one record, got {records}"
     # Traced, but not as a fault.
     assert records[0].levelno == logging.INFO
@@ -2997,12 +2997,12 @@ def _build_minimal_app(
     SQLite stores. Returns the app and a dict with key ``"callback"`` set to
     the captured async function.
     """
-    import omnigent.server.app as app_module
-    from omnigent.server.app import create_app
-    from omnigent.server.routes.runner_tunnel import (
+    import pantheon.server.app as app_module
+    from pantheon.server.app import create_app
+    from pantheon.server.routes.runner_tunnel import (
         create_runner_tunnel_router as real_create_router,
     )
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
     captured: dict[str, object] = {}
 
@@ -3025,9 +3025,9 @@ def _build_minimal_app(
 
 def _bind_sessions(db_uri: str, runner_id: str, count: int = 1) -> list[str]:
     """Create *count* sessions bound to *runner_id* and return their ids."""
-    from omnigent.db.utils import generate_agent_id
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore as _AgentStore
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.db.utils import generate_agent_id
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore as _AgentStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore as _ConvStore,
     )
 
@@ -3047,7 +3047,7 @@ def _attach_live_connection(
     """Make the tunnel registry report a live connection and stub relay helpers."""
     import types
 
-    import omnigent.server.routes.sessions as sessions_routes
+    import pantheon.server.routes.sessions as sessions_routes
 
     async def _noop_async(*_a: object, **_k: object) -> None:
         return None
@@ -3073,7 +3073,7 @@ async def test_on_runner_connect_offline_runner_logs_warning_without_traceback(
     code: str,
 ) -> None:
     """A runner that dropped again before resolution is a WARNING, not an ERROR."""
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
 
     app, captured = _build_minimal_app(db_uri, tmp_path, monkeypatch)
     runner_id = "runner_offline_test"
@@ -3083,14 +3083,14 @@ async def test_on_runner_connect_offline_runner_logs_warning_without_traceback(
 
     def _raise_offline(conv_id: str, **_kwargs: object) -> object:
         calls.append(conv_id)
-        raise OmnigentError(
+        raise PantheonError(
             f"runner {runner_id!r} is offline for conversation {conv_id!r}",
             code=code,
         )
 
     app.state.runner_router.client_for_session_resources = _raise_offline  # type: ignore[assignment]
 
-    with caplog.at_level(logging.INFO, logger="omnigent.server.app"):
+    with caplog.at_level(logging.INFO, logger="pantheon.server.app"):
         await captured["callback"](runner_id, connection)  # type: ignore[operator]
 
     assert sorted(calls) == sorted(conv_ids)
@@ -3111,8 +3111,8 @@ async def test_on_runner_connect_other_resolve_error_keeps_exception(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Non-offline OmnigentError codes still log ERROR with a traceback."""
-    from omnigent.errors import ErrorCode, OmnigentError
+    """Non-offline PantheonError codes still log ERROR with a traceback."""
+    from pantheon.errors import ErrorCode, PantheonError
 
     app, captured = _build_minimal_app(db_uri, tmp_path, monkeypatch)
     runner_id = "runner_not_found_test"
@@ -3120,11 +3120,11 @@ async def test_on_runner_connect_other_resolve_error_keeps_exception(
     connection = _attach_live_connection(app, monkeypatch, runner_id)
 
     def _raise_not_found(conv_id: str, **_kwargs: object) -> object:
-        raise OmnigentError("conversation not found", code=ErrorCode.NOT_FOUND)
+        raise PantheonError("conversation not found", code=ErrorCode.NOT_FOUND)
 
     app.state.runner_router.client_for_session_resources = _raise_not_found  # type: ignore[assignment]
 
-    with caplog.at_level(logging.INFO, logger="omnigent.server.app"):
+    with caplog.at_level(logging.INFO, logger="pantheon.server.app"):
         await captured["callback"](runner_id, connection)  # type: ignore[operator]
 
     errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
@@ -3141,7 +3141,7 @@ async def _reconnect_with_initialize(
     initialize: Callable[..., Awaitable[httpx.Response]],
 ) -> list[logging.LogRecord]:
     """Run one reconnect whose session initialization is *initialize*."""
-    from omnigent.runner.routing import RoutedRunner
+    from pantheon.runner.routing import RoutedRunner
 
     app, captured = _build_minimal_app(db_uri, tmp_path, monkeypatch)
     runner_id = "runner_reassign_test"
@@ -3151,9 +3151,9 @@ async def _reconnect_with_initialize(
     app.state.runner_router.client_for_session_resources = lambda *_a, **_k: routed  # type: ignore[assignment]
     monkeypatch.setattr(app.state.runner_session_initializer, "initialize", initialize)
 
-    with caplog.at_level(logging.INFO, logger="omnigent.server.app"):
+    with caplog.at_level(logging.INFO, logger="pantheon.server.app"):
         await captured["callback"](runner_id, connection)  # type: ignore[operator]
-    return [r for r in caplog.records if r.name == "omnigent.server.app"]
+    return [r for r in caplog.records if r.name == "pantheon.server.app"]
 
 
 @pytest.mark.asyncio
@@ -3163,10 +3163,10 @@ async def test_on_runner_connect_defers_idle_tree_initialization_until_demand(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Idle trees attach on reconnect without starting runner runtimes."""
-    from omnigent.entities import Conversation
-    from omnigent.runner.routing import RoutedRunner
-    from omnigent.server.routes import sessions as sessions_routes
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.entities import Conversation
+    from pantheon.runner.routing import RoutedRunner
+    from pantheon.server.routes import sessions as sessions_routes
+    from pantheon.server.routes._sessions.orchestration import (
         _ensure_runner_session_initialized,
     )
 
@@ -3270,9 +3270,9 @@ async def test_on_runner_connect_logs_deferred_init_event_for_idle_and_archived(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Reconnect logs runner_session_init_deferred event with reason for idle/archived sessions."""
-    from omnigent.entities import Conversation
-    from omnigent.runner.routing import RoutedRunner
-    from omnigent.server.routes import sessions as sessions_routes
+    from pantheon.entities import Conversation
+    from pantheon.runner.routing import RoutedRunner
+    from pantheon.server.routes import sessions as sessions_routes
 
     app, captured = _build_minimal_app(db_uri, tmp_path, monkeypatch)
     runner_id = "runner_deferred_event_test"
@@ -3312,7 +3312,7 @@ async def test_on_runner_connect_logs_deferred_init_event_for_idle_and_archived(
     deferred_events = [
         r
         for r in caplog.records
-        if r.name == "omnigent.server.app"
+        if r.name == "pantheon.server.app"
         and getattr(r, "event_name", "") == "runner_session_init_deferred"
     ]
     # Check we have events for idle and archived sessions, but not active
@@ -3356,10 +3356,10 @@ async def test_on_runner_connect_rewrites_pending_count_written_by_another_repli
     write leaves the session list counting a prompt nobody can answer. A stale child
     on the same runner is repaired too, rather than holding back its parent's repair.
     """
-    from omnigent.entities import Conversation
-    from omnigent.runner.routing import RoutedRunner
-    from omnigent.server import session_live_state
-    from omnigent.server.routes import sessions as sessions_routes
+    from pantheon.entities import Conversation
+    from pantheon.runner.routing import RoutedRunner
+    from pantheon.server import session_live_state
+    from pantheon.server.routes import sessions as sessions_routes
 
     app, captured = _build_minimal_app(db_uri, tmp_path, monkeypatch)
     runner_id = "runner_pending_repair_test"
@@ -3418,10 +3418,10 @@ async def test_on_runner_connect_attaches_sessions_when_child_scan_fails(
     monkeypatch: pytest.MonkeyPatch,
     failed_read: str,
 ) -> None:
-    from omnigent.entities import Conversation
-    from omnigent.runner.routing import RoutedRunner
-    from omnigent.server.routes import sessions as sessions_routes
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.entities import Conversation
+    from pantheon.runner.routing import RoutedRunner
+    from pantheon.server.routes import sessions as sessions_routes
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     app, captured = _build_minimal_app(db_uri, tmp_path, monkeypatch)
     runner_id = "runner_scan_failure_test"
@@ -3508,7 +3508,7 @@ async def test_on_runner_connect_reassign_agent_removed_is_not_an_error(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """The 410 removed-agent response returns quietly."""
-    from omnigent.errors import ErrorCode
+    from pantheon.errors import ErrorCode
 
     async def _initialize(*_a: object, **_k: object) -> httpx.Response:
         return httpx.Response(
@@ -3586,10 +3586,10 @@ async def test_info_publishes_the_picker_curation(
         (("polly", "pollly"), ["matching no server agent: pollly"], ["matches no agent"]),
         # A user's own agent can still match, so the picker is not promised empty.
         (("nope",), ["matches no agent this server offers (nope)"], ["will be empty"]),
-        # OMNIGENT_SEEDED_AGENTS wins: a suppressed agent is seeded but never offered.
+        # PANTHEON_SEEDED_AGENTS wins: a suppressed agent is seeded but never offered.
         (
             ("polly", "debby"),
-            ["OMNIGENT_SEEDED_AGENTS leaves out", ": debby"],
+            ["PANTHEON_SEEDED_AGENTS leaves out", ": debby"],
             ["matches no agent"],
         ),
         (
@@ -3608,14 +3608,14 @@ def test_picker_restriction_warning_names_the_agents_new_chat_cannot_offer(
     absent: list[str],
 ) -> None:
     """Startup names the restricted agents that are unknown or hidden by the env var."""
-    from omnigent.db.utils import builtin_agent_id
-    from omnigent.server.server_config import PickerCuration
+    from pantheon.db.utils import builtin_agent_id
+    from pantheon.server.server_config import PickerCuration
 
     agent_store = SqlAlchemyAgentStore(db_uri)
     for name in ("polly", "debby"):
         agent_store.create(builtin_agent_id(name), name=name, bundle_location=f"test:///{name}")
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.server.app"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.server.app"):
         server_app._warn_on_empty_picker_restriction(
             agent_store,
             PickerCuration(restrict_to_agent_names=names),
@@ -3631,7 +3631,7 @@ def test_picker_restriction_warning_names_the_agents_new_chat_cannot_offer(
 @pytest.mark.parametrize("mode", ["snapshot", "off", "on"])
 async def test_mcp_launch_gate_and_hidden_info(db_uri, runtime_init, tmp_path, monkeypatch, mode):
     monkeypatch.setenv(
-        "OMNIGENT_FEATURES",
+        "PANTHEON_FEATURES",
         "mcp_disabled_servers,mcp_disabled_servers_claude,mcp_disabled_servers_codex",
     )
     gate = {

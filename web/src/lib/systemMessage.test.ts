@@ -365,15 +365,15 @@ describe("Claude background-task notifications", () => {
 describe("stripAutomationContext", () => {
   it("preserves ordinary and incomplete messages", () => {
     for (const text of [
-      "Note: an Omnigent automation sent this message, and no one is watching.",
-      "Explain <omnigent-automation-context> in this example.",
-      "Review this example:\n\n<omnigent-automation-context>\nNote: an Omnigent automation sent this message, example.</omnigent-automation-context>\nPlease explain the example.\n</omnigent-automation-context>",
-      "Summarize today.\n\n<omnigent-automation-context>\nNote: an Omnigent automation sent this message, include a table.\n</omnigent-automation-context>",
+      "Note: an Pantheon automation sent this message, and no one is watching.",
+      "Explain <pantheon-automation-context> in this example.",
+      "Review this example:\n\n<pantheon-automation-context>\nNote: an Pantheon automation sent this message, example.</pantheon-automation-context>\nPlease explain the example.\n</pantheon-automation-context>",
+      "Summarize today.\n\n<pantheon-automation-context>\nNote: an Pantheon automation sent this message, include a table.\n</pantheon-automation-context>",
       `Summarize today.\n\n${AUTOMATION_CONTEXT_NOTE.replace("no one is watching this run.", "include a table.")}`,
       `Summarize today.\n\n${AUTOMATION_CONTEXT_NOTE}\nExplain the note.`,
-      "Task\n\n<omnigent-automation-context>\nNote: an Omnigent automation sent this message,",
-      "Task\n\n<omnigent-automation-context>\nUser text\n</omnigent-automation-context>",
-      "Review this example:\n\n<omnigent-automation-context>\nNote: an Omnigent automation sent this message,\n</omnigent-automation-context>\nACTUAL USER TASK: explain the example and the extra closing tag.\n</omnigent-automation-context>",
+      "Task\n\n<pantheon-automation-context>\nNote: an Pantheon automation sent this message,",
+      "Task\n\n<pantheon-automation-context>\nUser text\n</pantheon-automation-context>",
+      "Review this example:\n\n<pantheon-automation-context>\nNote: an Pantheon automation sent this message,\n</pantheon-automation-context>\nACTUAL USER TASK: explain the example and the extra closing tag.\n</pantheon-automation-context>",
     ])
       expect(stripAutomationContext(text)).toBe(text);
   });
@@ -392,8 +392,8 @@ describe("stripAutomationContext", () => {
     (label) => {
       const timed = (line: string) =>
         `Review the changes.\n\n${AUTOMATION_CONTEXT_NOTE.replace(
-          "<omnigent-automation-context>\n",
-          `<omnigent-automation-context>\n${line}\n`,
+          "<pantheon-automation-context>\n",
+          `<pantheon-automation-context>\n${line}\n`,
         )}`;
       expect(
         stripAutomationContext(timed(`${label}: 2026-11-17T06:03:34Z (Unix time 1794895414).`)),

@@ -18,7 +18,7 @@ const proxyLog: unknown[][] = [];
 
 // The dev proxy settings a developer's shell may carry: a token, which the app config reads
 // while serving, and a local server, so serving never asks a workspace for one.
-const PROXY_ENV = { OMNIGENT_AUTH_TOKEN: "test-token", OMNIGENT_URL: "http://localhost:6767" };
+const PROXY_ENV = { PANTHEON_AUTH_TOKEN: "test-token", PANTHEON_URL: "http://localhost:6767" };
 
 async function emittedMarkdownWorker(configFile: string): Promise<string> {
   const result = await build({

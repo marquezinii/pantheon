@@ -14,14 +14,14 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.inner._proc import process_alive
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.runner import app as runner_app
-from omnigent.runner import watch as runner_watch
-from omnigent.runner.identity import RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.spec.types import AgentSpec
-from omnigent.tools.builtins.watch import (
+from pantheon.inner._proc import process_alive
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.runner import app as runner_app
+from pantheon.runner import watch as runner_watch
+from pantheon.runner.identity import RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR
+from pantheon.runner.tool_dispatch import execute_tool
+from pantheon.spec.types import AgentSpec
+from pantheon.tools.builtins.watch import (
     MAX_WATCH_BASELINE_CHARS,
     MAX_WATCH_NOTE_CHARS,
     MAX_WATCH_OUTPUT_CHARS,

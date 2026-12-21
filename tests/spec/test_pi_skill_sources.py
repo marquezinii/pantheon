@@ -11,18 +11,18 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.host.skill_content import read_skill_content
-from omnigent.server.feature_flags import FEATURES_ENV_VAR
-from omnigent.spec.skill_sources import (
+from pantheon.host.skill_content import read_skill_content
+from pantheon.server.feature_flags import FEATURES_ENV_VAR
+from pantheon.spec.skill_sources import (
     SkillSourceContext,
     resolve_harness_skills,
     resolve_session_skills,
     skill_source_context_from_env,
 )
-from omnigent.spec.types import AgentSpec, ExecutorSpec, LLMConfig, SkillSpec
+from pantheon.spec.types import AgentSpec, ExecutorSpec, LLMConfig, SkillSpec
 
 _PI_AVAILABLE = (
-    shutil.which(os.environ.get("OMNIGENT_PI_PATH", "pi")) is not None
+    shutil.which(os.environ.get("PANTHEON_PI_PATH", "pi")) is not None
     and shutil.which("node") is not None
 )
 
@@ -89,7 +89,7 @@ def test_pi_discovery_parses_helper_payload_preserves_order_and_sets_offline_env
     harness: str,
 ) -> None:
     """Provider returns ``skill:<name>`` specs in Pi order with PI_OFFLINE=1 and HOME pinned."""
-    from omnigent.spec import pi_skill_sources
+    from pantheon.spec import pi_skill_sources
 
     cli = _make_fake_pi_install(tmp_path / "pi-pkg", bundled=bundled)
     workspace = tmp_path / "workspace"
@@ -177,7 +177,7 @@ def test_pi_discovery_suppresses_host_skills_for_none_and_named_filters(
     harness: str,
 ) -> None:
     """``none`` and named-list filters never invoke Pi host discovery or surface host skills."""
-    from omnigent.spec import pi_skill_sources
+    from pantheon.spec import pi_skill_sources
 
     called = False
 
@@ -217,7 +217,7 @@ def test_pi_discovery_errors_emit_warnings_without_leaking_stderr(
     expected_fragment: str,
 ) -> None:
     """Unavailable Pi discovery records a sanitized user warning and returns ``[]``."""
-    from omnigent.spec import pi_skill_sources
+    from pantheon.spec import pi_skill_sources
 
     workspace = tmp_path / "ws"
     workspace.mkdir()
@@ -272,7 +272,7 @@ def test_pi_discovery_bridges_claude_plugins_without_mutating_user_agent_dir_or_
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """With ``pi_claude_plugins`` enabled, RPC Pi discovery composes a temporary agent dir."""
-    from omnigent.spec import pi_skill_sources
+    from pantheon.spec import pi_skill_sources
 
     cli = _make_fake_pi_install(tmp_path / "pi-pkg")
     home = tmp_path / "home"
@@ -329,7 +329,7 @@ def test_pi_native_discovery_does_not_bridge_claude_plugins_into_unmanaged_sessi
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Native Pi may run unmanaged, so plugin skills it never loads are not advertised."""
-    from omnigent.spec import pi_skill_sources
+    from pantheon.spec import pi_skill_sources
 
     cli = _make_fake_pi_install(tmp_path / "pi-pkg")
     home = tmp_path / "home"

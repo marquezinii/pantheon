@@ -1,4 +1,4 @@
-// Client for the workspace API (`omnigent.api.workspace.v1alpha1`), which reads
+// Client for the workspace API (`pantheon.api.workspace.v1alpha1`), which reads
 // and searches a session's workspace files through its host; see viaWorkspaceApi.
 
 import { Code, ConnectError, createClient, type Client } from "@connectrpc/connect";
@@ -23,7 +23,7 @@ import {
   type ResolveRepositoryContextResponse,
   type WorkingCopyBase,
   PullRequestFailureSchema,
-} from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+} from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 import type { FileContentResponse } from "@/hooks/useFileContent";
 import type { ContentSearchResult } from "@/lib/contentSearch";
 import type { RevisionSpec } from "@/lib/customComparison";

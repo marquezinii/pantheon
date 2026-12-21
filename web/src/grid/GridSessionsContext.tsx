@@ -10,7 +10,7 @@ import {
 import { toast } from "sonner";
 import { useIdentityReady, useViewerId } from "@/hooks/useViewerId";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonServerIdentity } from "@/lib/host";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
 import { isFeatureEnabled } from "@/lib/capabilities";
 import { randomUUID } from "@/lib/randomUUID";
@@ -66,7 +66,7 @@ function EnabledGridSessionsProvider({ children }: { children: ReactNode }) {
   const storageKey =
     viewerId === null || !desktop
       ? null
-      : `omnigent:session-grids:${getOmnigentServerIdentity() ?? "default"}:${viewerId}`;
+      : `pantheon:session-grids:${getPantheonServerIdentity() ?? "default"}:${viewerId}`;
   const read = useCallback(() => {
     if (storageKey === null) return EMPTY_GRIDS;
     try {

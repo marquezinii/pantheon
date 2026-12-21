@@ -449,7 +449,7 @@ describe("chatStore — send (first-send ordering)", () => {
           status: "idle",
           created_at: 0,
           items: [],
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "pantheon.wrapper": "claude-code-native-ui" },
         });
       }
       return defaultFetchHandler(input, init);
@@ -999,7 +999,7 @@ describe("chatStore — send (first-send ordering)", () => {
     });
 
     it("keeps the stream slot while the replacing bind waits on the session's host", async () => {
-      vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+      vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
       const slots = makeFakeSlotManager();
       setStreamSlotManagerForTest(slots);
       seedSession("conv_hostless", []);
@@ -2120,7 +2120,7 @@ describe("chatStore — send (first-send ordering)", () => {
     fetchMock.mockImplementation((input, init) => {
       const url = String(input);
       if (url.endsWith("/v1/sessions/conv_existing/events")) {
-        holdHeaders.push(new Headers(init?.headers).get("x-omnigent-hold-when-host-offline"));
+        holdHeaders.push(new Headers(init?.headers).get("x-pantheon-hold-when-host-offline"));
         if (!hostBack) {
           return mockResponse(
             {
@@ -4041,7 +4041,7 @@ describe("chatStore — first message during native model startup", () => {
           created_at: 0,
           harness,
           labels: {
-            "omnigent.wrapper":
+            "pantheon.wrapper":
               harness === "claude-native" ? "claude-code-native-ui" : "codex-native-ui",
           },
           llm_model: snapshotModel,
@@ -4931,7 +4931,7 @@ describe("chatStore — sending during a model switch", () => {
           status: "idle",
           created_at: 0,
           harness: "claude-native",
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "pantheon.wrapper": "claude-code-native-ui" },
           llm_model: "haiku",
         });
       }

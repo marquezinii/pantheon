@@ -111,8 +111,8 @@ def factory_spaces_server(
     with isolated_local_server(
         tmp_path_factory.mktemp("factory_spaces_server"),
         env={
-            "OMNIGENT_FEATURES": "spaces,factory",
-            "OMNIGENT_WEB_UI_DIST": str(_BUILD_OUTPUT),
+            "PANTHEON_FEATURES": "spaces,factory",
+            "PANTHEON_WEB_UI_DIST": str(_BUILD_OUTPUT),
             "PYTHONPATH": server_pythonpath(_REPO_ROOT),
         },
         executable=server_executable(),

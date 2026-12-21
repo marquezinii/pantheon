@@ -16,19 +16,19 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.session_import.errors import (
+from pantheon.session_import.errors import (
     SKIPPED_IMPORT_CODES,
     ImportErrorCode,
     import_code_is_retryable,
     reports_empty_session,
 )
-from omnigent.session_import.local import (
+from pantheon.session_import.local import (
     TranscriptRead,
     list_recent_local_session_ids,
     load_local_session,
     raise_without_history,
 )
-from omnigent.session_import.models import (
+from pantheon.session_import.models import (
     SessionImportEmptyError,
     SessionImportNotFoundError,
 )

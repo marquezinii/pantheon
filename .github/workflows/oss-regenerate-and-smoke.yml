@@ -33,7 +33,7 @@ jobs:
       contents: write # push the regen branch
       pull-requests: write # open / update the regen PR
     # Gated to this repository; inert in forks and mirrors.
-    if: github.repository == 'omnigent-ai/omnigent'
+    if: github.repository == 'marquezinii/pantheon'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -113,20 +113,20 @@ jobs:
       # manifest state — e.g. a yanked package that still satisfies the lock's
       # specifiers, or a Dockerfile change).
       - name: Docker build (FE + Python, public registries)
-        run: docker build -f deploy/docker/Dockerfile -t omnigent-smoke .
+        run: docker build -f deploy/docker/Dockerfile -t pantheon-smoke .
 
       - name: CLI smoke
-        run: docker run --rm omnigent-smoke omnigent --help
+        run: docker run --rm pantheon-smoke pantheon --help
 
       # App token = distinct actor (not GITHUB_TOKEN) so the regen PR runs its
       # own CI. Skipped when the App isn't configured (falls back to GITHUB_TOKEN).
       - name: Mint App token
         id: app-token
-        if: steps.check.outputs.drifted == 'true' && vars.OMNIGENT_BOT_APP_ID != ''
+        if: steps.check.outputs.drifted == 'true' && vars.PANTHEON_BOT_APP_ID != ''
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510  # v3.3.0
         with:
-          app-id: ${{ vars.OMNIGENT_BOT_APP_ID }}
-          private-key: ${{ secrets.OMNIGENT_BOT_APP_KEY }}
+          app-id: ${{ vars.PANTHEON_BOT_APP_ID }}
+          private-key: ${{ secrets.PANTHEON_BOT_APP_KEY }}
 
       # Persist the validated lockfiles via a PR (not a direct push to main, so
       # it works under branch protection). App token so `gh pr create` isn't
@@ -138,8 +138,8 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
-          git config user.name "omnigent-ci[bot]"
-          git config user.email "294685417+omnigent-ci[bot]@users.noreply.github.com"
+          git config user.name "pantheon-ci[bot]"
+          git config user.email "294685417+pantheon-ci[bot]@users.noreply.github.com"
           # --porcelain (not git diff) so first-regen UNTRACKED lockfiles count too.
           if [ -z "$(git status --porcelain -- uv.lock pnpm-lock.yaml)" ]; then
             echo "Lockfiles already current — nothing to PR."
@@ -161,7 +161,7 @@ jobs:
           # exempts gh from `set -e`, so a non-zero exit hits the else branch.)
           if gh pr create --base main --head "$BRANCH" \
               --title "chore(oss): regenerate public lockfiles against public PyPI/npm" \
-              --body "Automated: the lockfiles were out of sync with the manifests or uv.lock was in an older lock format, so uv.lock + pnpm-lock.yaml were regenerated against public PyPI/npm and validated by a Docker build + omnigent --help smoke (run ${{ github.run_id }}). Merge to keep the public lockfiles consistent, buildable and in the format Dependabot writes."; then
+              --body "Automated: the lockfiles were out of sync with the manifests or uv.lock was in an older lock format, so uv.lock + pnpm-lock.yaml were regenerated against public PyPI/npm and validated by a Docker build + pantheon --help smoke (run ${{ github.run_id }}). Merge to keep the public lockfiles consistent, buildable and in the format Dependabot writes."; then
             echo "Opened the regen PR."
           else
             echo "::warning::Could not open the regen PR automatically (the GITHUB_TOKEN may be disallowed from creating PRs). The branch '$BRANCH' is pushed with the regenerated lockfiles — open the PR by hand:"

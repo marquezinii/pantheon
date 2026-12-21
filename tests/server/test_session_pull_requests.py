@@ -9,11 +9,11 @@ from typing import Any
 
 import pytest
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.server import session_pull_requests as server_prs
-from omnigent.server.routes._sessions import helpers
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.session_pull_request_store import (
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.server import session_pull_requests as server_prs
+from pantheon.server.routes._sessions import helpers
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.session_pull_request_store import (
     SessionPullRequests,
     SessionPullRequestStore,
     SessionSummary,

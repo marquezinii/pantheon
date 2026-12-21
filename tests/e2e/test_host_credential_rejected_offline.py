@@ -32,7 +32,7 @@ _USER_HEADERS = {"X-Forwarded-Email": USER_EMAIL}
 
 @contextmanager
 def _edge_host(root: Path, edge: HostLoginWorkspace, host_id: str) -> Iterator[Host]:
-    """Run ``omnigent host`` against the edge with a PAT profile and a stored workspace login."""
+    """Run ``pantheon host`` against the edge with a PAT profile and a stored workspace login."""
     home = root / "home"
     edge.seed_login(home)
     # Loopback clients ignore SSL_CERT_FILE, so make the test CA certifi's bundle
@@ -46,7 +46,7 @@ def _edge_host(root: Path, edge: HostLoginWorkspace, host_id: str) -> Iterator[H
         root,
         edge.server_url,
         env={
-            "OMNIGENT_NO_UPDATE_CHECK": "1",
+            "PANTHEON_NO_UPDATE_CHECK": "1",
             "DATABRICKS_CONFIG_FILE": str(home / ".databrickscfg"),
             "DATABRICKS_CONFIG_PROFILE": "local-test",
             "SSL_CERT_FILE": str(edge.cert),
@@ -57,7 +57,7 @@ def _edge_host(root: Path, edge: HostLoginWorkspace, host_id: str) -> Iterator[H
         },
         host_id=host_id,
         name=f"edge-host-{host_id[:8]}",
-        command=[runner_executable(), "-m", "omnigent", "host", edge.server_url, "--no-open"],
+        command=[runner_executable(), "-m", "pantheon", "host", edge.server_url, "--no-open"],
     ) as host:
         yield host
 

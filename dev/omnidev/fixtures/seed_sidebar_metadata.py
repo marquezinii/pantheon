@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Back-date the fixture sessions omnidev just imported and tag a few with a repo.
 
-`omnigent session import` stamps every seeded session idle / now / no-labels, so
+`pantheon session import` stamps every seeded session idle / now / no-labels, so
 the sidebar's Updated grouping and Repo toggle have nothing to show. This dev-only
 step rewrites the pod DB directly (the server stamps `updated_at` to now on every
 mutation, so it can't be back-dated through the API). It touches only the session
@@ -21,18 +21,18 @@ from datetime import UTC, datetime, time, timedelta
 # repeated past the end. Two per Updated group (Today / Yesterday / Previous 7
 # days / Previous 30 days / Older), and three carry a sandbox repo for Show -> Repo.
 LAYOUT: list[tuple[int, str | None]] = [
-    (0, "https://github.com/omnigent-ai/omnigent#main"),
+    (0, "https://github.com/marquezinii/pantheon#main"),
     (0, None),
-    (1, "https://github.com/omnigent-ai/web-ui#fix/sidebar"),
+    (1, "https://github.com/marquezinii/web-ui#fix/sidebar"),
     (1, None),
     (3, None),
-    (6, "https://github.com/omnigent-ai/omnigent-docs#main"),
+    (6, "https://github.com/marquezinii/pantheon-docs#main"),
     (12, None),
     (25, None),
     (45, None),
     (120, None),
 ]
-REPO_LABEL = "omnigent.sandbox.repo.0"
+REPO_LABEL = "pantheon.sandbox.repo.0"
 
 
 def updated_at(days_ago: int, now: datetime) -> int:

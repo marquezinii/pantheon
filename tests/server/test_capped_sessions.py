@@ -9,13 +9,13 @@ import httpx
 import pytest
 from starlette.requests import Request
 
-from omnigent.db.utils import get_or_create_engine
-from omnigent.errors import OmnigentError
-from omnigent.factory import access
-from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.schemas import ProjectSessionCreateRequest
+from pantheon.db.utils import get_or_create_engine
+from pantheon.errors import PantheonError
+from pantheon.factory import access
+from pantheon.factory.identity_store import SqlAlchemyProjectIdentityStore
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.schemas import ProjectSessionCreateRequest
 from tests._helpers.statements import recorded_statements
 from tests.server.helpers import all_session_ids, session_create_request
 from tests.server.routes.test_factory_identity_sessions import (
@@ -162,7 +162,7 @@ async def test_the_internal_creator_stores_nothing_for_a_cap_it_cant_apply(
         project_identity_id=identity_id if for_identity else None,
     )
     before = all_session_ids(db_uri)
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         await app.state.session_create(request, ALICE, body, level_cap=cap)
     assert message in str(refused.value)
     assert all_session_ids(db_uri) == before
@@ -218,7 +218,7 @@ async def test_a_forwarded_input_caps_factory_tools_and_routes_until_its_own_end
     session_cap: int | None,
     authenticated: bool,
 ) -> None:
-    from omnigent.server.factory_turn_cap import finish_input, reserve_input
+    from pantheon.server.factory_turn_cap import finish_input, reserve_input
 
     # The real deployment-wide switch, as a server configured with both flags reads it.
     client = client_for("factory,factory_forwarded_turn_caps", authenticated=authenticated)
@@ -238,8 +238,8 @@ async def test_a_forwarded_input_caps_factory_tools_and_routes_until_its_own_end
         return
     project_id, _ = await _project_with_identity(client, db_uri, factory_on=True)
     agent = await _created_session(client, db_uri, project_id, session_cap)
-    from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     sid = agent[ORCHESTRATION_SOURCE_HEADER]
     store = SqlAlchemyConversationStore(db_uri)
@@ -247,7 +247,7 @@ async def test_a_forwarded_input_caps_factory_tools_and_routes_until_its_own_end
     failed, output = await _call(client, agent, "ticket_create", title="Investigate")
     assert failed is (session_cap == LEVEL_READ), output
     if not failed:
-        from omnigent.factory.ticket_store import ACTOR_LEVEL_CAP_PAYLOAD_KEY
+        from pantheon.factory.ticket_store import ACTOR_LEVEL_CAP_PAYLOAD_KEY
 
         [created] = app.state.factory.tickets.list_events(project_id, output["id"]).items
         assert created.actor.level_cap == LEVEL_EDIT
@@ -274,7 +274,7 @@ async def test_a_forwarded_input_caps_factory_tools_and_routes_until_its_own_end
     finish_input(store, sid, "b" * 32)
     failed, output = await _call(client, agent, "identity_create", name="Worker")
     assert failed, output
-    from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL, TURN_LEVEL_CAP_LABEL
+    from pantheon.session_level_cap import FORWARDED_INPUT_CAP_LABEL, TURN_LEVEL_CAP_LABEL
 
     saved_label = store.get_labels(sid, (FORWARDED_INPUT_CAP_LABEL,))[FORWARDED_INPUT_CAP_LABEL]
     store.set_labels(sid, {FORWARDED_INPUT_CAP_LABEL: "damaged"})
@@ -293,7 +293,7 @@ async def test_a_forwarded_input_caps_factory_tools_and_routes_until_its_own_end
         extra_labels={TURN_LEVEL_CAP_LABEL: str(session_cap)} if session_cap is not None else {},
     )
     assert FORWARDED_INPUT_CAP_LABEL not in continued.labels
-    from omnigent.server.auth import LEVEL_OWNER
+    from pantheon.server.auth import LEVEL_OWNER
 
     app.state.permission_store.grant(ALICE, continued.id, LEVEL_OWNER)
     continued_agent = {
@@ -314,17 +314,17 @@ async def _forwarded_cap_without_sign_in(client: httpx.AsyncClient, db_uri: str)
     until the input ends."""
     import uuid
 
-    from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-    from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-    from omnigent.runner.identity import (
+    from pantheon.factory.identity_store import LEAD_IDENTITY_UUID
+    from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+    from pantheon.runner.identity import (
         ORCHESTRATION_SOURCE_HEADER,
         RUNNER_TUNNEL_TOKEN_HEADER,
         token_bound_runner_id,
     )
-    from omnigent.server.factory_turn_cap import finish_input, reserve_input
-    from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.server.factory_turn_cap import finish_input, reserve_input
+    from pantheon.session_level_cap import FORWARDED_INPUT_CAP_LABEL
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from tests.server.helpers import create_test_session
 
     settings = SqlAlchemyFactorySettingsStore(db_uri)

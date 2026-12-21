@@ -2,36 +2,36 @@ version = 1
 revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
-    "python_full_version >= '3.15' and sys_platform == 'win32' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
-    "python_full_version >= '3.15' and sys_platform != 'win32' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
-    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-8-omnigent-antigravity' and extra == 'extra-8-omnigent-cwsandbox'",
-    "python_full_version >= '3.14' and sys_platform == 'win32' and extra == 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox' and extra != 'extra-8-omnigent-modal' and extra != 'group-8-omnigent-dev' and extra != 'group-8-omnigent-lint'",
-    "python_full_version == '3.14.*' and sys_platform == 'win32' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
-    "python_full_version >= '3.14' and sys_platform != 'win32' and extra != 'extra-8-omnigent-antigravity' and extra == 'extra-8-omnigent-cwsandbox'",
-    "python_full_version >= '3.14' and sys_platform != 'win32' and extra == 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox' and extra != 'extra-8-omnigent-modal' and extra != 'group-8-omnigent-dev' and extra != 'group-8-omnigent-lint'",
-    "python_full_version == '3.14.*' and sys_platform != 'win32' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
-    "python_full_version == '3.13.*' and extra != 'extra-8-omnigent-antigravity' and extra == 'extra-8-omnigent-cwsandbox'",
-    "python_full_version == '3.13.*' and extra == 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox' and extra != 'extra-8-omnigent-modal' and extra != 'group-8-omnigent-dev' and extra != 'group-8-omnigent-lint'",
-    "python_full_version == '3.13.*' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
-    "python_full_version < '3.13' and sys_platform == 'win32' and extra != 'extra-8-omnigent-antigravity' and extra == 'extra-8-omnigent-cwsandbox'",
-    "python_full_version < '3.13' and sys_platform == 'win32' and extra == 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox' and extra != 'extra-8-omnigent-modal' and extra != 'group-8-omnigent-dev' and extra != 'group-8-omnigent-lint'",
-    "python_full_version < '3.13' and sys_platform == 'win32' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
-    "python_full_version < '3.13' and sys_platform != 'win32' and extra != 'extra-8-omnigent-antigravity' and extra == 'extra-8-omnigent-cwsandbox'",
-    "python_full_version < '3.13' and sys_platform != 'win32' and extra == 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox' and extra != 'extra-8-omnigent-modal' and extra != 'group-8-omnigent-dev' and extra != 'group-8-omnigent-lint'",
-    "python_full_version < '3.13' and sys_platform != 'win32' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
+    "python_full_version >= '3.15' and sys_platform == 'win32' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
+    "python_full_version >= '3.15' and sys_platform != 'win32' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
+    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-8-pantheon-antigravity' and extra == 'extra-8-pantheon-cwsandbox'",
+    "python_full_version >= '3.14' and sys_platform == 'win32' and extra == 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox' and extra != 'extra-8-pantheon-modal' and extra != 'group-8-pantheon-dev' and extra != 'group-8-pantheon-lint'",
+    "python_full_version == '3.14.*' and sys_platform == 'win32' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
+    "python_full_version >= '3.14' and sys_platform != 'win32' and extra != 'extra-8-pantheon-antigravity' and extra == 'extra-8-pantheon-cwsandbox'",
+    "python_full_version >= '3.14' and sys_platform != 'win32' and extra == 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox' and extra != 'extra-8-pantheon-modal' and extra != 'group-8-pantheon-dev' and extra != 'group-8-pantheon-lint'",
+    "python_full_version == '3.14.*' and sys_platform != 'win32' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
+    "python_full_version == '3.13.*' and extra != 'extra-8-pantheon-antigravity' and extra == 'extra-8-pantheon-cwsandbox'",
+    "python_full_version == '3.13.*' and extra == 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox' and extra != 'extra-8-pantheon-modal' and extra != 'group-8-pantheon-dev' and extra != 'group-8-pantheon-lint'",
+    "python_full_version == '3.13.*' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
+    "python_full_version < '3.13' and sys_platform == 'win32' and extra != 'extra-8-pantheon-antigravity' and extra == 'extra-8-pantheon-cwsandbox'",
+    "python_full_version < '3.13' and sys_platform == 'win32' and extra == 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox' and extra != 'extra-8-pantheon-modal' and extra != 'group-8-pantheon-dev' and extra != 'group-8-pantheon-lint'",
+    "python_full_version < '3.13' and sys_platform == 'win32' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
+    "python_full_version < '3.13' and sys_platform != 'win32' and extra != 'extra-8-pantheon-antigravity' and extra == 'extra-8-pantheon-cwsandbox'",
+    "python_full_version < '3.13' and sys_platform != 'win32' and extra == 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox' and extra != 'extra-8-pantheon-modal' and extra != 'group-8-pantheon-dev' and extra != 'group-8-pantheon-lint'",
+    "python_full_version < '3.13' and sys_platform != 'win32' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
 ]
 conflicts = [[
-    { package = "omnigent", extra = "antigravity" },
-    { package = "omnigent", extra = "cwsandbox" },
+    { package = "pantheon", extra = "antigravity" },
+    { package = "pantheon", extra = "cwsandbox" },
 ], [
-    { package = "omnigent", extra = "antigravity" },
-    { package = "omnigent", extra = "modal" },
+    { package = "pantheon", extra = "antigravity" },
+    { package = "pantheon", extra = "modal" },
 ], [
-    { package = "omnigent", extra = "antigravity" },
-    { package = "omnigent", group = "lint" },
+    { package = "pantheon", extra = "antigravity" },
+    { package = "pantheon", group = "lint" },
 ], [
-    { package = "omnigent", extra = "antigravity" },
-    { package = "omnigent", group = "dev" },
+    { package = "pantheon", extra = "antigravity" },
+    { package = "pantheon", group = "dev" },
 ]]
 
 [options]
@@ -44,8 +44,8 @@ google-antigravity = "2026-06-12T00:00:00Z"
 
 [manifest]
 members = [
-    "omnigent",
-    "omnigent-issue-prioritization",
+    "pantheon",
+    "pantheon-issue-prioritization",
 ]
 overrides = [{ name = "wcmatch", specifier = ">=11.2,<12" }]
 
@@ -1108,8 +1108,8 @@ version = "0.153.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "google-auth" },
-    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-omnigent-antigravity' or extra == 'extra-8-omnigent-cwsandbox' or extra == 'extra-8-omnigent-modal' or extra == 'group-8-omnigent-dev' or extra == 'group-8-omnigent-lint'" },
-    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-omnigent-antigravity'" },
+    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-pantheon-antigravity' or extra == 'extra-8-pantheon-cwsandbox' or extra == 'extra-8-pantheon-modal' or extra == 'group-8-pantheon-dev' or extra == 'group-8-pantheon-lint'" },
+    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-pantheon-antigravity'" },
     { name = "requests" },
     { name = "urllib3" },
 ]
@@ -1121,8 +1121,8 @@ wheels = [
 [package.optional-dependencies]
 sandbox = [
     { name = "grpcio" },
-    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-omnigent-antigravity' or extra == 'extra-8-omnigent-cwsandbox' or extra == 'extra-8-omnigent-modal' or extra == 'group-8-omnigent-dev' or extra == 'group-8-omnigent-lint'" },
-    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-omnigent-antigravity'" },
+    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-pantheon-antigravity' or extra == 'extra-8-pantheon-cwsandbox' or extra == 'extra-8-pantheon-modal' or extra == 'group-8-pantheon-dev' or extra == 'group-8-pantheon-lint'" },
+    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-pantheon-antigravity'" },
 ]
 
 [[package]]
@@ -1347,8 +1347,8 @@ dependencies = [
     { name = "httpcore" },
     { name = "httpx" },
     { name = "packaging" },
-    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-omnigent-antigravity' or extra == 'extra-8-omnigent-cwsandbox' or extra == 'extra-8-omnigent-modal' or extra == 'group-8-omnigent-dev' or extra == 'group-8-omnigent-lint'" },
-    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-omnigent-antigravity'" },
+    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-pantheon-antigravity' or extra == 'extra-8-pantheon-cwsandbox' or extra == 'extra-8-pantheon-modal' or extra == 'group-8-pantheon-dev' or extra == 'group-8-pantheon-lint'" },
+    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-pantheon-antigravity'" },
     { name = "python-dateutil" },
     { name = "rich" },
     { name = "typing-extensions" },
@@ -1786,7 +1786,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
     { name = "distro" },
-    { name = "google-auth", extra = ["requests"], marker = "extra == 'extra-8-omnigent-antigravity'" },
+    { name = "google-auth", extra = ["requests"], marker = "extra == 'extra-8-pantheon-antigravity'" },
     { name = "httpx" },
     { name = "pydantic" },
     { name = "requests" },
@@ -1846,8 +1846,8 @@ name = "googleapis-common-protos"
 version = "1.75.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-omnigent-antigravity' or extra == 'extra-8-omnigent-cwsandbox' or extra == 'extra-8-omnigent-modal' or extra == 'group-8-omnigent-dev' or extra == 'group-8-omnigent-lint'" },
-    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-omnigent-antigravity'" },
+    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-pantheon-antigravity' or extra == 'extra-8-pantheon-cwsandbox' or extra == 'extra-8-pantheon-modal' or extra == 'group-8-pantheon-dev' or extra == 'group-8-pantheon-lint'" },
+    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-pantheon-antigravity'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/b5/c8/f439cffde755cffa462bfbb156278fa6f9d09119719af9814b858fd4f81f/googleapis_common_protos-1.75.0.tar.gz", hash = "sha256:53a062ff3c32552fbd62c11fe23768b78e4ddf0494d5e5fd97d3f4689c75fbbd", size = 151035, upload-time = "2026-05-07T08:04:49.423Z" }
 wheels = [
@@ -2881,8 +2881,8 @@ dependencies = [
     { name = "opentelemetry-proto" },
     { name = "opentelemetry-sdk" },
     { name = "packaging" },
-    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-omnigent-antigravity' or extra == 'extra-8-omnigent-cwsandbox' or extra == 'extra-8-omnigent-modal' or extra == 'group-8-omnigent-dev' or extra == 'group-8-omnigent-lint'" },
-    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-omnigent-antigravity'" },
+    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-pantheon-antigravity' or extra == 'extra-8-pantheon-cwsandbox' or extra == 'extra-8-pantheon-modal' or extra == 'group-8-pantheon-dev' or extra == 'group-8-pantheon-lint'" },
+    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-pantheon-antigravity'" },
     { name = "pydantic" },
     { name = "python-dotenv" },
     { name = "python-multipart" },
@@ -2909,8 +2909,8 @@ dependencies = [
     { name = "opentelemetry-proto" },
     { name = "opentelemetry-sdk" },
     { name = "packaging" },
-    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-omnigent-antigravity' or extra == 'extra-8-omnigent-cwsandbox' or extra == 'extra-8-omnigent-modal' or extra == 'group-8-omnigent-dev' or extra == 'group-8-omnigent-lint'" },
-    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-omnigent-antigravity'" },
+    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-pantheon-antigravity' or extra == 'extra-8-pantheon-cwsandbox' or extra == 'extra-8-pantheon-modal' or extra == 'group-8-pantheon-dev' or extra == 'group-8-pantheon-lint'" },
+    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-pantheon-antigravity'" },
     { name = "pydantic" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/83/44/287497466417d3ce106a54daee21aa4ee70520e77e8e04dd8be1be356e0b/mlflow_tracing-3.18.0.tar.gz", hash = "sha256:1e8300b2718be455de2765ea1db293603636bc3fc38852f0ba25d61761616d27", size = 1762529, upload-time = "2026-11-03T23:40:55.893Z" }
@@ -3345,7 +3345,7 @@ wheels = [
 ]
 
 [[package]]
-name = "omnigent"
+name = "pantheon"
 version = "0.27.0.dev0"
 source = { editable = "." }
 default-groups = []
@@ -3369,8 +3369,8 @@ dependencies = [
     { name = "jsonschema" },
     { name = "keyring" },
     { name = "mcp" },
-    { name = "omnigent-client" },
-    { name = "omnigent-ui-sdk" },
+    { name = "pantheon-client" },
+    { name = "pantheon-ui-sdk" },
     { name = "openai" },
     { name = "openai-agents" },
     { name = "opentelemetry-api" },
@@ -3378,8 +3378,8 @@ dependencies = [
     { name = "pexpect", marker = "sys_platform != 'win32'" },
     { name = "pillow" },
     { name = "prompt-toolkit" },
-    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-omnigent-antigravity' or extra == 'extra-8-omnigent-cwsandbox' or extra == 'extra-8-omnigent-modal' or extra == 'group-8-omnigent-dev' or extra == 'group-8-omnigent-lint'" },
-    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-omnigent-antigravity'" },
+    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-pantheon-antigravity' or extra == 'extra-8-pantheon-cwsandbox' or extra == 'extra-8-pantheon-modal' or extra == 'group-8-pantheon-dev' or extra == 'group-8-pantheon-lint'" },
+    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-pantheon-antigravity'" },
     { name = "psutil" },
     { name = "pydantic" },
     { name = "pyjwt", extra = ["crypto"] },
@@ -3506,7 +3506,7 @@ s3 = [
     { name = "botocore" },
 ]
 slack = [
-    { name = "omnigent-slack" },
+    { name = "pantheon-slack" },
 ]
 tracing = [
     { name = "opentelemetry-exporter-otlp-proto-grpc" },
@@ -3538,7 +3538,7 @@ dev = [
     { name = "filelock" },
     { name = "grpcio-tools" },
     { name = "hindsight-client" },
-    { name = "moto", extra = ["s3"], marker = "extra != 'extra-8-omnigent-antigravity' or extra == 'extra-8-omnigent-cwsandbox' or extra == 'extra-8-omnigent-modal' or extra == 'group-8-omnigent-dev' or extra == 'group-8-omnigent-lint'" },
+    { name = "moto", extra = ["s3"], marker = "extra != 'extra-8-pantheon-antigravity' or extra == 'extra-8-pantheon-cwsandbox' or extra == 'extra-8-pantheon-modal' or extra == 'group-8-pantheon-dev' or extra == 'group-8-pantheon-lint'" },
     { name = "nimble-python" },
     { name = "pre-commit" },
     { name = "protoc-gen-connectrpc" },
@@ -3643,11 +3643,11 @@ requires-dist = [
     { name = "modal", marker = "extra == 'modal'", specifier = ">=1.0,<2" },
     { name = "nimble-python", marker = "extra == 'nimble'", specifier = ">=1.2.0,<2" },
     { name = "numpy", marker = "extra == 'dictation'", specifier = ">=1.24,<3" },
-    { name = "omnigent", extras = ["postgres"], marker = "extra == 'databricks'" },
-    { name = "omnigent", extras = ["workspace-api"], marker = "extra == 'databricks'" },
-    { name = "omnigent-client", editable = "sdks/python-client" },
-    { name = "omnigent-slack", marker = "extra == 'slack'", editable = "integrations/slack" },
-    { name = "omnigent-ui-sdk", editable = "sdks/ui" },
+    { name = "pantheon", extras = ["postgres"], marker = "extra == 'databricks'" },
+    { name = "pantheon", extras = ["workspace-api"], marker = "extra == 'databricks'" },
+    { name = "pantheon-client", editable = "sdks/python-client" },
+    { name = "pantheon-slack", marker = "extra == 'slack'", editable = "integrations/slack" },
+    { name = "pantheon-ui-sdk", editable = "sdks/ui" },
     { name = "openai", specifier = ">=1.0,<2.45" },
     { name = "openai-agents", specifier = ">=0.0.17" },
     { name = "openai-agents", marker = "extra == 'agents-sdk'", specifier = ">=0.1,<1" },
@@ -3759,24 +3759,24 @@ test = [
 ]
 
 [[package]]
-name = "omnigent-client"
+name = "pantheon-client"
 version = "0.27.0.dev0"
 source = { editable = "sdks/python-client" }
 dependencies = [
     { name = "httpx" },
-    { name = "omnigent" },
+    { name = "pantheon" },
     { name = "pydantic" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
-    { name = "omnigent", editable = "." },
+    { name = "pantheon", editable = "." },
     { name = "pydantic", specifier = ">=2.0,<3" },
 ]
 
 [[package]]
-name = "omnigent-issue-prioritization"
+name = "pantheon-issue-prioritization"
 version = "0.2.1"
 source = { editable = ".github/triage_v2" }
 dependencies = [
@@ -3803,7 +3803,7 @@ dev = [
 ]
 
 [[package]]
-name = "omnigent-slack"
+name = "pantheon-slack"
 version = "0.27.0.dev0"
 source = { editable = "integrations/slack" }
 dependencies = [
@@ -3828,11 +3828,11 @@ requires-dist = [
 ]
 
 [[package]]
-name = "omnigent-ui-sdk"
+name = "pantheon-ui-sdk"
 version = "0.27.0.dev0"
 source = { editable = "sdks/ui" }
 dependencies = [
-    { name = "omnigent-client" },
+    { name = "pantheon-client" },
     { name = "prompt-toolkit" },
     { name = "pyyaml" },
     { name = "rich" },
@@ -3840,7 +3840,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "omnigent-client", specifier = "==0.27.0.dev0" },
+    { name = "pantheon-client", specifier = "==0.27.0.dev0" },
     { name = "prompt-toolkit", specifier = ">=3" },
     { name = "pyyaml", specifier = ">=6.0,<7" },
     { name = "rich", specifier = ">=13" },
@@ -3892,8 +3892,8 @@ dependencies = [
     { name = "googleapis-common-protos" },
     { name = "grpcio" },
     { name = "httpx" },
-    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-omnigent-antigravity' or extra == 'extra-8-omnigent-cwsandbox' or extra == 'extra-8-omnigent-modal' or extra == 'group-8-omnigent-dev' or extra == 'group-8-omnigent-lint'" },
-    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-omnigent-antigravity'" },
+    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-pantheon-antigravity' or extra == 'extra-8-pantheon-cwsandbox' or extra == 'extra-8-pantheon-modal' or extra == 'group-8-pantheon-dev' or extra == 'group-8-pantheon-lint'" },
+    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-pantheon-antigravity'" },
 ]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/9e/0d/9f0c2e133bd4bfc96b9e261b870d58230d7d98fc6c51ae8f7f71f8520157/openshell-0.1.2-py3-none-any.whl", hash = "sha256:8c409da4f176d42418d92366fe201f47cceef2c0fa432bfbce2bf938649d59cf", size = 150901, upload-time = "2026-09-28T03:58:28.39Z" },
@@ -4134,8 +4134,8 @@ name = "opentelemetry-proto"
 version = "1.45.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-omnigent-antigravity' or extra == 'extra-8-omnigent-cwsandbox' or extra == 'extra-8-omnigent-modal' or extra == 'group-8-omnigent-dev' or extra == 'group-8-omnigent-lint'" },
-    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-omnigent-antigravity'" },
+    { name = "protobuf", version = "6.33.6", source = { registry = "https://pypi.org/simple" }, marker = "extra != 'extra-8-pantheon-antigravity' or extra == 'extra-8-pantheon-cwsandbox' or extra == 'extra-8-pantheon-modal' or extra == 'group-8-pantheon-dev' or extra == 'group-8-pantheon-lint'" },
+    { name = "protobuf", version = "7.35.1", source = { registry = "https://pypi.org/simple" }, marker = "extra == 'extra-8-pantheon-antigravity'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/4b/7f/15f014fb195da6c2dbb6c71399b8e76824878718e94de6454038488eed28/opentelemetry_proto-1.45.1.tar.gz", hash = "sha256:79e0fb95e4616691a469439238aa9224d75779b3e108e895d1aa125ab29ca77c", size = 46488, upload-time = "2026-10-06T17:33:11.49Z" }
 wheels = [
@@ -4617,18 +4617,18 @@ name = "protobuf"
 version = "6.33.6"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.15' and sys_platform == 'win32' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
-    "python_full_version >= '3.15' and sys_platform != 'win32' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
-    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-8-omnigent-antigravity' and extra == 'extra-8-omnigent-cwsandbox'",
-    "python_full_version == '3.14.*' and sys_platform == 'win32' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
-    "python_full_version >= '3.14' and sys_platform != 'win32' and extra != 'extra-8-omnigent-antigravity' and extra == 'extra-8-omnigent-cwsandbox'",
-    "python_full_version == '3.14.*' and sys_platform != 'win32' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
-    "python_full_version == '3.13.*' and extra != 'extra-8-omnigent-antigravity' and extra == 'extra-8-omnigent-cwsandbox'",
-    "python_full_version == '3.13.*' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
-    "python_full_version < '3.13' and sys_platform == 'win32' and extra != 'extra-8-omnigent-antigravity' and extra == 'extra-8-omnigent-cwsandbox'",
-    "python_full_version < '3.13' and sys_platform == 'win32' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
-    "python_full_version < '3.13' and sys_platform != 'win32' and extra != 'extra-8-omnigent-antigravity' and extra == 'extra-8-omnigent-cwsandbox'",
-    "python_full_version < '3.13' and sys_platform != 'win32' and extra != 'extra-8-omnigent-antigravity' and extra != 'extra-8-omnigent-cwsandbox'",
+    "python_full_version >= '3.15' and sys_platform == 'win32' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
+    "python_full_version >= '3.15' and sys_platform != 'win32' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
+    "python_full_version >= '3.14' and sys_platform == 'win32' and extra != 'extra-8-pantheon-antigravity' and extra == 'extra-8-pantheon-cwsandbox'",
+    "python_full_version == '3.14.*' and sys_platform == 'win32' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
+    "python_full_version >= '3.14' and sys_platform != 'win32' and extra != 'extra-8-pantheon-antigravity' and extra == 'extra-8-pantheon-cwsandbox'",
+    "python_full_version == '3.14.*' and sys_platform != 'win32' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
+    "python_full_version == '3.13.*' and extra != 'extra-8-pantheon-antigravity' and extra == 'extra-8-pantheon-cwsandbox'",
+    "python_full_version == '3.13.*' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
+    "python_full_version < '3.13' and sys_platform == 'win32' and extra != 'extra-8-pantheon-antigravity' and extra == 'extra-8-pantheon-cwsandbox'",
+    "python_full_version < '3.13' and sys_platform == 'win32' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
+    "python_full_version < '3.13' and sys_platform != 'win32' and extra != 'extra-8-pantheon-antigravity' and extra == 'extra-8-pantheon-cwsandbox'",
+    "python_full_version < '3.13' and sys_platform != 'win32' and extra != 'extra-8-pantheon-antigravity' and extra != 'extra-8-pantheon-cwsandbox'",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/66/70/e908e9c5e52ef7c3a6c7902c9dfbb34c7e29c25d2f81ade3856445fd5c94/protobuf-6.33.6.tar.gz", hash = "sha256:a6768d25248312c297558af96a9f9c929e8c4cee0659cb07e780731095f38135", size = 444531, upload-time = "2026-03-18T19:05:00.988Z" }
 wheels = [

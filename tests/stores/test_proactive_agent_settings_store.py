@@ -6,11 +6,11 @@ import pytest
 from sqlalchemy import LargeBinary, literal, update
 from sqlalchemy.orm import Session
 
-from omnigent.db.compression import encode
-from omnigent.db.db_models import SqlPreference
-from omnigent.db.utils import get_or_create_engine
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.stores.proactive_agent_settings_store import (
+from pantheon.db.compression import encode
+from pantheon.db.db_models import SqlPreference
+from pantheon.db.utils import get_or_create_engine
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.stores.proactive_agent_settings_store import (
     WORKSPACE_SETTINGS_USER,
     ProactiveAgentSettingsStore,
     _decode_enabled,
@@ -78,7 +78,7 @@ def test_a_corrupt_stored_value_reads_as_on(db_uri: str) -> None:
 
 def test_the_reserved_workspace_owner_cannot_be_set_as_a_user(db_uri: str) -> None:
     store = ProactiveAgentSettingsStore(db_uri)
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         store.set_user_enabled(WORKSPACE_SETTINGS_USER, False)
     assert refused.value.code == ErrorCode.FORBIDDEN
     assert store.read("alice") == (True, True)

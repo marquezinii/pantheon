@@ -11,7 +11,7 @@ import json
 
 import httpx
 import pytest
-from omnigent_client._responses import _post_elicitation_result
+from pantheon_client._responses import _post_elicitation_result
 
 
 @pytest.mark.asyncio

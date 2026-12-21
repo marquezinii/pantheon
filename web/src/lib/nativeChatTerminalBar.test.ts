@@ -16,7 +16,7 @@ interface RecordedViewMode {
 
 function installBridge(kind: string): RecordedViewMode[] {
   const calls: RecordedViewMode[] = [];
-  (window as unknown as Record<string, unknown>).omnigentNative = {
+  (window as unknown as Record<string, unknown>).pantheonNative = {
     kind,
     setViewMode: (params: RecordedViewMode) => calls.push(params),
   };
@@ -24,7 +24,7 @@ function installBridge(kind: string): RecordedViewMode[] {
 }
 
 afterEach(() => {
-  delete (window as unknown as Record<string, unknown>).omnigentNative;
+  delete (window as unknown as Record<string, unknown>).pantheonNative;
 });
 
 describe("hideNativeChatTerminalBar", () => {

@@ -18,7 +18,7 @@ import uuid
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native.bridge import (
     bridge_dir_for_bridge_id,
     codex_home_for_bridge_dir,
 )

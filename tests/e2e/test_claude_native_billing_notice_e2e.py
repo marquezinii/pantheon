@@ -2,7 +2,7 @@
 
 The unmodified Claude CLI decides to show and renders the notice when the
 provider omits server classifier results. Only model responses are scripted;
-its dialog, permission classifier, Bash execution, and Omnigent recovery run live.
+its dialog, permission classifier, Bash execution, and Pantheon recovery run live.
 """
 
 from __future__ import annotations
@@ -24,20 +24,20 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.runner.resource_registry import (
+from pantheon.harnesses.claude_native import bridge
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from pantheon.runner.resource_registry import (
     CLAUDE_NATIVE_TERMINAL_ROLE,
     SessionResourceRegistry,
 )
-from omnigent.terminals import TerminalRegistry
+from pantheon.terminals import TerminalRegistry
 from tests._helpers.polling import poll_until_async, wait_for_terminal_screen
 from tests.server.integration.mock_llm_server import (
     anthropic_sse_text_response,
     anthropic_sse_tool_call_response,
 )
 
-_CLAUDE_BINARY = os.environ.get("OMNIGENT_E2E_CLAUDE_BILLING_NOTICE_BIN") or shutil.which("claude")
+_CLAUDE_BINARY = os.environ.get("PANTHEON_E2E_CLAUDE_BILLING_NOTICE_BIN") or shutil.which("claude")
 
 pytestmark = [
     pytest.mark.skipif(
@@ -182,7 +182,7 @@ async def test_real_claude_billing_notice_unblocks_pending_tool(
     )
     monkeypatch.setattr(bridge, "_BRIDGE_ROOT", tmp_path / "bridges")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config_dir))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "omnigent-data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "pantheon-data"))
     # Bound the unfixed mode-switch timeout; its readiness behavior is unchanged.
     monkeypatch.setattr(bridge, "_TMUX_READY_SLOW_BOOT_TIMEOUT_S", 15)
     session_id = uuid.uuid4().hex

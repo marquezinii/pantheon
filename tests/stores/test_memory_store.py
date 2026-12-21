@@ -9,11 +9,11 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import MEMORY_CONTENT_MAX_STORED_BYTES, SqlMemory, workspace_scope
-from omnigent.db.utils import get_or_create_engine
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.stores.memory_store import MemoryStore
-from omnigent.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
+from pantheon.db.db_models import MEMORY_CONTENT_MAX_STORED_BYTES, SqlMemory, workspace_scope
+from pantheon.db.utils import get_or_create_engine
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.stores.memory_store import MemoryStore
+from pantheon.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
 from tests._helpers.statements import is_write_statement, recorded_statements
 from tests.stores.memory_store_conformance import (
     ALICE,
@@ -168,7 +168,7 @@ class TestSqlAlchemyMemoryStore(MemoryStoreConformance):
         store.write(ALICE, "/a", "hello")
 
         assert store.supports_search is False
-        with pytest.raises(OmnigentError) as excinfo:
+        with pytest.raises(PantheonError) as excinfo:
             store.search(ALICE, "hello")
         assert excinfo.value.code == ErrorCode.NOT_FOUND
 

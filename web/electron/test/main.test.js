@@ -153,7 +153,7 @@ function loadNavigationHarness({
   isPackaged = false,
   platform,
   env = {},
-  serverUrl = "https://host.example/ml/omnigents",
+  serverUrl = "https://host.example/ml/pantheons",
   savedServerUrl,
   registerFallbacks = true,
   databricksMode = "embedded",
@@ -201,7 +201,7 @@ function loadNavigationHarness({
   // A createWorkspaceSshForwards() result to use instead of real SSH forwards.
   workspaceSshForwards = null,
 } = {}) {
-  const userData = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-navigation-test-"));
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-navigation-test-"));
   if (savedServerUrl) {
     fs.writeFileSync(
       path.join(userData, "settings.json"),
@@ -571,7 +571,7 @@ function loadNavigationHarness({
       getManagedServerNames: () => managedServerNames,
     },
     "./deepLink": deepLinks ?? {
-      parseOmnigentDeepLink: () => null,
+      parsePantheonDeepLink: () => null,
       chooseDeepLinkStrategy: () => null,
     },
     "./workspace-chrome": { registerWorkspaceChromeHide: () => {} },
@@ -765,11 +765,11 @@ function loadNavigationHarness({
           now: localHostNow,
         }),
     },
-    "./omnigent_cli": {
+    "./pantheon_cli": {
       isExecutableFile: () => false,
       resolveCliPath: () => (cliPath ? { path: cliPath } : null),
-      cliCommandParts: require("../src/omnigent_cli").cliCommandParts,
-      normalizeServerUrl: require("../src/omnigent_cli").normalizeServerUrl,
+      cliCommandParts: require("../src/pantheon_cli").cliCommandParts,
+      normalizeServerUrl: require("../src/pantheon_cli").normalizeServerUrl,
       localHostId: () => "host_test",
       getCliStatus: () => ({ installed: false }),
     },
@@ -850,7 +850,7 @@ function loadNavigationHarness({
       ...process,
       // Pinned so the default selector page does not depend on the test machine.
       platform: platform ?? (internalFeatures ? "darwin" : "linux"),
-      env: { ...process.env, OMNIGENT_SERVER_SELECTOR_V2: "", ...env },
+      env: { ...process.env, PANTHEON_SERVER_SELECTOR_V2: "", ...env },
     },
     require: (specifier) => {
       if (specifier === "electron") return electron;
@@ -928,7 +928,7 @@ describe("Arca extend IPC", () => {
     const pending = new Promise((resolve) => {
       finish = resolve;
     });
-    const serverUrl = "https://workspace.cloud.databricks.com/omnigent";
+    const serverUrl = "https://workspace.cloud.databricks.com/pantheon";
     const h = loadNavigationHarness({
       serverUrl,
       internalFeatures: true,
@@ -936,7 +936,7 @@ describe("Arca extend IPC", () => {
     });
     t.after(h.cleanup);
     h.api.registerIpc();
-    const extend = h.ipc.get("omnigent:arca-extend");
+    const extend = h.ipc.get("pantheon:arca-extend");
     const event = { sender: h.webContents, senderFrame: { url: serverUrl } };
     const first = extend(event, "overnight");
     assert.match((await extend(event, "workweek")).error, /already in progress/);
@@ -947,12 +947,12 @@ describe("Arca extend IPC", () => {
     assert.deepEqual(h.calls.arcaExtends, ["overnight", "workweek"]);
   });
   it("accepts only the connected page's pinned origin and managed server", async (t) => {
-    const serverUrl = "https://workspace.cloud.databricks.com/omnigent";
+    const serverUrl = "https://workspace.cloud.databricks.com/pantheon";
     const h = loadNavigationHarness({ serverUrl, internalFeatures: true });
     t.after(h.cleanup);
     h.api.registerIpc();
-    const extend = h.ipc.get("omnigent:arca-extend");
-    const features = h.ipc.get("omnigent:get-desktop-features");
+    const extend = h.ipc.get("pantheon:arca-extend");
+    const features = h.ipc.get("pantheon:get-desktop-features");
     const event = { sender: h.webContents, senderFrame: { url: serverUrl } };
     assert.deepEqual(
       // A copy in this realm: the handler's nested values come from the harness's context.
@@ -987,13 +987,13 @@ describe("Arca extend IPC", () => {
 
   it("rejects Arca extension when the desktop feature is disabled", async (t) => {
     const h = loadNavigationHarness({
-      serverUrl: "https://workspace.cloud.databricks.com/omnigent",
+      serverUrl: "https://workspace.cloud.databricks.com/pantheon",
     });
     t.after(h.cleanup);
     h.api.registerIpc();
     const event = { sender: h.webContents, senderFrame: { url: h.webContents.getURL() } };
-    assert.equal(h.ipc.get("omnigent:get-desktop-features")(event).canExtendArca, false);
-    const result = await h.ipc.get("omnigent:arca-extend")(event, "overnight");
+    assert.equal(h.ipc.get("pantheon:get-desktop-features")(event).canExtendArca, false);
+    const result = await h.ipc.get("pantheon:arca-extend")(event, "overnight");
     assert.equal(result.ok, false);
     assert.deepEqual(h.calls.arcaExtends, []);
   });
@@ -1003,14 +1003,14 @@ describe("Arca extend IPC", () => {
     t.after(h.cleanup);
     h.api.registerIpc();
     const event = { sender: h.webContents, senderFrame: { url: h.webContents.getURL() } };
-    assert.equal(h.ipc.get("omnigent:get-desktop-features")(event).canExtendArca, false);
-    assert.equal((await h.ipc.get("omnigent:arca-extend")(event, "overnight")).ok, false);
+    assert.equal(h.ipc.get("pantheon:get-desktop-features")(event).canExtendArca, false);
+    assert.equal((await h.ipc.get("pantheon:arca-extend")(event, "overnight")).ok, false);
     assert.deepEqual(h.calls.arcaExtends, []);
   });
 });
 
 describe("dbcert refresh IPC", () => {
-  const serverUrl = "https://workspace.cloud.databricks.com/omnigent";
+  const serverUrl = "https://workspace.cloud.databricks.com/pantheon";
 
   it("shares one sign-in between concurrent clicks", async (t) => {
     let finish;
@@ -1028,7 +1028,7 @@ describe("dbcert refresh IPC", () => {
     });
     t.after(h.cleanup);
     h.api.registerIpc();
-    const refresh = h.ipc.get("omnigent:dbcert-refresh");
+    const refresh = h.ipc.get("pantheon:dbcert-refresh");
     const event = { sender: h.webContents, senderFrame: { url: serverUrl } };
     const first = refresh(event, { skipArcaSync: true });
     const second = refresh(event, { skipArcaSync: true });
@@ -1059,7 +1059,7 @@ describe("dbcert refresh IPC", () => {
       });
       context.after(harness.cleanup);
       harness.api.registerIpc();
-      const refresh = harness.ipc.get("omnigent:dbcert-refresh");
+      const refresh = harness.ipc.get("pantheon:dbcert-refresh");
       const event = { sender: harness.webContents, senderFrame: { url: serverUrl } };
       const first = refresh(event, { skipArcaSync: localFirst });
       const second = refresh(event, { skipArcaSync: !localFirst });
@@ -1112,7 +1112,7 @@ describe("dbcert refresh IPC", () => {
       });
       context.after(harness.cleanup);
       harness.api.registerIpc();
-      const refresh = harness.ipc.get("omnigent:dbcert-refresh");
+      const refresh = harness.ipc.get("pantheon:dbcert-refresh");
       const event = { sender: harness.webContents, senderFrame: { url: serverUrl } };
       const local = refresh(event, { skipArcaSync: true });
       const host = refresh(event);
@@ -1129,7 +1129,7 @@ describe("dbcert refresh IPC", () => {
     t.after(h.cleanup);
     h.api.registerIpc();
     await assert.rejects(
-      h.ipc.get("omnigent:dbcert-refresh")({
+      h.ipc.get("pantheon:dbcert-refresh")({
         sender: h.webContents,
         senderFrame: { url: "https://evil.example" },
       }),
@@ -1137,7 +1137,7 @@ describe("dbcert refresh IPC", () => {
     );
     assert.equal(h.calls.dbcertRefreshes, 0);
     await assert.rejects(
-      h.ipc.get("omnigent:dbcert-check")({
+      h.ipc.get("pantheon:dbcert-check")({
         sender: h.webContents,
         senderFrame: { url: "https://evil.example" },
       }),
@@ -1159,7 +1159,7 @@ describe("dbcert refresh IPC", () => {
     t.after(h.cleanup);
     h.api.registerIpc();
     const event = { sender: h.webContents, senderFrame: { url: serverUrl } };
-    const check = h.ipc.get("omnigent:dbcert-check");
+    const check = h.ipc.get("pantheon:dbcert-check");
     const first = check(event);
     const second = check(event);
     assert.equal(h.calls.dbcertRefreshes, 0);
@@ -1193,14 +1193,14 @@ describe("dbcert refresh IPC", () => {
     context.after(harness.cleanup);
     harness.api.registerIpc();
     const event = { sender: harness.webContents, senderFrame: { url: serverUrl } };
-    const check = harness.ipc.get("omnigent:dbcert-check");
+    const check = harness.ipc.get("pantheon:dbcert-check");
     let staleResult;
     const stale = check(event).then((result) => {
       staleResult = result;
       return result;
     });
     assert.deepEqual(
-      await harness.ipc.get("omnigent:dbcert-refresh")(event, { skipArcaSync: true }),
+      await harness.ipc.get("pantheon:dbcert-refresh")(event, { skipArcaSync: true }),
       { ok: true },
     );
     const fresh = check(event);
@@ -1229,17 +1229,17 @@ describe("dbcert refresh IPC", () => {
       t.after(h.cleanup);
       h.api.registerIpc();
       const event = { sender: h.webContents, senderFrame: { url: h.webContents.getURL() } };
-      assert.equal(h.ipc.get("omnigent:get-desktop-features")(event).canRefreshDbcert, false);
-      assert.equal((await h.ipc.get("omnigent:dbcert-refresh")(event)).ok, false);
+      assert.equal(h.ipc.get("pantheon:get-desktop-features")(event).canRefreshDbcert, false);
+      assert.equal((await h.ipc.get("pantheon:dbcert-refresh")(event)).ok, false);
       assert.equal(h.calls.dbcertRefreshes, 0);
-      assert.equal((await h.ipc.get("omnigent:dbcert-check")(event)).ok, false);
+      assert.equal((await h.ipc.get("pantheon:dbcert-check")(event)).ok, false);
       assert.equal(h.calls.dbcertPreflights, 0);
     });
   }
 });
 
 describe("Arca auto-connect wiring", () => {
-  const workspace = "https://workspace.cloud.databricks.com/omnigent";
+  const workspace = "https://workspace.cloud.databricks.com/pantheon";
   const arcaPath = "/usr/local/bin/arca";
   const tick = () =>
     new Promise((resolve) => {
@@ -1271,7 +1271,7 @@ describe("Arca auto-connect wiring", () => {
     });
     t.after(h.cleanup);
     h.api.registerIpc();
-    const result = await h.ipc.get("omnigent:arca-connect")({
+    const result = await h.ipc.get("pantheon:arca-connect")({
       sender: h.webContents,
       senderFrame: { url: workspace },
     });
@@ -1304,7 +1304,7 @@ describe("Arca auto-connect wiring", () => {
       await h.api.loadServerUrl(h.win, workspace);
       await until(() => h.calls.arcaConnects.length === 1, "passive Arca connection");
 
-      const requested = h.ipc.get("omnigent:arca-connect")({
+      const requested = h.ipc.get("pantheon:arca-connect")({
         sender: h.webContents,
         senderFrame: { url: workspace },
       });
@@ -1324,7 +1324,7 @@ describe("Arca auto-connect wiring", () => {
   }
 
   it("keeps one Arca host for a pick whose sign-in moves to the workspace host", async (t) => {
-    const picked = "https://accounts.cloud.databricks.com/omnigent?o=123";
+    const picked = "https://accounts.cloud.databricks.com/pantheon?o=123";
     const workspaceOrigin = new URL(workspace).origin;
     const options = {
       databricksMode: "browser",
@@ -1341,18 +1341,18 @@ describe("Arca auto-connect wiring", () => {
     };
     // Onboarding connects Arca to the pick, then opens it; sign-in lands on the workspace host.
     const setupPage = { send() {}, once() {}, removeListener() {}, isDestroyed: () => false };
-    const connected = await h.ipc.get("omnigent:connect-runner")(
+    const connected = await h.ipc.get("pantheon:connect-runner")(
       { sender: setupPage, senderFrame: setupEvent.senderFrame },
       picked,
       "remote",
     );
     assert.equal(connected.ok, true);
     assert.equal(JSON.parse(fs.readFileSync(h.settingsPath, "utf8")).arca_auto_connect, true);
-    await h.ipc.get("omnigent:set-server-url")(setupEvent, picked);
+    await h.ipc.get("pantheon:set-server-url")(setupEvent, picked);
     await tick();
     assert.deepEqual(h.calls.arcaConnects, [picked]);
     // The onboarding runner follows the window to the workspace host.
-    const take = h.ipc.get("omnigent:take-onboarding-runner");
+    const take = h.ipc.get("pantheon:take-onboarding-runner");
     assert.equal(take({ sender: h.webContents, senderFrame: { url: workspace } }), "remote");
 
     // Next launch opens the saved workspace host, and Arca still targets the pick.
@@ -1364,7 +1364,7 @@ describe("Arca auto-connect wiring", () => {
     assert.deepEqual(relaunched.calls.arcaConnects, [picked]);
 
     // Connecting to the workspace host itself targets the host that was typed.
-    await h.ipc.get("omnigent:set-server-url")(setupEvent, workspace);
+    await h.ipc.get("pantheon:set-server-url")(setupEvent, workspace);
     await tick();
     assert.deepEqual(h.calls.arcaConnects, [picked, workspace]);
   });
@@ -1395,7 +1395,7 @@ describe("Arca auto-connect wiring", () => {
       return h;
     }
     const connect = (h, url = workspace, page = setupPage()) =>
-      h.ipc.get("omnigent:connect-runner")(
+      h.ipc.get("pantheon:connect-runner")(
         { sender: page, senderFrame: setupFrame(h) },
         url,
         "remote",
@@ -1403,7 +1403,7 @@ describe("Arca auto-connect wiring", () => {
     const failed = { ok: false, errorKind: "timeout", error: "timed out" };
 
     it("prepares sign-in before connecting to the identical workspace", async (t) => {
-      const spog = "https://account.databricks.com/omnigent?o=123";
+      const spog = "https://account.databricks.com/pantheon?o=123";
       let prepared = false;
       const h = harness(t, {
         arcaSetupResult: () => {
@@ -1490,8 +1490,8 @@ describe("Arca auto-connect wiring", () => {
     });
 
     it("does not share sign-in or host success across workspace selectors", async (t) => {
-      const firstTarget = "https://account.databricks.com/omnigent?o=123";
-      const secondTarget = "https://account.databricks.com/omnigent?o=456";
+      const firstTarget = "https://account.databricks.com/pantheon?o=123";
+      const secondTarget = "https://account.databricks.com/pantheon?o=456";
       const authenticated = new Set();
       const finishLogin = new Map();
       const h = harness(t, {
@@ -1548,7 +1548,7 @@ describe("Arca auto-connect wiring", () => {
     });
 
     it("never undoes another window's successful opt-in", async (t) => {
-      const other = "https://other.cloud.databricks.com/omnigent";
+      const other = "https://other.cloud.databricks.com/pantheon";
       const finish = new Map();
       const h = harness(t, {
         arcaResult: (url) =>
@@ -1625,7 +1625,7 @@ describe("Arca auto-connect wiring", () => {
       );
       await h.api.loadServerUrl(h.win, workspace);
       await tick();
-      const result = await h.ipc.get("omnigent:arca-connect")({
+      const result = await h.ipc.get("pantheon:arca-connect")({
         sender: h.webContents,
         senderFrame: { url: workspace },
       });
@@ -1642,13 +1642,13 @@ describe("Arca auto-connect wiring", () => {
     assert.deepEqual(h.calls.arcaConnects, []);
   });
 
-  it("turns on with OMNIGENT_ARCA_AUTO_CONNECT=1", async (t) => {
-    process.env.OMNIGENT_ARCA_AUTO_CONNECT = "1";
+  it("turns on with PANTHEON_ARCA_AUTO_CONNECT=1", async (t) => {
+    process.env.PANTHEON_ARCA_AUTO_CONNECT = "1";
     let h;
     try {
       h = loadNavigationHarness({ serverUrl: workspace, databricksMode: "browser", arcaPath });
     } finally {
-      delete process.env.OMNIGENT_ARCA_AUTO_CONNECT;
+      delete process.env.PANTHEON_ARCA_AUTO_CONNECT;
     }
     t.after(h.cleanup);
     await h.api.loadServerUrl(h.win, workspace);
@@ -1677,10 +1677,10 @@ describe("Arca auto-connect wiring", () => {
 });
 
 describe("Databricks auth mode wiring", () => {
-  const workspace = "https://workspace.cloud.databricks.com/omnigent";
+  const workspace = "https://workspace.cloud.databricks.com/pantheon";
 
-  it("connects a pasted HTTP workspace URL using HTTPS auth and the Omnigent mount", async (t) => {
-    const target = "https://workspace.cloud.databricks.com/omnigent?o=123";
+  it("connects a pasted HTTP workspace URL using HTTPS auth and the Pantheon mount", async (t) => {
+    const target = "https://workspace.cloud.databricks.com/pantheon?o=123";
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async () => ({ headers: new Headers({ server: "databricks" }) });
     t.after(() => {
@@ -1694,9 +1694,9 @@ describe("Databricks auth mode wiring", () => {
     });
     t.after(h.cleanup);
     h.api.registerIpc();
-    await h.ipc.get("omnigent:set-server-url")(
+    await h.ipc.get("pantheon:set-server-url")(
       { sender: h.webContents, senderFrame: { url: `file://${h.api.SETUP_PAGE}` } },
-      "http://workspace.cloud.databricks.com/omnigent?o=123",
+      "http://workspace.cloud.databricks.com/pantheon?o=123",
     );
     assert.deepEqual(h.calls.loadURL, [[target]]);
     assert.equal(h.calls.auth.length, 1);
@@ -1802,7 +1802,7 @@ describe("Databricks auth mode wiring", () => {
     await h.api.loadServerUrl(h.win, workspace, undefined, { interactive: true });
     h.setUrl(workspace);
     const pageEvent = { sender: h.webContents, senderFrame: { url: workspace } };
-    const picker = await h.ipc.get("omnigent:get-server-picker")(pageEvent);
+    const picker = await h.ipc.get("pantheon:get-server-picker")(pageEvent);
     assert.equal(picker.canSignOut, true);
 
     // A second window on the same workspace is signed out with it.
@@ -1828,7 +1828,7 @@ describe("Databricks auth mode wiring", () => {
       browserRegistry: { closeAll: () => {} },
     });
 
-    assert.equal(await h.ipc.get("omnigent:sign-out-of-server")(pageEvent), true);
+    assert.equal(await h.ipc.get("pantheon:sign-out-of-server")(pageEvent), true);
     await tick();
     const origin = new URL(workspace).origin;
     assert.deepEqual(h.calls.forgottenTokens, [origin]);
@@ -1896,7 +1896,7 @@ describe("Databricks auth mode wiring", () => {
     await tick();
     assert.equal(typeof release, "function", "no renewal started");
     const pageEvent = { sender: h.webContents, senderFrame: { url: workspace } };
-    const signingOut = h.ipc.get("omnigent:sign-out-of-server")(pageEvent);
+    const signingOut = h.ipc.get("pantheon:sign-out-of-server")(pageEvent);
     await tick();
     assert.equal(h.calls.forgottenTokens, undefined, "cleared before the renewal settled");
     release();
@@ -1934,7 +1934,7 @@ describe("Databricks auth mode wiring", () => {
     );
     await tick();
     const pageEvent = { sender: h.webContents, senderFrame: { url: workspace } };
-    const signingOut = h.ipc.get("omnigent:sign-out-of-server")(pageEvent);
+    const signingOut = h.ipc.get("pantheon:sign-out-of-server")(pageEvent);
     await tick();
     // A reconnect or New Window to the same workspace while sign-out waits.
     const reconnecting = h.api.loadServerUrl(h.win, workspace).catch(() => {});
@@ -2005,7 +2005,7 @@ describe("Databricks auth mode wiring", () => {
     await h.api.loadServerUrl(h.win, workspace, undefined, { interactive: true });
     h.setUrl(workspace);
     const pageEvent = { sender: h.webContents, senderFrame: { url: workspace } };
-    assert.equal(await h.ipc.get("omnigent:sign-out-of-server")(pageEvent), false);
+    assert.equal(await h.ipc.get("pantheon:sign-out-of-server")(pageEvent), false);
     await tick();
     assert.ok(h.calls.cookiesRemoved.some(([, name]) => name === "DBAUTH"));
     const params = new URLSearchParams(h.calls.loadFile.at(-1)[1].search);
@@ -2021,7 +2021,7 @@ describe("Databricks auth mode wiring", () => {
     h.api.registerIpc();
     h.setUrl("https://evil.example/");
     await assert.rejects(
-      h.ipc.get("omnigent:sign-out-of-server")({
+      h.ipc.get("pantheon:sign-out-of-server")({
         sender: h.webContents,
         senderFrame: { url: "https://evil.example/" },
       }),
@@ -2154,7 +2154,7 @@ describe("Databricks auth mode wiring", () => {
       });
       const h = loadNavigationHarness({
         isPackaged: true,
-        env: { OMNIGENT_SERVER_SELECTOR_V2: v2 ? "1" : "0" },
+        env: { PANTHEON_SERVER_SELECTOR_V2: v2 ? "1" : "0" },
         savedServerUrl: workspace,
         serverUrl: workspace,
         managedServers: v2 ? [workspace] : [],
@@ -2176,7 +2176,7 @@ describe("Databricks auth mode wiring", () => {
       assert.equal(workspaceNetwork.sessionCreates, 0);
       assert.equal(workspaceNetwork.browserSignIns, 0);
 
-      await h.ipc.get("omnigent:set-server-url")(
+      await h.ipc.get("pantheon:set-server-url")(
         { sender: h.webContents, senderFrame: { url: h.webContents.getURL() } },
         workspace,
       );
@@ -2188,7 +2188,7 @@ describe("Databricks auth mode wiring", () => {
   }
 
   it("upgrades a saved HTTP workspace before restoring authentication", async (t) => {
-    const target = "https://workspace.cloud.databricks.com/omnigent?o=123";
+    const target = "https://workspace.cloud.databricks.com/pantheon?o=123";
     const h = loadNavigationHarness({
       savedServerUrl: target.replace("https:", "http:"),
       serverUrl: target,
@@ -2326,12 +2326,12 @@ describe("Databricks auth mode wiring", () => {
       sender: h.webContents,
       senderFrame: { url: `file://${h.api.SETUP_PAGE}` },
     };
-    await h.ipc.get("omnigent:set-server-url")(setupEvent, workspace);
+    await h.ipc.get("pantheon:set-server-url")(setupEvent, workspace);
     assert.equal(h.calls.auth.length, 1);
     assert.equal(h.calls.auth[0][2].interactive, true);
     fs.writeFileSync(h.settingsPath, JSON.stringify({ recent_servers: [workspace] }));
     h.setUrl(workspace);
-    await h.ipc.get("omnigent:switch-server")(
+    await h.ipc.get("pantheon:switch-server")(
       { sender: h.webContents, senderFrame: { url: workspace } },
       workspace,
     );
@@ -2341,7 +2341,7 @@ describe("Databricks auth mode wiring", () => {
   });
 
   describe("server labels", () => {
-    const picked = "https://accounts.cloud.databricks.com/omnigent?o=123";
+    const picked = "https://accounts.cloud.databricks.com/pantheon?o=123";
     const pickedListed = "https://accounts.cloud.databricks.com/?o=123";
     const workspaceOrigin = new URL(workspace).origin;
     const setupEvent = (h) => ({
@@ -2363,7 +2363,7 @@ describe("Databricks auth mode wiring", () => {
       });
       t.after(h.cleanup);
       h.api.registerIpc();
-      await h.ipc.get("omnigent:set-server-url")(setupEvent(h), picked);
+      await h.ipc.get("pantheon:set-server-url")(setupEvent(h), picked);
       h.setUrl(workspace);
       return h;
     }
@@ -2373,11 +2373,11 @@ describe("Databricks auth mode wiring", () => {
       assert.equal(saved(h).server_url, workspace);
       assert.deepEqual(saved(h).recent_servers, [workspace]);
       assert.deepEqual(saved(h).server_labels, { [workspaceOrigin]: picked });
-      assert.deepEqual(plain(await h.ipc.get("omnigent:get-recent-servers")(setupEvent(h))), [
+      assert.deepEqual(plain(await h.ipc.get("pantheon:get-recent-servers")(setupEvent(h))), [
         pickedListed,
       ]);
-      assert.equal(await h.ipc.get("omnigent:get-server-url")(setupEvent(h)), picked);
-      const picker = plain(await h.ipc.get("omnigent:get-server-picker")(pageEvent(h)));
+      assert.equal(await h.ipc.get("pantheon:get-server-url")(setupEvent(h)), picked);
+      const picker = plain(await h.ipc.get("pantheon:get-server-picker")(pageEvent(h)));
       assert.equal(picker.currentOrigin, workspaceOrigin);
       assert.equal(picker.currentServer, picked);
       assert.deepEqual(picker.recentServers, [workspace]);
@@ -2386,12 +2386,12 @@ describe("Databricks auth mode wiring", () => {
 
     it("folds the workspace into the organization's server on the setup page", async (t) => {
       const h = await joinThroughAccount(t, { managedServers: [picked] });
-      assert.deepEqual(plain(await h.ipc.get("omnigent:get-recent-servers")(setupEvent(h))), []);
+      assert.deepEqual(plain(await h.ipc.get("pantheon:get-recent-servers")(setupEvent(h))), []);
     });
 
     it("lists the workspace once when the organization provides the workspace URL itself", async (t) => {
       const h = await joinThroughAccount(t, { managedServers: [`${workspaceOrigin}/`] });
-      assert.deepEqual(plain(await h.ipc.get("omnigent:get-recent-servers")(setupEvent(h))), []);
+      assert.deepEqual(plain(await h.ipc.get("pantheon:get-recent-servers")(setupEvent(h))), []);
     });
 
     it("forgets without adding labels to settings that had none", async (t) => {
@@ -2402,7 +2402,7 @@ describe("Databricks auth mode wiring", () => {
         h.settingsPath,
         JSON.stringify({ recent_servers: ["https://a.example.com/", "https://b.example.com/"] }),
       );
-      await h.ipc.get("omnigent:forget-recent-server")(setupEvent(h), "https://a.example.com/");
+      await h.ipc.get("pantheon:forget-recent-server")(setupEvent(h), "https://a.example.com/");
       assert.deepEqual(saved(h), { recent_servers: ["https://b.example.com/"] });
     });
 
@@ -2410,14 +2410,14 @@ describe("Databricks auth mode wiring", () => {
       const h = await joinThroughAccount(t, {
         managedServers: ["https://accounts.cloud.databricks.com/?o=456"],
       });
-      assert.deepEqual(plain(await h.ipc.get("omnigent:get-recent-servers")(setupEvent(h))), [
+      assert.deepEqual(plain(await h.ipc.get("pantheon:get-recent-servers")(setupEvent(h))), [
         pickedListed,
       ]);
     });
 
     it("forgets the workspace through the pick it's listed as", async (t) => {
       const h = await joinThroughAccount(t);
-      const remaining = await h.ipc.get("omnigent:forget-recent-server")(
+      const remaining = await h.ipc.get("pantheon:forget-recent-server")(
         setupEvent(h),
         pickedListed,
       );
@@ -2428,9 +2428,9 @@ describe("Databricks auth mode wiring", () => {
 
     it("drops the label when the workspace host is picked directly", async (t) => {
       const h = await joinThroughAccount(t);
-      await h.ipc.get("omnigent:set-server-url")(setupEvent(h), workspace);
+      await h.ipc.get("pantheon:set-server-url")(setupEvent(h), workspace);
       assert.deepEqual(saved(h).server_labels, {});
-      assert.deepEqual(plain(await h.ipc.get("omnigent:get-recent-servers")(setupEvent(h))), [
+      assert.deepEqual(plain(await h.ipc.get("pantheon:get-recent-servers")(setupEvent(h))), [
         `${workspaceOrigin}/`,
       ]);
     });
@@ -2445,13 +2445,13 @@ describe("Databricks auth mode wiring", () => {
       });
       t.after(h.cleanup);
       h.api.registerIpc();
-      await assert.rejects(h.ipc.get("omnigent:set-server-url")(setupEvent(h), picked));
+      await assert.rejects(h.ipc.get("pantheon:set-server-url")(setupEvent(h), picked));
       assert.equal(saved(h).server_labels, undefined);
     });
   });
 
   it("fetches the selected workspace's manifest after an account-first login", async (t) => {
-    const account = "https://accounts.cloud.databricks.com/omnigent";
+    const account = "https://accounts.cloud.databricks.com/pantheon";
     const h = loadNavigationHarness({
       serverUrl: account,
       databricksMode: "browser",
@@ -2469,7 +2469,7 @@ describe("Databricks auth mode wiring", () => {
     t.mock.method(require("../src/diagnostics").diagnostics, "record", (...args) =>
       events.push(args),
     );
-    const account = "https://accounts.cloud.databricks.com/omnigent";
+    const account = "https://accounts.cloud.databricks.com/pantheon";
     const h = loadNavigationHarness({
       serverUrl: account,
       databricksMode: "browser",
@@ -2507,7 +2507,7 @@ describe("Databricks auth mode wiring", () => {
     t.after(h.cleanup);
     h.api.registerIpc();
     const event = { sender: h.webContents, senderFrame: { url: `file://${h.api.SETUP_PAGE}` } };
-    const connecting = h.ipc.get("omnigent:set-server-url")(event, workspace, {
+    const connecting = h.ipc.get("pantheon:set-server-url")(event, workspace, {
       requestId: "login-1",
     });
     await tick();
@@ -2515,14 +2515,14 @@ describe("Databricks auth mode wiring", () => {
       h.calls.progress.map((p) => p.data.phase),
       ["connecting", "authenticating"],
     );
-    assert.equal(h.ipc.get("omnigent:cancel-server-connection")(event, "wrong-id"), false);
+    assert.equal(h.ipc.get("pantheon:cancel-server-connection")(event, "wrong-id"), false);
     assert.equal(
-      h.ipc.get("omnigent:cancel-server-connection")({ ...event, sender: {} }, "login-1"),
+      h.ipc.get("pantheon:cancel-server-connection")({ ...event, sender: {} }, "login-1"),
       false,
     );
     assert.throws(
       () =>
-        h.ipc.get("omnigent:cancel-server-connection")(
+        h.ipc.get("pantheon:cancel-server-connection")(
           {
             sender: h.webContents,
             senderFrame: { url: workspace },
@@ -2532,7 +2532,7 @@ describe("Databricks auth mode wiring", () => {
       /setup page/,
     );
     assert.equal(signal.aborted, false);
-    assert.equal(h.ipc.get("omnigent:cancel-server-connection")(event, "login-1"), true);
+    assert.equal(h.ipc.get("pantheon:cancel-server-connection")(event, "login-1"), true);
     assert.equal((await connecting).cancelled, true);
     assert.equal(signal.aborted, true);
     assert.deepEqual(h.calls.loadURL, []);
@@ -2555,10 +2555,10 @@ describe("Databricks auth mode wiring", () => {
     h.api.registerIpc();
     h.api.pinWindow(h.win, null);
     const event = { sender: h.webContents, senderFrame: { url: `file://${h.api.SETUP_PAGE}` } };
-    const connecting = h.ipc.get("omnigent:set-server-url")(event, workspace, {
+    const connecting = h.ipc.get("pantheon:set-server-url")(event, workspace, {
       requestId: "preflight",
     });
-    h.ipc.get("omnigent:cancel-server-connection")(event, "preflight");
+    h.ipc.get("pantheon:cancel-server-connection")(event, "preflight");
     assert.equal((await connecting).cancelled, true);
     assert.equal(signal.aborted, true);
     assert.deepEqual(h.calls.auth, []);
@@ -2582,12 +2582,12 @@ describe("Databricks auth mode wiring", () => {
     t.after(h.cleanup);
     h.api.registerIpc();
     const event = { sender: h.webContents, senderFrame: { url: `file://${h.api.SETUP_PAGE}` } };
-    const first = h.ipc.get("omnigent:set-server-url")(event, workspace, { requestId: "first" });
+    const first = h.ipc.get("pantheon:set-server-url")(event, workspace, { requestId: "first" });
     await tick();
-    h.ipc.get("omnigent:cancel-server-connection")(event, "first");
-    const second = h.ipc.get("omnigent:set-server-url")(event, workspace, { requestId: "second" });
+    h.ipc.get("pantheon:cancel-server-connection")(event, "first");
+    const second = h.ipc.get("pantheon:set-server-url")(event, workspace, { requestId: "second" });
     await tick();
-    assert.equal(h.ipc.get("omnigent:cancel-server-connection")(event, "first"), false);
+    assert.equal(h.ipc.get("pantheon:cancel-server-connection")(event, "first"), false);
     pending[0].resolve();
     assert.equal((await first).cancelled, true);
     assert.equal(pending[1].signal.aborted, false);
@@ -2639,7 +2639,7 @@ describe("Databricks auth mode wiring", () => {
 
 describe("browser permission wiring", () => {
   it("grants fullscreen only to the pinned server's top-level page", (t) => {
-    const serverUrl = "https://server.example/omnigent";
+    const serverUrl = "https://server.example/pantheon";
     const h = loadNavigationHarness({ serverUrl });
     t.after(h.cleanup);
     h.webContents.isDestroyed = () => false;
@@ -2737,7 +2737,7 @@ describe("browser permission wiring", () => {
         assert.equal(h.permissionPromptCalls.dismiss.length, dismissals + 2);
         registry.setSuppressed(false);
         registry.setActive("a");
-        a.ipc.emit("omnigent:browser-webauthn-pending", { senderFrame: a.mainFrame }, true);
+        a.ipc.emit("pantheon:browser-webauthn-pending", { senderFrame: a.mainFrame }, true);
         await until(() => prompts.length === 2, "a waiting security-key request shows the notice");
         assert.equal(prompts[1].kind, "security-key");
         assert.equal(prompts[1].parent, h.win);
@@ -2776,7 +2776,7 @@ describe("browser permission wiring", () => {
       const registry = h.api.createBrowserRegistryForWindow(h.win);
       const tab = registry.openOrNavigate("browser-tab:conv:t1", "https://login.example/").entry;
       assert.deepEqual(preloads, [undefined]);
-      assert.equal(tab.view.webContents.ipc.listenerCount("omnigent:browser-webauthn-pending"), 0);
+      assert.equal(tab.view.webContents.ipc.listenerCount("pantheon:browser-webauthn-pending"), 0);
     } finally {
       h.cleanup();
     }
@@ -2937,14 +2937,14 @@ describe("setup clipboard IPC wiring", () => {
   it("exposes a narrow copy action through the setup bridge", () => {
     assert.match(
       preloadSource,
-      /copyText:\s*\(text\)\s*=>\s*ipcRenderer\.invoke\("omnigent:copy-setup-text",\s*text\)/,
+      /copyText:\s*\(text\)\s*=>\s*ipcRenderer\.invoke\("pantheon:copy-setup-text",\s*text\)/,
     );
   });
 
   it("checks the setup-page sender before writing to the clipboard", () => {
     assert.match(
       liveCode,
-      /ipcMain\.handle\("omnigent:copy-setup-text",[\s\S]{0,200}!isSetupPageSender\(event\)[\s\S]{0,300}clipboard\.writeText\(text\)/,
+      /ipcMain\.handle\("pantheon:copy-setup-text",[\s\S]{0,200}!isSetupPageSender\(event\)[\s\S]{0,300}clipboard\.writeText\(text\)/,
     );
   });
 
@@ -2962,11 +2962,11 @@ describe("setup clipboard IPC wiring", () => {
     });
     t.after(h.cleanup);
     h.api.registerIpc();
-    const copy = h.ipc.get("omnigent:copy-setup-text");
+    const copy = h.ipc.get("pantheon:copy-setup-text");
     const event = { sender: h.webContents, senderFrame: { url: `file://${h.api.SETUP_PAGE}` } };
 
-    await copy(event, "https://host.example/ml/omnigents");
-    assert.deepEqual(written, ["https://host.example/ml/omnigents"]);
+    await copy(event, "https://host.example/ml/pantheons");
+    assert.deepEqual(written, ["https://host.example/ml/pantheons"]);
 
     failureMessage = "clipboard unavailable";
     await assert.rejects(copy(event, "https://other.example"), /clipboard unavailable/);
@@ -3010,7 +3010,7 @@ describe("panel windows", () => {
     // The main window's saved place must neither size the panel nor be overwritten by it.
     const mainBounds = { x: 40, y: 50, width: 1400, height: 900, maximized: false };
     fs.writeFileSync(h.settingsPath, JSON.stringify({ window_bounds: mainBounds }));
-    h.api.createWindow("https://host.example/ml/omnigents", {
+    h.api.createWindow("https://host.example/ml/pantheons", {
       role: "panel",
       windowOptions: {
         type: "panel",
@@ -3069,34 +3069,34 @@ describe("managed server preference wiring", () => {
   it("exposes managed servers only through the setup-page bridge", () => {
     assert.match(
       preloadSource,
-      /getManagedServers:\s*\(\)\s*=>\s*ipcRenderer\.invoke\("omnigent:get-managed-servers"\)/,
+      /getManagedServers:\s*\(\)\s*=>\s*ipcRenderer\.invoke\("pantheon:get-managed-servers"\)/,
     );
     assert.match(
       liveCode,
-      /ipcMain\.handle\("omnigent:get-managed-servers"[\s\S]{0,180}!isSetupPageSender\(event\)[\s\S]{0,180}return managedServerUrls\(\)/,
+      /ipcMain\.handle\("pantheon:get-managed-servers"[\s\S]{0,180}!isSetupPageSender\(event\)[\s\S]{0,180}return managedServerUrls\(\)/,
     );
   });
 
   it("offers the onboarding remote environment only behind the host picker's gate plus arca", () => {
     assert.match(
       preloadSource,
-      /getRunnerOptions:\s*\(url\)\s*=>\s*ipcRenderer\.invoke\("omnigent:get-runner-options",\s*url\)/,
+      /getRunnerOptions:\s*\(url\)\s*=>\s*ipcRenderer\.invoke\("pantheon:get-runner-options",\s*url\)/,
     );
     assert.match(
       liveCode,
-      /ipcMain\.handle\("omnigent:get-runner-options"[\s\S]{0,120}!isSetupPageSender\(event\)[\s\S]{0,200}typeof url === "string" &&\s*databricksInternalFeaturesEnabled\(\) &&\s*isDatabricksManagedServerUrl\(url\);\s*return \{ remote: internal && arca\.resolveArcaPath\(\) !== null, bundledCli: internal \}/,
+      /ipcMain\.handle\("pantheon:get-runner-options"[\s\S]{0,120}!isSetupPageSender\(event\)[\s\S]{0,200}typeof url === "string" &&\s*databricksInternalFeaturesEnabled\(\) &&\s*isDatabricksManagedServerUrl\(url\);\s*return \{ remote: internal && arca\.resolveArcaPath\(\) !== null, bundledCli: internal \}/,
     );
   });
 
   it("wires the onboarding connect to the page, and signs in before connecting a laptop", () => {
     assert.match(
       preloadSource,
-      /connectRunner:\s*\(url, runner\)\s*=>\s*ipcRenderer\.invoke\("omnigent:connect-runner",\s*url,\s*runner\)/,
+      /connectRunner:\s*\(url, runner\)\s*=>\s*ipcRenderer\.invoke\("pantheon:connect-runner",\s*url,\s*runner\)/,
     );
     // The harness's host stubs can't observe this order; the remote path's
     // gates, opt-in and cancellation are exercised through the harness.
-    const start = liveCode.indexOf('ipcMain.handle("omnigent:connect-runner"');
-    const end = liveCode.indexOf('ipcMain.handle("omnigent:copy-setup-text"');
+    const start = liveCode.indexOf('ipcMain.handle("pantheon:connect-runner"');
+    const end = liveCode.indexOf('ipcMain.handle("pantheon:copy-setup-text"');
     assert.ok(start >= 0 && end > start, "connect-runner handler not found before copy-setup-text");
     const handler = liveCode.slice(start, end);
     assert.match(
@@ -3108,7 +3108,7 @@ describe("managed server preference wiring", () => {
   it("exposes the onboarding runner handoff to the page", () => {
     assert.match(
       preloadSource,
-      /takeOnboardingRunner:\s*\(\)\s*=>\s*ipcRenderer\.invoke\("omnigent:take-onboarding-runner"\)/,
+      /takeOnboardingRunner:\s*\(\)\s*=>\s*ipcRenderer\.invoke\("pantheon:take-onboarding-runner"\)/,
     );
   });
 
@@ -3119,7 +3119,7 @@ describe("managed server preference wiring", () => {
     );
     assert.match(
       liveCode,
-      /ipcMain\.handle\("omnigent:set-server-url"[\s\S]{0,1200}await resolveConnectTarget\(url, \{ signal \}\)/,
+      /ipcMain\.handle\("pantheon:set-server-url"[\s\S]{0,1200}await resolveConnectTarget\(url, \{ signal \}\)/,
     );
   });
 
@@ -3134,9 +3134,9 @@ describe("managed server preference wiring", () => {
       h.api.registerIpc();
       fs.writeFileSync(
         h.settingsPath,
-        JSON.stringify({ recent_servers: ["https://host.example/", `${managed}omnigent`] }),
+        JSON.stringify({ recent_servers: ["https://host.example/", `${managed}pantheon`] }),
       );
-      const picker = h.ipc.get("omnigent:get-server-picker")({
+      const picker = h.ipc.get("pantheon:get-server-picker")({
         sender: h.webContents,
         senderFrame: { url: "https://host.example/" },
       });
@@ -3156,7 +3156,7 @@ describe("managed server preference wiring", () => {
     const h = loadNavigationHarness({ managedServerNames: { [managed]: "Team" } });
     try {
       h.api.registerIpc();
-      const names = h.ipc.get("omnigent:get-managed-server-names");
+      const names = h.ipc.get("pantheon:get-managed-server-names");
       const setup = { sender: h.webContents, senderFrame: { url: `file://${h.api.SETUP_PAGE}` } };
       assert.deepEqual(JSON.parse(JSON.stringify(names(setup))), { [managed]: "Team" });
       assert.throws(
@@ -3171,7 +3171,7 @@ describe("managed server preference wiring", () => {
   it("allows switching only to a recent or currently managed target", () => {
     assert.match(
       liveCode,
-      /ipcMain\.handle\("omnigent:switch-server"[\s\S]{0,500}knownRecent[\s\S]{0,200}managedServerUrls\(\)\.includes\(url\)[\s\S]{0,150}!knownRecent\s*&&\s*!knownManaged/,
+      /ipcMain\.handle\("pantheon:switch-server"[\s\S]{0,500}knownRecent[\s\S]{0,200}managedServerUrls\(\)\.includes\(url\)[\s\S]{0,150}!knownRecent\s*&&\s*!knownManaged/,
     );
   });
 
@@ -3203,15 +3203,15 @@ describe("managed local-host CLI wiring", () => {
   it("disables CLI customization in main and explains managed policy in the setup dialog", () => {
     assert.match(
       liveCode,
-      /omnigent:set-cli-path[\s\S]{0,300}databricksInternalFeaturesEnabled\(\)[\s\S]{0,250}customizationDisabled:\s*true[\s\S]{0,80}accepted:\s*false/,
+      /pantheon:set-cli-path[\s\S]{0,300}databricksInternalFeaturesEnabled\(\)[\s\S]{0,250}customizationDisabled:\s*true[\s\S]{0,80}accepted:\s*false/,
     );
     assert.match(
       liveCode,
-      /omnigent:browse-cli-path[\s\S]{0,250}databricksInternalFeaturesEnabled\(\)\) return null/,
+      /pantheon:browse-cli-path[\s\S]{0,250}databricksInternalFeaturesEnabled\(\)\) return null/,
     );
     assert.match(
       liveCode,
-      /omnigent:cli-reset-path[\s\S]{0,250}databricksInternalFeaturesEnabled\(\)[\s\S]{0,250}customizationDisabled:\s*true/,
+      /pantheon:cli-reset-path[\s\S]{0,250}databricksInternalFeaturesEnabled\(\)[\s\S]{0,250}customizationDisabled:\s*true/,
     );
     assert.match(setupSource, /cliGear\.hidden = false/);
     assert.match(setupSource, /cliManaged\.hidden = !cliCustomizationDisabled/);
@@ -3227,7 +3227,7 @@ describe("Debug → Custom Request Headers (src/main.js)", () => {
   const HEADERS = [{ name: "X-Route-Selector", value: "instance-7" }];
 
   function harness(t, options = {}) {
-    const h = loadNavigationHarness({ serverUrl: `${server}/ml/omnigents`, ...options });
+    const h = loadNavigationHarness({ serverUrl: `${server}/ml/pantheons`, ...options });
     t.after(h.cleanup);
     h.electron.BrowserWindow.getFocusedWindow = () => h.win;
     return h;
@@ -3298,7 +3298,7 @@ describe("Debug → Custom Request Headers (src/main.js)", () => {
     h.calls.appMenu.getMenuItemById("custom_request_headers").click();
     const editor = h.customHeaderEditors.at(-1);
     const event = { sender: editor.webContents, senderFrame: { url: editor.loadedUrl } };
-    assert.deepEqual(h.ipc.get("omnigent:custom-request-headers-save")(event, HEADERS), {
+    assert.deepEqual(h.ipc.get("pantheon:custom-request-headers-save")(event, HEADERS), {
       ok: true,
       headers: HEADERS,
     });
@@ -3316,7 +3316,7 @@ describe("Debug → Custom Request Headers (src/main.js)", () => {
     );
 
     // Clearing removes the setting rather than leaving an empty list behind.
-    h.ipc.get("omnigent:custom-request-headers-save")(event, []);
+    h.ipc.get("pantheon:custom-request-headers-save")(event, []);
     assert.equal(hook({ url: `${server}/v1/sessions`, requestHeaders: {} }), null);
     assert.equal(
       "custom_request_headers" in JSON.parse(fs.readFileSync(h.settingsPath, "utf8")),
@@ -3331,16 +3331,16 @@ describe("Debug → Custom Request Headers (src/main.js)", () => {
     h.calls.appMenu.getMenuItemById("custom_request_headers").click();
     const editor = h.customHeaderEditors.at(-1);
     const event = { sender: editor.webContents, senderFrame: { url: editor.loadedUrl } };
-    const save = h.ipc.get("omnigent:custom-request-headers-save");
+    const save = h.ipc.get("pantheon:custom-request-headers-save");
 
-    fs.writeFileSync(h.settingsPath, JSON.stringify({ omnigent_path: "/opt/omnigent" }));
+    fs.writeFileSync(h.settingsPath, JSON.stringify({ pantheon_path: "/opt/pantheon" }));
     assert.equal(save(event, HEADERS).ok, true);
     assert.deepEqual(JSON.parse(fs.readFileSync(h.settingsPath, "utf8")), {
-      omnigent_path: "/opt/omnigent",
+      pantheon_path: "/opt/pantheon",
       custom_request_headers: HEADERS,
     });
 
-    const malformed = '{ "omnigent_path": "/opt/omnigent", ';
+    const malformed = '{ "pantheon_path": "/opt/pantheon", ';
     fs.writeFileSync(h.settingsPath, malformed);
     assert.throws(() => save(event, HEADERS));
     assert.equal(fs.readFileSync(h.settingsPath, "utf8"), malformed);
@@ -3409,7 +3409,7 @@ describe("return-to-server banner wiring (src/main.js)", () => {
     // option never reached the watch.
     const harness = loadNavigationHarness({ registerFallbacks: false });
     harness.api.setAwayBannerDelayMs(5);
-    harness.api.createWindow("https://host.example/ml/omnigents");
+    harness.api.createWindow("https://host.example/ml/pantheons");
     // The window's own load (after the manifest read) lands before any SSO hop.
     await waitForInitialLoad(harness);
 
@@ -3424,11 +3424,11 @@ describe("return-to-server banner wiring (src/main.js)", () => {
     // offer falls back to the stored server URL.
     assert.equal(harness.bannerCalls.show.length, 1);
     assert.equal(harness.bannerCalls.show[0].win, harness.win);
-    assert.equal(harness.bannerCalls.show[0].returnUrl, "https://host.example/ml/omnigents");
+    assert.equal(harness.bannerCalls.show[0].returnUrl, "https://host.example/ml/pantheons");
 
     // Coming back to the server hides the banner.
-    harness.setUrl("https://host.example/ml/omnigents");
-    harness.emit("did-navigate", "https://host.example/ml/omnigents", 200, "OK");
+    harness.setUrl("https://host.example/ml/pantheons");
+    harness.emit("did-navigate", "https://host.example/ml/pantheons", 200, "OK");
     assert.equal(harness.bannerCalls.hide, 1);
     harness.cleanup();
   });
@@ -3440,16 +3440,16 @@ describe("return-to-server banner wiring (src/main.js)", () => {
     // login page the user was stuck behind.
     const harness = loadNavigationHarness({ registerFallbacks: false });
     harness.api.setAwayBannerDelayMs(5);
-    harness.api.createWindow("https://host.example/ml/omnigents");
+    harness.api.createWindow("https://host.example/ml/pantheons");
     // The window's own load (after the manifest read) lands before any SSO hop.
     await waitForInitialLoad(harness);
 
-    harness.setUrl("https://host.example/ml/omnigents");
-    harness.emit("did-navigate", "https://host.example/ml/omnigents", 200, "OK");
-    harness.setUrl("https://host.example/login.html?next_url=%2Fml%2Fomnigents");
+    harness.setUrl("https://host.example/ml/pantheons");
+    harness.emit("did-navigate", "https://host.example/ml/pantheons", 200, "OK");
+    harness.setUrl("https://host.example/login.html?next_url=%2Fml%2Fpantheons");
     harness.emit(
       "did-navigate",
-      "https://host.example/login.html?next_url=%2Fml%2Fomnigents",
+      "https://host.example/login.html?next_url=%2Fml%2Fpantheons",
       200,
       "OK",
     );
@@ -3460,23 +3460,23 @@ describe("return-to-server banner wiring (src/main.js)", () => {
     });
 
     assert.equal(harness.bannerCalls.show.length, 1);
-    assert.equal(harness.bannerCalls.show[0].returnUrl, "https://host.example/ml/omnigents");
+    assert.equal(harness.bannerCalls.show[0].returnUrl, "https://host.example/ml/pantheons");
     // Clean up the episode (hides the banner, cancels any re-arm).
-    harness.setUrl("https://host.example/ml/omnigents");
-    harness.emit("did-navigate", "https://host.example/ml/omnigents", 200, "OK");
+    harness.setUrl("https://host.example/ml/pantheons");
+    harness.emit("did-navigate", "https://host.example/ml/pantheons", 200, "OK");
     harness.cleanup();
   });
 
   it("does not show the banner for a quick SSO round-trip", async () => {
     const harness = loadNavigationHarness({ registerFallbacks: false });
     harness.api.setAwayBannerDelayMs(50);
-    harness.api.createWindow("https://host.example/ml/omnigents");
+    harness.api.createWindow("https://host.example/ml/pantheons");
 
     harness.setUrl("https://company.okta.com/login");
     harness.emit("did-navigate", "https://company.okta.com/login", 200, "OK");
     // The flow hands back to the server before the delay elapses.
-    harness.setUrl("https://host.example/ml/omnigents");
-    harness.emit("did-navigate", "https://host.example/ml/omnigents", 200, "OK");
+    harness.setUrl("https://host.example/ml/pantheons");
+    harness.emit("did-navigate", "https://host.example/ml/pantheons", 200, "OK");
     await new Promise((resolve) => {
       setTimeout(resolve, 100);
     });
@@ -3496,7 +3496,7 @@ describe("workspace chrome injection wiring (src/main.js)", () => {
         "call (it was removed or commented out). That call wires the did-finish-load",
         "listener that injects WORKSPACE_CHROME_HIDE_CSS to hide the Databricks workspace",
         "top-nav/switcher in the desktop window. Without it the switcher reappears and users",
-        "can navigate out of Omnigent into other workspace apps. Re-add the call (the wiring",
+        "can navigate out of Pantheon into other workspace apps. Re-add the call (the wiring",
         "is defined in src/workspace-chrome.js); do not delete this test.",
       ].join(" "),
     );
@@ -3510,7 +3510,7 @@ describe("workspace chrome injection wiring (src/main.js)", () => {
         "A URL/path gate was reintroduced around the chrome-hide wiring. It must stay",
         "UNCONDITIONAL: the original bug gated on pathname.startsWith(WORKSPACE_UI_PATH),",
         "which skipped injection on auth redirects and path variants and left the workspace",
-        "switcher visible. The CSS targets .omnigent-app (workspace-embedded build only), so",
+        "switcher visible. The CSS targets .pantheon-app (workspace-embedded build only), so",
         "injecting on every load is a safe no-op elsewhere. See src/workspace-chrome.js.",
       ].join(" "),
     );
@@ -3563,7 +3563,7 @@ describe("server selector default", () => {
       const h = loadNavigationHarness({
         isPackaged: true,
         platform: "darwin",
-        env: { OMNIGENT_SERVER_SELECTOR_V2_DEV_URL: devUrl },
+        env: { PANTHEON_SERVER_SELECTOR_V2_DEV_URL: devUrl },
         ...options,
       });
       try {
@@ -3590,7 +3590,7 @@ describe("server selector default", () => {
   it("falls back to bundled V2 when the macOS dev server with managed features is unavailable", async () => {
     const h = loadNavigationHarness({
       internalFeatures: true,
-      env: { OMNIGENT_SERVER_SELECTOR_V2_DEV_URL: devUrl },
+      env: { PANTHEON_SERVER_SELECTOR_V2_DEV_URL: devUrl },
       loadURL: async () => {
         throw new Error("Dev server unavailable");
       },
@@ -3616,7 +3616,7 @@ describe("server selector default", () => {
         [true, h.api.SERVER_SELECTOR_V2_PAGE],
       ]) {
         const previousLoads = h.calls.loadFile.length;
-        h.ipc.get("omnigent:set-server-selector-v2")(
+        h.ipc.get("pantheon:set-server-selector-v2")(
           {
             sender: h.webContents,
             senderFrame: { url: h.webContents.getURL() },
@@ -3639,7 +3639,7 @@ describe("server selector default", () => {
   it("keeps the environment override above a legacy preference", async () => {
     const h = loadNavigationHarness({
       isPackaged: true,
-      env: { OMNIGENT_SERVER_SELECTOR_V2: "1" },
+      env: { PANTHEON_SERVER_SELECTOR_V2: "1" },
     });
     try {
       fs.writeFileSync(h.settingsPath, JSON.stringify({ server_selector_v2: false }));
@@ -3653,7 +3653,7 @@ describe("server selector default", () => {
 
 describe("navigation fallback wiring (src/main.js)", () => {
   it("boots a saved Databricks API URL on the UI mount without losing URL state", () => {
-    const saved = "https://workspace.cloud.databricks.com/api/2.0/omnigent/?o=123#conversation";
+    const saved = "https://workspace.cloud.databricks.com/api/2.0/pantheon/?o=123#conversation";
     const harness = loadNavigationHarness({
       savedServerUrl: saved,
       registerFallbacks: false,
@@ -3663,7 +3663,7 @@ describe("navigation fallback wiring (src/main.js)", () => {
 
     assert.equal(
       harness.calls.loadURL[0][0],
-      "https://workspace.cloud.databricks.com/omnigent?o=123#conversation",
+      "https://workspace.cloud.databricks.com/pantheon?o=123#conversation",
     );
     harness.cleanup();
   });
@@ -3671,8 +3671,8 @@ describe("navigation fallback wiring (src/main.js)", () => {
   it("registers navigation fallbacks when createWindow builds a window", async () => {
     const harness = loadNavigationHarness({ registerFallbacks: false });
 
-    const win = harness.api.createWindow("https://host.example/ml/omnigents");
-    harness.emit("did-navigate", "https://host.example/ml/omnigents/", 503, "Unavailable");
+    const win = harness.api.createWindow("https://host.example/ml/pantheons");
+    harness.emit("did-navigate", "https://host.example/ml/pantheons/", 503, "Unavailable");
     // loadSetupPage defers its navigation a tick (see main.js loadSetupPage).
     await new Promise((resolve) => {
       setTimeout(resolve, 0);
@@ -3701,7 +3701,7 @@ describe("a page objecting to leaving (src/main.js)", () => {
         asked.push({ parent, buttons: [...options.buttons], detail: options.detail });
         return choice;
       };
-      harness.api.createWindow("https://host.example/ml/omnigents");
+      harness.api.createWindow("https://host.example/ml/pantheons");
       let prevented = false;
       harness.webContents.emitWith("will-prevent-unload", {
         preventDefault: () => (prevented = true),
@@ -3725,7 +3725,7 @@ describe("a page objecting to leaving (src/main.js)", () => {
       asked += 1;
       return 1;
     };
-    harness.api.createWindow("https://host.example/ml/omnigents");
+    harness.api.createWindow("https://host.example/ml/pantheons");
     harness.api.quitStarted();
     let prevented = false;
     harness.webContents.emitWith("will-prevent-unload", {
@@ -3744,12 +3744,12 @@ describe("browser view detach on main-frame navigation (src/main.js)", () => {
     // WebContentsView — it kept painting over the sign-in page, and over the
     // SPA after signing back in.
     const harness = loadNavigationHarness({ registerFallbacks: false });
-    harness.api.createWindow("https://host.example/ml/omnigents");
+    harness.api.createWindow("https://host.example/ml/pantheons");
 
-    harness.setUrl("https://host.example/login.html?next_url=%2Fml%2Fomnigents");
+    harness.setUrl("https://host.example/login.html?next_url=%2Fml%2Fpantheons");
     harness.emit(
       "did-navigate",
-      "https://host.example/login.html?next_url=%2Fml%2Fomnigents",
+      "https://host.example/login.html?next_url=%2Fml%2Fpantheons",
       200,
       "OK",
     );
@@ -3760,12 +3760,12 @@ describe("browser view detach on main-frame navigation (src/main.js)", () => {
 
   it("detaches again when the user signs back in (each committed document)", () => {
     const harness = loadNavigationHarness({ registerFallbacks: false });
-    harness.api.createWindow("https://host.example/ml/omnigents");
+    harness.api.createWindow("https://host.example/ml/pantheons");
 
     harness.setUrl("https://host.example/login.html");
     harness.emit("did-navigate", "https://host.example/login.html", 200, "OK");
-    harness.setUrl("https://host.example/ml/omnigents");
-    harness.emit("did-navigate", "https://host.example/ml/omnigents", 200, "OK");
+    harness.setUrl("https://host.example/ml/pantheons");
+    harness.emit("did-navigate", "https://host.example/ml/pantheons", 200, "OK");
 
     // One detach per committed main-frame document: the login page and the
     // re-signed-in SPA. A re-mounted BrowserPane re-attaches via
@@ -3776,9 +3776,9 @@ describe("browser view detach on main-frame navigation (src/main.js)", () => {
 
   it("withdraws modifier-click tab support when the shell starts a new document", () => {
     const harness = loadNavigationHarness({ registerFallbacks: false });
-    harness.api.createWindow("https://host.example/ml/omnigents");
+    harness.api.createWindow("https://host.example/ml/pantheons");
 
-    harness.emit("did-start-navigation", "https://host.example/ml/omnigents#c/1", true, true);
+    harness.emit("did-start-navigation", "https://host.example/ml/pantheons#c/1", true, true);
     harness.emit("did-start-navigation", "https://frame.example/", false, false);
     assert.deepEqual(harness.browserRegistryCalls.setOpenTabSupported, []);
 
@@ -3787,7 +3787,7 @@ describe("browser view detach on main-frame navigation (src/main.js)", () => {
     harness.cleanup();
   });
 
-  const HOST_URL = "https://host.example/ml/omnigents";
+  const HOST_URL = "https://host.example/ml/pantheons";
   const reload = (h) => h.emit("did-start-navigation", HOST_URL, false, true);
   const chord = (key) => ({ key, metaKey: true, ctrlKey: false, altKey: false, shiftKey: false });
   // The outgoing renderer can still send its list while the window loads the next document.
@@ -4025,13 +4025,13 @@ describe("recent-server startup wiring (src/main.js)", () => {
         h.settingsPath,
         JSON.stringify({
           recent_servers: [
-            "https://host.example/omnigent",
+            "https://host.example/pantheon",
             "https://host.example/",
-            "https://managed.example.com/omnigent",
+            "https://managed.example.com/pantheon",
           ],
         }),
       );
-      const recents = h.ipc.get("omnigent:get-recent-servers")({
+      const recents = h.ipc.get("pantheon:get-recent-servers")({
         sender: h.webContents,
         senderFrame: { url: `file://${h.api.SETUP_PAGE}` },
       });
@@ -4046,20 +4046,20 @@ describe("recent-server startup wiring (src/main.js)", () => {
     // Raw recents, NOT managed-excluded: a preset-only history is still returning.
     assert.match(
       liveCode,
-      /ipcMain\.handle\("omnigent:get-setup-capabilities"[\s\S]{0,400}connectedBefore:\s*normalizeRecentServers\(loadSettings\(\)\.recent_servers\)\.length > 0/,
+      /ipcMain\.handle\("pantheon:get-setup-capabilities"[\s\S]{0,400}connectedBefore:\s*normalizeRecentServers\(loadSettings\(\)\.recent_servers\)\.length > 0/,
     );
   });
 
   it("reports the local server as running only when start-local would reuse it", () => {
     assert.match(
       liveCode,
-      /ipcMain\.handle\("omnigent:get-cli-status"[\s\S]{0,300}Promise\.all\(\[[\s\S]{0,120}omnigentCli\.localServerHealthy\(\),[\s\S]{0,600}localServerRunning:\s*localUrl !== null/,
+      /ipcMain\.handle\("pantheon:get-cli-status"[\s\S]{0,300}Promise\.all\(\[[\s\S]{0,120}pantheonCli\.localServerHealthy\(\),[\s\S]{0,600}localServerRunning:\s*localUrl !== null/,
     );
   });
 });
 
 // Guard for the deep-link path join in createWindow. A basename-less SPA path
-// (/c/<id>) lives UNDER the server's workspace mount (/omnigent), so it
+// (/c/<id>) lives UNDER the server's workspace mount (/pantheon), so it
 // must be string-concatenated (resolveServerPath) — NOT resolved with
 // `new URL(path, serverUrl)`, which would anchor against the ORIGIN and drop
 // the mount, opening the wrong URL for every workspace deep link. This catches
@@ -4071,7 +4071,7 @@ describe("deep-link path join wiring (src/main.js)", () => {
       /resolveServerPath\(serverUrl, opts\.path\)/,
       [
         "createWindow no longer joins opts.path onto opts.serverUrl via",
-        "resolveServerPath. A deep link to a workspace server (origin + /omnigent",
+        "resolveServerPath. A deep link to a workspace server (origin + /pantheon",
         "mount) would lose the mount and 404. Restore the mount-aware join (see",
         "resolveServerPath); do not replace it with `new URL(path, serverUrl)`.",
       ].join(" "),
@@ -4079,7 +4079,7 @@ describe("deep-link path join wiring (src/main.js)", () => {
   });
 
   it("stores the clean serverUrl (no conversation path) separately from loadUrl", () => {
-    // The window's server IDENTITY (for `omnigent host --server` etc.) must not
+    // The window's server IDENTITY (for `pantheon host --server` etc.) must not
     // carry the /c/<id> path. Guard that createWindow sets `serverUrl: serverUrl`
     // (the clean value), not `serverUrl: destination`/`loadUrl`.
     assert.match(
@@ -4087,7 +4087,7 @@ describe("deep-link path join wiring (src/main.js)", () => {
       /serverUrl:\s*destination\s*\?\s*serverUrl\s*:\s*null/,
       [
         "createWindow no longer stores the clean serverUrl as the window's server",
-        "identity — it must keep the /c/<id> path out of `omnigent host --server`.",
+        "identity — it must keep the /c/<id> path out of `pantheon host --server`.",
         "Restore `serverUrl: destination ? serverUrl : null` in the windows.set call.",
       ].join(" "),
     );
@@ -4114,12 +4114,12 @@ describe("CLI deep-link handoff", () => {
           },
         },
       });
-      const url = "omnigent://localhost:6767/";
+      const url = "pantheon://localhost:6767/";
       await h.api.handleDeepLink(url);
       assert.deepEqual(acknowledgments, [url]);
       assert.deepEqual(
-        h.calls.progress.filter(({ channel }) => channel === "omnigent:open-path"),
-        accepted ? [{ channel: "omnigent:open-path", data: "/" }] : [],
+        h.calls.progress.filter(({ channel }) => channel === "pantheon:open-path"),
+        accepted ? [{ channel: "pantheon:open-path", data: "/" }] : [],
       );
       assert.deepEqual(h.calls.loadURL, []);
       h.api.disposeAuth();
@@ -4132,7 +4132,7 @@ describe("browser conversation handoff", () => {
     let options;
     const h = loadNavigationHarness({
       serverUrl: "http://localhost:6767/",
-      savedServerUrl: "https://saved.example.com/omnigent",
+      savedServerUrl: "https://saved.example.com/pantheon",
       desktopOpenServer: async (given) => {
         options = given;
         return { port: 28417, close: async () => {} };
@@ -4178,8 +4178,8 @@ describe("browser conversation handoff", () => {
     let options;
     const h = loadNavigationHarness({
       // One workspace has a window open; the other is only saved from an earlier connection.
-      serverUrl: `${first}/omnigent`,
-      savedServerUrl: `${second}/omnigent`,
+      serverUrl: `${first}/pantheon`,
+      savedServerUrl: `${second}/pantheon`,
       isDatabricksHost: (origin) => /^https:\/\/[a-z0-9-]+\.cloud\.example$/.test(origin),
       desktopOpenServer: async (given) => {
         options = given;
@@ -4229,7 +4229,7 @@ describe("browser conversation handoff", () => {
   /** The window's page, at `url`, reports the conversation it has loaded (null for none). */
   function pageReports(h, url, conversationId) {
     h.webContents.getURL = () => url;
-    h.ipc.get("omnigent:conversation-shown")(
+    h.ipc.get("pantheon:conversation-shown")(
       { sender: h.webContents, senderFrame: { url } },
       conversationId,
     );
@@ -4237,7 +4237,7 @@ describe("browser conversation handoff", () => {
 
   it("reports success only once the page says it has loaded the conversation", async (t) => {
     const { h, openLink } = await handoffListener(t);
-    const opening = openLink("omnigent://localhost:6767/c/conv_abc");
+    const opening = openLink("pantheon://localhost:6767/c/conv_abc");
     let settled = false;
     void opening.then(() => (settled = true));
 
@@ -4251,14 +4251,14 @@ describe("browser conversation handoff", () => {
     pageReports(h, "http://localhost:6767/c/conv_abc", "conv_abc");
     assert.equal(await opening, true);
     assert.deepEqual(
-      h.calls.progress.filter(({ channel }) => channel === "omnigent:open-path"),
-      [{ channel: "omnigent:open-path", data: "/c/conv_abc" }],
+      h.calls.progress.filter(({ channel }) => channel === "pantheon:open-path"),
+      [{ channel: "pantheon:open-path", data: "/c/conv_abc" }],
     );
   });
 
   it("reports failure when the page never loads the conversation", async (t) => {
     const { h, openLink } = await handoffListener(t);
-    const link = "omnigent://localhost:6767/c/conv_abc";
+    const link = "pantheon://localhost:6767/c/conv_abc";
 
     // A signed-out page sits on the conversation's address, then goes to sign-in.
     h.webContents.getURL = () => "http://localhost:6767/c/conv_abc";
@@ -4271,7 +4271,7 @@ describe("browser conversation handoff", () => {
     assert.equal(await openLink(link), false);
     // A report from a frame of another origin is ignored.
     h.webContents.getURL = () => "http://localhost:6767/c/conv_abc";
-    h.ipc.get("omnigent:conversation-shown")(
+    h.ipc.get("pantheon:conversation-shown")(
       { sender: h.webContents, senderFrame: { url: "https://attacker.example/" } },
       "conv_abc",
     );
@@ -4283,7 +4283,7 @@ describe("browser conversation handoff", () => {
     const { h, openLink } = await handoffListener(t);
     h.api.registerConversationShownReset(h.win);
     pageReports(h, "http://localhost:6767/c/conv_abc", "conv_abc");
-    assert.equal(await openLink("omnigent://localhost:6767/c/conv_abc"), true);
+    assert.equal(await openLink("pantheon://localhost:6767/c/conv_abc"), true);
 
     // A reload that succeeds: the window stays on its server, with nothing shown yet.
     h.emit("did-navigate", "http://localhost:6767/c/conv_abc", 200, "OK");
@@ -4291,7 +4291,7 @@ describe("browser conversation handoff", () => {
     const state = h.api.windows.get(h.win);
     assert.equal(state.origin, "http://localhost:6767");
     assert.equal(state.shownConversationId, null);
-    assert.equal(await openLink("omnigent://localhost:6767/c/conv_abc"), false);
+    assert.equal(await openLink("pantheon://localhost:6767/c/conv_abc"), false);
   });
 });
 
@@ -4327,12 +4327,12 @@ function asPanelWindow(h) {
 
 describe("floating panel wiring", () => {
   const chord = "CommandOrControl+Shift+Space";
-  const serverUrl = "https://host.example/ml/omnigents";
+  const serverUrl = "https://host.example/ml/pantheons";
   /** The page's announcement, from its top frame unless `subframe` says otherwise. */
   const announce = (h, version, { url = h.webContents.getURL(), subframe = false } = {}) => {
     const frame = { url };
     if (!subframe) h.webContents.mainFrame = frame;
-    h.ipc.get("omnigent:floating-composer:announce")(
+    h.ipc.get("pantheon:floating-composer:announce")(
       { sender: h.webContents, senderFrame: frame },
       version,
     );
@@ -4393,7 +4393,7 @@ describe("floating panel wiring", () => {
     t.after(h.cleanup);
     h.api.registerIpc();
     const event = { sender: h.webContents, senderFrame: { url: h.webContents.getURL() } };
-    const getShortcut = h.ipc.get("omnigent:get-global-shortcut");
+    const getShortcut = h.ipc.get("pantheon:get-global-shortcut");
     // Never turned on: Settings reads it without registering anything.
     assert.deepEqual(getShortcut(event), { enabled: false, accelerator: "Alt+Space" });
     assert.equal(h.calls.globalShortcuts, undefined);
@@ -4420,8 +4420,8 @@ describe("floating panel wiring", () => {
     announce(h, 1);
     assert.equal(h.calls.globalShortcuts, undefined);
     const event = { sender: h.webContents, senderFrame: { url: h.webContents.getURL() } };
-    assert.equal(h.ipc.get("omnigent:get-desktop-features")(event).floatingComposer, false);
-    assert.equal(h.ipc.get("omnigent:get-desktop-features")(event).floatingComposerShortcut, false);
+    assert.equal(h.ipc.get("pantheon:get-desktop-features")(event).floatingComposer, false);
+    assert.equal(h.ipc.get("pantheon:get-desktop-features")(event).floatingComposerShortcut, false);
   });
 
   it("Find does nothing while a panel has focus, instead of searching the window behind", async (t) => {
@@ -4450,11 +4450,11 @@ describe("floating panel wiring", () => {
     const h = loadNavigationHarness();
     t.after(h.cleanup);
     h.api.registerIpc();
-    const open = h.ipc.get("omnigent:floating-composer:open-in-main-window");
+    const open = h.ipc.get("pantheon:floating-composer:open-in-main-window");
     const event = { sender: h.webContents, senderFrame: { url: h.webContents.getURL() } };
     assert.deepEqual({ ...(await open(event, "/c/abc")) }, { ok: false, error: "not-composer" });
     assert.equal(
-      h.calls.progress.some(({ channel }) => channel === "omnigent:open-path"),
+      h.calls.progress.some(({ channel }) => channel === "pantheon:open-path"),
       false,
     );
   });
@@ -4481,7 +4481,7 @@ describe("floating panel wiring", () => {
     assert.equal(panel.visible, false, "its page is still loading");
     const ready = (frame, { mainFrame = frame, sender = h.webContents } = {}) => {
       sender.mainFrame = mainFrame;
-      h.ipc.get("omnigent:floating-composer:ready")({ sender, senderFrame: frame });
+      h.ipc.get("pantheon:floating-composer:ready")({ sender, senderFrame: frame });
     };
     h.setUrl(`${serverUrl}/compose/floating`);
     ready({ url: h.webContents.getURL() }, { mainFrame: { url: "top" } });
@@ -4547,7 +4547,7 @@ describe("floating panel wiring", () => {
     const announceFromMain = () => {
       const frame = { url: main.url };
       main.webContents.mainFrame = frame;
-      h.ipc.get("omnigent:floating-composer:announce")(
+      h.ipc.get("pantheon:floating-composer:announce")(
         { sender: main.webContents, senderFrame: frame },
         1,
       );
@@ -4635,7 +4635,7 @@ describe("floating panel wiring", () => {
 
   // Args: route, retired message slot (always null from the panel), launch note.
   const openFromPanel = async (h, routePath, launchMessage, launchNote) => ({
-    ...(await h.ipc.get("omnigent:floating-composer:open-in-main-window")(
+    ...(await h.ipc.get("pantheon:floating-composer:open-in-main-window")(
       fromPanel(h),
       routePath,
       launchMessage,
@@ -4658,7 +4658,7 @@ describe("floating panel wiring", () => {
       const main = addMain(h, { minimized: true });
       assert.equal(panel.visible, true);
       assert.deepEqual(await openFromPanel(h, routePath), { ok: true });
-      assert.deepEqual(main.sent, [["omnigent:open-path", routePath]]);
+      assert.deepEqual(main.sent, [["pantheon:open-path", routePath]]);
       // What the panel launched or links to comes forward, restored, over the app in front.
       assert.equal(main.focused, 1);
       assert.equal(main.restored, 1);
@@ -4666,9 +4666,9 @@ describe("floating panel wiring", () => {
       assert.equal(steals[0].steal, true);
       assert.equal(panel.visible, false);
       // Putting the panel away now, at once or a tick later, hides nothing.
-      h.ipc.get("omnigent:floating-composer:dismiss")(fromPanel(h));
+      h.ipc.get("pantheon:floating-composer:dismiss")(fromPanel(h));
       t.mock.timers.tick(0);
-      h.ipc.get("omnigent:floating-composer:dismiss")(fromPanel(h));
+      h.ipc.get("pantheon:floating-composer:dismiss")(fromPanel(h));
       t.mock.timers.tick(0);
       assert.equal(hides, 0);
       assert.equal(main.focused, 1);
@@ -4729,13 +4729,13 @@ describe("floating panel wiring", () => {
     const frame = { url: main.url };
     main.webContents.mainFrame = frame;
     const event = { sender: main.webContents, senderFrame: frame };
-    h.ipc.get("omnigent:floating-composer:announce")(event, 1);
+    h.ipc.get("pantheon:floating-composer:announce")(event, 1);
     return event;
   };
   /** The same document, also subscribed to launch notes. */
   const subscribeMain = (h, main) => {
     const event = announceMain(h, main);
-    h.ipc.get("omnigent:floating-composer:launch-notes")(event, true);
+    h.ipc.get("pantheon:floating-composer:launch-notes")(event, true);
     return event;
   };
   const STABLE_ID = "e".repeat(32);
@@ -4749,7 +4749,7 @@ describe("floating panel wiring", () => {
   /** The launch-note events a main window was sent, in order. */
   const notesTo = (main) =>
     main.sent
-      .filter(([channel]) => channel === "omnigent:floating-composer:launch-note")
+      .filter(([channel]) => channel === "pantheon:floating-composer:launch-note")
       .map(([, event]) => event);
   const expiredLines = (log) =>
     log.mock.calls.filter(({ arguments: [line] }) => String(line).includes("launch note expired"));
@@ -4764,8 +4764,8 @@ describe("floating panel wiring", () => {
 
     assert.deepEqual(await openFromPanel(h, "/c/abc", null, launchNote()), { ok: true });
     assert.deepEqual(main.sent, [
-      ["omnigent:floating-composer:launch-note", { kind: "show", note: launchNote() }],
-      ["omnigent:open-path", "/c/abc"],
+      ["pantheon:floating-composer:launch-note", { kind: "show", note: launchNote() }],
+      ["pantheon:open-path", "/c/abc"],
     ]);
   });
 
@@ -4779,7 +4779,7 @@ describe("floating panel wiring", () => {
     announceMain(h, main);
 
     assert.deepEqual(await openFromPanel(h, "/c/abc", null, launchNote()), { ok: true });
-    assert.deepEqual(main.sent, [["omnigent:open-path", "/c/abc"]]);
+    assert.deepEqual(main.sent, [["pantheon:open-path", "/c/abc"]]);
     subscribeMain(h, main);
     assert.deepEqual(notesTo(main), [{ kind: "show", note: launchNote() }]);
   });
@@ -4804,8 +4804,8 @@ describe("floating panel wiring", () => {
     h.electron.BrowserWindow.fromWebContents = (sender) =>
       sender === opened.webContents ? opened : fromWebContents(sender);
     const event = { sender: opened.webContents, senderFrame: frame };
-    h.ipc.get("omnigent:floating-composer:announce")(event, 1);
-    h.ipc.get("omnigent:floating-composer:launch-notes")(event, true);
+    h.ipc.get("pantheon:floating-composer:announce")(event, 1);
+    h.ipc.get("pantheon:floating-composer:launch-notes")(event, true);
     assert.deepEqual(notesTo(opened), [{ kind: "show", note: launchNote() }]);
   });
 
@@ -4837,7 +4837,7 @@ describe("floating panel wiring", () => {
     subscribeMain(h, main);
     await openFromPanel(h, "/c/abc", null, launchNote());
 
-    h.ipc.get("omnigent:floating-composer:launch-note-withdraw")(fromPanel(h), {
+    h.ipc.get("pantheon:floating-composer:launch-note-withdraw")(fromPanel(h), {
       sessionId: "abc",
       stableId: STABLE_ID,
     });
@@ -4880,7 +4880,7 @@ describe("floating panel wiring", () => {
     announceMain(h, main);
     await openFromPanel(h, "/c/abc", null, launchNote());
 
-    h.ipc.get("omnigent:floating-composer:launch-note-withdraw")(fromPanel(h), {
+    h.ipc.get("pantheon:floating-composer:launch-note-withdraw")(fromPanel(h), {
       sessionId: "abc",
       stableId: STABLE_ID,
     });
@@ -4899,7 +4899,7 @@ describe("floating panel wiring", () => {
 
     const oldMessage = { text: "Fix the build", skill: null, files: [] };
     assert.deepEqual(await openFromPanel(h, "/c/abc", oldMessage), { ok: true });
-    assert.deepEqual(main.sent, [["omnigent:open-path", "/c/abc"]]);
+    assert.deepEqual(main.sent, [["pantheon:open-path", "/c/abc"]]);
   });
 
   for (const [what, routePath, overrides] of [
@@ -4923,7 +4923,7 @@ describe("floating panel wiring", () => {
       assert.deepEqual(await openFromPanel(h, routePath, null, launchNote(overrides)), {
         ok: true,
       });
-      assert.deepEqual(main.sent, [["omnigent:open-path", routePath]]);
+      assert.deepEqual(main.sent, [["pantheon:open-path", routePath]]);
       assert.deepEqual(notesTo(main), []);
     });
   }
@@ -4937,12 +4937,12 @@ describe("floating panel wiring", () => {
     subscribeMain(h, main);
     await openFromPanel(h, "/c/abc", null, launchNote());
 
-    h.ipc.get("omnigent:floating-composer:launch-note-settle")(fromPanel(h), {
+    h.ipc.get("pantheon:floating-composer:launch-note-settle")(fromPanel(h), {
       sessionId: "abc",
       stableId: STABLE_ID,
     });
     // The settled note is gone: a later withdraw has nothing left to reach.
-    h.ipc.get("omnigent:floating-composer:launch-note-withdraw")(fromPanel(h), {
+    h.ipc.get("pantheon:floating-composer:launch-note-withdraw")(fromPanel(h), {
       sessionId: "abc",
       stableId: STABLE_ID,
     });
@@ -4961,7 +4961,7 @@ describe("floating panel wiring", () => {
 
     // The window navigates to a new document: the old one's shown note goes with it.
     main.webContents.emit("did-navigate");
-    h.ipc.get("omnigent:floating-composer:launch-note-withdraw")(fromPanel(h), {
+    h.ipc.get("pantheon:floating-composer:launch-note-withdraw")(fromPanel(h), {
       sessionId: "abc",
       stableId: STABLE_ID,
     });
@@ -4979,8 +4979,8 @@ describe("floating panel wiring", () => {
     await openFromPanel(h, "/c/abc", null, launchNote());
 
     // The page unsubscribes, but its document is still the one showing the note.
-    h.ipc.get("omnigent:floating-composer:launch-notes")(event, false);
-    h.ipc.get("omnigent:floating-composer:launch-note-withdraw")(fromPanel(h), {
+    h.ipc.get("pantheon:floating-composer:launch-notes")(event, false);
+    h.ipc.get("pantheon:floating-composer:launch-note-withdraw")(fromPanel(h), {
       sessionId: "abc",
       stableId: STABLE_ID,
     });
@@ -5002,12 +5002,12 @@ describe("floating panel wiring", () => {
     await openFromPanel(h, "/c/abc", null, launchNote());
 
     // The panel's message is posted before the window's page subscribes.
-    h.ipc.get("omnigent:floating-composer:launch-note-settle")(fromPanel(h), {
+    h.ipc.get("pantheon:floating-composer:launch-note-settle")(fromPanel(h), {
       sessionId: "abc",
       stableId: STABLE_ID,
     });
     subscribeMain(h, main);
-    h.ipc.get("omnigent:floating-composer:launch-note-withdraw")(fromPanel(h), {
+    h.ipc.get("pantheon:floating-composer:launch-note-withdraw")(fromPanel(h), {
       sessionId: "abc",
       stableId: STABLE_ID,
     });
@@ -5025,7 +5025,7 @@ describe("floating panel wiring", () => {
     const main = addMain(h);
     announceMain(h, main);
     await openFromPanel(h, "/c/abc", null, launchNote());
-    h.ipc.get("omnigent:floating-composer:launch-note-settle")(fromPanel(h), {
+    h.ipc.get("pantheon:floating-composer:launch-note-settle")(fromPanel(h), {
       sessionId: "abc",
       stableId: STABLE_ID,
     });
@@ -5046,7 +5046,7 @@ describe("floating panel wiring", () => {
     announceMain(h, main);
     await openFromPanel(h, "/c/abc", null, launchNote());
 
-    const other = "https://other.example/omnigent";
+    const other = "https://other.example/pantheon";
     const state = h.api.windows.get(main);
     state.serverUrl = other;
     state.origin = "https://other.example";
@@ -5069,11 +5069,11 @@ describe("floating panel wiring", () => {
     const fromMain = { sender: main.webContents, senderFrame: { url: main.url } };
     const foreign = { sender: h.webContents, senderFrame: { url: "https://evil.example/" } };
     for (const event of [fromMain, foreign]) {
-      h.ipc.get("omnigent:floating-composer:launch-note-withdraw")(event, {
+      h.ipc.get("pantheon:floating-composer:launch-note-withdraw")(event, {
         sessionId: "abc",
         stableId: STABLE_ID,
       });
-      h.ipc.get("omnigent:floating-composer:launch-note-settle")(event, {
+      h.ipc.get("pantheon:floating-composer:launch-note-settle")(event, {
         sessionId: "abc",
         stableId: STABLE_ID,
       });
@@ -5083,7 +5083,7 @@ describe("floating panel wiring", () => {
     subscribeMain(h, main);
     assert.deepEqual(notesTo(main), [{ kind: "show", note: launchNote() }]);
     // The note is still the panel's: a refused settlement would have ended it on subscribe.
-    h.ipc.get("omnigent:floating-composer:launch-note-withdraw")(fromPanel(h), {
+    h.ipc.get("pantheon:floating-composer:launch-note-withdraw")(fromPanel(h), {
       sessionId: "abc",
       stableId: STABLE_ID,
     });
@@ -5103,13 +5103,13 @@ describe("floating panel wiring", () => {
     const main = addMain(h);
     const frame = { url: main.url };
     main.webContents.mainFrame = frame;
-    h.ipc.get("omnigent:floating-composer:launch-notes")(
+    h.ipc.get("pantheon:floating-composer:launch-notes")(
       { sender: main.webContents, senderFrame: frame },
       true,
     );
 
     assert.deepEqual(await openFromPanel(h, "/c/abc", null, launchNote()), { ok: true });
-    assert.deepEqual(main.sent, [["omnigent:open-path", "/c/abc"]]);
+    assert.deepEqual(main.sent, [["pantheon:open-path", "/c/abc"]]);
   });
 
   it("skips a more recent window that isn't showing the app for one that is", async (t) => {
@@ -5123,7 +5123,7 @@ describe("floating panel wiring", () => {
     const built = h.calls.windowOptions.length;
     assert.deepEqual(await openFromPanel(h, "/c/abc"), { ok: true });
     assert.deepEqual(signingIn.sent, []);
-    assert.deepEqual(showing.sent, [["omnigent:open-path", "/c/abc"]]);
+    assert.deepEqual(showing.sent, [["pantheon:open-path", "/c/abc"]]);
     assert.equal(h.calls.windowOptions.length, built);
   });
 
@@ -5132,7 +5132,7 @@ describe("floating panel wiring", () => {
     t.after(h.cleanup);
     h.api.registerIpc();
     const panel = openPanel(h);
-    const picker = h.ipc.get("omnigent:floating-composer:file-picker");
+    const picker = h.ipc.get("pantheon:floating-composer:file-picker");
     picker(fromPanel(h), "open");
     h.api.floatingComposer().mainWindowFocused();
     assert.equal(panel.visible, true);
@@ -5154,11 +5154,11 @@ describe("floating panel wiring", () => {
       h.electron.app.focus = (options) => steals.push(options);
       // Opened over another app.
       const panel = openPanel(h);
-      h.ipc.get("omnigent:floating-composer:dismiss")(fromPanel(h));
+      h.ipc.get("pantheon:floating-composer:dismiss")(fromPanel(h));
       t.mock.timers.tick(0);
       assert.equal(panel.visible, false);
       assert.equal(panel.destroyed, false, "the draft stays");
-      assert.equal(hides, 0, "Omnigent's other windows stay as they were");
+      assert.equal(hides, 0, "Pantheon's other windows stay as they were");
       assert.deepEqual(steals, []);
       assert.equal(main.focused, 0);
     });
@@ -5222,7 +5222,7 @@ describe("floating panel wiring", () => {
       `${serverUrl}/c/abc`,
       // The same page under another server's mount, or on another origin, isn't this panel's.
       "https://host.example/other/compose/floating",
-      "https://evil.example/ml/omnigents/compose/floating",
+      "https://evil.example/ml/pantheons/compose/floating",
     ]) {
       h.setUrl(elsewhere);
       assert.equal(current(), false, elsewhere);
@@ -5303,10 +5303,10 @@ describe("deep links with a panel open", () => {
     h.api.windows.set(panel, { ...mainState, role: "panel" });
     h.api.windows.set(h.win, mainState);
     h.electron.BrowserWindow.getFocusedWindow = () => panel;
-    await h.api.handleDeepLink("omnigent://localhost:6767/");
+    await h.api.handleDeepLink("pantheon://localhost:6767/");
     assert.deepEqual(
-      h.calls.progress.filter(({ channel }) => channel === "omnigent:open-path"),
-      [{ channel: "omnigent:open-path", data: "/" }],
+      h.calls.progress.filter(({ channel }) => channel === "pantheon:open-path"),
+      [{ channel: "pantheon:open-path", data: "/" }],
     );
     assert.deepEqual(panelSends, []);
   });
@@ -5328,7 +5328,7 @@ describe("deep links with a panel open", () => {
       h.electron.BrowserWindow.getAllWindows = () => [panel, { isDestroyed: () => false }];
       h.electron.app.isReady = () => true;
       const built = h.calls.windowOptions?.length ?? 0;
-      h.api.enqueueDeepLink("omnigent://localhost:6767/");
+      h.api.enqueueDeepLink("pantheon://localhost:6767/");
       await new Promise(setImmediate);
       assert.equal((h.calls.windowOptions?.length ?? 0) - built, opensDefault ? 1 : 0);
     });
@@ -5349,25 +5349,25 @@ describe("deep-link ingestion wiring (src/main.js)", () => {
     );
   });
 
-  it("scans second-instance argv for omnigent:// and enqueues as live code", () => {
+  it("scans second-instance argv for pantheon:// and enqueues as live code", () => {
     assert.match(
       liveCode,
-      /app\.on\("second-instance"[\s\S]{0,220}startsWith\("omnigent:\/\/"\)[\s\S]{0,60}enqueueDeepLink\(/,
+      /app\.on\("second-instance"[\s\S]{0,220}startsWith\("pantheon:\/\/"\)[\s\S]{0,60}enqueueDeepLink\(/,
       [
-        "main.js no longer scans second-instance argv for omnigent://. Windows/Linux",
+        "main.js no longer scans second-instance argv for pantheon://. Windows/Linux",
         "warm-start deep links (a second launch funneled by the single-instance lock)",
         "would be ignored. Restore the argv scan → enqueueDeepLink inside second-instance.",
       ].join(" "),
     );
   });
 
-  it("registers the omnigent:// scheme as live code", () => {
+  it("registers the pantheon:// scheme as live code", () => {
     assert.match(
       liveCode,
-      /setAsDefaultProtocolClient\("omnigent"\)/,
+      /setAsDefaultProtocolClient\("pantheon"\)/,
       [
-        "main.js no longer calls app.setAsDefaultProtocolClient('omnigent'), so dev",
-        "(`electron .`) clicks on an omnigent:// link won't route to the running dev",
+        "main.js no longer calls app.setAsDefaultProtocolClient('pantheon'), so dev",
+        "(`electron .`) clicks on an pantheon:// link won't route to the running dev",
         "instance. The packaged build's manifest registration is separate (package.json",
         "build.protocols). Restore the runtime call.",
       ].join(" "),
@@ -5397,14 +5397,14 @@ describe("deep-link ingestion wiring (src/main.js)", () => {
     );
   });
 
-  it("routes in-place navigation through the omnigent:open-path channel", () => {
+  it("routes in-place navigation through the pantheon:open-path channel", () => {
     assert.match(
       liveCode,
-      /send\("omnigent:open-path"/,
+      /send\("pantheon:open-path"/,
       [
-        "main.js no longer sends omnigent:open-path to the SPA, so reuse-inplace deep",
+        "main.js no longer sends pantheon:open-path to the SPA, so reuse-inplace deep",
         "links would focus a window without navigating it. Restore sendOpenPath's",
-        "webContents.send('omnigent:open-path', path).",
+        "webContents.send('pantheon:open-path', path).",
       ].join(" "),
     );
   });
@@ -5480,35 +5480,35 @@ describe("HTTP error status fallback (src/main.js)", () => {
     const harness = loadNavigationHarness();
     t.after(harness.cleanup);
 
-    harness.emit("did-navigate", "https://host.example/ml/omnigents/health", 404, "Not Found");
+    harness.emit("did-navigate", "https://host.example/ml/pantheons/health", 404, "Not Found");
     await flush();
 
     assert.equal(harness.calls.loadFile.length, 1);
     assert.equal(harness.calls.loadFile[0][0], harness.api.SETUP_PAGE);
     const params = new URLSearchParams(harness.calls.loadFile[0][1].search);
     assert.equal(params.get("error"), "404 Not Found");
-    assert.equal(params.get("url"), "https://host.example/ml/omnigents");
+    assert.equal(params.get("url"), "https://host.example/ml/pantheons");
   });
 
   it("routes a 503 to the same setup error surface", async (t) => {
     const harness = loadNavigationHarness();
     t.after(harness.cleanup);
 
-    harness.emit("did-navigate", "https://host.example/ml/omnigents/", 503, "Service Unavailable");
+    harness.emit("did-navigate", "https://host.example/ml/pantheons/", 503, "Service Unavailable");
     await flush();
 
     assert.equal(harness.calls.loadFile.length, 1);
     const params = new URLSearchParams(harness.calls.loadFile[0][1].search);
     assert.equal(params.get("error"), "503 Service Unavailable");
-    assert.equal(params.get("url"), "https://host.example/ml/omnigents");
+    assert.equal(params.get("url"), "https://host.example/ml/pantheons");
   });
 
   it("does not fall back for successful or redirect navigations", async (t) => {
     const harness = loadNavigationHarness();
     t.after(harness.cleanup);
 
-    harness.emit("did-navigate", "https://host.example/ml/omnigents/", 200, "OK");
-    harness.emit("did-navigate", "https://host.example/ml/omnigents/login", 302, "Found");
+    harness.emit("did-navigate", "https://host.example/ml/pantheons/", 200, "OK");
+    harness.emit("did-navigate", "https://host.example/ml/pantheons/login", 302, "Found");
     await flush();
 
     assert.deepEqual(harness.calls.loadFile, []);
@@ -5518,7 +5518,7 @@ describe("HTTP error status fallback (src/main.js)", () => {
     const harness = loadNavigationHarness();
     t.after(harness.cleanup);
 
-    const failedUrl = "https://host.example/ml/omnigents/health";
+    const failedUrl = "https://host.example/ml/pantheons/health";
     harness.emit("did-navigate", failedUrl, 503, "Service Unavailable");
 
     assert.equal(harness.api.windows.get(harness.win).origin, null);
@@ -5529,7 +5529,7 @@ describe("HTTP error status fallback (src/main.js)", () => {
     assert.equal(harness.calls.loadFile.length, 1);
   });
 
-  const workspace = "https://workspace.cloud.databricks.com/omnigent";
+  const workspace = "https://workspace.cloud.databricks.com/pantheon";
   const page = `${workspace}/c/conv_1`;
   function workspaceHarness(t, delays, options = {}) {
     const h = loadNavigationHarness({
@@ -5596,7 +5596,7 @@ describe("HTTP error status fallback (src/main.js)", () => {
     const other = loadNavigationHarness();
     t.after(other.cleanup);
     other.api.setReconnectDelaysMs([20]);
-    other.emit("did-navigate", "https://host.example/ml/omnigents/", 503, "Service Unavailable");
+    other.emit("did-navigate", "https://host.example/ml/pantheons/", 503, "Service Unavailable");
     await wait(60);
     for (const [h, error] of [
       [notFound, "404 Not Found"],
@@ -5619,7 +5619,7 @@ describe("HTTP error status fallback (src/main.js)", () => {
       "did-fail-load",
       -105,
       "NAME_NOT_RESOLVED",
-      "https://host.example/ml/omnigents/",
+      "https://host.example/ml/pantheons/",
       true,
     );
     await flush();
@@ -5627,7 +5627,7 @@ describe("HTTP error status fallback (src/main.js)", () => {
 
     const aborted = loadNavigationHarness();
     t.after(aborted.cleanup);
-    aborted.emit("did-fail-load", -3, "ABORTED", "https://host.example/ml/omnigents/", true);
+    aborted.emit("did-fail-load", -3, "ABORTED", "https://host.example/ml/pantheons/", true);
     await flush();
     assert.deepEqual(aborted.calls.loadFile, []);
   });
@@ -5636,7 +5636,7 @@ describe("HTTP error status fallback (src/main.js)", () => {
 // While a Databricks workspace is unreachable (e.g. VPN reconnecting after wake),
 // browser-auth windows keep their page under an overlay and reconnect silently.
 describe("Databricks reconnect overlay (src/main.js)", () => {
-  const workspace = "https://workspace.cloud.databricks.com/omnigent";
+  const workspace = "https://workspace.cloud.databricks.com/pantheon";
   const origin = new URL(workspace).origin;
   const page = `${workspace}/c/conv_1?tab=chat`;
   const failLoad = (h, url = page, code = -105, desc = "ERR_NAME_NOT_RESOLVED") =>
@@ -5746,7 +5746,7 @@ describe("Databricks reconnect overlay (src/main.js)", () => {
     });
     h.api.registerIpc();
     h.setUrl(`file://${h.api.SETUP_PAGE}?url=${encodeURIComponent(workspace)}`);
-    const result = await h.ipc.get("omnigent:set-server-url")(setupEvent(h), workspace, {
+    const result = await h.ipc.get("pantheon:set-server-url")(setupEvent(h), workspace, {
       requestId: "connect",
     });
     // No raw error for the setup page to show: the overlay explains and retries.
@@ -5784,7 +5784,7 @@ describe("Databricks reconnect overlay (src/main.js)", () => {
     assert.equal(h.overlay.hint, null);
     assert.equal(setupParams(h).url, workspace);
     h.api.setReconnectDelaysMs([20]);
-    const result = await h.ipc.get("omnigent:set-server-url")(setupEvent(h), setupParams(h).url, {
+    const result = await h.ipc.get("pantheon:set-server-url")(setupEvent(h), setupParams(h).url, {
       requestId: "connect",
     });
     assert.equal(result.reconnecting, true);
@@ -5949,7 +5949,7 @@ describe("Databricks reconnect overlay (src/main.js)", () => {
       for (const h of all) assert.equal(h.overlay.hint, hint);
       cancelled.overlay.cancel();
       changed.api.loadSetupPage(changed.win);
-      void connected.ipc.get("omnigent:set-server-url")(
+      void connected.ipc.get("pantheon:set-server-url")(
         setupEvent(connected),
         "http://127.0.0.1:1/",
       );
@@ -6017,7 +6017,7 @@ describe("Databricks reconnect overlay (src/main.js)", () => {
 // The real session bridge and renewal lifecycle against a faked workspace: off the
 // VPN, the workspace IP access list refuses session-create.
 describe("VPN drop and reconnect against faked workspace responses (src/main.js)", () => {
-  const workspace = "https://workspace.cloud.databricks.com/omnigent";
+  const workspace = "https://workspace.cloud.databricks.com/pantheon";
   const origin = new URL(workspace).origin;
   const blocked = "Databricks blocked this network. Check that you're connected to the VPN";
   const shown = (h) => Object.fromEntries(new URL(h.webContents.getURL()).searchParams);
@@ -6042,7 +6042,7 @@ describe("VPN drop and reconnect against faked workspace responses (src/main.js)
     h.webRequest.beforeRequest(
       {
         webContentsId: h.webContents.id,
-        url: `${origin}/login?next_url=%2Fomnigent`,
+        url: `${origin}/login?next_url=%2Fpantheon`,
         resourceType: "mainFrame",
       },
       () => {},
@@ -6182,7 +6182,7 @@ describe("VPN drop and reconnect against faked workspace responses (src/main.js)
       sender: h.webContents,
       senderFrame: { url: `file://${h.api.SETUP_PAGE}` },
     };
-    const result = await h.ipc.get("omnigent:set-server-url")(setupEvent, workspace, {
+    const result = await h.ipc.get("pantheon:set-server-url")(setupEvent, workspace, {
       requestId: "connect",
     });
     assert.equal(result.reconnecting, true);
@@ -6233,7 +6233,7 @@ describe("VPN drop and reconnect against faked workspace responses (src/main.js)
     fs.writeFileSync(h.settingsPath, JSON.stringify({ server_labels: { [origin]: accountPick } }));
     h.api.registerIpc();
     const connect = () =>
-      h.ipc.get("omnigent:set-server-url")(
+      h.ipc.get("pantheon:set-server-url")(
         { sender: h.webContents, senderFrame: { url: `file://${h.api.SETUP_PAGE}` } },
         accountPick,
         { requestId: "connect" },
@@ -6327,7 +6327,7 @@ describe("VPN drop and reconnect against faked workspace responses (src/main.js)
 // changes — else the native WebContentsView dangles over the setup/welcome page.
 describe("browser-view teardown on server change (src/main.js)", () => {
   it("advertises Arca preview recovery to version-skewed server UI", async (t) => {
-    const serverUrl = "https://account.databricks.com/omnigent?o=123";
+    const serverUrl = "https://account.databricks.com/pantheon?o=123";
     const h = loadNavigationHarness({ serverUrl, internalFeatures: true });
     t.after(h.cleanup);
     h.api.registerIpc();
@@ -6335,7 +6335,7 @@ describe("browser-view teardown on server change (src/main.js)", () => {
     assert.deepEqual(
       JSON.parse(
         JSON.stringify(
-          await h.ipc.get("omnigent:get-desktop-features")({
+          await h.ipc.get("pantheon:get-desktop-features")({
             sender: h.webContents,
             senderFrame: { url: serverUrl },
           }),
@@ -6359,8 +6359,8 @@ describe("browser-view teardown on server change (src/main.js)", () => {
 
   it("points old renderers at their visible Run on Arca action", async (t) => {
     for (const [serverUrl, internalFeatures, expected] of [
-      ["https://account.databricks.com/omnigent?o=123", true, true],
-      ["https://account.databricks.com/omnigent?o=123", false, false],
+      ["https://account.databricks.com/pantheon?o=123", true, true],
+      ["https://account.databricks.com/pantheon?o=123", false, false],
       ["https://public.example", true, false],
     ]) {
       const h = loadNavigationHarness({ serverUrl, internalFeatures });
@@ -6383,7 +6383,7 @@ describe("browser-view teardown on server change (src/main.js)", () => {
 
   it("uses captured Arca identity for the sender's workspace and revokes a changed context", async (t) => {
     const { arcaTarget } = require("../src/arcaIdentity");
-    const serverUrl = "https://account.databricks.com/omnigent?o=123";
+    const serverUrl = "https://account.databricks.com/pantheon?o=123";
     const hostId = "a".repeat(32);
     const h = loadNavigationHarness({
       serverUrl,
@@ -6430,7 +6430,7 @@ describe("browser-view teardown on server change (src/main.js)", () => {
 
   it("uses consent to recapture a source host that differs from the remembered host", async (t) => {
     const { arcaTarget } = require("../src/arcaIdentity");
-    const serverUrl = "https://account.databricks.com/omnigent?o=123";
+    const serverUrl = "https://account.databricks.com/pantheon?o=123";
     const hostId = "a".repeat(32);
     const h = loadNavigationHarness({
       serverUrl,
@@ -6479,7 +6479,7 @@ describe("browser-view teardown on server change (src/main.js)", () => {
     ["an older renderer without the flag", undefined],
   ]) {
     it(`does not offer mismatch recovery for ${name}`, async (t) => {
-      const serverUrl = "https://account.databricks.com/omnigent?o=123";
+      const serverUrl = "https://account.databricks.com/pantheon?o=123";
       const rememberedHostId = "a".repeat(32);
       const sourceHostId = "b".repeat(32);
       const h = loadNavigationHarness({
@@ -6529,7 +6529,7 @@ describe("browser-view teardown on server change (src/main.js)", () => {
   }
 
   it("does not run recovery without a source-session host", async (t) => {
-    const serverUrl = "https://account.databricks.com/omnigent?o=123";
+    const serverUrl = "https://account.databricks.com/pantheon?o=123";
     const hostId = "a".repeat(32);
     const h = loadNavigationHarness({
       serverUrl,
@@ -6554,7 +6554,7 @@ describe("browser-view teardown on server change (src/main.js)", () => {
   });
 
   it("returns immediately and shares one consent prompt across agent retries", async (t) => {
-    const serverUrl = "https://account.databricks.com/omnigent?o=123";
+    const serverUrl = "https://account.databricks.com/pantheon?o=123";
     const resolvedOrigin = "https://accounts.cloud.databricks.com";
     const hostId = "a".repeat(32);
     let settleConsent;
@@ -6572,7 +6572,7 @@ describe("browser-view teardown on server change (src/main.js)", () => {
     t.after(h.cleanup);
     h.api.registerIpc();
     const resolvedUrl = await h.api.loadServerUrl(h.win, serverUrl);
-    assert.equal(resolvedUrl, `${resolvedOrigin}/omnigent`);
+    assert.equal(resolvedUrl, `${resolvedOrigin}/pantheon`);
     assert.notEqual(resolvedUrl, serverUrl);
     const deps = h.browserIpcDeps();
     let recoveryRequested = false;
@@ -6624,7 +6624,7 @@ describe("browser-view teardown on server change (src/main.js)", () => {
 
   it("keeps opted-in preview recovery silent", async (t) => {
     const { arcaTarget } = require("../src/arcaIdentity");
-    const serverUrl = "https://account.databricks.com/omnigent?o=123";
+    const serverUrl = "https://account.databricks.com/pantheon?o=123";
     const hostId = "a".repeat(32);
     const h = loadNavigationHarness({
       serverUrl,
@@ -6654,7 +6654,7 @@ describe("browser-view teardown on server change (src/main.js)", () => {
 
   it("retries a failed launch-time connect during opted-in preview recovery", async (t) => {
     const { arcaTarget } = require("../src/arcaIdentity");
-    const serverUrl = "https://account.databricks.com/omnigent?o=123";
+    const serverUrl = "https://account.databricks.com/pantheon?o=123";
     const hostId = "a".repeat(32);
     let attempts = 0;
     const h = loadNavigationHarness({
@@ -6685,7 +6685,7 @@ describe("browser-view teardown on server change (src/main.js)", () => {
 
   it("denies opted-in recovery when the captured identity is for another host", async (t) => {
     const { arcaTarget } = require("../src/arcaIdentity");
-    const serverUrl = "https://account.databricks.com/omnigent?o=123";
+    const serverUrl = "https://account.databricks.com/pantheon?o=123";
     const hostId = "a".repeat(32);
     const h = loadNavigationHarness({
       serverUrl,
@@ -6713,7 +6713,7 @@ describe("browser-view teardown on server change (src/main.js)", () => {
 
   it("captures consented recovery in the background for the agent's next retry", async (t) => {
     const { arcaTarget } = require("../src/arcaIdentity");
-    const serverUrl = "https://account.databricks.com/omnigent?o=123";
+    const serverUrl = "https://account.databricks.com/pantheon?o=123";
     const hostId = "a".repeat(32);
     const h = loadNavigationHarness({
       serverUrl,
@@ -6748,7 +6748,7 @@ describe("browser-view teardown on server change (src/main.js)", () => {
   });
 
   it("allows another consent attempt after a failed run", async (t) => {
-    const serverUrl = "https://account.databricks.com/omnigent?o=123";
+    const serverUrl = "https://account.databricks.com/pantheon?o=123";
     const hostId = "a".repeat(32);
     let attempts = 0;
     const h = loadNavigationHarness({
@@ -6897,7 +6897,7 @@ describe("shell window context menu — images", () => {
 });
 
 describe("onboarding runner IPC", () => {
-  const server = "https://host.example/ml/omnigents";
+  const server = "https://host.example/ml/pantheons";
   const setupFrame = (h) => ({ url: `file://${h.api.SETUP_PAGE}` });
   // main.js runs in its own VM context: compare its values structurally, and
   // match its errors by name (their classes differ from this realm's).
@@ -6927,7 +6927,7 @@ describe("onboarding runner IPC", () => {
 
   it("serves only the setup page, and rejects bad input", async (t) => {
     const h = harness(t);
-    const connect = h.ipc.get("omnigent:connect-runner");
+    const connect = h.ipc.get("pantheon:connect-runner");
     const sender = setupSender();
     await assert.rejects(
       connect({ sender, senderFrame: { url: server } }, server, "local"),
@@ -6939,7 +6939,7 @@ describe("onboarding runner IPC", () => {
     );
     await assert.rejects(connect({ sender, senderFrame: setupFrame(h) }, 42, "local"), typeError);
     assert.throws(
-      () => h.ipc.get("omnigent:get-runner-options")({ senderFrame: { url: server } }, server),
+      () => h.ipc.get("pantheon:get-runner-options")({ senderFrame: { url: server } }, server),
       /only available to the setup page/,
     );
   });
@@ -6947,11 +6947,11 @@ describe("onboarding runner IPC", () => {
   it("offers no remote environment without the managed features flag, and refuses to connect one", async (t) => {
     const h = harness(t);
     const event = { sender: setupSender(), senderFrame: setupFrame(h) };
-    assert.deepEqual(plain(h.ipc.get("omnigent:get-runner-options")(event, server)), {
+    assert.deepEqual(plain(h.ipc.get("pantheon:get-runner-options")(event, server)), {
       remote: false,
       bundledCli: false,
     });
-    const result = await h.ipc.get("omnigent:connect-runner")(event, server, "remote");
+    const result = await h.ipc.get("pantheon:connect-runner")(event, server, "remote");
     assert.equal(result.ok, false);
     assert.match(result.error, /isn't available/);
   });
@@ -6959,9 +6959,9 @@ describe("onboarding runner IPC", () => {
   it("names the missing launcher when this laptop has no host CLI", async (t) => {
     const h = harness(t);
     const event = { sender: setupSender(), senderFrame: setupFrame(h) };
-    const result = await h.ipc.get("omnigent:connect-runner")(event, server, "local");
+    const result = await h.ipc.get("pantheon:connect-runner")(event, server, "local");
     assert.equal(result.ok, false);
-    assert.equal(result.errorMessage, "The omnigent CLI was not found.");
+    assert.equal(result.errorMessage, "The pantheon CLI was not found.");
     assert.equal(result.errorAction, "Install it or set its path.");
     assert.equal(result.error, `${result.errorMessage} ${result.errorAction}`);
   });
@@ -6970,7 +6970,7 @@ describe("onboarding runner IPC", () => {
     let signal;
     let hostConnected = false;
     const h = harness(t, {
-      cliPath: "/usr/local/bin/omnigent",
+      cliPath: "/usr/local/bin/pantheon",
       hostConnectResult: () => {
         hostConnected = true;
         return { ok: true };
@@ -6984,18 +6984,18 @@ describe("onboarding runner IPC", () => {
     });
     const sender = setupSender();
     const event = { sender, senderFrame: setupFrame(h) };
-    const connecting = h.ipc.get("omnigent:connect-runner")(event, server, "local");
+    const connecting = h.ipc.get("pantheon:connect-runner")(event, server, "local");
     await until(() => signal !== undefined, "sign-in started");
 
-    assert.equal(await h.ipc.get("omnigent:cancel-runner-connect")(event), true);
+    assert.equal(await h.ipc.get("pantheon:cancel-runner-connect")(event), true);
 
     assert.deepEqual(plain(await connecting), { ok: false, canceled: true });
     assert.equal(signal.aborted, true);
     assert.equal(hostConnected, false);
     // Nothing left to cancel once it has finished.
-    assert.equal(await h.ipc.get("omnigent:cancel-runner-connect")(event), false);
+    assert.equal(await h.ipc.get("pantheon:cancel-runner-connect")(event), false);
     assert.throws(
-      () => h.ipc.get("omnigent:cancel-runner-connect")({ sender, senderFrame: { url: server } }),
+      () => h.ipc.get("pantheon:cancel-runner-connect")({ sender, senderFrame: { url: server } }),
       /only available to the setup page/,
     );
   });
@@ -7004,7 +7004,7 @@ describe("onboarding runner IPC", () => {
     let authCalls = 0;
     let hostConnected = false;
     const h = harness(t, {
-      cliPath: "/usr/local/bin/omnigent",
+      cliPath: "/usr/local/bin/pantheon",
       hostConnectResult: () => {
         hostConnected = true;
         return { ok: true };
@@ -7015,10 +7015,10 @@ describe("onboarding runner IPC", () => {
       },
     });
     const event = { sender: setupSender(), senderFrame: setupFrame(h) };
-    const connecting = h.ipc.get("omnigent:connect-runner")(event, server, "local");
+    const connecting = h.ipc.get("pantheon:connect-runner")(event, server, "local");
 
     // Before the target resolves: the attempt is already registered.
-    assert.equal(h.ipc.get("omnigent:cancel-runner-connect")(event), true);
+    assert.equal(h.ipc.get("pantheon:cancel-runner-connect")(event), true);
 
     assert.deepEqual(plain(await connecting), { ok: false, canceled: true });
     assert.equal(authCalls, 0);
@@ -7029,7 +7029,7 @@ describe("onboarding runner IPC", () => {
     let signal;
     let hostConnected = false;
     const h = harness(t, {
-      cliPath: "/usr/local/bin/omnigent",
+      cliPath: "/usr/local/bin/pantheon",
       hostConnectResult: () => {
         hostConnected = true;
         return { ok: true };
@@ -7042,7 +7042,7 @@ describe("onboarding runner IPC", () => {
       },
     });
     const sender = setupSender();
-    const connecting = h.ipc.get("omnigent:connect-runner")(
+    const connecting = h.ipc.get("pantheon:connect-runner")(
       { sender, senderFrame: setupFrame(h) },
       server,
       "local",
@@ -7059,7 +7059,7 @@ describe("onboarding runner IPC", () => {
   it("a newer attempt stops the previous one from the same window", async (t) => {
     const signals = [];
     const h = harness(t, {
-      cliPath: "/usr/local/bin/omnigent",
+      cliPath: "/usr/local/bin/pantheon",
       serverAuthResult: (_cli, _url, options) => {
         signals.push(options.signal);
         if (signals.length > 1) return { ok: true };
@@ -7069,10 +7069,10 @@ describe("onboarding runner IPC", () => {
       },
     });
     const event = { sender: setupSender(), senderFrame: setupFrame(h) };
-    const first = h.ipc.get("omnigent:connect-runner")(event, server, "local");
+    const first = h.ipc.get("pantheon:connect-runner")(event, server, "local");
     await until(() => signals.length === 1, "first sign-in started");
 
-    const second = await h.ipc.get("omnigent:connect-runner")(event, server, "local");
+    const second = await h.ipc.get("pantheon:connect-runner")(event, server, "local");
 
     assert.deepEqual(plain(await first), { ok: false, canceled: true });
     assert.equal(signals[0].aborted, true);
@@ -7082,16 +7082,16 @@ describe("onboarding runner IPC", () => {
   it("a cancel that lands during the host connect isn't recorded as a connected laptop", async (t) => {
     let cancel;
     const h = harness(t, {
-      cliPath: "/usr/local/bin/omnigent",
+      cliPath: "/usr/local/bin/pantheon",
       hostConnectResult: () => {
         cancel();
         return { ok: true };
       },
     });
     const event = { sender: setupSender(), senderFrame: setupFrame(h) };
-    cancel = () => h.ipc.get("omnigent:cancel-runner-connect")(event);
+    cancel = () => h.ipc.get("pantheon:cancel-runner-connect")(event);
 
-    const result = await h.ipc.get("omnigent:connect-runner")(event, server, "local");
+    const result = await h.ipc.get("pantheon:connect-runner")(event, server, "local");
 
     assert.deepEqual(plain(result), { ok: false, canceled: true });
     const saved = fs.existsSync(h.settingsPath)
@@ -7101,22 +7101,22 @@ describe("onboarding runner IPC", () => {
   });
 
   it("passes separate authentication message and action fields to the setup page", async (t) => {
-    const errorMessage = "Sign-in to https://host.example/ml/omnigents didn't complete.";
+    const errorMessage = "Sign-in to https://host.example/ml/pantheons didn't complete.";
     const errorAction = "Finish signing in and try again.";
     const legacyError = `${errorMessage} ${errorAction}`;
     const h = harness(t, {
-      cliPath: "/usr/local/bin/omnigent",
+      cliPath: "/usr/local/bin/pantheon",
       serverAuthResult: { ok: false, error: legacyError, errorMessage, errorAction },
     });
     const event = { sender: setupSender(), senderFrame: setupFrame(h) };
 
-    const result = await h.ipc.get("omnigent:connect-runner")(event, server, "local");
+    const result = await h.ipc.get("pantheon:connect-runner")(event, server, "local");
 
     assert.deepEqual(plain(result), { ok: false, error: legacyError, errorMessage, errorAction });
   });
 
   // Remote runs on a managed server behind the managed features flag; local uses a laptop CLI.
-  const managedServer = "https://workspace.cloud.databricks.com/omnigent";
+  const managedServer = "https://workspace.cloud.databricks.com/pantheon";
   const connectCases = [
     [
       "remote",
@@ -7127,7 +7127,7 @@ describe("onboarding runner IPC", () => {
     [
       "local",
       server,
-      { cliPath: "/usr/local/bin/omnigent" },
+      { cliPath: "/usr/local/bin/pantheon" },
       (ok) => ({ hostConnectResult: { ok } }),
     ],
   ];
@@ -7137,13 +7137,13 @@ describe("onboarding runner IPC", () => {
       const failed = harness(t, { ...options, ...result(false) });
       const event = (h) => ({ sender: setupSender(), senderFrame: setupFrame(h) });
       assert.equal(
-        (await failed.ipc.get("omnigent:connect-runner")(event(failed), url, runner)).ok,
+        (await failed.ipc.get("pantheon:connect-runner")(event(failed), url, runner)).ok,
         false,
       );
       assert.equal(fs.existsSync(failed.settingsPath) ? recorded(failed) : undefined, undefined);
       const connected = harness(t, { ...options, ...result(true) });
       assert.equal(
-        (await connected.ipc.get("omnigent:connect-runner")(event(connected), url, runner)).ok,
+        (await connected.ipc.get("pantheon:connect-runner")(event(connected), url, runner)).ok,
         true,
       );
       assert.equal(recorded(connected).runner, runner);
@@ -7161,7 +7161,7 @@ describe("onboarding runner IPC", () => {
           }),
       });
       const sender = setupSender();
-      const pending = h.ipc.get("omnigent:connect-runner")(
+      const pending = h.ipc.get("pantheon:connect-runner")(
         { sender, senderFrame: setupFrame(h) },
         server,
         runner,
@@ -7181,7 +7181,7 @@ describe("onboarding runner IPC", () => {
     it("hands a fresh choice to its own server once", (t) => {
       const h = harness(t);
       record(h, { origin: new URL(server).origin, runner: "remote", at: Date.now() });
-      const take = h.ipc.get("omnigent:take-onboarding-runner");
+      const take = h.ipc.get("pantheon:take-onboarding-runner");
       assert.equal(take(pageEvent(h)), "remote");
       assert.equal(settings(h).onboarding_runner, undefined);
       assert.equal(take(pageEvent(h)), null);
@@ -7189,7 +7189,7 @@ describe("onboarding runner IPC", () => {
 
     it("keeps another server's choice, and drops a stale one", (t) => {
       const h = harness(t);
-      const take = h.ipc.get("omnigent:take-onboarding-runner");
+      const take = h.ipc.get("pantheon:take-onboarding-runner");
       record(h, { origin: "https://other.example", runner: "local", at: Date.now() });
       assert.equal(take(pageEvent(h)), null);
       assert.equal(settings(h).onboarding_runner.origin, "https://other.example");
@@ -7217,7 +7217,7 @@ it("keeps native feedback through cold authentication and the server document lo
   const load = new Promise((resolve) => {
     finishLoad = resolve;
   });
-  const target = "https://workspace.cloud.databricks.com/omnigent";
+  const target = "https://workspace.cloud.databricks.com/pantheon";
   const h = loadNavigationHarness({
     serverUrl: target,
     databricksMode: "browser",
@@ -7231,7 +7231,7 @@ it("keeps native feedback through cold authentication and the server document lo
   assert.equal(h.calls.loadURL.length, 0);
   finishAuth(new URL(target).origin);
   await tick();
-  assert.equal(h.calls.loading.at(-1).label, "Opening Omnigent…");
+  assert.equal(h.calls.loading.at(-1).label, "Opening Pantheon…");
   assert.equal(h.calls.loadURL.length, 1);
   const attempt = h.calls.loading.at(-1).attempt;
   finishLoad();
@@ -7253,7 +7253,7 @@ it("dismisses native loading feedback when the server document fails", async (t)
   h.api.setServerResponseTimeoutMs(20);
   await assert.rejects(h.api.loadServerUrl(h.win, "https://example.com/"), /connection lost/);
   const shown = h.calls.loading.find((call) => call.action === "show");
-  assert.equal(shown.label, "Opening Omnigent…");
+  assert.equal(shown.label, "Opening Pantheon…");
   assert.deepEqual(h.calls.loading.at(-1), { action: "hide", attempt: shown.attempt });
   await wait(40);
   assert.equal(stops, 0);
@@ -7296,7 +7296,7 @@ describe("server response deadline (src/main.js)", () => {
       ["ERR_TIMED_OUT (-7)", `${server}/`],
     );
     const shown = h.calls.loading.find((call) => call.action === "show");
-    assert.equal(shown.label, "Opening Omnigent…");
+    assert.equal(shown.label, "Opening Pantheon…");
     assert.deepEqual(h.calls.loading.at(-1), { action: "hide", attempt: shown.attempt });
     const recorded = (name) =>
       events.filter(([event]) => event === name).map(([, fields]) => fields);
@@ -7512,8 +7512,8 @@ describe("OIDC system-browser sign-in wiring", () => {
     await h.api.loadServerUrl(h.win, server);
     h.setUrl(server);
     const pageEvent = { sender: h.webContents, senderFrame: { url: server } };
-    assert.equal((await h.ipc.get("omnigent:get-server-picker")(pageEvent)).canSignOut, true);
-    assert.equal(await h.ipc.get("omnigent:sign-out-of-server")(pageEvent), true);
+    assert.equal((await h.ipc.get("pantheon:get-server-picker")(pageEvent)).canSignOut, true);
+    assert.equal(await h.ipc.get("pantheon:sign-out-of-server")(pageEvent), true);
     await settle();
     assert.equal(h.calls.oidc.signOut, 1);
     assert.equal(setupQuery(h).get("url"), server);
@@ -7571,8 +7571,8 @@ describe("OIDC system-browser sign-in wiring", () => {
     await h.api.loadServerUrl(h.win, server);
     h.setUrl(server);
     const pageEvent = { sender: h.webContents, senderFrame: { url: server } };
-    assert.equal((await h.ipc.get("omnigent:get-server-picker")(pageEvent)).canSignOut, false);
-    assert.equal(await h.ipc.get("omnigent:sign-out-of-server")(pageEvent), false);
+    assert.equal((await h.ipc.get("pantheon:get-server-picker")(pageEvent)).canSignOut, false);
+    assert.equal(await h.ipc.get("pantheon:sign-out-of-server")(pageEvent), false);
     assert.equal(h.api.windows.get(h.win).origin, server);
   });
 
@@ -7639,9 +7639,9 @@ describe("OIDC system-browser sign-in wiring", () => {
   it("keeps Databricks detection URL-based, ignoring any manifest", async (t) => {
     /* oxlint-disable no-await-in-loop */
     for (const [url, mode] of [
-      ["https://ws.cloud.databricks.com/omnigent", "browser"],
+      ["https://ws.cloud.databricks.com/pantheon", "browser"],
       ["https://app-123.aws.databricksapps.com", "browser"],
-      ["https://ws.cloud.databricks.com/omnigent", "embedded"],
+      ["https://ws.cloud.databricks.com/pantheon", "embedded"],
     ]) {
       const h = loadNavigationHarness({
         serverUrl: url,
@@ -7690,7 +7690,7 @@ describe("find bar teardown (src/main.js)", () => {
   it("tells the page the bar opened, since the menu sends no page keydown", (t) => {
     const { h } = openBar();
     t.after(h.cleanup);
-    const opened = h.calls.progress.filter(({ channel }) => channel === "omnigent:find-opened");
+    const opened = h.calls.progress.filter(({ channel }) => channel === "pantheon:find-opened");
     assert.equal(opened.length, 1);
   });
 
@@ -7735,7 +7735,7 @@ describe("find bar selection prefill (src/main.js)", () => {
     return { h, order };
   }
   const prefills = (bar) =>
-    bar.webContents.sent.filter(({ channel }) => channel === "omnigent:find-prefill");
+    bar.webContents.sent.filter(({ channel }) => channel === "pantheon:find-prefill");
   const settle = () =>
     new Promise((resolve) => {
       setImmediate(resolve);
@@ -7744,7 +7744,7 @@ describe("find bar selection prefill (src/main.js)", () => {
   it("fills a new bar with the page's selection once it can receive it", async (t) => {
     const { h, order } = harness(t, { current: " migration\n" });
     h.api.openFindBar(h.win);
-    assert.deepEqual(order, ["read-selection", "omnigent:find-opened"]);
+    assert.deepEqual(order, ["read-selection", "pantheon:find-opened"]);
     const bar = h.findBars[0];
     await settle();
     assert.deepEqual(prefills(bar), []);
@@ -7801,8 +7801,8 @@ describe("find bar selection prefill (src/main.js)", () => {
     h.api.openFindBar(h.win);
     finishRead("rollback");
     await settle();
-    assert.deepEqual(order, ["omnigent:find-opened"]);
-    assert.ok(bar.webContents.sent.some(({ channel }) => channel === "omnigent:find-activate"));
+    assert.deepEqual(order, ["pantheon:find-opened"]);
+    assert.ok(bar.webContents.sent.some(({ channel }) => channel === "pantheon:find-activate"));
     assert.deepEqual(
       prefills(bar).map(({ data }) => data.text),
       ["migration"],
@@ -7869,13 +7869,13 @@ describe("server names from the manifest", () => {
     });
     t.after(h.cleanup);
     h.api.registerIpc();
-    await h.ipc.get("omnigent:set-server-url")(setupEvent(h), server);
+    await h.ipc.get("pantheon:set-server-url")(setupEvent(h), server);
     assert.deepEqual(saved(h).server_names, { [server]: "Acme Eng" });
-    assert.deepEqual(plain(await h.ipc.get("omnigent:get-server-names")(setupEvent(h))), {
+    assert.deepEqual(plain(await h.ipc.get("pantheon:get-server-names")(setupEvent(h))), {
       [server]: "Acme Eng",
     });
     h.setUrl(server);
-    const picker = plain(await h.ipc.get("omnigent:get-server-picker")(pageEvent(h)));
+    const picker = plain(await h.ipc.get("pantheon:get-server-picker")(pageEvent(h)));
     assert.deepEqual(picker.serverNames, { [server]: "Acme Eng" });
   });
 
@@ -7901,7 +7901,7 @@ describe("server names from the manifest", () => {
         server_names: { [server]: "Acme Eng", "https://b.example": "B" },
       }),
     );
-    await h.ipc.get("omnigent:forget-recent-server")(setupEvent(h), `${server}/`);
+    await h.ipc.get("pantheon:forget-recent-server")(setupEvent(h), `${server}/`);
     assert.deepEqual(saved(h).server_names, { "https://b.example": "B" });
   });
 
@@ -7962,7 +7962,7 @@ describe("server names from the manifest", () => {
     fs.writeFileSync(h.settingsPath, JSON.stringify({ server_names: { [server]: "Production" } }));
     h.api.windows.set({ isDestroyed: () => false }, { origin: "https://other.example" });
     h.setUrl(server);
-    await h.ipc.get("omnigent:notify")(pageEvent(h), { title: "Done" });
+    await h.ipc.get("pantheon:notify")(pageEvent(h), { title: "Done" });
     assert.equal(h.calls.notifications.at(-1).title, "[Production (omni.example)] Done");
   });
 
@@ -7978,7 +7978,7 @@ describe("server names from the manifest", () => {
         server_names: { "https://s1.example": "One", "https://s5.example": "Five" },
       }),
     );
-    await h.ipc.get("omnigent:set-server-url")(setupEvent(h), server);
+    await h.ipc.get("pantheon:set-server-url")(setupEvent(h), server);
     assert.deepEqual(saved(h).server_names, { "https://s1.example": "One" });
   });
 
@@ -7986,7 +7986,7 @@ describe("server names from the manifest", () => {
     const h = loadNavigationHarness({ serverUrl: server });
     t.after(h.cleanup);
     h.api.registerIpc();
-    assert.throws(() => h.ipc.get("omnigent:get-server-names")(pageEvent(h)), /setup page/);
+    assert.throws(() => h.ipc.get("pantheon:get-server-names")(pageEvent(h)), /setup page/);
   });
 
   it("ignores malformed saved names", async (t) => {
@@ -7999,7 +7999,7 @@ describe("server names from the manifest", () => {
         server_names: { [server]: "Acme\u202e", "not an origin": "X", "https://b.example": 7 },
       }),
     );
-    assert.deepEqual(plain(await h.ipc.get("omnigent:get-server-names")(setupEvent(h))), {
+    assert.deepEqual(plain(await h.ipc.get("pantheon:get-server-names")(setupEvent(h))), {
       [server]: "Acme",
     });
   });
@@ -8017,7 +8017,7 @@ describe("server names from the manifest", () => {
 });
 
 describe("SSH connect IPC", () => {
-  const server = "https://host.example/ml/omnigents";
+  const server = "https://host.example/ml/pantheons";
   const fromServer = (h) => ({ sender: h.webContents, senderFrame: { url: server } });
   const fromElsewhere = (h) => ({
     sender: h.webContents,
@@ -8032,7 +8032,7 @@ describe("SSH connect IPC", () => {
 
   it("connects only for the window's own server page and a valid destination", async (t) => {
     const h = sshHarness(t);
-    const connect = h.ipc.get("omnigent:ssh-connect");
+    const connect = h.ipc.get("pantheon:ssh-connect");
 
     await assert.rejects(connect(fromElsewhere(h), "devbox"), /connected server page/);
     const bad = await connect(fromServer(h), "-oProxyCommand=evil");
@@ -8049,7 +8049,7 @@ describe("SSH connect IPC", () => {
       sshConnectResult: { ok: true, shownInConsole: true, identity: { hostId } },
     });
 
-    assert.equal((await h.ipc.get("omnigent:ssh-connect")(fromServer(h), "devbox")).ok, true);
+    assert.equal((await h.ipc.get("pantheon:ssh-connect")(fromServer(h), "devbox")).ok, true);
 
     assert.equal(h.sshHosts.destination(server, hostId), "devbox");
     assert.equal(h.sshHosts.destination("https://elsewhere.example/", hostId), null);
@@ -8059,7 +8059,7 @@ describe("SSH connect IPC", () => {
     const hostId = "0123456789abcdef0123456789abcdef";
     const h = sshHarness(t, { sshConnectResult: { ok: false, error: "Permission denied" } });
 
-    await h.ipc.get("omnigent:ssh-connect")(fromServer(h), "devbox");
+    await h.ipc.get("pantheon:ssh-connect")(fromServer(h), "devbox");
 
     assert.equal(h.sshHosts.destination(server, hostId), null);
   });
@@ -8068,7 +8068,7 @@ describe("SSH connect IPC", () => {
     const hostId = "0123456789abcdef0123456789abcdef";
     const h = sshHarness(t, { sshConnectResult: { ok: true, shownInConsole: true } });
 
-    await h.ipc.get("omnigent:ssh-connect")(fromServer(h), "devbox");
+    await h.ipc.get("pantheon:ssh-connect")(fromServer(h), "devbox");
 
     assert.equal(h.sshHosts.destination(server, hostId), null);
   });
@@ -8076,7 +8076,7 @@ describe("SSH connect IPC", () => {
   it("refuses on Windows before opening anything", async (t) => {
     const h = sshHarness(t, { platform: "win32" });
 
-    const result = await h.ipc.get("omnigent:ssh-connect")(fromServer(h), "devbox");
+    const result = await h.ipc.get("pantheon:ssh-connect")(fromServer(h), "devbox");
 
     // main.js runs in its own realm, so compare plain data.
     assert.deepEqual(JSON.parse(JSON.stringify(result)), {
@@ -8087,7 +8087,7 @@ describe("SSH connect IPC", () => {
   });
 
   // Run on Arca replaces SSH connect where it is offered: the managed features flag on a managed server.
-  const managed = "https://workspace.cloud.databricks.com/omnigent";
+  const managed = "https://workspace.cloud.databricks.com/pantheon";
   const arcaCases = {
     "a laptop with managed features on a managed server, which offers Run on Arca": [
       managed,
@@ -8102,7 +8102,7 @@ describe("SSH connect IPC", () => {
       const h = sshHarness(t, { serverUrl, internalFeatures });
       const event = { sender: h.webContents, senderFrame: { url: serverUrl } };
 
-      const result = await h.ipc.get("omnigent:ssh-connect")(event, "devbox");
+      const result = await h.ipc.get("pantheon:ssh-connect")(event, "devbox");
 
       assert.equal(result.ok, connects);
       assert.equal(h.calls.sshConnects.length, connects ? 1 : 0);
@@ -8122,14 +8122,14 @@ describe("SSH connect IPC", () => {
       const h = sshHarness(t, { serverUrl });
       const event = { sender: h.webContents, senderFrame: { url: serverUrl } };
 
-      const result = await h.ipc.get("omnigent:ssh-connect")(event, "devbox");
+      const result = await h.ipc.get("pantheon:ssh-connect")(event, "devbox");
 
       assert.equal(result.ok, connects);
       assert.equal(h.calls.sshConnects.length, connects ? 1 : 0);
       if (!connects) {
         assert.equal(
           result.error,
-          `devbox can't reach a server on this computer (${new URL(serverUrl).host}). Connect this window to a server devbox can reach, or, if devbox runs this server itself, run "omnigent host" there.`,
+          `devbox can't reach a server on this computer (${new URL(serverUrl).host}). Connect this window to a server devbox can reach, or, if devbox runs this server itself, run "pantheon host" there.`,
         );
       }
     });
@@ -8141,13 +8141,13 @@ describe("SSH connect IPC", () => {
 
     assert.deepEqual(
       [...h.ipc.keys()].filter((channel) => /ssh/i.test(channel)),
-      ["omnigent:ssh-connect"],
+      ["pantheon:ssh-connect"],
     );
   });
 });
 
 describe("the SSH file access question", () => {
-  const server = "https://host.example/ml/omnigents";
+  const server = "https://host.example/ml/pantheons";
   // SSH would start here; failing it keeps the tests off the network.
   const forwards = (tried = []) => ({
     localSocket: async (destination) => {
@@ -8156,13 +8156,13 @@ describe("the SSH file access question", () => {
     },
   });
   const read = (h, hostId = "0123456789abcdef0123456789abcdef") =>
-    h.ipc.get("omnigent:workspace-socket-request")(
+    h.ipc.get("pantheon:workspace-socket-request")(
       { sender: h.webContents, senderFrame: { url: server } },
       {
         hostId,
         sshTarget: "devbox_alpha.ssh",
-        socketPath: "/tmp/omnigent-workspace-abc/workspace.sock",
-        path: "/omnigent.api.workspace.v1alpha1.WorkspaceService/ReadFile",
+        socketPath: "/tmp/pantheon-workspace-abc/workspace.sock",
+        path: "/pantheon.api.workspace.v1alpha1.WorkspaceService/ReadFile",
         headers: {},
         body: new Uint8Array(),
       },
@@ -8229,7 +8229,7 @@ describe("the SSH file access question", () => {
 });
 
 describe("localhost previews for hosts reached over SSH", () => {
-  const server = "https://host.example/ml/omnigents";
+  const server = "https://host.example/ml/pantheons";
   const hostId = "0123456789abcdef0123456789abcdef";
   const preview = "http://127.0.0.1:8787/";
 
@@ -8262,7 +8262,7 @@ describe("localhost previews for hosts reached over SSH", () => {
           sshPreviewProtocol: 1,
         }),
       eligible: h.browserRegistryDeps().allowsLocalhost,
-      connect: () => h.ipc.get("omnigent:ssh-connect")(event, "devbox"),
+      connect: () => h.ipc.get("pantheon:ssh-connect")(event, "devbox"),
     };
   }
 
@@ -8485,7 +8485,7 @@ describe("main-owned local host eligibility", () => {
 describe("Terminal local paths host check", () => {
   it("answers changed when enrollment ends during the stat, inside the host cache window", async (t) => {
     const serverUrl = "https://server.example";
-    const dropped = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-drop-")), "a.txt");
+    const dropped = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-drop-")), "a.txt");
     fs.writeFileSync(dropped, "x");
     t.after(() => fs.rmSync(path.dirname(dropped), { recursive: true, force: true }));
     let enrolled = true;
@@ -8506,7 +8506,7 @@ describe("Terminal local paths host check", () => {
     t.after(h.cleanup);
     h.webContents.mainFrame ??= { url: `${serverUrl}/c/conv_1` };
     h.api.registerIpc();
-    const ask = h.ipc.get("omnigent:terminal-local-paths");
+    const ask = h.ipc.get("pantheon:terminal-local-paths");
     const event = { sender: h.webContents, senderFrame: h.webContents.mainFrame };
 
     const answer = await ask(event, {
@@ -8534,10 +8534,10 @@ describe("Close menu item", () => {
     };
     h.electron.BrowserWindow.getFocusedWindow = () => h.win;
     const pageEvent = { sender: h.webContents, senderFrame: { url: server } };
-    h.ipc.get("omnigent:set-desktop-command-state")(pageEvent, { commands: ["close"] });
+    h.ipc.get("pantheon:set-desktop-command-state")(pageEvent, { commands: ["close"] });
     h.api.buildMenu();
     const sentCloses = () =>
-      h.calls.progress.filter((message) => message.channel === "omnigent:desktop-command").length;
+      h.calls.progress.filter((message) => message.channel === "pantheon:desktop-command").length;
     const clickClose = () => h.calls.appMenu.getMenuItemById("close").click();
 
     h.emit("unresponsive");
@@ -8559,7 +8559,7 @@ describe("Close menu item", () => {
     h.setUrl(server);
     h.electron.BrowserWindow.getFocusedWindow = () => h.win;
     const report = (state) =>
-      h.ipc.get("omnigent:set-desktop-command-state")(
+      h.ipc.get("pantheon:set-desktop-command-state")(
         { sender: h.webContents, senderFrame: { url: server } },
         state,
       );
@@ -8603,7 +8603,7 @@ describe("Close menu item", () => {
     h.api.createWindow();
     h.setUrl(server);
     h.electron.BrowserWindow.getFocusedWindow = () => h.win;
-    h.ipc.get("omnigent:set-desktop-command-state")(
+    h.ipc.get("pantheon:set-desktop-command-state")(
       { sender: h.webContents, senderFrame: { url: server } },
       { commands: ["close"] },
     );
@@ -8645,7 +8645,7 @@ describe("Close menu item", () => {
     const closeNames = () => {
       h.calls.progress.length = 0;
       h.calls.appMenu.getMenuItemById("close").click();
-      return h.calls.progress.find((message) => message.channel === "omnigent:desktop-command")
+      return h.calls.progress.find((message) => message.channel === "pantheon:desktop-command")
         ?.data.browserViewId;
     };
     assert.equal(closeNames(), "view-1");
@@ -8658,26 +8658,26 @@ describe("New Window keeps its source's server (src/main.js)", () => {
   it("gives a window cloned on a conversation the source's server, not the conversation's URL", (t) => {
     const h = loadNavigationHarness();
     t.after(h.cleanup);
-    h.api.createWindow("https://host.example/ml/omnigents");
-    h.setUrl("https://host.example/ml/omnigents/c/conv_1");
+    h.api.createWindow("https://host.example/ml/pantheons");
+    h.setUrl("https://host.example/ml/pantheons/c/conv_1");
     h.electron.BrowserWindow.getFocusedWindow = () => h.win;
     h.api.buildMenu();
     h.calls.appMenu.getMenuItemById("new_window").click();
-    assert.equal(h.api.windows.get(h.win).serverUrl, "https://host.example/ml/omnigents");
+    assert.equal(h.api.windows.get(h.win).serverUrl, "https://host.example/ml/pantheons");
   });
 
   it("opens a window cloned from a session pop-out as a normal window", async (t) => {
     const h = loadNavigationHarness();
     t.after(h.cleanup);
-    h.api.createWindow("https://host.example/ml/omnigents");
-    h.setUrl("https://host.example/ml/omnigents/c/conv_1?window=session&tab=files");
+    h.api.createWindow("https://host.example/ml/pantheons");
+    h.setUrl("https://host.example/ml/pantheons/c/conv_1?window=session&tab=files");
     h.electron.BrowserWindow.getFocusedWindow = () => h.win;
     h.api.buildMenu();
     h.calls.appMenu.getMenuItemById("new_window").click();
     await new Promise((resolve) => {
       setImmediate(resolve);
     });
-    assert.equal(h.calls.loadURL.at(-1)[0], "https://host.example/ml/omnigents/c/conv_1?tab=files");
+    assert.equal(h.calls.loadURL.at(-1)[0], "https://host.example/ml/pantheons/c/conv_1?tab=files");
     assert.equal(h.api.windows.get(h.win).sessionWindowId, undefined);
   });
 });
@@ -8696,7 +8696,7 @@ describe("floating panel loading", () => {
 });
 
 describe("session windows (src/main.js)", () => {
-  const serverUrl = "https://host.example/omnigent";
+  const serverUrl = "https://host.example/pantheon";
   const flush = () =>
     new Promise((resolve) => {
       setImmediate(resolve);
@@ -8705,7 +8705,7 @@ describe("session windows (src/main.js)", () => {
   function openSessionWindow(h, sessionId, frameUrl = h.webContents.getURL()) {
     h.api.registerIpc();
     const event = { sender: h.webContents, senderFrame: { url: frameUrl } };
-    return h.ipc.get("omnigent:open-session-window")(event, sessionId);
+    return h.ipc.get("pantheon:open-session-window")(event, sessionId);
   }
 
   it("opens the session in a new window on the sender's server", async (t) => {
@@ -8875,9 +8875,9 @@ describe("settings-based remote previews", () => {
     t.after(h.cleanup);
     h.api.registerIpc();
     const event = { sender: h.webContents, senderFrame: { url: server } };
-    const list = h.ipc.get("omnigent:get-trusted-remote-hosts");
-    const add = h.ipc.get("omnigent:add-trusted-remote-host");
-    const remove = h.ipc.get("omnigent:remove-trusted-remote-host");
+    const list = h.ipc.get("pantheon:get-trusted-remote-hosts");
+    const add = h.ipc.get("pantheon:add-trusted-remote-host");
+    const remove = h.ipc.get("pantheon:remove-trusted-remote-host");
     // IPC results cross a vm boundary, so compare plain JSON copies.
     const plain = (value) => JSON.parse(JSON.stringify(value));
     const other = { server_url: "https://other.example.com/", host_id: "other-host" };
@@ -8928,15 +8928,15 @@ describe("settings-based remote previews", () => {
       else fs.writeFileSync(h.settingsPath, contents);
       h.electron.dialog.showMessageBox = () =>
         assert.fail("unreadable settings must not offer a grant");
-      const list = await h.ipc.get("omnigent:get-trusted-remote-hosts")(event);
+      const list = await h.ipc.get("pantheon:get-trusted-remote-hosts")(event);
       assert.equal(list.ok, false);
       assert.match(list.error, /Could not read desktop settings/);
       assert.equal(
-        (await h.ipc.get("omnigent:add-trusted-remote-host")(event, server, "example-host")).ok,
+        (await h.ipc.get("pantheon:add-trusted-remote-host")(event, server, "example-host")).ok,
         false,
       );
       assert.equal(
-        (await h.ipc.get("omnigent:remove-trusted-remote-host")(event, server, "example-host")).ok,
+        (await h.ipc.get("pantheon:remove-trusted-remote-host")(event, server, "example-host")).ok,
         false,
       );
       assert.equal(
@@ -8965,7 +8965,7 @@ describe("settings-based remote previews", () => {
         prompted = true;
         return consent.promise;
       };
-      const pending = h.ipc.get("omnigent:add-trusted-remote-host")(event, server, "example-host");
+      const pending = h.ipc.get("pantheon:add-trusted-remote-host")(event, server, "example-host");
       await until(() => prompted, "native trust confirmation");
       assert.equal(fs.existsSync(h.settingsPath), false);
       if (changed === "server") h.api.windows.get(h.win).serverUrl = `${server}/other`;
@@ -9021,13 +9021,13 @@ describe("settings-based remote previews", () => {
       false,
     );
     assert.equal(prompts, 2);
-    const settingsRetry = await h.ipc.get("omnigent:add-trusted-remote-host")(
+    const settingsRetry = await h.ipc.get("pantheon:add-trusted-remote-host")(
       event,
       server,
       "other-host",
     );
     assert.equal(settingsRetry.ok, false);
-    assert.match(settingsRetry.error, /restart Omnigent/);
+    assert.match(settingsRetry.error, /restart Pantheon/);
     assert.equal(prompts, 2, "Settings IPC must not bypass a native decline");
     assert.match(
       deps.getAgentNavigationHintForEvent(
@@ -9039,7 +9039,7 @@ describe("settings-based remote previews", () => {
         true,
         1,
       ),
-      /restart Omnigent/,
+      /restart Pantheon/,
     );
   });
 });
@@ -9057,7 +9057,7 @@ describe("desktop notifications", () => {
     t.after(h.cleanup);
     h.api.registerIpc();
     h.webContents.isDestroyed = () => false;
-    await h.ipc.get("omnigent:notify")(pageEvent(h), {
+    await h.ipc.get("pantheon:notify")(pageEvent(h), {
       title: "Done",
       navigatePath: "/c/conv_abc",
     });
@@ -9072,7 +9072,7 @@ describe("desktop notifications", () => {
     assert.ok(notification, "the shown notification was garbage-collected before its click");
     notification.emit("click");
     assert.deepEqual(h.calls.progress.at(-1), {
-      channel: "omnigent:notification-activated",
+      channel: "pantheon:notification-activated",
       data: "/c/conv_abc",
     });
   });
@@ -9084,7 +9084,7 @@ describe("desktop notifications", () => {
     h.webContents.isDestroyed = () => false;
     const max = h.api.maxRetainedNotifications();
     for (let i = 0; i <= max; i++) {
-      h.ipc.get("omnigent:notify")(pageEvent(h), { title: "Done", navigatePath: `/c/${i}` });
+      h.ipc.get("pantheon:notify")(pageEvent(h), { title: "Done", navigatePath: `/c/${i}` });
     }
     const shown = h.calls.shownNotifications.map((ref) => ref.deref());
     const retainedIndexes = () =>

@@ -10,8 +10,8 @@ import pytest
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from omnigent.errors import OmnigentError
-from omnigent.host.frames import (
+from pantheon.errors import PantheonError
+from pantheon.host.frames import (
     CAP_MCP_INVENTORY,
     CAP_MCP_SERVER_ENABLED,
     HostHelloFrame,
@@ -22,15 +22,15 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.host_registry import HostConnection, HostRegistry
-from omnigent.server.routes.mcp_servers import (
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.host_registry import HostConnection, HostRegistry
+from pantheon.server.routes.mcp_servers import (
     McpServerEnabledRequest,
     create_mcp_servers_router,
     request_host_mcp_servers,
     request_host_set_mcp_server_enabled,
 )
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.host_store import HostStore
 from tests.server.helpers import sent_to_host
 
 _HOST_ID = "a828988dc0b441fb8d04dad3761773b9"
@@ -81,8 +81,8 @@ def mcp_app(db_uri: str) -> tuple[FastAPI, HostRegistry, HostStore]:
         prefix="/v1",
     )
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def handle_error(request: Request, exc: PantheonError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"detail": exc.message})
 
     return app, registry, hosts
@@ -216,7 +216,7 @@ async def test_proxy_cleans_up_unanswered_requests(
     registry = HostRegistry()
     conn = _register(registry, CAP_MCP_INVENTORY)
     if outcome == "timeout":
-        monkeypatch.setattr("omnigent.server.routes.mcp_servers._MCP_SERVERS_TIMEOUT_S", 0.01)
+        monkeypatch.setattr("pantheon.server.routes.mcp_servers._MCP_SERVERS_TIMEOUT_S", 0.01)
     else:
         registry.deregister(conn.host_id)
     with pytest.raises(HTTPException) as exc_info:
@@ -310,7 +310,7 @@ async def test_owner_put_through_tunnel(mcp_app, status, error_code, expected):
         ("other", True, [], {}, 403),
         (None, True, [], {}, 401),
         ("owner", True, [], {}, 501),
-        ("owner", True, [], {"server": "omnigent"}, 422),
+        ("owner", True, [], {"server": "pantheon"}, 422),
         ("owner", True, [], {"harness": "cursor"}, 422),
         ("owner", True, [], {"server": ""}, 422),
         ("owner", True, [], {"server": "x" * 1025}, 422),

@@ -8,9 +8,9 @@ from dataclasses import dataclass, field
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.host.frames import CAP_CODEX_PLAN_AT_LAUNCH, CAP_CODEX_SIDE_CHAT, HostHelloFrame
-from omnigent.server.host_registry import HostRegistry, RunnerExitReports
+from pantheon.db.db_models import workspace_scope
+from pantheon.host.frames import CAP_CODEX_PLAN_AT_LAUNCH, CAP_CODEX_SIDE_CHAT, HostHelloFrame
+from pantheon.server.host_registry import HostRegistry, RunnerExitReports
 
 
 @dataclass
@@ -722,7 +722,7 @@ def test_legacy_prefixed_id_resolves_to_bare_registration() -> None:
 
 
 def test_mcp_launch_activation_defaults_closed_and_reads_gate_per_launch():
-    from omnigent.server.feature_flags import Feature, FeatureFlags
+    from pantheon.server.feature_flags import Feature, FeatureFlags
 
     assert HostRegistry().mcp_disabled_servers_active_harnesses() is None
     gates = iter([True, False])

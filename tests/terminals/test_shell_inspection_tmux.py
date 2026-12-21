@@ -13,9 +13,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.inner.terminal import TerminalInstance, create_terminal_instance
-from omnigent.terminals.shell_inspection import UNKNOWN, ShellInspection, ShellState
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from pantheon.inner.terminal import TerminalInstance, create_terminal_instance
+from pantheon.terminals.shell_inspection import UNKNOWN, ShellInspection, ShellState
 
 pytestmark = pytest.mark.skipif(shutil.which("tmux") is None, reason="needs a real tmux on PATH")
 

@@ -14,7 +14,7 @@ try:
     import tomllib
 except ImportError:  # pragma: no cover - Python < 3.11
     import tomli as tomllib  # type: ignore[no-redef]
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.harnesses.codex_native.app_server import (
     CodexAppServerClient,
     CodexAppServerResponseError,
     NativeCodexLaunch,
@@ -32,7 +32,7 @@ async def test_discover_codex_model_options_strips_secrets_and_stops_process(
     request: pytest.FixtureRequest,
 ) -> None:
     """Pre-launch discovery uses an empty home, no credentials, and clean teardown."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     captured_env: dict[str, str] = {}
 
@@ -86,7 +86,7 @@ async def test_discover_codex_model_options_strips_secrets_and_stops_process(
     class _FakeClient:
         def __init__(self, *, ws_url: str, client_name: str) -> None:
             assert ws_url.startswith("ws://127.0.0.1:")
-            assert client_name == "omnigent-codex-model-discovery"
+            assert client_name == "pantheon-codex-model-discovery"
 
         async def connect(self) -> None:
             return None
@@ -149,7 +149,7 @@ async def test_start_uses_fresh_gateway_catalog_before_debug_models(
     gateway_rows: str | None,
 ) -> None:
     """Only complete matching gateway rows replace the migration subprocess."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     source_home = tmp_path / "source-codex-home"
     source_home.mkdir()
@@ -211,7 +211,7 @@ async def test_probe_codex_model_options_uses_launch_config_and_marks_default(
     persistent probe home — reduced to a single default marker naming the
     launch-pinned model.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
     monkeypatch.setattr(
@@ -229,7 +229,7 @@ async def test_probe_codex_model_options_uses_launch_config_and_marks_default(
         lambda *, model, profile: codex_native_app_server._DatabricksLaunchMaterialization(
             config_overrides=[
                 'model="databricks-gpt-5-4"',
-                'model_provider="omnigent_databricks"',
+                'model_provider="pantheon_databricks"',
             ],
             model="databricks-gpt-5-4",
             host="https://ws.example",
@@ -281,7 +281,7 @@ async def test_probe_codex_model_options_uses_launch_config_and_marks_default(
 
     class _FakeClient:
         def __init__(self, *, ws_url: str, client_name: str) -> None:
-            assert client_name == "omnigent-codex-model-probe"
+            assert client_name == "pantheon-codex-model-probe"
 
         async def connect(self) -> None:
             return None
@@ -317,12 +317,12 @@ async def test_probe_codex_model_options_uses_launch_config_and_marks_default(
     ]
     assert captured["config_overrides"] == [
         'model="databricks-gpt-5-4"',
-        'model_provider="omnigent_databricks"',
+        'model_provider="pantheon_databricks"',
     ]
     env = captured["env"]
     assert isinstance(env, dict)
     assert env["DATABRICKS_HOST"] == "https://ws.example"
-    assert str(tmp_path / ".omnigent" / "cache" / "codex-model-probe") in env["CODEX_HOME"]
+    assert str(tmp_path / ".pantheon" / "cache" / "codex-model-probe") in env["CODEX_HOME"]
     assert Path(env["CODEX_HOME"]).is_dir()
 
 
@@ -340,14 +340,14 @@ async def test_probe_codex_model_options_probes_every_launch_shape(
 
     The plain Codex-login shape carries no ``DATABRICKS_HOST`` and no
     provider overrides beyond what the launch resolved (here the dismissal
-    pin). With no launch-pinned model, Omnigent's Sol default wins when it is
+    pin). With no launch-pinned model, Pantheon's Sol default wins when it is
     visible; otherwise Codex's own default marker stands.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.models import model_catalog_store
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.models import model_catalog_store
 
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     ambient = NativeCodexLaunch(
         config_overrides=['model_provider="openai"'], model=None, profile=None
     )
@@ -476,7 +476,7 @@ def test_probe_codex_home_bridges_provider_tables_and_credential(
     the listener, so a probe home holding only a credential yields no
     catalog at all. Minimal keeps the user's MCP/hook/plugin config out.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     source = tmp_path / ".codex"
     source.mkdir()
@@ -516,7 +516,7 @@ def test_probe_codex_home_bridges_provider_tables_and_credential(
 
 async def test_discovery_stderr_tail_is_bounded_and_redacted() -> None:
     """The probe retains one safe diagnostic without persisting raw stderr."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     stderr = asyncio.StreamReader()
     stderr.feed_data(
@@ -539,7 +539,7 @@ async def test_discovery_stderr_tail_is_bounded_and_redacted() -> None:
 
 async def test_discovery_early_exit_error_carries_redacted_codex_stderr() -> None:
     """A failed probe exposes Codex's redacted in-memory diagnostic."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     class _DeadProcess:
         returncode = 1
@@ -564,7 +564,7 @@ async def test_discovery_process_captures_stderr_in_memory(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The probe drains stderr through a pipe rather than a filesystem log."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     captured_stderr: object = None
 
@@ -604,8 +604,8 @@ async def test_discovery_spawn_failure_releases_owner_lock(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A probe that never spawned leaves neither an owner lock nor a registry entry."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.harnesses.codex_native import process_registry
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import process_registry
 
     async def _fail_spawn(*args: object, **kwargs: object) -> object:
         del args, kwargs
@@ -629,7 +629,7 @@ async def test_discovery_spawn_failure_releases_owner_lock(
 
 async def test_discovery_early_exit_without_stderr_keeps_plain_error() -> None:
     """Empty captured stderr retains the existing error text."""
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     class _DeadProcess:
         returncode = 1
@@ -649,7 +649,7 @@ async def test_discovery_early_exit_without_stderr_keeps_plain_error() -> None:
 def test_codex_probe_home_preserves_configured_catalog(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, relative: bool
 ) -> None:
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     source = tmp_path / "source"
     source.mkdir()
@@ -683,7 +683,7 @@ def test_codex_probe_home_activates_the_source_profile(
     CLI's effective default. Dropping the selector would make the probe's
     ``config/read`` resolve a different default than the configured CLI.
     """
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     source = tmp_path / "source"
     source.mkdir()
@@ -714,7 +714,7 @@ def test_codex_probe_home_is_keyed_by_the_source_home(
     reading the second source's configuration — mixing account credentials
     with another account's catalog.
     """
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     homes: dict[str, Path] = {}
     for name in ("account-a", "account-b"):
@@ -742,7 +742,7 @@ def test_codex_probe_home_is_keyed_by_the_source_home(
 def test_codex_catalog_fingerprint_tracks_configured_catalog(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, change: str
 ) -> None:
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     catalog = tmp_path / "models.json"
     catalog.write_text('{"models": []}')
@@ -778,7 +778,7 @@ async def test_old_codex_model_list_retries_without_include_hidden_and_paginates
     code: int,
     include_hidden: bool,
 ) -> None:
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     client = AsyncMock(spec=CodexAppServerClient)
     first = {"id": "first", "isDefault": True}
@@ -802,7 +802,7 @@ async def test_old_codex_model_list_retries_without_include_hidden_and_paginates
 
 @pytest.mark.parametrize("code", [-32600, -32601, -32602, -32603])
 async def test_codex_model_list_does_not_hide_failures_or_retry_forever(code: int) -> None:
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     client = AsyncMock(spec=CodexAppServerClient)
     client.request.side_effect = CodexAppServerResponseError({"code": code})
@@ -819,7 +819,7 @@ async def test_codex_without_custom_catalog_keeps_models_and_default(
     config_text: str | None,
     config_error: int,
 ) -> None:
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     source = tmp_path / "source"
     source.mkdir()
@@ -859,7 +859,7 @@ async def test_codex_without_custom_catalog_keeps_models_and_default(
 
 @pytest.mark.parametrize("code", [-32600, -32602])
 async def test_codex_config_read_retries_legacy_params(code: int) -> None:
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     client = AsyncMock(spec=CodexAppServerClient)
     client.request.side_effect = [
@@ -874,7 +874,7 @@ async def test_codex_config_read_retries_legacy_params(code: int) -> None:
 
 
 async def test_codex_config_read_preserves_unrelated_errors() -> None:
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     client = AsyncMock(spec=CodexAppServerClient)
     client.request.side_effect = CodexAppServerResponseError({"code": -32603})
@@ -887,7 +887,7 @@ async def test_codex_config_read_preserves_unrelated_errors() -> None:
 async def test_provider_attribution_uses_effective_codex_config_and_cleans_up(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcome: str
 ) -> None:
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     home = tmp_path / "private-home"
     inherited = {
@@ -957,7 +957,7 @@ async def test_provider_attribution_uses_effective_codex_config_and_cleans_up(
     if outcome == "inherited":
         assert providers["Inherited.Provider"]["http_headers"] == {
             "Databricks-Custom-Coding-Agent": "codex",
-            "Databricks-Custom-Client-Surfaces": "omnigent-desktop, ug",
+            "Databricks-Custom-Client-Surfaces": "pantheon-desktop, ug",
         }
         assert "base_url" not in providers["Inherited.Provider"]
     else:
@@ -970,7 +970,7 @@ async def test_provider_attribution_uses_effective_codex_config_and_cleans_up(
     [
         pytest.param(overrides, command, probed, allow, id=f"{case}-{allow}")
         for case, overrides, command, probed in [
-            ("omnigent-picked", ['model_provider="openai"'], (), False),
+            ("pantheon-picked", ['model_provider="openai"'], (), False),
             ("launcher-wrapper", ['model_provider="openai"'], ("/wrapped/codex",), True),
             ("codex-picked", ['model="gpt-5.5"'], (), True),
             (
@@ -992,13 +992,13 @@ async def test_provider_attribution_probes_only_when_codex_may_pick_the_provider
     probed: bool,
     allow_discovery: bool,
 ) -> None:
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     codex_home = tmp_path / "home"
     codex_home.mkdir()
     config_path = codex_home / "config.toml"
     monkeypatch.setattr(
-        "omnigent.databricks_ai_gateway.DATABRICKS_TRUSTED_HOST_SUFFIXES", (".example.test",)
+        "pantheon.databricks_ai_gateway.DATABRICKS_TRUSTED_HOST_SUFFIXES", (".example.test",)
     )
     config_path.write_text(
         '[model_providers.inactive_gateway]\nname = ""\n'

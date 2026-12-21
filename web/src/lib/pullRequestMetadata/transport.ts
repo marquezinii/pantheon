@@ -1,7 +1,7 @@
 // How the catalog's scheduler reaches a session's host: its capabilities, read at each use,
 // and one `GetPullRequestListStats` call the scheduler marks as the metadata client's.
 
-import type { PullRequestListField } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import type { PullRequestListField } from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 import { readPullRequestRpc } from "@/lib/pullRequestRpc";
 import { pullRequestHostServes } from "@/pullRequestPage/pullRequestPageRoute";
 

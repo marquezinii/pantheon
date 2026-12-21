@@ -43,7 +43,7 @@ def _patch_session_as_claude_sdk(
 
     Patches only the exact snapshot path (sub-paths — events, items, stream —
     pass through) so the SPA boots against the real server but sees an
-    in-process claude-sdk session. No ``omnigent.wrapper`` label is set:
+    in-process claude-sdk session. No ``pantheon.wrapper`` label is set:
     claude-sdk is not a native terminal wrapper, so the composer's
     ``isNativeWrapper`` stays false and only the claude-sdk gate drives
     ``/compact``.

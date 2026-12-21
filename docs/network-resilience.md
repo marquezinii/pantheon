@@ -1,6 +1,6 @@
 # Network resilience
 
-What a user should see when the network between Omnigent's pieces breaks, and
+What a user should see when the network between Pantheon's pieces breaks, and
 which scenarios currently meet that bar. Every row comes from a script in
 `tests/e2e/resilience/scenarios/` that runs against the
 [resilience lab](../tests/e2e/resilience/README.md). The lab is a real server,
@@ -44,7 +44,7 @@ is pinned as a strict expected failure (`xfail(strict=True)`, or `known_gap` on
 the single check), so a fix that makes it pass must also remove the marker.
 The one exception is R8: it is a race, so its marker does not turn stale when
 a run happens to pass. Outages beyond the short default run only with
-`OMNIGENT_E2E_RESILIENCE_FULL=1`, except S4's unanswered model call: it always
+`PANTHEON_E2E_RESILIENCE_FULL=1`, except S4's unanswered model call: it always
 runs at 120 s because it must outlast Claude Code's request timeout.
 
 | Scenario | Phase / action | Outage | claude-native | codex-native |
@@ -76,7 +76,7 @@ Native Claude terminals retry a model request that gets no response headers
 within `RetryPolicy`'s 120 s per-request timeout. To give a slower gateway more
 time, set `API_TIMEOUT_MS` in the `env` of Claude Code's `settings.json`, or in
 the runner's environment. A host-started runner receives it only when
-`OMNIGENT_RUNNER_ENV_PASSTHROUGH` lists `API_TIMEOUT_MS`.
+`PANTHEON_RUNNER_ENV_PASSTHROUGH` lists `API_TIMEOUT_MS`.
 
 ## Findings
 
@@ -84,9 +84,9 @@ the runner's environment. A host-started runner receives it only when
 
 Both harnesses re-POST a held approval with backoff capped at 30 s. Claude
 does this in `_post_hook_with_reattach` in
-`omnigent/harnesses/claude_native/hook.py`. Codex does it in
+`pantheon/harnesses/claude_native/hook.py`. Codex does it in
 `_post_codex_elicitation_request` in
-`omnigent/harnesses/codex_native/forwarder.py`. The server keeps pending
+`pantheon/harnesses/codex_native/forwarder.py`. The server keeps pending
 approvals in memory, so a restart or a refused host link loses the card until
 the harness's next attempt, which can be up to 30 s after the link is back.
 In the lab the card returned 28–30 s after the server did. An approval sent
@@ -99,7 +99,7 @@ retrying for up to a day, so for Codex this is also the 120 s outcome.
 Policy checks retry transient failures for about three minutes of continuous
 outage, then ask a person or block according to the hook event. Claude permission
 requests keep retrying within their day-long human-answer window, with backoff;
-`OMNIGENT_HOOK_MAX_RETRIES` no longer caps that wait. A healthy held poll cut by a
+`PANTHEON_HOOK_MAX_RETRIES` no longer caps that wait. A healthy held poll cut by a
 proxy reattaches immediately with the same approval identity. Hooks never approve
 without a server decision.
 
@@ -130,7 +130,7 @@ Both harnesses; this is server behavior. With the host link dropping for 2 s eve
 seconds. About 100 s after the first drop the session published `failed`
 (`runner_disconnected`) over the running turn, then recovered 4 s later. The
 relay supervisor (`_relay_runner_stream` in
-`omnigent/server/routes/_sessions/orchestration.py`) starts a fresh grace
+`pantheon/server/routes/_sessions/orchestration.py`) starts a fresh grace
 window only after an attempt that streamed longer than the grace. Shorter
 healthy stretches keep counting against the first drop's 90 s deadline.
 
@@ -175,17 +175,17 @@ plus the blackhole and flap idle rows at 120 s.
 
 ## Running and reading results
 
-Set `OMNIGENT_RESILIENCE_VIDEO=both` to record the user's view of every run,
+Set `PANTHEON_RESILIENCE_VIDEO=both` to record the user's view of every run,
 with each fault captioned on screen
 ([how](../tests/e2e/resilience/README.md#recording-what-the-user-sees)).
 
 ```sh
 uv run --no-sync pytest tests/e2e/resilience/scenarios -v              # short outages
-OMNIGENT_E2E_RESILIENCE_FULL=1 uv run --no-sync pytest tests/e2e/resilience/scenarios -n 2
+PANTHEON_E2E_RESILIENCE_FULL=1 uv run --no-sync pytest tests/e2e/resilience/scenarios -n 2
 uv run --no-sync python -m tests.e2e.resilience.lab.report              # matrix of saved runs
 ```
 
 Each run writes a JSON and Markdown report with every check and the session's
-status timeline to `.omnigent/resilience/`. Set
-`OMNIGENT_RESILIENCE_REPORT_DIR` to write them elsewhere. Set
-`OMNIGENT_RESILIENCE_KEEP=1` to keep passing lab roots as well as failing ones.
+status timeline to `.pantheon/resilience/`. Set
+`PANTHEON_RESILIENCE_REPORT_DIR` to write them elsewhere. Set
+`PANTHEON_RESILIENCE_KEEP=1` to keep passing lab roots as well as failing ones.

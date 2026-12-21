@@ -235,7 +235,7 @@ describe("a review this window kept before page logins went away", () => {
       sentAs: { actor: { login: "octo", generation: 2 }, reader },
     };
     window.sessionStorage.setItem(
-      `omnigent:review-drafts:v1:review-submits:${encodeURIComponent(key)}`,
+      `pantheon:review-drafts:v1:review-submits:${encodeURIComponent(key)}`,
       JSON.stringify({ v: 1, key, value }),
     );
     expect(readReviewSubmit(key)).toMatchObject({

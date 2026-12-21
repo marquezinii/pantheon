@@ -72,5 +72,5 @@ function observeWebAuthnRequests(report) {
 
 contextBridge.executeInMainWorld({
   func: observeWebAuthnRequests,
-  args: [(pending) => ipcRenderer.send("omnigent:browser-webauthn-pending", pending === true)],
+  args: [(pending) => ipcRenderer.send("pantheon:browser-webauthn-pending", pending === true)],
 });

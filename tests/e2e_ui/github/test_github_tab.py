@@ -352,7 +352,7 @@ def test_composer_pr_link_opens_github_tab(
         ),
     )
     _stub_github(page, pr_count=pr_count)
-    page.add_init_script(f"localStorage.setItem('omnigent:ui-font-size', '{font_size}')")
+    page.add_init_script(f"localStorage.setItem('pantheon:ui-font-size', '{font_size}')")
     page.set_viewport_size({"width": viewport_width, "height": 844 if is_mobile else 900})
     page.goto(f"{base_url}/c/{session_id}")
 
@@ -740,7 +740,7 @@ def test_reply_to_inline_review_conversation(
     if entry in {"composer-desktop", "canvas"}:
         palette = "gruvbox" if entry == "composer-desktop" else "github"
         page.add_init_script(
-            'localStorage.setItem("omnigent:ui-theme-palette", '
+            'localStorage.setItem("pantheon:ui-theme-palette", '
             f"JSON.stringify({json.dumps(palette)}))"
         )
     _stub_github(page, pr_count=2)

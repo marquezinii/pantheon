@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import unittest
 
-from omnigent.server.routes._sessions import helpers as sessions_helpers
-from omnigent.server.schemas import ErrorDetail
+from pantheon.server.routes._sessions import helpers as sessions_helpers
+from pantheon.server.schemas import ErrorDetail
 
 
 class StartupInputFailureLogTest(unittest.TestCase):

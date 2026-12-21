@@ -1,6 +1,6 @@
 "use strict";
 
-const api = window.omnigentCustomRequestHeaders;
+const api = window.pantheonCustomRequestHeaders;
 const form = document.getElementById("form");
 const rows = document.getElementById("rows");
 const empty = document.getElementById("empty");

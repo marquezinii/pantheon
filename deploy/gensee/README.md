@@ -1,17 +1,17 @@
-# Omnigent on Gensee
+# Pantheon on Gensee
 
 [GenseeAI](https://gensee.ai) provides
 [open-source, forkable runtimes with checkpoint/restore support](https://github.com/GenseeAI/gensee-crate)
-for managed Omnigent sessions. The built-in launcher talks to the Gensee
+for managed Pantheon sessions. The built-in launcher talks to the Gensee
 control plane over HTTPS; no cloud-provider credentials or Gensee
-implementation packages are installed in Omnigent.
+implementation packages are installed in Pantheon.
 
 Gensee is currently a **managed-host provider only**. Creating a managed
 session allocates one sandbox, asks its runtime agent to clone or initialize the
-workspace and start `omnigent host`, then waits for that host to connect back.
+workspace and start `pantheon host`, then waits for that host to connect back.
 Deleting or reaping the session releases the sandbox and its workspace data.
 
-It does not implement `omnigent sandbox create`, remote exec/file-copy
+It does not implement `pantheon sandbox create`, remote exec/file-copy
 primitives, stopped-sandbox resume, or workspace fork/merge capabilities.
 
 ## Prerequisites
@@ -20,7 +20,7 @@ You need:
 
 1. A Gensee service endpoint and API token. Gensee currently provisions these
    for contracted organizations.
-2. An Omnigent server with a public HTTPS URL reachable from the sandbox
+2. An Pantheon server with a public HTTPS URL reachable from the sandbox
    runtime.
 3. Any model-provider credentials users need, supplied either by interactive
    login inside their sandbox or through the explicit `env` allowlist below.
@@ -41,7 +41,7 @@ minimal configuration is:
 ```yaml
 sandbox:
   provider: gensee
-  server_url: https://omnigent.example.com
+  server_url: https://pantheon.example.com
 ```
 
 Use an explicit block for a dedicated or development endpoint:
@@ -49,7 +49,7 @@ Use an explicit block for a dedicated or development endpoint:
 ```yaml
 sandbox:
   provider: gensee
-  server_url: https://omnigent.example.com
+  server_url: https://pantheon.example.com
   gensee:
     endpoint: https://sandbox.gensee.ai
     api_token_env: GENSEE_CONTROLLER_API_TOKEN
@@ -70,7 +70,7 @@ entry:
 
 ```yaml
 sandbox:
-  server_url: https://omnigent.example.com
+  server_url: https://pantheon.example.com
   providers:
     - provider: gensee
       gensee:
@@ -99,8 +99,8 @@ the server-managed configuration.
 
 ## Credential boundary
 
-The Gensee API token stays in the Omnigent server and authorizes lifecycle
-requests. Each sandbox receives a separate server-minted Omnigent host token
+The Gensee API token stays in the Pantheon server and authorizes lifecycle
+requests. Each sandbox receives a separate server-minted Pantheon host token
 through Gensee's short-lived secret store; the token is not included in the
 durable operation request.
 
@@ -112,7 +112,7 @@ gensee:
   env: [OPENAI_API_KEY, GIT_TOKEN]
 ```
 
-the corresponding values are read from the Omnigent server environment and
+the corresponding values are read from the Pantheon server environment and
 sent to the Gensee secret store. Only list variables that every sandbox on that
 server is authorized to receive. For per-user credentials, leave `env` empty
 and let each user sign in from their own sandbox terminal.
@@ -127,11 +127,11 @@ The launcher uses the following controller operations:
 
 - allocate an ephemeral sandbox;
 - store one short-lived launch secret;
-- submit and poll `start_omnigent_host`;
+- submit and poll `start_pantheon_host`;
 - query allocation and runtime-agent readiness;
 - release the allocation idempotently.
 
-The Omnigent host token defaults to a seven-day validity window, renewed while
+The Pantheon host token defaults to a seven-day validity window, renewed while
 connected; [`sandbox.token_ttl_s`](../README.md#run-hosts-in-cloud-sandboxes)
 overrides it. Sandbox release is safe to retry,
 which lets session deletion and the deployment-wide reaper recover from
@@ -148,7 +148,7 @@ operator can locate and release it through the control plane.
 Start the server, then confirm Gensee is advertised:
 
 ```bash
-curl -fsS https://omnigent.example.com/v1/info
+curl -fsS https://pantheon.example.com/v1/info
 ```
 
 Create a managed session with `sandbox_provider: gensee` in the web UI or API.
@@ -156,25 +156,25 @@ The session should progress through provisioning and starting, then its host
 should appear online. Delete the test session and confirm the corresponding
 allocation is released in the Gensee control plane.
 
-For a repeatable live check, run the opt-in lifecycle E2E against a non-production Omnigent server configured with Gensee. It creates one managed session without an LLM turn, waits for its host and runner, deletes the session, and verifies the exact Gensee allocation is released:
+For a repeatable live check, run the opt-in lifecycle E2E against a non-production Pantheon server configured with Gensee. It creates one managed session without an LLM turn, waits for its host and runner, deletes the session, and verifies the exact Gensee allocation is released:
 
 ```bash
-OMNIGENT_E2E_GENSEE=1 \
-OMNIGENT_E2E_GENSEE_SERVER_URL=https://omnigent.example.com \
-OMNIGENT_E2E_GENSEE_AGENT_ID=ag_example \
-OMNIGENT_E2E_GENSEE_SERVER_TOKEN='<optional-omnigent-bearer-token>' \
+PANTHEON_E2E_GENSEE=1 \
+PANTHEON_E2E_GENSEE_SERVER_URL=https://pantheon.example.com \
+PANTHEON_E2E_GENSEE_AGENT_ID=ag_example \
+PANTHEON_E2E_GENSEE_SERVER_TOKEN='<optional-pantheon-bearer-token>' \
 GENSEE_CONTROLLER_API_TOKEN='<token>' \
 .venv/bin/python -m pytest tests/e2e/integrations/deploy/gensee/test_managed_lifecycle.py -v
 ```
 
-Omit `OMNIGENT_E2E_GENSEE_SERVER_TOKEN` when the test server has authentication disabled. Set `GENSEE_CONTROLLER_URL` if the server uses a non-default controller endpoint, and set `OMNIGENT_E2E_GENSEE_WORKSPACE_ROOT` if its configured `workspace_root` differs from the default. The test is skipped unless `OMNIGENT_E2E_GENSEE=1` is set and always attempts to delete the session it created.
+Omit `PANTHEON_E2E_GENSEE_SERVER_TOKEN` when the test server has authentication disabled. Set `GENSEE_CONTROLLER_URL` if the server uses a non-default controller endpoint, and set `PANTHEON_E2E_GENSEE_WORKSPACE_ROOT` if its configured `workspace_root` differs from the default. The test is skipped unless `PANTHEON_E2E_GENSEE=1` is set and always attempts to delete the session it created.
 
 ## Troubleshooting
 
 - **`GENSEE_CONTROLLER_API_TOKEN` must contain the API token** — expose the
-  configured token variable to the Omnigent server process or Pod.
+  configured token variable to the Pantheon server process or Pod.
 - **Controller is not ready** — verify the endpoint's `/readyz` response and
-  certificate chain from the Omnigent server host.
+  certificate chain from the Pantheon server host.
 - **Operation timed out** — inspect the allocation in the Gensee control plane;
   only increase `operation_timeout_s` after checking sandbox startup and agent
   logs.

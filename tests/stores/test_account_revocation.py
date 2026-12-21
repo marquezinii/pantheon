@@ -9,19 +9,19 @@ from threading import Event
 
 import pytest
 
-from omnigent.db.account_authority import account_authority_scope
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server import accounts_store as accounts_module
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.device_grant_store import DeviceGrantStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.inbox_item_store import NewInboxItem
-from omnigent.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-from omnigent.stores.workflow_store import WorkflowStore
+from pantheon.db.account_authority import account_authority_scope
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server import accounts_store as accounts_module
+from pantheon.server.accounts_store import SqlAlchemyAccountStore
+from pantheon.server.device_grant_store import DeviceGrantStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.inbox_item_store import NewInboxItem
+from pantheon.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.stores.workflow_store import WorkflowStore
 from tests._helpers.file_access import posix_path
 from tests.spaces.grant_store import SpaceGrantStore
 
@@ -37,7 +37,7 @@ def test_account_generation_survives_delete_and_rejects_old_writes(db_uri: str) 
     assert old.account_generation is not None
     assert accounts.delete_user("alice") is True
     assert accounts.get_user("alice") is None
-    with pytest.raises(OmnigentError, match="revoked"):
+    with pytest.raises(PantheonError, match="revoked"):
         permissions.ensure_user("alice")
     new = accounts.create_user_with_password("alice", "replacement-password-hash")
     assert new.account_generation and new.account_generation != old.account_generation
@@ -52,7 +52,7 @@ def test_account_generation_survives_delete_and_rejects_old_writes(db_uri: str) 
             lambda: DeviceGrantStore(db_uri).create_redeemed_grant(
                 "late-grant",
                 user_id="alice",
-                client_id="omnigent-cli",
+                client_id="pantheon-cli",
                 refresh_token_hash="hash",
                 created_at=int(time.time()),
             ),
@@ -69,7 +69,7 @@ def test_account_generation_survives_delete_and_rejects_old_writes(db_uri: str) 
             lambda: workflows.update(saved.id, user_id="alice", name="Late edit"),
             lambda: workflows.delete(saved.id, user_id="alice"),
         ):
-            with pytest.raises(OmnigentError, match="revoked"):
+            with pytest.raises(PantheonError, match="revoked"):
                 write()
     with account_authority_scope("alice", new.account_generation):
         permissions.ensure_user("alice")
@@ -131,7 +131,7 @@ def test_host_replacement_serializes_with_account_deletion(
         finally:
             resume.set()
         assert deleting.result(timeout=10) is True
-        with pytest.raises(OmnigentError, match="revoked"):
+        with pytest.raises(PantheonError, match="revoked"):
             replacing.result(timeout=10)
     assert hosts.get_host(host_id) is None
     assert hosts.resolve_launch_token(host_id, "replacement") is None
@@ -170,7 +170,7 @@ def test_deletion_retains_sandbox_cleanup_and_invalidates_magic_links(db_uri: st
 def test_session_revocation_moves_only_current_registration_work(db_uri: str) -> None:
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlHost
+    from pantheon.db.db_models import SqlHost
 
     accounts = SqlAlchemyAccountStore(db_uri)
     hosts = HostStore(db_uri)
@@ -218,7 +218,7 @@ def test_session_revocation_moves_only_current_registration_work(db_uri: str) ->
     grants.create_redeemed_grant(
         "cli-grant",
         user_id="alice",
-        client_id="omnigent-cli",
+        client_id="pantheon-cli",
         refresh_token_hash="hash",
         created_at=int(time.time()),
     )
@@ -250,7 +250,7 @@ def test_session_revocation_moves_only_current_registration_work(db_uri: str) ->
         sandbox_id="new-sandbox",
         token_expires_at=int(time.time()) + 3600,
     )
-    with pytest.raises(OmnigentError, match="revoked"):
+    with pytest.raises(PantheonError, match="revoked"):
         grants.authorize_access("cli-grant")
     magic = accounts.redeem_token("magic", kind="magic", now_epoch_seconds=1)
     assert magic is not None and magic.account_generation == old
@@ -294,8 +294,8 @@ def test_failed_session_revocation_rolls_back_password_and_work(db_uri: str) -> 
 
 
 def test_username_reuse_does_not_inherit_connections_projects_or_spending(db_uri: str) -> None:
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
     from tests.server.test_credential_store import _store
 
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -320,14 +320,14 @@ def test_username_reuse_does_not_inherit_connections_projects_or_spending(db_uri
     assert projects.get_order(user_id="alice") is None
     assert credentials.get("alice", "github", with_secret=True) is None
     with account_authority_scope("alice", old.account_generation):
-        with pytest.raises(OmnigentError, match="revoked"):
+        with pytest.raises(PantheonError, match="revoked"):
             credentials.upsert(
                 "alice", "github", secret={"access_token": "late-token"}, metadata={}
             )
-        with pytest.raises(OmnigentError, match="revoked"):
+        with pytest.raises(PantheonError, match="revoked"):
             projects.create(uuid.uuid4().hex, "late-project", "alice")
         for order in ([], None):
-            with pytest.raises(OmnigentError, match="revoked"):
+            with pytest.raises(PantheonError, match="revoked"):
                 projects.save_order(order, user_id="alice")
 
 
@@ -340,7 +340,7 @@ def _create_task(db_uri: str, owner: str) -> str:
 
 
 def test_deletion_removes_automation_grants_held_and_owned(db_uri, monkeypatch):
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -372,7 +372,7 @@ def test_deletion_removes_automation_grants_held_and_owned(db_uri, monkeypatch):
     for task_id in (owned, owned_deleted, another):
         assert permissions.list_for_scheduled_task(task_id) == ([], None)
     assert [grant.user_id for grant in permissions.list_for_scheduled_task(other)[0]] == ["carol"]
-    with pytest.raises(OmnigentError, match="revoked"):
+    with pytest.raises(PantheonError, match="revoked"):
         permissions.grant_for_scheduled_task("alice", other, 1)
     accounts.create_user_with_password("alice", "replacement-hash")
     assert permissions.resolve_scheduled_task_access(["alice"], other) is None
@@ -381,7 +381,7 @@ def test_deletion_removes_automation_grants_held_and_owned(db_uri, monkeypatch):
 
 
 def test_reregistration_finishes_an_interrupted_grant_cleanup(db_uri, monkeypatch):
-    from omnigent.stores.permission_store import sqlalchemy_store as permission_module
+    from pantheon.stores.permission_store import sqlalchemy_store as permission_module
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -415,7 +415,7 @@ def test_reregistration_finishes_an_interrupted_grant_cleanup(db_uri, monkeypatc
     # A grant still held refuses the name; registration's own cleanup is skipped here.
     finish_cleanup = accounts_module.delete_deleted_account_grants
     monkeypatch.setattr(accounts_module, "delete_deleted_account_grants", lambda *a, **k: 0)
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         accounts.create_user_with_password("bob", "replacement-hash")
     assert caught.value.code == ErrorCode.CONFLICT
     assert accounts.get_user("bob") is None
@@ -511,7 +511,7 @@ def _create_workflow(db_uri: str, owner: str) -> str:
 
 
 def test_deletion_removes_workflow_grants_held_and_on_owned_workflows(db_uri, monkeypatch):
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -543,7 +543,7 @@ def test_deletion_removes_workflow_grants_held_and_on_owned_workflows(db_uri, mo
         assert permissions.list_for_workflow(workflow_id) == ([], None)
     assert workflows.get(owned, user_id="alice") is None
     assert [grant.user_id for grant in permissions.list_for_workflow(other)[0]] == ["carol"]
-    with pytest.raises(OmnigentError, match="revoked"):
+    with pytest.raises(PantheonError, match="revoked"):
         permissions.grant_for_workflow("alice", other, 1)
     accounts.create_user_with_password("alice", "replacement-hash")
     assert permissions.resolve_workflow_access(["alice"], other) is None
@@ -578,8 +578,8 @@ def test_owned_workflows_lose_their_grants_a_bounded_batch_at_a_time(db_uri, mon
 
 
 def test_reregistration_finishes_an_interrupted_workflow_grant_cleanup(db_uri, monkeypatch):
-    from omnigent.db.db_models import SqlWorkflowShare
-    from omnigent.stores.permission_store import sqlalchemy_store as permission_module
+    from pantheon.db.db_models import SqlWorkflowShare
+    from pantheon.stores.permission_store import sqlalchemy_store as permission_module
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -616,7 +616,7 @@ def test_reregistration_finishes_an_interrupted_workflow_grant_cleanup(db_uri, m
     monkeypatch.setattr(
         accounts_module, "delete_deleted_account_workflow_grants", lambda *a, **k: 0
     )
-    with pytest.raises(OmnigentError, match="workflow grants") as caught:
+    with pytest.raises(PantheonError, match="workflow grants") as caught:
         accounts.create_user_with_password("bob", "replacement-hash")
     assert caught.value.code == ErrorCode.CONFLICT
     assert accounts.get_user("bob") is None
@@ -646,7 +646,7 @@ def test_deleted_accounts_names_only_tombstoned_users(db_uri):
 
 def test_one_read_names_the_registration_and_whether_the_account_is_gone(db_uri):
     """The single-row read answers as the three batch reads it stands in for, in every state."""
-    from omnigent.stores.permission_store import PermissionStore
+    from pantheon.stores.permission_store import PermissionStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -684,7 +684,7 @@ def test_deletion_removes_all_preferences_only_for_user_in_workspace(db_uri: str
     from sqlalchemy import select
     from sqlalchemy.orm import Session
 
-    from omnigent.db.db_models import SqlPreference, workspace_scope
+    from pantheon.db.db_models import SqlPreference, workspace_scope
 
     accounts = SqlAlchemyAccountStore(db_uri)
     workflows = WorkflowStore(db_uri)
@@ -731,7 +731,7 @@ def test_deletion_removes_all_preferences_only_for_user_in_workspace(db_uri: str
 def test_cleanup_failure_rolls_back_revocation(
     db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.stores import host_store as hosts_module
+    from pantheon.stores import host_store as hosts_module
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -772,11 +772,11 @@ def test_cleanup_failure_rolls_back_revocation(
 def test_background_budget_write_pins_owner_registration(
     db_uri, monkeypatch, operation, account_owner
 ):
-    from omnigent.db.utils import now_epoch, utc_day
-    from omnigent.policies.schema import USER_DAILY_ASK_APPROVED_STATE_KEY
-    from omnigent.runtime.policies.engine import PolicyEngine
-    from omnigent.server.routes._sessions.helpers import _record_daily_cost
-    from omnigent.spec.types import StateUpdate, StateUpdateAction
+    from pantheon.db.utils import now_epoch, utc_day
+    from pantheon.policies.schema import USER_DAILY_ASK_APPROVED_STATE_KEY
+    from pantheon.runtime.policies.engine import PolicyEngine
+    from pantheon.server.routes._sessions.helpers import _record_daily_cost
+    from pantheon.spec.types import StateUpdate, StateUpdateAction
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -805,7 +805,7 @@ def test_background_budget_write_pins_owner_registration(
 
     monkeypatch.setattr(conversations, "get_session_owner_authority", replace_after_lookup)
     with account_authority_scope(None, None):
-        with pytest.raises(OmnigentError, match="revoked") as error:
+        with pytest.raises(PantheonError, match="revoked") as error:
             if operation == "approval":
                 engine = PolicyEngine(
                     policies=[],
@@ -839,7 +839,7 @@ def test_background_budget_write_pins_owner_registration(
 @pytest.mark.parametrize("writer_name", ["add_daily_cost", "set_daily_ask_approved"])
 @pytest.mark.parametrize("delete_first", [False, True])
 def test_budget_writes_serialize_with_deletion(db_uri, monkeypatch, writer_name, delete_first):
-    from omnigent.stores.conversation_store import sqlalchemy_store as conversation_module
+    from pantheon.stores.conversation_store import sqlalchemy_store as conversation_module
 
     accounts = SqlAlchemyAccountStore(db_uri)
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -883,7 +883,7 @@ def test_budget_writes_serialize_with_deletion(db_uri, monkeypatch, writer_name,
             resume.set()
         first.result(timeout=10)
         if delete_first:
-            with pytest.raises(OmnigentError, match="revoked"):
+            with pytest.raises(PantheonError, match="revoked"):
                 waiting.result(timeout=10)
         else:
             assert waiting.result(timeout=10) is True
@@ -896,7 +896,7 @@ def test_budget_writes_serialize_with_deletion(db_uri, monkeypatch, writer_name,
 
 @pytest.mark.parametrize("delete_first", [False, True])
 def test_automation_grant_serializes_with_owner_deletion(db_uri, monkeypatch, delete_first):
-    from omnigent.stores.permission_store import sqlalchemy_store as permission_module
+    from pantheon.stores.permission_store import sqlalchemy_store as permission_module
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -941,7 +941,7 @@ def test_automation_grant_serializes_with_owner_deletion(db_uri, monkeypatch, de
             resume.set()
         first.result(timeout=10)
         if delete_first:
-            with pytest.raises(OmnigentError) as caught:
+            with pytest.raises(PantheonError) as caught:
                 waiting.result(timeout=10)
             assert caught.value.code == ErrorCode.NOT_FOUND
         else:
@@ -950,7 +950,7 @@ def test_automation_grant_serializes_with_owner_deletion(db_uri, monkeypatch, de
 
 
 def test_owner_grant_and_pause_lock_the_account_before_the_task(db_uri, monkeypatch):
-    from omnigent.stores.permission_store import sqlalchemy_store as permission_module
+    from pantheon.stores.permission_store import sqlalchemy_store as permission_module
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -998,7 +998,7 @@ def test_unbound_saved_authority_cannot_acquire_new_account(db_uri: str) -> None
     permissions = SqlAlchemyPermissionStore(db_uri)
     accounts.create_user_with_password("alice", "test-password-hash")
     with account_authority_scope("alice", None):
-        with pytest.raises(OmnigentError, match="revoked"):
+        with pytest.raises(PantheonError, match="revoked"):
             permissions.ensure_user("alice")
 
 
@@ -1018,9 +1018,9 @@ def test_host_identity_changes_preserve_account_generation(db_uri: str) -> None:
 
 @pytest.mark.parametrize("revoked_owner", ["alice", "z-host-owner"])
 def test_runner_issuance_serializes_with_deletion(db_uri: str, revoked_owner) -> None:
-    from omnigent.db.account_authority import account_generation
-    from omnigent.server.auth import LEVEL_OWNER
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.db.account_authority import account_generation
+    from pantheon.server.auth import LEVEL_OWNER
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     account = accounts.create_user_with_password("alice", "test-password-hash")
@@ -1073,7 +1073,7 @@ def test_concurrent_admin_deletions_preserve_an_active_admin(db_uri: str) -> Non
             barrier.wait(timeout=10)
             try:
                 return accounts.delete_user(target.id)
-            except OmnigentError:
+            except PantheonError:
                 return False
 
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -1084,7 +1084,7 @@ def test_concurrent_admin_deletions_preserve_an_active_admin(db_uri: str) -> Non
 
 
 def test_launch_admission_requires_binding_unless_initial_bind(db_uri: str) -> None:
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     account = accounts.create_user_with_password("alice", "test-password-hash")
@@ -1093,22 +1093,22 @@ def test_launch_admission_requires_binding_unless_initial_bind(db_uri: str) -> N
     hosts.upsert_on_connect(host_id, "laptop", "alice")
     conversations = SqlAlchemyConversationStore(db_uri)
     conv = conversations.create_conversation()
-    with pytest.raises(OmnigentError, match="bound"):
+    with pytest.raises(PantheonError, match="bound"):
         hosts.admit_launch(host_id, conv.id, "alice", account.account_generation)
     hosts.admit_launch(host_id, conv.id, "alice", account.account_generation, allow_unbound=True)
     conversations.set_host_id(conv.id, host_id, workspace="/tmp/workspace")
     hosts.admit_launch(host_id, conv.id, "alice", account.account_generation)
     assert accounts.delete_user("alice") is True
-    with pytest.raises(OmnigentError, match="revoked"):
+    with pytest.raises(PantheonError, match="revoked"):
         hosts.admit_launch(
             host_id, conv.id, "alice", account.account_generation, allow_unbound=True
         )
 
 
 def test_launch_admission_serializes_with_session_owner_deletion(db_uri, monkeypatch):
-    from omnigent.server.auth import LEVEL_OWNER
-    from omnigent.stores import host_store as hosts_module
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.server.auth import LEVEL_OWNER
+    from pantheon.stores import host_store as hosts_module
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     owner = accounts.create_user_with_password("a-session-owner", "hash")
@@ -1154,16 +1154,16 @@ def test_launch_admission_serializes_with_session_owner_deletion(db_uri, monkeyp
             resume.set()
         assert admission.result(timeout=10) is None
         assert deletion.result(timeout=10) is True
-    with pytest.raises(OmnigentError, match="active account owner"):
+    with pytest.raises(PantheonError, match="active account owner"):
         admit()
 
 
 @pytest.mark.parametrize("change", ["registration", "permission"])
 def test_launch_admission_rechecks_session_owner_snapshot(db_uri, monkeypatch, change):
-    from omnigent.db import account_authority
-    from omnigent.server.auth import LEVEL_OWNER
-    from omnigent.stores import host_store as hosts_module
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.db import account_authority
+    from pantheon.server.auth import LEVEL_OWNER
+    from pantheon.stores import host_store as hosts_module
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     owner = accounts.create_user_with_password("a-session-owner", "hash")
@@ -1217,13 +1217,13 @@ def test_launch_admission_rechecks_session_owner_snapshot(db_uri, monkeypatch, c
                 permissions.revoke(owner.id, conversation.id)
         finally:
             resume.set()
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             admission.result(timeout=10)
         assert caught.value.code == ErrorCode.UNAUTHORIZED
 
 
 def test_transfer_admission_checks_source_and_saved_generation(db_uri: str) -> None:
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     account = accounts.create_user_with_password("alice", "test-password-hash")
@@ -1234,9 +1234,9 @@ def test_transfer_admission_checks_source_and_saved_generation(db_uri: str) -> N
     conversations = SqlAlchemyConversationStore(db_uri)
     conv = conversations.create_conversation()
     conversations.set_host_id(conv.id, source, workspace="/tmp/source")
-    with pytest.raises(OmnigentError, match="bound"):
+    with pytest.raises(PantheonError, match="bound"):
         hosts.admit_launch(destination, conv.id, "alice", account.account_generation)
-    with pytest.raises(OmnigentError, match="bound"):
+    with pytest.raises(PantheonError, match="bound"):
         hosts.admit_launch(
             destination, conv.id, "alice", account.account_generation, allow_unbound=True
         )
@@ -1254,18 +1254,18 @@ def test_transfer_admission_checks_source_and_saved_generation(db_uri: str) -> N
     admit_transfer()
     assert conversations.get_conversation(conv.id).host_id == source
     conversations.set_host_id(conv.id, other)
-    with pytest.raises(OmnigentError, match="bound"):
+    with pytest.raises(PantheonError, match="bound"):
         admit_transfer()
     conversations.set_host_id(conv.id, source)
     assert accounts.delete_user("alice") is True
     accounts.create_user_with_password("alice", "replacement-password-hash")
     hosts.upsert_on_connect(destination, "new-laptop", "alice")
-    with pytest.raises(OmnigentError, match="revoked"):
+    with pytest.raises(PantheonError, match="revoked"):
         admit_transfer()
 
 
 def test_transfer_admission_waits_for_account_deletion(db_uri, monkeypatch):
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     account = accounts.create_user_with_password("alice", "test-password-hash")
@@ -1306,14 +1306,14 @@ def test_transfer_admission_waits_for_account_deletion(db_uri, monkeypatch):
         finally:
             resume.set()
         assert deleting.result(timeout=10) is True
-        with pytest.raises(OmnigentError, match="revoked"):
+        with pytest.raises(PantheonError, match="revoked"):
             admitting.result(timeout=10)
     assert conversations.get_conversation(conv.id).runner_id is None
 
 
 @pytest.mark.parametrize("revoked_user", ["actor", "target", "both"])
 def test_target_scope_preserves_actor_and_target_checks(db_uri, revoked_user):
-    from omnigent.db.account_authority import target_account_scope
+    from pantheon.db.account_authority import target_account_scope
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -1329,7 +1329,7 @@ def test_target_scope_preserves_actor_and_target_checks(db_uri, revoked_user):
     with account_authority_scope(actor.id, actor.account_generation):
         with target_account_scope(target.id, target.account_generation):
             for grant in (permissions.grant, permissions.grant_for_scheduled_task):
-                with pytest.raises(OmnigentError, match="revoked") as caught:
+                with pytest.raises(PantheonError, match="revoked") as caught:
                     grant(target.id, uuid.uuid4().hex, 1)
                 assert caught.value.code == (
                     ErrorCode.CONFLICT if revoked_user == "target" else ErrorCode.UNAUTHORIZED
@@ -1345,7 +1345,7 @@ def test_target_scope_preserves_actor_and_target_checks(db_uri, revoked_user):
 
 @pytest.mark.parametrize("existing_external_user", [False, True])
 def test_target_without_registration_cannot_acquire_new_account(db_uri, existing_external_user):
-    from omnigent.db.account_authority import target_account_scope
+    from pantheon.db.account_authority import target_account_scope
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -1364,16 +1364,16 @@ def test_target_without_registration_cannot_acquire_new_account(db_uri, existing
                 lambda: permissions.grant_if_absent("target", uuid.uuid4().hex, 1),
                 lambda: permissions.grant_for_scheduled_task("target", uuid.uuid4().hex, 1),
             ):
-                with pytest.raises(OmnigentError, match="revoked"):
+                with pytest.raises(PantheonError, match="revoked"):
                     write()
 
 
 @pytest.mark.parametrize("change", ["host_owner", "session_owner", "host", "runner", "permission"])
 def test_runner_issuance_rechecks_both_owners_and_binding(db_uri, monkeypatch, change):
-    from omnigent.db import account_authority
-    from omnigent.db.account_authority import account_generation
-    from omnigent.server.auth import LEVEL_OWNER
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.db import account_authority
+    from pantheon.db.account_authority import account_generation
+    from pantheon.server.auth import LEVEL_OWNER
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     owner = accounts.create_user_with_password("a-session-owner", "hash")
@@ -1435,7 +1435,7 @@ def test_runner_issuance_rechecks_both_owners_and_binding(db_uri, monkeypatch, c
         finally:
             resume.set()
         if change in ("host_owner", "session_owner"):
-            with pytest.raises(OmnigentError) as caught:
+            with pytest.raises(PantheonError) as caught:
                 pending.result(timeout=15)
             assert caught.value.code == ErrorCode.UNAUTHORIZED
         else:
@@ -1478,14 +1478,14 @@ def test_deleted_account_inbox_is_not_visible_after_reregistration(db_uri: str) 
             lambda: inbox.create(_inbox_item("alice")),
             lambda: inbox.update(item.id, "alice", status="read", now=1),
         ):
-            with pytest.raises(OmnigentError, match="revoked"):
+            with pytest.raises(PantheonError, match="revoked"):
                 write()
 
 
 def test_inbox_cleanup_is_batched_and_finished_before_reregistration(db_uri, monkeypatch):
     import sqlalchemy as sa
 
-    from omnigent.db.db_models import SqlInboxItem, workspace_scope
+    from pantheon.db.db_models import SqlInboxItem, workspace_scope
 
     accounts = SqlAlchemyAccountStore(db_uri)
     inbox = SqlAlchemyInboxItemStore(db_uri)
@@ -1552,7 +1552,7 @@ def test_workspace_setting_write_rechecks_the_admin_under_its_lock(db_uri: str) 
     # The route authorized the request while the actor was still an admin.
     permissions.set_admin("admin", False)
     with account_authority_scope("admin", admin.account_generation):
-        with pytest.raises(OmnigentError) as demoted:
+        with pytest.raises(PantheonError) as demoted:
             settings.set_workspace_enabled(True, actor="admin", require_admin=True)
     assert demoted.value.code == ErrorCode.FORBIDDEN
     assert settings.read("alice") == (False, True)
@@ -1560,7 +1560,7 @@ def test_workspace_setting_write_rechecks_the_admin_under_its_lock(db_uri: str) 
     permissions.set_admin("admin", True)
     assert accounts.delete_user("admin") is True
     with account_authority_scope("admin", admin.account_generation):
-        with pytest.raises(OmnigentError, match="revoked"):
+        with pytest.raises(PantheonError, match="revoked"):
             settings.set_workspace_enabled(True, actor="admin", require_admin=True)
     assert settings.read("alice") == (False, True)
 
@@ -1584,7 +1584,7 @@ def test_prompt_write_rechecks_the_admin_under_its_lock(db_uri: str) -> None:
     # The route authorized the request while the actor was still an admin.
     permissions.set_admin("admin", False)
     with account_authority_scope("admin", admin.account_generation):
-        with pytest.raises(OmnigentError) as demoted:
+        with pytest.raises(PantheonError) as demoted:
             settings.set_prompt_override("Post about anything.", actor="admin", require_admin=True)
     assert demoted.value.code == ErrorCode.FORBIDDEN
     assert settings.read_prompt_override() == "Look for stale pull requests."
@@ -1592,16 +1592,16 @@ def test_prompt_write_rechecks_the_admin_under_its_lock(db_uri: str) -> None:
     permissions.set_admin("admin", True)
     assert accounts.delete_user("admin") is True
     with account_authority_scope("admin", admin.account_generation):
-        with pytest.raises(OmnigentError, match="revoked"):
+        with pytest.raises(PantheonError, match="revoked"):
             settings.set_prompt_override(None, actor="admin", require_admin=True)
     assert settings.read_prompt_override() == "Look for stale pull requests."
 
 
 def _spaces(db_uri: str, tmp_path, accounts: SqlAlchemyAccountStore):
-    from omnigent.spaces.access import PermissionStoreSpaceAccess
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.spaces.service import SpaceService, SpaceViewer
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces.access import PermissionStoreSpaceAccess
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.spaces.service import SpaceService, SpaceViewer
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     store = LocalSpaceStore(str(tmp_path / "spaces"))
     permissions = SpaceGrantStore(db_uri)
@@ -1760,9 +1760,9 @@ def test_a_write_on_its_way_when_the_account_is_deleted_is_cleaned_up_after_it_l
 
 def _reopened_cleanup(db_uri: str, tmp_path):
     """The store and cleanup a restarted server would have, on the same files."""
-    from omnigent.spaces.access import PermissionStoreSpaceAccess
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces.access import PermissionStoreSpaceAccess
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     store = LocalSpaceStore(str(tmp_path / "spaces"))
     access = PermissionStoreSpaceAccess(store, SpaceGrantStore(db_uri))
@@ -1774,7 +1774,7 @@ def test_a_write_landing_after_the_cleanups_last_look_is_cleaned_up_too(
 ) -> None:
     """A create lands after the cleanup found nothing left but before it said so; the
     cleanup must look again rather than finish over it."""
-    from omnigent.spaces import accounts as cleanup_module
+    from pantheon.spaces import accounts as cleanup_module
 
     accounts = SqlAlchemyAccountStore(db_uri)
     store, _, service = _spaces(db_uri, tmp_path, accounts)
@@ -1811,7 +1811,7 @@ def test_a_key_left_without_its_note_never_keeps_a_later_cleanup_from_queueing(
 ) -> None:
     """A stop between removing a finished note and its key leaves the key alone; a write
     that lands later for the deleted registration still gets its cleanup queued."""
-    from omnigent.spaces import accounts as cleanup_module
+    from pantheon.spaces import accounts as cleanup_module
 
     accounts = SqlAlchemyAccountStore(db_uri)
     store, _, service = _spaces(db_uri, tmp_path, accounts)
@@ -1841,7 +1841,7 @@ def test_a_space_whose_create_stopped_before_its_owner_marker_leaves_nothing_beh
 ) -> None:
     import os
 
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     store, _, service = _spaces(db_uri, tmp_path, accounts)
@@ -1890,7 +1890,7 @@ def test_a_password_change_keeps_the_accounts_spaces_and_pins(db_uri: str, tmp_p
 def test_a_password_change_needs_nothing_from_the_space_store(
     db_uri: str, tmp_path, monkeypatch, failure: str
 ) -> None:
-    from omnigent.stores.space_store import CorruptData
+    from pantheon.stores.space_store import CorruptData
 
     accounts = SqlAlchemyAccountStore(db_uri)
     store, _, service = _spaces(db_uri, tmp_path, accounts)
@@ -1920,9 +1920,9 @@ def test_a_password_change_needs_nothing_from_the_space_store(
 def test_with_spaces_off_deleting_an_account_only_notes_its_spaces_cleanup(
     db_uri: str, tmp_path, monkeypatch
 ) -> None:
-    from omnigent.spaces.access import PermissionStoreSpaceAccess
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces.access import PermissionStoreSpaceAccess
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     store = LocalSpaceStore(str(tmp_path / "spaces"), maintain=False)
@@ -1948,7 +1948,7 @@ def test_with_spaces_off_deleting_an_account_only_notes_its_spaces_cleanup(
 def test_a_cleanup_noted_while_spaces_were_off_finishes_once_they_are_on(
     db_uri: str, tmp_path
 ) -> None:
-    from omnigent.spaces.accounts import DeletedAccountSpaces
+    from pantheon.spaces.accounts import DeletedAccountSpaces
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SpaceGrantStore(db_uri)
@@ -2075,10 +2075,10 @@ def test_a_cleanup_that_resumes_after_reregistration_leaves_the_new_accounts_spa
 def test_a_username_registered_again_cannot_reach_a_copy_of_the_old_accounts_space(
     db_uri: str, tmp_path
 ) -> None:
-    from omnigent.spaces.access import PermissionStoreSpaceAccess
-    from omnigent.spaces.service import SpaceService, SpaceViewer
-    from omnigent.stores.space_store import NotFound as StoreNotFound
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces.access import PermissionStoreSpaceAccess
+    from pantheon.spaces.service import SpaceService, SpaceViewer
+    from pantheon.stores.space_store import NotFound as StoreNotFound
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SpaceGrantStore(db_uri)
@@ -2113,7 +2113,7 @@ def test_a_username_registered_again_cannot_reach_a_copy_of_the_old_accounts_spa
 def test_a_name_registered_again_is_not_the_author_of_the_old_accounts_comments_or_actions(
     db_uri: str, tmp_path, monkeypatch
 ) -> None:
-    from omnigent.spaces.service import SpaceError
+    from pantheon.spaces.service import SpaceError
     from tests.spaces.test_space_service import publish_actions_board
 
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -2205,7 +2205,7 @@ def test_a_password_change_keeps_the_accounts_comments_and_actions_its_own(
 def test_a_large_accounts_spaces_go_a_bounded_number_per_call_and_the_rest_later(
     db_uri: str, tmp_path, monkeypatch
 ) -> None:
-    from omnigent.spaces import accounts as space_accounts
+    from pantheon.spaces import accounts as space_accounts
 
     monkeypatch.setattr(space_accounts, "SPACES_PER_CLEANUP", 2)
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -2258,10 +2258,10 @@ def test_a_large_accounts_spaces_go_a_bounded_number_per_call_and_the_rest_later
 def test_a_cleanup_resumed_from_another_workspace_removes_that_workspaces_grants(
     db_uri: str, tmp_path, monkeypatch
 ) -> None:
-    from omnigent.db.db_models import workspace_scope
-    from omnigent.spaces import accounts as space_accounts
-    from omnigent.spaces.access import workspace_registration
-    from omnigent.spaces.service import SpaceService, SpaceViewer
+    from pantheon.db.db_models import workspace_scope
+    from pantheon.spaces import accounts as space_accounts
+    from pantheon.spaces.access import workspace_registration
+    from pantheon.spaces.service import SpaceService, SpaceViewer
 
     monkeypatch.setattr(space_accounts, "SPACES_PER_CLEANUP", 1)
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -2290,8 +2290,8 @@ def test_a_cleanup_resumed_from_another_workspace_removes_that_workspaces_grants
 def test_a_cleanup_that_keeps_failing_never_blocks_the_others(
     db_uri: str, tmp_path, monkeypatch
 ) -> None:
-    from omnigent.spaces import accounts as space_accounts
-    from omnigent.stores.space_store import CorruptData
+    from pantheon.spaces import accounts as space_accounts
+    from pantheon.stores.space_store import CorruptData
 
     monkeypatch.setattr(space_accounts, "SPACES_PER_CLEANUP", 1)
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -2328,10 +2328,10 @@ def test_a_long_cleanup_backlog_is_read_a_bounded_part_at_a_time(tmp_path, monke
     each goes to the back, so every note gets its turn."""
     import os
 
-    from omnigent.spaces import accounts as space_accounts
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.stores.space_store import local as local_module
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces import accounts as space_accounts
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.stores.space_store import local as local_module
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     class NoGrants:
         def forget(self, space_id: str) -> None:
@@ -2389,8 +2389,8 @@ def test_a_long_cleanup_backlog_is_read_a_bounded_part_at_a_time(tmp_path, monke
 def test_account_cleanup_refuses_a_store_whose_files_cannot_be_deleted(tmp_path) -> None:
     """The queue moves on only by removing finished notes, so on files it can't remove it
     would never reach the later ones: such a store is refused when the server starts."""
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     class CreateOnly(LocalSpaceStore):
         def user_files(self, user_id, *, owner_registration=None):  # type: ignore[no-untyped-def]
@@ -2405,8 +2405,8 @@ def test_account_cleanup_refuses_a_store_whose_files_cannot_be_deleted(tmp_path)
 def test_account_cleanup_follows_an_empty_page_that_continues(tmp_path) -> None:
     """A store may answer a short or empty page that still continues: the next step, even
     from a cleanup made again (a restart), reads on from there instead of starting over."""
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     class NoGrants:
         def forget(self, space_id: str) -> None:
@@ -2439,10 +2439,10 @@ def test_a_backlog_of_unqueued_intents_is_read_a_bounded_part_at_a_time(
     and a few numbered markers, however many intents wait, and every intent is queued."""
     import os
 
-    from omnigent.spaces import accounts as space_accounts
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.stores.space_store import local as local_module
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces import accounts as space_accounts
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.stores.space_store import local as local_module
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     class NoGrants:
         def forget(self, space_id: str) -> None:
@@ -2489,9 +2489,9 @@ def test_a_backlog_of_unqueued_intents_is_read_a_bounded_part_at_a_time(
 def test_an_intent_written_as_its_segment_is_finished_is_recorded_again(tmp_path) -> None:
     """A writer that fills a slot after the reader marked its segment finished records the
     intent again in a later segment, so the reader's last pass can't miss it."""
-    from omnigent.spaces import accounts as space_accounts
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces import accounts as space_accounts
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     store = LocalSpaceStore(str(tmp_path / "spaces"))
     files = DeletedAccountSpaces._files_of(store)
@@ -2514,10 +2514,10 @@ def test_a_fenced_segment_whose_last_transfer_failed_is_finished_later(
 ) -> None:
     """An intent written just before the reader fenced its segment, whose last transfer then
     finds the queue busy or stops: reopened, ordinary calls still queue it."""
-    from omnigent.spaces import accounts as space_accounts
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.stores.space_store import Conflict as StoreConflict
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces import accounts as space_accounts
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.stores.space_store import Conflict as StoreConflict
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     monkeypatch.setattr(space_accounts, "INTENT_SEGMENT_SIZE", 1)
     store = LocalSpaceStore(str(tmp_path / "spaces"))
@@ -2551,9 +2551,9 @@ def test_a_head_update_stopped_half_way_leaves_the_queue_readable(tmp_path, monk
     """A note sent to a later segment, then the queue's head update stops while retiring the
     emptied first segment: reopened, the queue still finds the note, and only its cleanup
     runs."""
-    from omnigent.spaces import accounts as space_accounts
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces import accounts as space_accounts
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     class NoGrants:
         def forget(self, space_id: str) -> None:
@@ -2594,9 +2594,9 @@ def test_a_deletion_whose_queueing_fails_is_cleaned_up_after_a_restart(
     """The queue is busy when the deletion tries to queue its cleanup: the intent it wrote
     first gets it queued later, so a restarted server finishes it without the name being
     registered again."""
-    from omnigent.spaces import accounts as space_accounts
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.stores.space_store import Conflict as StoreConflict
+    from pantheon.spaces import accounts as space_accounts
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.stores.space_store import Conflict as StoreConflict
 
     monkeypatch.setattr(space_accounts, "SPACES_PER_CLEANUP", 1)
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -2631,9 +2631,9 @@ def test_an_account_named_like_the_cleanup_scope_keeps_the_others_cleanup_notes(
 ) -> None:
     """A user ID may be any string, even the cleanup notes' scope name; deleting that
     account's files must not delete the notes other deleted accounts' cleanups wait on."""
-    from omnigent.spaces import accounts as space_accounts
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces import accounts as space_accounts
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     class NoGrants:
         def forget(self, space_id: str) -> None:
@@ -2660,7 +2660,7 @@ def test_deletion_removes_the_accounts_own_records_in_other_peoples_spaces(
 ) -> None:
     """Viewer-collection records live in the viewer's own files, which go with the account:
     the name registered again starts with none, and the space's owner keeps theirs."""
-    from omnigent.stores.space_store import NotFound as SpaceNotFound
+    from pantheon.stores.space_store import NotFound as SpaceNotFound
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SpaceGrantStore(db_uri)
@@ -2721,7 +2721,7 @@ def test_a_viewer_write_that_lands_after_deletion_is_still_cleaned_up(
     stay. (A late write whose fence has expired is the next test's.)"""
     import os
 
-    from omnigent.stores.space_store import NotFound as SpaceNotFound
+    from pantheon.stores.space_store import NotFound as SpaceNotFound
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SpaceGrantStore(db_uri)
@@ -2780,7 +2780,7 @@ def test_a_viewer_write_that_lands_after_deletion_is_still_cleaned_up(
     monkeypatch.undo()
     assert deleted == [True]  # during the write, after its authorization
 
-    from omnigent.spaces.accounts import DeletedAccountSpaces
+    from pantheon.spaces.accounts import DeletedAccountSpaces
 
     DeletedAccountSpaces(store, access).resume()
     files = store.user_files("alice", owner_registration=old_alice.registration)
@@ -2801,12 +2801,12 @@ def test_a_late_writes_cleanup_is_queued_again_once_its_write_deadline_has_passe
     """A write that lands after its account's deletion queues the account's cleanup again, also
     when the write's own fence has expired by then: the queue is the account's, not the written
     space's. The real cleanup over the local store then removes what the write recreated."""
-    from omnigent.spaces.access import PermissionStoreSpaceAccess
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.stores.space_store import NotFound as SpaceNotFound
-    from omnigent.stores.space_store.deadline import now as write_clock_now
-    from omnigent.stores.space_store.deadline import write_fence
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces.access import PermissionStoreSpaceAccess
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.stores.space_store import NotFound as SpaceNotFound
+    from pantheon.stores.space_store.deadline import now as write_clock_now
+    from pantheon.stores.space_store.deadline import write_fence
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -2836,10 +2836,10 @@ def test_a_late_draft_or_space_session_write_is_still_cleaned_up(
 ) -> None:
     """Drafts and space sessions are in the editor's own files too: a write on its way when
     the account was deleted recreates them, commits, then fails; the cleanup is queued again."""
-    from omnigent.spaces.accounts import DeletedAccountSpaces
-    from omnigent.spaces.documents import ImmutableDocumentStore
-    from omnigent.stores.space_store import NotFound as SpaceNotFound
-    from omnigent.stores.space_store import PrefixedFiles
+    from pantheon.spaces.accounts import DeletedAccountSpaces
+    from pantheon.spaces.documents import ImmutableDocumentStore
+    from pantheon.stores.space_store import NotFound as SpaceNotFound
+    from pantheon.stores.space_store import PrefixedFiles
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SpaceGrantStore(db_uri)

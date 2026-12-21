@@ -12,9 +12,9 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import tool_dispatch
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.server.auth import LEVEL_OWNER
+from pantheon.runner import tool_dispatch
+from pantheon.runner.tool_dispatch import execute_tool
+from pantheon.server.auth import LEVEL_OWNER
 
 _ROW_COUNT = 12
 
@@ -23,7 +23,7 @@ def test_local_config_scan_keeps_regular_yaml_metadata(tmp_path: Path) -> None:
     """Discovery skips invalid and non-regular entries while preserving metadata."""
     if not tool_dispatch._BUNDLE_WALK_BENEATH_SUPPORTED:
         pytest.skip("descriptor-relative traversal is unavailable")
-    configs = tmp_path / ".omnigent" / "agent-configs"
+    configs = tmp_path / ".pantheon" / "agent-configs"
     configs.mkdir(parents=True)
     config = configs / "helper.yaml"
     config.write_text("name: helper\ndescription: Reference helper\n")
@@ -37,20 +37,20 @@ def test_local_config_scan_keeps_regular_yaml_metadata(tmp_path: Path) -> None:
     ]
 
 
-@pytest.mark.parametrize("component", [".omnigent", "agent-configs"])
+@pytest.mark.parametrize("component", [".pantheon", "agent-configs"])
 def test_local_config_scan_refuses_linked_directory(tmp_path: Path, component: str) -> None:
     """Discovery requires both local config directory components to be directories."""
     if not tool_dispatch._BUNDLE_WALK_BENEATH_SUPPORTED:
         pytest.skip("descriptor-relative traversal is unavailable")
-    config_root = tmp_path / ".omnigent"
+    config_root = tmp_path / ".pantheon"
     config_root.mkdir()
     target = tmp_path / "configs"
     target.mkdir()
-    target_configs = target / "agent-configs" if component == ".omnigent" else target
+    target_configs = target / "agent-configs" if component == ".pantheon" else target
     target_configs.mkdir(exist_ok=True)
     (target_configs / "helper.yaml").write_text("name: helper\n")
-    link = tmp_path / component if component == ".omnigent" else config_root / component
-    if component == ".omnigent":
+    link = tmp_path / component if component == ".pantheon" else config_root / component
+    if component == ".pantheon":
         config_root.rmdir()
     link.symlink_to(target, target_is_directory=True)
 
@@ -322,7 +322,7 @@ async def test_exhausted_source_is_not_refetched_while_other_source_continues(
 @pytest.mark.asyncio
 async def test_sys_agent_list_preserves_small_default_then_pages(tmp_path: Path) -> None:
     """Only a result above the output budget changes the parameterless response."""
-    configs_dir = tmp_path / ".omnigent" / "agent-configs"
+    configs_dir = tmp_path / ".pantheon" / "agent-configs"
     configs_dir.mkdir(parents=True)
     for index in range(_ROW_COUNT):
         (configs_dir / f"local-{index:02d}.yaml").write_text(
@@ -674,7 +674,7 @@ def _scope_row(index: int, owner: str | None, *, archived: bool) -> dict[str, ob
         "archived": archived,
         "owner": owner,
         "permission_level": LEVEL_OWNER,
-        "labels": {"omnigent.created_by_session_id": "conv_caller"} if owner == _VIEWER else {},
+        "labels": {"pantheon.created_by_session_id": "conv_caller"} if owner == _VIEWER else {},
     }
 
 
@@ -817,7 +817,7 @@ def _worker_rows(total: int, worker_indexes: set[int]) -> list[dict[str, object]
     rows = [_scope_row(index, _VIEWER, archived=index % 2 == 0) for index in range(total)]
     for index, row in enumerate(rows):
         if index not in worker_indexes:
-            row["labels"] = {"omnigent.created_by_session_id": "conv_other_manager"}
+            row["labels"] = {"pantheon.created_by_session_id": "conv_other_manager"}
     return rows
 
 
@@ -1135,7 +1135,7 @@ async def test_sys_session_list_checks_runner_status_only_for_returned_rows() ->
 @pytest.mark.asyncio
 async def test_sys_agent_list_reports_oversized_local_config_row(tmp_path: Path) -> None:
     """A single local row cannot escape the discovery output budget."""
-    configs_dir = tmp_path / ".omnigent" / "agent-configs"
+    configs_dir = tmp_path / ".pantheon" / "agent-configs"
     configs_dir.mkdir(parents=True)
     (configs_dir / "oversized.yaml").write_text(
         f"name: oversized\ndescription: {'x' * 110_000}\n",
@@ -1197,7 +1197,7 @@ async def test_sys_agent_list_pages_local_configs_beyond_server_fetch_limit(
     tmp_path: Path,
 ) -> None:
     """The server fetch size does not cap local-config pagination."""
-    configs_dir = tmp_path / ".omnigent" / "agent-configs"
+    configs_dir = tmp_path / ".pantheon" / "agent-configs"
     configs_dir.mkdir(parents=True)
     for index in range(1_001):
         (configs_dir / f"local-{index:04d}.yaml").write_text(
@@ -1225,7 +1225,7 @@ async def test_sys_agent_list_pages_local_configs_beyond_server_fetch_limit(
 @pytest.mark.asyncio
 async def test_local_config_continuation_uses_last_returned_path(tmp_path: Path) -> None:
     """Edits before the resume path do not skip or repeat later configs."""
-    configs_dir = tmp_path / ".omnigent" / "agent-configs"
+    configs_dir = tmp_path / ".pantheon" / "agent-configs"
     configs_dir.mkdir(parents=True)
     for index in range(6):
         (configs_dir / f"cfg-{index}.yaml").write_text(

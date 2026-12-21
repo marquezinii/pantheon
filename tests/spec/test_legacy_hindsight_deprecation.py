@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.spec.parser import parse
-from omnigent.tools.manager import ToolManager
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.spec.parser import parse
+from pantheon.tools.manager import ToolManager
 
 
 def _spec(tmp_path: Path, **extra: object):
@@ -40,7 +40,7 @@ def test_a_spec_without_hindsight_gets_the_memory_tools(tmp_path: Path) -> None:
 def test_declaring_hindsight_turns_the_memory_group_off_and_keeps_hindsight(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    with caplog.at_level(logging.WARNING, logger="omnigent.spec.parser"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.spec.parser"):
         spec = _spec(tmp_path, tools=_HINDSIGHT)
 
     assert spec.tool_groups.memory is False
@@ -60,7 +60,7 @@ def test_each_hindsight_tool_triggers_the_rule(tmp_path: Path, tool: str) -> Non
 def test_explicit_memory_false_alongside_hindsight_is_fine_and_quiet(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    with caplog.at_level(logging.WARNING, logger="omnigent.spec.parser"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.spec.parser"):
         spec = _spec(tmp_path, tools=_HINDSIGHT, tool_groups={"memory": False})
 
     assert spec.tool_groups.memory is False
@@ -68,7 +68,7 @@ def test_explicit_memory_false_alongside_hindsight_is_fine_and_quiet(
 
 
 def test_explicit_memory_true_alongside_hindsight_is_rejected(tmp_path: Path) -> None:
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(PantheonError) as excinfo:
         _spec(tmp_path, tools=_HINDSIGHT, tool_groups={"memory": True})
 
     assert excinfo.value.code == ErrorCode.INVALID_INPUT
@@ -85,5 +85,5 @@ def test_other_builtins_do_not_affect_the_memory_group(tmp_path: Path) -> None:
 def test_memory_group_is_a_known_tool_group_and_typos_still_fail(tmp_path: Path) -> None:
     assert _spec(tmp_path, tool_groups={"memory": False}).tool_groups.memory is False
 
-    with pytest.raises(OmnigentError, match="unknown group"):
+    with pytest.raises(PantheonError, match="unknown group"):
         _spec(tmp_path, tool_groups={"memories": False})

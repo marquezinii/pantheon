@@ -1,5 +1,5 @@
 """
-Tests for the built-in Slack policy (:mod:`omnigent.policies.builtins.slack`).
+Tests for the built-in Slack policy (:mod:`pantheon.policies.builtins.slack`).
 
 - The decision table runs the callable directly: which API methods a session may
   call, through which tools, for which channels. It allows private channels, so a
@@ -18,20 +18,20 @@ from typing import Any
 
 import pytest
 
-from omnigent.policies.builtins.slack import (
+from pantheon.policies.builtins.slack import (
     CHANNEL_NAME_IDS_STATE_KEY,
     MAX_CHANNEL_NAME_IDS,
     slack_policy,
 )
-from omnigent.policies.function import resolve_function_policy
-from omnigent.policies.registry import get_entry, load_registry, validate_factory_params
-from omnigent.policies.types import EvaluationContext
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.policies.function import resolve_function_policy
+from pantheon.policies.registry import get_entry, load_registry, validate_factory_params
+from pantheon.policies.types import EvaluationContext
+from pantheon.runtime.policies.engine import PolicyEngine
+from pantheon.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.policies.builtins.helpers import tool_call_event, tool_result_event
 
-_HANDLER = "omnigent.policies.builtins.slack.slack_policy"
+_HANDLER = "pantheon.policies.builtins.slack.slack_policy"
 _READ = "mcp__slack__slack_read_api_call"
 _WRITE = "mcp__slack__slack_write_api_call"
 _BATCH_READ = "mcp__slack__slack_batch_read_api_call"

@@ -50,7 +50,7 @@ import {
   takeOnboardingRunner,
 } from "./nativeBridge";
 
-// The Electron preload bridge mock, installed on window.omnigentDesktop.
+// The Electron preload bridge mock, installed on window.pantheonDesktop.
 const electronSetBadge = vi.fn();
 const electronNotify = vi.fn().mockResolvedValue(true);
 const electronUnsubscribe = vi.fn();
@@ -62,7 +62,7 @@ const electronOnNotificationModeChanged = vi
   .fn()
   .mockReturnValue(electronNotificationModeUnsubscribe);
 
-// The iOS WKWebView bridge mock, installed on window.omnigentNative.
+// The iOS WKWebView bridge mock, installed on window.pantheonNative.
 const iosSetBadge = vi.fn();
 const iosNotify = vi.fn().mockResolvedValue(true);
 const iosUnsubscribe = vi.fn();
@@ -74,7 +74,7 @@ const iosSetSidebarOpen = vi.fn();
 const iosGetServerPicker = vi.fn();
 const iosSwitchServer = vi.fn().mockResolvedValue(undefined);
 
-// The Android WebView bridge mock, installed on window.omnigentNative. The MVP
+// The Android WebView bridge mock, installed on window.pantheonNative. The MVP
 // Android shell exposes the shell-agnostic subset (notifications + badge); the
 // optional iOS-only chrome (sidebar drag, server switcher, view mode) is absent.
 const androidSetBadge = vi.fn();
@@ -93,7 +93,7 @@ const androidSetColorScheme = vi.fn();
  */
 function setElectron(on: boolean, withClickRouting = true, withBrowser = false): void {
   if (on) {
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       setBadgeCount: (...args: unknown[]) => electronSetBadge(...args),
       setColorScheme: (...args: unknown[]) => electronSetColorScheme(...args),
@@ -109,7 +109,7 @@ function setElectron(on: boolean, withClickRouting = true, withBrowser = false):
       ...(withBrowser ? { browserOpenOrNavigate: () => Promise.resolve({ ok: true }) } : {}),
     };
   } else {
-    delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+    delete (window as unknown as Record<string, unknown>).pantheonDesktop;
   }
 }
 
@@ -121,7 +121,7 @@ function setElectron(on: boolean, withClickRouting = true, withBrowser = false):
  */
 function setIOS(on: boolean, withClickRouting = true, withServerPicker = false): void {
   if (on) {
-    (window as unknown as Record<string, unknown>).omnigentNative = {
+    (window as unknown as Record<string, unknown>).pantheonNative = {
       kind: "ios",
       setBadgeCount: (...args: unknown[]) => iosSetBadge(...args),
       notify: (...args: unknown[]) => iosNotify(...args),
@@ -142,14 +142,14 @@ function setIOS(on: boolean, withClickRouting = true, withServerPicker = false):
         : {}),
     };
   } else {
-    delete (window as unknown as Record<string, unknown>).omnigentNative;
+    delete (window as unknown as Record<string, unknown>).pantheonNative;
   }
 }
 
 /** Simulate running inside / outside the Android shell via the WebView bridge. */
 function setAndroid(on: boolean, withClickRouting = true): void {
   if (on) {
-    (window as unknown as Record<string, unknown>).omnigentNative = {
+    (window as unknown as Record<string, unknown>).pantheonNative = {
       kind: "android",
       setBadgeCount: (...args: unknown[]) => androidSetBadge(...args),
       setColorScheme: (...args: unknown[]) => androidSetColorScheme(...args),
@@ -162,7 +162,7 @@ function setAndroid(on: boolean, withClickRouting = true): void {
         : {}),
     };
   } else {
-    delete (window as unknown as Record<string, unknown>).omnigentNative;
+    delete (window as unknown as Record<string, unknown>).pantheonNative;
   }
 }
 
@@ -182,7 +182,7 @@ afterEach(() => {
 describe("dbcert preflight bridge", () => {
   it("forwards local-only renewal options without changing ordinary refresh calls", async () => {
     const nativeRefresh = vi.fn().mockResolvedValue({ ok: true });
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       refreshDbcert: nativeRefresh,
     };
@@ -204,7 +204,7 @@ describe("dbcert preflight bridge", () => {
   it.each(["checkDbcert", "refreshDbcert", "ensureDbcert"])(
     "requires both checking and refresh, not just %s",
     (method) => {
-      (window as unknown as Record<string, unknown>).omnigentDesktop = {
+      (window as unknown as Record<string, unknown>).pantheonDesktop = {
         kind: "electron",
         [method]: vi.fn(),
       };
@@ -214,7 +214,7 @@ describe("dbcert preflight bridge", () => {
 
   it("passes through the native result and turns an IPC failure into a retryable error", async () => {
     const nativeCheck = vi.fn().mockResolvedValue({ ok: true, valid: false });
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       checkDbcert: nativeCheck,
       refreshDbcert: vi.fn(),
@@ -239,8 +239,8 @@ describe("supportsArcaConnect", () => {
     setElectron(true);
     expect(supportsArcaConnect()).toBe(false);
     (
-      window as unknown as { omnigentDesktop: Record<string, unknown> }
-    ).omnigentDesktop.connectArcaHost = () => Promise.resolve({ ok: true });
+      window as unknown as { pantheonDesktop: Record<string, unknown> }
+    ).pantheonDesktop.connectArcaHost = () => Promise.resolve({ ok: true });
     expect(supportsArcaConnect()).toBe(true);
   });
 });
@@ -252,7 +252,7 @@ describe("takeOnboardingRunner", () => {
     resetOnboardingRunnerForTests();
     // Like the shell, answer once and then report nothing.
     shellTake.mockReset().mockResolvedValueOnce("remote").mockResolvedValue(null);
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       takeOnboardingRunner: () => shellTake(),
     };
@@ -290,7 +290,7 @@ describe("takeOnboardingRunner", () => {
     expect(await takeOnboardingRunner("hostPicker")).toBeNull();
     resetOnboardingRunnerForTests();
     // An older shell without the handoff.
-    (window as unknown as Record<string, unknown>).omnigentDesktop = { kind: "electron" };
+    (window as unknown as Record<string, unknown>).pantheonDesktop = { kind: "electron" };
     expect(await takeOnboardingRunner("hostPicker")).toBeNull();
     resetOnboardingRunnerForTests();
     setElectron(false);
@@ -342,14 +342,14 @@ describe("isNativeShell / isElectronShell", () => {
   });
 
   it("ignore a bridge with the wrong discriminator", () => {
-    (window as unknown as Record<string, unknown>).omnigentDesktop = { kind: "nope" };
-    (window as unknown as Record<string, unknown>).omnigentNative = { kind: "nope" };
+    (window as unknown as Record<string, unknown>).pantheonDesktop = { kind: "nope" };
+    (window as unknown as Record<string, unknown>).pantheonNative = { kind: "nope" };
     expect(isElectronShell()).toBe(false);
     expect(isIOSShell()).toBe(false);
     expect(isAndroidShell()).toBe(false);
     expect(isNativeShell()).toBe(false);
-    delete (window as unknown as Record<string, unknown>).omnigentDesktop;
-    delete (window as unknown as Record<string, unknown>).omnigentNative;
+    delete (window as unknown as Record<string, unknown>).pantheonDesktop;
+    delete (window as unknown as Record<string, unknown>).pantheonNative;
   });
 });
 
@@ -394,8 +394,8 @@ describe("native notification mode", () => {
       soundName: "Ping",
       sounds: ["Ping"],
     };
-    const desktop = (window as unknown as { omnigentDesktop: Record<string, unknown> })
-      .omnigentDesktop;
+    const desktop = (window as unknown as { pantheonDesktop: Record<string, unknown> })
+      .pantheonDesktop;
     desktop.getNotificationSettings = vi.fn().mockResolvedValue(saved);
     desktop.setNotificationSettings = vi.fn().mockResolvedValue(saved);
     desktop.previewNotificationSound = vi.fn().mockResolvedValue(undefined);
@@ -419,8 +419,8 @@ describe("native notification mode", () => {
 
   it("preserves a notification settings save rejection from a current shell", async () => {
     setElectron(true);
-    const desktop = (window as unknown as { omnigentDesktop: Record<string, unknown> })
-      .omnigentDesktop;
+    const desktop = (window as unknown as { pantheonDesktop: Record<string, unknown> })
+      .pantheonDesktop;
     desktop.setNotificationSettings = vi.fn().mockRejectedValue(new Error("settings write failed"));
 
     await expect(setNativeNotificationSettings({ mode: "always" })).rejects.toThrow(
@@ -484,7 +484,7 @@ describe("trustedRemoteHostsBridge", () => {
     const list = vi.fn().mockResolvedValue({ ok: true, hosts: [] });
     const add = vi.fn();
     const remove = vi.fn();
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       getTrustedRemoteHosts: list,
       addTrustedRemoteHost: add,
@@ -583,8 +583,8 @@ describe("setThemeSource", () => {
   it("routes the selected theme through the Android bridge over Electron legacy", () => {
     setElectron(true);
     (
-      window as unknown as { omnigentNative?: { kind: string; setColorScheme?: unknown } }
-    ).omnigentNative = undefined;
+      window as unknown as { pantheonNative?: { kind: string; setColorScheme?: unknown } }
+    ).pantheonNative = undefined;
     setThemeSource("system");
     expect(electronSetColorScheme).toHaveBeenCalledWith("system");
   });
@@ -713,7 +713,7 @@ describe("onNativeSidebarDrag", () => {
 
   it("returns a no-op unsubscribe under a shell lacking the gesture hook", () => {
     setIOS(true);
-    delete (window as unknown as { omnigentNative: Record<string, unknown> }).omnigentNative
+    delete (window as unknown as { pantheonNative: Record<string, unknown> }).pantheonNative
       .onSidebarDrag;
     const unsubscribe = onNativeSidebarDrag(vi.fn());
     expect(iosOnSidebarDrag).not.toHaveBeenCalled();
@@ -803,7 +803,7 @@ describe("setNativeServerSwitcherHidden", () => {
 
   it("falls back to the legacy sidebar bridge name", () => {
     setIOS(true);
-    delete (window as unknown as { omnigentNative: Record<string, unknown> }).omnigentNative
+    delete (window as unknown as { pantheonNative: Record<string, unknown> }).pantheonNative
       .setServerSwitcherHidden;
     setNativeServerSwitcherHidden(true);
     expect(iosSetSidebarOpen).toHaveBeenCalledWith(true);
@@ -835,7 +835,7 @@ describe("supportsNativeServerPicker", () => {
 
   it("is false when a version-skewed shell exposes only part of the trio", () => {
     setIOS(true, true, true);
-    delete (window as unknown as { omnigentNative: Record<string, unknown> }).omnigentNative
+    delete (window as unknown as { pantheonNative: Record<string, unknown> }).pantheonNative
       .openServerSetup;
     expect(supportsNativeServerPicker()).toBe(false);
   });
@@ -882,7 +882,7 @@ describe("desktop command bridge", () => {
   }) => void;
 
   function installDesktop(api: Record<string, unknown>): void {
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       setBadgeCount: () => {},
       notify: async () => false,
@@ -891,7 +891,7 @@ describe("desktop command bridge", () => {
   }
 
   afterEach(() => {
-    delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+    delete (window as unknown as Record<string, unknown>).pantheonDesktop;
   });
 
   it("needs both the subscription and the state report", () => {
@@ -1012,20 +1012,20 @@ describe("desktop command bridge", () => {
 
 describe("system dictation bridge", () => {
   afterEach(() => {
-    delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+    delete (window as unknown as Record<string, unknown>).pantheonDesktop;
   });
 
   it("is unsupported outside a shell that exposes it", async () => {
     expect(supportsSystemDictation()).toBe(false);
     await expect(startSystemDictation()).resolves.toBe(false);
 
-    (window as unknown as Record<string, unknown>).omnigentDesktop = { kind: "electron" };
+    (window as unknown as Record<string, unknown>).pantheonDesktop = { kind: "electron" };
     expect(supportsSystemDictation()).toBe(false);
   });
 
   it("resolves whether the shell started macOS Dictation", async () => {
     const start = vi.fn().mockResolvedValue(true);
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       startSystemDictation: start,
     };
@@ -1043,7 +1043,7 @@ describe("system dictation bridge", () => {
 
 describe("right sidebar window bridge", () => {
   afterEach(() => {
-    delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+    delete (window as unknown as Record<string, unknown>).pantheonDesktop;
   });
 
   function installRightSidebarWindow(overrides: Record<string, unknown> = {}) {
@@ -1054,7 +1054,7 @@ describe("right sidebar window bridge", () => {
       closed: vi.fn(),
       ...overrides,
     };
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       rightSidebarWindow: bridge,
     };
@@ -1067,7 +1067,7 @@ describe("right sidebar window bridge", () => {
     await expect(setWidenWindowForRightSidebar(true)).resolves.toBe(false);
     expect(() => reportRightSidebarVisibility(true, 420)).not.toThrow();
 
-    (window as unknown as Record<string, unknown>).omnigentDesktop = { kind: "electron" };
+    (window as unknown as Record<string, unknown>).pantheonDesktop = { kind: "electron" };
     expect(supportsWidenWindowForRightSidebar()).toBe(false);
 
     const partial = installRightSidebarWindow({ closed: undefined });
@@ -1119,7 +1119,7 @@ describe("right sidebar window bridge", () => {
 
 describe("desktop session windows", () => {
   function setSessionWindowBridge(openSessionWindow?: (id: string) => Promise<boolean>): void {
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       ...(openSessionWindow ? { openSessionWindow } : {}),
     };

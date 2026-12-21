@@ -15,7 +15,7 @@ import httpx
 import pexpect
 import pytest
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.session import post_session_bundle
 from tests.e2e._native_resume_helpers import wait_for_terminal_ready
 from tests.e2e.conftest import build_agent_bundle, find_free_port, wait_for_server
@@ -31,7 +31,7 @@ from tests.e2e.test_host_claude_native_e2e import _online_host_id
 _ROOT = Path(__file__).resolve().parents[2]
 pytestmark = [
     pytest.mark.skipif(
-        os.environ.get("OMNIGENT_E2E_CLAUDE_NATIVE") != "1",
+        os.environ.get("PANTHEON_E2E_CLAUDE_NATIVE") != "1",
         reason="requires live Claude credentials",
     ),
     pytest.mark.timeout(240),
@@ -90,7 +90,7 @@ def test_native_mcp_form_round_trip(
                     "server",
                     [
                         "-m",
-                        "omnigent.cli",
+                        "pantheon.cli",
                         "server",
                         "--port",
                         str(port),
@@ -100,7 +100,7 @@ def test_native_mcp_form_round_trip(
                         str(tmp_path / "artifacts"),
                     ],
                 ),
-                ("host", ["-m", "omnigent.host._daemon_entry", "--server", server_url]),
+                ("host", ["-m", "pantheon.host._daemon_entry", "--server", server_url]),
             ):
                 log = stack.enter_context((tmp_path / f"{name}.log").open("w"))
                 proc = subprocess.Popen(
@@ -119,7 +119,7 @@ def test_native_mcp_form_round_trip(
             agent_dir.mkdir()
             (agent_dir / "config.yaml").write_text(
                 "spec_version: 1\nname: mcp-form-repro\nprompt: Follow the user's instructions.\n"
-                "executor:\n  type: omnigent\n  config:\n    harness: claude-native\n"
+                "executor:\n  type: pantheon\n  config:\n    harness: claude-native\n"
                 "os_env:\n  type: caller_process\n  cwd: .\n  sandbox:\n    type: none\n"
             )
             created = post_session_bundle(
@@ -127,7 +127,7 @@ def test_native_mcp_form_round_trip(
                 "/v1/sessions",
                 build_agent_bundle(agent_dir),
                 metadata={"host_id": host_id, "workspace": str(workspace)},
-                headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
                 timeout=60,
             )
             created.raise_for_status()
@@ -137,7 +137,7 @@ def test_native_mcp_form_round_trip(
             )
             repl = pexpect.spawn(
                 sys.executable,
-                ["-m", "omnigent.cli", "attach", session_id, "--server", server_url],
+                ["-m", "pantheon.cli", "attach", session_id, "--server", server_url],
                 env=env,
                 cwd=workspace,
                 encoding="utf-8",

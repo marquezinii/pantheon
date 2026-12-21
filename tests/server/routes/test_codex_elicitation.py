@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.server.routes._codex_elicitation import (
+from pantheon.errors import PantheonError
+from pantheon.server.routes._codex_elicitation import (
     _codex_command_approval_params,
     _codex_command_approval_response,
     _codex_command_preview,
@@ -18,7 +18,7 @@ from omnigent.server.routes._codex_elicitation import (
     _string_list_answer,
     parse_codex_elicitation_request,
 )
-from omnigent.server.schemas import ElicitationResult
+from pantheon.server.schemas import ElicitationResult
 
 # ── parse_codex_elicitation_request ──────────────────────────────────
 
@@ -27,27 +27,27 @@ class TestParseCodexElicitationRequest:
     """Tests for the top-level request parser."""
 
     def test_missing_method_raises(self) -> None:
-        with pytest.raises(OmnigentError, match="non-empty method"):
+        with pytest.raises(PantheonError, match="non-empty method"):
             parse_codex_elicitation_request({"id": 1, "params": {}})
 
     def test_empty_method_raises(self) -> None:
-        with pytest.raises(OmnigentError, match="non-empty method"):
+        with pytest.raises(PantheonError, match="non-empty method"):
             parse_codex_elicitation_request({"id": 1, "method": "", "params": {}})
 
     def test_non_dict_params_raises(self) -> None:
-        with pytest.raises(OmnigentError, match="params must be an object"):
+        with pytest.raises(PantheonError, match="params must be an object"):
             parse_codex_elicitation_request(
                 {"id": 1, "method": "mcpServer/elicitation/request", "params": "bad"}
             )
 
     def test_missing_id_raises(self) -> None:
-        with pytest.raises(OmnigentError, match="string or integer id"):
+        with pytest.raises(PantheonError, match="string or integer id"):
             parse_codex_elicitation_request(
                 {"method": "mcpServer/elicitation/request", "params": {}}
             )
 
     def test_unsupported_method_raises(self) -> None:
-        with pytest.raises(OmnigentError, match="Unsupported"):
+        with pytest.raises(PantheonError, match="Unsupported"):
             parse_codex_elicitation_request({"id": 1, "method": "unknown/method", "params": {}})
 
     def test_valid_mcp_form_request(self) -> None:
@@ -108,7 +108,7 @@ class TestCodexMcpApprovalPersistence:
             {"action": "accept", "_meta": {"persist": "always"}}
         )
 
-        with pytest.raises(OmnigentError, match="was not advertised"):
+        with pytest.raises(PantheonError, match="was not advertised"):
             _codex_mcp_elicitation_response(
                 result,
                 "mcpServer/elicitation/request",
@@ -248,7 +248,7 @@ class TestCodexCommandApprovalPersistence:
             content={"remember": True, "request_fingerprint": _fingerprint_of(params)},
         )
 
-        with pytest.raises(OmnigentError, match="did not offer a persistent rule"):
+        with pytest.raises(PantheonError, match="did not offer a persistent rule"):
             _codex_command_approval_response(result, _COMMAND_METHOD, params)
 
     @pytest.mark.parametrize(
@@ -278,14 +278,14 @@ class TestCodexCommandApprovalPersistence:
             content={"remember": True, "request_fingerprint": _fingerprint_of(params)},
         )
 
-        with pytest.raises(OmnigentError, match="did not offer a persistent rule"):
+        with pytest.raises(PantheonError, match="did not offer a persistent rule"):
             _codex_command_approval_response(result, _COMMAND_METHOD, params)
 
     def test_remember_requires_displayed_fingerprint(self) -> None:
         params = _command_params("pytest -q", _OFFERED_RULE)
         result = ElicitationResult(action="accept", content={"remember": True})
 
-        with pytest.raises(OmnigentError, match="changed"):
+        with pytest.raises(PantheonError, match="changed"):
             _codex_command_approval_response(result, _COMMAND_METHOD, params)
 
     def test_reused_fingerprint_for_a_different_request_is_rejected(self) -> None:
@@ -295,7 +295,7 @@ class TestCodexCommandApprovalPersistence:
             action="accept", content={"remember": True, "request_fingerprint": displayed}
         )
 
-        with pytest.raises(OmnigentError, match="changed"):
+        with pytest.raises(PantheonError, match="changed"):
             _codex_command_approval_response(result, _COMMAND_METHOD, later)
 
     @pytest.mark.parametrize("action", ["decline", "cancel"])
@@ -306,7 +306,7 @@ class TestCodexCommandApprovalPersistence:
             content={"remember": True, "request_fingerprint": _fingerprint_of(params)},
         )
 
-        with pytest.raises(OmnigentError, match="Only an approval"):
+        with pytest.raises(PantheonError, match="Only an approval"):
             _codex_command_approval_response(result, _COMMAND_METHOD, params)
 
     @pytest.mark.parametrize("action", ["accept", "decline", "cancel"])
@@ -316,7 +316,7 @@ class TestCodexCommandApprovalPersistence:
             content={"execpolicy_amendment": _OFFERED_RULE},
         )
 
-        with pytest.raises(OmnigentError, match="cannot supply its own execpolicy amendment"):
+        with pytest.raises(PantheonError, match="cannot supply its own execpolicy amendment"):
             _codex_command_approval_response(
                 result, _COMMAND_METHOD, _command_params("pytest -q", _OFFERED_RULE)
             )
@@ -328,5 +328,5 @@ class TestCodexCommandApprovalPersistence:
             content={"remember": True, "request_fingerprint": _fingerprint_of(params)},
         )
 
-        with pytest.raises(OmnigentError, match="do not offer persistent rules"):
+        with pytest.raises(PantheonError, match="do not offer persistent rules"):
             _codex_command_approval_response(result, "execCommandApproval", params)

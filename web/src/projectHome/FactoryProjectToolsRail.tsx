@@ -64,7 +64,7 @@ const TABS_WIDTH = "3.25rem";
 /** The board's room below the shell header, which the project page adds to its clearance. */
 export const FACTORY_BOARD_EXTRA_TOP = "0.5rem";
 // The tools rise through the page's header clearance to the window's top.
-const TOOLS_RISE = `calc(-1 * (${FACTORY_BOARD_EXTRA_TOP} + var(--omnigent-header-height)))`;
+const TOOLS_RISE = `calc(-1 * (${FACTORY_BOARD_EXTRA_TOP} + var(--pantheon-header-height)))`;
 
 interface ProjectToolsColumnState {
   width: string | null;
@@ -303,8 +303,8 @@ export function FactoryProjectToolsRail({
       style={
         phone
           ? {
-              paddingTop: "var(--omnigent-inset-top, 0px)",
-              paddingBottom: "var(--omnigent-inset-bottom, 0px)",
+              paddingTop: "var(--pantheon-inset-top, 0px)",
+              paddingBottom: "var(--pantheon-inset-bottom, 0px)",
             }
           : { width: resize.panelWidth, marginTop: TOOLS_RISE }
       }

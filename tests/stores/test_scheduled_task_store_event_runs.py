@@ -13,12 +13,12 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities import ScheduledTask
-from omnigent.server.scheduled.schedule import event_trigger_key, occurrence_host_id
-from omnigent.server.scheduled.session_triggers import EVENT_TRIGGER_RULE
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.entities import ScheduledTask
+from pantheon.server.scheduled.schedule import event_trigger_key, occurrence_host_id
+from pantheon.server.scheduled.session_triggers import EVENT_TRIGGER_RULE
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
-_TRIGGER = {"provider": "omnigent", "events": ["turn.completed"]}
+_TRIGGER = {"provider": "pantheon", "events": ["turn.completed"]}
 
 
 def _uid(seed: str) -> str:
@@ -60,7 +60,7 @@ def _record(
     now: int = 1_000,
     cap: int = 10,
 ) -> str:
-    key = event_trigger_key("omnigent", occurrence)
+    key = event_trigger_key("pantheon", occurrence)
     return store.record_event_run(
         task,
         now=now,
@@ -70,7 +70,7 @@ def _record(
     )
 
 
-def _listed(store: SqlAlchemyScheduledTaskStore, provider: str = "omnigent") -> list:
+def _listed(store: SqlAlchemyScheduledTaskStore, provider: str = "pantheon") -> list:
     """Every active task for *provider*, read page by page."""
     tasks, after = store.list_event_triggered_tasks(provider=provider)
     while after is not None:
@@ -84,7 +84,7 @@ def test_the_trigger_is_stored_as_the_prompts_first_line(
 ) -> None:
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.db_models import SqlScheduledTask
 
     task = _event_task(store)
     # Tasks carry the trigger apart from the prompt the agent receives.
@@ -92,7 +92,7 @@ def test_the_trigger_is_stored_as_the_prompts_first_line(
     with store._session("read_prompt") as session:
         stored = session.scalar(select(SqlScheduledTask.prompt))
     assert stored == (
-        '<!-- omnigent-event-trigger v1 {"events":["turn.completed"],"provider":"omnigent"} -->\n'
+        '<!-- pantheon-event-trigger v1 {"events":["turn.completed"],"provider":"pantheon"} -->\n'
         "Review the session"
     )
     # A prompt edit keeps the trigger, and removing the trigger keeps the prompt.
@@ -135,8 +135,8 @@ def test_event_runs_wait_as_pending_runs_and_drop_repeats(
     assert _record(store, task, "s2") == "recorded"
     pending = sorted(store.list_pending_runs(), key=lambda run: run.trigger_key or "")
     assert [run.trigger_key for run in pending] == [
-        event_trigger_key("omnigent", "s1"),
-        event_trigger_key("omnigent", "s2"),
+        event_trigger_key("pantheon", "s1"),
+        event_trigger_key("pantheon", "s2"),
     ]
     assert all((run.status, run.lease_expires_at) == ("scheduled", None) for run in pending)
     assert store.claim_pending_run(pending[0], now=1_001, lease_seconds=120) is not None
@@ -146,7 +146,7 @@ def test_event_runs_wait_as_pending_runs_and_drop_repeats(
 
 def test_an_oversized_trigger_is_refused(store: SqlAlchemyScheduledTaskStore) -> None:
     with pytest.raises(ValueError, match="exceeds"):
-        _event_task(store, "big", trigger_config={"provider": "omnigent", "x": "y" * 13_000})
+        _event_task(store, "big", trigger_config={"provider": "pantheon", "x": "y" * 13_000})
 
 
 def test_event_tasks_are_listed_in_id_pages(store: SqlAlchemyScheduledTaskStore) -> None:
@@ -158,7 +158,7 @@ def test_event_tasks_are_listed_in_id_pages(store: SqlAlchemyScheduledTaskStore)
     # Each page reads two tasks of any kind, so some pages hold no event task.
     seen, after, pages = [], None, 0
     while True:
-        page, after = store.list_event_triggered_tasks(provider="omnigent", after=after, limit=2)
+        page, after = store.list_event_triggered_tasks(provider="pantheon", after=after, limit=2)
         seen.extend(page)
         pages += 1
         if after is None:
@@ -211,7 +211,7 @@ def test_a_trigger_changed_since_it_was_listed_is_stale(
     store: SqlAlchemyScheduledTaskStore,
 ) -> None:
     listed = _event_task(store)
-    store.update(listed.id, trigger_config={"provider": "omnigent", "events": ["comment.created"]})
+    store.update(listed.id, trigger_config={"provider": "pantheon", "events": ["comment.created"]})
     # The worker matched the event against its cached copy: it matches the stored task again.
     assert _record(store, listed, "s1") == "stale"
     assert _record(store, store.get(listed.id), "s1") == "recorded"
@@ -255,13 +255,13 @@ def test_a_scheduled_task_records_no_event_runs(store: SqlAlchemyScheduledTaskSt
 
 
 def test_prompt_text_cannot_pose_as_a_stored_trigger(store: SqlAlchemyScheduledTaskStore) -> None:
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
 
-    forged = '<!-- omnigent-event-trigger v1 {"provider":"omnigent"} -->\nDo it.'
-    with pytest.raises(OmnigentError, match="event-trigger line"):
+    forged = '<!-- pantheon-event-trigger v1 {"provider":"pantheon"} -->\nDo it.'
+    with pytest.raises(PantheonError, match="event-trigger line"):
         store.create(_uid("f"), "f", forged, "FREQ=HOURLY", None, _uid("agent"), "UTC")
     task = _event_task(store)
-    with pytest.raises(OmnigentError, match="event-trigger line"):
+    with pytest.raises(PantheonError, match="event-trigger line"):
         store.update(task.id, prompt=forged)
     assert store.get(task.id).prompt == "Review the session"
 
@@ -305,10 +305,10 @@ def test_a_trigger_form_prompt_never_takes_an_event_trigger(
 ) -> None:
     """An event header would hide the form's first-line header (a Slack manager's marker
     among them) from servers that don't know event triggers."""
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
 
-    form_prompt = '<!-- omnigent-trigger v1 {"source":"slack"} -->\nWatch the channel.'
-    with pytest.raises(OmnigentError, match="trigger form"):
+    form_prompt = '<!-- pantheon-trigger v1 {"source":"slack"} -->\nWatch the channel.'
+    with pytest.raises(PantheonError, match="trigger form"):
         store.create(
             _uid("form"),
             "form",
@@ -330,11 +330,11 @@ def test_a_trigger_form_prompt_never_takes_an_event_trigger(
         "UTC",
         host_id=_uid("host"),
     )
-    with pytest.raises(OmnigentError, match="trigger form"):
+    with pytest.raises(PantheonError, match="trigger form"):
         store.update(scheduled.id, trigger_config=_TRIGGER, rrule=EVENT_TRIGGER_RULE)
     # An event task can't be given a trigger-form prompt either.
     event = _event_task(store, "form-event")
-    with pytest.raises(OmnigentError, match="trigger form"):
+    with pytest.raises(PantheonError, match="trigger form"):
         store.update(event.id, prompt=form_prompt)
     stored = store.get(scheduled.id)
     assert stored is not None and stored.trigger_config is None
@@ -350,7 +350,7 @@ def _record_batch(
     cap: int = 10,
 ) -> dict[str, str]:
     """Record several events of *task* in one write; each outcome by occurrence."""
-    keys = {event_trigger_key("omnigent", occurrence): occurrence for occurrence in occurrences}
+    keys = {event_trigger_key("pantheon", occurrence): occurrence for occurrence in occurrences}
     outcomes = store.record_event_runs(
         task,
         events=[(key, now - len(keys) + index) for index, key in enumerate(keys)],
@@ -365,7 +365,7 @@ def test_a_batch_records_one_run_per_event_and_skips_recorded_ones(
 ) -> None:
     task = _event_task(store)
     assert _record(store, task, "s1") == "recorded"
-    s1, s2, s3 = (event_trigger_key("omnigent", o) for o in ("s1", "s2", "s3"))
+    s1, s2, s3 = (event_trigger_key("pantheon", o) for o in ("s1", "s2", "s3"))
     # The batch repeats s1, and names s2 twice.
     outcomes = store.record_event_runs(
         task,
@@ -402,7 +402,7 @@ def test_a_batch_for_a_task_changed_since_it_was_listed_records_nothing(
     store: SqlAlchemyScheduledTaskStore,
 ) -> None:
     listed = _event_task(store)
-    store.update(listed.id, trigger_config={"provider": "omnigent", "events": ["comment.created"]})
+    store.update(listed.id, trigger_config={"provider": "pantheon", "events": ["comment.created"]})
     assert _record_batch(store, listed, ["s1", "s2"]) == {"s1": "stale", "s2": "stale"}
     paused = store.update(listed.id, state="paused")
     assert _record_batch(store, paused, ["s1"]) == {"s1": "inactive"}
@@ -414,8 +414,8 @@ def test_recording_deletes_finished_event_runs_past_the_newest_ones(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.db.db_models import SqlScheduledTaskRun
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     monkeypatch.setattr(sqlalchemy_store, "EVENT_RUN_HISTORY_KEEP", 3)
     monkeypatch.setattr(sqlalchemy_store, "_EVENT_RUN_PRUNE_LIMIT", 2)
@@ -433,7 +433,7 @@ def test_recording_deletes_finished_event_runs_past_the_newest_ones(
 
     def kept() -> set[str]:
         return {
-            (run.trigger_key or "").removeprefix("event:omnigent:")
+            (run.trigger_key or "").removeprefix("event:pantheon:")
             for run in store.list_runs(task.id)[0]
         }
 
@@ -456,7 +456,7 @@ def test_recording_deletes_finished_event_runs_past_the_newest_ones(
     # An event whose retry is still to start keeps its first run, which the retry
     # reads its due time from, however much newer history follows.
     _record_batch(store, task, ["waits"], now=1_600)
-    waits = event_trigger_key("omnigent", "waits")
+    waits = event_trigger_key("pantheon", "waits")
     with store._session_immediate("finish_waits") as session:
         session.execute(
             update(SqlScheduledTaskRun)
@@ -472,7 +472,7 @@ def test_recording_deletes_finished_event_runs_past_the_newest_ones(
 
 def _pending_by_occurrence(store: SqlAlchemyScheduledTaskStore) -> dict[str, Any]:
     return {
-        (run.trigger_key or "").removeprefix("event:omnigent:"): run
+        (run.trigger_key or "").removeprefix("event:pantheon:"): run
         for run in store.list_pending_runs()
     }
 
@@ -482,7 +482,7 @@ def test_an_event_claim_takes_the_tasks_other_pending_events_for_its_host(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
+    from pantheon.db.db_models import SqlScheduledTaskRun
 
     task = _event_task(store)
     other = _event_task(store, "other")
@@ -551,8 +551,8 @@ def test_runs_claimed_together_share_the_lease_and_the_outcome(
 def test_a_retryable_failure_returns_the_others_to_wait_for_the_retry(
     store: SqlAlchemyScheduledTaskStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.scheduled.schedule import RATE_LIMITED_STARTUP_ERROR_CODE
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.server.scheduled.schedule import RATE_LIMITED_STARTUP_ERROR_CODE
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     task = store.update(_event_task(store).id, max_retries=1)
     _record_batch(store, task, ["s1", "s2", "s3"])
@@ -624,11 +624,11 @@ def test_a_retryable_failure_returns_the_others_to_wait_for_the_retry(
     moved = store.update(_event_task(store, "moved").id, max_retries=1)
     old_host = _uid("old host")
     for index in range(20):
-        old_event = event_trigger_key("omnigent", f"before-move-{index}")
+        old_event = event_trigger_key("pantheon", f"before-move-{index}")
         store.request_manual_run(
             moved, now=5_000 + index, trigger_key=f"retry:1:{old_event}", host_id=old_host
         )
-    new_event = event_trigger_key("omnigent", "after-move")
+    new_event = event_trigger_key("pantheon", "after-move")
     store.request_manual_run(
         moved, now=5_100, trigger_key=f"retry:1:{new_event}", host_id=moved.host_id
     )
@@ -646,9 +646,9 @@ def test_pruning_reads_seek_the_index_on_a_long_history(
     import sqlalchemy as sa
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.db.db_models import SqlScheduledTaskRun
+    from pantheon.db.utils import get_or_create_engine
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     if not db_uri.startswith("sqlite"):
         pytest.skip("reads SQLite's query plans")

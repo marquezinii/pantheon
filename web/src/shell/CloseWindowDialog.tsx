@@ -37,10 +37,10 @@ export function CloseWindowDialog({ prompt, onConfirm, onCancel }: CloseWindowDi
         }}
       >
         <DialogHeader>
-          <DialogTitle>{quits ? "Quit Omnigent?" : "Close this window?"}</DialogTitle>
+          <DialogTitle>{quits ? "Quit Pantheon?" : "Close this window?"}</DialogTitle>
           <DialogDescription>
             {quits
-              ? "This is the only open window, so closing it quits Omnigent."
+              ? "This is the only open window, so closing it quits Pantheon."
               : "Your sessions keep running."}
           </DialogDescription>
         </DialogHeader>

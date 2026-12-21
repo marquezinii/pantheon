@@ -45,7 +45,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.db.utils import _engine_cache
+from pantheon.db.utils import _engine_cache
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
@@ -340,8 +340,8 @@ async def test_snapshot_hands_its_row_to_the_runner_router(
     Every session open, every reconnect and every ``PATCH`` response builds
     a snapshot, so this is the most frequently paid duplicate of the set.
     """
-    from omnigent import runtime as omnigent_runtime
-    from omnigent.errors import ErrorCode, OmnigentError
+    from pantheon import runtime as pantheon_runtime
+    from pantheon.errors import ErrorCode, PantheonError
 
     received: list[object] = []
 
@@ -360,15 +360,15 @@ async def test_snapshot_hands_its_row_to_the_runner_router(
             # The snapshot treats "no runner bound" as a normal outcome, so
             # declining here exercises the same path a real unbound session
             # takes without needing a live runner.
-            raise OmnigentError("no runner bound", code=ErrorCode.CONFLICT)
+            raise PantheonError("no runner bound", code=ErrorCode.CONFLICT)
 
     agent = await create_test_agent(client)
     session = await _create_session(client, agent["id"])
     sid = session["id"]
 
-    # The snapshot resolves the router through ``omnigent.runtime`` at call
+    # The snapshot resolves the router through ``pantheon.runtime`` at call
     # time, so patch it there rather than on the importing module.
-    monkeypatch.setattr(omnigent_runtime, "get_runner_router", lambda: _RecordingRouter())
+    monkeypatch.setattr(pantheon_runtime, "get_runner_router", lambda: _RecordingRouter())
     resp = await client.get(f"/v1/sessions/{sid}?include_items=false&include_liveness=false")
 
     assert resp.status_code == 200, resp.text
@@ -400,9 +400,9 @@ async def test_usage_report_loads_each_session_tree_once(
     """
     from fastapi import FastAPI
 
-    from omnigent.server.feature_flags import Feature, FeatureFlags
-    from omnigent.server.routes.usage import create_usage_router
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.server.feature_flags import Feature, FeatureFlags
+    from pantheon.server.routes.usage import create_usage_router
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
 

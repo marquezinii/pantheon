@@ -14,7 +14,7 @@ import {
   writeThemePalette,
 } from "./themePalette";
 
-const STORAGE_KEY = "omnigent:ui-theme-palette";
+const STORAGE_KEY = "pantheon:ui-theme-palette";
 
 function lab([r, g, b]: Rgb): [number, number, number] {
   const [lr, lg, lb] = [r, g, b].map(linearChannel);
@@ -153,18 +153,18 @@ describe("themePalette", () => {
     expect(PALETTES[0].tokens.dark.sidebar).toBe("#0e0b19");
   });
 
-  it("uses white as the base for Omnigent dark form controls", () => {
+  it("uses white as the base for Pantheon dark form controls", () => {
     const omni = PALETTES.find((palette) => palette.id === "omni")!;
     expect(omni.tokens.dark.input).toBe("rgb(255 255 255 / 15%)");
   });
 
-  it("uses the Omnigent brand pink as the primary accent in both modes", () => {
+  it("uses the Pantheon brand pink as the primary accent in both modes", () => {
     const omni = PALETTES.find((palette) => palette.id === "omni")!;
     expect(omni.tokens.light.primary).toBe("#df3c85");
     expect(omni.tokens.dark.primary).toBe("#df3c85");
   });
 
-  it("uses magenta links with neutral support controls in Omnigent", () => {
+  it("uses magenta links with neutral support controls in Pantheon", () => {
     const omni = PALETTES.find((palette) => palette.id === "omni")!;
     for (const mode of ["light", "dark"] as const) {
       const tokens = omni.tokens[mode];

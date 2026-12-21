@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host import service
+from pantheon.host import service
 
 
 def _capture_runs(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
@@ -31,10 +31,10 @@ def _capture_runs(monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
 
 def test_enable_launchd_user_service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "state"))
     monkeypatch.setattr(service.platform, "system", lambda: "Darwin")
     monkeypatch.setattr(service.os, "getuid", lambda: 501)
-    monkeypatch.setattr(service.sys, "executable", "/opt/omnigent/bin/python")
+    monkeypatch.setattr(service.sys, "executable", "/opt/pantheon/bin/python")
     calls = _capture_runs(monkeypatch)
 
     installed = service.enable_user_host_service(
@@ -43,13 +43,13 @@ def test_enable_launchd_user_service(tmp_path: Path, monkeypatch: pytest.MonkeyP
     )
 
     payload = plistlib.loads(installed.path.read_bytes())
-    assert installed.path == tmp_path / "Library/LaunchAgents/ai.omnigent.host.plist"
-    assert payload["Label"] == "ai.omnigent.host"
+    assert installed.path == tmp_path / "Library/LaunchAgents/ai.pantheon.host.plist"
+    assert payload["Label"] == "ai.pantheon.host"
     assert payload["ProgramArguments"] == [
-        "/opt/omnigent/bin/python",
+        "/opt/pantheon/bin/python",
         "-P",
         "-m",
-        "omnigent.host.service_entry",
+        "pantheon.host.service_entry",
         "--server",
         "https://example.com",
     ]
@@ -57,7 +57,7 @@ def test_enable_launchd_user_service(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert payload["KeepAlive"] == {"SuccessfulExit": False}
     assert "ProcessType" not in payload
     assert calls == [
-        ["launchctl", "bootout", "gui/501/ai.omnigent.host"],
+        ["launchctl", "bootout", "gui/501/ai.pantheon.host"],
         [
             "launchctl",
             "bootstrap",
@@ -72,7 +72,7 @@ def test_disable_launchd_user_service(tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(service.platform, "system", lambda: "Darwin")
     monkeypatch.setattr(service.os, "getuid", lambda: 502)
-    path = tmp_path / "Library/LaunchAgents/ai.omnigent.host.plist"
+    path = tmp_path / "Library/LaunchAgents/ai.pantheon.host.plist"
     path.parent.mkdir(parents=True)
     path.write_text("old")
     calls = _capture_runs(monkeypatch)
@@ -82,8 +82,8 @@ def test_disable_launchd_user_service(tmp_path: Path, monkeypatch: pytest.Monkey
     assert removed.path == path
     assert not path.exists()
     assert calls == [
-        ["launchctl", "bootout", "gui/502/ai.omnigent.host"],
-        ["launchctl", "print", "gui/502/ai.omnigent.host"],
+        ["launchctl", "bootout", "gui/502/ai.pantheon.host"],
+        ["launchctl", "print", "gui/502/ai.pantheon.host"],
     ]
 
 
@@ -99,7 +99,7 @@ def test_disable_launchd_tolerates_stale_print_during_async_unload(
     monkeypatch.setattr(service.platform, "system", lambda: "Darwin")
     monkeypatch.setattr(service.os, "getuid", lambda: 502)
     monkeypatch.setattr(service, "_LAUNCHD_UNLOAD_POLL_INTERVAL", 0.0)
-    path = tmp_path / "Library/LaunchAgents/ai.omnigent.host.plist"
+    path = tmp_path / "Library/LaunchAgents/ai.pantheon.host.plist"
     path.parent.mkdir(parents=True)
     path.write_text("old")
     calls: list[list[str]] = []
@@ -118,9 +118,9 @@ def test_disable_launchd_tolerates_stale_print_during_async_unload(
     assert removed.path == path
     assert not path.exists()
     assert calls == [
-        ["launchctl", "bootout", "gui/502/ai.omnigent.host"],
-        ["launchctl", "print", "gui/502/ai.omnigent.host"],
-        ["launchctl", "print", "gui/502/ai.omnigent.host"],
+        ["launchctl", "bootout", "gui/502/ai.pantheon.host"],
+        ["launchctl", "print", "gui/502/ai.pantheon.host"],
+        ["launchctl", "print", "gui/502/ai.pantheon.host"],
     ]
 
 
@@ -137,7 +137,7 @@ def test_disable_launchd_removes_plist_even_when_job_never_unloads(
     monkeypatch.setattr(service.os, "getuid", lambda: 502)
     monkeypatch.setattr(service, "_LAUNCHD_UNLOAD_TIMEOUT", 0.0)
     monkeypatch.setattr(service, "_LAUNCHD_UNLOAD_POLL_INTERVAL", 0.0)
-    path = tmp_path / "Library/LaunchAgents/ai.omnigent.host.plist"
+    path = tmp_path / "Library/LaunchAgents/ai.pantheon.host.plist"
     path.parent.mkdir(parents=True)
     path.write_text("old")
     forgotten: list[service.HostService] = []
@@ -159,7 +159,7 @@ def test_enable_systemd_user_service(tmp_path: Path, monkeypatch: pytest.MonkeyP
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
     monkeypatch.setattr(service.platform, "system", lambda: "Linux")
-    monkeypatch.setattr(service.sys, "executable", "/opt/omnigent/bin/python")
+    monkeypatch.setattr(service.sys, "executable", "/opt/pantheon/bin/python")
     calls = _capture_runs(monkeypatch)
 
     installed = service.enable_user_host_service(
@@ -168,16 +168,16 @@ def test_enable_systemd_user_service(tmp_path: Path, monkeypatch: pytest.MonkeyP
     )
 
     unit = installed.path.read_text()
-    assert installed.path == tmp_path / "xdg/systemd/user/omnigent-host.service"
+    assert installed.path == tmp_path / "xdg/systemd/user/pantheon-host.service"
     assert 'Environment="HOME=' in unit
     assert (
-        'ExecStart="/opt/omnigent/bin/python" "-P" "-m" "omnigent.host.service_entry" "--local"'
+        'ExecStart="/opt/pantheon/bin/python" "-P" "-m" "pantheon.host.service_entry" "--local"'
     ) in unit
     assert "Restart=on-failure" in unit
     assert "RestartPreventExitStatus=78 143" in unit
     assert calls == [
         ["systemctl", "--user", "daemon-reload"],
-        ["systemctl", "--user", "enable", "--now", "omnigent-host.service"],
+        ["systemctl", "--user", "enable", "--now", "pantheon-host.service"],
     ]
 
 
@@ -198,7 +198,7 @@ def test_wrapper_launched_service_survives_interpreter_cache_cleanup(
     """Re-enabling through a wrapper replaces a service pinned to its disposable cache venv."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "xdg"))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "state"))
     monkeypatch.setattr(service.platform, "system", lambda: system)
     monkeypatch.setattr(service.os, "getuid", lambda: 501)
     cache_venv = tmp_path / "cache" / "wrapper-venv"
@@ -222,7 +222,7 @@ def test_wrapper_launched_service_survives_interpreter_cache_cleanup(
         "https://example.com",
         environment={
             **environment,
-            "OMNIGENT_WRAPPER_COMMAND": shlex.join(
+            "PANTHEON_WRAPPER_COMMAND": shlex.join(
                 [str(wrapper), "omni", "--profile", 'team "quoted"\\config']
             ),
         },
@@ -265,7 +265,7 @@ def test_wrapper_launched_service_survives_interpreter_cache_cleanup(
         pytest.param("wrapper omni", None, "Cannot find 'wrapper'", id="missing"),
         pytest.param("wrapper omni", 0o644, "Cannot find 'wrapper'", id="not-executable"),
         pytest.param(
-            "wrapper 'omni", 0o755, "Cannot parse OMNIGENT_WRAPPER_COMMAND", id="bad-quote"
+            "wrapper 'omni", 0o755, "Cannot parse PANTHEON_WRAPPER_COMMAND", id="bad-quote"
         ),
         pytest.param("wrapper omni\r", 0o755, "carriage return", id="carriage-return"),
     ],
@@ -285,9 +285,9 @@ def test_service_refuses_unusable_wrapper(
     if wrapper_mode is not None:
         (tmp_path / "wrapper").write_text("#!/bin/sh\n")
         (tmp_path / "wrapper").chmod(wrapper_mode)
-    environment = {"PATH": str(tmp_path), "OMNIGENT_WRAPPER_COMMAND": configured}
-    definition = tmp_path / "xdg/systemd/user/omnigent-host.service"
-    previous = b"[Service]\nExecStart=/missing/cache/python -m omnigent.host.service_entry\n"
+    environment = {"PATH": str(tmp_path), "PANTHEON_WRAPPER_COMMAND": configured}
+    definition = tmp_path / "xdg/systemd/user/pantheon-host.service"
+    previous = b"[Service]\nExecStart=/missing/cache/python -m pantheon.host.service_entry\n"
     if existing_definition:
         definition.parent.mkdir(parents=True)
         definition.write_bytes(previous)
@@ -331,7 +331,7 @@ def test_wrapper_command_keeps_quoted_words(
         None,
         {
             "PATH": str(selected.parent),
-            "OMNIGENT_WRAPPER_COMMAND": f"{executable} 'omni cli' --flag",
+            "PANTHEON_WRAPPER_COMMAND": f"{executable} 'omni cli' --flag",
         },
     )
 
@@ -358,16 +358,16 @@ def test_systemd_unit_escapes_specifiers_dollars_and_newlines() -> None:
 def test_service_persists_explicit_host_credentials_privately(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, system: str
 ) -> None:
-    from omnigent.cli import _build_host_daemon_env
+    from pantheon.cli import _build_host_daemon_env
 
     monkeypatch.setattr(
         service.os,
         "environ",
         {
             "HOME": str(tmp_path),
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "state"),
-            "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "MY_GATEWAY_TOKEN,ANTHROPIC_CUSTOM_HEADERS",
+            "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
+            "PANTHEON_DATA_DIR": str(tmp_path / "state"),
+            "PANTHEON_RUNNER_ENV_PASSTHROUGH": "MY_GATEWAY_TOKEN,ANTHROPIC_CUSTOM_HEADERS",
             "MY_GATEWAY_TOKEN": "synthetic-provider-key",
             "ANTHROPIC_CUSTOM_HEADERS": (
                 "x-databricks-use-coding-agent-mode: true\n"
@@ -407,7 +407,7 @@ def test_disable_systemd_user_service(tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / ".config"))
     monkeypatch.setattr(service.platform, "system", lambda: "Linux")
-    path = tmp_path / ".config/systemd/user/omnigent-host.service"
+    path = tmp_path / ".config/systemd/user/pantheon-host.service"
     path.parent.mkdir(parents=True)
     path.write_text("old")
     calls = _capture_runs(monkeypatch)
@@ -417,7 +417,7 @@ def test_disable_systemd_user_service(tmp_path: Path, monkeypatch: pytest.Monkey
     assert removed.path == path
     assert not path.exists()
     assert calls == [
-        ["systemctl", "--user", "disable", "--now", "omnigent-host.service"],
+        ["systemctl", "--user", "disable", "--now", "pantheon-host.service"],
         ["systemctl", "--user", "daemon-reload"],
     ]
 
@@ -430,8 +430,8 @@ def test_host_service_rejects_unsupported_platform(monkeypatch: pytest.MonkeyPat
 
 
 def test_service_entry_maps_fatal_host_exit(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.cli import cli
-    from omnigent.host import HOST_FATAL_EXIT_CODE, service_entry
+    from pantheon.cli import cli
+    from pantheon.host import HOST_FATAL_EXIT_CODE, service_entry
 
     monkeypatch.setattr(sys, "argv", ["service-entry", "--local"])
 
@@ -453,12 +453,12 @@ def test_service_entry_waits_while_another_daemon_serves_the_workspace(
     """
     from types import SimpleNamespace
 
-    from omnigent import cli as cli_module
-    from omnigent.host import service_entry
+    from pantheon import cli as cli_module
+    from pantheon.host import service_entry
 
     monkeypatch.setattr(sys, "argv", ["service-entry", "--server", "https://ws.example.com"])
     monkeypatch.setattr(cli_module, "_resolve_host_server", lambda server: server)
-    sibling = SimpleNamespace(pid=4242, target="https://other.example.com/api/2.0/omnigent")
+    sibling = SimpleNamespace(pid=4242, target="https://other.example.com/api/2.0/pantheon")
     answers = [sibling, sibling, None]
     monkeypatch.setattr(cli_module, "_same_workspace_daemon", lambda _url: answers.pop(0))
     sleeps: list[float] = []
@@ -474,8 +474,8 @@ def test_service_entry_waits_while_another_daemon_serves_the_workspace(
 
 
 def test_service_entry_local_mode_does_not_wait(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent import cli as cli_module
-    from omnigent.host import service_entry
+    from pantheon import cli as cli_module
+    from pantheon.host import service_entry
 
     monkeypatch.setattr(sys, "argv", ["service-entry", "--local"])
 

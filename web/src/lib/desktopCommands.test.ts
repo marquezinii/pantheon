@@ -20,7 +20,7 @@ let setDesktopCommandState: ReturnType<typeof vi.fn<(state: DesktopCommandState)
 function installShell(): void {
   unsubscribe = vi.fn();
   setDesktopCommandState = vi.fn<(state: DesktopCommandState) => void>();
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).pantheonDesktop = {
     kind: "electron",
     setBadgeCount: () => {},
     notify: async () => false,
@@ -57,7 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   resetDesktopCommandsForTests();
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
   document.body.innerHTML = "";
 });
 
@@ -244,8 +244,8 @@ describe("useDesktopCommand", () => {
   });
 
   it("stays inert on shells without the command bridge", async () => {
-    delete (window as unknown as Record<string, unknown>).omnigentDesktop;
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    delete (window as unknown as Record<string, unknown>).pantheonDesktop;
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       setBadgeCount: () => {},
       notify: async () => false,

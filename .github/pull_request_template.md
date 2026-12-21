@@ -104,7 +104,7 @@ If you chose No, DELETE THIS WHOLE SECTION. The complete changelog will still
 use the PR title and credit the author. A Breaking change must always keep
 this section.
 
-Example:  `omnigent run --watch` reruns an agent when files change
+Example:  `pantheon run --watch` reruns an agent when files change
 -->
 
 <Add a line to describe the change, else delete this section>

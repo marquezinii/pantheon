@@ -27,16 +27,16 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
-import omnigent.db.utils as db_utils
-import omnigent.server.routes.sessions as sessions_routes
-import omnigent.server.session_pull_requests as server_prs
-from omnigent.db.utils import get_or_create_engine
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.routes.sessions import SessionLiveness, create_sessions_router
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+import pantheon.db.utils as db_utils
+import pantheon.server.routes.sessions as sessions_routes
+import pantheon.server.session_pull_requests as server_prs
+from pantheon.db.utils import get_or_create_engine
+from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
+from pantheon.server.routes.sessions import SessionLiveness, create_sessions_router
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import recorded_statements
 from tests._helpers.websocket import receive_json_before
 from tests.server.test_session_read_checkout_budget import meter_engine
@@ -463,7 +463,7 @@ def test_read_state_put_pushes_changed_frame(app: FastAPI, stores, fast_rescan: 
             assert item["viewer_unread"] is True
             assert item["viewer_last_seen"] == 4_999
             assert item["viewer_read_state_revision"] == int(
-                response.headers["X-Omnigent-Read-State-Revision"]
+                response.headers["X-Pantheon-Read-State-Revision"]
             )
     finally:
         sessions_routes._prune_session_read_state(s1)
@@ -618,7 +618,7 @@ def test_watch_set_truncated_at_cap(
     s1 = _seed_session(stores, owner=ALICE, title="one")
     s2 = _seed_session(stores, owner=ALICE, title="two")
     s3 = _seed_session(stores, owner=ALICE, title="three")
-    with caplog.at_level(logging.WARNING, logger="omnigent.server.routes.sessions"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.server.routes.sessions"):
         with TestClient(app).websocket_connect(
             "/v1/sessions/updates", headers={"X-Forwarded-Email": ALICE}
         ) as ws:
@@ -782,13 +782,13 @@ def test_session_added_for_watched_session_pushes_access_changed(
 def test_pin_label_collapses_to_canonical_key_on_the_wire(
     app: FastAPI, stores, fast_rescan: None
 ) -> None:
-    """Pins are stored per-user (``omnigent.pinned.<user>``), but the watch
+    """Pins are stored per-user (``pantheon.pinned.<user>``), but the watch
     stream collapses the caller's own pin key to the canonical
-    ``omnigent.pinned`` and never emits another user's per-user key. Exercised
+    ``pantheon.pinned`` and never emits another user's per-user key. Exercised
     via the normal rescan-diff path: pinning a watched session out of band
     surfaces on the next ``changed`` frame (``fast_rescan`` shrinks the tick).
     """
-    from omnigent.stores.conversation_store import pinned_label_key
+    from pantheon.stores.conversation_store import pinned_label_key
 
     conversation_store, _agent_store, _permission_store = stores
     s1 = _seed_session(stores, owner=ALICE, title="watched")
@@ -811,7 +811,7 @@ def test_pin_label_collapses_to_canonical_key_on_the_wire(
         assert s1 in items
         labels = items[s1]["labels"]
         # Alice's pin surfaces as the canonical bare key…
-        assert labels.get("omnigent.pinned") == "1721760000000"
+        assert labels.get("pantheon.pinned") == "1721760000000"
         # …and neither per-user key (hers or Bob's) leaks onto the wire.
         assert pinned_label_key(ALICE) not in labels
         assert pinned_label_key(BOB) not in labels
@@ -838,7 +838,7 @@ def comment_clock(monkeypatch: pytest.MonkeyPatch) -> dict[str, int]:
     """
     state = {"now": 1_000}
     monkeypatch.setattr(
-        "omnigent.stores.comment_store.sqlalchemy_store.now_epoch_us",
+        "pantheon.stores.comment_store.sqlalchemy_store.now_epoch_us",
         lambda: state["now"] * _US,
     )
     return state
@@ -893,7 +893,7 @@ def test_reported_pull_request_reaches_the_session_list_and_stream(
     its list item instead of asking the runner, so they keep showing it
     while the host is offline.
     """
-    from omnigent.stores.session_pull_request_store import (
+    from pantheon.stores.session_pull_request_store import (
         FetchedState,
         PullRequestReport,
         SessionPullRequestStore,
@@ -1008,7 +1008,7 @@ def test_pull_requests_a_side_chat_reports_are_linked_to_its_editable_sources(
     app: FastAPI, stores, db_uri: str
 ) -> None:
     """A nested side chat's PR reaches each source it forked from, not one it only views."""
-    from omnigent.stores.conversation_store import (
+    from pantheon.stores.conversation_store import (
         SIDE_CHAT_LABEL_KEY,
         SIDE_CHAT_SOURCE_LABEL_KEY,
     )
@@ -1073,8 +1073,8 @@ def test_listed_sessions_that_need_it_are_refreshed_in_the_background(
     holds their runner; fresh ones, and sessions whose runner is elsewhere, are not."""
     import time
 
-    from omnigent.server.session_pull_requests import PullRequestRefresher
-    from omnigent.stores.session_pull_request_store import (
+    from pantheon.server.session_pull_requests import PullRequestRefresher
+    from pantheon.stores.session_pull_request_store import (
         FetchedState,
         PullRequestReport,
         SessionPullRequestStore,
@@ -1107,7 +1107,7 @@ def test_listed_sessions_that_need_it_are_refreshed_in_the_background(
         def runner_is_online(self, runner_id: str) -> bool:
             return runner_id == "runner-here"
 
-    monkeypatch.setattr("omnigent.runtime.get_runner_router", lambda: _RunnerRouter())
+    monkeypatch.setattr("pantheon.runtime.get_runner_router", lambda: _RunnerRouter())
     never_imported, fresh, stale = (
         _seed_session(stores, owner=ALICE, title=title, runner_id="runner-here")
         for title in ("new", "fresh", "stale")

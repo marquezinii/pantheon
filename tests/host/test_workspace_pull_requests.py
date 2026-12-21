@@ -18,14 +18,14 @@ import httpx
 import pytest
 from connectrpc.code import Code
 
-from omnigent import config
-from omnigent.api.workspace.v1alpha1 import workspace_pb2 as pb
-from omnigent.host.frames import HostWorkspaceCallFrame, PullRequestVouch
-from omnigent.host.workspace_methods import WORKSPACE_METHODS
-from omnigent.host.workspace_payloads import payload_dict
-from omnigent.host.workspace_service import serve_tunnel_call, start_workspace_socket
-from omnigent.host.workspace_tokens import mint_token
-from omnigent.runner import (
+from pantheon import config
+from pantheon.api.workspace.v1alpha1 import workspace_pb2 as pb
+from pantheon.host.frames import HostWorkspaceCallFrame, PullRequestVouch
+from pantheon.host.workspace_methods import WORKSPACE_METHODS
+from pantheon.host.workspace_payloads import payload_dict
+from pantheon.host.workspace_service import serve_tunnel_call, start_workspace_socket
+from pantheon.host.workspace_tokens import mint_token
+from pantheon.runner import (
     github_images,
     github_lifecycle,
     github_lookup,
@@ -37,16 +37,16 @@ from omnigent.runner import (
     github_stack,
     pr_resource,
 )
-from omnigent.runner.github_images import ImageRefused, PullRequestImage
-from omnigent.runner.pull_request_errors import (
+from pantheon.runner.github_images import ImageRefused, PullRequestImage
+from pantheon.runner.pull_request_errors import (
     SANDBOX_ACCOUNT_MESSAGE,
     CommentChangedError,
     PullRequestChangedError,
     PullRequestError,
     UnknownOutcomeError,
 )
-from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
-from omnigent.workspace_fs import WorkspaceReader
+from pantheon.runner.session_prs import PullRequestRef, SessionPrRegistry
+from pantheon.workspace_fs import WorkspaceReader
 from tests._helpers.connect_stream import connect_frame, end_of_stream_code
 from tests.host.test_workspace_methods import (
     _PULL_REQUEST_OWNER_METHODS,
@@ -64,7 +64,7 @@ _PULL_REQUEST_METHODS = sorted(name for name, m in WORKSPACE_METHODS.items() if 
 
 @pytest.fixture(autouse=True)
 def _own_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
 
 
 @pytest.fixture
@@ -194,7 +194,7 @@ async def test_the_servers_vouch_reaches_the_read_on_its_worker_thread(
 def gh_stamps(monkeypatch: pytest.MonkeyPatch) -> list[tuple[bool, bool]]:
     """Each gh process the provider's real read starts: the read-budget and ETag-reads flags it
     ran under. Only gh itself is faked, answering every call with an empty list."""
-    from omnigent.runner import github_etag_reads
+    from pantheon.runner import github_etag_reads
 
     seen: list[tuple[bool, bool]] = []
 
@@ -337,10 +337,10 @@ async def test_the_direct_socket_serves_no_pull_request_whatever_the_call_claims
     )
     forged = {
         "Authorization": f"Bearer {token}",
-        "X-Omnigent-Session": _SESSION,
-        "X-Omnigent-Vouch": '{"server_tracked": true}',
+        "X-Pantheon-Session": _SESSION,
+        "X-Pantheon-Vouch": '{"server_tracked": true}',
     }
-    service = "/omnigent.api.workspace.v1alpha1.WorkspaceService"
+    service = "/pantheon.api.workspace.v1alpha1.WorkspaceService"
     try:
         transport = httpx.AsyncHTTPTransport(uds=str(listener.path))
         async with httpx.AsyncClient(transport=transport, base_url="http://workspace") as http:
@@ -1318,7 +1318,7 @@ async def test_a_malformed_review_change_is_refused_as_invalid_input_before_gith
 async def test_a_change_the_recorder_skips_reaches_the_failing_gh_not_github(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    from omnigent.runner import github_reviews
+    from pantheon.runner import github_reviews
 
     real_edit = github_reviews.edit_comment
     record_github_changes(monkeypatch)
@@ -1521,7 +1521,7 @@ async def test_the_host_refuses_an_image_read_the_server_would_have(
 @pytest.fixture
 def account_store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[list[str]]:
     """A config of its own for saved accounts; answers the gh commands a call ran with nothing."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setattr(pr_resource, "pr_info", lambda _root, **_kwargs: {"object": "info"})
     commands: list[list[str]] = []
 
@@ -1892,7 +1892,7 @@ async def test_a_hosts_change_isnt_hidden_by_a_kept_etag_read(
 ) -> None:
     """GetPullRequest → EnableAutoMerge → GetPullRequest on the host, with github_etag_reads on:
     auto-merge moves no ETag GitHub's REST API offers, so the host's own change must show."""
-    from omnigent.runner import github_etag_reads
+    from pantheon.runner import github_etag_reads
 
     github_etag_reads.forget_all()
     auto_merge: list[dict[str, Any] | None] = [None]
@@ -1966,7 +1966,7 @@ async def test_a_hosts_change_isnt_hidden_by_a_kept_etag_read(
 
 
 def test_the_read_only_methods_are_methods_the_host_serves() -> None:
-    from omnigent.host import workspace_pull_requests
+    from pantheon.host import workspace_pull_requests
 
     # A misspelt read would only forget too often, but a renamed one should be noticed.
     assert (

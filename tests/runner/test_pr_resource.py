@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-import omnigent.git_providers as provider_registry
-from omnigent.errors import OmnigentError
-from omnigent.git_providers import (
+import pantheon.git_providers as provider_registry
+from pantheon.errors import PantheonError
+from pantheon.git_providers import (
     FacetModules,
     Instances,
     ParsedPullRequest,
@@ -23,14 +23,14 @@ from omnigent.git_providers import (
     load_facet,
     reset_for_tests,
 )
-from omnigent.runner import github_resource, pr_resource
-from omnigent.runner.git_providers import (
+from pantheon.runner import github_resource, pr_resource
+from pantheon.runner.git_providers import (
     ProviderCapabilities,
     offered_capabilities,
     with_offered_capabilities,
 )
-from omnigent.runner.pr_resource import ProviderResolution
-from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+from pantheon.runner.pr_resource import ProviderResolution
+from pantheon.runner.session_prs import PullRequestRef, SessionPrRegistry
 from tests.budgets import budget
 from tests.runner.git_provider_fixtures import register_provider
 
@@ -70,10 +70,10 @@ _GIT_IDENTITY = {
 def _isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     """No ambient provider hosts, gh sign-ins, git config, or session registry."""
     monkeypatch.setattr(provider_registry.importlib.metadata, "entry_points", lambda **_: ())
-    for name in ("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", "GH_HOST"):
+    for name in ("PANTHEON_GIT_PROVIDER_GITHUB_HOSTS", "GH_HOST"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path / "gh"))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     for name, value in _GIT_IDENTITY.items():
@@ -452,7 +452,7 @@ def test_an_unknown_origin_is_an_unsupported_remote(
     assert (session["prs"], session["tracking_available"]) == ([], True)
     assert pr_resource.pr_changed_files(str(repo))["data"] == []
     assert pr_resource.pr_diff(str(repo))["patch"] == ""
-    with pytest.raises(OmnigentError, match="is not available locally"):
+    with pytest.raises(PantheonError, match="is not available locally"):
         pr_resource.pr_file_diff(str(repo), "main", "a.txt")
 
 
@@ -476,7 +476,7 @@ def test_an_unclaimed_origin_does_not_require_github_auth(
     assert info["remote_host"] == host_of(remote)
     assert info["auth"] is None
 
-    _git(repo, "config", "--local", "omnigent.gitprovider", "github")
+    _git(repo, "config", "--local", "pantheon.gitprovider", "github")
     info = pr_resource.pr_info(str(repo))
 
     assert (info["available"], info["provider"]) == (True, "github")
@@ -565,13 +565,13 @@ def test_only_the_repository_config_pins_the_provider(
 ) -> None:
     _git(repo, "remote", "add", "origin", "https://github.com/acme/repo.git")
     global_config = tmp_path / "global.gitconfig"
-    _git(repo, "config", "--file", str(global_config), "omnigent.gitprovider", "forgejo")
+    _git(repo, "config", "--file", str(global_config), "pantheon.gitprovider", "forgejo")
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(global_config))
-    assert _git_value(repo, "config", "--get", "omnigent.gitprovider") == "forgejo"
+    assert _git_value(repo, "config", "--get", "pantheon.gitprovider") == "forgejo"
 
     assert pr_resource.resolve_provider(str(repo)) == ProviderResolution("github", "github.com")
 
-    _git(repo, "config", "omnigent.gitprovider", "Example_Forge")
+    _git(repo, "config", "pantheon.gitprovider", "Example_Forge")
     worktree = tmp_path / "worktree"
     _git(repo, "worktree", "add", "-q", "-b", "other", str(worktree))
 
@@ -611,7 +611,7 @@ def test_attaching_without_a_facet_preserves_the_registry(
 
 def test_git_config_provider_wins_over_remote_matching(repo: Path) -> None:
     _git(repo, "remote", "add", "origin", "https://github.com/acme/repo.git")
-    _git(repo, "config", "omnigent.gitprovider", "Example_Forge")
+    _git(repo, "config", "pantheon.gitprovider", "Example_Forge")
 
     assert pr_resource.resolve_provider(str(repo)) == ProviderResolution(
         "example_forge", "github.com"
@@ -622,7 +622,7 @@ def test_a_configured_provider_without_a_facet_is_unsupported(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _git(repo, "remote", "add", "origin", "https://github.com/acme/repo.git")
-    _git(repo, "config", "omnigent.gitprovider", "forgejo")
+    _git(repo, "config", "pantheon.gitprovider", "forgejo")
     _forbid_gh(monkeypatch)
 
     info = pr_resource.pr_info(str(repo))
@@ -672,7 +672,7 @@ def test_workspaces_without_a_network_remote_use_the_first_provider(
 
 def test_a_tracked_pr_decides_the_provider(repo: Path) -> None:
     _git(repo, "remote", "add", "origin", "https://unknown-forge.example.test/g/p.git")
-    _git(repo, "config", "omnigent.gitprovider", "forgejo")
+    _git(repo, "config", "pantheon.gitprovider", "forgejo")
     url = "https://github.com/acme/repo/pull/7"
     SessionPrRegistry("session").record(
         [PullRequestRef.from_url(url)], relationship="attached", source="test"
@@ -694,12 +694,12 @@ def test_the_github_facet_loads_without_the_panel_module() -> None:
     """
     probe = (
         "import sys\n"
-        "from omnigent.git_providers import load_facet\n"
-        "from omnigent.runner.git_providers import PullRequestFacet\n"
+        "from pantheon.git_providers import load_facet\n"
+        "from pantheon.runner.git_providers import PullRequestFacet\n"
         "facet = load_facet('github', 'pull_requests')\n"
         "assert isinstance(facet, PullRequestFacet), facet\n"
         f"assert facet.capabilities.to_json() == {GITHUB_CAPABILITIES!r}\n"
-        "assert 'omnigent.runner.github_resource' not in sys.modules\n"
+        "assert 'pantheon.runner.github_resource' not in sys.modules\n"
     )
     child_env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}
 
@@ -763,8 +763,8 @@ def test_work_outside_a_request_follows_the_last_stamp() -> None:
 async def test_the_runner_serves_each_github_request_under_its_read_budget_stamp(
     path: str, query: bytes, on: bool
 ) -> None:
-    from omnigent.runner.resource_routes import _GitHubReadBudget
-    from omnigent.runner.slow_io import run_provider_cli
+    from pantheon.runner.resource_routes import _GitHubReadBudget
+    from pantheon.runner.slow_io import run_provider_cli
 
     seen: list[bool] = []
 
@@ -797,9 +797,9 @@ async def test_the_runner_serves_each_github_request_under_its_read_budget_stamp
 async def test_the_runner_serves_each_github_request_under_its_etag_reads_stamp(
     query: bytes, on: bool
 ) -> None:
-    from omnigent.runner import github_etag_reads
-    from omnigent.runner.resource_routes import _GitHubReadBudget
-    from omnigent.runner.slow_io import run_provider_cli
+    from pantheon.runner import github_etag_reads
+    from pantheon.runner.resource_routes import _GitHubReadBudget
+    from pantheon.runner.slow_io import run_provider_cli
 
     seen: list[bool] = []
 
@@ -822,8 +822,8 @@ async def test_the_runner_serves_each_github_request_under_its_etag_reads_stamp(
 async def test_a_github_write_through_the_runner_drops_kept_etag_reads(
     method: str, forgets: bool
 ) -> None:
-    from omnigent.runner import github_etag_reads
-    from omnigent.runner.resource_routes import _GitHubReadBudget
+    from pantheon.runner import github_etag_reads
+    from pantheon.runner.resource_routes import _GitHubReadBudget
 
     github_etag_reads.forget_all()
     read = github_etag_reads.Pass((_ETAG_PR, ""), github_etag_reads.generation(), None, {}, None)

@@ -277,7 +277,7 @@ describe("a factory-team block in a Lead's reply", () => {
     const transcript = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     transcript.setQueryData(["session", LEAD_SESSION], {
       projectId: PROJECT_ID,
-      labels: roleSession ? { "omnigent.project_identity_id": "orchestrator" } : {},
+      labels: roleSession ? { "pantheon.project_identity_id": "orchestrator" } : {},
     });
     transcript.setQueryData(["projects"], []);
     return render(

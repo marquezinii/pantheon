@@ -36,18 +36,18 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from jwt.algorithms import ECAlgorithm, RSAAlgorithm
 
-from omnigent.server.admin_list import AdminList
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.device_grant_store import DeviceGrantStore
-from omnigent.server.oidc import OIDCConfig
-from omnigent.server.routes.auth import (
+from pantheon.server.admin_list import AdminList
+from pantheon.server.auth import UnifiedAuthProvider
+from pantheon.server.device_grant_store import DeviceGrantStore
+from pantheon.server.oidc import OIDCConfig
+from pantheon.server.routes.auth import (
     _AUTH_STATE_COOKIE_PLAIN,
     _resolve_oidc_email,
     _validate_id_token,
     create_auth_router,
 )
-from omnigent.server.routes.device_auth import create_device_auth_router
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.server.routes.device_auth import create_device_auth_router
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 _TEST_SECRET = bytes.fromhex("aa" * 32)
 _ISSUER = "https://accounts.google.com"
@@ -76,13 +76,13 @@ def _oidc_config(
     ``email_verified`` gate from the domain-allowlist check.
 
     :param skip_email_verification: Waive the ``email_verified`` gate,
-        as ``OMNIGENT_OIDC_SKIP_EMAIL_VERIFICATION`` would.
+        as ``PANTHEON_OIDC_SKIP_EMAIL_VERIFICATION`` would.
     :param email_claim: Claim carrying the email identity, as
-        ``OMNIGENT_OIDC_EMAIL_CLAIM`` would set it.
+        ``PANTHEON_OIDC_EMAIL_CLAIM`` would set it.
     :param require_reauth: Verify ``auth_time`` on forced re-authentication,
-        as ``OMNIGENT_OIDC_REQUIRE_REAUTH`` would set it.
+        as ``PANTHEON_OIDC_REQUIRE_REAUTH`` would set it.
     :param reauth_prompt: Send ``prompt=login`` and ``max_age`` on forced
-        re-authentication, as ``OMNIGENT_OIDC_REAUTH_PROMPT`` would set it.
+        re-authentication, as ``PANTHEON_OIDC_REAUTH_PROMPT`` would set it.
     """
     return OIDCConfig(
         issuer=_ISSUER,
@@ -352,7 +352,7 @@ def test_callback_skip_verification_flag_admits_unverified(
     Models Okta tiers that drop ``email_verified`` for
     directory-provisioned users: the same absent-claim token rejected
     by default (covered above) mints a session when the operator has
-    opted out via ``OMNIGENT_OIDC_SKIP_EMAIL_VERIFICATION``.
+    opted out via ``PANTHEON_OIDC_SKIP_EMAIL_VERIFICATION``.
     """
     client, keys = callback_client
     token = keys.sign_id_token(claims)
@@ -378,7 +378,7 @@ def test_callback_custom_email_claim_admits_upn(
 
     Models Microsoft Entra ID id_tokens that carry only
     ``preferred_username`` (the UPN) and no ``email`` claim: with the
-    claim configured via ``OMNIGENT_OIDC_EMAIL_CLAIM`` and the
+    claim configured via ``PANTHEON_OIDC_EMAIL_CLAIM`` and the
     verification opt-out set (a custom claim has no ``email_verified``
     marker), the UPN mints the session. Before the fix this token was
     rejected outright. Surrounding whitespace is removed before the
@@ -453,7 +453,7 @@ def test_callback_custom_email_claim_still_requires_verification_optout(
     nothing about a custom identity claim — a token carrying
     ``email_verified: true`` for a *different* address must not smuggle
     the custom claim past the gate. Without
-    ``OMNIGENT_OIDC_SKIP_EMAIL_VERIFICATION`` both shapes are rejected.
+    ``PANTHEON_OIDC_SKIP_EMAIL_VERIFICATION`` both shapes are rejected.
     """
     client, keys = callback_client
     token = keys.sign_id_token(claims)
@@ -746,7 +746,7 @@ def test_cli_ticket_generic_oidc_reauth_round_trip(
     consent = client.get(callback.headers["location"])
     assert "Authorize sign-in" in consent.text
     poll_params = {"ticket": created["ticket"]}
-    poll_headers = {"X-Omnigent-Code-Verifier": verifier}
+    poll_headers = {"X-Pantheon-Code-Verifier": verifier}
     assert (
         client.get("/auth/cli-poll", params=poll_params, headers=poll_headers).status_code == 202
     )
@@ -809,7 +809,7 @@ def test_cli_approval_requires_authentication_for_its_ticket(
     )
     assert "<h1>Approved</h1>" not in approval.text
     poll_params = {"ticket": ticket}
-    poll_headers = {"X-Omnigent-Code-Verifier": verifier}
+    poll_headers = {"X-Pantheon-Code-Verifier": verifier}
     assert (
         client.get("/auth/cli-poll", params=poll_params, headers=poll_headers).status_code == 202
     )
@@ -924,8 +924,8 @@ def test_cli_ticket_fulfillment_issues_refresh_grant(
     This is the renewal path that keeps an unattended host alive past
     session-JWT expiry.
     """
-    from omnigent.server.device_grant_store import DeviceGrantStore
-    from omnigent.server.routes.device_auth import create_oauth_token_router
+    from pantheon.server.device_grant_store import DeviceGrantStore
+    from pantheon.server.routes.device_auth import create_oauth_token_router
 
     keys = _IdpKeys()
     perm_store = SqlAlchemyPermissionStore(db_uri)

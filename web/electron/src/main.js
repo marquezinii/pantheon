@@ -1,12 +1,12 @@
-// Omnigent desktop shell — Electron edition.
+// Pantheon desktop shell — Electron edition.
 //
 // A deliberately thin Electron wrapper around the existing web UI. It bundles
 // small shell-owned surfaces (setup, About, update notices); the real
-// application UI is the SPA served by the Omnigent server itself. At startup we read a persisted
+// application UI is the SPA served by the Pantheon server itself. At startup we read a persisted
 // server URL and, if present, load it directly so the user lands in the same
 // UI they'd see in a browser — now with OS-native notifications and a
 // dock/taskbar badge (wired up on the web side via `src/lib/nativeBridge.ts`,
-// which detects the Electron preload on `window.omnigentDesktop`).
+// which detects the Electron preload on `window.pantheonDesktop`).
 //
 // The "load the server's own SPA" model means there is ZERO UI duplication
 // here: change the web app and the desktop app changes with it on next launch.
@@ -45,7 +45,7 @@ const { readFindSeed } = require("./findSeed");
 const fs = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
-const { omnigentBuild } = require("../package.json");
+const { pantheonBuild } = require("../package.json");
 const { execFile } = require("node:child_process");
 const { registerLocalhostCors } = require("./localhost_cors");
 const {
@@ -74,7 +74,7 @@ const {
   parseManifestAuth,
   sanitizeServerName,
 } = require("./url");
-const { parseOmnigentDeepLink, chooseDeepLinkStrategy, acceptCliDeepLink } = require("./deepLink");
+const { parsePantheonDeepLink, chooseDeepLinkStrategy, acceptCliDeepLink } = require("./deepLink");
 const { startDesktopOpenServer } = require("./desktopOpenServer");
 const {
   createDatabricksHostIdentities,
@@ -200,7 +200,7 @@ const {
   sessionWindowPath,
   withoutSessionWindowQuery,
 } = require("./sessionWindows");
-const omnigentCli = require("./omnigent_cli");
+const pantheonCli = require("./pantheon_cli");
 const { workspaceSocketRequest } = require("./workspaceSocket");
 const { createWorkspaceSshForwards } = require("./workspaceSshForwards");
 const { createSshHostStore } = require("./sshHosts");
@@ -234,9 +234,9 @@ const SERVER_SELECTOR_V2_PAGE = path.join(
 );
 const SERVER_SELECTOR_V2_PAGE_URL = pathToFileURL(SERVER_SELECTOR_V2_PAGE);
 
-/** True when OMNIGENT_SERVER_SELECTOR_V2 forces the wizard on (CI/dev override). */
+/** True when PANTHEON_SERVER_SELECTOR_V2 forces the wizard on (CI/dev override). */
 function serverSelectorV2EnvForced() {
-  return process.env.OMNIGENT_SERVER_SELECTOR_V2 === "1";
+  return process.env.PANTHEON_SERVER_SELECTOR_V2 === "1";
 }
 
 /** V2 defaults on for macOS users. */
@@ -265,13 +265,13 @@ function setupPagePath() {
  * The wizard's Vite dev-server URL, used only in an unpackaged build with the
  * wizard enabled. Defaults to the fixed port the `dev:server-selector-v2` script
  * pins (see web/vite.server-selector-v2.config.ts);
- * OMNIGENT_SERVER_SELECTOR_V2_DEV_URL overrides it. Null when not applicable, so
+ * PANTHEON_SERVER_SELECTOR_V2_DEV_URL overrides it. Null when not applicable, so
  * a packaged build always loads the file://.
  */
 function serverSelectorV2DevUrl() {
   if (app.isPackaged || !serverSelectorV2Enabled()) return null;
   return (
-    process.env.OMNIGENT_SERVER_SELECTOR_V2_DEV_URL ||
+    process.env.PANTHEON_SERVER_SELECTOR_V2_DEV_URL ||
     "http://localhost:5174/server-selector-v2.html"
   );
 }
@@ -279,27 +279,27 @@ function serverSelectorV2DevUrl() {
 /**
  * Dev-only onboarding mock, driven by env vars so the wizard's four desktop
  * variants can be exercised in the real Electron shell without managed
- * preferences or a real server. Translates OMNIGENT_ONBOARDING_MOCK* into the `?mock=1&…` query the
+ * preferences or a real server. Translates PANTHEON_ONBOARDING_MOCK* into the `?mock=1&…` query the
  * renderer's mockSetup.ts reads. Empty (no query) unless the mock is on, and
  * never active in a packaged build. See web/src/pages/onboarding/mockSetup.ts.
  *
- *   OMNIGENT_ONBOARDING_MOCK=1                 enable
- *   OMNIGENT_ONBOARDING_MOCK_MANAGED=url,url   managed preset servers
- *   OMNIGENT_ONBOARDING_MOCK_RECENTS=url,url   recent servers
- *   OMNIGENT_ONBOARDING_MOCK_INSTALLED=1       returning user
- *   OMNIGENT_ONBOARDING_MOCK_REMOTE_ENV=1      offer the remote environment
+ *   PANTHEON_ONBOARDING_MOCK=1                 enable
+ *   PANTHEON_ONBOARDING_MOCK_MANAGED=url,url   managed preset servers
+ *   PANTHEON_ONBOARDING_MOCK_RECENTS=url,url   recent servers
+ *   PANTHEON_ONBOARDING_MOCK_INSTALLED=1       returning user
+ *   PANTHEON_ONBOARDING_MOCK_REMOTE_ENV=1      offer the remote environment
  *
  * @returns {string} A query string without the leading "?", or "".
  */
 function onboardingMockSearch() {
-  if (app.isPackaged || process.env.OMNIGENT_ONBOARDING_MOCK !== "1") return "";
+  if (app.isPackaged || process.env.PANTHEON_ONBOARDING_MOCK !== "1") return "";
   const p = new URLSearchParams({ mock: "1" });
-  if (process.env.OMNIGENT_ONBOARDING_MOCK_MANAGED)
-    p.set("managed", process.env.OMNIGENT_ONBOARDING_MOCK_MANAGED);
-  if (process.env.OMNIGENT_ONBOARDING_MOCK_RECENTS)
-    p.set("recents", process.env.OMNIGENT_ONBOARDING_MOCK_RECENTS);
-  if (process.env.OMNIGENT_ONBOARDING_MOCK_INSTALLED === "1") p.set("installed", "1");
-  if (process.env.OMNIGENT_ONBOARDING_MOCK_REMOTE_ENV === "1") p.set("remote", "1");
+  if (process.env.PANTHEON_ONBOARDING_MOCK_MANAGED)
+    p.set("managed", process.env.PANTHEON_ONBOARDING_MOCK_MANAGED);
+  if (process.env.PANTHEON_ONBOARDING_MOCK_RECENTS)
+    p.set("recents", process.env.PANTHEON_ONBOARDING_MOCK_RECENTS);
+  if (process.env.PANTHEON_ONBOARDING_MOCK_INSTALLED === "1") p.set("installed", "1");
+  if (process.env.PANTHEON_ONBOARDING_MOCK_REMOTE_ENV === "1") p.set("remote", "1");
   return p.toString();
 }
 
@@ -308,7 +308,7 @@ function onboardingMockSearch() {
  * (a query string without the leading "?", or empty).
  *
  * In dev with the wizard flag on, try the Vite dev server over http (so the
- * wizard gets HMR — it still runs in this window, keeping the omnigentSetup
+ * wizard gets HMR — it still runs in this window, keeping the pantheonSetup
  * bridge). If that server isn't running, loadURL rejects and we fall back to
  * the bundled file:// page. Prod always loads file://. Returns the load promise.
  *
@@ -387,7 +387,7 @@ const BROWSER_VIEW_PRELOAD =
 /** Absolute path to the app icon (PNG works for the macOS dock at runtime). */
 const ICON_PNG = path.join(__dirname, "..", "icons", "icon.png");
 
-const isDevBuild = !app.isPackaged || omnigentBuild === "dev";
+const isDevBuild = !app.isPackaged || pantheonBuild === "dev";
 const getUserDefault =
   !app.isPackaged && process.platform === "darwin"
     ? getDevUserDefault
@@ -489,8 +489,8 @@ async function approveSshPreviewHost(win, serverUrl, destination, needsVerificat
     detail:
       `${new URL(serverUrl).host} says this session runs on the SSH destination "${destination}". ` +
       (needsVerification
-        ? "Omnigent will use your SSH config and keys to check its running host identity first. It won't install software, start a host or sign in. "
-        : "Omnigent has already checked this destination. ") +
+        ? "Pantheon will use your SSH config and keys to check its running host identity first. It won't install software, start a host or sign in. "
+        : "Pantheon has already checked this destination. ") +
       "Sessions there, and their agents, could then open localhost, 127.0.0.1 and *.localhost pages in the Browser pane. Those are this computer's own ports, including any you forward from that host.\n\n" +
       `Allow only if you recognize "${destination}".`,
   });
@@ -554,8 +554,8 @@ async function approveSshTarget(win, serverUrl, alias) {
     detail:
       `Server: ${serverUrl}\n\n` +
       `${host} says this session's host runs on the SSH destination "${alias}". ` +
-      "Omnigent would connect with your SSH config and keys, check that the host is there, and read files from it directly instead of through the server.\n\n" +
-      "Allow covers every SSH destination this server suggests from now on, so Omnigent won't ask again for it. To be asked again for its new hosts, remove it from ssh_file_access_servers in the app's settings.json.\n\n" +
+      "Pantheon would connect with your SSH config and keys, check that the host is there, and read files from it directly instead of through the server.\n\n" +
+      "Allow covers every SSH destination this server suggests from now on, so Pantheon won't ask again for it. To be asked again for its new hosts, remove it from ssh_file_access_servers in the app's settings.json.\n\n" +
       "Allow only if you trust this server.",
   });
   return win.isDestroyed() || windows.get(win)?.serverUrl !== serverUrl ? null : response === 1;
@@ -566,7 +566,7 @@ function startArcaHostConnect(serverUrl, deps) {
   const run = arca.startArcaConnect(serverUrl, {
     ...deps,
     onIdentityUnavailable: (reason) =>
-      console.log(`[omnigent] Arca daemon identity unavailable: ${reason}`),
+      console.log(`[pantheon] Arca daemon identity unavailable: ${reason}`),
   });
   return { ...run, promise: run.promise.then(finish) };
 }
@@ -579,7 +579,7 @@ const arcaConnectFlow = createArcaConnectFlow({
   preloadPath: path.join(__dirname, "arca_connect_preload.js"),
   readAppearance: (parent) =>
     parent?.webContents.executeJavaScript(`(() => {
-    const scope = document.querySelector(".omnigent-app");
+    const scope = document.querySelector(".pantheon-app");
     const root = scope?.firstElementChild ?? document.documentElement;
     const styles = getComputedStyle(root);
     const dark = Boolean(root.closest(".dark"));
@@ -612,7 +612,7 @@ const arcaConnectFlow = createArcaConnectFlow({
       return "arca ssh isaac omni host …"; // the run itself re-validates and fails loud
     }
   },
-  log: (message) => console.log(`[omnigent] ${message}`),
+  log: (message) => console.log(`[pantheon] ${message}`),
 });
 
 /** Shell-owned flow for connecting a remote machine over SSH (ssh_connect.js). */
@@ -629,10 +629,10 @@ const sshConnectFlow = createSshConnectFlow({
         const script = cliInstall.resolveInstallScript();
         return script ? fs.readFileSync(script, "utf8") : null;
       },
-      log: (message) => console.log(`[omnigent] ${message}`),
+      log: (message) => console.log(`[pantheon] ${message}`),
     }),
   commandLines: (serverUrl, destination) => sshConnect.describeCommands(serverUrl, destination),
-  log: (message) => console.log(`[omnigent] ${message}`),
+  log: (message) => console.log(`[pantheon] ${message}`),
 });
 
 /** How long a negative arca-binary probe is trusted before re-checking PATH. */
@@ -676,7 +676,7 @@ function cachedArcaBinary() {
 }
 
 /**
- * Feature flag for Arca auto-connect, off by default: `OMNIGENT_ARCA_AUTO_CONNECT=1`
+ * Feature flag for Arca auto-connect, off by default: `PANTHEON_ARCA_AUTO_CONNECT=1`
  * forces it on, otherwise settings.json `arca_auto_connect: true` enables it.
  * Owner: desktop. Review by 0.16.0: make it default-on and delete this flag,
  * or remove the feature.
@@ -685,7 +685,7 @@ function cachedArcaBinary() {
  */
 function arcaAutoConnectFeatureEnabled() {
   return (
-    process.env.OMNIGENT_ARCA_AUTO_CONNECT === "1" || loadSettings().arca_auto_connect === true
+    process.env.PANTHEON_ARCA_AUTO_CONNECT === "1" || loadSettings().arca_auto_connect === true
   );
 }
 
@@ -706,7 +706,7 @@ const arcaAutoConnect = createArcaAutoConnect({
       return null;
     }
   },
-  log: (message) => console.log(`[omnigent] ${message}`),
+  log: (message) => console.log(`[pantheon] ${message}`),
 });
 /** Agent retry bursts after a deliberate decline should not reopen the prompt immediately. */
 const ARCA_PREVIEW_DECLINE_COOLDOWN_MS = 10 * 1000;
@@ -763,7 +763,7 @@ async function connectOnboardingArca(serverUrl, log, sender) {
       // The setup page's Install click authorizes browser sign-in before host startup.
       log(`$ arca ${arcaOnboarding.buildSetupArgs(serverUrl).join(" ")}`);
       log("If sign-in is needed, a browser opens on your laptop. Finish signing in to continue.");
-      const target = omnigentCli.normalizeServerUrl(new URL(serverUrl).href);
+      const target = pantheonCli.normalizeServerUrl(new URL(serverUrl).href);
       let setup = onboardingArcaSetups.get(target);
       if (!setup) {
         setup = { ...arcaOnboarding.startArcaSetup(serverUrl), waiters: 0 };
@@ -1209,7 +1209,7 @@ function beginConnectionAttempt(win, requestId) {
 
 function reportConnectionProgress(win, attempt, phase) {
   if (!attempt.requestId || win.isDestroyed() || connectionAttempts.get(win) !== attempt) return;
-  win.webContents.send("omnigent:connection-progress", { requestId: attempt.requestId, phase });
+  win.webContents.send("pantheon:connection-progress", { requestId: attempt.requestId, phase });
 }
 
 function usesBrowserAuth(url) {
@@ -1218,7 +1218,7 @@ function usesBrowserAuth(url) {
       registerDefaults: systemPreferences.registerDefaults?.bind(systemPreferences),
       getUserDefault: systemPreferences.getUserDefault?.bind(systemPreferences),
     });
-    console.log(`[omnigent] databricks auth: selected workspace auth mode=${databricksAuthMode}`);
+    console.log(`[pantheon] databricks auth: selected workspace auth mode=${databricksAuthMode}`);
   }
   return usesDatabricksBrowserAuth(url, databricksAuthMode);
 }
@@ -1264,7 +1264,7 @@ function showConnectFailure(win, url, message) {
 function stopReconnect(win) {
   const state = reconnects.get(win);
   if (!state) return cancelReconnect(win);
-  console.log("[omnigent] databricks auth: reconnect cancelled", {
+  console.log("[pantheon] databricks auth: reconnect cancelled", {
     origin: originOf(state.serverUrl),
     attempt: state.attempt,
   });
@@ -1315,7 +1315,7 @@ function scheduleReconnect(
     blockedHintAt: blocked ? blockedHintAt : null,
   };
   const origin = originOf(serverUrl);
-  console.log("[omnigent] databricks auth: reconnect scheduled", {
+  console.log("[pantheon] databricks auth: reconnect scheduled", {
     origin,
     attempt: state.attempt,
     delayMs,
@@ -1330,7 +1330,7 @@ function scheduleReconnect(
     }
     // Another load (e.g. a deep link) is already reconnecting this window.
     if (connectionAttempts.get(win)?.pending) return;
-    console.log("[omnigent] databricks auth: reconnecting", { origin, attempt: state.attempt });
+    console.log("[pantheon] databricks auth: reconnecting", { origin, attempt: state.attempt });
     // Another transient failure re-enters scheduleReconnect with this state still set.
     loadServerUrl(win, serverUrl, undefined, { loadUrl: state.returnUrl }).catch((error) => {
       if (error.name === "AbortError" && reconnects.get(win) === state) cancelReconnect(win);
@@ -1362,7 +1362,7 @@ function restartReconnectsOnWake() {
     for (const win of windows.keys()) {
       const state = reconnects.get(win);
       if (!state || win.isDestroyed()) continue;
-      console.log("[omnigent] databricks auth: reconnect restarted", {
+      console.log("[pantheon] databricks auth: reconnect restarted", {
         origin: originOf(state.serverUrl),
         reason,
       });
@@ -1411,7 +1411,7 @@ function showDatabricksAuthRequired(
     status: error.status,
     requestId: error.requestId,
   });
-  console.warn("[omnigent] databricks auth: connection requires sign-in", {
+  console.warn("[pantheon] databricks auth: connection requires sign-in", {
     origin: originOf(failedUrl),
     phase: error.phase ?? "authentication",
     status: error.status,
@@ -1513,7 +1513,7 @@ function showOidcAuthRequired(win, serverUrl, error, serverName = null) {
     phase: "oidc",
     code: error?.code,
   });
-  console.warn("[omnigent] oidc auth: connection requires sign-in", {
+  console.warn("[pantheon] oidc auth: connection requires sign-in", {
     origin: originOf(serverUrl),
     code: error?.code,
   });
@@ -1612,7 +1612,7 @@ function registerSessionExpiryAccess() {
  * packaged build (electron-builder reads productName + icon.icns). We can't
  * change the dock NAME in dev, but `app.dock.setIcon` lets us at least show an
  * icon. Dev builds, packaged or not, show the amber dev icon so they stand
- * apart from an installed Omnigent. No-op off macOS / if the image fails to load.
+ * apart from an installed Pantheon. No-op off macOS / if the image fails to load.
  */
 function applyDockIcon() {
   if (process.platform !== "darwin" || !app.dock) return;
@@ -1694,7 +1694,7 @@ function updateBadge() {
   let total = 0;
   for (const count of perOrigin.values()) total += count;
   const ok = app.setBadgeCount(total);
-  console.log(`[omnigent] setBadgeCount(${total}) -> ${ok}`);
+  console.log(`[pantheon] setBadgeCount(${total}) -> ${ok}`);
 }
 
 /**
@@ -1799,7 +1799,7 @@ function pinWindow(win, origin, attemptToKeep) {
 /**
  * Record (or clear) the full server URL a window is connected to. The pinned
  * `origin` drops any path, but the host/server CLI commands need the exact URL
- * the user connected with (e.g. a Databricks ``…/omnigent`` mount), so the
+ * the user connected with (e.g. a Databricks ``…/pantheon`` mount), so the
  * window keeps both.
  *
  * @param {BrowserWindow} win
@@ -1880,7 +1880,7 @@ function broadcastHostStatus() {
   for (const [win, state] of windows) {
     if (win.isDestroyed() || !state.origin || !state.serverUrl) continue;
     try {
-      win.webContents.send("omnigent:host-status-changed");
+      win.webContents.send("pantheon:host-status-changed");
     } catch {
       // Window torn down between the check and the send; ignore.
     }
@@ -1923,7 +1923,7 @@ function activeWindow() {
  */
 function configureDesktopVersion() {
   const override = !app.isPackaged
-    ? process.env.OMNIGENT_DESKTOP_VERSION_OVERRIDE?.trim()
+    ? process.env.PANTHEON_DESKTOP_VERSION_OVERRIDE?.trim()
     : undefined;
   if (!override) return app.getVersion();
 
@@ -1936,7 +1936,7 @@ function configureDesktopVersion() {
     return version.version;
   } catch (err) {
     throw new Error(
-      `OMNIGENT_DESKTOP_VERSION_OVERRIDE must be a valid semantic version (received ${JSON.stringify(override)})`,
+      `PANTHEON_DESKTOP_VERSION_OVERRIDE must be a valid semantic version (received ${JSON.stringify(override)})`,
       { cause: err },
     );
   }
@@ -1974,7 +1974,7 @@ const updater = createDesktopUpdater({
 
 /** What each system-wide shortcut does, as its consent dialog names it. */
 const GLOBAL_SHORTCUT_CONSENT = {
-  show: { question: "show Omnigent", effect: "brings Omnigent to the front" },
+  show: { question: "show Pantheon", effect: "brings Pantheon to the front" },
   floatingComposer: { question: "open New Agent", effect: "opens the New Agent panel" },
 };
 
@@ -1996,10 +1996,10 @@ async function confirmGlobalShortcut(win, accelerator, id = "show") {
   const { response } = await dialog.showMessageBox(win, {
     type: "question",
     icon: icon.isEmpty() ? undefined : icon,
-    title: "Omnigent",
+    title: "Pantheon",
     message: `Use ${label} to ${GLOBAL_SHORTCUT_CONSENT[id].question} from any app?`,
     detail:
-      `${host} wants to set a system-wide shortcut. While Omnigent is running, pressing ` +
+      `${host} wants to set a system-wide shortcut. While Pantheon is running, pressing ` +
       `${label} in any app ${GLOBAL_SHORTCUT_CONSENT[id].effect}.\n\nOnly allow servers you trust.`,
     buttons: ["Don't Allow", "Allow"],
     defaultId: 0,
@@ -2042,7 +2042,7 @@ const floatingComposerSupport = createFloatingComposerSupport();
 // Launch messages a routed main window may send itself (see the open-in-main-window handler).
 const floatingLaunchNotes = createFloatingLaunchNotes();
 
-// "Show Omnigent from anywhere" (opt-in). macOS needs app-level activation to
+// "Show Pantheon from anywhere" (opt-in). macOS needs app-level activation to
 // come forward from another app. The floating panel's ⇧⌘Space is held only while a
 // page on macOS can render the panel.
 const globalShortcuts = createGlobalShortcuts({
@@ -2175,7 +2175,7 @@ function floatingComposerServerUrl() {
   });
 }
 
-/** ⇧⌘Space: the panel for the most recent server, else Omnigent comes forward. */
+/** ⇧⌘Space: the panel for the most recent server, else Pantheon comes forward. */
 function openFloatingComposerFromShortcut() {
   // The press builds the panel itself if it isn't there yet.
   floatingComposerPreloader.cancel();
@@ -2252,7 +2252,7 @@ const aboutWindow = createAboutWindow({
       nativeImage,
       fallbackIconPath: ICON_PNG,
     }),
-  getCliStatus: () => omnigentCli.getCliStatus(loadSettings().omnigent_path),
+  getCliStatus: () => pantheonCli.getCliStatus(loadSettings().pantheon_path),
   onDesktopDownloadStarted: (parent) => updateOverlay.suppress(parent),
   onClosed: (parent) => updateOverlay.unsuppress(parent),
   aboutPage: ABOUT_PAGE,
@@ -2290,7 +2290,7 @@ function showConnectionLoading(win, attempt, label) {
 }
 
 // Shell-owned update toast: renders the reused web UpdateBanner in a transparent
-// corner window so it shows even against servers running old omnigent web.
+// corner window so it shows even against servers running old pantheon web.
 const updateOverlay = createUpdateOverlay({
   BrowserWindow,
   ipcMain,
@@ -2365,8 +2365,8 @@ function saveSettings(settings) {
 }
 
 /**
- * Resolve the `omnigent` CLI binary path from the user's configured override
- * (``settings.omnigent_path``) plus the standard locations, or null when none
+ * Resolve the `pantheon` CLI binary path from the user's configured override
+ * (``settings.pantheon_path``) plus the standard locations, or null when none
  * is usable. Re-resolved on each call so a freshly-configured path takes
  * effect without a restart.
  *
@@ -2381,16 +2381,16 @@ function saveSettings(settings) {
 let cachedCli = null;
 
 function resolvedCliPath() {
-  const configured = loadSettings().omnigent_path ?? null;
+  const configured = loadSettings().pantheon_path ?? null;
   if (
     cachedCli &&
     cachedCli.configuredPath === configured &&
     cachedCli.path &&
-    omnigentCli.isExecutableFile(cachedCli.path)
+    pantheonCli.isExecutableFile(cachedCli.path)
   ) {
     return cachedCli.path;
   }
-  const resolved = omnigentCli.resolveCliPath(configured);
+  const resolved = pantheonCli.resolveCliPath(configured);
   cachedCli = { configuredPath: configured, path: resolved ? resolved.path : null };
   return cachedCli.path;
 }
@@ -2414,7 +2414,7 @@ function missingHostCliErrorParts(serverUrl) {
         errorAction: "Install it before connecting this machine.",
       }
     : {
-        errorMessage: "The omnigent CLI was not found.",
+        errorMessage: "The pantheon CLI was not found.",
         errorAction: "Install it or set its path.",
       };
 }
@@ -2435,7 +2435,7 @@ function resolveConnectTarget(url, options) {
 
 /**
  * Persist the runner connected during onboarding for `serverUrl`'s origin, for
- * the server page to take once (omnigent:take-onboarding-runner).
+ * the server page to take once (pantheon:take-onboarding-runner).
  *
  * @param {string} serverUrl
  * @param {"local" | "remote"} runner
@@ -2455,7 +2455,7 @@ const ONBOARDING_RUNNER_TTL_MS = 10 * 60 * 1000;
  * CLI command for desktop host enrollment on `serverUrl`. Managed
  * windows use `isaac omni` behind the same effective gate as Arca (managed
  * features flag + managed HTTPS server); every other window keeps the configured
- * or auto-detected Omnigent CLI. Returns null when the selected launcher is
+ * or auto-detected Pantheon CLI. Returns null when the selected launcher is
  * unavailable.
  *
  * @param {string | null | undefined} serverUrl
@@ -2485,15 +2485,15 @@ function hostCliCommand(serverUrl) {
  */
 async function applyCliPath(configuredPath) {
   const trimmed = String(configuredPath ?? "").trim();
-  const status = await omnigentCli.getCliStatus(trimmed || null);
+  const status = await pantheonCli.getCliStatus(trimmed || null);
   const accepted = status.installed && status.source === "configured";
   if (accepted) {
     const settings = loadSettings();
-    settings.omnigent_path = trimmed;
+    settings.pantheon_path = trimmed;
     saveSettings(settings);
   } else if (trimmed === "") {
     const settings = loadSettings();
-    delete settings.omnigent_path;
+    delete settings.pantheon_path;
     saveSettings(settings);
   }
   return { ...status, accepted };
@@ -2507,9 +2507,9 @@ async function applyCliPath(configuredPath) {
  */
 async function clearCliPath() {
   const settings = loadSettings();
-  delete settings.omnigent_path;
+  delete settings.pantheon_path;
   saveSettings(settings);
-  return omnigentCli.getCliStatus(null);
+  return pantheonCli.getCliStatus(null);
 }
 
 /** Maximum number of entries kept in the persisted recent-servers list. */
@@ -2777,10 +2777,10 @@ function hardenOauthPopup(child) {
 
 /**
  * Join a basename-less SPA path (e.g. ``/c/conv_abc``) onto a server URL that
- * may carry a workspace mount (e.g. ``https://host/omnigent/``). The path is
+ * may carry a workspace mount (e.g. ``https://host/pantheon/``). The path is
  * an ABSOLUTE in-app route, but it lives UNDER the server's mount —
  * ``new URL("/c/x", serverUrl)`` would resolve against the ORIGIN and drop
- * ``/omnigent`` — so we string-concatenate: strip the server URL's trailing
+ * ``/pantheon`` — so we string-concatenate: strip the server URL's trailing
  * slash, append the path. The SPA's react-router basename then matches
  * ``${mount}/c/:id``. Shared by createWindow (cold open) and loadServerUrl
  * (re-pointing an existing window) so the mount-aware join is in one place.
@@ -2963,7 +2963,7 @@ async function loadServerUrl(
         if (current()) setWindowServerManifest(win, nextManifest);
       });
     }
-    if (!reconnectOverlay.isShown(win)) showConnectionLoading(win, attempt, "Opening Omnigent…");
+    if (!reconnectOverlay.isShown(win)) showConnectionLoading(win, attempt, "Opening Pantheon…");
     await loadServerDocument(win, target, signal);
     assertCurrent();
     diagnostics.record("connection_result", { origin: originOf(serverUrl), outcome: "loaded" });
@@ -3089,7 +3089,7 @@ function handleServerLoadFailure(win, errorCode, errorDescription, validatedURL)
   // that failed; workspace reconnects keep the mounted server URL.
   let url = failedOrigin ? failedOrigin + "/" : (validatedURL ?? "");
   if (reconnectable) {
-    console.warn("[omnigent] databricks auth: page load failed", {
+    console.warn("[pantheon] databricks auth: page load failed", {
       origin: failedOrigin,
       errorCode,
     });
@@ -3148,7 +3148,7 @@ function registerNavigationFallbacks(win) {
       httpResponseCode === 429 || (httpResponseCode >= 500 && httpResponseCode <= 599);
     if (overloaded && state.serverUrl && usesBrowserAuth(pinnedOrigin(win))) {
       // The workspace may be restarting or shedding load: retry behind the overlay.
-      console.warn("[omnigent] databricks auth: page load failed", {
+      console.warn("[pantheon] databricks auth: page load failed", {
         origin: failedOrigin,
         status: httpResponseCode,
       });
@@ -3231,7 +3231,7 @@ function createWindow(targetUrl, opts = {}) {
     // Tall enough that the bundled setup page (logo, Start-locally, divider,
     // URL field, Connect, and a few recents) fits without overflowing.
     minHeight: 600,
-    title: "Omnigent",
+    title: "Pantheon",
     backgroundColor: "#0b0b0c",
     // macOS: hide the native title bar but keep the traffic lights, inset
     // into the content. The web layer provides the drag surface + clearance
@@ -3267,7 +3267,7 @@ function createWindow(targetUrl, opts = {}) {
   });
   const sendFullScreenState = () => {
     if (!win.isDestroyed()) {
-      win.webContents.send("omnigent:full-screen-changed", win.isFullScreen());
+      win.webContents.send("pantheon:full-screen-changed", win.isFullScreen());
     }
   };
   win.on("enter-full-screen", sendFullScreenState);
@@ -3287,7 +3287,7 @@ function createWindow(targetUrl, opts = {}) {
   // CLI config stores the API mount; Electron boots the browser-facing SPA.
   const saved = normalizeSavedServerUrl(loadSettings().server_url);
   // serverUrl: the window's server IDENTITY for host/server CLI commands
-  // (``omnigent host --server``, ``omnigent login``, ``serverAuthed``) — the
+  // (``pantheon host --server``, ``pantheon login``, ``serverAuthed``) — the
   // origin or origin+mount, WITHOUT the conversation path. Prefer an explicit
   // override (deep link); else the explicit target (New Window cloning a
   // sibling — preserves prior behavior); else the saved default for normal
@@ -3348,7 +3348,7 @@ function createWindow(targetUrl, opts = {}) {
     }
     const choice = dialog.showMessageBoxSync(win, {
       type: "question",
-      title: "Omnigent",
+      title: "Pantheon",
       message: "Leave this page?",
       detail: "Changes you made may not be saved.",
       buttons: ["Leave", "Stay"],
@@ -3367,7 +3367,7 @@ function createWindow(targetUrl, opts = {}) {
     registerServerAwayWatch(win.webContents, {
       getPinnedOrigin: () => (usesBrowserAuth(pinnedOrigin(win)) ? null : pinnedOrigin(win)),
       delayMs: awayBannerDelayMs,
-      debugLog: (message) => console.warn(`[omnigent] ${message}`),
+      debugLog: (message) => console.warn(`[pantheon] ${message}`),
       onAway: (returnUrl) => returnBanner.show(win, returnUrl ?? windows.get(win)?.serverUrl),
       onReturn: () => returnBanner.hide(win),
     }),
@@ -3471,9 +3471,9 @@ function createWindow(targetUrl, opts = {}) {
     else if (direction === "right") goInHistory(win, "go-forward");
   });
 
-  // Databricks workspace-hosted Omnigent renders inside the workspace's
+  // Databricks workspace-hosted Pantheon renders inside the workspace's
   // top-nav chrome (the SPA is a workspace page). On a dedicated desktop
-  // window, hide it by overlaying Omnigent's own root — see
+  // window, hide it by overlaying Pantheon's own root — see
   // registerWorkspaceChromeHide, which wires the inject-on-did-finish-load.
   registerWorkspaceChromeHide(win.webContents);
 
@@ -3649,10 +3649,10 @@ function openFindBar(target) {
     });
   // The menu item opens the bar without a page keydown; the page must still
   // render every transcript row for find to reach off-screen messages.
-  target.webContents.send("omnigent:find-opened");
+  target.webContents.send("pantheon:find-opened");
   if (isOpen) {
     existing.focus();
-    existing.webContents.send("omnigent:find-activate");
+    existing.webContents.send("pantheon:find-activate");
     void prefill(existing);
     return;
   }
@@ -3685,7 +3685,7 @@ function openFindBar(target) {
   const reposition = () => positionFindBar(target, bar);
   const onFound = (_event, result) => {
     if (bar.isDestroyed()) return;
-    bar.webContents.send("omnigent:find-result", {
+    bar.webContents.send("pantheon:find-result", {
       active: result.activeMatchOrdinal,
       matches: result.matches,
     });
@@ -3723,7 +3723,7 @@ function openFindBar(target) {
 // Make the page's selected text the bar's query; a null seed leaves the bar as is.
 function prefillFindBar(bar, text) {
   if (text === null || bar.isDestroyed()) return;
-  bar.webContents.send("omnigent:find-prefill", { text });
+  bar.webContents.send("pantheon:find-prefill", { text });
 }
 
 /** The conversation a shell URL shows, or null. Routes end in `/c/<id>` after any mount. */
@@ -3811,7 +3811,7 @@ async function simulateSessionExpiry() {
   if (!origin) return;
   const name = usesOidcBrowserAuth(win) ? windows.get(win).oidcCookie : "DBAUTH";
   const cleared = await removeSessionCookies(origin, name);
-  console.log(`[omnigent] dev: cleared ${cleared} ${name} cookie(s) for ${origin}`);
+  console.log(`[pantheon] dev: cleared ${cleared} ${name} cookie(s) for ${origin}`);
 }
 
 /** Remove every `name` cookie the default session holds for `origin`. */
@@ -3910,7 +3910,7 @@ async function signOutOfDatabricks(origin) {
     forgetDatabricksToken(origin);
   } catch (error) {
     complete = false;
-    console.warn("[omnigent] databricks auth: could not forget the stored token", {
+    console.warn("[pantheon] databricks auth: could not forget the stored token", {
       origin,
       error,
     });
@@ -3919,7 +3919,7 @@ async function signOutOfDatabricks(origin) {
     await removeSessionCookies(origin, "DBAUTH");
   } catch (error) {
     complete = false;
-    console.warn("[omnigent] databricks auth: could not clear DBAUTH", { origin, error });
+    console.warn("[pantheon] databricks auth: could not clear DBAUTH", { origin, error });
   }
   // A partial sign-out still sends the next Connect through the browser, so
   // switching accounts works even if old credentials linger.
@@ -3935,7 +3935,7 @@ async function signOutOfDatabricks(origin) {
     if (ephemeral) params.set("ephemeral", "1");
     void loadSetupPage(w, params.toString());
   }
-  console.log("[omnigent] databricks auth: signed out", {
+  console.log("[pantheon] databricks auth: signed out", {
     origin,
     windows: affected.length,
     complete,
@@ -3954,7 +3954,7 @@ async function changeCachedOAuthToken(tokenType) {
       tokenType === "refresh" && oidcCredentials.removeStoredGrant(windows.get(win).serverUrl);
     if (removed) {
       console.log(
-        `[omnigent] dev: removed the cached refresh token for ${origin}; no refresh requested`,
+        `[pantheon] dev: removed the cached refresh token for ${origin}; no refresh requested`,
       );
     } else {
       await dialog.showMessageBox(win, {
@@ -3990,7 +3990,7 @@ async function changeCachedOAuthToken(tokenType) {
       tokenType === "access"
         ? "expired the cached access token"
         : "removed the cached refresh token";
-    console.log(`[omnigent] dev: ${action} for ${origin}; no refresh requested`);
+    console.log(`[pantheon] dev: ${action} for ${origin}; no refresh requested`);
   } catch (error) {
     if (!win.isDestroyed()) {
       await dialog.showMessageBox(win, {
@@ -4099,7 +4099,7 @@ async function confirmHostEnrollment(win) {
     // Keep the full origin string if it somehow doesn't parse.
   }
   // Brand the OS dialog as the app (title + bundled icon) so it reads as
-  // Omnigent's own prompt rather than an anonymous system alert; in a packaged
+  // Pantheon's own prompt rather than an anonymous system alert; in a packaged
   // build macOS already shows the app icon, but `electron .` (dev) shows the
   // generic Electron tile without this.
   const icon = nativeImage.createFromPath(ICON_PNG);
@@ -4115,8 +4115,8 @@ async function confirmHostEnrollment(win) {
   const { response } = await dialog.showMessageBox(win, {
     type: "warning",
     icon: icon.isEmpty() ? undefined : icon,
-    title: "Omnigent",
-    message: `Allow ${host} to manage Omnigent on this machine?`,
+    title: "Pantheon",
+    message: `Allow ${host} to manage Pantheon on this machine?`,
     detail:
       `${pinned} wants to connect this machine as a runner. While connected, it ` +
       `can execute agent code and commands here on its behalf.\n\n` +
@@ -4157,7 +4157,7 @@ function signalForeground() {
       if (win && !win.isFocused()) win.flashFrame(true);
     }
   } catch (err) {
-    console.warn("[omnigent] signalForeground failed:", err);
+    console.warn("[pantheon] signalForeground failed:", err);
   }
 }
 
@@ -4225,7 +4225,7 @@ function broadcastNotificationMode(mode) {
   for (const [win, state] of windows) {
     if (state.origin && !win.isDestroyed()) {
       try {
-        win.webContents.send("omnigent:notification-mode-changed", mode);
+        win.webContents.send("pantheon:notification-mode-changed", mode);
       } catch {
         // Window torn down between the check and the send.
       }
@@ -4261,11 +4261,11 @@ function playSystemSound(name) {
   try {
     // Detached + unref'd so a slow play never holds up app quit.
     const child = execFile("afplay", [file], (err) => {
-      if (err) console.warn("[omnigent] afplay failed:", err.message);
+      if (err) console.warn("[pantheon] afplay failed:", err.message);
     });
     child.unref();
   } catch (err) {
-    console.warn("[omnigent] failed to spawn afplay:", err);
+    console.warn("[pantheon] failed to spawn afplay:", err);
   }
 }
 
@@ -4334,8 +4334,8 @@ async function exportDiagnostics() {
   const parent = activeWindow();
   try {
     const options = {
-      title: "Export Omnigent Desktop Diagnostics",
-      defaultPath: `Omnigent-desktop-diagnostics-${new Date().toISOString().slice(0, 10)}.jsonl`,
+      title: "Export Pantheon Desktop Diagnostics",
+      defaultPath: `Pantheon-desktop-diagnostics-${new Date().toISOString().slice(0, 10)}.jsonl`,
       filters: [{ name: "Diagnostic logs", extensions: ["jsonl"] }],
     };
     const { canceled, filePath } = parent
@@ -4347,7 +4347,7 @@ async function exportDiagnostics() {
     const options = {
       type: "error",
       title: "Could not export diagnostics",
-      message: "Omnigent could not save the desktop diagnostics.",
+      message: "Pantheon could not save the desktop diagnostics.",
       detail: error?.message ?? "Check that the destination is writable and try again.",
       buttons: ["OK"],
     };
@@ -4358,7 +4358,7 @@ async function exportDiagnostics() {
 
 function buildMenu() {
   const isMac = process.platform === "darwin";
-  const aboutItem = aboutMenuItem("Omnigent", () => {
+  const aboutItem = aboutMenuItem("Pantheon", () => {
     aboutWindow.open(activeWindow());
   });
   const settingsItem = settingsMenuItem(() => {
@@ -4385,7 +4385,7 @@ function buildMenu() {
         if (!updater.installUpdateNow()) {
           await dialog.showMessageBox(activeWindow(), {
             type: "info",
-            title: "Omnigent",
+            title: "Pantheon",
             message: "No update is ready to install",
             detail: "Check for updates first, then download the new version.",
             buttons: ["OK"],
@@ -4529,7 +4529,7 @@ function buildMenu() {
   // the opt-in Debug menu, so this menu is identical in normal releases.
   // (The server-selector-v2 toggle lives in the setup pages themselves — the
   // classic page's CLI modal and the V2 page's cog menu — via the
-  // omnigent:set-server-selector-v2 IPC, not here.)
+  // pantheon:set-server-selector-v2 IPC, not here.)
   template.push({
     label: "View",
     submenu: [
@@ -4697,7 +4697,7 @@ function buildMenu() {
 }
 
 // ---------------------------------------------------------------------------
-// IPC: the preload bridge (window.omnigentDesktop) forwards these from the
+// IPC: the preload bridge (window.pantheonDesktop) forwards these from the
 // renderer. Kept to the two OS integrations the web app needs.
 //
 // Trust model: navigation is unrestricted (auth-fronted servers redirect
@@ -4785,7 +4785,7 @@ function isPinnedOriginSender(event) {
 // registry; child views stay sandboxed (nodeIntegration:false, contextIsolation
 // + sandbox true) and detach — not destroy — on hide.
 //
-// `omnigent:browser-execute` runs JS via executeJavaScript; exposed to preload
+// `pantheon:browser-execute` runs JS via executeJavaScript; exposed to preload
 // for the relay's fixed templates only, never a generic agent `evaluate`.
 // See preload.js + README.
 // ---------------------------------------------------------------------------
@@ -4892,12 +4892,12 @@ function startArcaPreviewConsentRecovery({ win, target, sourceHostId }) {
       }
       const captured = arcaIdentities.get(target);
       if (result?.ok && captured?.hostId !== sourceHostId) {
-        console.warn("[omnigent] Arca preview recovery captured a different host identity");
+        console.warn("[pantheon] Arca preview recovery captured a different host identity");
       }
       return result;
     })
     .catch((error) => {
-      console.warn(`[omnigent] Arca preview recovery failed: ${String(error)}`);
+      console.warn(`[pantheon] Arca preview recovery failed: ${String(error)}`);
       return { ok: false, error: String(error) };
     })
     .finally(() => {
@@ -5120,7 +5120,7 @@ function pickWorkspaceForBridge(parent, workspaces, { signal } = {}) {
     picker.on("closed", () => finish(null));
 
     console.log(
-      `[omnigent] databricks workspace picker: showing ${workspaces.length} workspace(s)`,
+      `[pantheon] databricks workspace picker: showing ${workspaces.length} workspace(s)`,
     );
     signal?.addEventListener("abort", onAbort, { once: true });
     if (signal?.aborted) onAbort();
@@ -5134,11 +5134,11 @@ const SYSTEM_DICTATION_FOCUS_SETTLE_MS = 150;
 
 function registerIpc() {
   registerWorkspacePickerIpc();
-  ipcMain.handle("omnigent:is-full-screen", (event) => {
+  ipcMain.handle("pantheon:is-full-screen", (event) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     return win?.isFullScreen() === true;
   });
-  ipcMain.handle("omnigent:cancel-server-connection", (event, requestId) => {
+  ipcMain.handle("pantheon:cancel-server-connection", (event, requestId) => {
     if (!isSetupPageSender(event))
       throw new Error("Connection cancellation is only available to the setup page");
     const win = BrowserWindow.fromWebContents(event.sender);
@@ -5151,7 +5151,7 @@ function registerIpc() {
     win.webContents.stop();
     return true;
   });
-  ipcMain.handle("omnigent:get-notification-mode", (event) => {
+  ipcMain.handle("pantheon:get-notification-mode", (event) => {
     if (!isPinnedOriginSender(event)) return "when-away";
     return currentNotificationMode();
   });
@@ -5166,11 +5166,11 @@ function registerIpc() {
       throw new Error("Notification settings require a connected macOS window");
     }
   };
-  ipcMain.handle("omnigent:get-notification-settings", (event) => {
+  ipcMain.handle("pantheon:get-notification-settings", (event) => {
     if (!isPinnedOriginSender(event) || process.platform !== "darwin") return null;
     return notificationSettings();
   });
-  ipcMain.handle("omnigent:set-notification-settings", (event, patch) => {
+  ipcMain.handle("pantheon:set-notification-settings", (event, patch) => {
     requireNotificationSettingsSender(event);
     const allowedKeys = new Set(["mode", "soundEnabled", "soundName"]);
     if (
@@ -5193,13 +5193,13 @@ function registerIpc() {
     broadcastNotificationMode(settings.notification_mode === "always" ? "always" : "when-away");
     return notificationSettings();
   });
-  ipcMain.handle("omnigent:preview-notification-sound", (event, name) => {
+  ipcMain.handle("pantheon:preview-notification-sound", (event, name) => {
     requireNotificationSettingsSender(event);
     if (!systemSoundNames().includes(name)) throw new Error("Unknown notification sound");
     // An explicit preview works even when notification sounds are disabled.
     playSystemSound(name);
   });
-  ipcMain.handle("omnigent:open-notification-settings", (event) => {
+  ipcMain.handle("pantheon:open-notification-settings", (event) => {
     requireNotificationSettingsSender(event);
     return shell.openExternal(
       "x-apple.systempreferences:com.apple.Notifications-Settings.extension",
@@ -5208,7 +5208,7 @@ function registerIpc() {
   // Setup page → persist URL and navigate the SENDING window to it. We target
   // the window that owns the setup page (via its webContents) rather than a
   // global, so connecting from one window doesn't hijack another.
-  ipcMain.handle("omnigent:set-server-url", async (event, url, opts) => {
+  ipcMain.handle("pantheon:set-server-url", async (event, url, opts) => {
     if (!isSetupPageSender(event)) {
       // A server page must never be able to re-point which server is saved.
       throw new Error("set-server-url is only available to the setup page");
@@ -5275,7 +5275,7 @@ function registerIpc() {
   });
 
   // Setup page → pre-fill the input with any saved URL.
-  ipcMain.handle("omnigent:get-server-url", (event) => {
+  ipcMain.handle("pantheon:get-server-url", (event) => {
     if (!isSetupPageSender(event)) {
       throw new Error("get-server-url is only available to the setup page");
     }
@@ -5289,7 +5289,7 @@ function registerIpc() {
 
   // Setup page → recently-connected servers, most recent first, for the
   // quick-pick list under the URL form.
-  ipcMain.handle("omnigent:get-recent-servers", (event) => {
+  ipcMain.handle("pantheon:get-recent-servers", (event) => {
     if (!isSetupPageSender(event)) {
       throw new Error("get-recent-servers is only available to the setup page");
     }
@@ -5299,7 +5299,7 @@ function registerIpc() {
   // Setup page → drop one recent server from settings.json. Returns the
   // remaining recents (managed-excluded), matching get-recent-servers, so the
   // page can reconcile its list.
-  ipcMain.handle("omnigent:forget-recent-server", (event, url) => {
+  ipcMain.handle("pantheon:forget-recent-server", (event, url) => {
     if (!isSetupPageSender(event)) {
       throw new Error("forget-recent-server is only available to the setup page");
     }
@@ -5327,10 +5327,10 @@ function registerIpc() {
 
   // Setup page → reachability/validity probe for a server the user just added.
   // Advisory only (never gates Join): resolves one of
-  //   "ok"        — responded and looks like an Omnigent server (has the manifest)
+  //   "ok"        — responded and looks like an Pantheon server (has the manifest)
   //   "reachable" — responded, but the manifest is absent (old/unknown server)
   //   "unreachable" — no response (network error / timeout / bad URL)
-  ipcMain.handle("omnigent:check-server", async (event, url) => {
+  ipcMain.handle("pantheon:check-server", async (event, url) => {
     if (!isSetupPageSender(event)) {
       throw new Error("check-server is only available to the setup page");
     }
@@ -5340,7 +5340,7 @@ function registerIpc() {
     } catch {
       return { status: "unreachable" };
     }
-    // Manifest present → definitively an Omnigent server.
+    // Manifest present → definitively an Pantheon server.
     const manifest = await fetchServerManifest(origin);
     if (manifest.manifestVersion >= 1) return { status: "ok" };
     // No manifest: distinguish "host answered" from "nothing there" with a
@@ -5358,7 +5358,7 @@ function registerIpc() {
   // and reload the sending window to the chosen page. Both setup pages drive
   // this: the classic page's CLI modal switches TO the new one, the V2 page's
   // cog menu switches back. No-op when the env var forces the choice.
-  ipcMain.handle("omnigent:set-server-selector-v2", (event, enabled) => {
+  ipcMain.handle("pantheon:set-server-selector-v2", (event, enabled) => {
     if (!isSetupPageSender(event)) {
       throw new Error("set-server-selector-v2 is only available to the setup page");
     }
@@ -5373,7 +5373,7 @@ function registerIpc() {
   // Setup page → organization-provided server choices from macOS Managed
   // Preferences. Re-read on every request so policy removal is never copied
   // into or masked by settings.json.
-  ipcMain.handle("omnigent:get-managed-servers", (event) => {
+  ipcMain.handle("pantheon:get-managed-servers", (event) => {
     if (!isSetupPageSender(event)) {
       throw new Error("get-managed-servers is only available to the setup page");
     }
@@ -5381,7 +5381,7 @@ function registerIpc() {
   });
 
   // Setup page → names servers gave themselves (origin → name), display only.
-  ipcMain.handle("omnigent:get-server-names", (event) => {
+  ipcMain.handle("pantheon:get-server-names", (event) => {
     if (!isSetupPageSender(event)) {
       throw new Error("get-server-names is only available to the setup page");
     }
@@ -5389,7 +5389,7 @@ function registerIpc() {
   });
 
   // Setup page → display names for those servers (server URL → name).
-  ipcMain.handle("omnigent:get-managed-server-names", (event) => {
+  ipcMain.handle("pantheon:get-managed-server-names", (event) => {
     if (!isSetupPageSender(event)) {
       throw new Error("get-managed-server-names is only available to the setup page");
     }
@@ -5400,7 +5400,7 @@ function registerIpc() {
   // var pins the selector on, so "Switch to legacy" can't take effect and the
   // menu item is disabled. `connectedBefore` (returning user) reads the raw
   // recents, which — unlike get-recent-servers — still count managed presets.
-  ipcMain.handle("omnigent:get-setup-capabilities", (event) => {
+  ipcMain.handle("pantheon:get-setup-capabilities", (event) => {
     if (!isSetupPageSender(event)) {
       throw new Error("get-setup-capabilities is only available to the setup page");
     }
@@ -5412,8 +5412,8 @@ function registerIpc() {
 
   // Setup page → runners the onboarding step offers for `url`: the remote
   // environment behind the host picker's gate plus its CLI; `bundledCli` means
-  // the host CLI brings its own Omnigent, so onboarding skips the install.
-  ipcMain.handle("omnigent:get-runner-options", (event, url) => {
+  // the host CLI brings its own Pantheon, so onboarding skips the install.
+  ipcMain.handle("pantheon:get-runner-options", (event, url) => {
     if (!isSetupPageSender(event)) {
       throw new Error("get-runner-options is only available to the setup page");
     }
@@ -5426,7 +5426,7 @@ function registerIpc() {
 
   // In-flight onboarding runner connects, per setup window, so Cancel can stop one.
   const runnerConnects = new Map();
-  ipcMain.handle("omnigent:cancel-runner-connect", (event) => {
+  ipcMain.handle("pantheon:cancel-runner-connect", (event) => {
     if (!isSetupPageSender(event)) {
       throw new Error("cancel-runner-connect is only available to the setup page");
     }
@@ -5438,7 +5438,7 @@ function registerIpc() {
   // Setup page → connect the runner picked in onboarding to `url`, streaming
   // output, before the window opens the server. The Install click on this
   // bundled page is the user's consent, so no enrollment dialog here.
-  ipcMain.handle("omnigent:connect-runner", async (event, url, runner) => {
+  ipcMain.handle("pantheon:connect-runner", async (event, url, runner) => {
     if (!isSetupPageSender(event)) {
       throw new Error("connect-runner is only available to the setup page");
     }
@@ -5472,7 +5472,7 @@ function registerIpc() {
     const log = (line) => {
       if (signal.aborted) return;
       try {
-        event.sender.send("omnigent:runner-connect-log", { line });
+        event.sender.send("pantheon:runner-connect-log", { line });
       } catch {
         /* window torn down mid-connect */
       }
@@ -5495,7 +5495,7 @@ function registerIpc() {
         ...missingCli,
       };
     }
-    log(`$ ${omnigentCli.cliCommandParts(cliCommand).displayName} host --server ${target}`);
+    log(`$ ${pantheonCli.cliCommandParts(cliCommand).displayName} host --server ${target}`);
     log("Signing in to the server if needed…");
     const auth = await serverManager.ensureServerAuth(cliCommand, target, {
       onLogin: () => log("If a browser window opens, finish signing in there."),
@@ -5523,7 +5523,7 @@ function registerIpc() {
     return { ok: result.ok, error: result.error };
   }
 
-  ipcMain.handle("omnigent:copy-setup-text", (event, text) => {
+  ipcMain.handle("pantheon:copy-setup-text", (event, text) => {
     if (!isSetupPageSender(event)) {
       throw new Error("copy-setup-text is only available to the setup page");
     }
@@ -5537,9 +5537,9 @@ function registerIpc() {
   // SPA server picker → the sender window's pinned origin plus the persisted
   // recent-servers list, so the picker can render "current server" and the
   // switch targets. Foreign pages get null (nothing to fingerprint).
-  ipcMain.handle("omnigent:get-server-picker", (event) => {
+  ipcMain.handle("pantheon:get-server-picker", (event) => {
     if (!isPinnedOriginSender(event)) {
-      console.warn("[omnigent] get-server-picker from untrusted sender dropped");
+      console.warn("[pantheon] get-server-picker from untrusted sender dropped");
       return null;
     }
     const win = BrowserWindow.fromWebContents(event.sender);
@@ -5576,7 +5576,7 @@ function registerIpc() {
 
   // SPA server picker → sign the SENDING window's server out. Only its own
   // pinned page may ask; the shell decides what signing out means.
-  ipcMain.handle("omnigent:sign-out-of-server", async (event) => {
+  ipcMain.handle("pantheon:sign-out-of-server", async (event) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("sign-out-of-server is only available to a connected server page");
     }
@@ -5587,7 +5587,7 @@ function registerIpc() {
   // server. Only URLs in the persisted recent list or the current managed list
   // are accepted: pinning is a privilege grant (notifications, badge, protocol
   // grants), so a server page must never choose an arbitrary origin.
-  ipcMain.handle("omnigent:switch-server", (event, url) => {
+  ipcMain.handle("pantheon:switch-server", (event, url) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("switch-server is only available to a connected server page");
     }
@@ -5622,9 +5622,9 @@ function registerIpc() {
   // SENDING window to the bundled setup page. Unlike Change Server… this
   // keeps the saved default server (connecting from setup overwrites it
   // only when the user actually submits a URL).
-  ipcMain.on("omnigent:open-server-setup", (event) => {
+  ipcMain.on("pantheon:open-server-setup", (event) => {
     if (!isPinnedOriginSender(event)) {
-      console.warn("[omnigent] open-server-setup from untrusted sender dropped");
+      console.warn("[pantheon] open-server-setup from untrusted sender dropped");
       return;
     }
     const win = BrowserWindow.fromWebContents(event.sender);
@@ -5642,9 +5642,9 @@ function registerIpc() {
   // Find bar → run/continue a search in its parent window. Empty text
   // clears the highlight and zeroes the counter (findInPage rejects empty
   // queries, so it never reaches it).
-  ipcMain.on("omnigent:find-query", (event, params) => {
+  ipcMain.on("pantheon:find-query", (event, params) => {
     if (!isFindBarSender(event)) {
-      console.warn("[omnigent] find-query from untrusted sender dropped");
+      console.warn("[pantheon] find-query from untrusted sender dropped");
       return;
     }
     const target = findBarTarget(event);
@@ -5652,7 +5652,7 @@ function registerIpc() {
     const text = String(params?.text ?? "");
     if (text === "") {
       target.webContents.stopFindInPage("clearSelection");
-      event.sender.send("omnigent:find-result", { active: 0, matches: 0 });
+      event.sender.send("pantheon:find-result", { active: 0, matches: 0 });
       return;
     }
     target.webContents.findInPage(text, {
@@ -5663,9 +5663,9 @@ function registerIpc() {
 
   // Find bar → dismiss itself (Esc / ✕). Cleanup (stop search, refocus the
   // parent) lives in the bar's "closed" handler in openFindBar.
-  ipcMain.on("omnigent:find-close", (event) => {
+  ipcMain.on("pantheon:find-close", (event) => {
     if (!isFindBarSender(event)) {
-      console.warn("[omnigent] find-close from untrusted sender dropped");
+      console.warn("[pantheon] find-close from untrusted sender dropped");
       return;
     }
     const bar = BrowserWindow.fromWebContents(event.sender);
@@ -5674,7 +5674,7 @@ function registerIpc() {
 
   // Which native menu commands the SPA can act on right now, plus the open
   // session's pin/archive state for the Session menu labels.
-  ipcMain.on("omnigent:set-desktop-command-state", (event, state) => {
+  ipcMain.on("pantheon:set-desktop-command-state", (event, state) => {
     if (!isPinnedOriginSender(event)) return;
     const win = BrowserWindow.fromWebContents(event.sender);
     const previous = windows.get(win).desktopCommands;
@@ -5686,7 +5686,7 @@ function registerIpc() {
 
   // The conversation this window's page has loaded for its signed-in user. A
   // browser's hand-off waits for this rather than for the address alone.
-  ipcMain.on("omnigent:conversation-shown", (event, conversationId) => {
+  ipcMain.on("pantheon:conversation-shown", (event, conversationId) => {
     if (!isPinnedOriginSender(event)) return;
     const state = windows.get(BrowserWindow.fromWebContents(event.sender));
     if (state)
@@ -5694,7 +5694,7 @@ function registerIpc() {
   });
 
   // Close (⌘W) on the new-session page, once the page's own dialog confirmed it.
-  ipcMain.handle("omnigent:close-window", (event) => {
+  ipcMain.handle("pantheon:close-window", (event) => {
     if (!isPinnedOriginSender(event)) return false;
     BrowserWindow.fromWebContents(event.sender)?.close();
     return true;
@@ -5702,7 +5702,7 @@ function registerIpc() {
 
   // "Open in new window": the session in its own window on the sender's server. The server
   // comes from main's window state, never the page; a session already popped out comes forward.
-  ipcMain.handle("omnigent:open-session-window", (event, sessionId) => {
+  ipcMain.handle("pantheon:open-session-window", (event, sessionId) => {
     if (!isPinnedOriginSender(event)) return false;
     const routePath = sessionWindowPath(sessionId);
     const state = windows.get(BrowserWindow.fromWebContents(event.sender));
@@ -5722,7 +5722,7 @@ function registerIpc() {
   });
 
   // Quit (⌘Q), once the page's own dialog confirmed it.
-  ipcMain.handle("omnigent:confirm-quit", (event, options) => {
+  ipcMain.handle("pantheon:confirm-quit", (event, options) => {
     if (!isPinnedOriginSender(event)) return false;
     quitConfirmation.confirmQuit({ dontAskAgain: options?.dontAskAgain === true });
     return true;
@@ -5732,7 +5732,7 @@ function registerIpc() {
   // Edit > Start Dictation…, which types into the focused field. The page has
   // focused its message box; focusing the page too takes native focus back
   // from an embedded browser view.
-  ipcMain.handle("omnigent:start-system-dictation", async (event) => {
+  ipcMain.handle("pantheon:start-system-dictation", async (event) => {
     if (process.platform !== "darwin" || !isPinnedOriginSender(event)) return false;
     const win = BrowserWindow.fromWebContents(event.sender);
     const focused = () => !win.isDestroyed() && BrowserWindow.getFocusedWindow() === win;
@@ -5747,13 +5747,13 @@ function registerIpc() {
     return true;
   });
 
-  // Settings → "Show Omnigent from anywhere" and the New Agent panel's shortcut, by id.
+  // Settings → "Show Pantheon from anywhere" and the New Agent panel's shortcut, by id.
   const requireSettingsShortcut = (id) => {
     const shortcut = settingsShortcut(id);
     if (!shortcut) throw new Error(`Unknown global shortcut: ${id}`);
     return shortcut;
   };
-  ipcMain.handle("omnigent:get-global-shortcut", (event, id) => {
+  ipcMain.handle("pantheon:get-global-shortcut", (event, id) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("get-global-shortcut is only available to a connected server page");
     }
@@ -5762,7 +5762,7 @@ function registerIpc() {
     shortcut.refresh();
     return shortcut.current();
   });
-  ipcMain.handle("omnigent:set-global-shortcut", (event, setting, id = "show") => {
+  ipcMain.handle("pantheon:set-global-shortcut", (event, setting, id = "show") => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("set-global-shortcut is only available to a connected server page");
     }
@@ -5771,7 +5771,7 @@ function registerIpc() {
     return shortcut.set(setting, (accelerator) => confirmGlobalShortcut(win, accelerator, id));
   });
   // The Settings recorder takes the next chord here, ahead of the page's shortcuts and the menu.
-  ipcMain.handle("omnigent:record-global-shortcut", (event, id) => {
+  ipcMain.handle("pantheon:record-global-shortcut", (event, id) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("record-global-shortcut is only available to a connected server page");
     }
@@ -5780,7 +5780,7 @@ function registerIpc() {
     for (const other of Object.values(globalShortcuts)) other.cancelRecording();
     return shortcut.record(event.sender);
   });
-  ipcMain.handle("omnigent:cancel-global-shortcut-recording", (event) => {
+  ipcMain.handle("pantheon:cancel-global-shortcut-recording", (event) => {
     if (!isPinnedOriginSender(event)) return false;
     for (const shortcut of Object.values(globalShortcuts)) shortcut.cancelRecording();
     return true;
@@ -5788,7 +5788,7 @@ function registerIpc() {
 
   // Settings → "Widen window when opening the right sidebar", and the page's reports of that
   // sidebar opening and closing, which resize only the reporting window.
-  ipcMain.handle("omnigent:get-right-sidebar-widens-window", (event) => {
+  ipcMain.handle("pantheon:get-right-sidebar-widens-window", (event) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error(
         "get-right-sidebar-widens-window is only available to a connected server page",
@@ -5796,7 +5796,7 @@ function registerIpc() {
     }
     return rightSidebarWindow.enabled();
   });
-  ipcMain.handle("omnigent:set-right-sidebar-widens-window", (event, enabled) => {
+  ipcMain.handle("pantheon:set-right-sidebar-widens-window", (event, enabled) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error(
         "set-right-sidebar-widens-window is only available to a connected server page",
@@ -5804,7 +5804,7 @@ function registerIpc() {
     }
     return rightSidebarWindow.setEnabled(enabled === true);
   });
-  ipcMain.on("omnigent:right-sidebar-visibility", (event, report) => {
+  ipcMain.on("pantheon:right-sidebar-visibility", (event, report) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!isPinnedOriginSender(event) || !isMainWindow(win)) return;
     // Only the window's own page speaks for its sidebar, not a frame inside it.
@@ -5815,7 +5815,7 @@ function registerIpc() {
   });
 
   // A main window's document can render the floating panel for its server, until it's replaced.
-  ipcMain.on("omnigent:floating-composer:announce", (event, version) => {
+  ipcMain.on("pantheon:floating-composer:announce", (event, version) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!isPinnedOriginSender(event) || !isMainWindow(win) || version !== 1) return;
     // Only the window's top document, showing its own server's app, speaks for that server.
@@ -5856,7 +5856,7 @@ function registerIpc() {
   });
 
   // From the panel: its composer rendered, so an open shows it at once.
-  ipcMain.on("omnigent:floating-composer:ready", (event) => {
+  ipcMain.on("pantheon:floating-composer:ready", (event) => {
     const panel = BrowserWindow.fromWebContents(event.sender);
     if (!isPinnedOriginSender(event) || !floatingComposerController?.isPanel(panel)) return;
     // Only the panel's own top document, still on its panel page, speaks for it.
@@ -5865,14 +5865,14 @@ function registerIpc() {
   });
 
   // From the panel: put it away, keeping its draft; the keyboard goes back to the app it had.
-  ipcMain.on("omnigent:floating-composer:dismiss", (event) => {
+  ipcMain.on("pantheon:floating-composer:dismiss", (event) => {
     const panel = BrowserWindow.fromWebContents(event.sender);
     if (!isPinnedOriginSender(event) || !floatingComposerController?.isPanel(panel)) return;
     floatingComposerController.hide(panel);
   });
 
   // From the panel: while its native file picker is open, focusing a main window keeps it up.
-  ipcMain.on("omnigent:floating-composer:file-picker", (event, state) => {
+  ipcMain.on("pantheon:floating-composer:file-picker", (event, state) => {
     const panel = BrowserWindow.fromWebContents(event.sender);
     if (!isPinnedOriginSender(event) || !floatingComposerController?.isPanel(panel)) return;
     if (state === "open") floatingComposerController.filePickerOpened(panel);
@@ -5882,7 +5882,7 @@ function registerIpc() {
   // From the panel: a session it launched, or an app page it links to, in a main window of its
   // server. A launch's note shows its message there; the panel posts the message itself.
   ipcMain.handle(
-    "omnigent:floating-composer:open-in-main-window",
+    "pantheon:floating-composer:open-in-main-window",
     (event, routePath, _retiredMessage, launchNote) => {
       const panel = BrowserWindow.fromWebContents(event.sender);
       if (!isPinnedOriginSender(event) || !floatingComposerController?.isPanel(panel)) {
@@ -5925,7 +5925,7 @@ function registerIpc() {
 
   // From a main window's top document: whether it shows the launch notes sent to its server.
   // Its unsubscribe sends false.
-  ipcMain.on("omnigent:floating-composer:launch-notes", (event, subscribed) => {
+  ipcMain.on("pantheon:floating-composer:launch-notes", (event, subscribed) => {
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!isPinnedOriginSender(event) || !isMainWindow(win)) return;
     if (event.senderFrame !== event.sender.mainFrame) return;
@@ -5936,7 +5936,7 @@ function registerIpc() {
   });
 
   // From the panel: its launch gave up on the message, so the note leaves the window holding it.
-  ipcMain.on("omnigent:floating-composer:launch-note-withdraw", (event, withdrawal) => {
+  ipcMain.on("pantheon:floating-composer:launch-note-withdraw", (event, withdrawal) => {
     const panel = BrowserWindow.fromWebContents(event.sender);
     if (!isPinnedOriginSender(event) || !floatingComposerController?.isPanel(panel)) return;
     const { sessionId, stableId } = withdrawal ?? {};
@@ -5946,7 +5946,7 @@ function registerIpc() {
   });
 
   // From the panel: its message was posted, so the copy takes the note's place.
-  ipcMain.on("omnigent:floating-composer:launch-note-settle", (event, settlement) => {
+  ipcMain.on("pantheon:floating-composer:launch-note-settle", (event, settlement) => {
     const panel = BrowserWindow.fromWebContents(event.sender);
     if (!isPinnedOriginSender(event) || !floatingComposerController?.isPanel(panel)) return;
     const { sessionId, stableId } = settlement ?? {};
@@ -5958,9 +5958,9 @@ function registerIpc() {
   // Dock/taskbar badge. Each window's SPA reports ITS unread count; the
   // app-wide badge shown is the sum across windows (see updateBadge), so two
   // windows on different servers don't clobber each other's counts.
-  ipcMain.on("omnigent:set-badge-count", (event, count) => {
+  ipcMain.on("pantheon:set-badge-count", (event, count) => {
     if (!isPinnedOriginSender(event)) {
-      console.warn("[omnigent] set-badge-count from untrusted sender dropped");
+      console.warn("[pantheon] set-badge-count from untrusted sender dropped");
       return;
     }
     // isPinnedOriginSender guarantees the sender window is tracked.
@@ -5975,11 +5975,11 @@ function registerIpc() {
   // Electron requests foreground presentation on macOS, so native banners can
   // appear while the app is frontmost (including the active conversation in
   // Always mode). Dock bounce/taskbar flash only provide attention while unfocused.
-  ipcMain.handle("omnigent:notify", (event, params) => {
+  ipcMain.handle("pantheon:notify", (event, params) => {
     if (!isPinnedOriginSender(event)) {
       // The contract is "resolves false when not shown" — a foreign page
       // gets a quiet false, not an exception it could fingerprint.
-      console.warn("[omnigent] notify from untrusted sender dropped");
+      console.warn("[pantheon] notify from untrusted sender dropped");
       return false;
     }
     if (!Notification.isSupported()) return false;
@@ -6019,7 +6019,7 @@ function registerIpc() {
       // throw instead of crashing the main process from this async callback.
       if (navigatePath && !event.sender.isDestroyed()) {
         try {
-          event.sender.send("omnigent:notification-activated", navigatePath);
+          event.sender.send("pantheon:notification-activated", navigatePath);
         } catch {
           // Sender went away after the notification was posted; nothing to do.
         }
@@ -6053,16 +6053,16 @@ function registerIpc() {
   // caller is the server's page, not that the user asked.
   // -------------------------------------------------------------------------
 
-  // Setup page → is the `omnigent` CLI installed and runnable? Includes the
+  // Setup page → is the `pantheon` CLI installed and runnable? Includes the
   // resolved path, version, and the install one-liner to show when missing.
-  ipcMain.handle("omnigent:get-cli-status", async (event) => {
+  ipcMain.handle("pantheon:get-cli-status", async (event) => {
     if (!isSetupPageSender(event)) {
       throw new Error("get-cli-status is only available to the setup page");
     }
     // Concurrent: the setup page holds its first paint on this.
     const [status, localUrl] = await Promise.all([
-      omnigentCli.getCliStatus(loadSettings().omnigent_path),
-      omnigentCli.localServerHealthy(),
+      pantheonCli.getCliStatus(loadSettings().pantheon_path),
+      pantheonCli.localServerHealthy(),
     ]);
     return {
       ...status,
@@ -6070,22 +6070,22 @@ function registerIpc() {
       // In-app install is macOS-only; the renderer must not route connect/local
       // through an install step on platforms where it can't run.
       installSupported: process.platform === "darwin",
-      // start-local's own reuse test, so "Open" vs "Start Omnigent" matches it.
+      // start-local's own reuse test, so "Open" vs "Start Pantheon" matches it.
       localServerRunning: localUrl !== null,
     };
   });
 
-  // Setup page → set an explicit path to the `omnigent` binary. Persisted only
-  // when that exact path validates as a runnable omnigent (so a typo doesn't
+  // Setup page → set an explicit path to the `pantheon` binary. Persisted only
+  // when that exact path validates as a runnable pantheon (so a typo doesn't
   // silently mask a working PATH lookup). Returns the resulting CLI status plus
   // whether the configured path was accepted.
-  ipcMain.handle("omnigent:set-cli-path", async (event, configuredPath) => {
+  ipcMain.handle("pantheon:set-cli-path", async (event, configuredPath) => {
     if (!isSetupPageSender(event)) {
       throw new Error("set-cli-path is only available to the setup page");
     }
     if (databricksInternalFeaturesEnabled()) {
       return {
-        ...(await omnigentCli.getCliStatus(loadSettings().omnigent_path)),
+        ...(await pantheonCli.getCliStatus(loadSettings().pantheon_path)),
         customizationDisabled: true,
         accepted: false,
       };
@@ -6093,16 +6093,16 @@ function registerIpc() {
     return applyCliPath(configuredPath);
   });
 
-  // Setup page → native file picker for the omnigent binary. Returns the chosen
+  // Setup page → native file picker for the pantheon binary. Returns the chosen
   // path (the renderer feeds it back through set-cli-path) or null on cancel.
-  ipcMain.handle("omnigent:browse-cli-path", async (event) => {
+  ipcMain.handle("pantheon:browse-cli-path", async (event) => {
     if (!isSetupPageSender(event)) {
       throw new Error("browse-cli-path is only available to the setup page");
     }
     if (databricksInternalFeaturesEnabled()) return null;
     const win = BrowserWindow.fromWebContents(event.sender) ?? activeWindow();
     const result = await dialog.showOpenDialog(win ?? undefined, {
-      title: "Locate the Omnigent CLI binary",
+      title: "Locate the Pantheon CLI binary",
       properties: ["openFile"],
     });
     if (result.canceled || result.filePaths.length === 0) return null;
@@ -6111,20 +6111,20 @@ function registerIpc() {
 
   // Setup page → start (or reuse) the local server. Returns its URL so the
   // setup page can hand off to the normal setServerUrl navigation flow.
-  ipcMain.handle("omnigent:start-local-server", async (event) => {
+  ipcMain.handle("pantheon:start-local-server", async (event) => {
     if (!isSetupPageSender(event)) {
       throw new Error("start-local-server is only available to the setup page");
     }
     const cliPath = resolvedCliPath();
     if (!cliPath) {
-      const errorMessage = "The omnigent CLI was not found.";
+      const errorMessage = "The pantheon CLI was not found.";
       const errorAction = "Install it or set its path.";
       return { ok: false, error: `${errorMessage} ${errorAction}`, errorMessage, errorAction };
     }
     // Stream the server's startup log lines to the setup page as it boots.
     const onLine = (line) => {
       try {
-        event.sender.send("omnigent:local-server-setup-log", { line });
+        event.sender.send("pantheon:local-server-setup-log", { line });
       } catch {
         /* window torn down mid-start */
       }
@@ -6132,27 +6132,27 @@ function registerIpc() {
     return serverManager.startLocalServer(cliPath, onLine);
   });
 
-  // Setup page → install the omnigent CLI (macOS). Runs the bundled
+  // Setup page → install the pantheon CLI (macOS). Runs the bundled
   // install_oss.sh (ensuring uv first) and streams its output to the page, then
   // re-probes status so the caller learns whether the binary is now resolvable.
   // Single-flight guard: a duplicate cli-install (e.g. a renderer effect that
   // re-fired) joins the in-flight install instead of spawning a second one.
   let cliInstallInFlight = null;
-  ipcMain.handle("omnigent:cli-install", async (event) => {
+  ipcMain.handle("pantheon:cli-install", async (event) => {
     if (!isSetupPageSender(event)) {
       throw new Error("cli-install is only available to the setup page");
     }
     if (cliInstallInFlight) return cliInstallInFlight;
     const onOutput = (text) => {
       try {
-        event.sender.send("omnigent:cli-install-log", { line: text });
+        event.sender.send("pantheon:cli-install-log", { line: text });
       } catch {
         /* window torn down mid-install */
       }
     };
     cliInstallInFlight = (async () => {
       const result = await cliInstall.installCli({ onOutput });
-      const status = await omnigentCli.getCliStatus(loadSettings().omnigent_path);
+      const status = await pantheonCli.getCliStatus(loadSettings().pantheon_path);
       return { ...result, installed: status.installed === true };
     })().finally(() => {
       cliInstallInFlight = null;
@@ -6164,7 +6164,7 @@ function registerIpc() {
     ipcMain,
     shell,
     isPinnedOriginSender,
-    localHostId: () => omnigentCli.localHostId(),
+    localHostId: () => pantheonCli.localHostId(),
   });
 
   registerFolderChooser({
@@ -6183,23 +6183,23 @@ function registerIpc() {
   });
 
   // SPA → this machine's identity: is the CLI installed, and its host id. Both
-  // come from local config (no `omnigent host status` subprocess), so this is
+  // come from local config (no `pantheon host status` subprocess), so this is
   // instant — it lets the new-session picker tag/connect "this machine" without
   // waiting on the slow runner-status check.
-  ipcMain.handle("omnigent:host-get-identity", (event) => {
+  ipcMain.handle("pantheon:host-get-identity", (event) => {
     if (!isPinnedOriginSender(event)) {
-      console.warn("[omnigent] host-get-identity from untrusted sender dropped");
+      console.warn("[pantheon] host-get-identity from untrusted sender dropped");
       return null;
     }
     return {
       cliInstalled: Boolean(hostCliCommand(senderServerUrl(event))),
-      hostId: omnigentCli.localHostId(),
+      hostId: pantheonCli.localHostId(),
     };
   });
 
   // SPA → the runner picked during onboarding for this window's server, handed
   // over once so the new-session picker can preselect it.
-  ipcMain.handle("omnigent:take-onboarding-runner", (event) => {
+  ipcMain.handle("pantheon:take-onboarding-runner", (event) => {
     if (!isPinnedOriginSender(event)) return null;
     const settings = loadSettings();
     const pending = settings.onboarding_runner;
@@ -6215,13 +6215,13 @@ function registerIpc() {
 
   // SPA (in-app Settings → Local CLI) → is the CLI installed and runnable,
   // plus the resolved path / version / source. Read-only; pinned-origin gated.
-  ipcMain.handle("omnigent:cli-get-status", async (event) => {
+  ipcMain.handle("pantheon:cli-get-status", async (event) => {
     if (!isPinnedOriginSender(event)) {
-      console.warn("[omnigent] cli-get-status from untrusted sender dropped");
+      console.warn("[pantheon] cli-get-status from untrusted sender dropped");
       return null;
     }
     return {
-      ...(await omnigentCli.getCliStatus(loadSettings().omnigent_path)),
+      ...(await pantheonCli.getCliStatus(loadSettings().pantheon_path)),
       customizationDisabled: databricksInternalFeaturesEnabled(),
     };
   });
@@ -6232,13 +6232,13 @@ function registerIpc() {
   // point the CLI at an arbitrary binary that host-control would later spawn
   // (and validation runs `<path> --version`). Choosing a path stays on the
   // bundled file:// setup page.
-  ipcMain.handle("omnigent:cli-reset-path", async (event) => {
+  ipcMain.handle("pantheon:cli-reset-path", async (event) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("cli-reset-path is only available to a connected server page");
     }
     if (databricksInternalFeaturesEnabled()) {
       return {
-        ...(await omnigentCli.getCliStatus(loadSettings().omnigent_path)),
+        ...(await pantheonCli.getCliStatus(loadSettings().pantheon_path)),
         customizationDisabled: true,
       };
     }
@@ -6260,7 +6260,7 @@ function registerIpc() {
   // OS). Value-validated; the worst a page can do is toggle appearance. Still
   // gated to a pinned server page like every other privileged channel, so a
   // foreign page can't drive the shell's native appearance.
-  ipcMain.on("omnigent:set-color-scheme", (event, scheme) => {
+  ipcMain.on("pantheon:set-color-scheme", (event, scheme) => {
     if (!isPinnedOriginSender(event)) return;
     if (scheme === "light" || scheme === "dark" || scheme === "system") {
       nativeTheme.themeSource = scheme;
@@ -6276,7 +6276,7 @@ function registerIpc() {
   // Read the current source + effective appearance so the wizard can seed its
   // radio and `.dark` class on mount (the wizard's dark styles key off the
   // class, not the OS media query). Mirrors update_overlay's initial send.
-  ipcMain.handle("omnigent:setup-get-color-scheme", (event) => {
+  ipcMain.handle("pantheon:setup-get-color-scheme", (event) => {
     if (!isSetupPageSender(event)) return null;
     return {
       source: nativeTheme.themeSource,
@@ -6284,11 +6284,11 @@ function registerIpc() {
     };
   });
 
-  ipcMain.on("omnigent:setup-set-color-scheme", (event, scheme) => {
+  ipcMain.on("pantheon:setup-set-color-scheme", (event, scheme) => {
     if (!isSetupPageSender(event)) return;
     if (scheme !== "light" && scheme !== "dark" && scheme !== "system") return;
     nativeTheme.themeSource = scheme;
-    event.sender.send("omnigent:setup-theme", nativeTheme.shouldUseDarkColors ? "dark" : "light");
+    event.sender.send("pantheon:setup-theme", nativeTheme.shouldUseDarkColors ? "dark" : "light");
   });
 
   // Track OS appearance changes once, and push to every WebContents CURRENTLY
@@ -6300,14 +6300,14 @@ function registerIpc() {
     for (const win of BrowserWindow.getAllWindows()) {
       const wc = win.webContents;
       if (wc && !wc.isDestroyed() && isSetupPageUrl(wc.getURL())) {
-        wc.send("omnigent:setup-theme", theme);
+        wc.send("pantheon:setup-theme", theme);
       }
     }
   });
 
   // SPA → start / stop / restart this machine's host daemon for the window's
   // own server (the host selection menu's "connect this machine" action).
-  ipcMain.handle("omnigent:host-control", async (event, action) => {
+  ipcMain.handle("pantheon:host-control", async (event, action) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("host-control is only available to a connected server page");
     }
@@ -6350,9 +6350,9 @@ function registerIpc() {
   const canExtendArca = (event) =>
     databricksInternalFeaturesEnabled() && isDatabricksManagedServerUrl(senderServerUrl(event));
 
-  ipcMain.handle("omnigent:get-desktop-features", (event) => {
+  ipcMain.handle("pantheon:get-desktop-features", (event) => {
     if (!isPinnedOriginSender(event)) {
-      console.warn("[omnigent] get-desktop-features from untrusted sender dropped");
+      console.warn("[pantheon] get-desktop-features from untrusted sender dropped");
       return null;
     }
     const enabled = canExtendArca(event);
@@ -6414,8 +6414,8 @@ function registerIpc() {
       return current() ? answer : null;
     });
   };
-  ipcMain.handle("omnigent:get-trusted-remote-hosts", (event) => trustedRemoteHostsResult(event));
-  ipcMain.handle("omnigent:add-trusted-remote-host", async (event, serverUrl, hostId) => {
+  ipcMain.handle("pantheon:get-trusted-remote-hosts", (event) => trustedRemoteHostsResult(event));
+  ipcMain.handle("pantheon:add-trusted-remote-host", async (event, serverUrl, hostId) => {
     const listed = trustedRemoteHostsResult(event);
     if (!listed.ok) return listed;
     const host = normalizeTrustedHostId(hostId);
@@ -6431,7 +6431,7 @@ function registerIpc() {
     }
     return { ...trustedRemoteHostsResult(event), added: true };
   });
-  ipcMain.handle("omnigent:remove-trusted-remote-host", (event, serverUrl, hostId) => {
+  ipcMain.handle("pantheon:remove-trusted-remote-host", (event, serverUrl, hostId) => {
     const listed = trustedRemoteHostsResult(event);
     if (!listed.ok) return listed;
     if (normalizedServerTarget(serverUrl) !== listed.serverUrl) {
@@ -6449,7 +6449,7 @@ function registerIpc() {
 
   // SPA → a workspace API call on a session host's local socket. The socket and
   // call shape are checked in workspaceSocket.js; the host checks the token.
-  ipcMain.handle("omnigent:workspace-socket-request", (event, request) => {
+  ipcMain.handle("pantheon:workspace-socket-request", (event, request) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("workspace-socket-request is only available to a connected server page");
     }
@@ -6470,7 +6470,7 @@ function registerIpc() {
 
   // SPA → connect a machine over SSH as a host. Requires the window's pinned origin
   // and revalidates the destination before the shell-owned console asks consent.
-  ipcMain.handle("omnigent:ssh-connect", async (event, destination) => {
+  ipcMain.handle("pantheon:ssh-connect", async (event, destination) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("ssh-connect is only available to a connected server page");
     }
@@ -6495,7 +6495,7 @@ function registerIpc() {
     if (isLoopbackServerUrl(serverUrl)) {
       return {
         ok: false,
-        error: `${target} can't reach a server on this computer (${new URL(serverUrl).host}). Connect this window to a server ${target} can reach, or, if ${target} runs this server itself, run "omnigent host" there.`,
+        error: `${target} can't reach a server on this computer (${new URL(serverUrl).host}). Connect this window to a server ${target} can reach, or, if ${target} runs this server itself, run "pantheon host" there.`,
       };
     }
     const result = await sshConnectFlow.run(
@@ -6508,7 +6508,7 @@ function registerIpc() {
       try {
         sshHosts.record(serverUrl, result.identity.hostId, target);
       } catch (error) {
-        console.warn("[omnigent] couldn't record the SSH host:", error);
+        console.warn("[pantheon] couldn't record the SSH host:", error);
       }
     }
     return result;
@@ -6521,7 +6521,7 @@ function registerIpc() {
   // the connect console (arca_connect_window.js), which shows the exact command.
   // A connect already in flight is re-surfaced, never refused. The runner
   // enforces CONNECT_TIMEOUT_MS so a wedged command always settles.
-  ipcMain.handle("omnigent:arca-connect", async (event) => {
+  ipcMain.handle("pantheon:arca-connect", async (event) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("arca-connect is only available to a connected server page");
     }
@@ -6567,7 +6567,7 @@ function registerIpc() {
   });
 
   let arcaExtendInFlight = false;
-  ipcMain.handle("omnigent:arca-extend", async (event, mode) => {
+  ipcMain.handle("pantheon:arca-extend", async (event, mode) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("arca-extend is only available to a connected server page");
     }
@@ -6591,7 +6591,7 @@ function registerIpc() {
   let dbcertPreflight = null;
   let dbcertGeneration = 0;
   let dbcertRefresh = null;
-  ipcMain.handle("omnigent:dbcert-refresh", async (event, options) => {
+  ipcMain.handle("pantheon:dbcert-refresh", async (event, options) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("dbcert-refresh is only available to a connected server page");
     }
@@ -6637,7 +6637,7 @@ function registerIpc() {
     }
     return dbcertPreflight;
   };
-  ipcMain.handle("omnigent:dbcert-check", async (event) => {
+  ipcMain.handle("pantheon:dbcert-check", async (event) => {
     if (!isPinnedOriginSender(event)) {
       throw new Error("dbcert-check is only available to a connected server page");
     }
@@ -6652,7 +6652,7 @@ function registerIpc() {
   // lifecycle changes here.
   serverManager.onChange(broadcastHostStatus);
 
-  // Embedded browser pane — the `omnigent:browser-*` surface lives in
+  // Embedded browser pane — the `pantheon:browser-*` surface lives in
   // browserIpc.js; the trust gate + per-window registry lookup are injected.
   // Every window's view of each session's browser tabs, and the
   // routing of a tab's calls to the one window with its page
@@ -6742,7 +6742,7 @@ function registerIpc() {
             : await arcaAutoConnect.ensure(target);
         return status.state === "online" && arcaIdentities.get(target)?.hostId === sourceHostId;
       } catch (error) {
-        console.warn(`[omnigent] Arca preview recovery failed: ${String(error)}`);
+        console.warn(`[pantheon] Arca preview recovery failed: ${String(error)}`);
         return false;
       }
     },
@@ -6834,13 +6834,13 @@ function registerIpc() {
         return "Reconnect was declined. Wait a moment, then retry the preview to show the prompt again.";
       }
       if (pendingPreviewReconnects.has(target)) {
-        return "Finish the Arca reconnect in Omnigent, then retry the preview.";
+        return "Finish the Arca reconnect in Pantheon, then retry the preview.";
       }
-      return "Omnigent couldn't restore the Arca connection details. Retry the preview to reconnect.";
+      return "Pantheon couldn't restore the Arca connection details. Retry the preview to reconnect.";
     },
   };
   if (process.platform === "darwin") {
-    const macChromeLog = (message) => console.log(`[omnigent] ${message}`);
+    const macChromeLog = (message) => console.log(`[pantheon] ${message}`);
     macChromeHost = createMacChromeHost({
       userDataPath: app.getPath("userData"),
       showConsentDialog: macChromeConsentDialog(dialog, { app }),
@@ -6885,9 +6885,9 @@ function registerIpc() {
 }
 
 // ---------------------------------------------------------------------------
-// Deep links (`omnigent://<hostname>/c/<session_id>`)
+// Deep links (`pantheon://<hostname>/c/<session_id>`)
 //
-// An OS-clicked `omnigent://` URL opens the named session on the named server.
+// An OS-clicked `pantheon://` URL opens the named session on the named server.
 // The decision logic (parse + window selection) is PURE in src/deepLink.js and
 // unit-tested there; this section owns ingestion, the queue, and the
 // orchestrator. See README "Deep links".
@@ -7017,7 +7017,7 @@ function quitPromptWindow() {
 function sendDesktopCommand(win, command, extra = {}) {
   if (!win || win.isDestroyed()) return;
   try {
-    win.webContents.send("omnigent:desktop-command", { command, ...extra });
+    win.webContents.send("pantheon:desktop-command", { command, ...extra });
   } catch {
     // Window torn down between the check and the send; ignore.
   }
@@ -7119,9 +7119,9 @@ function focusAppAndSend(command) {
  */
 function sendOpenPath(win, routePath) {
   if (!win || win.isDestroyed()) return;
-  console.log(`[omnigent] send open-path ${routePath}`);
+  console.log(`[pantheon] send open-path ${routePath}`);
   try {
-    win.webContents.send("omnigent:open-path", routePath);
+    win.webContents.send("pantheon:open-path", routePath);
   } catch {
     // Window torn down between the check and the send; ignore.
   }
@@ -7152,10 +7152,10 @@ async function confirmOpenDeepLink(parent, targetOrigin) {
   const { response } = await dialog.showMessageBox(parent, {
     type: "warning",
     icon: icon.isEmpty() ? undefined : icon,
-    title: "Omnigent",
-    message: `Open this Omnigent link?`,
+    title: "Pantheon",
+    message: `Open this Pantheon link?`,
     detail:
-      `This link will connect Omnigent to ${host}.\n\n` +
+      `This link will connect Pantheon to ${host}.\n\n` +
       `Only open links from a server you trust — once connected, it can show ` +
       `notifications and (when you allow it) manage this machine as a runner.`,
     buttons: ["Cancel", "Open"],
@@ -7218,11 +7218,11 @@ function showsConversation(target) {
  * Open a conversation a browser page handed over, and report whether a window
  * ended up showing it, so the page stays put when the app could not.
  *
- * @param {string} link e.g. ``"omnigent://localhost:8000/c/conv_abc"``.
+ * @param {string} link e.g. ``"pantheon://localhost:8000/c/conv_abc"``.
  * @returns {Promise<boolean>}
  */
 async function openConversationFromBrowser(link) {
-  const target = parseOmnigentDeepLink(link);
+  const target = parsePantheonDeepLink(link);
   if (!target) return false;
   enqueueDeepLink(link);
   const deadline = Date.now() + browserHandoffTimeoutMs;
@@ -7270,8 +7270,8 @@ async function startDesktopOpenListener() {
   });
   console.log(
     desktopOpenServer
-      ? `[omnigent] desktop-open: listening on 127.0.0.1:${desktopOpenServer.port}`
-      : "[omnigent] desktop-open: no free port; pages can't hand conversations to this app",
+      ? `[pantheon] desktop-open: listening on 127.0.0.1:${desktopOpenServer.port}`
+      : "[pantheon] desktop-open: no free port; pages can't hand conversations to this app",
   );
 }
 
@@ -7281,7 +7281,7 @@ const pendingDeepLinks = [];
 let deepLinkInFlight = false;
 
 /**
- * Queue a deep link for handling. Unrecognized links (parseOmnigentDeepLink
+ * Queue a deep link for handling. Unrecognized links (parsePantheonDeepLink
  * null) are dropped here so they never reach the queue. Draining is a no-op
  * before app.whenReady (see drainPendingDeepLinks) — `open-url` can fire
  * pre-ready on macOS, and the cold-start argv scan runs at lock time.
@@ -7289,11 +7289,11 @@ let deepLinkInFlight = false;
  * @param {string} raw
  */
 function enqueueDeepLink(raw) {
-  if (!parseOmnigentDeepLink(raw)) {
-    console.log("[omnigent] deep-link: ignored unrecognized URL");
+  if (!parsePantheonDeepLink(raw)) {
+    console.log("[pantheon] deep-link: ignored unrecognized URL");
     return;
   }
-  console.log(`[omnigent] deep-link: queued (ready=${app.isReady()})`);
+  console.log(`[pantheon] deep-link: queued (ready=${app.isReady()})`);
   pendingDeepLinks.push(raw);
   drainPendingDeepLinks();
 }
@@ -7311,7 +7311,7 @@ function drainPendingDeepLinks() {
   if (next === undefined) return;
   deepLinkInFlight = true;
   void handleDeepLink(next)
-    .catch((err) => console.warn("[omnigent] deep-link handling failed:", err))
+    .catch((err) => console.warn("[pantheon] deep-link handling failed:", err))
     .finally(() => {
       deepLinkInFlight = false;
       if (pendingDeepLinks.length > 0) {
@@ -7324,7 +7324,7 @@ function drainPendingDeepLinks() {
 }
 
 /**
- * Open an `omnigent://` deep link on the right window. The window-selection
+ * Open an `pantheon://` deep link on the right window. The window-selection
  * decision (reuse an existing window on that server in-place vs. reload it vs.
  * open a new one vs. ask consent for an unknown server) is made by the PURE
  * chooseDeepLinkStrategy(); this orchestrator snapshots the live windows and
@@ -7336,14 +7336,14 @@ function drainPendingDeepLinks() {
  * (expandDatabricksWorkspaceUrl) runs ONLY after the user consents to an
  * UNKNOWN server — so clicking (or the OS dispatching) a link to an
  * attacker-chosen host makes no HTTP request until the user has agreed. The
- * probe is safe post-consent because it can only append a path (`/omnigent`)
+ * probe is safe post-consent because it can only append a path (`/pantheon`)
  * under the SAME origin — it never changes the origin the user approved.
  *
- * @param {string} raw The raw `omnigent://...` URL.
+ * @param {string} raw The raw `pantheon://...` URL.
  * @returns {Promise<void>}
  */
 async function handleDeepLink(raw) {
-  const parsed = parseOmnigentDeepLink(raw);
+  const parsed = parsePantheonDeepLink(raw);
   if (!parsed || !(await acceptCliDeepLink(raw))) return;
 
   // The origin is fixed by the link itself — no network request needed for the
@@ -7351,7 +7351,7 @@ async function handleDeepLink(raw) {
   // same origin, so approving the origin is approving the server.
   const targetOrigin = parsed.origin;
   // A KNOWN server: reuse its recorded URL (already mount-bearing, e.g.
-  // `https://host/omnigent`) so we SKIP the probe entirely. null for an
+  // `https://host/pantheon`) so we SKIP the probe entirely. null for an
   // unknown server — the mount is discovered AFTER consent (see consent-unknown).
   const known = findKnownServerUrl(targetOrigin);
 
@@ -7369,7 +7369,7 @@ async function handleDeepLink(raw) {
     focusedIndex: focusedIndex < 0 ? null : focusedIndex,
   });
   console.log(
-    `[omnigent] deep-link: strategy=${decision.strategy} ` +
+    `[pantheon] deep-link: strategy=${decision.strategy} ` +
       `target=${targetOrigin} known=${known ? "yes" : "no"} ` +
       `windows=${winList.length}`,
   );
@@ -7430,9 +7430,9 @@ async function handleDeepLink(raw) {
 // ---------------------------------------------------------------------------
 
 // Name drives the macOS app menu title and the notification source name.
-app.setName(isDevBuild ? "Omnigent Dev" : "Omnigent");
+app.setName(isDevBuild ? "Pantheon Dev" : "Pantheon");
 if (isDevBuild) {
-  const devData = path.join(app.getPath("appData"), "Omnigent Dev");
+  const devData = path.join(app.getPath("appData"), "Pantheon Dev");
   fs.mkdirSync(devData, { recursive: true });
   app.setPath("userData", devData);
 }
@@ -7443,18 +7443,18 @@ if (!gotLock) {
   app.quit();
 } else {
   // Cold-start argv scan. Windows/Linux: the OS launches the app with the
-  // omnigent:// URL as a command-line arg. macOS packaged builds get URLs via
+  // pantheon:// URL as a command-line arg. macOS packaged builds get URLs via
   // `open-url` (Apple Events), never argv — but in DEV the generic Electron.app
   // bundle that `setAsDefaultProtocolClient` registers can't be reliably
   // targeted by `open` (it launches a fresh Electron window instead of the
   // running `electron .` instance), so we scan argv on ALL platforms to let
-  // `npm start -- 'omnigent://...'` exercise the real code path on macOS too.
-  // Safe: a packaged macOS launch has no omnigent:// in argv, so no double-handling.
+  // `npm start -- 'pantheon://...'` exercise the real code path on macOS too.
+  // Safe: a packaged macOS launch has no pantheon:// in argv, so no double-handling.
   for (const arg of process.argv) {
-    if (typeof arg === "string" && arg.startsWith("omnigent://")) enqueueDeepLink(arg);
+    if (typeof arg === "string" && arg.startsWith("pantheon://")) enqueueDeepLink(arg);
   }
 
-  // macOS: `open-url` fires for omnigent:// links, including BEFORE
+  // macOS: `open-url` fires for pantheon:// links, including BEFORE
   // app.whenReady (cold start). preventDefault stops the OS from also handing
   // the URL to the default browser; enqueueDeepLink queues it and
   // drainPendingDeepLinks no-ops until ready, so the pre-ready race can't
@@ -7466,14 +7466,14 @@ if (!gotLock) {
 
   app.on("second-instance", (_event, argv) => {
     // Deep-link warm start: the OS launched a second instance with the
-    // omnigent:// URL on its command line; the single-instance lock funnels
+    // pantheon:// URL on its command line; the single-instance lock funnels
     // it here. On Windows/Linux that's the OS dispatch; on macOS it's how a
-    // second `npm start -- 'omnigent://...'` reaches the running DEV instance
+    // second `npm start -- 'pantheon://...'` reaches the running DEV instance
     // (since `open` can't target the dev binary — see the cold-start argv
     // scan above). A plain second launch (no URL) just focuses an existing window.
     let handledUrl = false;
     for (const arg of argv) {
-      if (typeof arg === "string" && arg.startsWith("omnigent://")) {
+      if (typeof arg === "string" && arg.startsWith("pantheon://")) {
         enqueueDeepLink(arg);
         handledUrl = true;
       }
@@ -7491,7 +7491,7 @@ if (!gotLock) {
     diagnostics.initialize(app);
     // App User Model ID so Windows attributes notifications/taskbar correctly.
     if (process.platform === "win32")
-      app.setAppUserModelId(isDevBuild ? DEV_DOMAIN : "ai.omnigent.desktop");
+      app.setAppUserModelId(isDevBuild ? DEV_DOMAIN : "ai.pantheon.desktop");
     applyDockIcon();
     registerPermissions();
     registerLocalhostAccess();
@@ -7515,12 +7515,12 @@ if (!gotLock) {
     // instant (primes the in-memory cache in resolvedCliPath); also lets the
     // setup page / Local CLI settings pre-fill the resolved path immediately.
     resolvedCliPath();
-    // Register the omnigent:// scheme so OS clicks route to this app. The
+    // Register the pantheon:// scheme so OS clicks route to this app. The
     // build manifest (package.json `build.protocols`) is the reliable
     // per-install registration that survives reinstalls; this lets dev
     // (`electron .`) clicks route to the running dev instance too. No-op
     // (returns false) when another app is already the default handler.
-    app.setAsDefaultProtocolClient("omnigent");
+    app.setAsDefaultProtocolClient("pantheon");
     void startDesktopOpenListener();
     // If a deep link arrived before ready (macOS open-url, or Windows/Linux
     // argv), open it instead of the default launch window; the drain's
@@ -7540,7 +7540,7 @@ if (!gotLock) {
           focused,
           ...mainWindowFocusOrder.filter((win) => win !== focused && !win.isDestroyed()),
         ];
-        // Clicking an Omnigent window hides the floating panel, keeping its draft.
+        // Clicking an Pantheon window hides the floating panel, keeping its draft.
         floatingComposerController?.mainWindowFocused();
       }
       buildMenu();
@@ -7576,15 +7576,15 @@ if (!gotLock) {
   // re-issued app.quit() in .finally — and re-issuing app.quit() after
   // before-quit's preventDefault() is a known intermittently-unreliable
   // Electron behavior (electron/electron#4994, #33643, #39094). If that re-issue
-  // is a no-op, or shutdown hangs (a stuck `omnigent server stop`), the app
+  // is a no-op, or shutdown hangs (a stuck `pantheon server stop`), the app
   // would otherwise stay up with its window still open — looking exactly like
   // "refuses to quit". So if graceful cleanup + the re-issued quit haven't
   // terminated the process within quitCleanupTimeoutMs, force-exit. Host
-  // children are SIGKILL'd at 4s and a normal `omnigent server stop` is sub-
+  // children are SIGKILL'd at 4s and a normal `pantheon server stop` is sub-
   // second, so a normal quit completes well under the cap; the cap only trips
   // when something is genuinely stuck, and force-exiting then is strictly
   // better than a hung app. A cut-off server stop only leaves a daemon with a
-  // pidfile that the next launch reuses or `omnigent server stop` reclaims.
+  // pidfile that the next launch reuses or `pantheon server stop` reclaims.
   let quitCleanupDone = false;
   let quitCleanupStarted = false;
   let quitForceExitTimer = null;
@@ -7620,7 +7620,7 @@ if (!gotLock) {
     // resolvedCliPath() is evaluated inside the async IIFE so a throw (a future
     // change to settings/CLI resolution) becomes a rejection caught below,
     // never stranding the quit. shutdown() always settles: host children are
-    // SIGKILL'd within 4s and `omnigent server stop` has its own exec timeout.
+    // SIGKILL'd within 4s and `pantheon server stop` has its own exec timeout.
     (async () => {
       const cliPath = resolvedCliPath();
       // Mac Chrome exits with its pipe anyway; Browser.close first lets it flush the profile.

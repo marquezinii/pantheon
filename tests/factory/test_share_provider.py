@@ -10,7 +10,7 @@ from unittest.mock import Mock
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.db_models import (
+from pantheon.db.db_models import (
     SqlPreference,
     SqlProject,
     SqlProjectIdentity,
@@ -18,22 +18,22 @@ from omnigent.db.db_models import (
     current_workspace_id,
     workspace_scope,
 )
-from omnigent.entities import Project
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import share_provider
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.seen import seen_key
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.project_store.access import (
+from pantheon.entities import Project
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory import share_provider
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.seen import seen_key
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.project_store.access import (
     GRANTABLE_LEVELS,
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_READ,
     MAX_LEVELS_BATCH,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 OWNER = "owner@example.com"
 MANAGER = "manager@example.com"
@@ -73,7 +73,7 @@ def _default_workspace() -> Iterator[None]:
 
 
 def _refused(code: str, call: Any, *args: Any, **kwargs: Any) -> None:
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         call(*args, **kwargs)
     assert caught.value.code == code
 
@@ -138,7 +138,7 @@ def test_listings_page_by_key_and_skip_grants_that_dont_apply(
         provider.shared_with_me(VIEWER, after=None, limit=0)
 
     monkeypatch.setattr(share_provider, "DELETE_BATCH", 2)
-    with pytest.raises(OmnigentError) as retry:
+    with pytest.raises(PantheonError) as retry:
         provider.on_project_deleted(project)
     assert retry.value.code == ErrorCode.CONFLICT
     assert len(provider.grants(project, after=None, limit=10).items) == 1

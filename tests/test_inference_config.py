@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.inference_config import (
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.inference_config import (
     ModelNotAllowedError,
     binding_for_harness,
     inference_config_scope,
@@ -22,13 +22,13 @@ from omnigent.inference_config import (
     resolve_bound_provider,
     snapshot_runtime_config,
 )
-from omnigent.spec.types import ApiKeyAuth, DatabricksAuth, ProviderAuth
+from pantheon.spec.types import ApiKeyAuth, DatabricksAuth, ProviderAuth
 
 
 @pytest.fixture(autouse=True)
 def isolated_runtime_config(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("OMNIGENT_INFERENCE_CONFIG", raising=False)
-    monkeypatch.setattr("omnigent.onboarding.provider_config._load_config", dict)
+    monkeypatch.delenv("PANTHEON_INFERENCE_CONFIG", raising=False)
+    monkeypatch.setattr("pantheon.onboarding.provider_config._load_config", dict)
 
 
 def _config(**bindings: dict[str, Any]) -> dict[str, Any]:
@@ -116,11 +116,11 @@ def test_empty_allowlist_disables_provider_and_all_model_choices() -> None:
     binding = binding_for_harness(config, "codex")
     assert binding is not None
     assert binding.model_allowlist == ()
-    with pytest.raises(OmnigentError, match="no allowed models") as exc:
+    with pytest.raises(PantheonError, match="no allowed models") as exc:
         resolve_bound_provider(config, "codex")
     assert exc.value.code == ErrorCode.INVALID_INPUT
     for model in (None, "model-a", "private/model-v1"):
-        with pytest.raises(OmnigentError):
+        with pytest.raises(PantheonError):
             resolve_bound_model(config, "codex", model)
 
 
@@ -253,7 +253,7 @@ def test_rejects_nonmapping_providers() -> None:
 def test_unavailable_bound_provider_does_not_fall_back() -> None:
     config = _config(codex={"provider": "future-cli"})
     config["providers"]["future-cli"] = {"kind": "cli-config", "cli": "future"}
-    with pytest.raises(OmnigentError, match="unavailable"):
+    with pytest.raises(PantheonError, match="unavailable"):
         resolve_bound_provider(config, "codex")
 
 
@@ -268,7 +268,7 @@ def test_unavailable_bound_provider_does_not_fall_back() -> None:
 )
 def test_authoritative_binding_rejects_conflicting_auth(auth: object) -> None:
     config = _config(codex={"provider": "bifrost"})
-    with pytest.raises(OmnigentError, match="authentication conflicts") as exc:
+    with pytest.raises(PantheonError, match="authentication conflicts") as exc:
         resolve_bound_provider(config, "codex", auth)
     assert exc.value.code == ErrorCode.INVALID_INPUT
 
@@ -317,7 +317,7 @@ def test_saved_file_overlays_only_inference_and_preserves_ambient_host_settings(
     saved["unrelated"] = "saved-value"
     path = tmp_path / "session-inference.json"
     path.write_text(json.dumps(saved), encoding="utf-8")
-    monkeypatch.setenv("OMNIGENT_INFERENCE_CONFIG", str(path))
+    monkeypatch.setenv("PANTHEON_INFERENCE_CONFIG", str(path))
     base = _config(codex={"provider": "bifrost"})
     base["unrelated"] = "ambient-value"
     loaded = load_runtime_inference_config(base)
@@ -336,7 +336,7 @@ def test_empty_snapshot_clears_ambient_routing_instead_of_inheriting_new_setting
 def test_scoped_config_takes_precedence_over_saved_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_INFERENCE_CONFIG", str(tmp_path / "missing.json"))
+    monkeypatch.setenv("PANTHEON_INFERENCE_CONFIG", str(tmp_path / "missing.json"))
     snapshot = _config(codex={"provider": "unity"})
     with inference_config_scope(snapshot):
         assert load_runtime_inference_config() == snapshot
@@ -349,8 +349,8 @@ def test_invalid_saved_file_fails_closed(
     path = tmp_path / "invalid-session.json"
     if contents is not None:
         path.write_text(contents, encoding="utf-8")
-    monkeypatch.setenv("OMNIGENT_INFERENCE_CONFIG", str(path))
-    with pytest.raises(OmnigentError, match="saved inference configuration") as exc:
+    monkeypatch.setenv("PANTHEON_INFERENCE_CONFIG", str(path))
+    with pytest.raises(PantheonError, match="saved inference configuration") as exc:
         load_runtime_inference_config(_config(codex={"provider": "bifrost"}))
     assert exc.value.code == ErrorCode.INVALID_INPUT
 

@@ -34,7 +34,7 @@ from urllib.parse import urlparse
 import httpx
 import pytest
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.host import isolated_host
 from tests._helpers.polling import poll_until
 from tests.e2e.conftest import (
@@ -288,7 +288,7 @@ def test_messages_during_runner_tunnel_rate_limit_are_answered_without_relaunchi
                 with httpx.Client(
                     base_url=live_server,
                     timeout=200.0,
-                    headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                    headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
                 ) as client:
                     try:
                         results[label] = client.post(

@@ -171,7 +171,7 @@ describe("ApprovePage states", () => {
       jsonResponse({ status: "pending", message: "Run the migration?" }),
     );
     vi.mocked(sessionsApi.getSessionSlim).mockResolvedValue({
-      labels: { "omnigent.wrapper": "claude-code-native-ui-subagent" },
+      labels: { "pantheon.wrapper": "claude-code-native-ui-subagent" },
     } as unknown as Awaited<ReturnType<typeof sessionsApi.getSessionSlim>>);
     renderPage();
 

@@ -37,7 +37,7 @@ _http = httpx.Client(trust_env=False)
 # still use the real server, including initialization and terminal ensure.
 _RUNNER_BOOTSTRAP = """
 import httpx
-import omnigent.runner.native.orchestration as _orch
+import pantheon.runner.native.orchestration as _orch
 
 _orig_launch_config = _orch._codex_native_launch_config
 _USE_ENVELOPE = __USE_ENVELOPE__
@@ -76,13 +76,13 @@ async def _launch_config_with_fault(*, session_id, server_client, session_init=N
 
 _orch._codex_native_launch_config = _launch_config_with_fault
 
-from omnigent.runner._entry import main
+from pantheon.runner._entry import main
 
 main()
 """
 
 _SERVER_BOOTSTRAP = """
-import omnigent.server.app as server_app
+import pantheon.server.app as server_app
 from starlette.responses import JSONResponse
 
 _create_app = server_app.create_app
@@ -110,7 +110,7 @@ def create_app(*args, **kwargs):
 
 
 server_app.create_app = create_app
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -146,7 +146,7 @@ def test_codex_native_launch_handles_config_fetch_timeouts(
 ) -> None:
     """Initialization avoids failing reads; legacy metadata reads still retry."""
     # Pin the runner's process log to a known file so the launch records are
-    # readable from the test without globbing ~/.omnigent/logs/runner/.
+    # readable from the test without globbing ~/.pantheon/logs/runner/.
     runner_log_file = tmp_path / "runner-process.log"
 
     with server_runner(
@@ -161,8 +161,8 @@ def test_codex_native_launch_handles_config_fetch_timeouts(
                 "__FAULT__", repr(fault)
             ),
             env={
-                "OMNIGENT_PROCESS_LOG_FILE": str(runner_log_file),
-                "OMNIGENT_LOG_LEVEL": "INFO",
+                "PANTHEON_PROCESS_LOG_FILE": str(runner_log_file),
+                "PANTHEON_LOG_LEVEL": "INFO",
             },
         )
 

@@ -752,7 +752,7 @@ export const SPACE_TASK_HELPERS = `
           pending.status === "denied" ? h("span", { class: "muted small-text" }, "This space can't see your sessions, so answer in each session.") : null) : null,
         items.map(needsTask));
     }
-    // Answer only for a session Omnigent reports waiting; otherwise the session itself.
+    // Answer only for a session Pantheon reports waiting; otherwise the session itself.
     function answerControls(t) {
       const sessionId = t.value.session_id;
       if (ui.demo) return [badge("Awaiting response", "warn")];
@@ -842,8 +842,8 @@ export const SPACE_TASK_HELPERS = `
     return { needsPanel, needsTask, goToAnswer, tasksCard };
   }
 
-  // Which of the viewer's sessions wait for their answer, as Omnigent reports them. It starts on
-  // the viewer's click (Omnigent asks them to let the space see their sessions) and stays live.
+  // Which of the viewer's sessions wait for their answer, as Pantheon reports them. It starts on
+  // the viewer's click (Pantheon asks them to let the space see their sessions) and stays live.
   function createPendingInput(client, errs, scheduleRender, msg) {
     const sessions = client && client.sessions;
     const supported = !!(sessions && sessions.canList && sessions.onPendingInputChange && sessions.showPendingInput);
@@ -855,7 +855,7 @@ export const SPACE_TASK_HELPERS = `
     // The version of each task that was current when its session's answered request ended. A
     // record rewritten after that (even one the next render has not read yet) is not settled.
     const settledTask = new Map();
-    // Whether Omnigent has reported the viewer's waiting sessions since watching began.
+    // Whether Pantheon has reported the viewer's waiting sessions since watching began.
     let reported = false;
     let stop = null;
     function observe(task) {

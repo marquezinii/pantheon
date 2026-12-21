@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from omnigent.server.routes.sessions import create_sessions_router
+from pantheon.server.routes.sessions import create_sessions_router
 
 
 def test_switch_agent_is_reserved_and_returns_410() -> None:

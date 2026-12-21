@@ -17,7 +17,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.inner import sandbox as sb
+from pantheon.inner import sandbox as sb
 
 
 def _policy(backend: str = "linux_bwrap", *, active: bool = True) -> sb.SandboxPolicy:
@@ -87,7 +87,7 @@ def runtime_layout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNam
     monkeypatch.setattr(
         sb, "_isolated_launcher_import_roots", lambda _, *, sandbox: (stdlib, packages)
     )
-    monkeypatch.setattr(sb, "__file__", str(framework / "omnigent" / "inner" / "sandbox.py"))
+    monkeypatch.setattr(sb, "__file__", str(framework / "pantheon" / "inner" / "sandbox.py"))
     monkeypatch.setattr(
         sb,
         "importlib",
@@ -145,7 +145,7 @@ def test_launcher_rejects_runtime_writes(
         "startup-hook": layout.packages / "poison.pth",
         "stdlib-module": layout.stdlib / "subprocess.py",
         "libpython": layout.system / "lib" / "libpython3.12.so",
-        "framework-module": layout.framework / "omnigent" / "inner" / "sandbox.py",
+        "framework-module": layout.framework / "pantheon" / "inner" / "sandbox.py",
         "dependency-module": layout.dependency / "__init__.py",
     }
     policy = _policy(backend)
@@ -407,7 +407,7 @@ def test_trusted_inode_scan_fails_closed_on_large_tree(
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="requires macOS Seatbelt")
 def test_seatbelt_denies_new_hardlink_from_readonly_source(tmp_path: Path) -> None:
-    from omnigent.inner.seatbelt_sandbox import _build_profile
+    from pantheon.inner.seatbelt_sandbox import _build_profile
 
     sandbox_exec = Path("/usr/bin/sandbox-exec")
     if not sandbox_exec.exists():
@@ -449,7 +449,7 @@ def test_seatbelt_denies_new_hardlink_from_readonly_source(tmp_path: Path) -> No
 
 @pytest.mark.skipif(sys.platform != "linux", reason="requires Linux bubblewrap")
 def test_bwrap_denies_new_hardlink_from_readonly_source(tmp_path: Path) -> None:
-    from omnigent.inner.bwrap_sandbox import BwrapSandboxBackend
+    from pantheon.inner.bwrap_sandbox import BwrapSandboxBackend
 
     if shutil.which("bwrap") is None:
         pytest.skip("bubblewrap is unavailable")
@@ -1051,7 +1051,7 @@ def test_reexec_preserves_isolation_and_env_overrides(
         child_env = dict(environ)
         inline = (
             f"import sys; sys.path.insert(0, {str(sb._project_root())!r}); "
-            "from omnigent.inner import sandbox; sandbox.activate_sandbox = lambda _: None; "
+            "from pantheon.inner import sandbox; sandbox.activate_sandbox = lambda _: None; "
             + argv[3]
         )
         captured.append(

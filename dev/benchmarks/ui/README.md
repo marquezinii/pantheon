@@ -7,7 +7,7 @@ DOM elements, even with transcript virtualization, so document-wide style
 invalidation is visible. No model, runner, external server, or credentials are
 needed. Server state and browser contexts are disposable.
 
-This complements the [server/runner/host benchmarks](../omnigent/README.md).
+This complements the [server/runner/host benchmarks](../pantheon/README.md).
 DOM-only component tests cannot measure style recalculation, layout, or paint
 opportunities.
 
@@ -17,7 +17,7 @@ Use macOS or Linux (including WSL2), following the repository's
 [development setup](../../../CONTRIBUTING.md#development-setup).
 
 ```bash
-OMNIGENT_SKIP_WEB_UI=true uv sync --locked --group test
+PANTHEON_SKIP_WEB_UI=true uv sync --locked --group test
 pnpm install --frozen-lockfile --filter web
 pnpm --filter web run build
 uv run --no-sync playwright install chromium

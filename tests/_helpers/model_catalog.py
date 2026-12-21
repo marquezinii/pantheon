@@ -1,4 +1,4 @@
-"""Seed an offline MLflow model catalog for one spawned ``omnigent server``: the suite
+"""Seed an offline MLflow model catalog for one spawned ``pantheon server``: the suite
 disables catalog lookups, so a test needing a priceable model seeds a private cache dir
 and hands the returned env to its own server subprocess only."""
 
@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.onboarding import providers
+from pantheon.onboarding import providers
 
 # The catalog cache ignores ``XDG_CACHE_HOME`` on macOS and Windows, where a
 # seeded catalog would land in the developer's real cache.
@@ -39,4 +39,4 @@ def seed_offline_catalog(
         assert providers._read_disk_catalog(provider, source_url) is not None, (
             f"seeded {provider} catalog did not round-trip through the disk cache"
         )
-    return {"XDG_CACHE_HOME": str(cache_dir), "OMNIGENT_DISABLE_CATALOG_LOOKUP": "0"}
+    return {"XDG_CACHE_HOME": str(cache_dir), "PANTHEON_DISABLE_CATALOG_LOOKUP": "0"}

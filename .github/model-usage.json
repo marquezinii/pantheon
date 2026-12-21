@@ -11,11 +11,11 @@
     },
     "draft-release-notes.yml": {
       "pipeline": "draft-release-notes",
-      "transport": "run-omnigent-agent -> anthropic/v1/messages"
+      "transport": "run-pantheon-agent -> anthropic/v1/messages"
     },
     "feature-blog.yml": {
       "pipeline": "feature-blog",
-      "transport": "run-omnigent-agent selector and native drafter -> anthropic/v1/messages; urllib image chat -> mlflow/v1/chat/completions"
+      "transport": "run-pantheon-agent selector and native drafter -> anthropic/v1/messages; urllib image chat -> mlflow/v1/chat/completions"
     },
     "flake-stress-e2e.yml": {
       "pipeline": "flake-stress-e2e",
@@ -43,7 +43,7 @@
     },
     "publish-changelog.yml": {
       "pipeline": "publish-changelog",
-      "transport": "run-omnigent-agent -> anthropic/v1/messages"
+      "transport": "run-pantheon-agent -> anthropic/v1/messages"
     },
     "security-triage.yml": {
       "pipeline": "security-triage",
@@ -108,7 +108,7 @@
     "pr-issue-link-test.yml",
     "pr-size.yml",
     "ready-for-review-test.yml",
-    "release-omnigent.yml",
+    "release-pantheon.yml",
     "release.yml",
     "reopen-notice-test.yml",
     "reopen-notice.yml",

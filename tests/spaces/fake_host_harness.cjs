@@ -38,7 +38,7 @@ globalThis.document = {
 
 const hostSource = fs.readFileSync(path.join(scenario.scriptsDir, 'fake_host.js'), 'utf8');
 vm.runInThisContext(hostSource);
-const host = globalThis.window.OmnigentPreviewHost;
+const host = globalThis.window.PantheonPreviewHost;
 
 const sent = [];
 const frameWindow = {

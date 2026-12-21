@@ -14,10 +14,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities.conversation import Conversation
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.host.frames import WORKSPACE_MISSING_ERROR_CODE as _WORKSPACE_MISSING_ERROR_CODE
-from omnigent.server.routes._sessions import orchestration
+from pantheon.entities.conversation import Conversation
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.host.frames import WORKSPACE_MISSING_ERROR_CODE as _WORKSPACE_MISSING_ERROR_CODE
+from pantheon.server.routes._sessions import orchestration
 
 
 def _conv(**kwargs: Any) -> Conversation:
@@ -230,7 +230,7 @@ async def test_raised_workspace_refusal_rebuilds_message(
         tunnel_registry=None,
     )
 
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(PantheonError) as excinfo:
         await orchestration.ensure_runner_connected(
             session_id="conv_1",
             conv=conv,
@@ -275,7 +275,7 @@ async def test_raised_harness_refusal_keeps_host_setup_hint(
         tunnel_registry=None,
     )
 
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(PantheonError) as excinfo:
         await orchestration.ensure_runner_connected(
             session_id="conv_1",
             conv=conv,

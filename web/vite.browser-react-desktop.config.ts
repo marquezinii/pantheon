@@ -5,7 +5,7 @@ import path from "node:path";
 import { defineConfig, type Plugin } from "vite";
 
 const ENTRY = path.resolve(__dirname, "src/components/BrowserPane/designTools/pageReact/bridge.ts");
-const EMPTY = "\0omnigent-browser-react-empty";
+const EMPTY = "\0pantheon-browser-react-empty";
 // bippy's `useFiber` hook (never called here) names these; the page's React isn't ours.
 const EMPTY_MODULE =
   "export const useEffect = undefined, useReducer = undefined, useRef = undefined;";
@@ -17,7 +17,7 @@ const EMPTY_MODULE =
 function withoutPageSideEffects(): Plugin {
   let stubbedHook = false;
   return {
-    name: "omnigent-browser-react-empty-imports",
+    name: "pantheon-browser-react-empty-imports",
     enforce: "pre",
     resolveId(source, importer) {
       if (source === "react") return EMPTY;
@@ -52,8 +52,8 @@ export default defineConfig({
     lib: {
       entry: ENTRY,
       formats: ["iife"],
-      name: "omnigentBrowserReact",
-      fileName: () => "omnigent-browser-react.js",
+      name: "pantheonBrowserReact",
+      fileName: () => "pantheon-browser-react.js",
     },
   },
 });

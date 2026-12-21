@@ -14,7 +14,7 @@ vi.mock("@/lib/identity", async (importOriginal) => ({
 }));
 vi.mock("@/lib/host", async (importOriginal) => ({
   ...(await importOriginal<typeof HostModule>()),
-  getOmnigentServerIdentity: () => "https://server.example.com",
+  getPantheonServerIdentity: () => "https://server.example.com",
 }));
 
 import {
@@ -100,7 +100,7 @@ describe("pinned session links", () => {
     const { result } = renderHook(() => usePinnedSessionLinks("s"));
     const key = Array.from({ length: localStorage.length }, (_, index) =>
       localStorage.key(index),
-    ).find((candidate) => candidate?.startsWith("omnigent:pinned-session-links:"));
+    ).find((candidate) => candidate?.startsWith("pantheon:pinned-session-links:"));
     expect(key).toBeTruthy();
     act(() => {
       localStorage.setItem(

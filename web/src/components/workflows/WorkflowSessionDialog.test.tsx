@@ -144,7 +144,7 @@ function setSandboxModels(data: Partial<SandboxModelOptionsModule.SandboxModelOp
 
 const submit = () => screen.getByTestId("workflow-session-submit");
 // Where the dialog keeps each workflow's, and New workflow's, last choices.
-const CHOICES = "omnigent:workflow-session-choices";
+const CHOICES = "pantheon:workflow-session-choices";
 const PROJECTS = [
   { id: "proj_tests", name: "Tests", icon: "🧪" },
   { id: "proj_reports", name: "Reports" },
@@ -190,7 +190,7 @@ describe("WorkflowSessionDialog", () => {
 
   it("embeds a planning session and retries a failed link without launching twice", async () => {
     setHosts([{ host_id: "host_1" }]);
-    localStorage.setItem("omnigent:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
+    localStorage.setItem("pantheon:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
     startedSession();
     const attached = vi
       .fn()
@@ -219,7 +219,7 @@ describe("WorkflowSessionDialog", () => {
 
   it("leaves a sandbox's durable planning prompt to the server", async () => {
     setHosts([]);
-    localStorage.setItem("omnigent:last-host-choice", "sandbox");
+    localStorage.setItem("pantheon:last-host-choice", "sandbox");
     const settings = { modelOverride: "reasoner", reasoningEffort: "minimal" };
     localStorage.setItem(
       CHOICES,
@@ -255,7 +255,7 @@ describe("WorkflowSessionDialog", () => {
 
   it("starts a new chat for a saved plan with an edit request", async () => {
     setHosts([{ host_id: "host_1" }]);
-    localStorage.setItem("omnigent:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
+    localStorage.setItem("pantheon:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
     startedSession();
     const attached = vi.fn().mockResolvedValue(undefined);
     renderDialog(
@@ -283,12 +283,12 @@ describe("WorkflowSessionDialog", () => {
       { host_id: "host_1", name: "desk" },
       { host_id: "host_2", name: "laptop" },
     ]);
-    localStorage.setItem("omnigent:last-host-choice", "host_2");
+    localStorage.setItem("pantheon:last-host-choice", "host_2");
     localStorage.setItem(
-      "omnigent:recent-workspaces",
+      "pantheon:recent-workspaces",
       JSON.stringify({ host_2: ["/home/you/app"] }),
     );
-    localStorage.setItem("omnigent:last-agent-id", CODEX.id);
+    localStorage.setItem("pantheon:last-agent-id", CODEX.id);
     vi.mocked(useHostModelOptions).mockReturnValue({
       data: [
         {
@@ -351,10 +351,10 @@ describe("WorkflowSessionDialog", () => {
       { host_id: "host_2", name: "laptop" },
     ]);
     // The new-session page last ran elsewhere; this dialog's own last session wins.
-    localStorage.setItem("omnigent:last-host-choice", "host_1");
-    localStorage.setItem("omnigent:last-agent-id", CODEX.id);
+    localStorage.setItem("pantheon:last-host-choice", "host_1");
+    localStorage.setItem("pantheon:last-agent-id", CODEX.id);
     localStorage.setItem(
-      "omnigent:recent-workspaces",
+      "pantheon:recent-workspaces",
       JSON.stringify({ host_2: ["/home/you/app", "/home/you/other"] }),
     );
     const settings = {
@@ -417,9 +417,9 @@ describe("WorkflowSessionDialog", () => {
 
     function rememberAgents(workflowAgentId: string | null, lastAgentId: string) {
       setHosts([{ host_id: "host_1", name: "desk" }]);
-      localStorage.setItem("omnigent:last-host-choice", "host_1");
-      localStorage.setItem("omnigent:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
-      localStorage.setItem("omnigent:last-agent-id", lastAgentId);
+      localStorage.setItem("pantheon:last-host-choice", "host_1");
+      localStorage.setItem("pantheon:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
+      localStorage.setItem("pantheon:last-agent-id", lastAgentId);
       if (workflowAgentId !== null) {
         localStorage.setItem(
           CHOICES,
@@ -490,7 +490,7 @@ describe("WorkflowSessionDialog", () => {
 
   it("remembers a picked project per workflow, including clearing it", async () => {
     setHosts([{ host_id: "host_1" }]);
-    localStorage.setItem("omnigent:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
+    localStorage.setItem("pantheon:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
     startedSession();
     renderDialog();
     expect(screen.getByTestId("workflow-session-project")).toHaveTextContent("No project");
@@ -555,7 +555,7 @@ describe("WorkflowSessionDialog", () => {
     { state: "deleted", isSuccess: true, isError: false, label: "No project" },
   ])("handles a remembered project that is $state", async ({ isSuccess, isError, label }) => {
     setHosts([{ host_id: "host_1" }]);
-    localStorage.setItem("omnigent:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
+    localStorage.setItem("pantheon:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
     localStorage.setItem(
       CHOICES,
       JSON.stringify({ [`run:${WORKFLOW.id}`]: { projectId: "proj_missing" } }),
@@ -585,10 +585,10 @@ describe("WorkflowSessionDialog", () => {
       { host_id: "host_1", name: "desk" },
       { host_id: "host_2", name: "laptop" },
     ]);
-    localStorage.setItem("omnigent:last-host-choice", "host_1");
-    localStorage.setItem("omnigent:last-agent-id", CLAUDE_CODE.id);
+    localStorage.setItem("pantheon:last-host-choice", "host_1");
+    localStorage.setItem("pantheon:last-agent-id", CLAUDE_CODE.id);
     const recents = JSON.stringify({ host_1: ["/srv/app"] });
-    localStorage.setItem("omnigent:recent-workspaces", recents);
+    localStorage.setItem("pantheon:recent-workspaces", recents);
     const elsewhere = (workspace: string) => ({
       target: "host_2",
       workspaces: { host_2: workspace },
@@ -612,7 +612,7 @@ describe("WorkflowSessionDialog", () => {
     const stored = JSON.parse(localStorage.getItem(CHOICES)!);
     expect(stored).toMatchObject({ ...others, [`run:${WORKFLOW.id}`]: { target: "host_1" } });
     // Nor does a run change the new-session page's recent directories.
-    expect(localStorage.getItem("omnigent:recent-workspaces")).toBe(recents);
+    expect(localStorage.getItem("pantheon:recent-workspaces")).toBe(recents);
 
     cleanup();
     renderDialog({}, CREATE);
@@ -623,7 +623,7 @@ describe("WorkflowSessionDialog", () => {
 
   it("keeps the dialog open with the server's reason when the session can't start", async () => {
     setHosts([{ host_id: "host_1" }]);
-    localStorage.setItem("omnigent:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
+    localStorage.setItem("pantheon:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
     const previous = JSON.stringify({ [`run:${WORKFLOW.id}`]: { projectId: "proj_tests" } });
     localStorage.setItem(CHOICES, previous);
     vi.mocked(createSession).mockRejectedValue(new Error("Host is busy"));
@@ -702,13 +702,13 @@ describe("WorkflowSessionDialog", () => {
 
   it("runs in the sandbox the new-session page last used, cloning its last repositories", async () => {
     setHosts([{ host_id: "host_1" }]);
-    localStorage.setItem("omnigent:last-host-choice", "__sandbox__");
-    localStorage.setItem("omnigent:last-sandbox-provider", "daytona");
+    localStorage.setItem("pantheon:last-host-choice", "__sandbox__");
+    localStorage.setItem("pantheon:last-sandbox-provider", "daytona");
     localStorage.setItem(
-      "omnigent:last-sandbox-repos",
+      "pantheon:last-sandbox-repos",
       JSON.stringify([{ url: "https://github.com/example/app", branch: "main" }]),
     );
-    localStorage.setItem("omnigent:last-agent-id", CLAUDE_CODE.id);
+    localStorage.setItem("pantheon:last-agent-id", CLAUDE_CODE.id);
     startedSession();
     renderDialog({
       ...SANDBOXES,
@@ -781,7 +781,7 @@ describe("WorkflowSessionDialog", () => {
 
   it("lists the sandbox's models, and blocks an agent it can't run", () => {
     setHosts([]);
-    localStorage.setItem("omnigent:last-agent-id", CLAUDE_CODE.id);
+    localStorage.setItem("pantheon:last-agent-id", CLAUDE_CODE.id);
     const catalog = { sandbox_provider_capabilities: { modal: { default_models: true } } };
     setSandboxModels({ models: [{ id: "sonnet", displayName: "Sonnet 4.5", isDefault: true }] });
     renderDialog({ ...SANDBOXES, ...catalog });
@@ -799,7 +799,7 @@ describe("WorkflowSessionDialog", () => {
 
   it("asks for a plan review only when its box is checked", async () => {
     setHosts([{ host_id: "host_1" }]);
-    localStorage.setItem("omnigent:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
+    localStorage.setItem("pantheon:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
     startedSession();
     renderDialog();
 
@@ -824,7 +824,7 @@ describe("WorkflowSessionDialog", () => {
 
   it("starts the session that drafts a new workflow, from New workflow", async () => {
     setHosts([{ host_id: "host_1" }]);
-    localStorage.setItem("omnigent:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
+    localStorage.setItem("pantheon:recent-workspaces", JSON.stringify({ host_1: ["/srv/app"] }));
     startedSession();
     renderDialog({}, CREATE);
 

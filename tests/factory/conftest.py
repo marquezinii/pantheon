@@ -7,16 +7,16 @@ from collections.abc import Iterator
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.factory.beta import kinds
-from omnigent.factory.beta.kinds import (
+from pantheon.db.db_models import workspace_scope
+from pantheon.factory.beta import kinds
+from pantheon.factory.beta.kinds import (
     DocKind,
     EventStream,
     Scope,
     external_id,
     key_format,
 )
-from omnigent.factory.beta.store import SqlAlchemyBetaFactoryStore
+from pantheon.factory.beta.store import SqlAlchemyBetaFactoryStore
 from tests._helpers.factory_key import sealed_settings_open_audit  # noqa: F401
 from tests.factory._beta_helpers import FakeClock
 

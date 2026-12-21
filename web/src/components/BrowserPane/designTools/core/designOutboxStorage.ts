@@ -6,9 +6,9 @@ import type { DesignRequest, DesignRequestStatus, DesignTool } from "./designOut
 import { DESIGN_OUTBOX_DATABASE, noteSavedDesignRequests } from "./designOutboxPresence";
 
 const STORE = "requests";
-const TAB_KEY = "omnigent.designOutbox.tab";
-const TAB_LOCK_PREFIX = "omnigent-design-outbox-page:";
-const ADOPT_LOCK = "omnigent-design-outbox-adopt:";
+const TAB_KEY = "pantheon.designOutbox.tab";
+const TAB_LOCK_PREFIX = "pantheon-design-outbox-page:";
+const ADOPT_LOCK = "pantheon-design-outbox-adopt:";
 
 interface SavedFile {
   name: string;

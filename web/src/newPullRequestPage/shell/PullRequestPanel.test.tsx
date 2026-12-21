@@ -2459,7 +2459,7 @@ describe("PullRequestPanel", () => {
     expect(screen.getByText("Checks couldn’t be loaded")).toBeInTheDocument();
     expect(screen.queryByText("No checks reported")).toBeNull();
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Comments" }));
-    expect(screen.getByText(/more comments than Omnigent shows/)).toBeInTheDocument();
+    expect(screen.getByText(/more comments than Pantheon shows/)).toBeInTheDocument();
     expect(screen.queryByText("No comments yet")).not.toBeInTheDocument();
   });
 
@@ -2637,7 +2637,7 @@ describe("PullRequestPanel", () => {
 
     expect(screen.getByRole("tab", { name: "Comments 1+" })).toBeInTheDocument();
     expect(screen.getByText("Loaded comment")).toBeInTheDocument();
-    expect(screen.getByText(/more comments than Omnigent shows/)).toBeInTheDocument();
+    expect(screen.getByText(/more comments than Pantheon shows/)).toBeInTheDocument();
   });
 
   it("expands a session-free PR's unchanged lines through the session that links it", async () => {
@@ -2847,16 +2847,16 @@ describe("PullRequestPanel", () => {
       onTestFinished(() => invalidate.mockRestore());
       renderPanel();
       expect(screen.getByText("Sign in to GitHub on the host")).toBeInTheDocument();
-      expect(screen.getByText(/or Omnigent couldn’t check it/)).toBeInTheDocument();
+      expect(screen.getByText(/or Pantheon couldn’t check it/)).toBeInTheDocument();
       expect(screen.getByText("gh auth login")).toHaveClass("font-mono");
       await userEvent.click(screen.getByRole("button", { name: "Check again" }));
       expect(invalidatedKey(invalidate, ["pr-page-github-info", "conv_1"])).toBe(true);
     });
 
     it("on desktop, says what's wrong without sending people to the host's GitHub CLI", () => {
-      (window as unknown as Record<string, unknown>).omnigentDesktop = { kind: "electron" };
+      (window as unknown as Record<string, unknown>).pantheonDesktop = { kind: "electron" };
       onTestFinished(() => {
-        delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+        delete (window as unknown as Record<string, unknown>).pantheonDesktop;
       });
       signInState([]);
       renderPanel();
@@ -2867,9 +2867,9 @@ describe("PullRequestPanel", () => {
     });
 
     it("on desktop, gives a host too old to list accounts truthful copy and Check again", () => {
-      (window as unknown as Record<string, unknown>).omnigentDesktop = { kind: "electron" };
+      (window as unknown as Record<string, unknown>).pantheonDesktop = { kind: "electron" };
       onTestFinished(() => {
-        delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+        delete (window as unknown as Record<string, unknown>).pantheonDesktop;
       });
       // The legacy payload: signed in by default, no account list, no repo.
       state.info!.data!.repo = null;
@@ -2917,9 +2917,9 @@ describe("PullRequestPanel", () => {
   });
 
   it("leaves out the host sign-in line on desktop", () => {
-    (window as unknown as Record<string, unknown>).omnigentDesktop = { kind: "electron" };
+    (window as unknown as Record<string, unknown>).pantheonDesktop = { kind: "electron" };
     onTestFinished(() => {
-      delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+      delete (window as unknown as Record<string, unknown>).pantheonDesktop;
     });
     state.info = {
       data: {
@@ -4772,12 +4772,12 @@ describe("the page's secondary reads", () => {
 describe("Pull Requests load timing", () => {
   it("times a cold open through automatic selection and the diff as one interval", () => {
     const send = vi.fn();
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       reportPullRequestTiming: send,
     };
     onTestFinished(() => {
-      delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+      delete (window as unknown as Record<string, unknown>).pantheonDesktop;
     });
     let now = 1000;
     vi.spyOn(performance, "now").mockImplementation(() => now);
@@ -4819,12 +4819,12 @@ describe("Pull Requests load timing", () => {
   });
   function installTimingShell() {
     const send = vi.fn();
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       reportPullRequestTiming: send,
     };
     onTestFinished(() => {
-      delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+      delete (window as unknown as Record<string, unknown>).pantheonDesktop;
     });
     let now = 1000;
     vi.spyOn(performance, "now").mockImplementation(() => now);
@@ -6344,7 +6344,7 @@ describe("pull request list", () => {
         await screen.findByText(/isn.t linked to this session/, undefined, { timeout: 5000 }),
       ).toBeInTheDocument();
       expect(warn).toHaveBeenCalledWith(
-        "[omnigent] sub-agent pull requests read failed stage=descendants trigger=open reason=http parent=conv_1 status=500",
+        "[pantheon] sub-agent pull requests read failed stage=descendants trigger=open reason=http parent=conv_1 status=500",
       );
       warn.mockRestore();
     });
@@ -7982,7 +7982,7 @@ describe("pull request list", () => {
     let githubQuery: ReturnType<typeof vi.fn<(...args: unknown[]) => Promise<unknown>>>;
 
     function installShell(operations: string[] | null) {
-      (window as unknown as Record<string, unknown>).omnigentDesktop = {
+      (window as unknown as Record<string, unknown>).pantheonDesktop = {
         kind: "electron",
         getDesktopFeatures: async () =>
           operations ? { githubFastTrack: true, githubFastTrackOperations: operations } : {},
@@ -8020,7 +8020,7 @@ describe("pull request list", () => {
 
     afterEach(() => {
       vi.restoreAllMocks();
-      delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+      delete (window as unknown as Record<string, unknown>).pantheonDesktop;
     });
 
     const statsCalls = () =>
@@ -8067,7 +8067,7 @@ describe("pull request list", () => {
     it("shows every column on a wide list, most recently updated first, in one read", async () => {
       installShell(STATS_OPERATIONS);
       localStorage.setItem(
-        "omnigent:pull-request-list-display",
+        "pantheon:pull-request-list-display",
         JSON.stringify({ grouping: "none" }),
       );
       linkThree();
@@ -8120,7 +8120,7 @@ describe("pull request list", () => {
       const user = userEvent.setup();
       installShell(STATS_OPERATIONS);
       localStorage.setItem(
-        "omnigent:pull-request-list-display",
+        "pantheon:pull-request-list-display",
         JSON.stringify({ grouping: "none" }),
       );
       linkThree();
@@ -8135,7 +8135,7 @@ describe("pull request list", () => {
       expect(rowTitles()).toEqual(["Retry uploads", "Try a new layout", "Ship docs"]);
       await user.click(screen.getByRole("button", { name: "Sort by Title" }));
       expect(rowTitles()).toEqual(["Retry uploads", "Ship docs", "Try a new layout"]);
-      expect(JSON.parse(localStorage.getItem("omnigent:pull-request-list-display")!)).toEqual({
+      expect(JSON.parse(localStorage.getItem("pantheon:pull-request-list-display")!)).toEqual({
         grouping: "none",
         order: "title",
         direction: "ascending",
@@ -8145,7 +8145,7 @@ describe("pull request list", () => {
     it("keeps Diff and Updated in a shell without the stats read, saying to update it", async () => {
       installShell(["account_status", "pull_request_commits"]);
       localStorage.setItem(
-        "omnigent:pull-request-list-display",
+        "pantheon:pull-request-list-display",
         JSON.stringify({ grouping: "none" }),
       );
       linkThree();
@@ -8175,7 +8175,7 @@ describe("pull request list", () => {
     it("flips the fallback Status order on the first header click without stats", async () => {
       const user = userEvent.setup();
       localStorage.setItem(
-        "omnigent:pull-request-list-display",
+        "pantheon:pull-request-list-display",
         JSON.stringify({ grouping: "none" }),
       );
       linkThree();
@@ -8262,7 +8262,7 @@ describe("pull request list", () => {
         error: { code: "query_failed", message: "GitHub couldn't answer." },
       }));
       localStorage.setItem(
-        "omnigent:pull-request-list-display",
+        "pantheon:pull-request-list-display",
         JSON.stringify({ grouping: "none" }),
       );
       linkThree();
@@ -8705,7 +8705,7 @@ describe("Commits tab", () => {
   let githubQuery: ReturnType<typeof vi.fn<(...args: unknown[]) => Promise<Answer>>>;
 
   function installShell(features: Record<string, unknown> | null, withQuery = true) {
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       getDesktopFeatures: async () => features,
       ...(withQuery ? { githubQuery } : {}),
@@ -8749,7 +8749,7 @@ describe("Commits tab", () => {
   });
 
   afterEach(() => {
-    delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+    delete (window as unknown as Record<string, unknown>).pantheonDesktop;
   });
 
   const CAPABLE = {

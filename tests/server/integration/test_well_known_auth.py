@@ -13,17 +13,17 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.accounts_config import AccountsConfig
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.app import create_app
-from omnigent.server.auth import AuthProvider, UnifiedAuthProvider
-from omnigent.server.oidc import OIDCConfig
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.accounts_config import AccountsConfig
+from pantheon.server.accounts_store import SqlAlchemyAccountStore
+from pantheon.server.app import create_app
+from pantheon.server.auth import AuthProvider, UnifiedAuthProvider
+from pantheon.server.oidc import OIDCConfig
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -84,7 +84,7 @@ async def test_oidc_manifest_names_mode_and_cookie(
     )
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        manifest = await client.get("/.well-known/omnigent.json", headers={"Cookie": ""})
+        manifest = await client.get("/.well-known/pantheon.json", headers={"Cookie": ""})
         exchange = await client.post("/auth/native-token", data={})
 
     assert manifest.status_code == 200
@@ -92,8 +92,8 @@ async def test_oidc_manifest_names_mode_and_cookie(
         "mode": "oidc",
         "session_cookie": cookie,
         "native_redirect_uris": [
-            "ai.omnigent.android:/oauth/callback",
-            "ai.omnigent.ios:/oauth/callback",
+            "ai.pantheon.android:/oauth/callback",
+            "ai.pantheon.ios:/oauth/callback",
         ],
     }
     # The promised endpoint is mounted (a bad request, not a 404).
@@ -125,7 +125,7 @@ async def test_non_oidc_manifest_lists_no_native_redirects(
         app = _app(db_uri, tmp_path, UnifiedAuthProvider(source="header", local_single_user=False))
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        manifest = await client.get("/.well-known/omnigent.json", headers={"Cookie": ""})
+        manifest = await client.get("/.well-known/pantheon.json", headers={"Cookie": ""})
 
     assert manifest.status_code == 200
     auth = manifest.json()["auth"]

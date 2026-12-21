@@ -37,7 +37,7 @@ export interface AgentActionResult {
   data?: Record<string, unknown>;
 }
 
-/** The parts of `window.omnigentDesktop` the advanced actions call. */
+/** The parts of `window.pantheonDesktop` the advanced actions call. */
 interface AgentDesktopBridge {
   browserPerformAction?: (
     viewId: string,
@@ -153,7 +153,7 @@ async function performDesktopAction(
 }
 
 export const SHOWN_ELSEWHERE_NOTE =
-  "This tab's page is open in another Omnigent window, so the user sees it there, not in the window showing this session. Actions on it still work.";
+  "This tab's page is open in another Pantheon window, so the user sees it there, not in the window showing this session. Actions on it still work.";
 
 /** For a tab whose page is in another desktop window, say so: this window
  *  can't show it, and the agent shouldn't tell the user it's on screen. */

@@ -2,7 +2,7 @@
 
 Typing ``/`` opens the suggestions menu, submitting ``/<skill>`` routes through
 the server's ``slash_command`` event, and a built-in such as ``/help`` is handled
-locally. The session runs on a real ``omnigent host`` so skill discovery and
+locally. The session runs on a real ``pantheon host`` so skill discovery and
 resolution exercise the real backend; only the model is mocked.
 """
 
@@ -80,7 +80,7 @@ def side_chat_host_session(
             command=[
                 runner_executable(),
                 "-m",
-                "omnigent",
+                "pantheon",
                 "host",
                 "--server",
                 live_server,

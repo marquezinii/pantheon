@@ -15,7 +15,7 @@ vi.mock(import("@/lib/nativeBridge"), async (importOriginal) => ({
 
 function installBridge(browserHasView: ReturnType<typeof vi.fn>) {
   const unsub = () => {};
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = {
+  (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = {
     browserHasView,
     onBrowserViewCreated: vi.fn().mockReturnValue(unsub),
     onBrowserHostActiveChanged: vi.fn().mockReturnValue(unsub),
@@ -29,7 +29,7 @@ function installBridge(browserHasView: ReturnType<typeof vi.fn>) {
 
 afterEach(() => {
   cleanup();
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = undefined;
+  (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = undefined;
 });
 
 describe("BrowserPane for a tab whose page is in another window", () => {

@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import github_resource as github
-from omnigent.runner import github_stack
-from omnigent.runner.session_prs import PullRequestRef
+from pantheon.runner import github_resource as github
+from pantheon.runner import github_stack
+from pantheon.runner.session_prs import PullRequestRef
 
 PR_URL = "https://github.com/example-org/example-repo/pull/{number}"
 TOKEN = "ghp_example_token_value"
@@ -211,7 +211,7 @@ def test_a_read_on_an_enterprise_host_stays_within_the_gh_call_cap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A configured host is read without asking gh whether it's signed in there first."""
-    monkeypatch.setenv("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", "github.example.com")
+    monkeypatch.setenv("PANTHEON_GIT_PROVIDER_GITHUB_HOSTS", "github.example.com")
     monkeypatch.setattr(github_stack, "MAX_DEPTH", 50)
     graph = StackGraph(monkeypatch, _chain(github_stack.MAX_GH_CALLS + 5), current=1)
 

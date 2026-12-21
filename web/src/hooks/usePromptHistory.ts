@@ -1,7 +1,7 @@
 // localStorage-backed shell-style prompt recall for the chat composer.
 //
 // Mirrors the terminal REPL's up-arrow history (prompt-toolkit's FileHistory
-// against ~/.omnigent_history). Web-side, history persists across tabs and
+// against ~/.pantheon_history). Web-side, history persists across tabs and
 // reloads via localStorage; the recall cursor is in-memory only, matching
 // shell semantics where each new login starts at the bottom.
 //
@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { readComposerDraft, type ComposerDraft, type StoredReplyDraft } from "@/lib/replyDraft";
 
-const STORAGE_PREFIX = "omnigent:prompt-history";
+const STORAGE_PREFIX = "pantheon:prompt-history";
 const MAX_ENTRIES = 100;
 
 /**
@@ -22,7 +22,7 @@ const MAX_ENTRIES = 100;
  * @param scope The conversation id the history belongs to, e.g.
  *   ``"conv_abc123"``. When `null`/`undefined` (no bound conversation), returns
  *   the bare legacy key so unscoped surfaces share one stack.
- * @returns The localStorage key, e.g. ``"omnigent:prompt-history:conv_abc123"``.
+ * @returns The localStorage key, e.g. ``"pantheon:prompt-history:conv_abc123"``.
  */
 function scopedKey(scope: string | null | undefined): string {
   return scope ? `${STORAGE_PREFIX}:${scope}` : STORAGE_PREFIX;

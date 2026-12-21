@@ -5,9 +5,9 @@
 import projectRoutes from "./projectRoutes.json" with { type: "json" };
 import { randomUUID } from "./randomUUID.ts";
 
-/** Request header carrying the slice key; WebSockets and media URLs use `omnigent_slice_key`. */
-export const SLICE_KEY_HEADER = "X-Databricks-Omnigent-Slice-Key";
-export const SLICE_KEY_PARAM = "omnigent_slice_key";
+/** Request header carrying the slice key; WebSockets and media URLs use `pantheon_slice_key`. */
+export const SLICE_KEY_HEADER = "X-Databricks-Pantheon-Slice-Key";
+export const SLICE_KEY_PARAM = "pantheon_slice_key";
 
 // The route inventory test checks these templates against PROJECT_SERVED_NOW.
 const PROJECT_ROUTES = projectRoutes.map(([method, template]) => ({
@@ -30,7 +30,7 @@ export function projectRoutingKey(url: string, method = "GET"): string | null {
   return null;
 }
 
-const STORAGE_KEY = "omnigent:routing-key";
+const STORAGE_KEY = "pantheon:routing-key";
 const KEY_RE = /^[0-9a-f]{32}$/;
 
 let clientKey: string | null = null;

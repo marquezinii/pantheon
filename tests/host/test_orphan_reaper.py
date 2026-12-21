@@ -15,19 +15,19 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.host.connect import HostProcess, _RunnerHandle
-from omnigent.host.frames import HostLaunchRunnerFrame
-from omnigent.host.identity import HostIdentity
-from omnigent.host.runner_zygote import ZygoteManager, ZygoteRunnerProc
-from omnigent.runner.identity import RUNNER_FINISH_WORK_SIGNAL
+from pantheon.host.connect import HostProcess, _RunnerHandle
+from pantheon.host.frames import HostLaunchRunnerFrame
+from pantheon.host.identity import HostIdentity
+from pantheon.host.runner_zygote import ZygoteManager, ZygoteRunnerProc
+from pantheon.runner.identity import RUNNER_FINISH_WORK_SIGNAL
 
 pytestmark = pytest.mark.posix_only
 
 
 @pytest.fixture
 def host(monkeypatch: pytest.MonkeyPatch) -> HostProcess:
-    monkeypatch.setenv("OMNIGENT_RUNNER_ZYGOTE", "0")
-    monkeypatch.setattr("omnigent.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
+    monkeypatch.setenv("PANTHEON_RUNNER_ZYGOTE", "0")
+    monkeypatch.setattr("pantheon.host.connect._RUNNER_WATCH_INTERVAL_S", 0.01)
     return HostProcess(
         identity=HostIdentity(host_id="host_reaper_test", name="reaper-test"),
         server_url="http://localhost:8000",
@@ -352,7 +352,7 @@ async def test_discovery_rechecks_ownership_before_reaping(
 
         monkeypatch.setattr(host, "_orphan_child_pids", paused_discovery)
         monkeypatch.setattr(host, "_reap_orphans_once", observed_sweep)
-        monkeypatch.setattr("omnigent.host.connect._ORPHAN_REAP_INTERVAL_S", 0.01)
+        monkeypatch.setattr("pantheon.host.connect._ORPHAN_REAP_INTERVAL_S", 0.01)
         reaper = asyncio.create_task(host._orphan_reaper_loop())
         try:
             assert await asyncio.wait_for(asyncio.to_thread(started.wait, 5.0), timeout=6.0)
@@ -469,7 +469,7 @@ def test_hangup_signals_live_runners_but_not_the_zygote(
     # matches the identity recorded at launch.
     live_create_times = {4005: 111.0, 4007: 222.0}
     monkeypatch.setattr(
-        "omnigent.inner._proc.process_create_time", lambda pid: live_create_times.get(pid)
+        "pantheon.inner._proc.process_create_time", lambda pid: live_create_times.get(pid)
     )
     forked = ZygoteRunnerProc(4005, manager)
     host._runners["forked_live"] = _RunnerHandle(

@@ -1,5 +1,5 @@
 // Typed client for the caller's saved session title instructions
-// (`omnigent/server/routes/user_settings.py`). The server adds them to the
+// (`pantheon/server/routes/user_settings.py`). The server adds them to the
 // prompt it uses to name the caller's sessions.
 
 import { authenticatedFetch } from "./identity";

@@ -14,14 +14,14 @@ from unittest import mock
 
 import pytest
 
-from omnigent.entities import MessageData
-from omnigent.session_import import local as local_module
-from omnigent.session_import.local import (
+from pantheon.entities import MessageData
+from pantheon.session_import import local as local_module
+from pantheon.session_import.local import (
     list_recent_local_session_ids,
     list_recent_sessions_across_harnesses,
     load_local_session,
 )
-from omnigent.session_import.models import SessionImportNotFoundError
+from pantheon.session_import.models import SessionImportNotFoundError
 
 _CODEX_IDS = [f"0199a5c0-0000-7abc-8def-00000000000{n}" for n in range(1, 7)]
 _LATIN1_LINE = (

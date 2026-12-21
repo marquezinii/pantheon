@@ -5,18 +5,18 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld(
-  "omnigentAbout",
+  "pantheonAbout",
   Object.freeze({
-    getInfo: () => ipcRenderer.invoke("omnigent:about-get-info"),
-    getDesktopUpdateStatus: () => ipcRenderer.invoke("omnigent:about-get-desktop-update-status"),
-    checkDesktopUpdates: () => ipcRenderer.invoke("omnigent:about-check-desktop"),
-    downloadDesktopUpdate: () => ipcRenderer.invoke("omnigent:about-download-desktop-update"),
-    installDesktopUpdate: () => ipcRenderer.invoke("omnigent:about-install-desktop-update"),
+    getInfo: () => ipcRenderer.invoke("pantheon:about-get-info"),
+    getDesktopUpdateStatus: () => ipcRenderer.invoke("pantheon:about-get-desktop-update-status"),
+    checkDesktopUpdates: () => ipcRenderer.invoke("pantheon:about-check-desktop"),
+    downloadDesktopUpdate: () => ipcRenderer.invoke("pantheon:about-download-desktop-update"),
+    installDesktopUpdate: () => ipcRenderer.invoke("pantheon:about-install-desktop-update"),
     onDesktopUpdateStatus: (callback) => {
       const listener = (_event, status) => callback(status);
-      ipcRenderer.on("omnigent:update-status", listener);
-      return () => ipcRenderer.removeListener("omnigent:update-status", listener);
+      ipcRenderer.on("pantheon:update-status", listener);
+      return () => ipcRenderer.removeListener("pantheon:update-status", listener);
     },
-    close: () => ipcRenderer.send("omnigent:about-close"),
+    close: () => ipcRenderer.send("pantheon:about-close"),
   }),
 );

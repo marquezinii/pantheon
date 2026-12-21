@@ -13,16 +13,16 @@ import httpx
 import pytest
 from fastapi.responses import StreamingResponse
 
-from omnigent.runner import create_runner_app
-from omnigent.runner.tool_dispatch import dispatch_tool_locally
-from omnigent.runtime.harnesses._scaffold import (
+from pantheon.runner import create_runner_app
+from pantheon.runner.tool_dispatch import dispatch_tool_locally
+from pantheon.runtime.harnesses._scaffold import (
     HarnessApp,
     MessageEvent,
     ToolResultEvent,
     TurnContext,
 )
-from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
-from omnigent.server.schemas import CreateResponseRequest
+from pantheon.runtime.harnesses.process_manager import HarnessProcessManager
+from pantheon.server.schemas import CreateResponseRequest
 from tests.runner.conftest import _FakeProcessManager, _runner_client
 from tests.runner.helpers import NullServerClient
 
@@ -32,7 +32,7 @@ pytestmark = pytest.mark.asyncio
 @pytest.fixture
 def execute(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     tool = AsyncMock(return_value="shell finished successfully")
-    monkeypatch.setattr("omnigent.runner.tool_dispatch.execute_tool", tool)
+    monkeypatch.setattr("pantheon.runner.tool_dispatch.execute_tool", tool)
     return tool
 
 
@@ -165,7 +165,7 @@ async def test_proxy_recovers_tool_delivery(
     conv = f"conv_delivery_{stream}_{failures}_{accept_before_drop}_{superseded}_{dead_interrupt}"
     # Capture expected teardown errors without rich traceback rendering,
     # which can consume the recovery deadline on loaded CI workers.
-    logger = logging.getLogger("omnigent.runner.app")
+    logger = logging.getLogger("pantheon.runner.app")
     monkeypatch.setattr(logger, "handlers", [caplog.handler])
     monkeypatch.setattr(logger, "propagate", False)
     caplog.set_level(logging.DEBUG, logger=logger.name)

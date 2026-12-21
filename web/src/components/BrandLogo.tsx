@@ -4,7 +4,7 @@ import { OttoIcon } from "@/components/icons/OttoIcon";
 import { withBasePath } from "@/lib/basePath";
 import { useAppName, useLogoUrl } from "@/lib/branding";
 import { authenticatedFetch } from "@/lib/identity";
-import { getOmnigentHostConfig, getOmnigentHostGeneration } from "@/lib/host";
+import { getPantheonHostConfig, getPantheonHostGeneration } from "@/lib/host";
 
 interface BlobUrlEntry {
   refs: number;
@@ -171,8 +171,8 @@ export function BrandLogo({
   const logoUrl = useLogoUrl(variant === "icon" ? "loading" : "main");
   const appName = useAppName();
   if (logoUrl) {
-    if (getOmnigentHostConfig().fetcher) {
-      const generation = getOmnigentHostGeneration();
+    if (getPantheonHostConfig().fetcher) {
+      const generation = getPantheonHostGeneration();
       return (
         <EmbeddedBrandLogo
           key={`${generation}:${logoUrl}`}

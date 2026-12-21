@@ -1,6 +1,6 @@
 Adds an engine-owned scroll signal to CodeView: subscribeToScroll listeners get
 { engineOwned } saying whether a scroll landed where the view's own scroll
-correction (applyScrollFix) put it. Omnigent's rich diff review uses it to keep
+correction (applyScrollFix) put it. Pantheon's rich diff review uses it to keep
 a reader's place when the width changes, without guessing ownership by time.
 
 Upstream issue: drafted, not yet filed ("CodeView scroll listeners can't tell the
@@ -10,7 +10,7 @@ view's own scroll corrections from anyone else's"). Drop this patch once
 Also turns a diff row with no line on either side into a failure for that file: the
 renderer throws a DiffMissingRowError that says which side was short, and FileDiff
 hands it to an onRenderError option (passed through CodeView) instead of printing the
-error and its stack into the file. Omnigent's review shows a note for that file and
+error and its stack into the file. Pantheon's review shows a note for that file and
 records a diagnostic. See patches/README.md.
 
 diff --git a/dist/components/CodeView.d.ts b/dist/components/CodeView.d.ts
@@ -142,7 +142,7 @@ index 1774a573fe7eecd9194003f6c3396c506d5ce1bf..8df471d828421b2272407bf4dba95af0
    renderAnnotation?(annotation: LineAnnotation<LAnnotation>): HTMLElement | undefined;
    renderGutterUtility?(getHoveredRow: () => GetHoveredLineResult<'file'> | undefined): HTMLElement | null | undefined;
    onPostRender?(node: HTMLElement, instance: File<LAnnotation>, phase: PostRenderPhase): unknown;
-+  /** OMNIGENT-PATCH(missing-diff-row): shared with diffs in a CodeView; a file never calls it. */
++  /** PANTHEON-PATCH(missing-diff-row): shared with diffs in a CodeView; a file never calls it. */
 +  onRenderError?(error: Error, fileDiff: import("../types.js").FileDiffMetadata | undefined): unknown;
  }
  interface AnnotationElementCache<LAnnotation> {
@@ -156,7 +156,7 @@ index dd9bab56b7031152cd990bcb6b5e97209c56cfa9..62903202e285d9d73e377e1d607004a9
     */
    disableErrorHandling?: boolean;
 +  /**
-+   * OMNIGENT-PATCH(missing-diff-row): called instead of showing a render error in the file. A
++   * PANTHEON-PATCH(missing-diff-row): called instead of showing a render error in the file. A
 +   * row with no line on either side fails with an error named `DiffMissingRowError` whose
 +   * `missingRow` says which side was short.
 +   */
@@ -192,7 +192,7 @@ index 4ee3d95f21fa52834ebd4e726d88669a90722dbd..1d82555e57a2a5983dc0b50d0f2fc653
  		setPreNodeProperties(pre, preProperties);
  		this.appliedPreAttributes = preProperties;
  	}
-+	/** OMNIGENT-PATCH(missing-diff-row): an `onRenderError` owner shows the failure itself. */
++	/** PANTHEON-PATCH(missing-diff-row): an `onRenderError` owner shows the failure itself. */
 +	handleRenderError(error, container) {
 +		const { onRenderError } = this.options;
 +		if (onRenderError == null) {
@@ -244,7 +244,7 @@ index db8dd4a89fca6d1d18294a8be8deafe9ba0783ab..9b5d8af96f294898cc79a6ce4c19cc70
  	return "\n";
  }
 +/**
-+* OMNIGENT-PATCH(missing-diff-row): a row with no line on either side fails its file with an
++* PANTHEON-PATCH(missing-diff-row): a row with no line on either side fails its file with an
 +* error that says which side was short, instead of a bare message; `FileDiff` hands it to
 +* `onRenderError` when one is set.
 +*/

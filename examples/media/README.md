@@ -14,13 +14,13 @@ media/
 
 ## Run it
 
-You need a Claude provider (`omnigent setup`) and a
+You need a Claude provider (`pantheon setup`) and a
 [TensorScale](https://tensorscale.io/) API key. Generation is billed to your
 TensorScale account.
 
 ```bash
 read -rs TENSORSCALE_API_KEY && export TENSORSCALE_API_KEY
-omnigent run examples/media/
+pantheon run examples/media/
 ```
 
 Check the connection first. This generates nothing:
@@ -42,15 +42,15 @@ it only plays remote videos whose path ends in a video extension.
 Register the agent so it appears in the picker under **Other...**:
 
 ```bash
-export OMNIGENT_RUNNER_ENV_PASSTHROUGH=TENSORSCALE_API_KEY
-omnigent server --agent examples/media/     # terminal 1
-omnigent host http://127.0.0.1:6767         # terminal 2, same two variables set
+export PANTHEON_RUNNER_ENV_PASSTHROUGH=TENSORSCALE_API_KEY
+pantheon server --agent examples/media/     # terminal 1
+pantheon host http://127.0.0.1:6767         # terminal 2, same two variables set
 ```
 
 The server stores the `${TENSORSCALE_API_KEY}` placeholder and everyone's requests
 are billed to that one key.
 
-`omnigent run` is different: it puts the **actual key** in the agent bundle it
+`pantheon run` is different: it puts the **actual key** in the agent bundle it
 uploads. Collaborators with Edit access to the session can download that bundle, so
 use a dedicated key. Before v0.22.0, Read access was enough.
 

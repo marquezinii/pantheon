@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-import omnigent.inner.os_env as os_env_module
-import omnigent.inner.terminal as terminal_module
-from omnigent.inner.datamodel import GitSshBinding, OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.inner.os_env import create_os_environment
-from omnigent.inner.terminal import create_terminal_instance
+import pantheon.inner.os_env as os_env_module
+import pantheon.inner.terminal as terminal_module
+from pantheon.inner.datamodel import GitSshBinding, OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from pantheon.inner.os_env import create_os_environment
+from pantheon.inner.terminal import create_terminal_instance
 from tests._helpers.polling import poll_until
 from tests.inner.sandbox.conftest import run_async
 

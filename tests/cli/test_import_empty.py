@@ -1,4 +1,4 @@
-"""``omnigent import`` skips a session with no history instead of failing the batch.
+"""``pantheon import`` skips a session with no history instead of failing the batch.
 
 Codex leaves such a rollout when a session is closed before its first prompt.
 """
@@ -16,8 +16,8 @@ from unittest import mock
 import httpx
 from click.testing import CliRunner
 
-from omnigent.cli import cli
-from omnigent.harnesses.codex_native import bridge as codex_bridge
+from pantheon.cli import cli
+from pantheon.harnesses.codex_native import bridge as codex_bridge
 
 _BASE = "http://localhost:6767"
 
@@ -158,12 +158,12 @@ class CliEmptyTest(HomeTestCase):
             }
             return httpx.Response(201, json=body, request=httpx.Request("POST", url))
 
-        self.enterContext(mock.patch("omnigent.cli._resolve_attach_server", return_value=_BASE))
+        self.enterContext(mock.patch("pantheon.cli._resolve_attach_server", return_value=_BASE))
         self.enterContext(mock.patch("httpx.post", side_effect=_post))
         result = CliRunner().invoke(
             cli,
             ["import", *args],
-            env={"HOME": str(self.home), "OMNIGENT_CONFIG_HOME": str(self.home / ".omnigent")},
+            env={"HOME": str(self.home), "PANTHEON_CONFIG_HOME": str(self.home / ".pantheon")},
         )
         return result, posts
 

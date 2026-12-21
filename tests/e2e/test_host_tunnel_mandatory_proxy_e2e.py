@@ -21,7 +21,7 @@ from tests._helpers.host import isolated_host
 from tests.e2e.conftest import lookup_agent_id, upload_agent
 from tests.e2e.test_host_e2e import _write_smoke_agent_yaml
 
-_SERVER_HOST = "omnigent-server.openshell.invalid"
+_SERVER_HOST = "pantheon-server.openshell.invalid"
 
 _SITECUSTOMIZE = f"""\
 import socket
@@ -132,7 +132,7 @@ def test_host_comes_online_through_mandatory_proxy(
         "PYTHONPATH": str(dns_shim),
         **{
             name: os.environ[name]
-            for name in ("OMNIGENT_HARNESS_TMP_PARENT", "LANG", "LC_ALL", "TMPDIR")
+            for name in ("PANTHEON_HARNESS_TMP_PARENT", "LANG", "LC_ALL", "TMPDIR")
             if name in os.environ
         },
     }
@@ -140,7 +140,7 @@ def test_host_comes_online_through_mandatory_proxy(
     with _mandatory_proxy(server_port) as (proxy_url, relayed):
         assert httpx.get(f"{server_url}/health", proxy=proxy_url, timeout=10).status_code == 200
         env = {
-            "OMNIGENT_DISABLE_KEYRING": "1",
+            "PANTHEON_DISABLE_KEYRING": "1",
             "HTTP_PROXY": proxy_url,
             "HTTPS_PROXY": proxy_url,
             "ALL_PROXY": proxy_url,
@@ -150,7 +150,7 @@ def test_host_comes_online_through_mandatory_proxy(
             "NO_PROXY": "localhost,127.0.0.1,::1",
             "no_proxy": "localhost,127.0.0.1,::1",
             # Proxy credentials cross the runner boundary only by explicit opt-in.
-            "OMNIGENT_RUNNER_ENV_PASSTHROUGH": (
+            "PANTHEON_RUNNER_ENV_PASSTHROUGH": (
                 "HTTP_PROXY,HTTPS_PROXY,ALL_PROXY,NO_PROXY,"
                 "http_proxy,https_proxy,all_proxy,no_proxy"
             ),
@@ -163,7 +163,7 @@ def test_host_comes_online_through_mandatory_proxy(
             command=[
                 python,
                 "-m",
-                "omnigent",
+                "pantheon",
                 "host",
                 "--server",
                 server_url,

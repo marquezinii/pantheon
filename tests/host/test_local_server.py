@@ -1,8 +1,8 @@
-"""Tests for the persistent background local Omnigent server helpers.
+"""Tests for the persistent background local Pantheon server helpers.
 
-Covers ``omnigent.host.local_server``: reuse-vs-respawn detection
+Covers ``pantheon.host.local_server``: reuse-vs-respawn detection
 (:func:`local_server_url_if_healthy`) and the spawn wiring
-(:func:`ensure_local_omnigent_server`). The connect daemon owns this server in
+(:func:`ensure_local_pantheon_server`). The connect daemon owns this server in
 ``--local`` mode; the CLI discovers it via the pidfile these helpers write.
 """
 
@@ -20,8 +20,8 @@ import click
 import httpx
 import pytest
 
-import omnigent
-from omnigent.host import local_server
+import pantheon
+from pantheon.host import local_server
 
 
 def test_local_server_url_if_healthy_returns_url_when_alive_and_healthy(
@@ -78,7 +78,7 @@ def test_wait_for_local_server_bypasses_environment_proxies(
 
     monkeypatch.setattr("httpx.get", _fake_get)
 
-    local_server._wait_for_local_omnigent_server(
+    local_server._wait_for_local_pantheon_server(
         "http://127.0.0.1:8123", _Proc(), tmp_path / "server.log"
     )
 
@@ -163,21 +163,21 @@ def test_local_server_url_if_healthy_none_when_no_pidfile(
         "pair-runtime-drift",
     ],
 )
-def test_ensure_local_omnigent_server_reuses_without_spawning(monkeypatch, tmp_path, context):
+def test_ensure_local_pantheon_server_reuses_without_spawning(monkeypatch, tmp_path, context):
     # Real launch context must preserve adoption without stopping or replacing the pair.
-    from omnigent.cli import _build_host_daemon_env
-    from omnigent.host.daemon_lifecycle import DAEMON_CONFIG_SIG_ENV_VAR
-    from omnigent.planes.supervisor import _identity
+    from pantheon.cli import _build_host_daemon_env
+    from pantheon.host.daemon_lifecycle import DAEMON_CONFIG_SIG_ENV_VAR
+    from pantheon.planes.supervisor import _identity
 
     pair = not context.startswith("single")
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "user"))
-    monkeypatch.setenv("OMNIGENT_WEB_BASE_PATH", "")
-    monkeypatch.setenv("OMNIGENT_AUTH_PROVIDER", "header")
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(tmp_path / "config.yaml"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "user"))
+    monkeypatch.setenv("PANTHEON_WEB_BASE_PATH", "")
+    monkeypatch.setenv("PANTHEON_AUTH_PROVIDER", "header")
+    monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "1")
+    monkeypatch.setenv("PANTHEON_CONFIG", str(tmp_path / "config.yaml"))
     (tmp_path / "config.yaml").write_text("{}\n")
-    for name in ("OMNIGENT_HOST_DAEMON_CONFIG_SIG", "OMNIGENT_PLANE", "OMNIGENT_RUNNER_ID"):
+    for name in ("PANTHEON_HOST_DAEMON_CONFIG_SIG", "PANTHEON_PLANE", "PANTHEON_RUNNER_ID"):
         monkeypatch.delenv(name, raising=False)
     for attr, name in (
         ("_LOCAL_SERVER_PID_PATH", "local_server.pid"),
@@ -254,37 +254,37 @@ def test_ensure_local_omnigent_server_reuses_without_spawning(monkeypatch, tmp_p
                     launch.delenv(name)
                 for name, value in daemon_env.items():
                     launch.setenv(name, value)
-                result = local_server.ensure_local_omnigent_server()
+                result = local_server.ensure_local_pantheon_server()
         elif context == "pair-runner":
-            monkeypatch.setenv("OMNIGENT_PLANE", "session")
-            monkeypatch.setenv("OMNIGENT_RUNNER_ID", "caller-runner")
-            result = local_server.ensure_local_omnigent_server()
+            monkeypatch.setenv("PANTHEON_PLANE", "session")
+            monkeypatch.setenv("PANTHEON_RUNNER_ID", "caller-runner")
+            result = local_server.ensure_local_pantheon_server()
         elif context in {"single-local-optout", "pair-local-optout", "pair-runtime-drift"}:
             if context == "pair-runtime-drift":
-                from omnigent.server.feature_flags import resolve_feature_flags
+                from pantheon.server.feature_flags import resolve_feature_flags
 
                 current = "usage_page" in resolve_feature_flags().enabled_names()
-                monkeypatch.setenv("OMNIGENT_FEATURES", "-usage_page" if current else "usage_page")
+                monkeypatch.setenv("PANTHEON_FEATURES", "-usage_page" if current else "usage_page")
             else:
-                monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "0")
+                monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "0")
             if context == "pair-runtime-drift":
                 with pytest.raises(click.ClickException, match=r"two-process.*different settings"):
-                    local_server.ensure_local_omnigent_server()
+                    local_server.ensure_local_pantheon_server()
                 assert (tmp_path / "local_server.pid").exists()
                 assert (tmp_path / "plane-pair.json").exists()
                 return
-            result = local_server.ensure_local_omnigent_server()
+            result = local_server.ensure_local_pantheon_server()
         elif context == "pair-missing-record":
             with pytest.raises(click.ClickException, match=r"pair record|verify"):
-                local_server.ensure_local_omnigent_server(two_process=True)
+                local_server.ensure_local_pantheon_server(two_process=True)
             assert (tmp_path / "local_server.pid").exists()
             return
         else:
-            result = local_server.ensure_local_omnigent_server()
+            result = local_server.ensure_local_pantheon_server()
     assert result.url == "http://127.0.0.1:8123" and result.spawned is False
 
 
-def test_ensure_local_omnigent_server_respawns_on_config_drift(
+def test_ensure_local_pantheon_server_respawns_on_config_drift(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
@@ -310,7 +310,7 @@ def test_ensure_local_omnigent_server_respawns_on_config_drift(
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
 
     stopped: list[bool] = []
-    monkeypatch.setattr(local_server, "stop_local_omnigent_server", lambda: stopped.append(True))
+    monkeypatch.setattr(local_server, "stop_local_pantheon_server", lambda: stopped.append(True))
 
     spawned: list[bool] = []
 
@@ -326,13 +326,13 @@ def test_ensure_local_omnigent_server_respawns_on_config_drift(
     monkeypatch.setattr(local_server.subprocess, "Popen", _Proc)
     monkeypatch.setattr(
         local_server,
-        "_wait_for_local_omnigent_server",
+        "_wait_for_local_pantheon_server",
         lambda base_url, proc, log_path, timeout=45.0: None,
     )
     # Ownership probe confirms our own child holds the port (no contention).
     monkeypatch.setattr(local_server, "_pid_listening_on_port", lambda port: 9100)
 
-    result = local_server.ensure_local_omnigent_server()
+    result = local_server.ensure_local_pantheon_server()
 
     assert result.url == "http://127.0.0.1:8766"
     # A config-drift respawn started a fresh server, so it is ours.
@@ -352,13 +352,13 @@ def test_resolve_effective_base_path_falls_back_to_persisted_when_unset(
 ) -> None:
     """With no explicit opinion, the running server's persisted base path wins.
 
-    ``OMNIGENT_WEB_BASE_PATH`` is set only by the specific ``server
+    ``PANTHEON_WEB_BASE_PATH`` is set only by the specific ``server
     --background --base-path`` invocation that chose it; every later,
     unrelated command has no opinion on it and must not be read as "root".
     """
     base_path_file = tmp_path / "local_server.base_path"
     monkeypatch.setattr(local_server, "_LOCAL_SERVER_BASE_PATH_PATH", base_path_file)
-    monkeypatch.delenv("OMNIGENT_WEB_BASE_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_WEB_BASE_PATH", raising=False)
 
     # No server has ever recorded one — root.
     assert local_server._resolve_effective_base_path() == ""
@@ -368,27 +368,27 @@ def test_resolve_effective_base_path_falls_back_to_persisted_when_unset(
     assert local_server._resolve_effective_base_path() == "/proxy/6767"
 
     # An explicit (even empty-after-normalization) opinion overrides it.
-    monkeypatch.setenv("OMNIGENT_WEB_BASE_PATH", "/")
+    monkeypatch.setenv("PANTHEON_WEB_BASE_PATH", "/")
     assert local_server._resolve_effective_base_path() == ""
 
-    monkeypatch.setenv("OMNIGENT_WEB_BASE_PATH", "/absproxy/9000")
+    monkeypatch.setenv("PANTHEON_WEB_BASE_PATH", "/absproxy/9000")
     assert local_server._resolve_effective_base_path() == "/absproxy/9000"
 
 
-def test_ensure_local_omnigent_server_reuses_configured_base_path_when_unset(
+def test_ensure_local_pantheon_server_reuses_configured_base_path_when_unset(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     """An invocation with no ``--base-path`` opinion reuses a subpath server.
 
     Regression test: a server was launched with ``--base-path /proxy/6767``
-    (its sidecars persist that). A later, unrelated invocation (``omnigent
-    run``, ``connect``, ...) does not set ``OMNIGENT_WEB_BASE_PATH`` at all.
+    (its sidecars persist that). A later, unrelated invocation (``pantheon
+    run``, ``connect``, ...) does not set ``PANTHEON_WEB_BASE_PATH`` at all.
     Before the fix, the signature computed "" for that field, never matched
     the running server's stamped signature, and every such command silently
     stopped and respawned the server back at the origin root.
     """
-    monkeypatch.delenv("OMNIGENT_WEB_BASE_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_WEB_BASE_PATH", raising=False)
     monkeypatch.setattr(
         local_server, "local_server_url_if_healthy", lambda: "http://127.0.0.1:8123"
     )
@@ -409,12 +409,12 @@ def test_ensure_local_omnigent_server_reuses_configured_base_path_when_unset(
 
     monkeypatch.setattr(local_server.subprocess, "Popen", _must_not_popen)
 
-    result = local_server.ensure_local_omnigent_server()
+    result = local_server.ensure_local_pantheon_server()
     assert result.url == "http://127.0.0.1:8123"
     assert result.spawned is False
 
 
-def test_ensure_local_omnigent_server_respawn_injects_persisted_base_path(
+def test_ensure_local_pantheon_server_respawn_injects_persisted_base_path(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
@@ -423,7 +423,7 @@ def test_ensure_local_omnigent_server_respawn_injects_persisted_base_path(
 
     Regression test: a server was launched with ``--base-path /proxy/6767``.
     It crashes (or a version bump forces a respawn) and this invocation
-    has no ``OMNIGENT_WEB_BASE_PATH`` opinion of its own.
+    has no ``PANTHEON_WEB_BASE_PATH`` opinion of its own.
     ``_resolve_effective_base_path`` correctly falls back to the persisted
     value for the *signature* and the *sidecar record* — but the actual
     spawned subprocess only inherits ``os.environ``, which lacks the var.
@@ -432,7 +432,7 @@ def test_ensure_local_omnigent_server_respawn_injects_persisted_base_path(
     configured prefix, so every later invocation "correctly" reuses a
     server that is silently wrong.
     """
-    monkeypatch.delenv("OMNIGENT_WEB_BASE_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_WEB_BASE_PATH", raising=False)
     # No healthy server — forces a spawn (stands in for a crash or a
     # version-drift respawn; either way this invocation has no base-path
     # opinion of its own).
@@ -462,17 +462,17 @@ def test_ensure_local_omnigent_server_respawn_injects_persisted_base_path(
     monkeypatch.setattr(local_server.subprocess, "Popen", _Proc)
     monkeypatch.setattr(
         local_server,
-        "_wait_for_local_omnigent_server",
+        "_wait_for_local_pantheon_server",
         lambda base_url, proc, log_path, timeout=45.0: None,
     )
     monkeypatch.setattr(local_server, "_pid_listening_on_port", lambda port: 9001)
 
-    result = local_server.ensure_local_omnigent_server()
+    result = local_server.ensure_local_pantheon_server()
 
     assert result.spawned is True
     env = captured["env"]
     assert isinstance(env, dict)
-    assert env["OMNIGENT_WEB_BASE_PATH"] == "/proxy/6767"
+    assert env["PANTHEON_WEB_BASE_PATH"] == "/proxy/6767"
 
 
 @pytest.mark.parametrize("features", ["usage_page", "-claude_osc_status"])
@@ -481,10 +481,10 @@ def test_server_config_signature_changes_with_features(
     features: str,
 ) -> None:
     """Changing the startup feature set forces a managed-server respawn."""
-    monkeypatch.delenv("OMNIGENT_FEATURES", raising=False)
+    monkeypatch.delenv("PANTHEON_FEATURES", raising=False)
     default_signature = local_server.server_config_signature()
 
-    monkeypatch.setenv("OMNIGENT_FEATURES", features)
+    monkeypatch.setenv("PANTHEON_FEATURES", features)
     overridden_signature = local_server.server_config_signature()
 
     assert default_signature != overridden_signature
@@ -499,7 +499,7 @@ def test_server_config_signature_changes_with_session_title_instructions(
     config_home.mkdir()
     config_path = config_home / "config.yaml"
     config_path.write_text("{}\n")
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(config_home))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(config_home))
     sig_default = local_server.server_config_signature()
 
     config_path.write_text("session_title_instructions: Prefix titles with the current date.\n")
@@ -513,7 +513,7 @@ def test_remote_daemon_signature_ignores_local_server_features(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Remote host daemons do not parse config for a server they do not own."""
-    monkeypatch.setenv("OMNIGENT_FEATURES", "not-a-feature")
+    monkeypatch.setenv("PANTHEON_FEATURES", "not-a-feature")
 
     assert local_server.server_config_signature(include_features=False)
 
@@ -525,12 +525,12 @@ def test_server_config_signature_changes_with_version(
 
     This is what makes ``omni upgrade`` (and a manual ``uv tool upgrade``)
     cycle a running local server: the recorded signature no longer matches
-    the upgraded CLI's, so ``ensure_local_omnigent_server`` respawns it on
+    the upgraded CLI's, so ``ensure_local_pantheon_server`` respawns it on
     the new code through the existing config-drift path.
     """
     import importlib.metadata
 
-    from omnigent.server import auth as auth_mod
+    from pantheon.server import auth as auth_mod
 
     # Pin auth so only the version varies between the two signatures.
     monkeypatch.setattr(auth_mod, "resolve_auth_source", lambda: "noauth")
@@ -564,12 +564,12 @@ def test_pair_adoption_checks_settings_and_both_health_boundaries(
     tmp_path, monkeypatch, caplog, case
 ):
     # Settings and probe failures form a component contract; no process grid is needed.
-    from omnigent.planes.supervisor import _identity, adoptable
+    from pantheon.planes.supervisor import _identity, adoptable
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
-    monkeypatch.setenv("OMNIGENT_AUTH_ENABLED", "0")
-    monkeypatch.setenv("OMNIGENT_AUTH_PROVIDER", "header")
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_AUTH_ENABLED", "0")
+    monkeypatch.setenv("PANTHEON_AUTH_PROVIDER", "header")
     original = local_server.server_config_signature()
     signature = local_server.server_config_signature(two_process=True)
     identity = _identity(os.getpid())
@@ -585,10 +585,10 @@ def test_pair_adoption_checks_settings_and_both_health_boundaries(
         "invalid JSON" if case == "bad-record" else json.dumps(record)
     )
     if case == "unrelated-settings":
-        monkeypatch.setenv("OMNIGENT_ARTIFACT_LOCATION", str(tmp_path / "artifacts"))
+        monkeypatch.setenv("PANTHEON_ARTIFACT_LOCATION", str(tmp_path / "artifacts"))
     if case == "auth-settings":
-        monkeypatch.setenv("OMNIGENT_AUTH_ENABLED", "1")
-        monkeypatch.setenv("OMNIGENT_AUTH_PROVIDER", "accounts")
+        monkeypatch.setenv("PANTHEON_AUTH_ENABLED", "1")
+        monkeypatch.setenv("PANTHEON_AUTH_PROVIDER", "accounts")
     assert (local_server.server_config_signature() == original) is (case != "auth-settings")
 
     def session_health(url, **kwargs):
@@ -597,7 +597,7 @@ def test_pair_adoption_checks_settings_and_both_health_boundaries(
 
     def project_health(request):
         assert request.url.path == "/health"
-        assert "X-Omnigent-Plane-Token" not in request.headers
+        assert "X-Pantheon-Plane-Token" not in request.headers
         if case == "project-unavailable":
             raise httpx.ReadTimeout("suspended peer", request=request)
         return httpx.Response(
@@ -627,9 +627,9 @@ def test_pair_publication_refuses_a_ready_record_from_another_launch(
     import logging
     import time
 
-    from omnigent.planes.supervisor import _identity
+    from pantheon.planes.supervisor import _identity
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(local_server, "_LOCAL_SERVER_PID_PATH", tmp_path / "local_server.pid")
     signature = local_server.server_config_signature(two_process=True)
     identity = _identity(os.getpid())
@@ -648,7 +648,7 @@ def test_pair_publication_refuses_a_ready_record_from_another_launch(
         "HTTPTransport",
         lambda **kwargs: httpx.MockTransport(lambda request: httpx.Response(401)),
     )
-    caplog.set_level(logging.DEBUG, logger="omnigent.planes.supervisor")
+    caplog.set_level(logging.DEBUG, logger="pantheon.planes.supervisor")
 
     class Child:
         # The recorded identity is live but foreign to the simulated spawned child.
@@ -674,7 +674,7 @@ def test_pair_publication_refuses_a_ready_record_from_another_launch(
     monkeypatch.setattr(time, "sleep", advance)
     child = Child()
     with pytest.raises(click.ClickException, match="failed to start"):
-        local_server._wait_for_local_omnigent_server(
+        local_server._wait_for_local_pantheon_server(
             "http://127.0.0.1:8123",
             child,
             tmp_path / "server.log",
@@ -687,12 +687,12 @@ def test_pair_publication_refuses_a_ready_record_from_another_launch(
     assert not any(
         entry.levelno >= logging.WARNING
         for entry in caplog.records
-        if entry.name == "omnigent.planes.supervisor"
+        if entry.name == "pantheon.planes.supervisor"
     )
 
 
 @pytest.mark.parametrize("mode", ["single", "pair-readiness", "pair-base-path"])
-def test_ensure_local_omnigent_server_spawns_when_none_healthy(
+def test_ensure_local_pantheon_server_spawns_when_none_healthy(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     mode: str,
@@ -701,20 +701,20 @@ def test_ensure_local_omnigent_server_spawns_when_none_healthy(
     """With no healthy server, spawn one on a loopback port and record it.
 
     Verifies the spawn path: a free port is bound, the server subprocess is
-    launched as ``omnigent server`` on 127.0.0.1, the pidfile records
+    launched as ``pantheon server`` on 127.0.0.1, the pidfile records
     ``pid\\nport``, and the chosen port is returned.
     The pair row delays readiness after public health, then immediately reuses the pair.
     """
     import logging
 
-    caplog.set_level(logging.DEBUG, logger="omnigent.planes.supervisor")
+    caplog.set_level(logging.DEBUG, logger="pantheon.planes.supervisor")
     two_process = mode != "single"
     base_path = "/proxy/8765" if mode == "pair-base-path" else ""
     if not two_process:
         monkeypatch.setattr(local_server, "local_server_url_if_healthy", lambda: None)
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_WEB_BASE_PATH", "")
-    # ensure_local_omnigent_server picks the port via pick_local_port (prefers :8000,
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_WEB_BASE_PATH", "")
+    # ensure_local_pantheon_server picks the port via pick_local_port (prefers :8000,
     # falls back to a free one). Stub it to a fixed port so the assertion is
     # deterministic regardless of whether :8000 happens to be free on the box.
     monkeypatch.setattr(local_server, "pick_local_port", lambda preferred=8000: 8765)
@@ -726,12 +726,12 @@ def test_ensure_local_omnigent_server_spawns_when_none_healthy(
     monkeypatch.setattr(local_server, "_LOCAL_SERVER_BASE_PATH_PATH", base_path_file)
     if base_path:
         base_path_file.write_text(base_path + "\n")
-        monkeypatch.delenv("OMNIGENT_WEB_BASE_PATH")
+        monkeypatch.delenv("PANTHEON_WEB_BASE_PATH")
     monkeypatch.setattr(
         local_server, "_LOCAL_SERVER_LOG_REF_PATH", tmp_path / "local_server.logpath"
     )
     # Point the persistent data dir at tmp so the test does not write to the
-    # developer's real ~/.omnigent.
+    # developer's real ~/.pantheon.
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
     # The spawned server inherits the parent env unmodified — there is no
     # profile flag anymore, so an ambient DATABRICKS_CONFIG_PROFILE must
@@ -750,13 +750,13 @@ def test_ensure_local_omnigent_server_spawns_when_none_healthy(
             captured["env"] = env
             spawns.append(self)
             if two_process:
-                from omnigent.planes.supervisor import _identity
+                from pantheon.planes.supervisor import _identity
 
                 identity = _identity(self.pid)
                 # A restart can remove the sidecar after the launch settings were captured.
                 base_path_file.unlink(missing_ok=True)
                 with monkeypatch.context() as child:
-                    child.setenv("OMNIGENT_WEB_BASE_PATH", env["OMNIGENT_WEB_BASE_PATH"])
+                    child.setenv("PANTHEON_WEB_BASE_PATH", env["PANTHEON_WEB_BASE_PATH"])
                     signature = local_server.server_config_signature(two_process=True)
                 pair_record.write_text(
                     json.dumps(
@@ -779,7 +779,7 @@ def test_ensure_local_omnigent_server_spawns_when_none_healthy(
     if not two_process:
         monkeypatch.setattr(
             local_server,
-            "_wait_for_local_omnigent_server",
+            "_wait_for_local_pantheon_server",
             lambda base_url, proc, log_path, timeout=45.0: None,
         )
     else:
@@ -814,16 +814,16 @@ def test_ensure_local_omnigent_server_spawns_when_none_healthy(
     # Ownership probe confirms our own child holds the port (no contention).
     monkeypatch.setattr(local_server, "_pid_listening_on_port", lambda port: _Proc.pid)
 
-    result = local_server.ensure_local_omnigent_server(two_process=two_process)
+    result = local_server.ensure_local_pantheon_server(two_process=two_process)
     if two_process:
         assert json.loads(pair_record.read_text())["ready"], "returned before pair readiness"
-        reused = local_server.ensure_local_omnigent_server(two_process=True)
+        reused = local_server.ensure_local_pantheon_server(two_process=True)
         assert reused.url == result.url and reused.spawned is False
         assert len(spawns) == 1
         assert not any(
             item.levelno >= logging.WARNING
             for item in caplog.records
-            if item.name == "omnigent.planes.supervisor"
+            if item.name == "pantheon.planes.supervisor"
         )
 
     assert result.url == "http://127.0.0.1:8765"
@@ -858,16 +858,16 @@ def test_spawn_local_server_preserves_runtime_and_workspace(
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     (workspace / "workspace_tool_module.py").write_text("def echo(message):\n    return message\n")
-    conflicting = workspace / "omnigent"
+    conflicting = workspace / "pantheon"
     conflicting.mkdir()
     (conflicting / "__init__.py").write_text(
-        'raise RuntimeError("conflicting workspace omnigent checkout was imported")\n'
+        'raise RuntimeError("conflicting workspace pantheon checkout was imported")\n'
     )
     monkeypatch.chdir(workspace)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("OMNIGENT_AUTH_PROVIDER", "header")
-    for name in ("PYTHONSAFEPATH", "PYTHONPATH", "OMNIGENT_DATABASE_URI"):
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_AUTH_PROVIDER", "header")
+    for name in ("PYTHONSAFEPATH", "PYTHONPATH", "PANTHEON_DATABASE_URI"):
         monkeypatch.delenv(name, raising=False)
 
     if entrypoint == "pair-config":
@@ -876,7 +876,7 @@ def test_spawn_local_server_preserves_runtime_and_workspace(
         global_config.write_text("admins: [global-admin]\n")
         selected_config = tmp_path / "selected.yaml"
         selected_config.write_text("admins: [explicit-admin]\n")
-        monkeypatch.setenv("OMNIGENT_CONFIG", str(selected_config))
+        monkeypatch.setenv("PANTHEON_CONFIG", str(selected_config))
     with patch.object(local_server.subprocess, "Popen") as popen:
         local_server._spawn_local_server(8765, "", two_process=entrypoint == "pair-config")
     popen.assert_called_once()
@@ -886,37 +886,37 @@ def test_spawn_local_server_preserves_runtime_and_workspace(
         # Background pair selection matches the existing single-process launcher.
         assert args[args.index("--config") + 1] == str(global_config)
     module_index = args.index("-m")
-    assert args[module_index + 1 : module_index + 3] == ["omnigent.cli", "server"]
+    assert args[module_index + 1 : module_index + 3] == ["pantheon.cli", "server"]
     # Exercise the captured interpreter options without starting a server
     # or inheriting the developer's credentials.
     probe_env = {
         name: value
         for name, value in kwargs["env"].items()
-        if name in {"PATH", "SYSTEMROOT", "WINDIR", "OMNIGENT_CONFIG_HOME", "OMNIGENT_DATA_DIR"}
+        if name in {"PATH", "SYSTEMROOT", "WINDIR", "PANTHEON_CONFIG_HOME", "PANTHEON_DATA_DIR"}
     }
     probe_env.update(HOME=str(tmp_path), USERPROFILE=str(tmp_path))
     probe = textwrap.dedent("""\
         import contextlib, importlib.util, io, json, os, runpy, sys
 
         startup_path = list(sys.path)
-        import omnigent
-        from omnigent.config import global_config_path
-        from omnigent.host.local_server import _local_data_dir
+        import pantheon
+        from pantheon.config import global_config_path
+        from pantheon.host.local_server import _local_data_dir
 
         # --help runs the CLI entry without starting a server.
         with contextlib.redirect_stdout(io.StringIO()):
             try:
-                sys.argv = ["omnigent.cli", "--help"]
-                if os.environ["OMNIGENT_TEST_ENTRYPOINT"] == "module":
-                    runpy.run_module("omnigent.cli", run_name="__main__")
-                elif os.environ["OMNIGENT_TEST_ENTRYPOINT"] == "runner":
-                    from omnigent.runner import _entry
+                sys.argv = ["pantheon.cli", "--help"]
+                if os.environ["PANTHEON_TEST_ENTRYPOINT"] == "module":
+                    runpy.run_module("pantheon.cli", run_name="__main__")
+                elif os.environ["PANTHEON_TEST_ENTRYPOINT"] == "runner":
+                    from pantheon.runner import _entry
                     async def complete():
                         pass
                     _entry._run_tunnel_from_env = complete
                     _entry.main()
                 else:
-                    from omnigent.cli import main
+                    from pantheon.cli import main
                     main()
             except SystemExit as exc:
                 assert exc.code == 0, exc.code
@@ -927,7 +927,7 @@ def test_spawn_local_server_preserves_runtime_and_workspace(
             safe_path=sys.flags.safe_path,
             startup_path=startup_path,
             cwd=os.getcwd(),
-            runtime=omnigent.__file__,
+            runtime=pantheon.__file__,
             config=str(global_config_path()),
             data=str(_local_data_dir()),
         )))
@@ -935,7 +935,7 @@ def test_spawn_local_server_preserves_runtime_and_workspace(
     result = subprocess.run(
         [*args[:module_index], "-c", probe],
         cwd=kwargs.get("cwd"),
-        env={**probe_env, "OMNIGENT_TEST_ENTRYPOINT": entrypoint},
+        env={**probe_env, "PANTHEON_TEST_ENTRYPOINT": entrypoint},
         capture_output=True,
         text=True,
         check=True,
@@ -950,7 +950,7 @@ def test_spawn_local_server_preserves_runtime_and_workspace(
     assert workspace.resolve() not in {
         Path(entry).resolve() for entry in observed["dispatch_path"]
     }
-    assert Path(observed["runtime"]).resolve() == Path(omnigent.__file__).resolve()
+    assert Path(observed["runtime"]).resolve() == Path(pantheon.__file__).resolve()
     assert Path(observed["cwd"]) == workspace.resolve()
     assert Path(observed["config"]) == local_server.global_config_path()
     assert Path(observed["data"]) == local_server._local_data_dir()
@@ -964,9 +964,9 @@ def test_legacy_pair_refusal_preserves_live_records_without_signalling(
     # Refusal depends on record format, not on a child process or shutdown timing.
     import psutil
 
-    from omnigent.planes.supervisor import PairLease
+    from pantheon.planes.supervisor import PairLease
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     for attr, name in (
         ("_LOCAL_SERVER_PID_PATH", "local_server.pid"),
         ("_LOCAL_SERVER_SIG_PATH", "local_server.sig"),
@@ -994,7 +994,7 @@ def test_legacy_pair_refusal_preserves_live_records_without_signalling(
             with PairLease(tmp_path, "legacy-contract"):
                 pass
         else:
-            local_server.stop_local_omnigent_server()
+            local_server.stop_local_pantheon_server()
     assert path.read_text() == json.dumps(record)
     assert (tmp_path / "local_server.pid").exists()
 
@@ -1028,9 +1028,9 @@ def test_managed_stop_respects_recorded_pair_identities(
 
     import psutil
 
-    from omnigent.planes.supervisor import _identity, _process
+    from pantheon.planes.supervisor import _identity, _process
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     for attr, name in (
         ("_LOCAL_SERVER_PID_PATH", "local_server.pid"),
         ("_LOCAL_SERVER_SIG_PATH", "local_server.sig"),
@@ -1083,7 +1083,7 @@ def test_managed_stop_respects_recorded_pair_identities(
                 {"pid": child.pid, "created": psutil.Process(child.pid).create_time()}
             ]
         if record_kind == "recovery-drain":
-            from omnigent.planes.supervisor import shutdown_grace
+            from pantheon.planes.supervisor import shutdown_grace
 
             record["shutdown_grace_s"] = shutdown_grace(20)
         if record_kind == "legacy":
@@ -1116,7 +1116,7 @@ def test_managed_stop_respects_recorded_pair_identities(
 
             with monkeypatch.context() as boundary:
                 boundary.setattr(os, "kill", delayed_signal)
-                local_server.stop_local_omnigent_server()
+                local_server.stop_local_pantheon_server()
             if record_kind.startswith("stale-pair-single"):
                 assert parent.wait(timeout=2) is not None
             else:
@@ -1140,7 +1140,7 @@ def test_managed_stop_respects_recorded_pair_identities(
             child.kill()
             parent.wait(timeout=5)
             child.wait(timeout=5)
-            local_server.stop_local_omnigent_server()
+            local_server.stop_local_pantheon_server()
             assert not (tmp_path / "local_server.pid").exists()
             assert not (tmp_path / "plane-pair.json").exists()
             return
@@ -1162,7 +1162,7 @@ def test_managed_stop_respects_recorded_pair_identities(
 
             os.kill(child.pid, signal.SIGSTOP)
         if record_kind == "retain-live":
-            from omnigent.planes.supervisor import PairLease, reusable
+            from pantheon.planes.supervisor import PairLease, reusable
 
             with PairLease(tmp_path, "retention-contract") as lease:
                 record["parent"] = _identity(os.getpid())
@@ -1174,14 +1174,14 @@ def test_managed_stop_respects_recorded_pair_identities(
             assert child.poll() is None
             return
         if record_kind == "recovery-drain":
-            from omnigent.planes.supervisor import PairLease
+            from pantheon.planes.supervisor import PairLease
 
             # Recovery must honor the recorded grace rather than the 10-second fallback.
             with PairLease(tmp_path, "recovery-contract"):
                 assert child.wait(timeout=2) == 0
                 assert (tmp_path / "drained").read_text() == "complete"
         else:
-            local_server.stop_local_omnigent_server()
+            local_server.stop_local_pantheon_server()
 
         if record_kind == "wrong-parent":
             assert parent.poll() is None
@@ -1211,15 +1211,15 @@ def test_managed_stop_respects_recorded_pair_identities(
             process.stdout.close()
 
 
-def test_stop_local_omnigent_server_waits_for_process_exit(
+def test_stop_local_pantheon_server_waits_for_process_exit(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """``stop_local_omnigent_server`` blocks until the server process dies.
+    """``stop_local_pantheon_server`` blocks until the server process dies.
 
     The bug: fire-and-forget SIGTERM left the port bound until the OS
-    reaped the process, so the next ``ensure_local_omnigent_server`` or
-    ``omnigent server`` failed to bind. The fix polls ``_pid_alive``
+    reaped the process, so the next ``ensure_local_pantheon_server`` or
+    ``pantheon server`` failed to bind. The fix polls ``_pid_alive``
     until the process exits. This test verifies the poll loop runs and
     that both the pidfile and sig sidecar are cleaned up.
     """
@@ -1254,7 +1254,7 @@ def test_stop_local_omnigent_server_waits_for_process_exit(
     # Eliminate real sleeps — the poll interval is irrelevant in the test.
     monkeypatch.setattr(local_server.time, "sleep", lambda _s: None)
 
-    local_server.stop_local_omnigent_server()
+    local_server.stop_local_pantheon_server()
 
     import signal as signal_mod
 
@@ -1274,7 +1274,7 @@ def test_stop_local_omnigent_server_waits_for_process_exit(
     assert not sig_file.exists()
 
 
-def test_stop_local_omnigent_server_escalates_to_sigkill(
+def test_stop_local_pantheon_server_escalates_to_sigkill(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
@@ -1320,7 +1320,7 @@ def test_stop_local_omnigent_server_escalates_to_sigkill(
     monkeypatch.setattr(local_server.time, "monotonic", _fake_monotonic)
     monkeypatch.setattr(local_server.time, "sleep", lambda _s: None)
 
-    local_server.stop_local_omnigent_server()
+    local_server.stop_local_pantheon_server()
 
     import signal as signal_mod
 
@@ -1339,25 +1339,25 @@ def test_stop_local_omnigent_server_escalates_to_sigkill(
 def test_local_data_dir_honors_data_dir_not_config_home(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """``_local_data_dir`` isolates the runtime DB via ``OMNIGENT_DATA_DIR`` only.
+    """``_local_data_dir`` isolates the runtime DB via ``PANTHEON_DATA_DIR`` only.
 
-    Two worktrees sharing ``~/.omnigent/chat.db`` with divergent Alembic
+    Two worktrees sharing ``~/.pantheon/chat.db`` with divergent Alembic
     heads can't migrate the shared DB, so the daemon-backed server fails to
-    boot. ``OMNIGENT_DATA_DIR`` is the purpose-built data-isolation knob.
-    ``OMNIGENT_CONFIG_HOME`` MUST NOT move the DB — it isolates config only;
+    boot. ``PANTHEON_DATA_DIR`` is the purpose-built data-isolation knob.
+    ``PANTHEON_CONFIG_HOME`` MUST NOT move the DB — it isolates config only;
     overloading it broke HOME-based data isolation (the resumption e2e tests
     set ``HOME`` to control the DB while inheriting a shared CONFIG_HOME).
     """
-    monkeypatch.delenv("OMNIGENT_DATA_DIR", raising=False)
-    monkeypatch.delenv("OMNIGENT_CONFIG_HOME", raising=False)
-    # Default: ~/.omnigent.
-    assert local_server._local_data_dir() == Path.home() / ".omnigent"
+    monkeypatch.delenv("PANTHEON_DATA_DIR", raising=False)
+    monkeypatch.delenv("PANTHEON_CONFIG_HOME", raising=False)
+    # Default: ~/.pantheon.
+    assert local_server._local_data_dir() == Path.home() / ".pantheon"
     # CONFIG_HOME does NOT move the data dir — a failure here means config
     # isolation is leaking back into data-dir selection.
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "cfg"))
-    assert local_server._local_data_dir() == Path.home() / ".omnigent"
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "cfg"))
+    assert local_server._local_data_dir() == Path.home() / ".pantheon"
     # DATA_DIR is the data-isolation knob.
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     assert local_server._local_data_dir() == tmp_path / "data"
 
 
@@ -1365,7 +1365,7 @@ def test_pick_local_port_returns_preferred_when_free() -> None:
     """``pick_local_port`` returns the preferred port when it's bindable.
 
     The local server prefers a stable port (8000) so its URL is identical
-    across ``omnigent server`` and daemon spawns. We use an
+    across ``pantheon server`` and daemon spawns. We use an
     OS-assigned free port as ``preferred`` here so the assertion is
     deterministic regardless of what's already bound on the host (8000
     is often busy on shared CI boxes).
@@ -1409,7 +1409,7 @@ def test_register_then_clear_local_server_round_trip(
 ) -> None:
     """``register_local_server`` writes our pid+port; ``clear`` removes it.
 
-    This is the handshake that lets a foreground ``omnigent server``
+    This is the handshake that lets a foreground ``pantheon server``
     advertise itself to the daemon: register writes ``<pid>\\n<port>\\n``
     so :func:`local_server_url_if_healthy` can discover it, and the
     shutdown clear leaves no stale record behind.
@@ -1442,9 +1442,9 @@ def test_register_local_server_stamps_matching_sig(
     """A foreground server's sidecar matches what connect/run compute.
 
     The regression this guards against: ``register_local_server`` wrote only the
-    pidfile, so a foreground ``omnigent server`` presented no sig and the
+    pidfile, so a foreground ``pantheon server`` presented no sig and the
     next ``connect``/``run`` saw ``None != desired`` and stopped + respawned
-    it. With the sig stamped, the reuse path in ``ensure_local_omnigent_server``
+    it. With the sig stamped, the reuse path in ``ensure_local_pantheon_server``
     short-circuits to the healthy URL WITHOUT spawning — proving the
     foreground server is now reusable. Both sides compute the signature
     from the same resolved auth source, so the two signatures agree.
@@ -1457,7 +1457,7 @@ def test_register_local_server_stamps_matching_sig(
         local_server, "_LOCAL_SERVER_LOG_REF_PATH", tmp_path / "local_server.logpath"
     )
 
-    # Foreground `omnigent server` advertises itself in the pidfile + sig.
+    # Foreground `pantheon server` advertises itself in the pidfile + sig.
     local_server.register_local_server(8000)
     assert sig_file.read_text().strip() == local_server.server_config_signature()
 
@@ -1472,7 +1472,7 @@ def test_register_local_server_stamps_matching_sig(
 
     monkeypatch.setattr(local_server.subprocess, "Popen", _must_not_popen)
 
-    result = local_server.ensure_local_omnigent_server()
+    result = local_server.ensure_local_pantheon_server()
     assert result.url == "http://127.0.0.1:8000"
     # Reused the foreground server — no respawn (the prior respawn regression).
     assert result.spawned is False
@@ -1507,13 +1507,13 @@ def test_clear_local_server_record_leaves_other_pids_alone(
 # ---------------------------------------------------------------------------
 
 
-def test_ensure_local_omnigent_server_spawn_records_and_returns_log_path(
+def test_ensure_local_pantheon_server_spawn_records_and_returns_log_path(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
     """A spawned server returns its captured-log path and records it for status.
 
-    ``omnigent server --background`` used to be a black box — it printed only the
+    ``pantheon server --background`` used to be a black box — it printed only the
     URL. The spawn now threads the captured stdout/stderr log file out via
     ``LocalServerStartup.log_path`` AND into the log-path sidecar, so both
     the spawning call and a later ``server status`` can name the exact file.
@@ -1527,7 +1527,7 @@ def test_ensure_local_omnigent_server_spawn_records_and_returns_log_path(
     monkeypatch.setattr(local_server, "_LOCAL_SERVER_SIG_PATH", sig_file)
     monkeypatch.setattr(local_server, "_LOCAL_SERVER_LOG_REF_PATH", log_ref)
     # Point the persistent data dir at tmp so logs/server lands under tmp.
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / ".omnigent"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / ".pantheon"))
 
     class _Proc:
         pid = 9001
@@ -1540,18 +1540,18 @@ def test_ensure_local_omnigent_server_spawn_records_and_returns_log_path(
     monkeypatch.setattr(local_server.subprocess, "Popen", _Proc)
     monkeypatch.setattr(
         local_server,
-        "_wait_for_local_omnigent_server",
+        "_wait_for_local_pantheon_server",
         lambda base_url, proc, log_path, timeout=45.0: None,
     )
     # Ownership probe confirms our own child holds the port (no contention).
     monkeypatch.setattr(local_server, "_pid_listening_on_port", lambda port: 9001)
 
-    result = local_server.ensure_local_omnigent_server()
+    result = local_server.ensure_local_pantheon_server()
 
     assert result.spawned is True
     assert result.log_path is not None
     # The captured log lives under the per-user server log dir as a .log file.
-    assert result.log_path.parent == tmp_path / ".omnigent" / "logs" / "server"
+    assert result.log_path.parent == tmp_path / ".pantheon" / "logs" / "server"
     assert result.log_path.suffix == ".log"
     assert result.log_path.name.startswith("server-")
     # Recorded in the sidecar so a later status/reuse names the same file.
@@ -1567,7 +1567,7 @@ def test_ensure_local_omnigent_server_spawn_records_and_returns_log_path(
     assert info.log_path == result.log_path
 
 
-def test_ensure_local_omnigent_server_reuse_reads_log_path_sidecar(
+def test_ensure_local_pantheon_server_reuse_reads_log_path_sidecar(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
@@ -1584,7 +1584,7 @@ def test_ensure_local_omnigent_server_reuse_reads_log_path_sidecar(
     sig_file = tmp_path / "local_server.sig"
     sig_file.write_text(local_server.server_config_signature() + "\n")
     log_ref = tmp_path / "local_server.logpath"
-    recorded = tmp_path / ".omnigent" / "logs" / "server" / "server-cd34.log"
+    recorded = tmp_path / ".pantheon" / "logs" / "server" / "server-cd34.log"
     log_ref.write_text(str(recorded) + "\n")
     monkeypatch.setattr(local_server, "_LOCAL_SERVER_SIG_PATH", sig_file)
     monkeypatch.setattr(local_server, "_LOCAL_SERVER_LOG_REF_PATH", log_ref)
@@ -1594,7 +1594,7 @@ def test_ensure_local_omnigent_server_reuse_reads_log_path_sidecar(
 
     monkeypatch.setattr(local_server.subprocess, "Popen", _must_not_popen)
 
-    result = local_server.ensure_local_omnigent_server()
+    result = local_server.ensure_local_pantheon_server()
 
     assert result.spawned is False
     assert result.log_path == recorded
@@ -1606,7 +1606,7 @@ def test_register_local_server_clears_stale_log_ref(
 ) -> None:
     """A foreground server clears any stale background log-path sidecar.
 
-    A foreground ``omnigent server`` streams logs to its own terminal, not a
+    A foreground ``pantheon server`` streams logs to its own terminal, not a
     file. If a prior background server left a log-ref sidecar behind, a later
     ``server status`` for the foreground one must NOT report that defunct
     file — register clears it so the log path resolves to ``None``.
@@ -1675,10 +1675,10 @@ def _fake_subprocess(stdout: str | None = None, raises: BaseException | None = N
 def test_stop_untracked_local_server_kills_orphan_on_default_port(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A live Omnigent server on :8000 with no pidfile entry is found and stopped.
+    """A live Pantheon server on :8000 with no pidfile entry is found and stopped.
 
     This is the reported bug: the pidfile was lost while the server lived, so
-    ``stop_local_omnigent_server`` (pidfile-scoped) couldn't see it. The sweep must
+    ``stop_local_pantheon_server`` (pidfile-scoped) couldn't see it. The sweep must
     confirm it's our server via ``/health``, resolve its PID via lsof, and
     terminate it — returning the PID so the off-switch can report it.
     """
@@ -1717,16 +1717,16 @@ def test_stop_untracked_local_server_preserves_other_runtime(
     [
         ("owner", None, True),
         ("other", None, False),
-        ("other", "{root}/owner/.omnigent", True),
-        ("owner", "{root}/other/.omnigent", False),
-        ("owner", ".omnigent", True),
+        ("other", "{root}/owner/.pantheon", True),
+        ("owner", "{root}/other/.pantheon", False),
+        ("owner", ".pantheon", True),
         ("owner", ".", False),
         ("owner", "~", False),
-        ("owner", "~/.omnigent", True),
-        ("owner", "~///.omnigent", True),
-        ("other", "~//{root}/owner/.omnigent", False),
-        (None, "{root}/owner/.omnigent", True),
-        (None, "~/.omnigent", False),
+        ("owner", "~/.pantheon", True),
+        ("owner", "~///.pantheon", True),
+        ("other", "~//{root}/owner/.pantheon", False),
+        (None, "{root}/owner/.pantheon", True),
+        (None, "~/.pantheon", False),
         (None, None, False),
     ],
 )
@@ -1738,12 +1738,12 @@ def test_process_runtime_ownership_uses_its_environment_and_working_directory(
     expected: bool,
 ) -> None:
     owner_home = tmp_path / "owner"
-    monkeypatch.setattr(local_server, "_local_data_dir", lambda: owner_home / ".omnigent")
+    monkeypatch.setattr(local_server, "_local_data_dir", lambda: owner_home / ".pantheon")
     environment = {"USERPROFILE": str(owner_home)} if os.name == "posix" else {}
     if home_name is not None:
         environment["HOME"] = str(tmp_path / home_name)
     if data_dir is not None:
-        environment["OMNIGENT_DATA_DIR"] = data_dir.format(root=tmp_path)
+        environment["PANTHEON_DATA_DIR"] = data_dir.format(root=tmp_path)
     with patch.object(local_server.psutil, "Process") as process:
         process.return_value.environ.return_value = environment
         process.return_value.cwd.return_value = str(owner_home)
@@ -1765,7 +1765,7 @@ def test_stop_untracked_local_server_noop_when_nothing_listening(
     """No ``/health`` responder → nothing killed, and lsof is never consulted.
 
     Guards against the off-switch killing whatever happens to hold the port:
-    if there's no Omnigent server answering, we must not even look up a PID.
+    if there's no Pantheon server answering, we must not even look up a PID.
     """
     import httpx
 
@@ -1777,14 +1777,14 @@ def test_stop_untracked_local_server_noop_when_nothing_listening(
     monkeypatch.setattr(
         local_server,
         "subprocess",
-        _fake_subprocess(raises=AssertionError("lsof consulted despite no Omnigent server")),
+        _fake_subprocess(raises=AssertionError("lsof consulted despite no Pantheon server")),
     )
     monkeypatch.setattr(local_server, "_terminate_pid", _raise_if_called)
 
     assert local_server.stop_untracked_local_server(port=8000) is None
 
 
-def test_stop_untracked_local_server_noop_on_non_omnigent_listener(
+def test_stop_untracked_local_server_noop_on_non_pantheon_listener(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A 200 that isn't ``{"status": "ok"}`` is some other app — never killed."""
@@ -1802,7 +1802,7 @@ def test_stop_untracked_local_server_noop_on_non_omnigent_listener(
 def test_stop_untracked_local_server_noop_when_lsof_unavailable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A live Omnigent server but no resolvable PID (lsof missing) → degrade, no kill.
+    """A live Pantheon server but no resolvable PID (lsof missing) → degrade, no kill.
 
     Without a PID we can't terminate, so the sweep returns ``None`` rather
     than crashing — the off-switch then leaves a manual hint to the user.
@@ -1844,7 +1844,7 @@ def _patch_spawn_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
     monkeypatch.setattr(
         local_server,
-        "_wait_for_local_omnigent_server",
+        "_wait_for_local_pantheon_server",
         lambda base_url, proc, log_path, timeout=45.0: None,
     )
 
@@ -1901,7 +1901,7 @@ def test_ensure_respawns_on_free_port_when_foreign_server_owns_preferred_port(
     # the half-migrated-DB bug this flow exists to avoid.
     monkeypatch.setattr(local_server, "_terminate_pid", _raise_if_called)
 
-    result = local_server.ensure_local_omnigent_server()
+    result = local_server.ensure_local_pantheon_server()
 
     # The returned URL is the respawn's free port, NOT the contended one —
     # the preferred-port spawn was never adopted.
@@ -1941,9 +1941,9 @@ def test_ensure_retries_when_child_dies_and_foreign_owner_holds_port(
         if "6767" in base_url:
             raise click.ClickException("Background local server failed to start")
 
-    monkeypatch.setattr(local_server, "_wait_for_local_omnigent_server", _wait)
+    monkeypatch.setattr(local_server, "_wait_for_local_pantheon_server", _wait)
 
-    result = local_server.ensure_local_omnigent_server()
+    result = local_server.ensure_local_pantheon_server()
 
     assert result.url == "http://127.0.0.1:9111"
     # Both spawns were awaited: the contended one (raised), then the retry.
@@ -1980,10 +1980,10 @@ def test_ensure_startup_failure_without_contention_raises(
         """Simulate the child dying before ever answering /health."""
         raise click.ClickException("Background local server failed to start")
 
-    monkeypatch.setattr(local_server, "_wait_for_local_omnigent_server", _wait)
+    monkeypatch.setattr(local_server, "_wait_for_local_pantheon_server", _wait)
 
     with pytest.raises(click.ClickException) as excinfo:
-        local_server.ensure_local_omnigent_server()
+        local_server.ensure_local_pantheon_server()
 
     assert "failed to start" in str(excinfo.value)
     # Exactly one spawn: a non-contention failure must not retry.
@@ -2010,7 +2010,7 @@ def test_ensure_fails_loud_when_port_contention_persists(
     monkeypatch.setattr(local_server, "_terminate_pid", _raise_if_called)
 
     with pytest.raises(click.ClickException) as excinfo:
-        local_server.ensure_local_omnigent_server()
+        local_server.ensure_local_pantheon_server()
 
     assert "contention persists" in str(excinfo.value)
     assert "4242" in str(excinfo.value)
@@ -2043,7 +2043,7 @@ def test_ensure_backstop_terminates_doomed_child_that_never_exits(
     terminated: list[int] = []
     monkeypatch.setattr(local_server, "_terminate_pid", terminated.append)
 
-    result = local_server.ensure_local_omnigent_server()
+    result = local_server.ensure_local_pantheon_server()
 
     assert result.url == "http://127.0.0.1:9111"
     # Exactly the wedged first child was backstop-killed; the respawn
@@ -2077,9 +2077,9 @@ def test_ensure_does_not_advertise_pidfile_before_ownership_confirmed(
             "discoverer could adopt a contended port the spawn later abandons"
         )
 
-    monkeypatch.setattr(local_server, "_wait_for_local_omnigent_server", _wait)
+    monkeypatch.setattr(local_server, "_wait_for_local_pantheon_server", _wait)
 
-    result = local_server.ensure_local_omnigent_server()
+    result = local_server.ensure_local_pantheon_server()
 
     assert result.url == "http://127.0.0.1:6767"
     # Once confirmed, the record IS advertised for reuse/discovery.
@@ -2119,7 +2119,7 @@ def test_wait_adopts_a_slow_boot_while_the_process_is_alive(
 
     monkeypatch.setattr("httpx.get", _fake_get)
 
-    local_server._wait_for_local_omnigent_server(
+    local_server._wait_for_local_pantheon_server(
         "http://127.0.0.1:8123",
         _Proc(),
         tmp_path / "server.log",
@@ -2173,7 +2173,7 @@ def test_wait_stops_the_spawned_server_when_the_boot_ceiling_expires(
     proc = _Proc()
 
     with pytest.raises(click.ClickException):
-        local_server._wait_for_local_omnigent_server(
+        local_server._wait_for_local_pantheon_server(
             "http://127.0.0.1:8123",
             proc,
             tmp_path / "server.log",
@@ -2207,7 +2207,7 @@ def test_wait_fails_fast_without_stopping_a_child_that_already_died(
     proc = _Proc()
 
     with pytest.raises(click.ClickException):
-        local_server._wait_for_local_omnigent_server(
+        local_server._wait_for_local_pantheon_server(
             "http://127.0.0.1:8123",
             proc,
             tmp_path / "server.log",
@@ -2230,7 +2230,7 @@ def test_log_tail_redacts_credentials_and_strips_control_sequences(tmp_path: Pat
     log = tmp_path / "server-20260101-000000-000000.log"
     log.write_text(
         "RuntimeError: ... Take a backup of your database, then run\n"
-        "    omnigent debug db-upgrade 'postgresql+psycopg://user:secret@host/db'\n"
+        "    pantheon debug db-upgrade 'postgresql+psycopg://user:secret@host/db'\n"
         "\x1b[31mred alert\x1b[0m and a bell \x07 plus \x1b]0;title\x1b\\\n"
     )
 
@@ -2254,7 +2254,7 @@ def test_failure_record_roundtrip_requires_matching_pid(
     """
     import os
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     log_dir = tmp_path / "logs" / "server"
     log_dir.mkdir(parents=True)
     failed = log_dir / "server-20260101-000000-000000.log"
@@ -2288,7 +2288,7 @@ def test_failure_record_ignores_stale_unknown_and_garbage(
     import os
     import time
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     log_dir = tmp_path / "logs" / "server"
     log_dir.mkdir(parents=True)
     log = log_dir / "server-20260101-000000-000000.log"
@@ -2378,13 +2378,13 @@ def test_spawn_normalizes_paas_postgres_uri(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """
-    ``OMNIGENT_DATABASE_URI=postgres://…`` (PaaS style) is not a SQLAlchemy
+    ``PANTHEON_DATABASE_URI=postgres://…`` (PaaS style) is not a SQLAlchemy
     dialect and bare ``postgresql://`` selects the psycopg2 driver no extra
     ships. The spawn path must canonicalize both to ``postgresql+psycopg://``
     — the same normalization the Docker entrypoint applies.
     """
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DATABASE_URI", "postgres://user:pw@127.0.0.1:5432/db")
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATABASE_URI", "postgres://user:pw@127.0.0.1:5432/db")
 
     captured_args: list[str] = []
 
@@ -2411,7 +2411,7 @@ def test_local_server_base_path_applies_only_to_the_local_server(
 
     Probe-free: matches against the recorded pidfile, not a /health probe."""
     monkeypatch.setattr(local_server, "_read_local_server_pid_file", lambda: (4242, 6767))
-    monkeypatch.setenv("OMNIGENT_WEB_BASE_PATH", "/proxy/6767")
+    monkeypatch.setenv("PANTHEON_WEB_BASE_PATH", "/proxy/6767")
 
     # Local managed server URL -> carries the prefix (trailing slash tolerated).
     assert local_server.local_server_base_path("http://127.0.0.1:6767") == "/proxy/6767"
@@ -2428,7 +2428,7 @@ def test_local_server_base_path_empty_for_root_local_server(
 ) -> None:
     """A local server with no configured base path yields "" (root, unchanged)."""
     monkeypatch.setattr(local_server, "_read_local_server_pid_file", lambda: (4242, 6767))
-    monkeypatch.setenv("OMNIGENT_WEB_BASE_PATH", "")
+    monkeypatch.setenv("PANTHEON_WEB_BASE_PATH", "")
     assert local_server.local_server_base_path("http://127.0.0.1:6767") == ""
 
 
@@ -2437,7 +2437,7 @@ def test_local_server_base_path_empty_when_no_local_server(
 ) -> None:
     """With no local server pidfile, there is nothing to prefix."""
     monkeypatch.setattr(local_server, "_read_local_server_pid_file", lambda: None)
-    monkeypatch.setenv("OMNIGENT_WEB_BASE_PATH", "/proxy/6767")
+    monkeypatch.setenv("PANTHEON_WEB_BASE_PATH", "/proxy/6767")
     assert local_server.local_server_base_path("http://127.0.0.1:6767") == ""
 
 
@@ -2445,11 +2445,11 @@ def test_runtime_module_subprocesses_use_safe_import_paths() -> None:
     """Keep every runtime Python module launch from adding its inherited cwd."""
     import ast
 
-    import omnigent_client
+    import pantheon_client
 
     violations = []
     launches = 0
-    for package in (omnigent, omnigent_client):
+    for package in (pantheon, pantheon_client):
         root = Path(package.__file__).parent
         for path in root.rglob("*.py"):
             for node in ast.walk(ast.parse(path.read_text())):

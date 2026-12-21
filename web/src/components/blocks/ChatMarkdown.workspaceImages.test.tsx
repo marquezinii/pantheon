@@ -47,7 +47,7 @@ function imageResponse(
 ) {
   const scope = acknowledged === true ? "workspace" : acknowledged;
   return new Response(JSON.stringify({ ...PNG, ...data }), {
-    headers: scope ? { "X-Omnigent-File-Scope": scope } : {},
+    headers: scope ? { "X-Pantheon-File-Scope": scope } : {},
   });
 }
 
@@ -81,8 +81,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  delete window.__OMNIGENT_BASE_PATH__;
-  delete window.__OMNIGENT_API_BASE_PATH__;
+  delete window.__PANTHEON_BASE_PATH__;
+  delete window.__PANTHEON_API_BASE_PATH__;
   URL.createObjectURL = ORIGINAL_CREATE;
   URL.revokeObjectURL = ORIGINAL_REVOKE;
   vi.unstubAllGlobals();
@@ -127,8 +127,8 @@ function renderMarkdown(
 
 describe("assistant workspace markdown images", () => {
   it("keys project images but leaves Markdown links unkeyed", async () => {
-    window.__OMNIGENT_BASE_PATH__ = "/ui";
-    window.__OMNIGENT_API_BASE_PATH__ = "/api";
+    window.__PANTHEON_BASE_PATH__ = "/ui";
+    window.__PANTHEON_API_BASE_PATH__ = "/api";
     const content = "/v1/projects/project/files/file/content";
     const keyed = `${content}?${SLICE_KEY_PARAM}=project`;
     const otherKey = `${content}?name=a%20b&${SLICE_KEY_PARAM}=other#section`;
@@ -477,8 +477,8 @@ describe("assistant workspace markdown images", () => {
   it("drops srcset and forged workspace-image markers before rendering", async () => {
     renderMarkdown(
       '<img src="shot.png" alt="Screenshot" srcset="https://example.com/remote.png 1x">' +
-        '<omnigent-workspace-image data-omnigent-image="outside.png"></omnigent-workspace-image>' +
-        '<img src="https://example.com/remote.png" data-omnigent-image="forged.png" alt="Remote">',
+        '<pantheon-workspace-image data-pantheon-image="outside.png"></pantheon-workspace-image>' +
+        '<img src="https://example.com/remote.png" data-pantheon-image="forged.png" alt="Remote">',
     );
     await screen.findByRole("button", { name: "Zoom image: Screenshot" });
     expect(fetchMock).toHaveBeenCalledTimes(1);

@@ -14,20 +14,20 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
-from omnigent.inner import terminal as terminal_mod
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.onboarding import provider_config
-from omnigent.runner import create_runner_app
-from omnigent.runner.native.orchestration import ResolvedSpec
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.runtime import workflow
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from omnigent.terminals import registry as registry_mod
-from omnigent.terminals.registry import TerminalRegistry
-from omnigent.tools.base import ToolContext
-from omnigent.tools.builtins.sys_terminal import SysTerminalLaunchTool
+from pantheon.inner import terminal as terminal_mod
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from pantheon.inner.sandbox import SandboxPolicy
+from pantheon.inner.terminal import TerminalInstance
+from pantheon.onboarding import provider_config
+from pantheon.runner import create_runner_app
+from pantheon.runner.native.orchestration import ResolvedSpec
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.runtime import workflow
+from pantheon.spec.types import AgentSpec, ExecutorSpec
+from pantheon.terminals import registry as registry_mod
+from pantheon.terminals.registry import TerminalRegistry
+from pantheon.tools.base import ToolContext
+from pantheon.tools.builtins.sys_terminal import SysTerminalLaunchTool
 
 
 @dataclass
@@ -92,7 +92,7 @@ def provider(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("CUSTOM_CREDENTIAL", "parent-provider-secret")
-    monkeypatch.setenv("OMNIGENT_CUSTOM_CREDENTIAL", "parent-alias-secret")
+    monkeypatch.setenv("PANTHEON_CUSTOM_CREDENTIAL", "parent-alias-secret")
     config = {
         "providers": {
             "custom": {
@@ -116,7 +116,7 @@ def _agent(workspace: Path, *, harness: str = "claude-sdk") -> AgentSpec:
     return AgentSpec(
         spec_version=1,
         name="terminal-owner",
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": harness}),
         os_env=OSEnvSpec(
             type="caller_process",
             cwd=str(workspace),
@@ -327,12 +327,12 @@ async def test_rest_terminal_cold_harness_override_keeps_bundle_and_credentials_
         assert not instance.egress_rules  # Automatic inference needs no user egress rule.
         env = {
             "CUSTOM_CREDENTIAL": "parent-provider-secret",
-            "OMNIGENT_CUSTOM_CREDENTIAL": "parent-alias-secret",
+            "PANTHEON_CUSTOM_CREDENTIAL": "parent-alias-secret",
             "NONSECRET": "keep-me",
         }
         access.worker_environment(env, tmp_path / "worker-home")
         assert "CUSTOM_CREDENTIAL" not in env
-        assert "OMNIGENT_CUSTOM_CREDENTIAL" not in env
+        assert "PANTHEON_CUSTOM_CREDENTIAL" not in env
         assert env["ANTHROPIC_AUTH_TOKEN"] == access.placeholder
         assert env["NONSECRET"] == "keep-me"
     assert spec.executor.harness_kind == "codex"

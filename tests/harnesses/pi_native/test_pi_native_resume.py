@@ -1,8 +1,8 @@
 """Tests for pi-native fork/resume session rebuild.
 
-Covers the Omnigent-items -> Pi session JSONL converter, the safe-id guard,
+Covers the Pantheon-items -> Pi session JSONL converter, the safe-id guard,
 the resume-file path resolution, and the end-to-end
-``ensure_local_pi_resume_session`` (mocked Omnigent items endpoint).
+``ensure_local_pi_resume_session`` (mocked Pantheon items endpoint).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.pi_native.resume import (
+from pantheon.harnesses.pi_native.resume import (
     ensure_local_pi_resume_session,
     fetch_all_session_items_for_pi_resume,
     is_safe_pi_session_id,
@@ -390,12 +390,12 @@ def test_assistant_message_has_required_metadata() -> None:
         session_id="conv_abc",
         external_session_id=_EXTERNAL_ID,
         cwd=Path("/repo"),
-        provider="omnigent",
+        provider="pantheon",
     )
     msg = records[1]["message"]
     assert msg["role"] == "assistant"
     assert msg["content"] == [{"type": "text", "text": "ok"}]
-    assert msg["provider"] == "omnigent"
+    assert msg["provider"] == "pantheon"
     # per-item model wins over the default
     assert msg["model"] == "some-model"
     assert msg["stopReason"] == "stop"
@@ -1030,7 +1030,7 @@ async def test_ensure_local_pi_resume_session_unsafe_id_returns_none(tmp_path: P
 async def test_ensure_local_pi_resume_session_reuses_existing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.harnesses.pi_native import bridge
+    from pantheon.harnesses.pi_native import bridge
 
     root = tmp_path / "pi-native"
     bridge_dir = root / "session"
@@ -1046,7 +1046,7 @@ async def test_ensure_local_pi_resume_session_reuses_existing(
     )
     existing.write_text(native_history, encoding="utf-8")
     monkeypatch.setattr(bridge, "_BRIDGE_ROOT", root)
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda _pid: False)
+    monkeypatch.setattr("pantheon.inner.terminal._process_alive", lambda _pid: False)
     assert bridge.prune_orphaned_bridge_dirs() == 0
 
     # The handler would raise if called; reuse must short-circuit the fetch.

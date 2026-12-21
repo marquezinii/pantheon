@@ -5,7 +5,7 @@ use anyhow::{Context, Result};
 
 use crate::config::ProviderConfig;
 
-const SERVICE: &str = "Omnigent";
+const SERVICE: &str = "Pantheon";
 
 fn entry(provider_id: &str) -> Result<keyring::Entry> {
     keyring::Entry::new(SERVICE, &format!("provider:{provider_id}")).context("abrindo o cofre de credenciais")
@@ -49,7 +49,7 @@ mod tests {
     #[test]
     #[ignore]
     fn keyring_roundtrip() {
-        let id = format!("omnigent-test-{}", uuid::Uuid::new_v4());
+        let id = format!("pantheon-test-{}", uuid::Uuid::new_v4());
         let provider = ProviderConfig {
             id: id.clone(),
             name: "teste".into(),

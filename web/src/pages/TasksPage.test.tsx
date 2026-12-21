@@ -4,7 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { TasksPage } from "./TasksPage";
 import { useViewerId } from "@/hooks/useViewerId";
 import * as hooks from "@/hooks/useScheduledTasks";
@@ -176,7 +176,7 @@ beforeEach(() => {
   fetchNextSharedPage.mockReset();
   setSharedPages(undefined);
   analytics.mockReset();
-  setOmnigentHostConfig({ analytics });
+  setPantheonHostConfig({ analytics });
   localStorage.clear();
   vi.mocked(useViewerId).mockReturnValue(null);
   mutate.mockReset();
@@ -208,7 +208,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 const TRIGGER_INFO = {
@@ -953,7 +953,7 @@ describe("sharing from the row menu", () => {
     );
   });
 
-  const SHARING_OFF = "Sharing has been disabled for this Omnigent server.";
+  const SHARING_OFF = "Sharing has been disabled for this Pantheon server.";
   const LEGACY = "This is a legacy automation. Recreate it to share it.";
   it.each([
     ["while the server turns sharing off", "off" as const, true, SHARING_OFF],

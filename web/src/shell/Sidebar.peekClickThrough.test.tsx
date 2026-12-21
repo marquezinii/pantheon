@@ -91,7 +91,7 @@ describe("peek card entry window", () => {
     renderSidebar({ open: false, peek: true });
 
     expect(card()).toHaveClass("pointer-events-none");
-    expect(card()).toHaveClass("omnigent-sidebar-panel");
+    expect(card()).toHaveClass("pantheon-sidebar-panel");
     expect(card()).toHaveAttribute("data-floating", "true");
   });
 

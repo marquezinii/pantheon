@@ -124,7 +124,7 @@ def _configure_background_agent_launch(mock_llm_server_url: str, nonce: str) -> 
 
 def _open_with_steer_off(page: Page, base_url: str, session_id: str) -> None:
     # With Always steer off, a follow-up sent while the session reads busy waits in the queue.
-    page.add_init_script("localStorage.setItem('omnigent:always-steer', 'false')")
+    page.add_init_script("localStorage.setItem('pantheon:always-steer', 'false')")
     page.goto(f"{base_url}/c/{session_id}")
     _open_terminal_view(page)
     _wait_terminal_connected(page)
@@ -173,7 +173,7 @@ def native_claude_session_with_blocking_stop_hook(
 ) -> Iterator[tuple[str, str, str]]:
     """A real Claude session whose workspace Stop hook blocks once while an agent runs."""
     continue_token = f"stop-hook-continuation-{uuid.uuid4().hex[:8]}-after-the-agent-launched"
-    workspaces = ui_fixtures._REPO_ROOT / ".omnigent" / "e2e-hook-workspaces"
+    workspaces = ui_fixtures._REPO_ROOT / ".pantheon" / "e2e-hook-workspaces"
     workspaces.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="blocked-stop-", dir=workspaces) as directory:
         workspace = Path(directory)

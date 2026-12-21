@@ -17,10 +17,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-import omnigent.runtime
-from omnigent.server.routes import sessions as sessions_module
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
+import pantheon.runtime
+from pantheon.server.routes import sessions as sessions_module
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
@@ -68,7 +68,7 @@ async def test_run_in_background_reports_the_runner_outcome(
     expected_text: str,
 ) -> None:
     """The control reaches the runner once, and its answer decides the response."""
-    from omnigent.runtime import set_runner_client
+    from pantheon.runtime import set_runner_client
 
     runner, captured = _fake_runner_returning(runner_status)
     set_runner_client(runner)
@@ -130,7 +130,7 @@ async def test_run_in_background_re_addresses_a_runner_on_another_replica(
         ).id
     monkeypatch.setattr(app.state, "host_store", host_store)
     monkeypatch.setattr(sessions_module, "_get_runner_client", AsyncMock(return_value=None))
-    monkeypatch.setattr(omnigent.runtime, "get_runner_client", lambda: None)
+    monkeypatch.setattr(pantheon.runtime, "get_runner_client", lambda: None)
     launch = AsyncMock()
     monkeypatch.setattr(sessions_module, "_launch_runner_on_host", launch)
 

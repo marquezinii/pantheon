@@ -13,8 +13,8 @@ import yaml
 import dev.lint.custom_lint as custom_lint
 import dev.lint.lint_server_call_retry as lint
 
-_RUNNER = "omnigent/runner/example.py"
-_SDK = "sdks/python-client/omnigent_client/_example.py"
+_RUNNER = "pantheon/runner/example.py"
+_SDK = "sdks/python-client/pantheon_client/_example.py"
 
 
 def _flagged(source: str, path: str = _RUNNER) -> list[int]:
@@ -68,10 +68,10 @@ async def other(client):
 
 def test_calls_through_the_canonical_modules_pass() -> None:
     source = """\
-from omnigent.util.http_retry import retry_wait_seconds, wait_out_rate_limits
-from omnigent.util import http_retry
-from omnigent.server_rejection import send_waiting_out_rate_limits
-import omnigent.sdk_rate_limit as sdk_limits
+from pantheon.util.http_retry import retry_wait_seconds, wait_out_rate_limits
+from pantheon.util import http_retry
+from pantheon.server_rejection import send_waiting_out_rate_limits
+import pantheon.sdk_rate_limit as sdk_limits
 
 
 async def wrapped(client):
@@ -135,7 +135,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 
-from omnigent.sdk_rate_limit import RateLimitRetryTransport
+from pantheon.sdk_rate_limit import RateLimitRetryTransport
 
 
 @asynccontextmanager
@@ -147,7 +147,7 @@ async def open_daemon_client(base_url):
 
 
 def _flagged_with_factories(source: str) -> list[int]:
-    factories = lint.retrying_factories({"omnigent/host/daemon_launch.py": _FACTORY_MODULE})
+    factories = lint.retrying_factories({"pantheon/host/daemon_launch.py": _FACTORY_MODULE})
     return lint.unretried_server_calls(source, _RUNNER, factories)
 
 
@@ -224,7 +224,7 @@ async def outer(process_manager, server_client):
 
 def test_a_retry_in_a_nested_function_does_not_cover_its_parent() -> None:
     source = """\
-from omnigent.util.http_retry import wait_out_rate_limits
+from pantheon.util.http_retry import wait_out_rate_limits
 
 
 async def outer(client):
@@ -239,7 +239,7 @@ async def outer(client):
 
 def test_a_helper_retried_at_one_call_site_stays_flagged_for_its_bare_ones() -> None:
     source = """\
-from omnigent.util.http_retry import wait_out_rate_limits
+from pantheon.util.http_retry import wait_out_rate_limits
 
 
 async def send(client):
@@ -298,7 +298,7 @@ async def plain(base_url, session_id):
 
 def test_a_nested_function_in_a_covered_outer_function_passes() -> None:
     source = """\
-from omnigent.server_rejection import RateLimitRetryingClient
+from pantheon.server_rejection import RateLimitRetryingClient
 
 
 def session_import(base_url, body):
@@ -314,7 +314,7 @@ def session_import(base_url, body):
 
 def test_a_helper_called_from_a_function_that_only_names_a_canonical_class_stays_flagged() -> None:
     source = """\
-from omnigent.util.http_retry import RateLimitGate
+from pantheon.util.http_retry import RateLimitGate
 
 
 async def post_events(client, session_id):
@@ -348,7 +348,7 @@ def test_a_reasonless_opt_out_is_reported_even_within_the_baseline(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-    module = tmp_path / "omnigent" / "runner" / "example.py"
+    module = tmp_path / "pantheon" / "runner" / "example.py"
     module.parent.mkdir(parents=True)
     module.write_text(
         "async def two(client):\n"
@@ -358,13 +358,13 @@ def test_a_reasonless_opt_out_is_reported_even_within_the_baseline(
     subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
     baseline = tmp_path / "baseline.json"
     # Two grandfathered calls: silencing one without a reason must not pass.
-    baseline.write_text(json.dumps({"omnigent/runner/example.py": 2}))
+    baseline.write_text(json.dumps({"pantheon/runner/example.py": 2}))
     monkeypatch.setattr(lint, "BASELINE", baseline)
     monkeypatch.chdir(tmp_path)
     violations = lint.check()
     assert [v.split(": ", 1)[0] for v in violations] == [
-        "omnigent/runner/example.py:3",
-        "omnigent/runner/example.py",
+        "pantheon/runner/example.py:3",
+        "pantheon/runner/example.py",
     ]
     assert "needs a reason" in violations[0]
     assert "lower its count" in violations[1]
@@ -372,7 +372,7 @@ def test_a_reasonless_opt_out_is_reported_even_within_the_baseline(
 
 def test_coverage_belongs_to_one_definition_not_its_name() -> None:
     source = """\
-from omnigent.util.http_retry import wait_out_rate_limits
+from pantheon.util.http_retry import wait_out_rate_limits
 
 
 class Safe:
@@ -404,17 +404,17 @@ async def run(client):
 
 def test_an_unaliased_canonical_import_covers_only_that_module() -> None:
     source = """\
-import omnigent.sdk_rate_limit
-import omnigent.util.http_retry
+import pantheon.sdk_rate_limit
+import pantheon.util.http_retry
 
 
 async def unrelated(client):
-    omnigent.unrelated()
+    pantheon.unrelated()
     return await client.get("/v1/info")
 
 
 async def retried(client):
-    return await omnigent.util.http_retry.wait_out_rate_limits(lambda: client.get("/v1/me"))
+    return await pantheon.util.http_retry.wait_out_rate_limits(lambda: client.get("/v1/me"))
 """
     assert _flagged(source) == [7]
 
@@ -437,14 +437,14 @@ class Client:
 @pytest.mark.parametrize(
     ("path", "scanned"),
     [
-        ("omnigent/runner/app.py", True),
-        ("omnigent/cli.py", True),
-        ("omnigent/harnesses/claude_native/forwarder.py", True),
-        ("sdks/python-client/omnigent_client/_client.py", True),
-        ("omnigent/server/routes/sessions.py", False),
-        ("omnigent/util/http_retry.py", False),
-        ("omnigent/runner/tests/test_app.py", False),
-        ("omnigent/runner/README.md", False),
+        ("pantheon/runner/app.py", True),
+        ("pantheon/cli.py", True),
+        ("pantheon/harnesses/claude_native/forwarder.py", True),
+        ("sdks/python-client/pantheon_client/_client.py", True),
+        ("pantheon/server/routes/sessions.py", False),
+        ("pantheon/util/http_retry.py", False),
+        ("pantheon/runner/tests/test_app.py", False),
+        ("pantheon/runner/README.md", False),
     ],
 )
 def test_scope(path: str, scanned: bool) -> None:
@@ -452,12 +452,12 @@ def test_scope(path: str, scanned: bool) -> None:
 
 
 def test_baseline_rejects_new_calls_and_asks_to_lower_fixed_ones() -> None:
-    found = {"omnigent/new.py": [3], "omnigent/kept.py": [5, 9], "omnigent/fixed.py": [2]}
-    baseline = {"omnigent/kept.py": 2, "omnigent/fixed.py": 3}
+    found = {"pantheon/new.py": [3], "pantheon/kept.py": [5, 9], "pantheon/fixed.py": [2]}
+    baseline = {"pantheon/kept.py": 2, "pantheon/fixed.py": 3}
     violations = lint.compare_with_baseline(found, baseline)
     assert [message.split(":", 1)[0] for message in violations] == [
-        "omnigent/new.py",
-        "omnigent/fixed.py",
+        "pantheon/new.py",
+        "pantheon/fixed.py",
     ]
     assert "0 grandfathered" in violations[0]
     assert "lower its count" in violations[1]

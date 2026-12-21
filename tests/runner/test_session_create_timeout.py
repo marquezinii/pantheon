@@ -6,7 +6,7 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from omnigent.runner.tool_dispatch import execute_tool
+from pantheon.runner.tool_dispatch import execute_tool
 
 # A busy server was seen taking just over 30s to answer a managed create.
 _SLOW_CREATE_SECONDS = 31.0

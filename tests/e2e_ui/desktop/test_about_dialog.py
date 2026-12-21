@@ -1,7 +1,7 @@
 """E2E coverage for the shell-owned Electron About page.
 
 The e2e_ui harness runs Chromium rather than Electron, so this injects the same
-narrow ``window.omnigentAbout`` contract as the About preload and drives the
+narrow ``window.pantheonAbout`` contract as the About preload and drives the
 bundled file page through its visible update states.
 """
 
@@ -18,15 +18,15 @@ _ABOUT_BRIDGE = """
   const state = { calls: [], listener: null };
   const emit = (status) => { if (state.listener) state.listener(status); };
   window.__aboutTest = { calls: state.calls, emit };
-  window.omnigentAbout = {
+  window.pantheonAbout = {
     getInfo: () => Promise.resolve({
       desktopVersion: "0.13.0",
       platformName: "macOS",
       appIconDataUrl: null,
       cli: {
         installed: true,
-        version: "omnigent 0.13.0.dev0",
-        path: "/Users/alice/.local/bin/omnigent",
+        version: "pantheon 0.13.0.dev0",
+        path: "/Users/alice/.local/bin/pantheon",
       },
     }),
     getDesktopUpdateStatus: () => Promise.resolve({
@@ -58,10 +58,10 @@ def test_about_dialog_update_flow(page: Page) -> None:
     page.add_init_script(_ABOUT_BRIDGE)
     page.goto(_ABOUT_PAGE.as_uri())
 
-    expect(page.get_by_role("heading", name="Omnigent macOS app")).to_be_visible()
+    expect(page.get_by_role("heading", name="Pantheon macOS app")).to_be_visible()
     expect(page.get_by_text("0.13.0", exact=True)).to_be_visible()
     expect(page.get_by_text("0.13.0.dev0", exact=True)).to_be_visible()
-    expect(page.get_by_text("/Users/alice/.local/bin/omnigent", exact=True)).to_be_visible()
+    expect(page.get_by_text("/Users/alice/.local/bin/pantheon", exact=True)).to_be_visible()
     expect(page.get_by_text("omni update", exact=True)).to_be_visible()
 
     update_now = page.get_by_role("button", name="Update now")

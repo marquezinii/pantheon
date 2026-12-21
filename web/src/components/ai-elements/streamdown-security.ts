@@ -59,14 +59,14 @@ export function githubAttachmentAssetId(src: string | null | undefined): string 
 // The only attributes a restored image keeps, so nothing like `srcset` can load elsewhere.
 const GITHUB_IMAGE_ATTRIBUTES = ["src", "alt", "title", "width", "height"];
 // Harden checks only `img` and `a` tags, so a parked attachment passes through it untouched.
-const PARKED_GITHUB_IMAGE_TAG = "omnigent-github-image";
-const PARKED_GITHUB_VIDEO_TAG = "omnigent-github-video";
+const PARKED_GITHUB_IMAGE_TAG = "pantheon-github-image";
+const PARKED_GITHUB_VIDEO_TAG = "pantheon-github-video";
 
 // Attribute carrying the workspace path a file link names, percent-decoded
 // from its (unhardened) href so it matches the real filename on disk.
-export const WORKSPACE_FILE_LINK_ATTR = "data-omnigent-file";
-export const WORKSPACE_IMAGE_ATTR = "data-omnigent-image";
-const PARKED_WORKSPACE_IMAGE_TAG = "omnigent-workspace-image";
+export const WORKSPACE_FILE_LINK_ATTR = "data-pantheon-file";
+export const WORKSPACE_IMAGE_ATTR = "data-pantheon-image";
+const PARKED_WORKSPACE_IMAGE_TAG = "pantheon-workspace-image";
 
 // A protocol, protocol-relative or in-page href, never a workspace file. A `:12`
 // position is a file citation; a `:12-18` range only after a file extension
@@ -112,15 +112,15 @@ export function shortFileCitationLabel(text: string): string | null {
   return text.slice(slash + 1);
 }
 
-// An Omnigent session deep link, `omnigent://<host[:port]>/c/<session_id>`, which
+// An Pantheon session deep link, `pantheon://<host[:port]>/c/<session_id>`, which
 // the desktop app registers. Matched on the raw href, so there are no
 // credentials, query, fragment, or dot segments.
-const OMNIGENT_SESSION_LINK =
-  /^omnigent:\/\/((?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?)\/c\/([A-Za-z0-9_-]+)\/?$/;
+const PANTHEON_SESSION_LINK =
+  /^pantheon:\/\/((?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::\d{1,5})?)\/c\/([A-Za-z0-9_-]+)\/?$/;
 
-/** The server host (`host[:port]`) and session an Omnigent session link names, or null. */
-export function parseOmnigentSessionLink(href: string): { host: string; sessionId: string } | null {
-  const match = OMNIGENT_SESSION_LINK.exec(href);
+/** The server host (`host[:port]`) and session an Pantheon session link names, or null. */
+export function parsePantheonSessionLink(href: string): { host: string; sessionId: string } | null {
+  const match = PANTHEON_SESSION_LINK.exec(href);
   if (!match) return null;
   // The pattern admits some authorities no URL can name, such as `[.]` or port 99999.
   try {
@@ -140,27 +140,27 @@ export function sameServerSessionPath(
   href: string,
   page: { protocol: string; host: string },
 ): string | null {
-  const link = parseOmnigentSessionLink(href);
+  const link = parsePantheonSessionLink(href);
   if (!link || (page.protocol !== "http:" && page.protocol !== "https:")) return null;
   const linkHost = new URL(`${page.protocol}//${link.host}`).host;
   return linkHost === page.host.toLowerCase() ? `/c/${link.sessionId}` : null;
 }
 
-/** Whether `href` is exactly an Omnigent session deep link. */
-export function isOmnigentSessionLink(href: string): boolean {
-  return parseOmnigentSessionLink(href) !== null;
+/** Whether `href` is exactly an Pantheon session deep link. */
+export function isPantheonSessionLink(href: string): boolean {
+  return parsePantheonSessionLink(href) !== null;
 }
 
 /**
- * Drops the href of every `omnigent:` link that is not a session deep link.
+ * Drops the href of every `pantheon:` link that is not a session deep link.
  * Sanitize admits the whole scheme; harden then marks the rest " [blocked]".
  */
-export function restrictOmnigentLinks() {
+export function restrictPantheonLinks() {
   return (tree: HastElement) => {
     visitElements(tree, (node) => {
       const href = node.properties?.href;
       if (node.tagName !== "a" || typeof href !== "string") return;
-      if (!/^\s*omnigent:/i.test(href) || isOmnigentSessionLink(href)) return;
+      if (!/^\s*pantheon:/i.test(href) || isPantheonSessionLink(href)) return;
       const { href: _dropped, ...rest } = node.properties ?? {};
       node.properties = rest;
     });
@@ -171,7 +171,7 @@ export function restrictOmnigentLinks() {
 // attribute. Must be a *named* fragment: harden passes a fragment-only href
 // through only when `new URL(href, base).hash` round-trips, and a bare "#"
 // parses to an empty hash, so it would be blocked like any unresolvable URL.
-const PARKED_FILE_HREF = "#omnigent-file";
+const PARKED_FILE_HREF = "#pantheon-file";
 
 interface HastElement {
   type: string;
@@ -446,8 +446,8 @@ function isStreamdownSanitizePlugin(
   );
 }
 
-/** Sanitize with `omnigent:` hrefs admitted, narrowed to session links right after. */
-function withOmnigentSessionLinks(plugin: StreamdownRehypePlugin): StreamdownRehypePlugins {
+/** Sanitize with `pantheon:` hrefs admitted, narrowed to session links right after. */
+function withPantheonSessionLinks(plugin: StreamdownRehypePlugin): StreamdownRehypePlugins {
   if (!isStreamdownSanitizePlugin(plugin)) {
     throw new Error("Streamdown sanitize plugin must be a [plugin, schema] tuple");
   }
@@ -462,10 +462,10 @@ function withOmnigentSessionLinks(plugin: StreamdownRehypePlugin): StreamdownReh
       plugin[0],
       {
         ...schema,
-        protocols: { ...schema.protocols, href: [...hrefProtocols, "omnigent"] },
+        protocols: { ...schema.protocols, href: [...hrefProtocols, "pantheon"] },
       },
     ] satisfies StreamdownPluginTuple,
-    restrictOmnigentLinks,
+    restrictPantheonLinks,
   ];
 }
 
@@ -491,7 +491,7 @@ function createStreamdownRehypePlugins(
     if (key === "sanitize") {
       sawSanitize = true;
       if (markFileLinks) plugins.push(rewriteFileUriLinks);
-      plugins.push(...withOmnigentSessionLinks(plugin));
+      plugins.push(...withPantheonSessionLinks(plugin));
       continue;
     }
     if (key !== "harden") {

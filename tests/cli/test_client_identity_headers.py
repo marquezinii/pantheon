@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import omnigent.cli as cli
+import pantheon.cli as cli
 
 
 def test_main_is_wrapped_by_capture_cli_entry() -> None:

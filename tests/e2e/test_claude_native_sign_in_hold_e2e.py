@@ -194,7 +194,7 @@ def test_message_waits_for_launcher_sign_in_then_is_sent(
         assert snapshot.get("status") != "failed", snapshot
         runner_logs = "".join(
             log.read_text()
-            for log in (tmp_path / "home" / ".omnigent" / "logs" / "runner").glob("*.log")
+            for log in (tmp_path / "home" / ".pantheon" / "logs" / "runner").glob("*.log")
         )
         assert "Holding a message for" in runner_logs
         assert "turn surfaced to UI as failed" not in runner_logs

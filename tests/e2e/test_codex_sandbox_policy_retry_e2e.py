@@ -38,7 +38,7 @@ def observe_spawn(event, arguments):
     if event != "subprocess.Popen":
         return
     executable, argv, cwd, env = arguments
-    if "omnigent.inner.codex_harness" in argv:
+    if "pantheon.inner.codex_harness" in argv:
         with Path(os.environ["SANDBOX_RETRY_SPAWNS"]).open("a") as output:
             output.write(json.dumps({
                 "os_env": json.loads(env["HARNESS_CODEX_OS_ENV"]),
@@ -46,7 +46,7 @@ def observe_spawn(event, arguments):
             }) + "\\n")
 
 sys.addaudithook(observe_spawn)
-from omnigent.runner._entry import main
+from pantheon.runner._entry import main
 main()
 """
 
@@ -80,12 +80,12 @@ def test_codex_rejects_fork_then_retries_with_sandbox_in_same_session(
         if name in {"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     }
     runtime_env = {
-        "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
+        "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
         "CODEX_HOME": str(tmp_path / "codex-home"),
-        "OMNIGENT_HARNESS_TMP_PARENT": os.environ.get("OMNIGENT_HARNESS_TMP_PARENT"),
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
+        "PANTHEON_HARNESS_TMP_PARENT": os.environ.get("PANTHEON_HARNESS_TMP_PARENT"),
+        "PANTHEON_NO_UPDATE_CHECK": "1",
     }
-    config_dir = Path(runtime_env["OMNIGENT_CONFIG_HOME"])
+    config_dir = Path(runtime_env["PANTHEON_CONFIG_HOME"])
     config_dir.mkdir()
     (config_dir / "config.yaml").write_text(
         yaml.safe_dump(
@@ -111,7 +111,7 @@ def test_codex_rejects_fork_then_retries_with_sandbox_in_same_session(
         "instructions": "Check the sandbox using the requested command, then reply briefly.",
         "skills_filter": "none",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "config": {"harness": "codex"},
             "model": _MODEL,
             "auth": {"type": "provider", "name": "sandbox-test"},
@@ -140,7 +140,7 @@ def test_codex_rejects_fork_then_retries_with_sandbox_in_same_session(
             base_url=stack.base_url,
             timeout=30,
             trust_env=False,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         allowed = stack.workspace / "allowed.txt"

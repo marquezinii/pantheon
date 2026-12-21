@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-import omnigent.onboarding.opencode_auth as oc
+import pantheon.onboarding.opencode_auth as oc
 
 # The AWS credential-chain variables OpenCode's Bedrock loader autoloads on.
 _AWS_BEDROCK_VARS = (
@@ -210,8 +210,8 @@ def test_host_imports_and_reads_no_stored_credentials_without_sqlite(tmp_path: P
         import sys
         sys.modules["_sqlite3"] = None  # import _sqlite3 -> ImportError
         from pathlib import Path
-        import omnigent.host.connect  # the host daemon's import path
-        from omnigent.onboarding.opencode_auth import stored_v2_credentials
+        import pantheon.host.connect  # the host daemon's import path
+        from pantheon.onboarding.opencode_auth import stored_v2_credentials
         assert stored_v2_credentials(Path({str(database)!r})) == {{}}
         print("ok")
         """

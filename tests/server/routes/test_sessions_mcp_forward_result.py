@@ -26,19 +26,19 @@ import httpx
 import pytest
 from starlette.responses import JSONResponse
 
-from omnigent.policies.types import EvaluationContext, PolicyResult
-from omnigent.runtime import _globals, telemetry
-from omnigent.runtime.caps import RuntimeCaps
-from omnigent.runtime.policies.builder import invalidate_session_policy_specs_cache
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.server.routes import sessions as sessions_mod
-from omnigent.server.routes._sessions.orchestration import (
+from pantheon.policies.types import EvaluationContext, PolicyResult
+from pantheon.runtime import _globals, telemetry
+from pantheon.runtime.caps import RuntimeCaps
+from pantheon.runtime.policies.builder import invalidate_session_policy_specs_cache
+from pantheon.runtime.policies.engine import PolicyEngine
+from pantheon.server.routes import sessions as sessions_mod
+from pantheon.server.routes._sessions.orchestration import (
     _mcp_ok_text_json_response,
     _runner_mcp_output_json,
     _UnreadToolResult,
 )
-from omnigent.server.routes.sessions import _handle_mcp_tools_call
-from omnigent.spec.types import (
+from pantheon.server.routes.sessions import _handle_mcp_tools_call
+from pantheon.spec.types import (
     AgentSpec,
     FunctionPolicySpec,
     FunctionRef,
@@ -46,8 +46,8 @@ from omnigent.spec.types import (
     Phase,
     PhaseSelector,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
 from tests._helpers.statements import recorded_statements
 
 _TOOL = "big__emit"
@@ -239,7 +239,7 @@ async def test_a_tool_result_policy_added_during_the_call_sees_the_result(
             session_id=call.session_id,
             name="thrashing",
             type="python",
-            handler="omnigent.policies.builtins.context.detect_thrashing",
+            handler="pantheon.policies.builtins.context.detect_thrashing",
             factory_params={"consecutive_threshold": 50},
         )
         invalidate_session_policy_specs_cache(call.session_id)

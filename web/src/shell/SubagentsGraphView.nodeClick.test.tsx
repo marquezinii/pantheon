@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentCosts } from "@/hooks/useAgentCosts";
 import type * as UseChildSessionsModule from "@/hooks/useChildSessions";
 import { childSessionsQueryKey, type ChildSessionInfo } from "@/hooks/useChildSessions";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { writeOpenSubagentsInPanel } from "@/lib/subagentPanelPreferences";
 import { SubagentPanelOpenerContext } from "./subagentPanelOpener";
 import { SubagentsGraphView } from "./SubagentsGraphView";
@@ -111,7 +111,7 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   childSessions.real = false;
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 describe("SubagentsGraphView node clicks", () => {
@@ -226,7 +226,7 @@ describe("SubagentsGraphView node clicks", () => {
     // The graph replaces the list rows, so the lists of nodes with sub-agents
     // must poll, or a grandchild whose push was missed never appears.
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    setOmnigentHostConfig({ pollIntervals: { childSessions: 30 } });
+    setPantheonHostConfig({ pollIntervals: { childSessions: 30 } });
     childSessions.real = true;
     // Lists the panel has already loaded, so the view starts from cached rows.
     const client = new QueryClient();

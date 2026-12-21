@@ -14,32 +14,32 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from omnigent.db.utils import builtin_agent_id
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import _ensure_default_agents
-from omnigent.server.auth import LEVEL_OWNER, UnifiedAuthProvider
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes.imports import (
+from pantheon.db.utils import builtin_agent_id
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import _ensure_default_agents
+from pantheon.server.auth import LEVEL_OWNER, UnifiedAuthProvider
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes.imports import (
     LocalImportRequest,
     _stream_local_sessions_from_host,
     create_imports_router,
 )
-from omnigent.server.seeded_agents import SEEDED_AGENTS_ENV
-from omnigent.session_import.errors import ImportErrorCode, LocalImportError
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.server.seeded_agents import SEEDED_AGENTS_ENV
+from pantheon.session_import.errors import ImportErrorCode, LocalImportError
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 
-def _render_omnigent_errors(app: FastAPI) -> FastAPI:
-    """Send ``OmnigentError`` as the server does, so status and body are what's asserted."""
+def _render_pantheon_errors(app: FastAPI) -> FastAPI:
+    """Send ``PantheonError`` as the server does, so status and body are what's asserted."""
 
-    @app.exception_handler(OmnigentError)
-    async def _handle(_request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def _handle(_request: Request, exc: PantheonError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.http_status,
             content={"error": {**exc.fields, "code": exc.code, "message": exc.message}},
@@ -77,9 +77,9 @@ async def test_import_checks_host_ownership_before_persisting(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     if wrapper:
-        monkeypatch.setenv("OMNIGENT_WRAPPER_COMMAND", wrapper)
+        monkeypatch.setenv("PANTHEON_WRAPPER_COMMAND", wrapper)
     else:
-        monkeypatch.delenv("OMNIGENT_WRAPPER_COMMAND", raising=False)
+        monkeypatch.delenv("PANTHEON_WRAPPER_COMMAND", raising=False)
     _seed_claude_agent(db_uri)
     host_id = "0123456789abcdef0123456789abcdef"
     host_store = HostStore(db_uri)
@@ -96,7 +96,7 @@ async def test_import_checks_host_ownership_before_persisting(
         ),
         prefix="/v1",
     )
-    _render_omnigent_errors(app)
+    _render_pantheon_errors(app)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as import_client:
@@ -125,7 +125,7 @@ async def test_import_checks_host_ownership_before_persisting(
         # An unregistered host is refused with the connect hint, not a bare "host not found".
         assert response.json()["error"]["import_code"] == ImportErrorCode.HOST_NOT_CONNECTED
         # The hint names the CLI as this deployment spells it.
-        assert f"Run `{wrapper or 'omnigent'} host --server" in response.json()["error"]["message"]
+        assert f"Run `{wrapper or 'pantheon'} host --server" in response.json()["error"]["message"]
     conversation = conversation_store.find_conversation_by_external_session_id("owned-host-import")
     if expected_status == 201:
         assert conversation is not None
@@ -181,7 +181,7 @@ async def test_import_session_creates_normal_session_and_blocks_duplicate(
     assert conversation.external_session_id == "claude-session-1"
     assert conversation.workspace == "/repo"
     assert conversation.title == "inspect TODO.md"
-    assert conversation.labels["omnigent.wrapper"] == "claude-code-native-ui"
+    assert conversation.labels["pantheon.wrapper"] == "claude-code-native-ui"
     items = await client.get(f"/v1/sessions/{session_id}/items")
     assert items.status_code == 200
     assert [item["type"] for item in items.json()["data"]] == ["message", "message"]
@@ -207,12 +207,12 @@ async def test_import_takes_the_browser_tools_mode_from_the_request_header(
         response = await client.post(
             "/v1/imports",
             json={"source": "claude", "external_session_id": external_id, "items": [user_message]},
-            headers={} if header is None else {"X-Omnigent-Browser-Agent-Tools": header},
+            headers={} if header is None else {"X-Pantheon-Browser-Agent-Tools": header},
         )
         assert response.status_code == 201, response.text
         conversation = store.get_conversation(response.json()["session_id"])
         assert conversation is not None
-        assert conversation.labels.get("omnigent.browser_agent_tools") == expected
+        assert conversation.labels.get("pantheon.browser_agent_tools") == expected
 
 
 async def test_import_dedupes_against_native_session(
@@ -420,7 +420,7 @@ async def test_force_import_replaces_existing_session(
     hosts = HostStore(db_uri)
     managed_host = replacement != "unbound"
     if managed_host:
-        from omnigent.db.utils import now_epoch
+        from pantheon.db.utils import now_epoch
 
         hosts.register_managed_host(
             host_id=host_id,
@@ -495,7 +495,7 @@ async def test_failed_delete_of_replaced_session_leaves_the_import_matched(
     monkeypatch,
 ) -> None:
     """Later imports match the import, not an older session whose replacing delete failed."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     # created_at is whole seconds; pin it so the native run is strictly the older match.
     clock = {"now": 1000}
@@ -578,7 +578,7 @@ async def test_rejected_force_import_preserves_existing_session(
         ),
         prefix="/v1",
     )
-    _render_omnigent_errors(app)
+    _render_pantheon_errors(app)
     payload = {
         "source": "claude",
         "external_session_id": "claude-force-rejected",
@@ -676,7 +676,7 @@ def test_imported_session_ref_allows_null_title() -> None:
     derive a title from; the /imports/local batch builds one ImportedSessionRef
     per new session, so a None title must validate instead of 500-ing the run.
     """
-    from omnigent.server.routes.imports import ImportedSessionRef
+    from pantheon.server.routes.imports import ImportedSessionRef
 
     assert ImportedSessionRef(session_id="conv_x").title is None
     assert ImportedSessionRef(session_id="conv_y", title=None).title is None
@@ -719,7 +719,7 @@ async def test_stream_local_sessions_yields_each_then_stops_on_done() -> None:
 
     class _Reg:
         def send_text(self, host_conn: object, frame: str) -> None:
-            from omnigent.host.frames import HostImportLocalFrame, decode_host_frame
+            from pantheon.host.frames import HostImportLocalFrame, decode_host_frame
 
             decoded = decode_host_frame(frame)
             assert isinstance(decoded, HostImportLocalFrame)
@@ -770,7 +770,7 @@ async def test_stream_local_sessions_treats_chunk_progress_as_liveness() -> None
 
 async def test_stream_local_sessions_sends_exact_session_id() -> None:
     """The server carries an exact id through the host tunnel request."""
-    from omnigent.host.frames import HostImportLocalByIdFrame, decode_host_frame
+    from pantheon.host.frames import HostImportLocalByIdFrame, decode_host_frame
 
     conn = SimpleNamespace(host_id="h1", pending_import_local={})
     sent: list[HostImportLocalByIdFrame] = []
@@ -880,7 +880,7 @@ async def test_local_import_binds_session_to_importing_host(
     """
     from fastapi import FastAPI
 
-    from omnigent.server.routes import imports as imports_module
+    from pantheon.server.routes import imports as imports_module
 
     _seed_claude_agent(db_uri)
     conversation_store = SqlAlchemyConversationStore(db_uri)
@@ -978,7 +978,7 @@ async def test_local_import_stream_emits_ndjson_session_then_done(
     """
     from fastapi import FastAPI
 
-    from omnigent.server.routes import imports as imports_module
+    from pantheon.server.routes import imports as imports_module
 
     _seed_claude_agent(db_uri)
     conversation_store = SqlAlchemyConversationStore(db_uri)
@@ -1066,7 +1066,7 @@ async def test_local_import_stream_reports_failure_reasons(
     (reported on the done frame). Each gets a ``failed`` line, the tally counts
     them, and ``done.failures`` lists reasons.
     """
-    from omnigent.server.routes import imports as imports_module
+    from pantheon.server.routes import imports as imports_module
 
     _seed_claude_agent(db_uri)
     monkeypatch.setattr(imports_module, "MAX_IMPORT_ITEMS", 1)
@@ -1179,8 +1179,8 @@ async def test_local_import_id_collision_counts_as_already_imported(
     deterministic conversation id. That is the same source session, so it must
     count as already-imported and never as a failure or a duplicate.
     """
-    from omnigent.server.routes import imports as imports_module
-    from omnigent.server.routes.imports import _import_conversation_id
+    from pantheon.server.routes import imports as imports_module
+    from pantheon.server.routes.imports import _import_conversation_id
 
     agent_id = _seed_claude_agent(db_uri)
     store = SqlAlchemyConversationStore(db_uri)
@@ -1275,13 +1275,13 @@ async def test_local_import_endpoints_redact_host_error(
     stream: bool,
 ) -> None:
     """Host failures retain diagnostics in logs but not either API response."""
-    from omnigent.server.routes import imports as imports_module
+    from pantheon.server.routes import imports as imports_module
 
     sensitive_detail = "host read failed at /private/transcripts/session.json\nTraceback: secret"
 
     async def _fake_stream(**_kwargs: object):
         yield {}
-        raise OmnigentError(sensitive_detail, code=ErrorCode.CONFLICT)
+        raise PantheonError(sensitive_detail, code=ErrorCode.CONFLICT)
 
     monkeypatch.setattr(imports_module, "_stream_local_sessions_from_host", _fake_stream)
 
@@ -1338,7 +1338,7 @@ async def test_local_import_endpoints_redact_host_error(
     assert error_id in caplog.text
     error_record = next(record for record in caplog.records if error_id in record.getMessage())
     assert error_record.exc_info is not None
-    assert isinstance(error_record.exc_info[1], OmnigentError)
+    assert isinstance(error_record.exc_info[1], PantheonError)
     assert error_record.exc_info[2] is not None
 
 
@@ -1362,8 +1362,8 @@ def _host_import_client(db_uri: str, host_registry: HostRegistry) -> httpx.Async
         prefix="/v1",
     )
 
-    @app.exception_handler(OmnigentError)
-    async def _handle(_request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def _handle(_request: Request, exc: PantheonError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.http_status,
             content={"error": {"code": exc.code, "message": exc.message}},
@@ -1385,7 +1385,7 @@ async def test_import_local_live_host_off_replica_is_wrong_replica(
     re-address to, so force the sharded signal on — the test host stack is
     single-replica by default.
     """
-    from omnigent.server.routes import _host_launch
+    from pantheon.server.routes import _host_launch
 
     monkeypatch.setattr(_host_launch, "_deployment_is_sharded", lambda: True)
     host_id = "host_0123456789abcdef0123456789abcdef"
@@ -1437,8 +1437,8 @@ async def test_local_import_archives_sessions_the_harness_had_archived(
     """A host session flagged ``archived`` lands archived; one without the flag stays active."""
     from fastapi import FastAPI
 
-    from omnigent.server.routes import imports as imports_module
-    from omnigent.stores.conversation_store import ARCHIVED_AT_LABEL_KEY
+    from pantheon.server.routes import imports as imports_module
+    from pantheon.stores.conversation_store import ARCHIVED_AT_LABEL_KEY
 
     _seed_claude_agent(db_uri)
     conversation_store = SqlAlchemyConversationStore(db_uri)
@@ -1575,7 +1575,7 @@ async def test_import_anchors_compactions_to_the_item_before_them(
     one right after another compaction names that compaction, reusing its id when the
     earlier one already named itself.
     """
-    from omnigent.runtime.workflow import _load_initial_history
+    from pantheon.runtime.workflow import _load_initial_history
 
     _seed_claude_agent(db_uri)
 
@@ -1643,7 +1643,7 @@ def _stream_test_app(
     """A buffered/stream import app whose host stream is replaced by *fake_stream*."""
     from fastapi import FastAPI
 
-    from omnigent.server.routes import imports as imports_module
+    from pantheon.server.routes import imports as imports_module
 
     _seed_claude_agent(db_uri)
     conversation_store = SqlAlchemyConversationStore(db_uri)
@@ -1774,8 +1774,8 @@ async def test_create_collision_names_the_import_without_another_lookup(
     """
     from fastapi import FastAPI
 
-    from omnigent.server.routes import imports as imports_module
-    from omnigent.server.routes.imports import _import_conversation_id
+    from pantheon.server.routes import imports as imports_module
+    from pantheon.server.routes.imports import _import_conversation_id
 
     agent_id = _seed_claude_agent(db_uri)
     store = SqlAlchemyConversationStore(db_uri)
@@ -1801,7 +1801,7 @@ async def test_create_collision_names_the_import_without_another_lookup(
     monkeypatch.setattr(
         SqlAlchemyConversationStore, "find_conversation_by_external_session_id", _counted_find
     )
-    app = _render_omnigent_errors(FastAPI())
+    app = _render_pantheon_errors(FastAPI())
     app.include_router(
         imports_module.create_imports_router(store, SqlAlchemyAgentStore(db_uri)), prefix="/v1"
     )
@@ -1840,19 +1840,19 @@ async def test_create_collision_names_the_import_without_another_lookup(
 
 
 @pytest.mark.parametrize(
-    "wrapper, command", [("", "omnigent host"), ("example-cli omni", "example-cli omni host")]
+    "wrapper, command", [("", "pantheon host"), ("example-cli omni", "example-cli omni host")]
 )
 def test_host_recovery_hints_spell_the_configured_cli(
     monkeypatch: pytest.MonkeyPatch, wrapper: str, command: str
 ) -> None:
-    """An installation that requires a wrapper refuses a bare ``omnigent host``."""
-    from omnigent.server.routes import imports as imports_module
+    """An installation that requires a wrapper refuses a bare ``pantheon host``."""
+    from pantheon.server.routes import imports as imports_module
     from tests._helpers.import_host_harness import host_record
 
     if wrapper:
-        monkeypatch.setenv("OMNIGENT_WRAPPER_COMMAND", wrapper)
+        monkeypatch.setenv("PANTHEON_WRAPPER_COMMAND", wrapper)
     else:
-        monkeypatch.delenv("OMNIGENT_WRAPPER_COMMAND", raising=False)
+        monkeypatch.delenv("PANTHEON_WRAPPER_COMMAND", raising=False)
     offline = imports_module._host_offline_error(host_record(age_s=600))
     assert f"Start `{command}` on that machine" in offline.message
     messages = [offline.message]
@@ -1867,13 +1867,13 @@ def test_host_recovery_hints_spell_the_configured_cli(
         assert f"`{command}`" in restated.message
         messages.append(restated.message)
     if wrapper:
-        assert not [message for message in messages if "`omnigent host`" in message]
+        assert not [message for message in messages if "`pantheon host`" in message]
 
 
 async def test_host_disconnect_marker_ends_the_import_as_host_disconnected() -> None:
     """A tunnel that drops mid-import ends the stream with the retryable disconnect code."""
-    from omnigent.server.routes import imports as imports_module
-    from omnigent.session_import.errors import ImportErrorCode
+    from pantheon.server.routes import imports as imports_module
+    from pantheon.session_import.errors import ImportErrorCode
 
     host_conn = SimpleNamespace(host_id="host_disc", pending_import_local={})
     host_registry = SimpleNamespace(send_text=lambda conn, text: None)

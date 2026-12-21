@@ -149,10 +149,10 @@ describe("repeatsTaskMarker", () => {
 
   it("covers a status or plan write the journal accepted, by any harness's name", () => {
     expect(repeatsTaskMarker("sys_journal_write_status", accepted, false)).toBe(true);
-    expect(repeatsTaskMarker("mcp__omnigent__sys_journal_write_plan", accepted, false)).toBe(true);
+    expect(repeatsTaskMarker("mcp__pantheon__sys_journal_write_plan", accepted, false)).toBe(true);
     // Claude keeps an MCP tool's result as content blocks.
     const blocks = JSON.stringify([{ type: "text", text: accepted }]);
-    expect(repeatsTaskMarker("mcp__omnigent__sys_journal_write_status", blocks, false)).toBe(true);
+    expect(repeatsTaskMarker("mcp__pantheon__sys_journal_write_status", blocks, false)).toBe(true);
   });
 
   it("covers a write still running, whose marker lands once it's accepted", () => {

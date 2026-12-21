@@ -6,10 +6,10 @@ members = ["crates/engine", "crates/desktop"]
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
-repository = "https://github.com/omnigent-ai/omnigent"
+repository = "https://github.com/marquezinii/pantheon"
 
 [workspace.dependencies]
-omnigent-engine = { path = "crates/engine" }
+pantheon-engine = { path = "crates/engine" }
 anyhow = "1"
 async-trait = "0.1"
 chrono = { version = "0.4", features = ["serde"] }

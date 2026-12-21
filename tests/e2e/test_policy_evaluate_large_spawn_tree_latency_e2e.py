@@ -35,7 +35,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.cpu_budget import cpu_budgets_enabled
 from tests._helpers.live_server import isolated_local_server
 from tests._helpers.native_session import create_native_session
@@ -68,7 +68,7 @@ import os
 import threading
 import time
 
-import omnigent.stores.conversation_store.sqlalchemy_store as _store
+import pantheon.stores.conversation_store.sqlalchemy_store as _store
 
 _built = [0]
 _build = _store._to_conversation
@@ -96,7 +96,7 @@ def _publish():
 
 threading.Thread(target=_publish, name="rows-built", daemon=True).start()
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -194,7 +194,7 @@ def test_policy_checks_in_a_large_spawn_tree_cost_about_what_they_do_in_a_small_
             json={
                 "name": "session_cost_budget",
                 "type": "python",
-                "handler": "omnigent.policies.builtins.cost.cost_budget",
+                "handler": "pantheon.policies.builtins.cost.cost_budget",
                 "factory_params": {"max_cost_usd": 50.0},
             },
         )

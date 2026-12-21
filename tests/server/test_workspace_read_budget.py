@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.api.workspace.v1alpha1 import workspace_pb2 as pb
-from omnigent.host.frames import HostWorkspaceReplyFrame
-from omnigent.server import feature_flags
-from omnigent.server.workspace_api import HostTarget, HostWorkspaceService
+from pantheon.api.workspace.v1alpha1 import workspace_pb2 as pb
+from pantheon.host.frames import HostWorkspaceReplyFrame
+from pantheon.server import feature_flags
+from pantheon.server.workspace_api import HostTarget, HostWorkspaceService
 
 
 class _Registry:

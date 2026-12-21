@@ -9,8 +9,8 @@ describe("toolViewFor", () => {
     expect(toolViewFor("manage_todo_list", views)).toBe(plan);
   });
 
-  it("resolves Omnigent's MCP-prefixed tools to their bare name", () => {
-    expect(toolViewFor("mcp__omnigent__manage_todo_list", views)).toBe(plan);
+  it("resolves Pantheon's MCP-prefixed tools to their bare name", () => {
+    expect(toolViewFor("mcp__pantheon__manage_todo_list", views)).toBe(plan);
   });
 
   it("does not hand another server's tool the bare name's view", () => {
@@ -25,11 +25,11 @@ describe("toolViewFor", () => {
       "MultiEdit",
       "apply_patch",
       "sys_os_edit",
-      "mcp__omnigent__sys_os_edit",
+      "mcp__pantheon__sys_os_edit",
       "edit",
       "Write",
       "sys_os_write",
-      "mcp__omnigent__sys_os_write",
+      "mcp__pantheon__sys_os_write",
       "write",
     ]) {
       expect(toolViewFor(name)).toBe(editView);

@@ -17,17 +17,17 @@ import pytest
 from sqlalchemy import event, insert, update
 from sqlalchemy.orm import Session
 
-from omnigent.db.account_authority import account_checks_scope
-from omnigent.db.db_models import SqlUser, SqlWorkflowShare, current_workspace_id, workspace_scope
-from omnigent.entities import (
+from pantheon.db.account_authority import account_checks_scope
+from pantheon.db.db_models import SqlUser, SqlWorkflowShare, current_workspace_id, workspace_scope
+from pantheon.entities import (
     ResolvedAccess,
     ScheduledTaskPermission,
     SessionPermission,
     WorkflowPermission,
 )
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server import session_sharing
-from omnigent.server.auth import (
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server import session_sharing
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
@@ -35,25 +35,25 @@ from omnigent.server.auth import (
     RESERVED_USER_LOCAL,
     RESERVED_USER_PUBLIC,
 )
-from omnigent.server.sharing_settings import (
+from pantheon.server.sharing_settings import (
     PublicSharingMaxLevel,
     public_sharing_policy_scope,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.permission_store import (
+from pantheon.stores.permission_store import (
     MAX_GRANTS_PAGE_SIZE,
     MAX_SHARED_SCHEDULED_TASKS_PAGE_SIZE,
     MAX_SHARED_WORKFLOWS_PAGE_SIZE,
     PermissionStore,
 )
-from omnigent.stores.permission_store import sqlalchemy_store as permission_module
-from omnigent.stores.permission_store.sqlalchemy_store import (
+from pantheon.stores.permission_store import sqlalchemy_store as permission_module
+from pantheon.stores.permission_store.sqlalchemy_store import (
     SqlAlchemyPermissionStore,
 )
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-from omnigent.stores.workflow_store import WorkflowStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.stores.workflow_store import WorkflowStore
 from tests._helpers.statements import recorded_statements
 
 
@@ -786,8 +786,8 @@ def test_permissions_not_auto_deleted_when_conversation_deleted(
     # Delete the conversation directly — no FK cascade fires.
     from sqlalchemy import delete as sa_delete
 
-    from omnigent.db.db_models import SqlConversation
-    from omnigent.db.utils import get_or_create_engine, make_managed_session_maker
+    from pantheon.db.db_models import SqlConversation
+    from pantheon.db.utils import get_or_create_engine, make_managed_session_maker
 
     engine = get_or_create_engine(db_uri)
     session_maker = make_managed_session_maker(engine)
@@ -817,8 +817,8 @@ def test_cascade_delete_does_not_affect_other_sessions(
     # Delete conv_a.
     from sqlalchemy import delete as sa_delete
 
-    from omnigent.db.db_models import SqlConversation
-    from omnigent.db.utils import get_or_create_engine, make_managed_session_maker
+    from pantheon.db.db_models import SqlConversation
+    from pantheon.db.utils import get_or_create_engine, make_managed_session_maker
 
     engine = get_or_create_engine(db_uri)
     session_maker = make_managed_session_maker(engine)
@@ -1085,7 +1085,7 @@ def test_session_grant_rejects_aliases_of_the_public_key(
     conversation_id = _create_conversation(db_uri)
 
     if store._engine.dialect.name == "mysql":
-        with pytest.raises(OmnigentError) as rejected:
+        with pytest.raises(PantheonError) as rejected:
             store.grant(grantee, conversation_id, LEVEL_READ)
         assert rejected.value.code == ErrorCode.INVALID_INPUT
         assert store.list_for_session(conversation_id)[0] == []
@@ -1276,7 +1276,7 @@ def test_check_access_direct_grant(store: SqlAlchemyPermissionStore, db_uri: str
 
 def test_check_access_public_grant_fallback(store: SqlAlchemyPermissionStore, db_uri: str) -> None:
     """check_access falls back to __public__ grant when user has no direct grant."""
-    from omnigent.server.auth import RESERVED_USER_PUBLIC
+    from pantheon.server.auth import RESERVED_USER_PUBLIC
 
     _ensure_user(store, "alice")
     _ensure_user(store, RESERVED_USER_PUBLIC)
@@ -1315,7 +1315,7 @@ def test_get_permission_level_admin_gets_owner(
     store: SqlAlchemyPermissionStore, db_uri: str
 ) -> None:
     """get_permission_level returns LEVEL_OWNER for admin users."""
-    from omnigent.server.auth import LEVEL_OWNER
+    from pantheon.server.auth import LEVEL_OWNER
 
     store.ensure_user("admin_user", is_admin=True)
     conv = _create_conversation(db_uri)
@@ -1327,7 +1327,7 @@ def test_get_permission_level_public_fallback(
     store: SqlAlchemyPermissionStore, db_uri: str
 ) -> None:
     """get_permission_level falls back to public grant when no direct grant."""
-    from omnigent.server.auth import RESERVED_USER_PUBLIC
+    from pantheon.server.auth import RESERVED_USER_PUBLIC
 
     _ensure_user(store, "alice")
     _ensure_user(store, RESERVED_USER_PUBLIC)
@@ -1514,7 +1514,7 @@ def test_resolve_access_cache_keeps_workspaces_apart(
 ) -> None:
     """A session id can repeat across workspaces (two imports of one external session);
     a decision cached in one isn't served in another."""
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     conv_id = _create_conversation(db_uri)
     _ensure_user(store, "alice@test.com")
@@ -1790,7 +1790,7 @@ def test_resolve_cache_index_keeps_other_viewers_after_lru_eviction(
 def test_session_cache_index_tracks_replaced_entries_and_account_generations(
     store: SqlAlchemyPermissionStore, db_uri: str
 ) -> None:
-    from omnigent.db.account_authority import account_authority_scope
+    from pantheon.db.account_authority import account_authority_scope
 
     store._resolve_cache_clock = lambda: 0.0
     conv_id = _create_conversation(db_uri)
@@ -1966,7 +1966,7 @@ def test_list_for_scheduled_task_pages_by_user_id(
     assert pages == [user_ids[:2], user_ids[2:4], user_ids[4:]]
     assert cursors == [user_ids[1], user_ids[3], None]
     for limit in (0, -1, MAX_GRANTS_PAGE_SIZE + 1):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             store.list_for_scheduled_task(task_id, limit=limit)
         assert caught.value.code == ErrorCode.INVALID_INPUT
     assert len(store.list_for_scheduled_task(task_id, limit=MAX_GRANTS_PAGE_SIZE)[0]) == 5
@@ -2024,7 +2024,7 @@ def test_tasks_shared_with_a_caller_page_once_each_across_principals(
     assert store.list_scheduled_tasks_shared_with(["carol@example.com"]) == ([], None)
     assert store.list_scheduled_tasks_shared_with([]) == ([], None)
     for limit in (0, MAX_SHARED_SCHEDULED_TASKS_PAGE_SIZE + 1):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             store.list_scheduled_tasks_shared_with(principals, limit=limit)
         assert caught.value.code == ErrorCode.INVALID_INPUT
 
@@ -2113,7 +2113,7 @@ def test_scheduled_task_grant_refuses_a_missing_or_deleted_task(
     _ensure_user(store, "alice@example.com")
 
     for task_id in (uuid.uuid4().hex, deleted_task_id):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             store.grant_for_scheduled_task("alice@example.com", task_id, 1)
         assert caught.value.code == ErrorCode.NOT_FOUND
         assert store.list_for_scheduled_task(task_id) == ([], None)
@@ -2141,7 +2141,7 @@ def test_scheduled_task_grant_refuses_what_the_store_must_not_hold(
         _ensure_user(store, user_id)
         store.grant_for_scheduled_task(user_id, task_id, level)
     else:
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             store.grant_for_scheduled_task(user_id, task_id, level)
         assert caught.value.code == ErrorCode.INVALID_INPUT
     assert store.list_for_scheduled_task(task_id)[0] == (
@@ -2167,7 +2167,7 @@ def test_scheduled_task_grants_follow_the_key_collation(
         _ensure_user(store, user_id)
         try:
             store.grant_for_scheduled_task(user_id, task_id, LEVEL_READ)
-        except OmnigentError as error:
+        except PantheonError as error:
             assert error.code == ErrorCode.INVALID_INPUT, error
 
     folds_case = store._engine.dialect.name == "mysql"
@@ -2191,7 +2191,7 @@ def test_scheduled_task_grants_are_scoped_to_the_workspace(
         store.grant_for_scheduled_task("alice@example.com", task_id, 1)
 
     with workspace_scope(102):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             store.grant_for_scheduled_task("alice@example.com", task_id, 1)
         assert caught.value.code == ErrorCode.NOT_FOUND
         assert store.list_for_scheduled_task(task_id) == ([], None)
@@ -2226,7 +2226,7 @@ def test_store_without_scheduled_task_grants_keeps_safe_defaults() -> None:
     minimal = _minimal_store()
 
     assert minimal.supports_scheduled_task_grants is False
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         minimal.grant_for_scheduled_task("alice@example.com", "task", 1)
     assert caught.value.code == ErrorCode.FORBIDDEN
     assert minimal.revoke_for_scheduled_task("alice@example.com", "task") is False
@@ -2274,7 +2274,7 @@ def test_workflow_grants_upsert_page_resolve_and_revoke(
         None,
     )
     for limit in (0, MAX_GRANTS_PAGE_SIZE + 1):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             store.list_for_workflow(workflow_id, limit=limit)
         assert caught.value.code == ErrorCode.INVALID_INPUT
 
@@ -2323,7 +2323,7 @@ def test_workflows_shared_with_a_caller_page_once_each_and_skip_deleted_ones(
     assert store.list_workflows_shared_with(["carol@example.com"]) == ([], None)
     assert store.list_workflows_shared_with([]) == ([], None)
     for limit in (0, MAX_SHARED_WORKFLOWS_PAGE_SIZE + 1):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             store.list_workflows_shared_with(principals, limit=limit)
         assert caught.value.code == ErrorCode.INVALID_INPUT
 
@@ -2454,7 +2454,7 @@ def test_workflow_grant_refuses_what_the_store_must_not_hold(
         _ensure_user(store, user_id)
         store.grant_for_workflow(user_id, workflow_id, level)
     else:
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             store.grant_for_workflow(user_id, workflow_id, level)
         assert caught.value.code == ErrorCode.INVALID_INPUT
     assert store.list_for_workflow(workflow_id)[0] == (
@@ -2469,7 +2469,7 @@ def test_workflow_grant_refuses_a_missing_workflow_and_follows_the_key_collation
     MySQL's keys fold case and accents: a grantee's variant merges into one grant, and
     variants of the owner or a reserved ID are refused."""
     _ensure_user(store, "alice@example.com")
-    with pytest.raises(OmnigentError) as missing:
+    with pytest.raises(PantheonError) as missing:
         store.grant_for_workflow("alice@example.com", uuid.uuid4().hex, LEVEL_READ)
     assert missing.value.code == ErrorCode.NOT_FOUND
 
@@ -2479,7 +2479,7 @@ def test_workflow_grant_refuses_a_missing_workflow_and_follows_the_key_collation
         _ensure_user(store, user_id)
         try:
             store.grant_for_workflow(user_id, workflow_id, LEVEL_READ)
-        except OmnigentError as error:
+        except PantheonError as error:
             assert error.code == ErrorCode.INVALID_INPUT, error
     folds_case = store._engine.dialect.name == "mysql"
     grants, _ = store.list_for_workflow(workflow_id)
@@ -2499,7 +2499,7 @@ def test_workflow_grants_are_scoped_to_the_workspace(
         store.grant_for_workflow("alice@example.com", workflow_id, LEVEL_READ)
 
     with workspace_scope(102):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             store.grant_for_workflow("alice@example.com", workflow_id, LEVEL_READ)
         assert caught.value.code == ErrorCode.NOT_FOUND
         assert store.list_for_workflow(workflow_id) == ([], None)
@@ -2529,7 +2529,7 @@ def test_store_without_workflow_grants_keeps_safe_defaults() -> None:
 
     assert minimal.supports_workflow_grants is False
     assert minimal.workflow_shareable("flow") is True
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         minimal.grant_for_workflow("alice@example.com", "flow", LEVEL_READ)
     assert caught.value.code == ErrorCode.FORBIDDEN
     assert minimal.revoke_for_workflow("alice@example.com", "flow") is False

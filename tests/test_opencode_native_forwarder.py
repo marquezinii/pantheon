@@ -1,4 +1,4 @@
-"""Tests for the OpenCode v2 event -> Omnigent event forwarder translation."""
+"""Tests for the OpenCode v2 event -> Pantheon event forwarder translation."""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.harnesses.opencode_native.forwarder as fwd_mod
-from omnigent.harnesses.opencode_native.client import OpenCodeClientError, OpenCodeEvent
-from omnigent.harnesses.opencode_native.permissions import evaluate_elicitation_id
+import pantheon.harnesses.opencode_native.forwarder as fwd_mod
+from pantheon.harnesses.opencode_native.client import OpenCodeClientError, OpenCodeEvent
+from pantheon.harnesses.opencode_native.permissions import evaluate_elicitation_id
 from tests.opencode_v2_fixtures import events_of_type, load_events, load_messages
 
 _SESSION = "ses_1"
@@ -24,7 +24,7 @@ _FIX_SESSION: str = events_of_type("session.execution.started")[0]["data"]["sess
 
 
 class _RecordingServerClient:
-    """httpx-shaped stub recording Omnigent event POSTs."""
+    """httpx-shaped stub recording Pantheon event POSTs."""
 
     def __init__(self) -> None:
         self.posts: list[tuple[str, dict[str, Any]]] = []
@@ -585,7 +585,7 @@ async def test_tool_names_pass_through_unchanged() -> None:
     server, opencode = _RecordingServerClient(), _FakeOpenCodeClient()
     fwd = _forwarder(server, opencode)
     await fwd.handle_event(_step_started("msg_1"))
-    for call_id, name in (("c1", "edit"), ("c2", "subagent"), ("c3", "omnigent_sys_session_list")):
+    for call_id, name in (("c1", "edit"), ("c2", "subagent"), ("c3", "pantheon_sys_session_list")):
         await fwd.handle_event(
             _event("session.tool.input.started", assistantMessageID="msg_1", id=call_id, name=name)
         )
@@ -601,7 +601,7 @@ async def test_tool_names_pass_through_unchanged() -> None:
     names = [
         i["item_data"]["name"] for i in _items(server.posts) if i["item_type"] == "function_call"
     ]
-    assert names == ["edit", "subagent", "omnigent_sys_session_list"]
+    assert names == ["edit", "subagent", "pantheon_sys_session_list"]
 
 
 async def test_tool_items_share_the_running_response_id() -> None:
@@ -1451,7 +1451,7 @@ async def test_permission_asked_passes_normalized_input_to_evaluator() -> None:
     assert len(seen) == 1
     assert seen[0]["harness"] == "opencode-native"
     assert seen[0]["action"] == "shell"
-    assert seen[0]["omnigent_session_id"] == "conv_1"
+    assert seen[0]["pantheon_session_id"] == "conv_1"
 
 
 async def test_permission_asked_dedupes() -> None:

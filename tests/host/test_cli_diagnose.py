@@ -1,4 +1,4 @@
-"""CLI-level tests for ``omnigent diagnose`` (command wiring + output shape)."""
+"""CLI-level tests for ``pantheon diagnose`` (command wiring + output shape)."""
 
 from __future__ import annotations
 
@@ -10,12 +10,12 @@ import httpx
 import respx
 from click.testing import CliRunner
 
-from omnigent.cli import cli
-from omnigent.version import VERSION
+from pantheon.cli import cli
+from pantheon.version import VERSION
 
 _BASE = "http://localhost:6767"
 
-# Shape mirrors the real GET /v1/info (omnigent/server/app.py): a local
+# Shape mirrors the real GET /v1/info (pantheon/server/app.py): a local
 # single-user server reports accounts_enabled=false, single_user=true.
 _INFO = {
     "accounts_enabled": False,
@@ -27,7 +27,7 @@ _INFO = {
 
 def _patch_server(base_url: str | None) -> Any:
     """Patch server resolution so the CLI targets *base_url* without spawning one."""
-    return patch("omnigent.cli._resolve_attach_server", return_value=base_url)
+    return patch("pantheon.cli._resolve_attach_server", return_value=base_url)
 
 
 @respx.mock

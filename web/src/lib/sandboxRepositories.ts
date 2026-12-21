@@ -1,7 +1,7 @@
 import type { LastSandboxRepo } from "./repoPreferences";
 
 /** Session response label containing space-joined `<url>[#<branch>]` repository workspaces. */
-export const SANDBOX_REPO_LABEL_KEY = "omnigent.sandbox.repo";
+export const SANDBOX_REPO_LABEL_KEY = "pantheon.sandbox.repo";
 
 /**
  * Return true when ``url`` is acceptable as a sandbox repository URL.

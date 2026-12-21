@@ -1,7 +1,7 @@
 """E2E: a Databricks route spelling keeps the context window its provider lists.
 
 Codex matches model slugs literally. When a gateway lists a model only as
-``<catalog>.<schema>.<model>``, the ``system.ai.<model>`` spelling Omnigent
+``<catalog>.<schema>.<model>``, the ``system.ai.<model>`` spelling Pantheon
 launches with gets Codex's generic fallback window, so compaction and the
 context ring use the wrong limit.
 
@@ -23,7 +23,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.harnesses.codex_native.app_server import (
     CodexAppServerClient,
     CodexNativeAppServer,
     client_for_transport,
@@ -106,7 +106,7 @@ async def test_route_spelling_uses_the_context_window_its_provider_lists(
     turn_outcome: object = None
     try:
         await app_server.start()
-        client = client_for_transport(app_server.listen_url, client_name="omnigent-e2e")
+        client = client_for_transport(app_server.listen_url, client_name="pantheon-e2e")
         await client.connect()
         started = await client.request("thread/start", {"cwd": str(workspace)})
         assert started["result"]["model"] == _ROUTE_SLUG, started

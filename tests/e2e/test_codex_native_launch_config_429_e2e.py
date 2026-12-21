@@ -280,7 +280,7 @@ def _reaped_codex_session(tmp_path: Path, mock_llm_server_url: str) -> Iterator[
         for key, value in os.environ.items()
         if key in {"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     }
-    native_env = {"OMNIGENT_CONFIG_HOME": str(config), "CODEX_HOME": str(source)}
+    native_env = {"PANTHEON_CONFIG_HOME": str(config), "CODEX_HOME": str(source)}
     runner_log = tmp_path / "runner-process.log"
     with (
         server_runner(
@@ -294,7 +294,7 @@ def _reaped_codex_session(tmp_path: Path, mock_llm_server_url: str) -> Iterator[
             base_url=stack.base_url,
             timeout=30,
             trust_env=False,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         door = _SessionReadDoor(stack.port)
@@ -305,9 +305,9 @@ def _reaped_codex_session(tmp_path: Path, mock_llm_server_url: str) -> Iterator[
                 env={
                     **native_env,
                     "RUNNER_SERVER_URL": door.url,
-                    "OMNIGENT_NATIVE_PANE_IDLE_TIMEOUT_S": str(_REAP_AFTER_IDLE_S),
-                    "OMNIGENT_PROCESS_LOG_FILE": str(runner_log),
-                    "OMNIGENT_LOG_LEVEL": "INFO",
+                    "PANTHEON_NATIVE_PANE_IDLE_TIMEOUT_S": str(_REAP_AFTER_IDLE_S),
+                    "PANTHEON_PROCESS_LOG_FILE": str(runner_log),
+                    "PANTHEON_LOG_LEVEL": "INFO",
                 },
             )
             created = create_native_session(

@@ -287,7 +287,7 @@ function createOidcAuth({
       origin: ctx.origin,
       phase: reload ? "recovery" : "background",
     });
-    console.log("[omnigent] oidc auth: silent renewal", { origin: ctx.origin, reason, reload });
+    console.log("[pantheon] oidc auth: silent renewal", { origin: ctx.origin, reason, reload });
     ctx.pending = renewSession(ctx.serverUrl, ctx.cookieName)
       .then(async () => {
         if (!current(ctx)) return;
@@ -300,7 +300,7 @@ function createOidcAuth({
         } catch (error) {
           // A superseding navigation or a load failure is the window's own
           // did-fail-load path to report, not a sign-in problem.
-          console.warn("[omnigent] oidc auth: recovery reload did not land", {
+          console.warn("[pantheon] oidc auth: recovery reload did not land", {
             origin: ctx.origin,
             code: error.code,
           });
@@ -316,7 +316,7 @@ function createOidcAuth({
           fail(ctx, error);
           return;
         }
-        console.warn("[omnigent] oidc auth: background renewal failed", {
+        console.warn("[pantheon] oidc auth: background renewal failed", {
           origin: ctx.origin,
           code: error.code,
         });
@@ -360,7 +360,7 @@ function createOidcAuth({
     for (const c of signedOut) detach(c.win);
     signOutGenerations.set(origin, (signOutGenerations.get(origin) ?? 0) + 1);
     renewals.delete(origin);
-    console.log("[omnigent] oidc auth: signing out", { origin, windows: signedOut.length });
+    console.log("[pantheon] oidc auth: signing out", { origin, windows: signedOut.length });
     // Local sign-out must not wait on the network: the grant is forgotten
     // synchronously, the cookie removed, and revocation finishes after. The
     // windows reach the connect screen even if forgetting the grant fails.
@@ -370,7 +370,7 @@ function createOidcAuth({
       revocation = credentials.signOut(serverUrl);
     } catch (error) {
       complete = false;
-      console.warn("[omnigent] oidc auth: could not forget the grant", {
+      console.warn("[pantheon] oidc auth: could not forget the grant", {
         origin,
         code: error?.code,
       });
@@ -379,7 +379,7 @@ function createOidcAuth({
       await session.cookies.remove(origin, cookieName);
     } catch (error) {
       complete = false;
-      console.warn("[omnigent] oidc auth: could not clear the session cookie", {
+      console.warn("[pantheon] oidc auth: could not clear the session cookie", {
         origin,
         code: error?.code,
       });

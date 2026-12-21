@@ -6,14 +6,14 @@ import {
   resolvePullRequestOpenDestination,
 } from "./pullRequestOpenDestination";
 
-const BOTH = new Set(["omnigent", "github"] as const);
+const BOTH = new Set(["pantheon", "github"] as const);
 const GITHUB_ONLY = new Set(["github"] as const);
 
 afterEach(() => window.localStorage.removeItem(PULL_REQUEST_OPEN_DESTINATION_STORAGE_KEY));
 
 describe("resolvePullRequestOpenDestination", () => {
   it("follows the policy on Automatic, and a choice over it", () => {
-    for (const automatic of ["omnigent", "github"] as const) {
+    for (const automatic of ["pantheon", "github"] as const) {
       expect(
         resolvePullRequestOpenDestination({ intent: "automatic", automatic, available: BOTH }),
       ).toBe(automatic);
@@ -21,16 +21,16 @@ describe("resolvePullRequestOpenDestination", () => {
         resolvePullRequestOpenDestination({ intent: "github", automatic, available: BOTH }),
       ).toBe("github");
       expect(
-        resolvePullRequestOpenDestination({ intent: "omnigent", automatic, available: BOTH }),
-      ).toBe("omnigent");
+        resolvePullRequestOpenDestination({ intent: "pantheon", automatic, available: BOTH }),
+      ).toBe("pantheon");
     }
   });
 
   it("opens on the code host where the chosen place can't show it", () => {
     expect(
       resolvePullRequestOpenDestination({
-        intent: "omnigent",
-        automatic: "omnigent",
+        intent: "pantheon",
+        automatic: "pantheon",
         available: GITHUB_ONLY,
       }),
     ).toBe("github");

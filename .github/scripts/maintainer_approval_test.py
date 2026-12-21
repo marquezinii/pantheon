@@ -4,7 +4,7 @@ from maintainer_approval import (
     pull_request_target_pushers,
 )
 
-REPOSITORY = "omnigent-ai/omnigent"
+REPOSITORY = "marquezinii/pantheon"
 MAINTAINERS = {"maintainer"}
 TRUSTED = {"omni-resolve-agent[bot]"}
 
@@ -110,7 +110,7 @@ def test_fork_head_requires_a_fresh_approval():
     decision = decide(
         reviews=[review("APPROVED", "old")],
         commits=[commit("old"), commit("new")],
-        head_repository="contributor/omnigent",
+        head_repository="contributor/pantheon",
     )
     assert not decision.approved
     assert "fork head" in decision.reason
@@ -202,7 +202,7 @@ def test_approval_does_not_survive_untrusted_updates():
     untrusted_fork = decide(
         reviews=[review("APPROVED", "old")],
         commits=[commit("old"), commit("new", "contributor")],
-        head_repository="contributor/omnigent",
+        head_repository="contributor/pantheon",
     )
     assert not untrusted_fork.approved
     assert "fork head" in untrusted_fork.reason

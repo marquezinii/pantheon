@@ -6,9 +6,9 @@
 
 const { contextBridge, ipcRenderer } = require("electron");
 
-contextBridge.exposeInMainWorld("omnigentReconnectOverlay", {
+contextBridge.exposeInMainWorld("pantheonReconnectOverlay", {
   /** Stop reconnecting and return the window to the setup page. */
   cancel: () => {
-    ipcRenderer.send("omnigent:reconnect-overlay-cancel");
+    ipcRenderer.send("pantheon:reconnect-overlay-cancel");
   },
 });

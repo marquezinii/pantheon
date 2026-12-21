@@ -153,7 +153,7 @@ def _patch_session_as_databricks_claude_native(page: Page, session_id: str) -> N
         payload = response.json()
         payload["labels"] = {
             **payload.get("labels", {}),
-            "omnigent.wrapper": "claude-code-native-ui",
+            "pantheon.wrapper": "claude-code-native-ui",
         }
         payload["harness"] = "claude"
         payload["llm_model"] = _MODEL_ID
@@ -185,7 +185,7 @@ def _patch_session_as_databricks_codex_native(page: Page, session_id: str) -> No
         payload = response.json()
         payload["labels"] = {
             **payload.get("labels", {}),
-            "omnigent.wrapper": "codex-native-ui",
+            "pantheon.wrapper": "codex-native-ui",
         }
         payload["harness"] = "codex-native"
         payload["llm_model"] = _CODEX_MODEL_ID
@@ -408,7 +408,7 @@ def test_composer_plan_and_goal_actions_fit_mobile_and_desktop(
     no row text cut off and only the side-chat description hidden on a phone."""
     base_url, session_id = seeded_session
     if native_kind:
-        page.add_init_script(f"window.omnigentNative = {{kind: {json.dumps(native_kind)}}};")
+        page.add_init_script(f"window.pantheonNative = {{kind: {json.dumps(native_kind)}}};")
     page.set_viewport_size(_IPHONE_VIEWPORT)
     _patch_session_as_databricks_codex_native(page, session_id)
     try:

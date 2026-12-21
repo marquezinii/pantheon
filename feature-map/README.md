@@ -1,6 +1,6 @@
-# Omnigent feature map
+# Pantheon feature map
 
-This directory is the maintained source for verifying Omnigent's user-facing
+This directory is the maintained source for verifying Pantheon's user-facing
 behavior. Read this index before driving the app, then use the matching feature
 file as the recipe. Humans, reproduction and resolution agents, and triage all
 read the same files.
@@ -15,9 +15,9 @@ the referenced tests; they change faster than the user journey.
 
 Read the relevant skill file directly when its capability is needed:
 
-- [Verify Omnigent](skills/verify-omnigent/SKILL.md): start an isolated test
+- [Verify Pantheon](skills/verify-pantheon/SKILL.md): start an isolated test
   environment, drive user journeys, and capture evidence. Its executable helper
-  is `feature-map/skills/verify-omnigent/scripts/verify-env`.
+  is `feature-map/skills/verify-pantheon/scripts/verify-env`.
 
 These skills live here with the map so the whole package can be included or
 excluded in replay. Harnesses do not automatically discover this directory:
@@ -28,7 +28,7 @@ check that they exist at the checkout revision before using them.
 
 ## Baseline preconditions
 
-- Launch the isolated environment from the [skill](skills/verify-omnigent/SKILL.md#launch). It
+- Launch the isolated environment from the [skill](skills/verify-pantheon/SKILL.md#launch). It
   starts a server, runner, and mock model server on private ports with its own
   config, data, Claude, and Codex directories.
 - Run drives that reuse this instance through `verify-env run -- ...` (or, in CI,
@@ -45,7 +45,7 @@ check that they exist at the checkout revision before using them.
   building this checkout, recording enabled, and an output directory under the
   evidence location. Server and component tests do not use browser flags.
 - Hand-drive only the entry points no test covers, using Playwright against
-  `OMNIGENT_REPRO_SERVER_URL`. Use roles and accessible names first.
+  `PANTHEON_REPRO_SERVER_URL`. Use roles and accessible names first.
 - Script model replies with the mock helpers in `tests/e2e_ui/conftest.py`
   (`configure_mock_llm`, `set_fallback_mock_llm`, `reset_mock_llm`) before
   each journey. Journeys share mock state, so run them one at a time.
@@ -80,7 +80,7 @@ Choose evidence for the changed behavior, not a video for every PR:
 - Caption each capture with the commit, harness/version (or N/A), entry point,
   SDK/native transport, OSS/Managed deployment, and mock or live provider/model.
   State the action, observed outcome and what remains untested. Managed means
-  a managed Omnigent deployment, not an OSS instance using a hosted model gateway.
+  a managed Pantheon deployment, not an OSS instance using a hosted model gateway.
 - A real-app recording may use a scripted provider: label it **mock** and do not
   claim live compatibility. Reuse an authorized verification run; do not make
   paid live calls just to obtain a video. Media supplements tests and proves
@@ -108,7 +108,7 @@ user-visible behavior. It then uses exactly these four H2 sections in order:
 4. `Gotchas` lists look-alike surfaces, per-harness differences, and traps that
    waste or invalidate a run.
 
-`tests/dev/test_verify_omnigent_feature_map.py` checks this contract; see
+`tests/dev/test_verify_pantheon_feature_map.py` checks this contract; see
 [Keeping the map current](#keeping-the-map-current) for everything it enforces.
 
 ## Features
@@ -169,7 +169,7 @@ user-visible behavior. It then uses exactly these four H2 sections in order:
   review, deletion, and capability gating.
 
 - [Remote agent launch](./remote-agent-launch.md) covers registered-agent
-  discovery and selection through `omnigent run --server`, interactive and
+  discovery and selection through `pantheon run --server`, interactive and
   one-shot host launch, existing-session boundaries, and failure diagnostics.
 
 - [Composer](./composer.md) covers the session and new-session composers,
@@ -187,7 +187,7 @@ user-visible behavior. It then uses exactly these four H2 sections in order:
   between explicit cloud save/import, the shared-preference foundation, and
   deferred automatic following.
 - [Login and host authentication](./login-and-host-auth.md) covers
-  `omnigent login`, host daemon credentials, Databricks auth modes, and embedded
+  `pantheon login`, host daemon credentials, Databricks auth modes, and embedded
   authentication for project writes.
 - [Sessions](./sessions.md) covers the sidebar, whole-session and message forks,
   custom-agent targets, fork access checks, archive, reconnect, and resume.
@@ -261,19 +261,19 @@ map an area, remove it here in the same change.
 
 **CLI commands:**
 
-- Setup and diagnostics: `omnigent setup`, `omnigent config`, `omnigent doctor`,
-  `omnigent diagnose`, `omnigent debug`, `omnigent usage` (config defaults are
+- Setup and diagnostics: `pantheon setup`, `pantheon config`, `pantheon doctor`,
+  `pantheon diagnose`, `pantheon debug`, `pantheon usage` (config defaults are
   mapped; credential configuration and the other commands remain unmapped)
-- Install lifecycle: `omnigent upgrade`, `omnigent update`, `omnigent uninstall`
-- Other running-agent and server workflows: `omnigent run` (local/native modes),
-  `omnigent start`, `omnigent stop`,
-  `omnigent server`, `omnigent attach`, `omnigent resume`, `omnigent session`,
-  `omnigent import`
-- Bundled agents and the Copilot harness: `omnigent polly`, `omnigent debby`,
-  `omnigent copilot`
-- Installing reusable agents: `omnigent agent`
-- Integrations, extensions, and remote sandboxes: `omnigent integration`,
-  `omnigent extensions`, `omnigent sandbox`
+- Install lifecycle: `pantheon upgrade`, `pantheon update`, `pantheon uninstall`
+- Other running-agent and server workflows: `pantheon run` (local/native modes),
+  `pantheon start`, `pantheon stop`,
+  `pantheon server`, `pantheon attach`, `pantheon resume`, `pantheon session`,
+  `pantheon import`
+- Bundled agents and the Copilot harness: `pantheon polly`, `pantheon debby`,
+  `pantheon copilot`
+- Installing reusable agents: `pantheon agent`
+- Integrations, extensions, and remote sandboxes: `pantheon integration`,
+  `pantheon extensions`, `pantheon sandbox`
 
 **Partly mapped:** embedded authentication covers project writes and supporting
 account-context tests; other resource APIs and real identity-provider journeys
@@ -299,11 +299,11 @@ the mock model a `codex` SDK worker as an agent tool, launch it on a host with a
 Codex subscription, script it to call `sys_list_models`, and open the List models
 result; the host's boot probe writes the catalog, and Codex lists models without
 a login. A host passes `HARNESS_CODEX_*` to its runners only when
-`OMNIGENT_RUNNER_ENV_PASSTHROUGH` names them.
+`PANTHEON_RUNNER_ENV_PASSTHROUGH` names them.
 
 ## Keeping the map current
 
-- **Every PR, enforced:** `tests/dev/test_verify_omnigent_feature_map.py` fails
+- **Every PR, enforced:** `tests/dev/test_verify_pantheon_feature_map.py` fails
   when a referenced test is renamed or removed, a feature file breaks the entry
   contract, a native harness has no matrix row, or a UI test area or CLI command
   is neither mapped nor listed under [Not yet mapped](#not-yet-mapped). It also

@@ -39,7 +39,7 @@ import uvicorn.server
 
 _TRIGGER = os.environ["E2E_LOOP_BLOCK_TRIGGER"]
 _DONE = os.environ["E2E_LOOP_BLOCK_DONE"]
-_log = logging.getLogger("omnigent.e2e_loop_block")
+_log = logging.getLogger("pantheon.e2e_loop_block")
 
 
 def _hold_the_event_loop_for_the_test(seconds):
@@ -80,7 +80,7 @@ async def _serve_with_blocker(self, *args, **kwargs):
 
 uvicorn.server.Server.serve = _serve_with_blocker
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -184,11 +184,11 @@ def test_a_short_loop_stall_is_reported_once_with_its_stack(tmp_path: Path) -> N
                 env={
                     "E2E_LOOP_BLOCK_TRIGGER": str(trigger),
                     "E2E_LOOP_BLOCK_DONE": str(done),
-                    "OMNIGENT_DEBUG_LOG_CLIENT_ID": "e2e-client",
-                    "OMNIGENT_DEBUG_LOG_CLIENT_SECRET": "e2e-secret",
-                    "OMNIGENT_DEBUG_LOG_WORKSPACE_URL": capture.base_url,
-                    "OMNIGENT_DEBUG_LOG_ENDPOINT": (
-                        f"{capture.base_url}/zerobus/v1/tables/main.omnigent.debug_logs/insert"
+                    "PANTHEON_DEBUG_LOG_CLIENT_ID": "e2e-client",
+                    "PANTHEON_DEBUG_LOG_CLIENT_SECRET": "e2e-secret",
+                    "PANTHEON_DEBUG_LOG_WORKSPACE_URL": capture.base_url,
+                    "PANTHEON_DEBUG_LOG_ENDPOINT": (
+                        f"{capture.base_url}/zerobus/v1/tables/main.pantheon.debug_logs/insert"
                     ),
                 },
                 cwd=_REPO,

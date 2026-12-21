@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from omnigent.util.trailing_batch_throttle import TrailingBatchThrottle
+from pantheon.util.trailing_batch_throttle import TrailingBatchThrottle
 from tests.budgets import budget
 
 
@@ -164,7 +164,7 @@ async def test_a_failed_batch_is_logged_and_later_members_still_run(
         await rec.batch(members)
 
     await throttle.run_or_defer("tree", "a", rec.inline("a"), flaky_batch)
-    with caplog.at_level(logging.WARNING, logger="omnigent.util.trailing_batch_throttle"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.util.trailing_batch_throttle"):
         await throttle.run_or_defer("tree", "b", rec.inline("b"), flaky_batch)
         await asyncio.wait_for(failed.wait(), timeout=budget(5))
         await throttle.run_or_defer("tree", "c", rec.inline("c"), flaky_batch)
@@ -231,7 +231,7 @@ async def test_a_spawn_that_fails_leaves_members_for_the_next_caller(
         raise RuntimeError("no background scope")
 
     await throttle.run_or_defer("tree", "a", rec.inline("a"), rec.batch)
-    with caplog.at_level(logging.WARNING, logger="omnigent.util.trailing_batch_throttle"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.util.trailing_batch_throttle"):
         assert (
             await throttle.run_or_defer("tree", "b", rec.inline("b"), rec.batch, broken_spawn)
             is False

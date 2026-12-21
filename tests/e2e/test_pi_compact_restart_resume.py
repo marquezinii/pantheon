@@ -15,7 +15,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.testing.process_reaper import reap_leaked_omnigent_processes
+from pantheon.testing.process_reaper import reap_leaked_pantheon_processes
 from tests._helpers.live_server import terminate_process
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -26,7 +26,7 @@ from tests.e2e.conftest import (
     reset_mock_llm,
     send_user_message_to_session,
 )
-from tests.e2e.omnigent._pi_mock_gateway import write_pi_gateway_config
+from tests.e2e.pantheon._pi_mock_gateway import write_pi_gateway_config
 
 _MODEL = "local-vllm-32k"
 _CONTEXT_LIMIT = 32_768
@@ -151,7 +151,7 @@ def test_pi_compacted_session_resumes_compacted_after_restart(
         server_runner(tmp_path / "stack") as stack,
         httpx.Client(base_url=stack.base_url, timeout=30, trust_env=False) as client,
     ):
-        config_home = stack.runner_home / ".omnigent-config"
+        config_home = stack.runner_home / ".pantheon-config"
         write_pi_gateway_config(config_home, mock_url=gateway_url, model=_MODEL)
         # Size Pi's kept tail for the 32k window, as a user of a 32k model would.
         pi_settings = stack.runner_home / ".pi/agent/settings.json"
@@ -160,7 +160,7 @@ def test_pi_compacted_session_resumes_compacted_after_restart(
             json.dumps({"compaction": {"keepRecentTokens": _KEEP_RECENT_TOKENS}})
         )
         runner_env = {
-            "OMNIGENT_CONFIG_HOME": str(config_home),
+            "PANTHEON_CONFIG_HOME": str(config_home),
             "OPENAI_API_KEY": None,
             "OPENAI_BASE_URL": None,
             "PI_CODING_AGENT_DIR": None,
@@ -221,7 +221,7 @@ def test_pi_compacted_session_resumes_compacted_after_restart(
         restart_seq = len(requests)
         terminate_process(stack.runner)
         stack.runner = None
-        reap_leaked_omnigent_processes(stack.runner_home / ".omnigent")
+        reap_leaked_pantheon_processes(stack.runner_home / ".pantheon")
         stack.restart_server()
         stack.start_runner(env=runner_env)
         assert f"ack-{post_marker}" in json.dumps(_items(client, session_id))

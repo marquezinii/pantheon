@@ -8,11 +8,11 @@ from uvicorn.server import ServerState
 from websockets.datastructures import Headers
 from websockets.extensions.permessage_deflate import PerMessageDeflate
 
-from omnigent.server.websocket_protocol import (
+from pantheon.server.websocket_protocol import (
     TERMINAL_ATTACH_DEFLATE_LEVEL,
-    OmnigentWebSocketProtocol,
+    PantheonWebSocketProtocol,
 )
-from omnigent.util.tunnel_limits import uvicorn_tunnel_kwargs
+from pantheon.util.tunnel_limits import uvicorn_tunnel_kwargs
 
 # What browsers send when they open a WebSocket.
 _BROWSER_OFFER = Headers(
@@ -30,7 +30,7 @@ async def _negotiate(
     """Negotiate a browser's offer on *path* with the launchers' uvicorn settings."""
     config = uvicorn.Config(_app, ws_per_message_deflate=deflate, **uvicorn_tunnel_kwargs())
     config.load()
-    assert config.ws_protocol_class is OmnigentWebSocketProtocol
+    assert config.ws_protocol_class is PantheonWebSocketProtocol
     protocol = config.ws_protocol_class(config=config, server_state=ServerState(), app_state={})
     protocol.scope = {"path": path}  # type: ignore[typeddict-item]
     header, extensions = protocol.process_extensions(_BROWSER_OFFER, protocol.available_extensions)

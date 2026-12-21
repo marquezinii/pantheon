@@ -11,12 +11,12 @@ import click
 import httpx
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.harnesses.antigravity_native import bridge, launch
-from omnigent.harnesses.antigravity_native import main as antigravity_main
-from omnigent.harnesses.antigravity_native.launch import ARGV_TOKEN_REFUSAL_TITLE
-from omnigent.runner.native import orchestration
-from omnigent.server.routes._sessions.common import (
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.harnesses.antigravity_native import bridge, launch
+from pantheon.harnesses.antigravity_native import main as antigravity_main
+from pantheon.harnesses.antigravity_native.launch import ARGV_TOKEN_REFUSAL_TITLE
+from pantheon.runner.native import orchestration
+from pantheon.server.routes._sessions.common import (
     _LAST_TASK_ERROR_AT_LABEL_KEY,
     _LAST_TASK_ERROR_RUNNER_ID_LABEL_KEY,
 )
@@ -53,7 +53,7 @@ def test_a_refused_runner_launch_keeps_the_existing_reader_and_bridge_state(
         reader = asyncio.ensure_future(asyncio.sleep(3600))
         orchestration._AUTO_FORWARDER_TASKS["conv_1"] = reader
         try:
-            with pytest.raises(OmnigentError):
+            with pytest.raises(PantheonError):
                 await orchestration._auto_create_antigravity_terminal(
                     "conv_1", None, lambda *args: None, server_client=object()
                 )
@@ -67,7 +67,7 @@ def test_a_refused_runner_launch_keeps_the_existing_reader_and_bridge_state(
 
 
 def test_a_refused_cli_launch_keeps_the_existing_bridge_state(refused_host) -> None:
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         asyncio.run(
             antigravity_main._launch_and_record(
                 None,
@@ -184,7 +184,7 @@ def _stub_resume_calls(monkeypatch, running, calls: list[str]) -> None:
         calls.append("launch_runner")
         return "runner_1"
 
-    monkeypatch.setattr("omnigent.cli_auth.open_server_client", _fake_client)
+    monkeypatch.setattr("pantheon.cli_auth.open_server_client", _fake_client)
     monkeypatch.setattr(antigravity_main, "open_daemon_client", _fake_client)
     monkeypatch.setattr(antigravity_main, "_fetch_antigravity_session", fetch)
     monkeypatch.setattr(antigravity_main, "_find_running_antigravity_terminal", find)
@@ -336,7 +336,7 @@ def _stub_bound_runner(monkeypatch, calls, *, before: dict, after: dict, timeout
     async def fetch(_client, _session_id):
         return before
 
-    monkeypatch.setattr("omnigent.cli_auth.open_server_client", open_client)
+    monkeypatch.setattr("pantheon.cli_auth.open_server_client", open_client)
     monkeypatch.setattr(antigravity_main, "open_daemon_client", open_client)
     monkeypatch.setattr(antigravity_main, "_fetch_antigravity_session", fetch)
     monkeypatch.setattr(antigravity_main, "_RUNNER_TERMINAL_AUTOCREATE_TIMEOUT_S", timeout_s)
@@ -419,7 +419,7 @@ def test_the_runner_reports_the_refusal_with_its_title_only() -> None:
         session_id="conv_1",
     )
     other = orchestration._native_terminal_start_error_payload(
-        OmnigentError("Gemini configuration is invalid.", code=ErrorCode.HARNESS_NOT_CONFIGURED),
+        PantheonError("Gemini configuration is invalid.", code=ErrorCode.HARNESS_NOT_CONFIGURED),
         "Antigravity",
         session_id="conv_1",
     )

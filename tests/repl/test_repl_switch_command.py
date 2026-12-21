@@ -6,11 +6,11 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-from omnigent_client import OmnigentClient
-from omnigent_ui_sdk.terminal._host import TerminalHost
+from pantheon_client import PantheonClient
+from pantheon_ui_sdk.terminal._host import TerminalHost
 from rich.table import Table
 
-from omnigent.repl import _repl as repl_mod
+from pantheon.repl import _repl as repl_mod
 
 
 @pytest.mark.parametrize("attach_only, visibility", [(False, "mine"), (True, "all")])
@@ -31,7 +31,7 @@ async def test_switch_lists_and_selects_sessions_for_mode(
         created_at=0,
     )
     list_sessions = AsyncMock(return_value=[selected])
-    client = Mock(spec=OmnigentClient)
+    client = Mock(spec=PantheonClient)
     client.sessions = SimpleNamespace(list=list_sessions)
     session = repl_mod._SessionsChatReplAdapter(
         client=client,

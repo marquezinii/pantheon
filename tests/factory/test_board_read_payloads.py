@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.factory.board_reads import BOARD_READ_NOTICE, _audit_source
+from pantheon.factory.board_reads import BOARD_READ_NOTICE, _audit_source
 
 
 def test_board_read_notice_warns_about_instructions_permissions_and_sharing() -> None:

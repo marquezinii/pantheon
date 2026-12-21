@@ -1,11 +1,11 @@
 # Databricks OAuth on Android
 
 The Android app uses a public-client Databricks OAuth flow for workspace-hosted
-Omnigent. It authenticates, creates the platform web session, and installs that
+Pantheon. It authenticates, creates the platform web session, and installs that
 session into an isolated persistent WebView profile before loading the page.
 
 Databricks Apps are a different server type and retain inline platform SSO.
-Other Omnigent servers follow [OIDC sign-in](../README.md#oidc-sign-in), which
+Other Pantheon servers follow [OIDC sign-in](../README.md#oidc-sign-in), which
 reuses Auth Tab and the callback receiver but never reads Databricks credentials.
 
 ## Build configuration
@@ -14,8 +14,8 @@ Set these Gradle project properties when building the app:
 
 | Property                     | Default                                 | Purpose                                                                                     |
 | ---------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `databricksOAuthClientId`    | `omnigent`                              | Registered Databricks public OAuth client ID.                                               |
-| `databricksOAuthRedirectUrl` | `ai.omnigent.android://mobile-redirect` | Exact callback registered for that client; an HTTPS app-link redirect remains configurable. |
+| `databricksOAuthClientId`    | `pantheon`                              | Registered Databricks public OAuth client ID.                                               |
+| `databricksOAuthRedirectUrl` | `ai.pantheon.android://mobile-redirect` | Exact callback registered for that client; an HTTPS app-link redirect remains configurable. |
 
 For example:
 
@@ -23,17 +23,17 @@ For example:
 cd web/android
 ./gradlew :app:assembleDebug \
   -PdatabricksOAuthClientId=your-public-client-id \
-  -PdatabricksOAuthRedirectUrl=ai.omnigent.android://mobile-redirect
+  -PdatabricksOAuthRedirectUrl=ai.pantheon.android://mobile-redirect
 ```
 
-The values are public configuration, not secrets. The default `omnigent` is the
+The values are public configuration, not secrets. The default `pantheon` is the
 public first-party client the desktop and iOS apps also use; override it only for
 a different registered client. Do not add a client secret to the app and do not
 borrow a Databricks CLI client ID. An empty client ID is accepted by Gradle, but
 native workspace sign-in rejects it when configuration is loaded.
 
 The default private callback must be registered on the Databricks OAuth client
-as `ai.omnigent.android://mobile-redirect` (including both slashes). No Android
+as `ai.pantheon.android://mobile-redirect` (including both slashes). No Android
 Digital Asset Links file is needed for this scheme. The provider must accept it
 as `redirect_uri` at both the authorization and token endpoints; changing the
 Android build alone cannot register it. A custom HTTPS redirect is also supported:
@@ -47,8 +47,8 @@ callback ownership.
 
 ## Verify the provider registration
 
-Register `ai.omnigent.android://mobile-redirect` as an exact redirect URI for
-the public client used by the build (default `omnigent`). Then install this
+Register `ai.pantheon.android://mobile-redirect` as an exact redirect URI for
+the public client used by the build (default `pantheon`). Then install this
 build on an Android device with a browser that supports Auth Tab and connect
 to a test workspace:
 
@@ -98,7 +98,7 @@ not consume a newer attempt. Credentials never travel through intent extras.
 
 For every authorization attempt the app creates an S256 PKCE verifier and a
 cryptographically random nonce. OAuth state is standard-base64 JSON containing
-`{"scheme":"ai.omnigent.android","nonce":"<random>"}`; form encoding converts
+`{"scheme":"ai.pantheon.android","nonce":"<random>"}`; form encoding converts
 base64 padding and any reserved characters for the authorization query. The
 mobile-return page can use `scheme` for a legacy HTTPS redirect handoff. The
 app compares the complete returned state string so the nonce remains the CSRF
@@ -180,7 +180,7 @@ and requires the final page to have a nonempty `DBAUTH` cookie marked Secure and
 HttpOnly. Login-page landings, unsafe redirects, missing cookies, and unexpected
 HTTP responses fail before a WebView loads. A cached access token rejected with
 HTTP 401 is refreshed and retried once; other failures do not trigger that retry.
-The intended Omnigent path, query, fragment, and workspace hint survive the
+The intended Pantheon path, query, fragment, and workspace hint survive the
 exchange.
 
 Each credential scope maps to a stable AndroidX WebKit profile name. The WebView
@@ -218,7 +218,7 @@ A subsequent automatic recovery requires both a successfully ready page and a
 ## Local sign-out
 
 A successfully bootstrapped workspace exposes **Sign Out of Workspace** in the
-native recovery menu and `window.omnigentNative.signOut()` to the trusted main
+native recovery menu and `window.pantheonNative.signOut()` to the trusted main
 frame. Other server types receive neither the JavaScript method nor a native
 sign-out callback.
 

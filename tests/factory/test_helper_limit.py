@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.helper_limit import (
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory.helper_limit import (
     DEFAULT_MAX_CONCURRENT_HELPERS,
     MAX_CONCURRENT_HELPERS_CEILING,
     MAX_CONCURRENT_HELPERS_SETTING,
@@ -31,7 +31,7 @@ def test_a_whole_number_from_one_to_the_ceiling_is_the_limit(value: int) -> None
 
 @pytest.mark.parametrize("value", REFUSED)
 def test_anything_else_is_refused_and_a_stored_one_reads_as_the_default(value: object) -> None:
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         validate_max_concurrent_helpers(value)
     assert refused.value.code == ErrorCode.INVALID_INPUT
     assert max_concurrent_helpers({MAX_CONCURRENT_HELPERS_SETTING: value}) == 10

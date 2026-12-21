@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.session_import import local as local_import
-from omnigent.session_import.models import SessionImportNotFoundError
+from pantheon.session_import import local as local_import
+from pantheon.session_import.models import SessionImportNotFoundError
 
 
 def _write_pi_session(root: Path, entries: list[dict[str, object]]) -> Path:

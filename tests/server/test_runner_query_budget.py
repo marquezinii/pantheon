@@ -20,30 +20,30 @@ import pytest
 import sqlalchemy as sa
 from fastapi import FastAPI
 
-from omnigent.db.db_models import SqlConversation, SqlConversationItem, current_workspace_id
-from omnigent.db.query_context import current_query_name
-from omnigent.db.utils import generate_agent_id
-from omnigent.entities.conversation import Conversation, MessageData, NewConversationItem
-from omnigent.runner import create_runner_app
-from omnigent.runtime import get_artifact_store, pending_inputs
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import session_live_state
-from omnigent.server.app import create_app
-from omnigent.server.bundles import bundle_location
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.routes import sessions
-from omnigent.server.startup_inputs import STARTUP_LABEL, ManagedStartupInputs
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.automatic_updates import (
+from pantheon.db.db_models import SqlConversation, SqlConversationItem, current_workspace_id
+from pantheon.db.query_context import current_query_name
+from pantheon.db.utils import generate_agent_id
+from pantheon.entities.conversation import Conversation, MessageData, NewConversationItem
+from pantheon.runner import create_runner_app
+from pantheon.runtime import get_artifact_store, pending_inputs
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import session_live_state
+from pantheon.server.app import create_app
+from pantheon.server.bundles import bundle_location
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.routes import sessions
+from pantheon.server.startup_inputs import STARTUP_LABEL, ManagedStartupInputs
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.automatic_updates import (
     EXPIRED_AUTOMATIC_LABEL,
     parse_automatic_expiry,
     record_expired_automatic,
 )
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import is_write_statement, recorded_statements
 from tests.budgets import budget
@@ -85,7 +85,7 @@ def budget_app(
     monkeypatch: pytest.MonkeyPatch,
     features: str,
 ) -> FastAPI:
-    monkeypatch.setenv("OMNIGENT_FEATURES", ",".join(filter(None, ("-factory", features))))
+    monkeypatch.setenv("PANTHEON_FEATURES", ",".join(filter(None, ("-factory", features))))
     artifacts = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
         agent_store=SqlAlchemyAgentStore(db_uri),
@@ -269,7 +269,7 @@ async def test_idle_runner_query_budget(
     server_client = httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://server"
     )
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     try:
         # Use the real runner ASGI app without starting a host or any harness process.
         for runner_id in runner_ids:
@@ -337,9 +337,9 @@ async def test_idle_runner_query_budget(
         rescan_shapes = Counter(
             shape
             for sql in observed
-            if "FROM omnigent_conversation_metadata WHERE " in (shape := _statement_shape(sql))
-            and "omnigent_conversation_metadata.runner_id = ?" in shape
-            and "ORDER BY omnigent_conversation_metadata.id LIMIT " in shape
+            if "FROM pantheon_conversation_metadata WHERE " in (shape := _statement_shape(sql))
+            and "pantheon_conversation_metadata.runner_id = ?" in shape
+            and "ORDER BY pantheon_conversation_metadata.id LIMIT " in shape
         )
         result = {
             "features": features,
@@ -442,10 +442,10 @@ async def test_saved_delivery_enabled_load_baseline(
     # A real busy pair among 500 sessions exposes the scan cost hidden by short idle rows.
     from dataclasses import replace
 
-    from omnigent.server import startup_inputs
+    from pantheon.server import startup_inputs
     from tests.server.integration.test_saved_message_recovery_grid import _recovery_stack
 
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     async with _recovery_stack(
         budget_app,
         db_uri,
@@ -603,11 +603,11 @@ async def test_runner_recovery_pass_visits_every_session_with_five_reads_per_pag
     expected_statements: int,
 ) -> None:
     # Observing a complete real pass catches both per-session reads and a repeating scan.
-    from omnigent.server.feature_flags import FeatureFlags
+    from pantheon.server.feature_flags import FeatureFlags
 
     app = budget_app
     runner_id = "page-bound-runner"
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     communicator = await _connect_route(app, f"/v1/runners/{runner_id}/tunnel")
     inputs = app.state.session_inputs
     try:
@@ -679,7 +679,7 @@ async def test_runner_recovery_pass_visits_every_session_with_five_reads_per_pag
             200,
             id="50x200-benchmark",
             marks=pytest.mark.skipif(
-                not os.environ.get("OMNIGENT_RECOVERY_STORM_BENCHMARK"),
+                not os.environ.get("PANTHEON_RECOVERY_STORM_BENCHMARK"),
                 reason="full-size storm is an opt-in benchmark",
             ),
         ),
@@ -706,7 +706,7 @@ async def test_runner_recovery_connection_storm(
             store.set_session_live_status(conv.id, "idle")
         runner_ids.append(runner_id)
     setup_seconds = time.monotonic() - setup_started
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     communicators = []
     clients = []
     server_client = httpx.AsyncClient(
@@ -803,7 +803,7 @@ async def test_runner_recovery_connection_storm(
 @pytest.mark.parametrize("history_count", [10000], ids=["indexed-pending-batch"])
 def test_pending_batch_query_plan(db_uri: str, history_count: int, record_property) -> None:
     # A deep transcript can make a position-index plan expensive despite a tiny result.
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     store = SqlAlchemyConversationStore(db_uri)
     convs = [store.create_conversation() for _ in range(32)]
@@ -914,7 +914,7 @@ async def test_runner_recovery_crosses_an_orphan_metadata_page(
     gc.callbacks.append(record_gc)
     loop_monitor = asyncio.create_task(record_loop_ticks())
     try:
-        caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+        caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
         async with _recovery_stack(
             budget_app, db_uri, tmp_path, mock_llm_server_url, monkeypatch
         ) as env:
@@ -1003,7 +1003,7 @@ async def test_runner_recovery_retries_a_failed_catch_up_read(
     # A swallowed ledger fault otherwise loses the only recovery attempt until reconnect.
     from tests.server.integration.test_saved_message_recovery_grid import _recovery_stack
 
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     async with _recovery_stack(
         budget_app, db_uri, tmp_path, mock_llm_server_url, monkeypatch
     ) as env:
@@ -1074,7 +1074,7 @@ async def test_runner_recovery_delivers_a_catch_up_note_saved_before_its_read_fa
     # A read that fails after the note commits must not strand it until the next connect.
     from tests.server.integration.test_saved_message_recovery_grid import _recovery_stack
 
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     async with _recovery_stack(
         budget_app, db_uri, tmp_path, mock_llm_server_url, monkeypatch
     ) as env:
@@ -1136,7 +1136,7 @@ async def test_runner_recovery_keeps_going_past_an_unreadable_session(
     # A saved row that cannot be decoded must not hold back a healthy session on the same runner.
     from tests.server.integration.test_saved_message_recovery_grid import _recovery_stack
 
-    caplog.set_level(logging.ERROR, logger="omnigent.server.startup_inputs")
+    caplog.set_level(logging.ERROR, logger="pantheon.server.startup_inputs")
     async with _recovery_stack(
         budget_app, db_uri, tmp_path, mock_llm_server_url, monkeypatch
     ) as env:
@@ -1188,7 +1188,7 @@ async def test_runner_recovery_gives_up_after_three_failed_reads(
     # Three failed reads wait five then ten seconds, log the give-up, and end the pass.
     from tests.server.integration.test_saved_message_recovery_grid import _recovery_stack
 
-    caplog.set_level(logging.WARNING, logger="omnigent.server.startup_inputs")
+    caplog.set_level(logging.WARNING, logger="pantheon.server.startup_inputs")
     async with _recovery_stack(
         budget_app, db_uri, tmp_path, mock_llm_server_url, monkeypatch
     ) as env:

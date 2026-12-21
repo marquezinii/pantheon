@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.git_providers import (
+from pantheon.git_providers import (
     EnvInstances,
     ParsedPullRequest,
     ParsedRemote,
@@ -17,14 +17,14 @@ from omnigent.git_providers import (
     resolve_pr_url,
     resolve_remote,
 )
-from omnigent.git_providers.azure_devops import (
+from pantheon.git_providers.azure_devops import (
     PROVIDER,
     AzureRepo,
     canonical_pr_url,
     parse_azure_devops_pr_url,
     parse_azure_devops_remote,
 )
-from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+from pantheon.runner.session_prs import PullRequestRef, SessionPrRegistry
 
 CANONICAL = "https://dev.azure.com/org/project/_git/repo/pullrequest/42"
 REPO = AzureRepo("org", "project", "repo")
@@ -37,8 +37,8 @@ def isolated_registry(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterat
     """Hide ambient provider host configuration and start from the built-in providers."""
     monkeypatch.setattr(metadata, "entry_points", lambda **_: ())
     for name in (
-        "OMNIGENT_GIT_PROVIDER_AZURE_DEVOPS_HOSTS",
-        "OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS",
+        "PANTHEON_GIT_PROVIDER_AZURE_DEVOPS_HOSTS",
+        "PANTHEON_GIT_PROVIDER_GITHUB_HOSTS",
         "GH_HOST",
         "XDG_CONFIG_HOME",
     ):
@@ -54,7 +54,7 @@ def test_descriptor_is_the_registered_azure_devops_provider() -> None:
     assert PROVIDER.id == "azure_devops"
     assert PROVIDER.display_name == "Azure DevOps"
     assert PROVIDER.default_hosts == ("dev.azure.com", "ssh.dev.azure.com")
-    assert PROVIDER.facets.pull_requests == "omnigent.runner.git_providers.azure_devops"
+    assert PROVIDER.facets.pull_requests == "pantheon.runner.git_providers.azure_devops"
 
 
 # ── Remotes ─────────────────────────────────────────────────────────────────
@@ -372,7 +372,7 @@ def test_other_hosts_do_not_match(host: str) -> None:
 def test_configured_hosts_are_not_claimed(monkeypatch: pytest.MonkeyPatch) -> None:
     # Azure DevOps Server is out of scope: the URL parsers read only the Services hosts.
     monkeypatch.setenv(
-        "OMNIGENT_GIT_PROVIDER_AZURE_DEVOPS_HOSTS", "ado.example.test, Other.Example.Test"
+        "PANTHEON_GIT_PROVIDER_AZURE_DEVOPS_HOSTS", "ado.example.test, Other.Example.Test"
     )
 
     assert not PROVIDER.matches_host("ADO.example.test", EnvInstances())

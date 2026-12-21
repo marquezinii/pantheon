@@ -132,7 +132,7 @@ describe("the setup-project skill's closing blocks", () => {
   const skill = readFileSync(
     path.resolve(
       path.dirname(fileURLToPath(import.meta.url)),
-      "../../../omnigent/resources/skills/setup-project/SKILL.md",
+      "../../../pantheon/resources/skills/setup-project/SKILL.md",
     ),
     "utf8",
   );

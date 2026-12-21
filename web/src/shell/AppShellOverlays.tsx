@@ -169,12 +169,12 @@ export const AppShellOverlays = memo(function AppShellOverlays({
         position="top-center"
         visibleToasts={100}
         offset={{
-          top: "calc(1rem + var(--omnigent-safe-top))",
+          top: "calc(1rem + var(--pantheon-safe-top))",
           right: "1rem",
           bottom: updateOverlayToastOffset(updateOverlayHeight),
         }}
         mobileOffset={{
-          top: "calc(1rem + var(--omnigent-safe-top))",
+          top: "calc(1rem + var(--pantheon-safe-top))",
           right: "1rem",
           bottom: updateOverlayToastOffset(updateOverlayHeight),
         }}

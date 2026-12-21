@@ -310,15 +310,15 @@ const SERVER_TOOL_RE = /^([A-Za-z0-9](?:[\w-]*?[A-Za-z0-9])?)__([A-Za-z0-9][\s\S
 /**
  * Split an MCP tool name into its server and tool: `mcp__linear__get_issue`
  * and `linear__get_issue` -> `{ server: "linear", tool: "get_issue" }`.
- * Omnigent's MCP server carries the built-in tools and proxies spec-declared
- * servers, so `mcp__omnigent__x` resolves as `x`.
+ * Pantheon's MCP server carries the built-in tools and proxies spec-declared
+ * servers, so `mcp__pantheon__x` resolves as `x`.
  */
 export function splitToolName(name: string): { server?: string; tool: string } {
   const bare = name.startsWith("mcp__") ? name.slice("mcp__".length) : name;
   const match = SERVER_TOOL_RE.exec(bare);
   if (match === null) return { tool: name };
   const [, server, tool] = match;
-  if (server === "omnigent") return splitToolName(tool!);
+  if (server === "pantheon") return splitToolName(tool!);
   return { server: server!, tool: tool! };
 }
 
@@ -369,7 +369,7 @@ const LEADING_VERBS = new Set([
 
 /**
  * A tool name as a sentence-case action label: `manage_todo_list` -> "Manage
- * todo list". Drops Omnigent's `sys_` prefix and a repeat of the server name
+ * todo list". Drops Pantheon's `sys_` prefix and a repeat of the server name
  * (`slack_read_api_call` on the slack server -> "Read API call").
  */
 export function humanizeToolName(tool: string, server?: string): string {
@@ -471,7 +471,7 @@ function argSummaryPart(key: string, value: unknown): string | null {
 
 /**
  * Action categories for the collapsed tool-run summary line. Names cover
- * the omnigent sys_* tools plus the native harness CLIs (Claude Code's
+ * the pantheon sys_* tools plus the native harness CLIs (Claude Code's
  * Bash/Read/Edit..., Codex's shell/apply_patch). Shell calls whose
  * command is a bare `ls` re-categorize as directory listings, matching
  * the Claude Code TUI's step summaries.
@@ -546,9 +546,9 @@ function runPhrase(category: RunCategory, n: number): string {
   }
 }
 
-/** A tool name without Omnigent's `mcp__omnigent__` prefix. */
-export function stripOmnigentPrefix(name: string): string {
-  return name.startsWith("mcp__omnigent__") ? name.slice("mcp__omnigent__".length) : name;
+/** A tool name without Pantheon's `mcp__pantheon__` prefix. */
+export function stripPantheonPrefix(name: string): string {
+  return name.startsWith("mcp__pantheon__") ? name.slice("mcp__pantheon__".length) : name;
 }
 
 // Login-shell wrapper Codex puts around every command, e.g.
@@ -587,7 +587,7 @@ function decodeShellWord(text: string): string | null {
 
 /** Whether `name` is a shell-command tool in any harness (Bash, shell, sys_os_shell...). */
 export function isShellTool(name: string): boolean {
-  return ownValue(RUN_CATEGORIES, stripOmnigentPrefix(name)) === "shell";
+  return ownValue(RUN_CATEGORIES, stripPantheonPrefix(name)) === "shell";
 }
 
 /** A shell tool call: the command line it ran and how its output is shaped. */
@@ -610,7 +610,7 @@ export function shellToolCall(name: string, args: Record<string, unknown>): Shel
   if (!isShellTool(name)) return null;
   const command = shellCommandArg(args);
   if (command === null) return null;
-  const bareName = stripOmnigentPrefix(name);
+  const bareName = stripPantheonPrefix(name);
   return {
     command: bareName === "shell" ? unwrapShellCommand(command) : command,
     outputFormat: ownValue(SHELL_OUTPUT_FORMATS, bareName) ?? "plain",
@@ -655,7 +655,7 @@ export function shellCommandPreview(script: string): { firstLine: string; moreLi
 
 /** The action category of a tool call, e.g. `Bash("ls")` -> "list". */
 export function toolCallCategory(call: ToolRunCall): RunCategory | "other" {
-  const name = stripOmnigentPrefix(call.name);
+  const name = stripPantheonPrefix(call.name);
   const category = ownValue(RUN_CATEGORIES, name) ?? "other";
   if (category === "shell") {
     const raw = call.args ? (shellCommandArg(call.args) ?? "") : "";
@@ -756,7 +756,7 @@ function withPath(verb: string, raw: unknown): ToolTitle | null {
 }
 
 function sessionTitle(verb: string, args: Record<string, unknown>): ToolTitle | null {
-  // The named spawn schema (omnigent/tools/builtins/spawn.py) sends `agent`/`title`.
+  // The named spawn schema (pantheon/tools/builtins/spawn.py) sends `agent`/`title`.
   const tool = asString(args.tool) ?? asString(args.agent);
   const session = asString(args.session) ?? asString(args.title);
   if (tool === null || session === null) return null;

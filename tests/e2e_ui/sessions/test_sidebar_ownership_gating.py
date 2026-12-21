@@ -15,7 +15,7 @@ The behavior under test:
   snapshot and is unaffected — but the sidebar affordances are owner-only.
 
 Runs against a dedicated multi-user server: the shared ``live_server`` is
-single-user (``OMNIGENT_LOCAL_SINGLE_USER=1``), which hides the Shared filter
+single-user (``PANTHEON_LOCAL_SINGLE_USER=1``), which hides the Shared filter
 AND the Share item entirely, so the ownership split can't be observed there.
 The multi-user server clears that marker and declares an admin identity, exactly
 like a Databricks Apps / SSO-proxy install — the deployment shape this gating
@@ -51,7 +51,7 @@ from tests.e2e_ui.sessions._sidebar_helpers import choose_session_filter
 
 # Edit access (2) is the interesting non-owner case: it proves the sidebar gates
 # on ownership, not level — an EDIT holder still can't rename/share from the
-# sidebar. Mirrors LEVEL_EDIT in omnigent/server/auth.py.
+# sidebar. Mirrors LEVEL_EDIT in pantheon/server/auth.py.
 _LEVEL_EDIT = 2
 
 _FILTER = '[data-testid="session-filter"]'

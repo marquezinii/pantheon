@@ -1,7 +1,7 @@
 import { type ComponentType, useRef } from "react";
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { usePantheonAnalytics } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { useSettingsOwnership } from "@/pages/settings/search/settingsOwnership";
 
@@ -26,7 +26,7 @@ export function IconSegmentedControl<T extends string>({
   componentId?: string;
   items: readonly IconSegmentedOption<T>[];
 }) {
-  const { trackValueChange } = useOmnigentAnalytics();
+  const { trackValueChange } = usePantheonAnalytics();
   const refs = useRef(new Map<T, HTMLButtonElement | null>());
   // Under a Settings owner the group is that row's control, and each radio one of its choices.
   const owned = useSettingsOwnership();

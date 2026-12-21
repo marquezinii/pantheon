@@ -3,7 +3,7 @@
 // `apply_patch` carries a per-file diff from the harness; a full-file write
 // carries only the new content.
 
-import { stripOmnigentPrefix } from "@/lib/toolTitle";
+import { stripPantheonPrefix } from "@/lib/toolTitle";
 import { firstLine, isRecord, parseToolOutput } from "@/lib/toolValue";
 import type { FileEditRequest } from "@/lib/types";
 
@@ -56,10 +56,10 @@ const CONTEXT_LINES = 2;
 // edits; a changed region past the remaining budget is a whole-block replacement.
 const MAX_LINE_DIFF_CELLS = 250_000;
 
-/** Claude `Edit`/`MultiEdit`, Omnigent `sys_os_edit`, Pi and OpenCode `edit`. */
+/** Claude `Edit`/`MultiEdit`, Pantheon `sys_os_edit`, Pi and OpenCode `edit`. */
 const EDIT_PAIR_TOOLS = new Set(["Edit", "MultiEdit", "sys_os_edit", "edit"]);
 
-/** Claude `Write`, Omnigent `sys_os_write`, Pi and OpenCode `write`. */
+/** Claude `Write`, Pantheon `sys_os_write`, Pi and OpenCode `write`. */
 const WRITE_TOOLS = new Set(["Write", "sys_os_write", "write"]);
 
 // Outputs that say a write created its file: Claude, and OpenCode's newer write
@@ -92,7 +92,7 @@ export function getFileEditDiff(
   args: Record<string, unknown>,
   output: string | null = null,
 ): FileEditDiff | null {
-  const tool = stripOmnigentPrefix(name);
+  const tool = stripPantheonPrefix(name);
   if (EDIT_PAIR_TOOLS.has(tool)) return pairsDiff(editPairs(args), editPath(args));
   if (tool === "apply_patch") return patchChangesDiff(args.changes);
   if (WRITE_TOOLS.has(tool)) {

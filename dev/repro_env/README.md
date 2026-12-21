@@ -82,17 +82,17 @@ process/database state produces an explicit error. The three connection
 variables must be supplied together; use the wrapper rather than setting only
 one of them.
 
-Standalone UI runs give each pytest process a private `OMNIGENT_CONFIG_HOME`
+Standalone UI runs give each pytest process a private `PANTHEON_CONFIG_HOME`
 seeded with copies of the user `config.yaml` and file-backed `secrets.json`, so
 native mock fixtures never edit the real files. When the caller sets
-`OMNIGENT_CONFIG_HOME`, the fixtures instead save its existing provider config
+`PANTHEON_CONFIG_HOME`, the fixtures instead save its existing provider config
 to an owner-only `.e2e-backup` file next to the resolved target before replacing
 it and restore it on exit. A config symlink remains intact. If the test process
 is killed, recover that backup before retrying; subsequent runs refuse to
 overwrite it.
 
 Arbitrary Python/Playwright commands also work with the wrapper. They receive
-`OMNIGENT_REPRO_SERVER_URL`, `OMNIGENT_REPRO_MODEL_URL`, `OMNIGENT_REPRO_RUNNER_ID`,
+`PANTHEON_REPRO_SERVER_URL`, `PANTHEON_REPRO_MODEL_URL`, `PANTHEON_REPRO_RUNNER_ID`,
 and the prepared runner's `CLAUDE_CONFIG_DIR`. The URLs are valid only inside that invocation;
 reuse session IDs across invocations, not the temporary URLs. HTTP, SSE and
 terminal WebSockets all use the same product endpoints. Put shared files in the
@@ -112,7 +112,7 @@ connectivity check; the authored test decides whether the reported bug occurred.
 These mocks validate native integration, not live-provider/model behavior.
 
 `python -m dev.repro_env status` prints startup status. Inspect
-`.omnigent/repro-env/` for process logs, product logs under `data/`, provider
+`.pantheon/repro-env/` for process logs, product logs under `data/`, provider
 configuration, database and model request statistics. Connection failures must
 be reported with their actual diagnostics; do not substitute callbacks or fake
 terminal output and claim a real native turn.

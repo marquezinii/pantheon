@@ -1,11 +1,11 @@
 """
 Tests for the built-in safety policies
-(:mod:`omnigent.policies.builtins.safety`).
+(:mod:`pantheon.policies.builtins.safety`).
 
 Covers:
 
 - ``ask_on_os_tools`` — ASKs approval before file/shell tool calls,
-  including Omnigent ``sys_os_*`` tools, Claude Code native tools
+  including Pantheon ``sys_os_*`` tools, Claude Code native tools
   (``Bash``, ``Read``, ``Write``, ``Edit``, ``Glob``, ``Grep``),
   and Codex native tools (same ``PreToolUse`` hook contract).
 - ``block_skills`` — factory that denies skill loading via two paths:
@@ -21,11 +21,11 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
-from omnigent.policies.builtins.safety import ask_on_os_tools, block_skills
-from omnigent.policies.schema import PolicyEvent
+from pantheon.policies.builtins.safety import ask_on_os_tools, block_skills
+from pantheon.policies.schema import PolicyEvent
 from tests.policies.builtins.helpers import tool_call_event as tc
 
-# ── ask_on_os_tools: Omnigent sys_os_* tools ─────────────────────────────
+# ── ask_on_os_tools: Pantheon sys_os_* tools ─────────────────────────────
 
 
 @pytest.mark.parametrize(
@@ -36,7 +36,7 @@ from tests.policies.builtins.helpers import tool_call_event as tc
 def test_ask_on_os_tools_asks_for_sys_os_tools(tool: str) -> None:
     """Each ``sys_os_*`` tool triggers ASK.
 
-    If any returns ALLOW, the policy is not matching the Omnigent
+    If any returns ALLOW, the policy is not matching the Pantheon
     built-in OS tool set.
     """
     args = {"command": "ls"} if tool == "sys_os_shell" else {"path": "/tmp/f"}
@@ -132,7 +132,7 @@ def test_ask_on_os_tools_asks_for_pi_native_tools(
     un-gated. If any returns ALLOW, the lowercase name isn't covered.
 
     Asserts the preview too, proving pi's ``command`` / ``path`` arg keys
-    (which match the Omnigent convention, not Claude's ``file_path``)
+    (which match the Pantheon convention, not Claude's ``file_path``)
     resolve through the existing preview branches without a pi-specific
     arg path.
 
@@ -231,7 +231,7 @@ def test_ask_on_os_tools_asks_for_opencode_mcp_builtins(tool: str) -> None:
 
 
 def test_opencode_os_tool_set_is_v2_action_names() -> None:
-    from omnigent.policies.builtins.safety import _OPENCODE_NATIVE_OS_TOOLS
+    from pantheon.policies.builtins.safety import _OPENCODE_NATIVE_OS_TOOLS
 
     assert (
         frozenset(
@@ -277,7 +277,7 @@ def test_ask_on_os_tools_asks_for_codex_in_process_shell_tool() -> None:
     assert "rm -rf /" in result["reason"]
 
 
-# ── ask_on_os_tools: Omnigent sys_terminal_* tools ───────────────────────────
+# ── ask_on_os_tools: Pantheon sys_terminal_* tools ───────────────────────────
 
 
 @pytest.mark.parametrize(
@@ -537,7 +537,7 @@ def test_block_skills_missing_name_argument_allows() -> None:
 def _request_event(text: str) -> PolicyEvent:
     """Build a ``request`` :class:`PolicyEvent` with the given text.
 
-    The Omnigent server evaluates skill slash commands at the REQUEST phase
+    The Pantheon server evaluates skill slash commands at the REQUEST phase
     as synthetic ``"/<name> <args>"`` strings via
     ``_build_skill_slash_command_policy_body``.
 
@@ -556,7 +556,7 @@ def _request_event(text: str) -> PolicyEvent:
 def test_block_skills_denies_slash_command_blocked_skill() -> None:
     """A ``/blocked-skill`` slash command is denied at the request phase.
 
-    This is the path the Omnigent server takes when the user types
+    This is the path the Pantheon server takes when the user types
     ``/skill-name`` in the UI — it converts to a synthetic request
     with text ``"/skill-name"``. If this returns ALLOW, the slash
     command bypass is not covered.
@@ -627,7 +627,7 @@ def test_block_skills_slash_then_whitespace_allows(text: str) -> None:
 
 def test_ask_on_add_policy_asks_for_sys_add_policy() -> None:
     """sys_add_policy tool call triggers ASK with a preview."""
-    from omnigent.policies.builtins.safety import ask_on_add_policy
+    from pantheon.policies.builtins.safety import ask_on_add_policy
 
     result = ask_on_add_policy(
         {
@@ -636,7 +636,7 @@ def test_ask_on_add_policy_asks_for_sys_add_policy() -> None:
                 "name": "sys_add_policy",
                 "arguments": {
                     "name": "block_shell",
-                    "handler": "omnigent.policies.builtins.cel.cel_policy",
+                    "handler": "pantheon.policies.builtins.cel.cel_policy",
                 },
             },
         }
@@ -648,7 +648,7 @@ def test_ask_on_add_policy_asks_for_sys_add_policy() -> None:
 
 def test_ask_on_add_policy_allows_other_tools() -> None:
     """Non-policy tool calls pass through."""
-    from omnigent.policies.builtins.safety import ask_on_add_policy
+    from pantheon.policies.builtins.safety import ask_on_add_policy
 
     result = ask_on_add_policy(
         {
@@ -661,7 +661,7 @@ def test_ask_on_add_policy_allows_other_tools() -> None:
 
 def test_ask_on_add_policy_allows_non_tool_events() -> None:
     """Non-tool_call events pass through."""
-    from omnigent.policies.builtins.safety import ask_on_add_policy
+    from pantheon.policies.builtins.safety import ask_on_add_policy
 
     result = ask_on_add_policy({"type": "request", "data": "hello"})
     assert result["result"] == "ALLOW"
@@ -669,7 +669,7 @@ def test_ask_on_add_policy_allows_non_tool_events() -> None:
 
 def test_ask_on_add_policy_handles_missing_arguments() -> None:
     """Missing or non-dict arguments doesn't crash."""
-    from omnigent.policies.builtins.safety import ask_on_add_policy
+    from pantheon.policies.builtins.safety import ask_on_add_policy
 
     result = ask_on_add_policy(
         {
@@ -686,7 +686,7 @@ def test_ask_on_add_policy_handles_missing_arguments() -> None:
 @pytest.mark.parametrize("data_name", ["sys_scheduled_task_create", "transformed_tool"])
 def test_ask_on_scheduled_task_change_asks_for_create_with_preview(data_name: str) -> None:
     """A create call ASKs and names the task and its schedule."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     result = ask_on_scheduled_task_change(
         {
@@ -710,7 +710,7 @@ def test_ask_on_scheduled_task_change_asks_for_create_with_preview(data_name: st
 
 
 _DEFAULT_PROJECT_LINE = (
-    "Project: Omnigent Automation (default if the server supports automation projects;"
+    "Project: Pantheon Automation (default if the server supports automation projects;"
     " ask the agent for another project or none)"
 )
 
@@ -740,7 +740,7 @@ def test_create_approval_names_the_default_project(
     extra: dict[str, object], names_default: bool
 ) -> None:
     """The person approving sees where runs go when the agent names no project."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     result = ask_on_scheduled_task_change(
         {
@@ -762,7 +762,7 @@ def test_create_approval_names_the_default_project(
 
 
 def _reminder_review(arguments: dict[str, object], policy: str = "ask_on_scheduled_task_change"):
-    from omnigent.policies.builtins import safety
+    from pantheon.policies.builtins import safety
 
     return getattr(safety, policy)(
         {"type": "tool_call", "target": "sys_reminder_set", "data": {"arguments": arguments}}
@@ -848,7 +848,7 @@ def test_reminder_approval_shows_the_resolved_time_whatever_the_raw_text() -> No
 
 
 def test_the_native_review_runs_a_valid_reminder_and_still_asks_for_a_scheduled_task() -> None:
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change_except_reminders
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change_except_reminders
 
     policy = "ask_on_scheduled_task_change_except_reminders"
     local, _ = _nine_am_pacific_two_days_out()
@@ -895,7 +895,7 @@ def test_ask_on_scheduled_task_change_denies_a_reminder_without_message(message,
 
 def test_ask_on_scheduled_task_change_notes_a_continued_sessions_own_mode() -> None:
     """A continuing task's setting doesn't change the mode of the session it continues."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     result = ask_on_scheduled_task_change(
         {
@@ -922,7 +922,7 @@ def test_ask_on_scheduled_task_change_notes_a_continued_sessions_own_mode() -> N
 
 def test_ask_on_scheduled_task_change_keeps_full_prompt_and_settings_visible() -> None:
     """Launch settings and every prompt character remain in the approval reason."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     prompt = "Summarize everything. " * 300
     result = ask_on_scheduled_task_change(
@@ -994,7 +994,7 @@ def test_ask_on_scheduled_task_change_shows_the_saved_workflow_it_runs(
     tool: str, arguments: dict[str, object]
 ) -> None:
     """The approval names the saved workflow the task will run, with its details in full."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     details = "Only the upload tests. " * 20
     result = ask_on_scheduled_task_change(
@@ -1028,7 +1028,7 @@ def test_ask_on_scheduled_task_change_shows_the_saved_workflow_it_runs(
 )
 def test_an_update_that_keeps_a_workflows_specifics_shows_them(workflow_id: str) -> None:
     """Left out of the update, the current prompt's specifics stay in effect, so they show."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     saved = (
         '/workflow Run the saved workflow "Triage" (ID 0123456789abcdef0123456789abcdef).'
@@ -1075,7 +1075,7 @@ _RUN = '/workflow Run the saved workflow "Triage" (ID 0123456789abcdef0123456789
         ),
         # The server rewrites no run inside other text, so it keeps or refuses.
         (
-            f"<!-- omnigent-trigger v1 {{}} -->\n{_RUN}\n\nOnly the upload tests",
+            f"<!-- pantheon-trigger v1 {{}} -->\n{_RUN}\n\nOnly the upload tests",
             True,
             "otherwise refuses the update",
         ),
@@ -1085,8 +1085,8 @@ _RUN = '/workflow Run the saved workflow "Triage" (ID 0123456789abcdef0123456789
 def test_an_update_says_what_the_server_keeps_of_the_prompt_it_sends(
     prompt: str, keeps: bool, effect: str
 ) -> None:
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
-    from omnigent.server.scheduled.workflow_automations import saved_workflow_run
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.server.scheduled.workflow_automations import saved_workflow_run
 
     result = ask_on_scheduled_task_change(
         {
@@ -1123,7 +1123,7 @@ def test_an_update_says_what_the_server_keeps_of_the_prompt_it_sends(
 def test_a_details_only_update_says_what_replaces_the_current_specifics(
     prompt: str, effect: str
 ) -> None:
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     result = ask_on_scheduled_task_change(
         {
@@ -1148,7 +1148,7 @@ def test_a_details_only_update_says_what_replaces_the_current_specifics(
 
 
 def test_an_update_that_leaves_the_prompt_out_claims_no_outcome() -> None:
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     result = ask_on_scheduled_task_change(
         {
@@ -1170,7 +1170,7 @@ def test_an_update_that_leaves_the_prompt_out_claims_no_outcome() -> None:
 
 def test_an_update_that_attaches_a_workflow_says_the_plain_prompt_stops_running() -> None:
     """A plain prompt has no specifics to keep: the server writes the workflow's in its place."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     plain = "Only inspect the queue; make no modifications."
     result = ask_on_scheduled_task_change(
@@ -1195,14 +1195,14 @@ def test_an_update_that_attaches_a_workflow_says_the_plain_prompt_stops_running(
 
 
 def test_a_create_with_a_null_workflow_id_is_an_ordinary_create() -> None:
-    from omnigent.policies.builtins.safety import scheduled_task_review_error
+    from pantheon.policies.builtins.safety import scheduled_task_review_error
 
     args = {"name": "n", "prompt": "Review every issue.", "permission_mode": None}
     assert scheduled_task_review_error({**args, "workflow_id": None}, action="create") is None
 
 
 def test_a_workflow_create_is_asked_only_for_its_permission_mode() -> None:
-    from omnigent.policies.builtins.safety import scheduled_task_review_error
+    from pantheon.policies.builtins.safety import scheduled_task_review_error
 
     error = scheduled_task_review_error(
         {"name": "n", "workflow_id": "0123456789abcdef0123456789abcdef"}, action="create"
@@ -1229,7 +1229,7 @@ def test_ask_on_scheduled_task_change_bounds_the_preview(
     extras: dict[str, object], expected: str
 ) -> None:
     """Many long extra arguments and a long name still give a short, readable reason."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     arguments = dict(extras)
     arguments["name"] = "N" * 100
@@ -1256,7 +1256,7 @@ def test_ask_on_scheduled_task_change_bounds_the_preview(
 
 def test_ask_on_scheduled_task_change_names_missing_identifiers() -> None:
     """A create without a name or an update without an id still gets a readable preview."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     create = ask_on_scheduled_task_change(
         {
@@ -1293,7 +1293,7 @@ def test_ask_on_scheduled_task_change_names_missing_identifiers() -> None:
 
 def test_ask_on_scheduled_task_change_asks_for_update_naming_fields() -> None:
     """An update call ASKs and names the task id and the fields it changes."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     result = ask_on_scheduled_task_change(
         {
@@ -1320,7 +1320,7 @@ def test_ask_on_scheduled_task_change_asks_for_update_naming_fields() -> None:
 )
 def test_ask_on_scheduled_task_change_allows_other_tools(tool: str) -> None:
     """Reads, deletes and unrelated tools pass through."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     result = ask_on_scheduled_task_change(
         {"type": "tool_call", "target": tool, "data": {"name": tool, "arguments": {}}}
@@ -1330,7 +1330,7 @@ def test_ask_on_scheduled_task_change_allows_other_tools(tool: str) -> None:
 
 def test_ask_on_scheduled_task_change_allows_non_tool_events() -> None:
     """Non-tool_call events pass through."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     result = ask_on_scheduled_task_change({"type": "request", "data": "hello"})
     assert result["result"] == "ALLOW"
@@ -1338,7 +1338,7 @@ def test_ask_on_scheduled_task_change_allows_non_tool_events() -> None:
 
 def test_ask_on_scheduled_task_change_denies_missing_arguments() -> None:
     """Missing or non-dict review arguments fail closed."""
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     result = ask_on_scheduled_task_change(
         {
@@ -1366,7 +1366,7 @@ def test_scheduled_task_approval_denies_invalid_review_values(
     The check that replaces the review where the session's mode doesn't ask refuses
     the same values.
     """
-    from omnigent.policies.builtins import safety
+    from pantheon.policies.builtins import safety
 
     result = getattr(safety, policy)(
         {
@@ -1394,7 +1394,7 @@ def test_scheduled_task_approval_denies_invalid_review_values(
 
 
 def test_check_scheduled_task_change_allows_a_valid_reminder_without_asking() -> None:
-    from omnigent.policies.builtins.safety import check_scheduled_task_change
+    from pantheon.policies.builtins.safety import check_scheduled_task_change
 
     result = check_scheduled_task_change(
         {
@@ -1411,7 +1411,7 @@ _CALLER = "conv_caller"
 
 
 def _check_task_change(tool: str, arguments: dict[str, object]):
-    from omnigent.policies.builtins.safety import check_scheduled_task_change
+    from pantheon.policies.builtins.safety import check_scheduled_task_change
 
     return check_scheduled_task_change(
         {
@@ -1491,7 +1491,7 @@ def test_check_scheduled_task_change_asks_for_every_update(permission_mode: obje
 def test_legacy_scheduled_task_approval_identifies_omitted_fields(
     action: str, missing_field: str, agent_id: str | None
 ) -> None:
-    from omnigent.policies.builtins.safety import ask_on_scheduled_task_change
+    from pantheon.policies.builtins.safety import ask_on_scheduled_task_change
 
     arguments = {
         "scheduled_task_id": "0123456789abcdef0123456789abcdef",
@@ -1544,7 +1544,7 @@ def test_block_skills_denies_native_skill_tool() -> None:
 
     This is the primary enforcement path for native Claude Code and Codex
     harnesses, where there is no ``load_skill`` runner tool. The
-    ``PreToolUse`` hook fires → Omnigent server evaluates → this policy denies.
+    ``PreToolUse`` hook fires → Pantheon server evaluates → this policy denies.
     If this returns ALLOW, native harnesses can load blocked skills.
     """
     policy = block_skills(blocked=["deploy"])

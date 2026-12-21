@@ -1493,7 +1493,7 @@ describe("Factory during project creation", () => {
         fireEvent.click(screen.getByRole("option", { name: "Desktop" }));
       }
       expect(screen.getByTestId("new-project-workspace")).toHaveTextContent(
-        "~/omnigent-projects/garden",
+        "~/pantheon-projects/garden",
       );
       fireEvent.click(screen.getByTestId("new-project-confirm"));
 
@@ -1506,7 +1506,7 @@ describe("Factory during project creation", () => {
       );
       expect(mocks.createDirectory).toHaveBeenCalledWith({
         hostId: host,
-        path: "~/omnigent-projects/garden",
+        path: "~/pantheon-projects/garden",
       });
     },
   );

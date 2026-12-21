@@ -281,7 +281,7 @@ describe("chromeCookieStore — system binaries", () => {
     // A fake snapshot keeps this test independent of a real sqlite3 binary.
     const fsImpl = {
       promises: {
-        mkdtemp: async () => path.join(os.tmpdir(), "omnigent-chrome-cookie-fake"),
+        mkdtemp: async () => path.join(os.tmpdir(), "pantheon-chrome-cookie-fake"),
         copyFile: async () => {},
         rm: async () => {},
       },
@@ -453,7 +453,7 @@ describe("chromeCookieStore — Chrome profile discovery", () => {
   }
 
   it("orders profiles by last_used and skips ones without a cookie DB", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-profiles-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-profiles-"));
     try {
       writeProfile(root, "Default", {
         localState: {
@@ -562,13 +562,13 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   }
 
   it("snapshots and reads only the rows that can apply to the host", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-db-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-db-"));
     try {
       const databasePath = path.join(root, "Cookies");
       makeCookieDb(databasePath);
       const tempDirsBefore = fs
         .readdirSync(os.tmpdir())
-        .filter((name) => name.startsWith("omnigent-chrome-cookie-"));
+        .filter((name) => name.startsWith("pantheon-chrome-cookie-"));
       const rows = await store.readCookieRows({
         cookieDbPath: databasePath,
         scopes: ["files.example.com"],
@@ -582,7 +582,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
       assert.equal(store.decodeCookieValue(sid, key), "sid-value");
       // The temp snapshot must not be left behind.
       assert.deepEqual(
-        fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith("omnigent-chrome-cookie-")),
+        fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith("pantheon-chrome-cookie-")),
         tempDirsBefore,
       );
     } finally {
@@ -591,7 +591,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("falls back to the legacy secure/httponly columns", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-legacy-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-legacy-"));
     try {
       const databasePath = path.join(root, "Cookies");
       makeCookieDb(databasePath, { legacyColumns: true });
@@ -632,7 +632,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   }
 
   it("never offers a scope Chrome holds no domain cookie for", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-psl-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-psl-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       const databasePath = path.join(root, "Default", "Cookies");
@@ -676,7 +676,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("skips partitioned (CHIPS) cookies instead of widening them", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-chips-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-chips-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       const databasePath = path.join(root, "Default", "Cookies");
@@ -698,7 +698,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("counts per profile for the preview without needing decryption", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-preview-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-preview-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       makeCookieDb(path.join(root, "Default", "Cookies"));
@@ -739,7 +739,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("imports the site's cookies into the given session and reports counts", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-import-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-import-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       makeCookieDb(path.join(root, "Default", "Cookies"));
@@ -766,7 +766,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("imports a parent domain when the user picks that scope", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-scope-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-scope-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       makeCookieDb(path.join(root, "Default", "Cookies"));
@@ -795,7 +795,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("refuses a scope that is not the page's host or its parent", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-badscope-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-badscope-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       makeCookieDb(path.join(root, "Default", "Cookies"));
@@ -817,7 +817,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("reports a keychain failure instead of throwing", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-keychain-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-keychain-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       makeCookieDb(path.join(root, "Default", "Cookies"));
@@ -838,7 +838,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("writes nothing when the tab leaves the site before the write", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-moved-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-moved-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       makeCookieDb(path.join(root, "Default", "Cookies"));
@@ -860,7 +860,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("counts cookies the session rejects instead of failing the import", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-reject-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-reject-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       makeCookieDb(path.join(root, "Default", "Cookies"));
@@ -885,7 +885,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("reports an unreadable database without echoing the command line", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-broken-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-broken-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       fs.writeFileSync(path.join(root, "Default", "Cookies"), "not a database");
@@ -901,7 +901,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
         }),
         (err) => {
           assert.equal(err.message, "Could not read Chrome's cookie database.");
-          assert.doesNotMatch(err.message, /sqlite3|omnigent-chrome-cookie-|\/Users\//);
+          assert.doesNotMatch(err.message, /sqlite3|pantheon-chrome-cookie-|\/Users\//);
           return true;
         },
       );
@@ -911,7 +911,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("reports an unknown profile instead of importing", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-noprofile-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-noprofile-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       makeCookieDb(path.join(root, "Default", "Cookies"));
@@ -930,7 +930,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("counts every website's importable cookies per profile for the preview", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-all-preview-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-all-preview-"));
     try {
       for (const dir of ["Default", "Profile 2", "Profile 3", "Profile 4"]) {
         fs.mkdirSync(path.join(root, dir));
@@ -978,7 +978,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("imports every website's cookies and reports the same count as the preview", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-all-import-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-all-import-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       makeCookieDb(path.join(root, "Default", "Cookies"));
@@ -1014,7 +1014,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("imports a profile too large for one sqlite3 run, still without partitioned cookies", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-all-large-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-all-large-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       // Over 4 MB of values: several batches, each past execFile's default 1 MiB output cap.
@@ -1051,7 +1051,7 @@ describe("chromeCookieStore — sqlite3 reader", { skip: !hasSqlite3 }, () => {
   });
 
   it("writes nothing for every website when the profile, key or database fails", async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-chrome-all-fail-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-chrome-all-fail-"));
     try {
       fs.mkdirSync(path.join(root, "Default"));
       makeCookieDb(path.join(root, "Default", "Cookies"));

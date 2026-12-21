@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-import omnigent.conversation_browser as browser
+import pantheon.conversation_browser as browser
 from tests.budgets import budget
 
 
@@ -36,10 +36,10 @@ def test_conversation_url_prefixes_local_server_base_path(
     base path (else the SPA loads at a path its router basename does not match
     and renders blank); a remote --server is never prefixed. Probe-free: the
     match is against the recorded pidfile, stubbed here for determinism."""
-    from omnigent.host import local_server
+    from pantheon.host import local_server
 
     monkeypatch.setattr(local_server, "_read_local_server_pid_file", lambda: (4242, 6767))
-    monkeypatch.setenv("OMNIGENT_WEB_BASE_PATH", "/proxy/6767")
+    monkeypatch.setenv("PANTHEON_WEB_BASE_PATH", "/proxy/6767")
 
     # Local managed server -> link carries the prefix.
     assert (
@@ -205,19 +205,19 @@ def test_open_conversation_link_warns_when_opener_raises_oserror(
 def test_conversation_url_maps_workspace_hosted_server_to_ui_mount(tmp_path, monkeypatch) -> None:
     """Workspace-hosted servers link to the SPA mount with the org selector.
 
-    The server base is the API proxy (``/api/2.0/omnigent``) — linking
+    The server base is the API proxy (``/api/2.0/pantheon``) — linking
     there returns JSON, not the web UI. The browser URL must land on
-    ``/omnigent`` and carry ``?o=<org>`` recorded by ``omnigent
+    ``/pantheon`` and carry ``?o=<org>`` recorded by ``pantheon
     login`` so multi-org workspaces open in the right one.
     """
-    from omnigent.cli_auth import store_databricks_auth
-    from omnigent.conversation_browser import conversation_url
+    from pantheon.cli_auth import store_databricks_auth
+    from pantheon.conversation_browser import conversation_url
 
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path",
+        "pantheon.cli_auth._token_file_path",
         lambda: tmp_path / "auth_tokens.json",
     )
-    server = "https://example.databricks.com/api/2.0/omnigent"
+    server = "https://example.databricks.com/api/2.0/pantheon"
     store_databricks_auth(
         server,
         "https://example.databricks.com",
@@ -226,7 +226,7 @@ def test_conversation_url_maps_workspace_hosted_server_to_ui_mount(tmp_path, mon
 
     url = conversation_url(server, "conv_abc123")
 
-    assert url == ("https://example.databricks.com/omnigent/c/conv_abc123?o=2850744067564480")
+    assert url == ("https://example.databricks.com/pantheon/c/conv_abc123?o=2850744067564480")
 
 
 def test_conversation_url_workspace_hosted_without_org_record(tmp_path, monkeypatch) -> None:
@@ -235,27 +235,27 @@ def test_conversation_url_workspace_hosted_without_org_record(tmp_path, monkeypa
     Single-org workspaces resolve fine without it; inventing an org id
     would be worse than omitting it.
     """
-    from omnigent.conversation_browser import conversation_url
+    from pantheon.conversation_browser import conversation_url
 
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path",
+        "pantheon.cli_auth._token_file_path",
         lambda: tmp_path / "auth_tokens.json",
     )
 
-    url = conversation_url("https://example.databricks.com/api/2.0/omnigent", "conv_abc123")
+    url = conversation_url("https://example.databricks.com/api/2.0/pantheon", "conv_abc123")
 
-    assert url == "https://example.databricks.com/omnigent/c/conv_abc123"
+    assert url == "https://example.databricks.com/pantheon/c/conv_abc123"
 
 
 def test_conversation_url_plain_server_unchanged(tmp_path, monkeypatch) -> None:
     """Non-workspace servers keep the plain /c/<id> link shape."""
-    from omnigent.conversation_browser import conversation_url
+    from pantheon.conversation_browser import conversation_url
 
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path",
+        "pantheon.cli_auth._token_file_path",
         lambda: tmp_path / "auth_tokens.json",
     )
-    monkeypatch.setattr("omnigent.host.local_server._read_local_server_pid_file", lambda: None)
+    monkeypatch.setattr("pantheon.host.local_server._read_local_server_pid_file", lambda: None)
 
     assert (
         conversation_url("http://127.0.0.1:6767", "conv_abc123")
@@ -274,11 +274,11 @@ def test_conversation_url_plain_server_unchanged(tmp_path, monkeypatch) -> None:
         ("https://app.databricksapps.com/c/conv_abc/", "https://app.databricksapps.com"),
         ("http://127.0.0.1:6767/c/conv_abc", "http://127.0.0.1:6767"),
         # Workspace web-UI mount keeps its prefix; only the route is trimmed.
-        ("https://ws.databricks.com/omnigent/c/conv_abc", "https://ws.databricks.com/omnigent"),
+        ("https://ws.databricks.com/pantheon/c/conv_abc", "https://ws.databricks.com/pantheon"),
         # Real server bases must survive untouched.
         (
-            "https://ws.databricks.com/api/2.0/omnigent",
-            "https://ws.databricks.com/api/2.0/omnigent",
+            "https://ws.databricks.com/api/2.0/pantheon",
+            "https://ws.databricks.com/api/2.0/pantheon",
         ),
         ("http://127.0.0.1:6767", "http://127.0.0.1:6767"),
         # A path that merely contains /c/ elsewhere is not a conversation route.
@@ -312,7 +312,7 @@ def test_strip_conversation_path_inverts_conversation_url(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda _url: None)
+    monkeypatch.setattr("pantheon.cli_auth.load_databricks_org_id", lambda _url: None)
     base = "https://app.databricksapps.com"
     link = browser.conversation_url(base, "conv_abc123")
     assert link == f"{base}/c/conv_abc123"
@@ -330,7 +330,7 @@ def test_announce_conversation_url_echo_sink(
 
     :returns: None.
     """
-    monkeypatch.setattr("omnigent.host.local_server._read_local_server_pid_file", lambda: None)
+    monkeypatch.setattr("pantheon.host.local_server._read_local_server_pid_file", lambda: None)
     captured: list[str] = []
     url = browser.announce_conversation_url(
         base_url="http://127.0.0.1:6767",
@@ -355,7 +355,7 @@ def test_announce_conversation_url_defaults_to_stderr(
     :param capsys: Pytest capture fixture.
     :returns: None.
     """
-    monkeypatch.setattr("omnigent.host.local_server._read_local_server_pid_file", lambda: None)
+    monkeypatch.setattr("pantheon.host.local_server._read_local_server_pid_file", lambda: None)
     browser.announce_conversation_url(
         base_url="http://127.0.0.1:6767",
         conversation_id="x",
@@ -369,10 +369,10 @@ def test_announce_conversation_url_defaults_to_stderr(
     ("url", "expected"),
     [
         # A plain conversation link keeps host + route only.
-        ("http://127.0.0.1:6767/c/conv_abc", "omnigent://127.0.0.1:6767/c/conv_abc"),
+        ("http://127.0.0.1:6767/c/conv_abc", "pantheon://127.0.0.1:6767/c/conv_abc"),
         # Mounts and selectors cannot be represented faithfully.
         (
-            "https://ws.databricks.com/omnigent/c/conv_abc?o=123",
+            "https://ws.databricks.com/pantheon/c/conv_abc?o=123",
             None,
         ),
         # Local base paths are not discoverable by the desktop.
@@ -380,10 +380,10 @@ def test_announce_conversation_url_defaults_to_stderr(
             "http://127.0.0.1:6767/proxy/6767/c/conv_abc",
             None,
         ),
-        # Server-home URLs (what `omnigent start` opens) map to the root link.
-        ("http://127.0.0.1:6767", "omnigent://127.0.0.1:6767/"),
-        ("https://ws.databricks.com/omnigent/", None),
-        ("https://example.com/", "omnigent://example.com/"),
+        # Server-home URLs (what `pantheon start` opens) map to the root link.
+        ("http://127.0.0.1:6767", "pantheon://127.0.0.1:6767/"),
+        ("https://ws.databricks.com/pantheon/", None),
+        ("https://example.com/", "pantheon://example.com/"),
         ("http://localhost:6767/?o=123", None),
         ("http://localhost:6767/#settings", None),
         ("http://user:password@localhost:6767/", None),
@@ -391,14 +391,14 @@ def test_announce_conversation_url_defaults_to_stderr(
         # The desktop shell would infer the wrong scheme, so keep the browser URL.
         ("http://10.0.0.5:6767/c/conv_abc", None),
         ("https://localhost:6767/c/conv_abc", None),
-        ("http://[::1]:6767/", "omnigent://[::1]:6767/"),
+        ("http://[::1]:6767/", "pantheon://[::1]:6767/"),
         # Non-http(s) input has no deep link.
-        ("omnigent://x/c/y", None),
+        ("pantheon://x/c/y", None),
         ("not a url", None),
     ],
 )
 def test_deep_link_url(url: str, expected: str | None) -> None:
-    """Web UI URLs rewrite to omnigent:// deep links carrying host + SPA route.
+    """Web UI URLs rewrite to pantheon:// deep links carrying host + SPA route.
 
     :param url: Input browser URL.
     :param expected: Expected deep link, or None.
@@ -419,14 +419,14 @@ def test_open_conversation_url_desktop_falls_back_to_browser(
 
     def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
         """
-        Reject ``omnigent://`` URLs the way ``open`` does with no handler.
+        Reject ``pantheon://`` URLs the way ``open`` does with no handler.
 
-        :param args: Opener argv, e.g. ``["open", "omnigent://h/c/x"]``.
+        :param args: Opener argv, e.g. ``["open", "pantheon://h/c/x"]``.
         :param kwargs: Ignored subprocess options.
         :returns: A completed process; non-zero for deep links.
         """
         calls.append(args)
-        return subprocess.CompletedProcess(args, 1 if args[1].startswith("omnigent:") else 0)
+        return subprocess.CompletedProcess(args, 1 if args[1].startswith("pantheon:") else 0)
 
     monkeypatch.setattr(browser.sys, "platform", "darwin")
     monkeypatch.setattr(browser.subprocess, "run", fake_run)
@@ -436,7 +436,7 @@ def test_open_conversation_url_desktop_falls_back_to_browser(
     assert opened is True
     assert len(calls) == 2
     assert calls[0][0] == "open"
-    assert calls[0][1].startswith("omnigent://127.0.0.1:6767/c/conv_abc?desktop_ack=")
+    assert calls[0][1].startswith("pantheon://127.0.0.1:6767/c/conv_abc?desktop_ack=")
     assert calls[1] == ["open", "http://127.0.0.1:6767/c/conv_abc"]
 
 
@@ -453,7 +453,7 @@ def test_desktop_requires_acknowledgment(monkeypatch: pytest.MonkeyPatch, handle
     def open_url(url: str) -> bool:
         """Emulate installed handlers, including one that ignores root links."""
         opened.append(url)
-        if not url.startswith("omnigent:"):
+        if not url.startswith("pantheon:"):
             return True
         if handler == "missing":
             raise FileNotFoundError("no opener")
@@ -509,7 +509,7 @@ def test_desktop_linux_delayed_opener_failure(
     def open_url(url: str) -> bool:
         """Use the real asynchronous controller for desktop dispatch."""
         opened.append(url)
-        if url.startswith("omnigent:"):
+        if url.startswith("pantheon:"):
             assert controller.open(url) is True
         return True
 
@@ -525,7 +525,7 @@ def test_desktop_linux_delayed_opener_failure(
     "url",
     [
         "http://localhost:6767/proxy/6767/",
-        "https://workspace.example.com/omnigent/?o=123",
+        "https://workspace.example.com/pantheon/?o=123",
         "https://localhost:6767/",
     ],
 )

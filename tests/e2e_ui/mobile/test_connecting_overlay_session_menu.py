@@ -112,7 +112,7 @@ def test_connecting_overlay_keeps_session_menu_usable(
     base_url, session_id = seeded_session
     httpx.patch(
         f"{base_url}/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.ui": "terminal"}},
+        json={"labels": {"pantheon.ui": "terminal"}},
         timeout=10.0,
     ).raise_for_status()
 

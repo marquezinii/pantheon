@@ -1,4 +1,4 @@
-"""Tests for the Codex goal routes (``omnigent/server/routes/codex/sessions.py``).
+"""Tests for the Codex goal routes (``pantheon/server/routes/codex/sessions.py``).
 
 Goal state lives in the Codex app-server, so every route is a thin forward
 to the session's runner with careful handling of the ways that forward can
@@ -20,19 +20,19 @@ import pytest
 from fastapi.responses import JSONResponse
 from starlette.datastructures import State
 
-from omnigent._wrapper_labels import CODEX_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
-from omnigent.entities import Conversation
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server import schemas
-from omnigent.server.auth import LEVEL_READ
-from omnigent.server.host_registry import RunnerExitReports
-from omnigent.server.routes import sessions as session_routes
-from omnigent.server.routes._sessions.helpers import _HostLaunchAttempt
-from omnigent.server.routes.codex import sessions as codex
-from omnigent.server.routes.sessions import _RunnerForwardResult
-from omnigent.stores import ConversationStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon._wrapper_labels import CODEX_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
+from pantheon.entities import Conversation
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server import schemas
+from pantheon.server.auth import LEVEL_READ
+from pantheon.server.host_registry import RunnerExitReports
+from pantheon.server.routes import sessions as session_routes
+from pantheon.server.routes._sessions.helpers import _HostLaunchAttempt
+from pantheon.server.routes.codex import sessions as codex
+from pantheon.server.routes.sessions import _RunnerForwardResult
+from pantheon.stores import ConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import recorded_statements
 from tests.server.helpers import create_session_for_agent, create_test_agent
 
@@ -250,7 +250,7 @@ async def test_start_on_bound_host_surfaces_harness_not_configured(
     monkeypatch.setattr(codex, "_launch_runner_on_host", _launch)
     state = State()
     state.host_registry = {"h1": object()}
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         await _start(_conv(host_id="h1"), state)
     assert exc.value.code == ErrorCode.HARNESS_NOT_CONFIGURED
     assert "no codex" in str(exc.value)
@@ -270,7 +270,7 @@ async def test_start_on_bound_host_relaunches_a_managed_sandbox(
     assert await _start(_conv(host_id="managed"), state, _Store(None)) is None
 
     relaunch_outcome["value"] = True
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         await _start(_conv(host_id="managed"), state, _Store(None))
     assert exc.value.code == ErrorCode.NOT_FOUND
 
@@ -285,7 +285,7 @@ async def test_start_on_bound_host_relaunches_a_managed_sandbox(
 async def test_initialize_runner_requires_the_session_and_runs_the_handshake(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         await codex._initialize_codex_goal_runner(SESSION, httpx.AsyncClient(), _Store(None))
     assert exc.value.code == ErrorCode.NOT_FOUND
 
@@ -539,11 +539,11 @@ async def test_forward_does_not_reclassify_other_timeouts_or_cancellation(
 
 
 async def test_goal_session_guard() -> None:
-    with pytest.raises(OmnigentError) as missing:
+    with pytest.raises(PantheonError) as missing:
         await codex._require_codex_native_goal_session(SESSION, _Store(None))
     assert missing.value.code == ErrorCode.NOT_FOUND
 
-    with pytest.raises(OmnigentError) as wrong:
+    with pytest.raises(PantheonError) as wrong:
         await codex._require_codex_native_goal_session(SESSION, _Store(_conv(labels={})))
     assert wrong.value.code == ErrorCode.INVALID_INPUT
 
@@ -581,7 +581,7 @@ def test_goal_session_read_refuses_a_grant_revoked_on_another_replica(
 
     assert read().id == codex_session
     assert other_replica.revoke(reader, codex_session)
-    with pytest.raises(OmnigentError) as revoked:
+    with pytest.raises(PantheonError) as revoked:
         read()
     assert revoked.value.code == ErrorCode.NOT_FOUND
 
@@ -603,7 +603,7 @@ def test_goal_session_read_selects_the_session_once(
             found = codex._read_codex_native_goal_session(
                 caller, session_id, LEVEL_READ, permissions, conversations
             ).id
-        except OmnigentError as error:
+        except PantheonError as error:
             found = error.code
 
     assert found == (codex_session if exists else ErrorCode.NOT_FOUND)
@@ -626,7 +626,7 @@ async def test_goal_read_timeout_is_an_error_instead_of_an_absent_snapshot(
 
     response = await client.get(
         f"/v1/sessions/{codex_session}/codex_goal",
-        headers={"X-Omnigent-Codex-Goal-Read": "strict"} if strict else {},
+        headers={"X-Pantheon-Codex-Goal-Read": "strict"} if strict else {},
     )
 
     assert response.status_code == 504
@@ -658,7 +658,7 @@ async def test_get_goal_without_a_runner_preserves_legacy_or_strict_semantics(
     read_mode: str | None,
 ) -> None:
     staged = _StagedForward(monkeypatch, None)
-    headers = {"X-Omnigent-Codex-Goal-Read": read_mode} if read_mode else {}
+    headers = {"X-Pantheon-Codex-Goal-Read": read_mode} if read_mode else {}
     resp = await client.get(f"/v1/sessions/{codex_session}/codex_goal", headers=headers)
     if read_mode == "strict":
         assert resp.status_code == 503, resp.text
@@ -699,7 +699,7 @@ async def test_get_goal_preserves_unavailable_runner_payloads(
 
     response = await client.get(
         f"/v1/sessions/{codex_session}/codex_goal",
-        headers={"X-Omnigent-Codex-Goal-Read": "strict"} if strict else {},
+        headers={"X-Pantheon-Codex-Goal-Read": "strict"} if strict else {},
     )
 
     if strict:
@@ -723,7 +723,7 @@ async def test_get_goal_preserves_confirmed_runner_availability(
 
     response = await client.get(
         f"/v1/sessions/{codex_session}/codex_goal",
-        headers={"X-Omnigent-Codex-Goal-Read": "strict"} if strict else {},
+        headers={"X-Pantheon-Codex-Goal-Read": "strict"} if strict else {},
     )
 
     assert response.status_code == 200, response.text
@@ -768,7 +768,7 @@ async def test_get_goal_strict_transport_failure_is_unavailable(
         monkeypatch.setattr(session_routes, "_get_runner_client", _get_client)
         resp = await client.get(
             f"/v1/sessions/{codex_session}/codex_goal",
-            headers={"X-Omnigent-Codex-Goal-Read": "strict"},
+            headers={"X-Pantheon-Codex-Goal-Read": "strict"},
         )
 
     assert resp.status_code == 503, resp.text
@@ -785,7 +785,7 @@ async def test_get_goal_preserves_legacy_null_only_for_background_reads(
     _StagedForward(monkeypatch, _result(200, {"goal": None}))
     resp = await client.get(
         f"/v1/sessions/{codex_session}/codex_goal",
-        headers={"X-Omnigent-Codex-Goal-Read": "strict"} if strict else {},
+        headers={"X-Pantheon-Codex-Goal-Read": "strict"} if strict else {},
     )
     if strict:
         assert resp.status_code == 503, resp.text
@@ -805,7 +805,7 @@ async def test_get_goal_returns_the_runner_goal(
     _StagedForward(monkeypatch, _result(200, {"goal": _goal(token_budget=5000)}))
     resp = await client.get(
         f"/v1/sessions/{codex_session}/codex_goal",
-        headers={"X-Omnigent-Codex-Goal-Read": "strict"} if strict else {},
+        headers={"X-Pantheon-Codex-Goal-Read": "strict"} if strict else {},
     )
     assert resp.status_code == 200, resp.text
     assert resp.json()["goal"]["objective"] == "keep tests green"

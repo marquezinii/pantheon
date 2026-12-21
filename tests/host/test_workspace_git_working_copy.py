@@ -17,7 +17,7 @@ import pytest
 from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from pantheon.api.workspace.v1alpha1.workspace_pb2 import (
     CHANGE_STATUS_ADDED,
     CHANGE_STATUS_CONFLICTED,
     CHANGE_STATUS_DELETED,
@@ -49,8 +49,8 @@ from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
     ResolveWorkingCopyBaseRequest,
     ResolveWorkingCopyBaseResponse,
 )
-from omnigent.host.workspace_git import runner, working_copy
-from omnigent.host.workspace_git.working_copy import (
+from pantheon.host.workspace_git import runner, working_copy
+from pantheon.host.workspace_git.working_copy import (
     UnlistedFile,
     list_working_copy_changes,
     parse_raw_diff,
@@ -390,7 +390,7 @@ async def test_base_reads_stop_at_the_allowance_without_partial_text(
     # The server's own limit, lowered so a larger request needs no 10 MiB blob.
     if maximum_bytes > 100_000:
         monkeypatch.setattr(
-            "omnigent.host.workspace_git.working_copy.DEFAULT_MAXIMUM_READ_BYTES", 50_000
+            "pantheon.host.workspace_git.working_copy.DEFAULT_MAXIMUM_READ_BYTES", 50_000
         )
     root = _repository(tmp_path / "repo")
     _write(root / "big.txt", "x" * 100_000)

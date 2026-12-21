@@ -7,10 +7,10 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.planes.api import CostEvent, SessionEventsRequest, TurnEndedEvent
-from omnigent.planes.session_events import SessionEventSender
-from omnigent.server.feature_flags import Feature, FeatureFlags
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.planes.api import CostEvent, SessionEventsRequest, TurnEndedEvent
+from pantheon.planes.session_events import SessionEventSender
+from pantheon.server.feature_flags import Feature, FeatureFlags
 from tests._helpers.statements import recorded_statements
 from tests.factory.test_notifications import _Board
 from tests.planes._fixtures import assert_fixture_hashes, fixture_pairs
@@ -101,7 +101,7 @@ async def test_flushes_at_threshold_or_after_one_second(
     # A real loop catches missed cross-thread wakes and the timer's low-traffic path.
     transport = _Transport()
     if count == 50:
-        monkeypatch.setattr("omnigent.planes.session_events.FLUSH_SECONDS", 60.0)
+        monkeypatch.setattr("pantheon.planes.session_events.FLUSH_SECONDS", 60.0)
     sender = SessionEventSender(transport)
     if flush_failure:
         # An unexpected flush error must not kill the only consumer of future events.
@@ -112,7 +112,7 @@ async def test_flushes_at_threshold_or_after_one_second(
             raise RuntimeError("injected flush failure")
 
         monkeypatch.setattr(sender, "flush", fail_once)
-        monkeypatch.setattr("omnigent.planes.session_events.FLUSH_SECONDS", 0.01)
+        monkeypatch.setattr("pantheon.planes.session_events.FLUSH_SECONDS", 0.01)
     sender.start()
     try:
         for index in range(count):
@@ -226,9 +226,9 @@ async def test_gate_and_direct_hook_equivalence_during_version_skew(
     # Real beta costs expose systematic loss while a receiver upgrades behind a cached probe.
     from dataclasses import replace
 
-    from omnigent.factory.beta import cost, usage
-    from omnigent.planes.api import PLANE_API_HEADER
-    from omnigent.planes.http_client import HttpSessionEvents
+    from pantheon.factory.beta import cost, usage
+    from pantheon.planes.api import PLANE_API_HEADER
+    from pantheon.planes.http_client import HttpSessionEvents
 
     board = _Board(db_uri)
     runtime = board.factory
@@ -316,12 +316,12 @@ async def test_captured_account_generation_survives_delivery(
     # Real account-fenced writes expose authority lost when a queued event crosses processes.
     from sqlalchemy.orm import Session
 
-    from omnigent.db.account_authority import account_authority_scope, account_checks_scope
-    from omnigent.db.db_models import SqlUser
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.planes.handlers import SharedTokenAuth, create_project_plane_app
-    from omnigent.planes.http_client import HttpSessionEvents
-    from omnigent.planes.inprocess import InProcessSessionEvents
+    from pantheon.db.account_authority import account_authority_scope, account_checks_scope
+    from pantheon.db.db_models import SqlUser
+    from pantheon.db.utils import get_or_create_engine
+    from pantheon.planes.handlers import SharedTokenAuth, create_project_plane_app
+    from pantheon.planes.http_client import HttpSessionEvents
+    from pantheon.planes.inprocess import InProcessSessionEvents
 
     board = _Board(db_uri)
     runtime = board.factory
@@ -404,8 +404,8 @@ async def test_receiver_preserves_turn_deduplication_and_cost_day(
     import time
     from datetime import UTC, datetime
 
-    from omnigent.factory.beta import cost, usage
-    from omnigent.planes.inprocess import InProcessSessionEvents
+    from pantheon.factory.beta import cost, usage
+    from pantheon.planes.inprocess import InProcessSessionEvents
 
     board = _Board(db_uri)
     runtime = board.factory
@@ -438,8 +438,8 @@ async def test_receiver_preserves_turn_deduplication_and_cost_day(
     try:
         receiver = InProcessSessionEvents(runtime)
         if form == "http":
-            from omnigent.planes.handlers import SharedTokenAuth, create_project_plane_app
-            from omnigent.planes.http_client import HttpSessionEvents
+            from pantheon.planes.handlers import SharedTokenAuth, create_project_plane_app
+            from pantheon.planes.http_client import HttpSessionEvents
 
             app = SimpleNamespace(
                 state=SimpleNamespace(
@@ -461,7 +461,7 @@ async def test_receiver_preserves_turn_deduplication_and_cost_day(
             assert counts["counts"] == {"turn.ended": 1}
 
             # A second writer can opt out after the sender check has warmed this cache.
-            from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
+            from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
 
             assert runtime.session_events_open(project.id)
             SqlAlchemyFactorySettingsStore(db_uri).update(
@@ -485,7 +485,7 @@ async def test_private_event_auth_gate_and_validation_grid(
     runtime_init: None, db_uri: str, tmp_path
 ) -> None:
     # Real owner/project flags catch ambient-user rejection without weakening query-free shutdown.
-    from omnigent.planes.handlers import SharedTokenAuth, create_project_plane_app
+    from pantheon.planes.handlers import SharedTokenAuth, create_project_plane_app
     from tests.server.test_factory_lifecycle import _app
 
     board = _Board(db_uri)
@@ -532,16 +532,16 @@ async def test_private_event_auth_gate_and_validation_grid(
                     response = await client.post(
                         path,
                         json={"workspace_id": 41, "events": events},
-                        headers={} if token is None else {"X-Omnigent-Plane-Token": token},
+                        headers={} if token is None else {"X-Pantheon-Plane-Token": token},
                     )
                 assert response.status_code == expected
-                assert response.headers["X-Omnigent-Plane-Api"] == "1.2"
+                assert response.headers["X-Pantheon-Plane-Api"] == "1.2"
                 if expected != 200:
                     assert not statements
             response = await client.post(
                 path,
                 json={"workspace_id": 42, "events": []},
-                headers={"X-Omnigent-Plane-Token": "plane-token"},
+                headers={"X-Pantheon-Plane-Token": "plane-token"},
             )
             assert response.status_code == 503
             with workspace_scope(41):
@@ -551,7 +551,7 @@ async def test_private_event_auth_gate_and_validation_grid(
             response = await client.post(
                 path,
                 json={"workspace_id": 41, "events": []},
-                headers={"X-Omnigent-Plane-Token": "plane-token"},
+                headers={"X-Pantheon-Plane-Token": "plane-token"},
             )
             assert response.status_code == 503
     finally:
@@ -563,16 +563,16 @@ async def test_private_event_auth_gate_and_validation_grid(
 @pytest.mark.parametrize("failure", ["timeout", 404, 503, 401, 403, 409, 422, 200])
 async def test_http_batches_are_not_retried(failure: str | int) -> None:
     # Ambiguous acknowledgements must not replay additive cost deltas.
-    from omnigent.planes.http_client import HttpSessionEvents
+    from pantheon.planes.http_client import HttpSessionEvents
 
     attempts: list[httpx.Request] = []
 
     def server(request: httpx.Request) -> httpx.Response:
         if request.method == "OPTIONS":
-            return httpx.Response(405, headers={"X-Omnigent-Plane-Api": "1.1"})
+            return httpx.Response(405, headers={"X-Pantheon-Plane-Api": "1.1"})
         attempts.append(request)
         assert request.extensions["timeout"]["read"] == 2.0
-        assert request.headers["X-Databricks-Omnigent-Slice-Key"] == "project"
+        assert request.headers["X-Databricks-Pantheon-Slice-Key"] == "project"
         if failure == "timeout":
             raise httpx.ReadTimeout("lost", request=request)
         return httpx.Response(int(failure), json={})
@@ -596,8 +596,8 @@ async def test_http_batches_are_not_retried(failure: str | int) -> None:
 @pytest.mark.asyncio
 async def test_event_fixture_replays_through_client_and_handler(db_uri: str) -> None:
     # Frozen wire bytes cover optional boundaries and unknown fields across releases.
-    from omnigent.planes.handlers import SharedTokenAuth, create_project_plane_app
-    from omnigent.planes.http_client import HttpSessionEvents
+    from pantheon.planes.handlers import SharedTokenAuth, create_project_plane_app
+    from pantheon.planes.http_client import HttpSessionEvents
 
     board = _Board(db_uri)
     with workspace_scope(41):
@@ -616,7 +616,7 @@ async def test_event_fixture_replays_through_client_and_handler(db_uri: str) -> 
                 response = await raw.post(
                     f"/internal/v1/projects/{project.id}/session-events",
                     json={**wire, "future_optional": True},
-                    headers={"X-Omnigent-Plane-Token": "plane-token", "X-Workspace-Id": "999"},
+                    headers={"X-Pantheon-Plane-Token": "plane-token", "X-Workspace-Id": "999"},
                 )
                 assert response.status_code == 200 and response.json() == reply
             async with HttpSessionEvents(

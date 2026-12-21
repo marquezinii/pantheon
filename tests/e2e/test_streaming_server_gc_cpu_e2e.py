@@ -6,7 +6,7 @@ throughout; each full (generation-2) collection walks every tracked object the s
 still holds, including the large, permanent heap it built at import and startup
 (modules, routes, schemas, stores).
 
-This boots a real ``omnigent server`` on SQLite, a real host, and openai-agents
+This boots a real ``pantheon server`` on SQLite, a real host, and openai-agents
 sessions on runners the host launches, all answering from the mock LLM with long
 replies streamed one word per delta. Two SSE subscribers per session read
 ``GET /v1/sessions/{id}/stream`` while each session runs back-to-back turns for a
@@ -17,7 +17,7 @@ generation; the test reads it at the window's edges.
 Correctness always runs: every turn completes, both subscribers of a session receive
 the same deltas, each reply arrives exactly as the mock scripted it and is persisted
 as the session's assistant message, cyclic garbage made after startup is still
-collected, the server's RSS stays flat, and ``OMNIGENT_SERVER_GC_FREEZE=0`` leaves the
+collected, the server's RSS stays flat, and ``PANTHEON_SERVER_GC_FREEZE=0`` leaves the
 startup heap tracked.
 
 The budget is on full collections: their CPU per delivered delta, counting every
@@ -27,10 +27,10 @@ the total but not budgeted, since that common, load-sensitive share would only b
 the comparison. The window must deliver at least ``MIN_BUDGET_DELTAS`` deltas and run
 at least one full collection, so the budget never passes on a window that observed
 nothing. The budget is a constant, identical on every branch. CPU time depends on the
-machine, so the budget assertion runs only with ``OMNIGENT_CPU_BUDGETS=1``, which also
+machine, so the budget assertion runs only with ``PANTHEON_CPU_BUDGETS=1``, which also
 raises the load to 20 sessions for 60 s:
 
-    OMNIGENT_CPU_BUDGETS=1 .venv/bin/python -m pytest \
+    PANTHEON_CPU_BUDGETS=1 .venv/bin/python -m pytest \
         tests/e2e/test_streaming_server_gc_cpu_e2e.py -q -s -p no:randomly
 """
 
@@ -189,7 +189,7 @@ def _serve():
 _gc.callbacks.append(_on_gc)
 _threading.Thread(target=_serve, name="test-gc-probe", daemon=True).start()
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -725,7 +725,7 @@ def test_streaming_server_full_gc_cpu_within_budget(measured: Measured) -> None:
 
 
 def test_gc_freeze_opt_out_leaves_startup_heap_tracked(tmp_path: Path) -> None:
-    """With ``OMNIGENT_SERVER_GC_FREEZE=0`` the server freezes nothing at startup."""
+    """With ``PANTHEON_SERVER_GC_FREEZE=0`` the server freezes nothing at startup."""
     # The interpreter's own permanent generation, before any code runs.
     interpreter_frozen = int(
         subprocess.run(
@@ -740,7 +740,7 @@ def test_gc_freeze_opt_out_leaves_startup_heap_tracked(tmp_path: Path) -> None:
     with isolated_local_server(
         tmp_path / "server",
         bootstrap=_GC_PROBE_BOOTSTRAP,
-        env={_PROBE_ENV: str(probe_dir), "OMNIGENT_SERVER_GC_FREEZE": "0"},
+        env={_PROBE_ENV: str(probe_dir), "PANTHEON_SERVER_GC_FREEZE": "0"},
     ) as base_url:
         httpx.get(f"{base_url}/health", timeout=10, trust_env=False).raise_for_status()
         frozen = GcProbe(probe_dir).snapshot(freeze_count=True)["frozen"]

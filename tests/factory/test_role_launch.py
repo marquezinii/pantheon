@@ -5,16 +5,16 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.factory.role_launch import (
+from pantheon.errors import PantheonError
+from pantheon.factory.role_launch import (
     require_role_launch_flags,
     role_codex_report_args,
     role_permission_args,
     role_relaunch_args,
 )
-from omnigent.native.native_coding_agents import NATIVE_CODING_AGENTS
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
-from omnigent.stores.conversation_store import (
+from pantheon.native.native_coding_agents import NATIVE_CODING_AGENTS
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.stores.conversation_store import (
     PROJECT_IDENTITY_LABEL_KEY,
     ROLE_APPROVAL_REQUIRED_LABEL_KEY,
 )
@@ -50,9 +50,9 @@ def test_native_default_is_explicit_or_refused(harness: str) -> None:
         assert role_relaunch_args(harness, ROLE, args) == args
         assert role_relaunch_args(harness, ROLE, None) == args
     else:
-        with pytest.raises(OmnigentError, match="explicit"):
+        with pytest.raises(PantheonError, match="explicit"):
             role_permission_args(harness, None)
-        with pytest.raises(OmnigentError, match="explicit"):
+        with pytest.raises(PantheonError, match="explicit"):
             role_relaunch_args(harness, ROLE, None)
 
 
@@ -76,15 +76,15 @@ def test_stored_safe_modes_round_trip(harness: str, mode: str) -> None:
 )
 @pytest.mark.parametrize("role", [ROLE, {ROLE_APPROVAL_REQUIRED_LABEL_KEY: "1"}])
 def test_user_flags_are_refused_at_start_and_relaunch(flag: str, role: dict[str, str]) -> None:
-    with pytest.raises(OmnigentError, match="launch args"):
+    with pytest.raises(PantheonError, match="launch args"):
         require_role_launch_flags([flag])
-    with pytest.raises(OmnigentError, match="launch args"):
+    with pytest.raises(PantheonError, match="launch args"):
         role_relaunch_args("claude-native", role, ["--permission-mode", "default", flag])
     assert role_relaunch_args("claude-native", {}, [flag]) == [flag]
 
 
 def test_custom_codex_profiles_are_not_assumed_safe() -> None:
-    with pytest.raises(OmnigentError, match="launch args"):
+    with pytest.raises(PantheonError, match="launch args"):
         role_codex_report_args(
             ROLE, ["-c", 'default_permissions="custom"', "-c", 'approval_policy="on-request"']
         )
@@ -96,12 +96,12 @@ def test_custom_codex_profiles_are_not_assumed_safe() -> None:
 async def test_rejected_permission_reports_write_nothing(
     harness: str, role: dict[str, str]
 ) -> None:
-    from omnigent.entities.conversation import Conversation
-    from omnigent.server.routes._sessions.helpers import (
+    from pantheon.entities.conversation import Conversation
+    from pantheon.server.routes._sessions.helpers import (
         _persist_external_codex_approval_mode_change,
         _persist_external_permission_mode_change,
     )
-    from omnigent.server.schemas import SessionEventInput
+    from pantheon.server.schemas import SessionEventInput
 
     args = role_permission_args(harness, None)
     session = Conversation(
@@ -132,7 +132,7 @@ async def test_rejected_permission_reports_write_nothing(
                 "terminal_launch_args": ["--sandbox", "danger-full-access"],
             },
         )
-    with pytest.raises(OmnigentError, match="skips approval"):
+    with pytest.raises(PantheonError, match="skips approval"):
         await persist(session.id, session, event, store)
     assert store.mock_calls == []
     assert role_relaunch_args(harness, ROLE, session.terminal_launch_args) == args
@@ -157,12 +157,12 @@ async def test_rejected_permission_reports_write_nothing(
 async def test_codex_reports_persist_explicit_role_permissions(
     mode: str | None, profile: bool, reviewer: str | None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.entities.conversation import Conversation
-    from omnigent.harnesses.codex_native.forwarder import _codex_terminal_launch_args_from_settings
-    from omnigent.server.routes._sessions.helpers import (
+    from pantheon.entities.conversation import Conversation
+    from pantheon.harnesses.codex_native.forwarder import _codex_terminal_launch_args_from_settings
+    from pantheon.server.routes._sessions.helpers import (
         _persist_external_codex_approval_mode_change,
     )
-    from omnigent.server.schemas import SessionEventInput
+    from pantheon.server.schemas import SessionEventInput
 
     settings = {
         "approvalPolicy": "on-request",
@@ -185,8 +185,8 @@ async def test_codex_reports_persist_explicit_role_permissions(
         labels=ROLE,
         terminal_launch_args=[],
     )
-    from omnigent.server.routes._sessions import helpers
-    from omnigent.server.routes._sessions.common import _CODEX_NATIVE_APPROVAL_MODE_LABEL_KEY
+    from pantheon.server.routes._sessions import helpers
+    from pantheon.server.routes._sessions.common import _CODEX_NATIVE_APPROVAL_MODE_LABEL_KEY
 
     store = Mock()
     publish = Mock()

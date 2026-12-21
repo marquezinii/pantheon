@@ -1,6 +1,6 @@
 // Runs in the Browser tab's page, not in the app: main loads it into a React page on demand
 // (vite.browser-react-desktop.config.ts builds it on its own), and page scripts call
-// `window.omnigentReact`. bippy reads React's dev data; it never instruments React.
+// `window.pantheonReact`. bippy reads React's dev data; it never instruments React.
 import {
   type Fiber,
   getDisplayName,
@@ -27,7 +27,7 @@ export interface ReactDetails {
   enclosing?: true;
   /** The element is markup React didn't render (raw HTML, nodes other code added). */
   outsideReact?: true;
-  /** What the page itself says about the element (`window.omnigentPageDetails`), as it said it. */
+  /** What the page itself says about the element (`window.pantheonPageDetails`), as it said it. */
   page?: unknown;
 }
 
@@ -149,13 +149,13 @@ function boundedReply(said: unknown): unknown {
 }
 
 /**
- * What the page says about `el` through `window.omnigentPageDetails(element)`, which
+ * What the page says about `el` through `window.pantheonPageDetails(element)`, which
  * returns `{ lines: [{ label, value }] }` (or a promise of it); bounded. Nothing when
  * the page doesn't offer, throws, or answers after PAGE_DETAILS_MS.
  */
 async function pageDetails(el: Element): Promise<unknown> {
   // The window's own property only: a page element with that id isn't a function.
-  const offer = Object.getOwnPropertyDescriptor(window, "omnigentPageDetails")?.value;
+  const offer = Object.getOwnPropertyDescriptor(window, "pantheonPageDetails")?.value;
   if (typeof offer !== "function") return undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const began = performance.now();
@@ -241,7 +241,7 @@ function enclosingComponentElement(el: Element): Element | null {
 
 declare global {
   interface Window {
-    omnigentReact?: {
+    pantheonReact?: {
       version: 1;
       describe: typeof describe;
       enclosingComponentElement: typeof enclosingComponentElement;
@@ -250,8 +250,8 @@ declare global {
 }
 
 // Defined as the window's own property, so a page element with the same id can't stand in.
-if (window.omnigentReact?.version !== 1) {
-  Object.defineProperty(window, "omnigentReact", {
+if (window.pantheonReact?.version !== 1) {
+  Object.defineProperty(window, "pantheonReact", {
     value: { version: 1, describe, enclosingComponentElement },
     configurable: true,
     writable: true,

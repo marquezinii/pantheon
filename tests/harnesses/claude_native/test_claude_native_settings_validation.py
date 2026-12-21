@@ -16,9 +16,9 @@ from unittest.mock import AsyncMock, Mock, call
 import psutil
 import pytest
 
-from omnigent.harnesses.claude_native import settings_validation as validation
-from omnigent.inner import terminal as terminal_module
-from omnigent.inner.terminal import TerminalInstance
+from pantheon.harnesses.claude_native import settings_validation as validation
+from pantheon.inner import terminal as terminal_module
+from pantheon.inner.terminal import TerminalInstance
 from tests._helpers.polling import poll_until_async
 from tests.harnesses.claude_native._settings_validation_helpers import (
     CAPTURED_DOCTOR as _CAPTURED_DOCTOR,
@@ -531,8 +531,8 @@ async def test_validator_refuses_unavailable_launch_context_without_starting_it(
 async def test_validator_preserves_real_fork_workspace_and_private_control_denials(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, mode: str
 ) -> None:
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-    from omnigent.inner.terminal import create_terminal_instance
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+    from pantheon.inner.terminal import create_terminal_instance
 
     workspace = tmp_path / "workspace"
     (workspace / "subdir").mkdir(parents=True)

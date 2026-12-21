@@ -1,4 +1,4 @@
-"""Tests for the ``omnigent usage`` command and its renderer."""
+"""Tests for the ``pantheon usage`` command and its renderer."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
-from omnigent.cli import _render_usage, cli
+from pantheon.cli import _render_usage, cli
 
 _REPORT: dict[str, Any] = {
     "cost_today": 1.5,
@@ -109,10 +109,10 @@ class _FakeClient:
 
 @pytest.fixture()
 def _stub_usage_fetch(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("omnigent.cli._load_effective_config", dict)
-    monkeypatch.setattr("omnigent.cli._resolve_attach_server", lambda *a, **k: "http://x")
-    monkeypatch.setattr("omnigent.chat._remote_headers", lambda **k: {})
-    monkeypatch.setattr("omnigent.server_rejection.RateLimitRetryingClient", _FakeClient)
+    monkeypatch.setattr("pantheon.cli._load_effective_config", dict)
+    monkeypatch.setattr("pantheon.cli._resolve_attach_server", lambda *a, **k: "http://x")
+    monkeypatch.setattr("pantheon.chat._remote_headers", lambda **k: {})
+    monkeypatch.setattr("pantheon.server_rejection.RateLimitRetryingClient", _FakeClient)
 
 
 @pytest.mark.usefixtures("_stub_usage_fetch")

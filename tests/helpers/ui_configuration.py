@@ -15,10 +15,10 @@ import pytest
 from tests.helpers import ui_timings as timings
 from tests.helpers.ui_url_safety import DEV_PORTS, unsafe_ui_base_url_reason
 
-_ALLOW_DEV_BASE_URL_ENV = "OMNIGENT_E2E_ALLOW_DEV_BASE_URL"
-_CONFIG_HOME_ENV = "OMNIGENT_CONFIG_HOME"
+_ALLOW_DEV_BASE_URL_ENV = "PANTHEON_E2E_ALLOW_DEV_BASE_URL"
+_CONFIG_HOME_ENV = "PANTHEON_CONFIG_HOME"
 # Marks a config home created by this suite, so xdist workers replace it.
-_SUITE_CONFIG_HOME_ENV = "OMNIGENT_UI_TESTS_CONFIG_HOME"
+_SUITE_CONFIG_HOME_ENV = "PANTHEON_UI_TESTS_CONFIG_HOME"
 _CONFIG_HOME_KEY = pytest.StashKey[tuple[Path, dict[str, str | None]]]()
 _CLAUDE_MOCK_MODEL = "claude-sonnet-4-20250514"
 _CODEX_MOCK_MODEL = "gpt-4o"
@@ -44,7 +44,7 @@ class ServerState(dict[str, object]):
 
 
 def prepared_repro_environment() -> dict[str, str]:
-    keys = ("OMNIGENT_REPRO_SERVER_URL", "OMNIGENT_REPRO_MODEL_URL", "OMNIGENT_REPRO_RUNNER_ID")
+    keys = ("PANTHEON_REPRO_SERVER_URL", "PANTHEON_REPRO_MODEL_URL", "PANTHEON_REPRO_RUNNER_ID")
     values = {key: os.environ.get(key, "") for key in keys}
     if any(values.values()) and not all(values.values()):
         missing = ", ".join(key for key, value in values.items() if not value)
@@ -101,15 +101,15 @@ def _isolate_config_home(config: pytest.Config) -> None:
     suite_owned = inherited is not None and inherited == os.environ.get(_SUITE_CONFIG_HOME_ENV)
     if (inherited is not None and not suite_owned) or (
         config.getoption("--ui-base-url", default=None)
-        or os.environ.get("OMNIGENT_REPRO_SERVER_URL")
+        or os.environ.get("PANTHEON_REPRO_SERVER_URL")
         # An xdist controller spawns nothing; each worker makes its own copy.
         or (config.getoption("numprocesses", default=0) and timings.xdist_worker(config) is None)
     ):
         return
-    from omnigent.config import global_config_path
+    from pantheon.config import global_config_path
 
     source = global_config_path().parent
-    home = Path(tempfile.mkdtemp(prefix="omnigent-ui-config-"))
+    home = Path(tempfile.mkdtemp(prefix="pantheon-ui-config-"))
     # File-backed provider secrets live beside the config they resolve for.
     for name in ("config.yaml", "secrets.json"):
         if (source / name).is_file():
@@ -157,7 +157,7 @@ def validate_native_claude_mock_routing(mock_llm_server_url: str) -> None:
     Callers must opt in to the ``claude_managed_settings`` fixture so pytest's
     ambient isolation does not hide settings the child process will still read.
     """
-    from omnigent.onboarding.ambient import claude_managed_gateway
+    from pantheon.onboarding.ambient import claude_managed_gateway
 
     managed_url, _ = claude_managed_gateway()
     if managed_url and managed_url.rstrip("/") != mock_llm_server_url.rstrip("/"):
@@ -170,7 +170,7 @@ def validate_native_claude_mock_routing(mock_llm_server_url: str) -> None:
 
 
 @contextlib.contextmanager
-def temp_omnigent_mock_config(
+def temp_pantheon_mock_config(
     mock_llm_server_url: str, harness: str, *, workflow_owned: bool = False
 ) -> Generator[None, None, None]:
     """Temporarily write a mock provider config in the selected config home.
@@ -178,7 +178,7 @@ def temp_omnigent_mock_config(
     Native credential helpers may read provider configuration on every turn,
     so the mock config stays in place for the fixture's full lifetime.
     Restores the original file (or removes it) on exit. Raises ``RuntimeError``
-    when ``OMNIGENT_CONFIG_HOME`` is unset rather than writing the user's config.
+    when ``PANTHEON_CONFIG_HOME`` is unset rather than writing the user's config.
 
     :param mock_llm_server_url: Base URL of the mock LLM server, e.g.
         ``"http://127.0.0.1:51235"``.
@@ -193,12 +193,12 @@ def temp_omnigent_mock_config(
     if not os.environ.get(_CONFIG_HOME_ENV):
         raise RuntimeError(
             f"{_CONFIG_HOME_ENV} is unset, so the mock provider config would overwrite "
-            "the real ~/.omnigent/config.yaml. Run under the tests/e2e_ui conftest, which "
+            "the real ~/.pantheon/config.yaml. Run under the tests/e2e_ui conftest, which "
             f"sets a private {_CONFIG_HOME_ENV}, or set it to the config home that the "
             "server and runner under test use."
         )
 
-    from omnigent.config import global_config_path
+    from pantheon.config import global_config_path
 
     # Back up and restore the target without replacing a user's config symlink.
     config_path = global_config_path().resolve()

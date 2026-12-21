@@ -54,12 +54,12 @@ export function SideChatSettings({
 }) {
   const queryClient = useQueryClient();
   const state = useConversationEntryState(session.id);
-  const nativeSide = session.labels?.["omnigent.codex_native.agent_nickname"] === "Side chat";
+  const nativeSide = session.labels?.["pantheon.codex_native.agent_nickname"] === "Side chat";
   const sourceId = session.parentSessionId ?? parentIdFromLabels(session.labels);
   const nativeSession =
     nativeSide ||
     session.harness === "codex-native" ||
-    session.labels?.["omnigent.wrapper"] === "codex-native-ui";
+    session.labels?.["pantheon.wrapper"] === "codex-native-ui";
   const settingsSupported = !nativeSession || session.sideChatSettingsSupported === true;
   const settingsParentId = nativeSide && !draft ? sourceId : null;
   const healthSessions = useMemo(
@@ -105,7 +105,7 @@ export function SideChatSettings({
   const catalogs = [state.codexModelOptions, session.codexModelOptions];
   if (nativeSide) catalogs.push(parentState.codexModelOptions, parent?.codexModelOptions);
   const capabilities = nativeSide
-    ? { ...session, labels: { ...session.labels, "omnigent.wrapper": "codex-native-ui" } }
+    ? { ...session, labels: { ...session.labels, "pantheon.wrapper": "codex-native-ui" } }
     : session;
   const sessionOptions = catalogs.find((catalog) => catalog?.length) ?? [];
   const kind = modelPickerKindForConv(capabilities, sessionOptions, acpHarnessIds);
@@ -155,7 +155,7 @@ export function SideChatSettings({
     saving ||
     draft?.disabled ||
     !isEditorLevel(session.permissionLevel) ||
-    session.labels?.["omnigent.closed"] === "true";
+    session.labels?.["pantheon.closed"] === "true";
 
   function save(updates: SideChatModelSettings) {
     if (disabled || queryClient.isMutating({ mutationKey }) > 0) return;

@@ -8,8 +8,8 @@ import pytest
 import yaml
 from click.testing import CliRunner
 
-from omnigent import cli
-from omnigent.config import _merge_effective_config
+from pantheon import cli
+from pantheon.config import _merge_effective_config
 
 
 def _write_yaml(path: Path, data: dict[str, object]) -> None:
@@ -23,8 +23,8 @@ def config_dirs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, 
     user_home = tmp_path / "home"
     project = tmp_path / "project"
     project.mkdir()
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(user_home))
-    monkeypatch.delenv("OMNIGENT_SERVER", raising=False)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(user_home))
+    monkeypatch.delenv("PANTHEON_SERVER", raising=False)
     monkeypatch.chdir(project)
     return user_home / "config.yaml", project
 
@@ -58,7 +58,7 @@ def test_effective_config_has_no_project_default_agent(
     config_dirs: tuple[Path, Path],
 ) -> None:
     _, project = config_dirs
-    _write_yaml(project / ".omnigent" / "config.yaml", {"default_agent": "project.yaml"})
+    _write_yaml(project / ".pantheon" / "config.yaml", {"default_agent": "project.yaml"})
     cfg = cli._load_effective_config()
     assert cli._resolve_default_agent_target(cfg.get("default_agent"), None) is None
 
@@ -66,7 +66,7 @@ def test_effective_config_has_no_project_default_agent(
 def test_effective_config_uses_user_default_agent(config_dirs: tuple[Path, Path]) -> None:
     user_config, project = config_dirs
     _write_yaml(user_config, {"default_agent": "user.yaml"})
-    _write_yaml(project / ".omnigent" / "config.yaml", {"default_agent": "project.yaml"})
+    _write_yaml(project / ".pantheon" / "config.yaml", {"default_agent": "project.yaml"})
     cfg = cli._load_effective_config()
     assert cli._resolve_default_agent_target(cfg.get("default_agent"), None) == "user.yaml"
 
@@ -91,7 +91,7 @@ def test_bare_run_does_not_select_project_default_agent(
     config_dirs: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _, project = config_dirs
-    _write_yaml(project / ".omnigent" / "config.yaml", {"default_agent": "project.yaml"})
+    _write_yaml(project / ".pantheon" / "config.yaml", {"default_agent": "project.yaml"})
     target, _ = _run_and_capture_target(monkeypatch, [])
     assert target != "project.yaml"
     assert target is None
@@ -102,7 +102,7 @@ def test_bare_run_selects_user_default_agent(
 ) -> None:
     user_config, project = config_dirs
     _write_yaml(user_config, {"default_agent": "user.yaml"})
-    _write_yaml(project / ".omnigent" / "config.yaml", {"default_agent": "project.yaml"})
+    _write_yaml(project / ".pantheon" / "config.yaml", {"default_agent": "project.yaml"})
     target, exit_code = _run_and_capture_target(monkeypatch, [])
     assert exit_code == 0
     assert target == "user.yaml"
@@ -112,7 +112,7 @@ def test_run_with_explicit_agent_still_works(
     config_dirs: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _, project = config_dirs
-    _write_yaml(project / ".omnigent" / "config.yaml", {"default_agent": "project.yaml"})
+    _write_yaml(project / ".pantheon" / "config.yaml", {"default_agent": "project.yaml"})
     target, exit_code = _run_and_capture_target(monkeypatch, ["explicit.yaml"])
     assert exit_code == 0
     assert target == "explicit.yaml"

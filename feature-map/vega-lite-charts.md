@@ -45,8 +45,8 @@ Charts show tooltips, follow light and dark mode, and download as PNG or SVG.
 
 ## Driving it with the repro environment
 
-Preconditions: enable `OMNIGENT_FEATURES=vega_lite_charts` on the test server
-before launch and follow the [verification skill](skills/verify-omnigent/SKILL.md).
+Preconditions: enable `PANTHEON_FEATURES=vega_lite_charts` on the test server
+before launch and follow the [verification skill](skills/verify-pantheon/SKILL.md).
 
 Script the mock model to reply with a short sentence followed by a `vega-lite`
 fence holding a bar chart with inline `data.values` and `"tooltip": true` on
@@ -80,7 +80,7 @@ and reload: the fence shows as code and the file opens as JSON.
   result or a pull request comment stays code.
 - The renderer loads on the first chart. A tab held across a redeploy can fail
   to load it; the chart then shows an error with its source, and a reload fixes it.
-- The flag is read at page boot; reload after changing `OMNIGENT_FEATURES`.
+- The flag is read at page boot; reload after changing `PANTHEON_FEATURES`.
 - A spec's own `config` overrides the theme colors, so a spec that sets its own
   colors won't follow dark mode.
 - The file viewer's preview/source choice is shared with HTML, notebooks and

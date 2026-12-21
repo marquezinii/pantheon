@@ -32,7 +32,7 @@ def sidebar_claude_session(
     claude_managed_settings: None,
 ) -> Iterator[tuple[str, str]]:
     """Use scripted inference by default, with an explicit live lane for managed Claude."""
-    if os.environ.get("OMNIGENT_E2E_LIVE_CLAUDE") == "1":
+    if os.environ.get("PANTHEON_E2E_LIVE_CLAUDE") == "1":
         yield request.getfixturevalue("native_claude_session")
         return
     with native_claude_mock_session_context(
@@ -85,7 +85,7 @@ def test_foreground_turn_with_background_shell(
         patch_session(base_url, session_id, nest_source_id=seeded_session[1])
         expanded = json.dumps([session_id])
         page.add_init_script(
-            f"localStorage.setItem('omnigent:expanded-project-sections', '{expanded}')"
+            f"localStorage.setItem('pantheon:expanded-project-sections', '{expanded}')"
         )
         url = f"{base_url}/c/{session_id}"
         page.goto(url)

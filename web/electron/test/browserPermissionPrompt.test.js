@@ -105,9 +105,9 @@ function harness() {
     abort,
     show,
     event,
-    info: (ev = event()) => handlers.get("omnigent:browser-permission-info")(ev),
+    info: (ev = event()) => handlers.get("pantheon:browser-permission-info")(ev),
     choose: (choice, ev = event()) =>
-      handlers.get("omnigent:browser-permission-choose")(ev, choice),
+      handlers.get("pantheon:browser-permission-choose")(ev, choice),
   };
 }
 
@@ -122,7 +122,7 @@ describe("browser permission popover", () => {
     assert.equal(popup.options.modal, undefined, "not a blocking system dialog");
     assert.deepEqual(popup.options.webPreferences, {
       preload: "/app/src/browser_permission_preload.js",
-      partition: "omnigent-browser-permission-ui",
+      partition: "pantheon-browser-permission-ui",
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -491,7 +491,7 @@ function pageHarness(info = { kind: "permission", origin: ORIGIN, reload: true }
     {
       document,
       window: {
-        omnigentBrowserPermission: {
+        pantheonBrowserPermission: {
           getInfo: async () => info,
           choose: async (choice) => {
             choices.push(choice);

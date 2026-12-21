@@ -67,7 +67,7 @@ def test_claude_refused_message_survives_reload(
         startup_code = (
             "import json\n"
             "from pathlib import Path\n"
-            "from omnigent.harnesses.claude_native import bridge\n"
+            "from pantheon.harnesses.claude_native import bridge\n"
         )
         if delivery_timeout_s is not None:
             startup_code += (

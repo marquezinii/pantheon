@@ -51,20 +51,20 @@ import {
 
 /** localStorage keys that constitute exportable user preferences. */
 const EXPORTABLE_KEYS = [
-  "omnigent:ui-font-size",
-  "omnigent:ui-font-family",
-  "omnigent:code-font-size",
-  "omnigent:code-font-family",
-  "omnigent:code-font-weight",
+  "pantheon:ui-font-size",
+  "pantheon:ui-font-family",
+  "pantheon:code-font-size",
+  "pantheon:code-font-family",
+  "pantheon:code-font-weight",
   CODE_BLOCK_WORD_WRAP_STORAGE_KEY,
-  "omnigent:terminal-theme",
-  "omnigent:ui-theme-palette",
-  "omnigent:custom-theme",
-  "omnigent:default-workspace-panel",
-  "omnigent:default-workspace-tab",
+  "pantheon:terminal-theme",
+  "pantheon:ui-theme-palette",
+  "pantheon:custom-theme",
+  "pantheon:default-workspace-panel",
+  "pantheon:default-workspace-tab",
   PINNED_WORKSPACE_TABS_STORAGE_KEY,
-  "omnigent:default-transcript-view",
-  "omnigent:hide-unconfigured-harnesses",
+  "pantheon:default-transcript-view",
+  "pantheon:hide-unconfigured-harnesses",
   FOLD_ASSISTANT_NARRATION_STORAGE_KEY,
   PEER_SESSION_MESSAGES_STORAGE_KEY,
   PROJECT_FOLDER_COLLAPSE_STORAGE_KEY,
@@ -72,8 +72,8 @@ const EXPORTABLE_KEYS = [
   SESSION_ROW_QUICK_ACTIONS_STORAGE_KEY,
   NESTED_AGENTS_PLACEMENT_STORAGE_KEY,
   HIDDEN_PICKER_AGENTS_STORAGE_KEY,
-  "omnigent:default-base-branch",
-  "omnigent:always-use-worktree",
+  "pantheon:default-base-branch",
+  "pantheon:always-use-worktree",
   DELETE_WORKTREES_ON_ARCHIVE_STORAGE_KEY,
   COMPOSER_SEND_SHORTCUT_STORAGE_KEY,
   "web-theme",
@@ -126,7 +126,7 @@ export function downloadSettings(exported: ExportedSettings): void {
   try {
     const a = document.createElement("a");
     a.href = url;
-    a.download = "omnigent-settings.json";
+    a.download = "pantheon-settings.json";
     a.click();
   } finally {
     URL.revokeObjectURL(url);
@@ -148,7 +148,7 @@ export function readSettingsFile(file: File): Promise<ExportedSettings> {
       try {
         const parsed: unknown = JSON.parse(reader.result as string);
         if (!isExportedSettings(parsed)) {
-          reject(new Error("The file doesn't contain valid Omnigent settings."));
+          reject(new Error("The file doesn't contain valid Pantheon settings."));
           return;
         }
         resolve(parsed);

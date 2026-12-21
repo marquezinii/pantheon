@@ -36,7 +36,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { showToast } from "@/components/ui/toast";
 import { showActionFailed } from "@/lib/actionFailedToast";
-import { useOmnigentAnalytics, useOmnigentPageView } from "@/lib/analytics";
+import { usePantheonAnalytics, usePantheonPageView } from "@/lib/analytics";
 import { CreateScheduledTaskDialog } from "@/components/scheduled/CreateScheduledTaskDialog";
 import { AutomationListPaletteCommands } from "@/components/scheduled/automationListPaletteCommands";
 import { AutomationsIntro } from "@/components/scheduled/AutomationsIntro";
@@ -139,7 +139,7 @@ export function TasksPage({ templatesOnly = false }: { templatesOnly?: boolean }
   // The guide shows once by itself; each click on the info button reopens it.
   const [introOpens, setIntroOpens] = useState(0);
   const [pointerTabInteraction, setPointerTabInteraction] = useState(false);
-  const { trackClick, trackValueChange } = useOmnigentAnalytics();
+  const { trackClick, trackValueChange } = usePantheonAnalytics();
   // A single shared, slowly-ticking clock for the whole list. Passing it down to
   // each row (rather than each row owning a timer) keeps the relative next-run
   // labels fresh with ONE interval regardless of how many rows are on screen.
@@ -179,7 +179,7 @@ export function TasksPage({ templatesOnly = false }: { templatesOnly?: boolean }
       : requestedViewParam === "shared" && (info === "loading" || sharedListAvailable)
         ? "shared"
         : "yours";
-  useOmnigentPageView(
+  usePantheonPageView(
     view === "templates" ? "tasks.templates" : view === "shared" ? "tasks.shared" : "tasks",
   );
   const {
@@ -205,7 +205,7 @@ export function TasksPage({ templatesOnly = false }: { templatesOnly?: boolean }
     info !== "loading" &&
     info.scheduled_task_session_modes === true &&
     isFeatureEnabled(info, "session_orchestration");
-  // Workers' links are posted outside Omnigent, so they go through the same
+  // Workers' links are posted outside Pantheon, so they go through the same
   // share-link path as the Share dialog, host transform included.
   const rebasePath = useRebasePath();
   const templatesFallbackText =

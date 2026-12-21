@@ -155,9 +155,9 @@ export function GridSessionPane({
   });
   const unreachable = liveness.kind === "host_offline" || liveness.kind === "local_stranded";
   const permission = useGridPermissionControl(session, permissionLevel, unreachable);
-  const wrapper = session?.labels?.["omnigent.wrapper"];
+  const wrapper = session?.labels?.["pantheon.wrapper"];
   const isClaudeNative = wrapper === "claude-code-native-ui";
-  const terminalFirst = session?.labels?.["omnigent.ui"] === "terminal";
+  const terminalFirst = session?.labels?.["pantheon.ui"] === "terminal";
   const rootSessionId = useRootSessionId(sessionId, session?.parentSessionId);
   const { children: childSessions } = useChildSessions(rootSessionId);
   const {
@@ -179,7 +179,7 @@ export function GridSessionPane({
   });
   const [view, setViewState] = useState<TerminalFirstView>(() => {
     try {
-      const saved = sessionStorage.getItem(`omnigent.web.panel-key:${sessionId}`);
+      const saved = sessionStorage.getItem(`pantheon.web.panel-key:${sessionId}`);
       if (saved !== null) return saved === "__chat__" ? "chat" : "terminal";
     } catch {
       /* Storage can be unavailable. */
@@ -194,7 +194,7 @@ export function GridSessionPane({
       setViewState(next);
       try {
         sessionStorage.setItem(
-          `omnigent.web.panel-key:${sessionId}`,
+          `pantheon.web.panel-key:${sessionId}`,
           next === "chat" ? "__chat__" : "",
         );
       } catch {
@@ -783,7 +783,7 @@ function GridSessionHarnessPicker({
   const busyRef = useRef(false);
   // A launching sandbox lists no models until its host is bound; ChatPage previews them.
   const inputs = useSessionPickerInputs(sessionId, session);
-  const wrapper = session.labels?.["omnigent.wrapper"] ?? null;
+  const wrapper = session.labels?.["pantheon.wrapper"] ?? null;
   const picker = useSessionHarnessPickerProps({
     sessionId,
     hostId: session.hostId,

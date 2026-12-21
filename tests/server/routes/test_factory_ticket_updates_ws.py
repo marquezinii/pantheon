@@ -13,12 +13,12 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
-import omnigent.factory.ticket_updates as ticket_updates
-from omnigent.db.db_models import current_workspace_id
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore, TicketChange
-from omnigent.planes.routes import iter_effective_routes
-from omnigent.server.auth import LEVEL_READ
+import pantheon.factory.ticket_updates as ticket_updates
+from pantheon.db.db_models import current_workspace_id
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore, TicketChange
+from pantheon.planes.routes import iter_effective_routes
+from pantheon.server.auth import LEVEL_READ
 from tests._helpers.statements import recorded_statements
 from tests._helpers.websocket import receive_json_before
 from tests.server.routes.test_session_updates_ws import _recv_until
@@ -984,8 +984,8 @@ def test_the_sweep_gate_follows_the_project_owner_not_the_first_viewer(
 ) -> None:
     # A per-user rollout: Factory is on for the owner, Alice, and off for her viewer, Bob.
     # Whoever connects first, and whoever leaves first, the sweep recovers both sockets.
-    from omnigent.debug_logging import current_user_id
-    from omnigent.server.feature_flags import Feature, FeatureFlags
+    from pantheon.debug_logging import current_user_id
+    from pantheon.server.feature_flags import Feature, FeatureFlags
 
     class PerUserFlags(FeatureFlags):
         def enabled(self, feature: Feature) -> bool:

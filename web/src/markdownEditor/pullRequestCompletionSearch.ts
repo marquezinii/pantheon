@@ -5,7 +5,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { CompletionKind } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import { CompletionKind } from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 import { parseCodeHostPullRequestUrl } from "@/lib/codeHosts";
 import { readPullRequestRpc } from "@/lib/pullRequestRpc";
 import { usePullRequestMethodServed } from "@/pullRequestPage/pullRequestPageRoute";

@@ -18,7 +18,7 @@ def test_mcp_cleanup_only_signals_its_own_runtime(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, turn_fails: bool, escalate: bool
 ) -> None:
     env = scenario._run_env(tmp_path / "home", "http://127.0.0.1:1", mcp_base_url=None)
-    data_dir = str(tmp_path / "home" / ".omnigent")
+    data_dir = str(tmp_path / "home" / ".pantheon")
     children: list[subprocess.Popen] = []
     term_targets: list[int] = []
     kill_targets: list[int] = []
@@ -39,8 +39,8 @@ def test_mcp_cleanup_only_signals_its_own_runtime(
         for runtime_dir in (data_dir, data_dir, data_dir + "-sibling"):
             children.append(
                 subprocess.Popen(
-                    [sys.executable, "-c", "import time; time.sleep(120)", "omnigent-fixture"],
-                    env={**env, "OMNIGENT_DATA_DIR": runtime_dir},
+                    [sys.executable, "-c", "import time; time.sleep(120)", "pantheon-fixture"],
+                    env={**env, "PANTHEON_DATA_DIR": runtime_dir},
                 )
             )
         with monkeypatch.context() as patch:
@@ -52,16 +52,16 @@ def test_mcp_cleanup_only_signals_its_own_runtime(
             patch.setattr(psutil, "wait_procs", intercepted_wait)
             if turn_fails:
                 with pytest.raises(RuntimeError, match="synthetic turn failure"):
-                    with scenario._local_omnigent(env, tmp_path):
+                    with scenario._local_pantheon(env, tmp_path):
                         raise RuntimeError("synthetic turn failure")
             else:
-                with scenario._local_omnigent(env, tmp_path):
+                with scenario._local_pantheon(env, tmp_path):
                     pass
         owned_pids = {child.pid for child in children[:2]}
         assert set(term_targets) == owned_pids
         assert set(kill_targets) == (owned_pids if escalate else set())
         assert all(child.poll() is None for child in children)
-        assert env["OMNIGENT_DATA_DIR"] == data_dir
+        assert env["PANTHEON_DATA_DIR"] == data_dir
     finally:
         for child in children:
             terminate_process(child)

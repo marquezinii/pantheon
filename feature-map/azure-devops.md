@@ -40,7 +40,7 @@ the [local-review flow](pull-request-conversations.md#driving-it-with-the-repro-
 
 ## Driving it with the repro environment
 
-Preconditions: use the [Verify Omnigent skill](skills/verify-omnigent/SKILL.md)
+Preconditions: use the [Verify Pantheon skill](skills/verify-pantheon/SKILL.md)
 and an isolated instance. Browser fixtures replace provider responses and do
 not contact Azure DevOps or invoke the Azure CLI.
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { writeLastAgentId } from "./agentPreferences";
 import { writeLastHarness } from "./harnessPreferences";
-import { getOmnigentServerIdentity } from "./host";
+import { getPantheonServerIdentity } from "./host";
 import { writeLastHostChoice, writeLastSandboxProvider } from "./hostPreferences";
 import { getCurrentUserId } from "./identity";
 import { writeHarnessOption } from "./modePreferences";
@@ -19,7 +19,7 @@ import {
   type NewChatPickerOptions,
 } from "./newChatPickerCache";
 
-vi.mock("./host", () => ({ getOmnigentServerIdentity: vi.fn() }));
+vi.mock("./host", () => ({ getPantheonServerIdentity: vi.fn() }));
 vi.mock("./identity", () => ({ getCurrentUserId: vi.fn() }));
 
 const NOW = new Date("2026-09-13T12:00:00Z").getTime();
@@ -77,7 +77,7 @@ beforeEach(() => {
   localStorage.clear();
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+  vi.mocked(getPantheonServerIdentity).mockReturnValue("server-a");
   vi.mocked(getCurrentUserId).mockReturnValue("user-a@example.test");
   key = getNewChatPickerCacheKey("")!;
   writeLastAgentId("a1");
@@ -87,7 +87,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  document.cookie = "omnigent_admin_view=; Max-Age=0; Path=/";
+  document.cookie = "pantheon_admin_view=; Max-Age=0; Path=/";
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -126,13 +126,13 @@ describe("newChatPickerCache", () => {
 
   it("isolates and expires cached menu choices just like their labels", () => {
     writeNewChatPickerOptionsCache(key, options);
-    document.cookie = "omnigent_admin_view=off; Path=/";
+    document.cookie = "pantheon_admin_view=off; Path=/";
     expect(getNewChatPickerCacheKey("")).not.toBe(key);
     expect(readNewChatPickerOptionsCache(getNewChatPickerCacheKey(""))).toBeNull();
-    document.cookie = "omnigent_admin_view=; Max-Age=0; Path=/";
+    document.cookie = "pantheon_admin_view=; Max-Age=0; Path=/";
     expect(readNewChatPickerOptionsCache(getNewChatPickerCacheKey("another-project"))).toBeNull();
     expect(readNewChatPickerOptionsCache(getNewChatPickerCacheKey("", "another-user"))).toBeNull();
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-b");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("server-b");
     expect(readNewChatPickerOptionsCache(getNewChatPickerCacheKey(""))).toBeNull();
     vi.setSystemTime(NOW + DAY_MS + 1);
     expect(readNewChatPickerOptionsCache(key)).toBeNull();
@@ -226,12 +226,12 @@ describe("newChatPickerCache", () => {
     const projectPreview = { ...preview, model: "Project model" };
     writeNewChatPickerCache(projectKey, projectPreview);
 
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-b");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("server-b");
     const otherServerKey = getNewChatPickerCacheKey("");
     expect(otherServerKey).not.toBe(key);
     expect(readNewChatPickerCache(otherServerKey)).toBeNull();
 
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("server-a");
     vi.mocked(getCurrentUserId).mockReturnValue("user-b@example.test");
     const otherUserKey = getNewChatPickerCacheKey("");
     expect(otherUserKey).not.toBe(key);
@@ -244,10 +244,10 @@ describe("newChatPickerCache", () => {
   });
 
   it("keeps delimiter-containing scope values distinct", () => {
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server:user");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("server:user");
     vi.mocked(getCurrentUserId).mockReturnValue("person");
     const first = getNewChatPickerCacheKey("Alpha:Beta");
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("server");
     vi.mocked(getCurrentUserId).mockReturnValue("user:person");
     expect(getNewChatPickerCacheKey("Alpha:Beta")).not.toBe(first);
   });
@@ -273,7 +273,7 @@ describe("newChatPickerCache", () => {
   it.each(["server", "user", "project"] as const)(
     "disables persistence when the %s scope is unavailable",
     (scope) => {
-      if (scope === "server") vi.mocked(getOmnigentServerIdentity).mockReturnValue(null);
+      if (scope === "server") vi.mocked(getPantheonServerIdentity).mockReturnValue(null);
       if (scope === "user") vi.mocked(getCurrentUserId).mockReturnValue(null);
       const unavailableKey = getNewChatPickerCacheKey(scope === "project" ? undefined : "");
       expect(unavailableKey).toBeNull();
@@ -305,7 +305,7 @@ describe("newChatPickerCache", () => {
 
   it("invalidates the preview when a saved preference is removed", () => {
     writeNewChatPickerCache(key, preview);
-    localStorage.removeItem("omnigent:last-host-choice");
+    localStorage.removeItem("pantheon:last-host-choice");
     expect(readNewChatPickerCache(key)).toBeNull();
   });
 
@@ -326,7 +326,7 @@ describe("newChatPickerCache", () => {
   it("ignores object-key ordering in otherwise identical harness preferences", () => {
     writeNewChatPickerCache(key, preview);
     localStorage.setItem(
-      "omnigent:last-mode-by-harness",
+      "pantheon:last-mode-by-harness",
       JSON.stringify({ "claude-native": { routing: "off", effort: "max", model: "fable" } }),
     );
     expect(readNewChatPickerCache(key)).toEqual(preview);
@@ -445,9 +445,9 @@ describe("directory and permission previews", () => {
   });
 
   it("invalidates a directory after another tab chooses a different recent folder", () => {
-    localStorage.setItem("omnigent:recent-workspaces", JSON.stringify({ host_1: ["/work/repo"] }));
+    localStorage.setItem("pantheon:recent-workspaces", JSON.stringify({ host_1: ["/work/repo"] }));
     writeNewChatWorkspaceCache(key, workspace);
-    localStorage.setItem("omnigent:recent-workspaces", JSON.stringify({ host_1: ["/work/other"] }));
+    localStorage.setItem("pantheon:recent-workspaces", JSON.stringify({ host_1: ["/work/other"] }));
     expect(readNewChatWorkspaceCache(key)).toBeNull();
   });
 
@@ -470,7 +470,7 @@ describe("directory and permission previews", () => {
       expect(readNewChatPermissionCache(otherKey)).toBeNull();
       expect(readNewChatWorkspaceCache(otherKey)).toBeNull();
     }
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("other-server");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("other-server");
     expect(readNewChatPermissionCache(getNewChatPickerCacheKey(""))).toBeNull();
     expect(readNewChatWorkspaceCache(getNewChatPickerCacheKey(""))).toBeNull();
     vi.setSystemTime(NOW + DAY_MS + 1);

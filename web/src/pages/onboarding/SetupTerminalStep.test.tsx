@@ -17,11 +17,11 @@ describe("SetupTerminalStep", () => {
   it("shows the error and a Retry that runs the action again on failure", async () => {
     const onRun = vi
       .fn()
-      .mockResolvedValueOnce({ ok: false, error: "omnigent CLI not found" })
+      .mockResolvedValueOnce({ ok: false, error: "pantheon CLI not found" })
       .mockResolvedValueOnce({ ok: true });
     render(<SetupTerminalStep onRun={onRun} onBack={vi.fn()} />);
 
-    expect(await screen.findByText("omnigent CLI not found")).toBeInTheDocument();
+    expect(await screen.findByText("pantheon CLI not found")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRun).toHaveBeenCalledTimes(2);
@@ -180,10 +180,10 @@ describe("SetupTerminalStep", () => {
     );
 
     expect(onSetupLog).toHaveBeenCalledOnce();
-    emit?.("Starting omnigent server on 127.0.0.1:6767");
+    emit?.("Starting pantheon server on 127.0.0.1:6767");
     emit?.("Uvicorn running on http://127.0.0.1:6767");
     expect(await screen.findByText("Uvicorn running on http://127.0.0.1:6767")).toBeInTheDocument();
-    expect(screen.getByText("Starting omnigent server on 127.0.0.1:6767")).toBeInTheDocument();
+    expect(screen.getByText("Starting pantheon server on 127.0.0.1:6767")).toBeInTheDocument();
 
     unmount();
     expect(unsubscribe).toHaveBeenCalledOnce();
@@ -202,7 +202,7 @@ describe("SetupTerminalStep", () => {
     const { container, rerender } = render(<SetupTerminalStep {...props} />);
     const bar = () => container.querySelector<HTMLElement>("[style*='width']")?.style.width;
     expect(bar()).toBe("10%");
-    act(() => emit("$ omnigent host --server https://team.example.com/"));
+    act(() => emit("$ pantheon host --server https://team.example.com/"));
     expect(bar()).toBe("35%");
     rerender(<SetupTerminalStep {...props} connection={{ phase: "connecting" }} />);
     expect(bar()).toBe("70%");

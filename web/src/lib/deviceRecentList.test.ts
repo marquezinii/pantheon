@@ -24,7 +24,7 @@ vi.mock("@/lib/identity", async (importOriginal) => ({
 }));
 vi.mock("@/lib/host", async (importOriginal) => ({
   ...(await importOriginal<typeof HostModule>()),
-  getOmnigentServerIdentity: () => identity.server,
+  getPantheonServerIdentity: () => identity.server,
 }));
 vi.mock("@/lib/basePath", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -34,7 +34,7 @@ vi.mock("@/lib/basePath", async (importOriginal) => ({
 import { createDeviceRecentList } from "./deviceRecentList";
 
 const list = createDeviceRecentList({
-  storagePrefix: "omnigent:test-recent",
+  storagePrefix: "pantheon:test-recent",
   field: "items",
   maxItems: 3,
   maxScopes: 2,
@@ -114,7 +114,7 @@ it("keeps the newest scopes, and on a tie the one just written", () => {
 
 it("reads a list saved under a higher limit as its first items", () => {
   const roomier = createDeviceRecentList({
-    storagePrefix: "omnigent:test-recent",
+    storagePrefix: "pantheon:test-recent",
     field: "items",
     maxItems: 5,
     maxScopes: 2,
@@ -129,7 +129,7 @@ it("reads a list saved under a higher limit as its first items", () => {
 
 it("leaves another kind's lists alone when its prefix starts with this one's", () => {
   const branches = createDeviceRecentList({
-    storagePrefix: "omnigent:test-recent:branches",
+    storagePrefix: "pantheon:test-recent:branches",
     field: "branches",
     maxItems: 3,
     maxScopes: 2,
@@ -145,7 +145,7 @@ it("leaves another kind's lists alone when its prefix starts with this one's", (
 
 it("keeps every owner's lists with every-owner retention, capping each owner apart", () => {
   const kept = createDeviceRecentList({
-    storagePrefix: "omnigent:test-kept",
+    storagePrefix: "pantheon:test-kept",
     field: "items",
     maxItems: 3,
     maxScopes: 1,
@@ -169,7 +169,7 @@ it("keeps every owner's lists with every-owner retention, capping each owner apa
 it("tells subscribers about another window's change to this kind only", () => {
   const heard = vi.fn();
   const stop = list.subscribe(heard);
-  window.dispatchEvent(new StorageEvent("storage", { key: "omnigent:test-recent:branches:[]" }));
+  window.dispatchEvent(new StorageEvent("storage", { key: "pantheon:test-recent:branches:[]" }));
   expect(heard).not.toHaveBeenCalled();
   window.dispatchEvent(new StorageEvent("storage", { key: `${list.owner()}["x"]` }));
   window.dispatchEvent(new StorageEvent("storage", { key: null }));

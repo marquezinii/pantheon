@@ -6,10 +6,10 @@ import uuid
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.auth import LEVEL_READ
-from omnigent.stores.permission_store import PermissionStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.auth import LEVEL_READ
+from pantheon.stores.permission_store import PermissionStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.stores.test_permission_store import _minimal_store
 
 
@@ -29,7 +29,7 @@ def test_store_without_space_grants_keeps_spaces_private() -> None:
     assert not methods & PermissionStore.__abstractmethods__
     minimal = _minimal_store()
     assert minimal.supports_space_grants is False
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         minimal.grant_for_space("alice@example.com", _space(), LEVEL_READ)
     assert caught.value.code == ErrorCode.FORBIDDEN
     assert minimal.resolve_space_access(["alice@example.com"], _space()) is None
@@ -40,6 +40,6 @@ def test_store_without_space_grants_keeps_spaces_private() -> None:
 def test_the_sql_store_keeps_no_space_grants(db_uri: str) -> None:
     store = SqlAlchemyPermissionStore(db_uri)
     assert store.supports_space_grants is False
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         store.grant_for_space("alice@example.com", _space(), LEVEL_READ)
     assert caught.value.code == ErrorCode.FORBIDDEN

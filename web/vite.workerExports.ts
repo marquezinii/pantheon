@@ -51,7 +51,7 @@ function packageRootOf(file: string, name: string): string | null {
 /** Resolves a package's "worker" entry, in place of its "browser" one, inside worker bundles. */
 export function preferWorkerExports(): Plugin {
   return {
-    name: "omnigent:prefer-worker-exports",
+    name: "pantheon:prefer-worker-exports",
     enforce: "pre",
     async resolveId(source, importer, options) {
       const name = rootPackageName(source);

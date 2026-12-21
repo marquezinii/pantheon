@@ -30,15 +30,15 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.policies.types import EvaluationContext
-from omnigent.runtime.policies import _enforce_policy
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec.types import (
+from pantheon.policies.types import EvaluationContext
+from pantheon.runtime.policies import _enforce_policy
+from pantheon.runtime.policies.engine import PolicyEngine
+from pantheon.spec.types import (
     Phase,
     PhaseSelector,
     PolicyAction,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from tests.runtime.policies.conftest import make_fixed_policy

@@ -1,4 +1,4 @@
-"""Unit tests for ``omnigent session export``."""
+"""Unit tests for ``pantheon session export``."""
 
 from __future__ import annotations
 
@@ -11,12 +11,12 @@ import httpx
 import respx
 from click.testing import CliRunner
 
-from omnigent.cli import cli
-from omnigent.util.server_url import ServerUrl
+from pantheon.cli import cli
+from pantheon.util.server_url import ServerUrl
 
 _BASE = "http://localhost:6767"
-_SPOG_DISPLAY = "https://example.databricks.com/omnigent?o=123"
-_SPOG_API = "https://example.databricks.com/api/2.0/omnigent"
+_SPOG_DISPLAY = "https://example.databricks.com/pantheon?o=123"
+_SPOG_API = "https://example.databricks.com/api/2.0/pantheon"
 
 _SESSION_META = {
     "id": "conv_abc123",
@@ -58,7 +58,7 @@ _ITEMS_PAGE = {
 def _patch_server(base_url: str = _BASE) -> Any:
     """Patch the CLI so it uses *base_url* without spawning a real server."""
     return patch(
-        "omnigent.cli._resolve_attach_server_url",
+        "pantheon.cli._resolve_attach_server_url",
         return_value=ServerUrl(base_url),
     )
 
@@ -104,7 +104,7 @@ def test_session_export_spog_url_sends_workspace_selector(
 ) -> None:
     """A pasted SPOG URL keeps its ``?o=`` selector in request headers."""
     monkeypatch.setattr(
-        "omnigent.cli._workspace_api_server_url",
+        "pantheon.cli._workspace_api_server_url",
         lambda _server: _SPOG_API,
     )
     session_route = respx.get(f"{_SPOG_API}/v1/sessions/conv_abc123").mock(

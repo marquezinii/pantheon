@@ -115,7 +115,7 @@
       // Uses the overlay preload bridge (electron/src/reconnect_overlay_preload.js).
       document.getElementById("hint").textContent =
         new URLSearchParams(location.search).get("hint") ?? "";
-      const cancel = () => window.omnigentReconnectOverlay.cancel();
+      const cancel = () => window.pantheonReconnectOverlay.cancel();
       document.getElementById("cancel").addEventListener("click", cancel);
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") cancel();

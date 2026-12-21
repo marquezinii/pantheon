@@ -412,7 +412,7 @@ const PAGE_SCRIPT = `
       else if (v === true) node.setAttribute(k, "");
       else node.setAttribute(k, String(v));
     }
-    if ((ui.demo || ui.preview) && a["data-omnigent-requires"]) { node.disabled = true; node.title = "Off in the example"; }
+    if ((ui.demo || ui.preview) && a["data-pantheon-requires"]) { node.disabled = true; node.title = "Off in the example"; }
     append(node, kids);
     return node;
   }
@@ -558,9 +558,9 @@ const PAGE_SCRIPT = `
   // ---------- connect ----------
   let client;
   try {
-    client = await window.omnigent.connect();
+    client = await window.pantheon.connect();
   } catch (error) {
-    document.getElementById("main").replaceChildren(h("p", { class: "error" }, "Could not connect to Omnigent: " + (error && error.message)));
+    document.getElementById("main").replaceChildren(h("p", { class: "error" }, "Could not connect to Pantheon: " + (error && error.message)));
     return;
   }
   document.documentElement.dataset.theme = client.ui.colorScheme === "dark" ? "dark" : "light";
@@ -766,7 +766,7 @@ const PAGE_SCRIPT = `
     ignored: ["Ignored", ""], dismissed: ["Dismissed", ""],
   };
   const KIND = { deploy: "Deploy", flag: "Feature flag", traffic: "Traffic", other: "Other" };
-  const refAttrs = (coll, doc, label) => (ui.demo ? {} : { "data-omnigent-ref": coll + "/" + doc.id, "data-omnigent-label": label });
+  const refAttrs = (coll, doc, label) => (ui.demo ? {} : { "data-pantheon-ref": coll + "/" + doc.id, "data-pantheon-label": label });
   function openSessionBtn(sessionId, label) {
     if (!sessionId || ui.demo) return null;
     return h("button", { type: "button", class: "small", onclick: () => client.navigation.openSession(sessionId, { display: "tab" }).catch(() => {}) }, label || "Open session");
@@ -942,8 +942,8 @@ const PAGE_SCRIPT = `
       h("h3", {}, "Suggest from my recent sessions"),
       h("p", { class: "sub small-text" }, "The agent reads your recent sessions and proposes KPIs with a number attached: error rates, latency, availability, throughput, cost, queue depth, flake rates. It also checks which dashboard, query or metrics connection could serve each one."),
       h("p", { class: "muted small-text" }, "People with access to this space can see the suggestions and the session details they cite."),
-      field("scan-hint", { placeholder: "Optional focus, e.g. “checkout availability against its objective”", maxlength: 500, "data-omnigent-requires": "action", onEnter: go }),
-      h("div", { class: "row" }, h("button", { type: "button", class: "primary", "data-omnigent-requires": "action", disabled: !!open || busy.has("scan"), onclick: go },
+      field("scan-hint", { placeholder: "Optional focus, e.g. “checkout availability against its objective”", maxlength: 500, "data-pantheon-requires": "action", onEnter: go }),
+      h("div", { class: "row" }, h("button", { type: "button", class: "primary", "data-pantheon-requires": "action", disabled: !!open || busy.has("scan"), onclick: go },
         open ? "Scanning…" : busy.has("scan") ? "Requesting…" : store.suggestions.size ? "Scan again" : "Scan recent sessions")),
       errLine("scan"),
       actionStatus(open || last, { open: "Reading your recent sessions…" }));
@@ -952,9 +952,9 @@ const PAGE_SCRIPT = `
     return h("div", { class: "card stack" },
       h("h3", {}, "…or name the KPI yourself"),
       h("p", { class: "sub small-text" }, "Say what should be watched and where its number lives. The agent checks whether it and its change sources can be read, then drafts a plan."),
-      field("own-title", { placeholder: "e.g. Checkout error rate (rolling 1 day)", maxlength: 200, "data-omnigent-requires": "write", onEnter: () => pick(null) }),
-      field("own-desc", { multiline: true, rows: 3, maxlength: 4000, placeholder: "Context (optional): the dashboard or query, the objective or normal band, and where deploys, feature-flag changes and traffic data live", "data-omnigent-requires": "write" }),
-      h("div", { class: "row" }, h("button", { type: "button", class: "primary", "data-omnigent-requires": "write", disabled: busy.has("own") || [...busy].some((k) => k.startsWith("pick:")) || targetCreatePending() || suggestionRecoveryBusy(), onclick: () => pick(null) }, busy.has("own") ? "Starting…" : "Watch this KPI")),
+      field("own-title", { placeholder: "e.g. Checkout error rate (rolling 1 day)", maxlength: 200, "data-pantheon-requires": "write", onEnter: () => pick(null) }),
+      field("own-desc", { multiline: true, rows: 3, maxlength: 4000, placeholder: "Context (optional): the dashboard or query, the objective or normal band, and where deploys, feature-flag changes and traffic data live", "data-pantheon-requires": "write" }),
+      h("div", { class: "row" }, h("button", { type: "button", class: "primary", "data-pantheon-requires": "write", disabled: busy.has("own") || [...busy].some((k) => k.startsWith("pick:")) || targetCreatePending() || suggestionRecoveryBusy(), onclick: () => pick(null) }, busy.has("own") ? "Starting…" : "Watch this KPI")),
       errLine("own"));
   }
   function pick(sugg) {
@@ -1029,8 +1029,8 @@ const PAGE_SCRIPT = `
       (v.evidence || []).slice(0, 3).map((e) => h("div", { class: "row small-text muted", style: "flex-wrap:nowrap" },
         h("span", {}, "↳ " + e.title + (e.note ? ": " + e.note : "")), openSessionBtn(e.session_id, "Open"))),
       h("div", { class: "row actions" },
-        h("button", { type: "button", class: picked ? "" : "primary", "data-omnigent-requires": "write", disabled: picking || busy.has(dkey), onclick: () => pick(s) }, busy.has(key) ? "Starting…" : "Watch this"),
-        h("button", { type: "button", "data-omnigent-requires": "write", disabled: picking || busy.has(dkey), onclick: () => run(dkey, () => mutate("suggestions", s.id, (x) => { x.status = "dismissed"; x.updated_at = nowIso(); return x; })) }, busy.has(dkey) ? "Dismissing…" : "Dismiss")),
+        h("button", { type: "button", class: picked ? "" : "primary", "data-pantheon-requires": "write", disabled: picking || busy.has(dkey), onclick: () => pick(s) }, busy.has(key) ? "Starting…" : "Watch this"),
+        h("button", { type: "button", "data-pantheon-requires": "write", disabled: picking || busy.has(dkey), onclick: () => run(dkey, () => mutate("suggestions", s.id, (x) => { x.status = "dismissed"; x.updated_at = nowIso(); return x; })) }, busy.has(dkey) ? "Dismissing…" : "Dismiss")),
       errLine(key), errLine(dkey));
   }
   function suggestionRecoveryBusy() { return busy.has("reset") || [...busy].some((key) => key.startsWith("offer:")); }
@@ -1113,7 +1113,7 @@ const PAGE_SCRIPT = `
   }
   function changeTargetControl(w) {
     if (ui.confirm === "reset") return confirm("Discard this KPI" + (w.value.plan ? " and its plan" : "") + "?", "Discard", () => resetTarget(w), discardBlocked());
-    return h("button", { type: "button", "data-omnigent-requires": "write", disabled: discardBlocked(),
+    return h("button", { type: "button", "data-pantheon-requires": "write", disabled: discardBlocked(),
       onclick: () => { ui.confirm = "reset"; scheduleRender(); } }, busy.has("reset") ? "Discarding…" : "Pick a different KPI");
   }
   function resetTarget(w) {
@@ -1160,9 +1160,9 @@ const PAGE_SCRIPT = `
     return h("div", { class: "card stack attn-soft" },
       h("h3", {}, "The check did not finish"),
       h("p", { class: "sub small-text" }, "No check is running, and this KPI has no verdict yet. Check again, with anything the agent missed."),
-      field(ctxId, { multiline: true, rows: 2, placeholder: "Anything it should know? Dashboards, queries, connections (optional)", "data-omnigent-requires": "action" }),
+      field(ctxId, { multiline: true, rows: 2, placeholder: "Anything it should know? Dashboards, queries, connections (optional)", "data-pantheon-requires": "action" }),
       h("div", { class: "row" },
-        h("button", { type: "button", class: "primary", "data-omnigent-requires": "action", disabled: busy.has("eval") || busy.has("reset") || unresolved.size > 0, onclick: again }, busy.has("eval") ? "Requesting…" : "Check again")),
+        h("button", { type: "button", class: "primary", "data-pantheon-requires": "action", disabled: busy.has("eval") || busy.has("reset") || unresolved.size > 0, onclick: again }, busy.has("eval") ? "Requesting…" : "Check again")),
       errLine("reset"));
   }
   function renderPre(w) {
@@ -1183,9 +1183,9 @@ const PAGE_SCRIPT = `
       out.push(h("div", { class: "card stack attn-soft" },
         h("h3", {}, "Next: check that this can be watched"),
         h("p", { class: "sub small-text" }, "The agent checks that the metric can be read through a connected tool, and that each change source can too: deploy history, feature-flag change history and traffic data. Then it drafts a plan, or explains what is missing."),
-        field(ctxId, { multiline: true, rows: 2, placeholder: "Anything it should know? Dashboards, queries, connections (optional)", "data-omnigent-requires": "action" }),
+        field(ctxId, { multiline: true, rows: 2, placeholder: "Anything it should know? Dashboards, queries, connections (optional)", "data-pantheon-requires": "action" }),
         h("div", { class: "row" },
-          h("button", { type: "button", class: "primary", "data-omnigent-requires": "action", disabled: busy.has("eval") || busy.has("reset") || unresolved.size > 0, onclick: go }, busy.has("eval") ? "Requesting…" : "Check workability"),
+          h("button", { type: "button", class: "primary", "data-pantheon-requires": "action", disabled: busy.has("eval") || busy.has("reset") || unresolved.size > 0, onclick: go }, busy.has("eval") ? "Requesting…" : "Check workability"),
           changeTargetControl(w)),
         errLine("reset")));
     }
@@ -1217,10 +1217,10 @@ const PAGE_SCRIPT = `
         h("div", { class: "row", style: "justify-content:space-between" }, h("h3", {}, "Plan" + (v.plan && v.plan.revision ? " · revision " + v.plan.revision : "")), working || unresolved.size ? null : badge("Waiting for your go", "warn")),
         planBody(v),
         h("h4", {}, "Your call"),
-        field(fbId, { multiline: true, rows: 3, placeholder: "Feedback on the plan: cadence, band, correlation window, change sources… (or leave empty and press Go)", "data-omnigent-requires": "action" }),
+        field(fbId, { multiline: true, rows: 3, placeholder: "Feedback on the plan: cadence, band, correlation window, change sources… (or leave empty and press Go)", "data-pantheon-requires": "action" }),
         h("div", { class: "row", style: "margin-top:8px" },
-          h("button", { type: "button", class: "primary", "data-omnigent-requires": "action", disabled: busyAny, onclick: go }, busy.has("go") ? "Starting…" : "Go: start watching"),
-          h("button", { type: "button", "data-omnigent-requires": "action", disabled: busyAny, onclick: revise }, busy.has("rev") ? "Sending…" : "Revise plan with feedback"),
+          h("button", { type: "button", class: "primary", "data-pantheon-requires": "action", disabled: busyAny, onclick: go }, busy.has("go") ? "Starting…" : "Go: start watching"),
+          h("button", { type: "button", "data-pantheon-requires": "action", disabled: busyAny, onclick: revise }, busy.has("rev") ? "Sending…" : "Revise plan with feedback"),
           changeTargetControl(w)),
         errLine("fb"), errLine("reset")));
     }
@@ -1235,9 +1235,9 @@ const PAGE_SCRIPT = `
       out.push(h("div", { class: "card stack", style: "margin-top:14px" },
         h("h3", {}, "Think it can be watched?"),
         h("p", { class: "sub small-text" }, "Add what the agent missed, such as a dashboard, a query, or where deploy and feature-flag history live, and it checks again. Or pick a different KPI for this KPI keeper."),
-        field(ctxId, { multiline: true, rows: 2, placeholder: "e.g. The objective query lives on the service dashboard; deploy history is on the release page", "data-omnigent-requires": "action" }),
+        field(ctxId, { multiline: true, rows: 2, placeholder: "e.g. The objective query lives on the service dashboard; deploy history is on the release page", "data-pantheon-requires": "action" }),
         h("div", { class: "row" },
-          h("button", { type: "button", "data-omnigent-requires": "action", disabled: !!working || busy.has("eval") || busy.has("reset") || unresolved.size > 0, onclick: reeval }, "Check again"),
+          h("button", { type: "button", "data-pantheon-requires": "action", disabled: !!working || busy.has("eval") || busy.has("reset") || unresolved.size > 0, onclick: reeval }, "Check again"),
           changeTargetControl(w)),
         errLine("fb"), errLine("reset")));
     }
@@ -1254,13 +1254,13 @@ const PAGE_SCRIPT = `
     const ctlBusy = !!ctl || busy.has("ctl");
     const copied = !!v.owner_space_id && v.owner_space_id !== client.context.app.id;
     const buttons = [];
-    if (v.stage === "watching") buttons.push(h("button", { type: "button", "data-omnigent-requires": "action", disabled: ctlBusy, onclick: () => control("pause") }, "Pause"));
-    if (v.stage === "paused" || (copied && v.stage === "watching")) buttons.push(h("button", { type: "button", class: "primary", "data-omnigent-requires": "action", disabled: ctlBusy, onclick: () => control("resume") }, "Resume"));
+    if (v.stage === "watching") buttons.push(h("button", { type: "button", "data-pantheon-requires": "action", disabled: ctlBusy, onclick: () => control("pause") }, "Pause"));
+    if (v.stage === "paused" || (copied && v.stage === "watching")) buttons.push(h("button", { type: "button", class: "primary", "data-pantheon-requires": "action", disabled: ctlBusy, onclick: () => control("resume") }, "Resume"));
     if (v.stage !== "done") buttons.push(ui.confirm === "stop"
       ? confirm("Stop the watch and wrap up?", "Stop", () => control("stop"), ctlBusy)
-      : h("button", { type: "button", class: "danger", "data-omnigent-requires": "action", disabled: ctlBusy, onclick: () => { ui.confirm = "stop"; scheduleRender(); } }, "Stop"));
-    if (v.stage === "done") buttons.push(h("button", { type: "button", "data-omnigent-requires": "action", disabled: ctlBusy, onclick: () => control("resume") }, "Watch again"));
-    if (v.stage === "watching" && !copied) buttons.push(h("button", { type: "button", "data-omnigent-requires": "action", disabled: ctlBusy || !!measure || busy.has("measure"), onclick: () => act("measure", "measure_now", {}) }, "Measure now"));
+      : h("button", { type: "button", class: "danger", "data-pantheon-requires": "action", disabled: ctlBusy, onclick: () => { ui.confirm = "stop"; scheduleRender(); } }, "Stop"));
+    if (v.stage === "done") buttons.push(h("button", { type: "button", "data-pantheon-requires": "action", disabled: ctlBusy, onclick: () => control("resume") }, "Watch again"));
+    if (v.stage === "watching" && !copied) buttons.push(h("button", { type: "button", "data-pantheon-requires": "action", disabled: ctlBusy || !!measure || busy.has("measure"), onclick: () => act("measure", "measure_now", {}) }, "Measure now"));
     out.push(h("div", { class: "row", style: "margin-bottom:12px" }, buttons,
       ctl || start || measure ? actionStatus(ctl || start || measure, { open: ctl ? "Updating the watch…" : start ? "Setting up the watch…" : "Running one pass now…" }) : null,
       v.status_note ? h("span", { class: "sub small-text" }, v.status_note) : null));
@@ -1481,9 +1481,9 @@ const PAGE_SCRIPT = `
         // Only an untriaged change shows triage controls; an investigating one is answered
         // through its task, so a running worker is not contradicted from the page.
         v.status === "new" ? h("div", { class: "row", style: "margin-top:6px" },
-          h("button", { type: "button", class: "primary small", "data-omnigent-requires": "action", disabled: !!triageBlockReason(ch.id) || busy.has("chg:" + ch.id) || w.value.stage !== "watching" || (!!w.value.owner_space_id && w.value.owner_space_id !== client.context.app.id), title: triageBlockReason(ch.id) || "", onclick: () => investigate(ch) }, investigationBusy(ch.id) || busy.has("inv:" + ch.id) ? "Starting…" : "Investigate"),
-          h("button", { type: "button", class: "small", "data-omnigent-requires": "write", disabled: !!triageBlockReason(ch.id) || busy.has("chg:" + ch.id), title: triageBlockReason(ch.id) || "", onclick: () => run("chg:" + ch.id, () => mutate("changes", ch.id, (x) => { if (x.status !== "new") return null; const reason = triageBlockReason(ch.id); if (reason) throw new Error(reason); x.status = "ignored"; x.updated_at = nowIso(); return x; })) }, busy.has("chg:" + ch.id) ? "Saving…" : "Ignore"),
-          ui.confirm === "dismiss:" + ch.id ? confirm("Dismiss this change? This also withdraws its " + (linkedWaiting(ch.id).length === 1 ? "1 open question" : linkedWaiting(ch.id).length + " open questions") + " and approvals.", "Dismiss", () => run("chg:" + ch.id, () => mutate("changes", ch.id, (x) => { if (x.status !== "new") return null; const reason = triageBlockReason(ch.id); if (reason) throw new Error(reason); x.status = "dismissed"; x.updated_at = nowIso(); return x; })), busy.has("chg:" + ch.id)) : h("button", { type: "button", class: "small", "data-omnigent-requires": "write", disabled: !!triageBlockReason(ch.id) || busy.has("chg:" + ch.id), title: triageBlockReason(ch.id) || "", onclick: () => { ui.confirm = "dismiss:" + ch.id; scheduleRender(); } }, "Dismiss"),
+          h("button", { type: "button", class: "primary small", "data-pantheon-requires": "action", disabled: !!triageBlockReason(ch.id) || busy.has("chg:" + ch.id) || w.value.stage !== "watching" || (!!w.value.owner_space_id && w.value.owner_space_id !== client.context.app.id), title: triageBlockReason(ch.id) || "", onclick: () => investigate(ch) }, investigationBusy(ch.id) || busy.has("inv:" + ch.id) ? "Starting…" : "Investigate"),
+          h("button", { type: "button", class: "small", "data-pantheon-requires": "write", disabled: !!triageBlockReason(ch.id) || busy.has("chg:" + ch.id), title: triageBlockReason(ch.id) || "", onclick: () => run("chg:" + ch.id, () => mutate("changes", ch.id, (x) => { if (x.status !== "new") return null; const reason = triageBlockReason(ch.id); if (reason) throw new Error(reason); x.status = "ignored"; x.updated_at = nowIso(); return x; })) }, busy.has("chg:" + ch.id) ? "Saving…" : "Ignore"),
+          ui.confirm === "dismiss:" + ch.id ? confirm("Dismiss this change? This also withdraws its " + (linkedWaiting(ch.id).length === 1 ? "1 open question" : linkedWaiting(ch.id).length + " open questions") + " and approvals.", "Dismiss", () => run("chg:" + ch.id, () => mutate("changes", ch.id, (x) => { if (x.status !== "new") return null; const reason = triageBlockReason(ch.id); if (reason) throw new Error(reason); x.status = "dismissed"; x.updated_at = nowIso(); return x; })), busy.has("chg:" + ch.id)) : h("button", { type: "button", class: "small", "data-pantheon-requires": "write", disabled: !!triageBlockReason(ch.id) || busy.has("chg:" + ch.id), title: triageBlockReason(ch.id) || "", onclick: () => { ui.confirm = "dismiss:" + ch.id; scheduleRender(); } }, "Dismiss"),
           (w.value.stage !== "watching" || (w.value.owner_space_id && w.value.owner_space_id !== client.context.app.id)) ? h("span", { class: "small-text sub", title: "Resume the watch to investigate" }, "Resume the watch to investigate.") : null) : null,
         errLine("inv:" + ch.id), errLine("chg:" + ch.id), errLine("chg:" + ch.id + ":d"));
     };
@@ -1509,7 +1509,7 @@ export const KPI_KEEPER_HTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="omnigent-template" content="kpi-keeper">
+<meta name="pantheon-template" content="kpi-keeper">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KPI keeper</title>
 <style>${PAGE_STYLE}</style>

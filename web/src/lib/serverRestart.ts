@@ -2,9 +2,9 @@ import { noteAnswered, noteRateLimited, parseRetryAfterMs } from "./throttleWind
 
 // Gateway failures and dropped connections can mark a server restart. Structured
 // application errors, including a runner's 503, keep their original meaning.
-export const SERVER_RESTART_MESSAGE = "Omnigent is restarting. Your session will resume shortly.";
-export const SERVER_RESTART_EVENT = "omnigent:server-restart";
-export const SERVER_ANSWER_EVENT = "omnigent:server-answer";
+export const SERVER_RESTART_MESSAGE = "Pantheon is restarting. Your session will resume shortly.";
+export const SERVER_RESTART_EVENT = "pantheon:server-restart";
+export const SERVER_ANSWER_EVENT = "pantheon:server-answer";
 
 export function isRestartResponse(response: Response): boolean {
   return (

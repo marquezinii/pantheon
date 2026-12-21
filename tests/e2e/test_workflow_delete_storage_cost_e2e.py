@@ -6,9 +6,9 @@ from pathlib import Path
 
 import httpx
 
-from omnigent.stores.conversation_store import CREATED_BY_SESSION_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.session_journal_store import SessionJournalStore
+from pantheon.stores.conversation_store import CREATED_BY_SESSION_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.session_journal_store import SessionJournalStore
 from tests._helpers.live_server import isolated_local_server
 from tests._helpers.otlp import OtlpTraceCollector
 
@@ -89,9 +89,9 @@ def test_workflow_delete_uses_one_keyed_statement_and_removes_sharing(tmp_path: 
             tmp_path / "server",
             env={
                 **collector.exporter_env(),
-                "OMNIGENT_LOCAL_SINGLE_USER": "0",
-                "OMNIGENT_AUTH_HEADER": "X-Forwarded-Email",
-                "OMNIGENT_SHARING_MODE": "on",
+                "PANTHEON_LOCAL_SINGLE_USER": "0",
+                "PANTHEON_AUTH_HEADER": "X-Forwarded-Email",
+                "PANTHEON_SHARING_MODE": "on",
             },
         ) as base_url,
         httpx.Client(base_url=base_url, headers=owner, trust_env=False, timeout=30) as client,

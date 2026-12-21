@@ -14,8 +14,8 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
+import pantheon.harnesses.claude_native.forwarder as forwarder
+from pantheon.harnesses.claude_native.bridge import (
     TranscriptReadResult,
     record_hook_event,
 )
@@ -97,7 +97,7 @@ async def test_forwarder_start_at_end_uses_byte_offset_for_new_lines(
         raise AssertionError("start_at_end should seed and poll with byte offsets")
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.forwarder.read_transcript_items_since_with_position",
+        "pantheon.harnesses.claude_native.forwarder.read_transcript_items_since_with_position",
         _fail_line_cursor_reader,
     )
 
@@ -249,7 +249,7 @@ async def test_forwarder_waits_for_missing_fresh_transcript_without_warning(
             "transcript_path": str(transcript_path),
         },
     )
-    caplog.set_level(logging.WARNING, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.WARNING, logger="pantheon.harnesses.claude_native.forwarder")
 
     server, thread, base_url = _start_recording_server()
     task = asyncio.create_task(
@@ -320,7 +320,7 @@ async def test_measured_prefix_seed_keeps_a_prompt_injected_during_boot(
     path — and the executor's ``inject_user_message`` waits on the same boot,
     so the paste routinely lands first. Seeding from a live end-offset then
     puts the user's prompt BEHIND the cursor: visible in the TUI pane, absent
-    from the Omnigent DB, silently, for the session's lifetime.
+    from the Pantheon DB, silently, for the session's lifetime.
 
     Passing the prefix length measured before launch makes the skip exactly the
     prefix, so the boot-window records survive however late the seed runs.
@@ -1298,7 +1298,7 @@ def test_validated_transcript_state_resets_legacy_byte_cursor_without_fingerprin
         + "\n",
         encoding="utf-8",
     )
-    caplog.set_level(logging.WARNING, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.WARNING, logger="pantheon.harnesses.claude_native.forwarder")
 
     validated = forwarder._validated_transcript_state(
         forwarder.TranscriptForwardState(
@@ -1354,7 +1354,7 @@ def test_validated_transcript_state_adopts_fingerprint_at_offset_zero_without_re
         + "\n",
         encoding="utf-8",
     )
-    caplog.set_level(logging.WARNING, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.WARNING, logger="pantheon.harnesses.claude_native.forwarder")
 
     pre_existing_seen = ("already-sent-id-1", "already-sent-id-2")
     state = forwarder.TranscriptForwardState(
@@ -1438,7 +1438,7 @@ def test_validated_transcript_state_preserves_seen_source_ids_on_stale_reset(
     )
     transcript_path.write_text(replacement_content, encoding="utf-8")
 
-    caplog.set_level(logging.WARNING, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.WARNING, logger="pantheon.harnesses.claude_native.forwarder")
 
     pre_existing_seen = ("item-a", "item-b", "item-c")
     state = forwarder.TranscriptForwardState(

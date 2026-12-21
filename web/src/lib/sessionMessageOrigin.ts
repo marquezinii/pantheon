@@ -8,7 +8,7 @@ import {
 } from "@/lib/toolValue";
 
 // ``sys_session_message`` prefixes each delivered message with its sender's id
-// (``orchestration_message`` in omnigent/server/session_orchestration.py).
+// (``orchestration_message`` in pantheon/server/session_orchestration.py).
 const SESSION_MESSAGE_PREFIX_RE = /^\[Message from session ([A-Za-z0-9_-]+)\]\r?\n/;
 
 /** A message another session sent, split into its sender and its text. */

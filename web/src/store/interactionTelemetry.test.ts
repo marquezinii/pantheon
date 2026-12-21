@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import type { AnyBlock } from "@/lib/blocks";
 
 import { conversationRegistry } from "./conversationRegistry";
@@ -21,12 +21,12 @@ const analytics = vi.fn();
 beforeEach(() => {
   resetInteractionTelemetryForTests();
   analytics.mockClear();
-  setOmnigentHostConfig({ analytics });
+  setPantheonHostConfig({ analytics });
 });
 
 afterEach(() => {
   conversationRegistry.clear();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 // Minimal block fixtures — only the fields the functions read. `block` widens

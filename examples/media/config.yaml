@@ -4,9 +4,9 @@ description: >-
   Generates images and short videos through the TensorScale MCP server, and
   replies with a link to each result.
 
-# No model is pinned, so this runs on the default Claude provider (`omnigent setup`).
+# No model is pinned, so this runs on the default Claude provider (`pantheon setup`).
 executor:
-  type: omnigent
+  type: pantheon
   config:
     harness: claude-sdk
 

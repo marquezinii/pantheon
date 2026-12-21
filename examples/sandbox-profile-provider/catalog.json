@@ -7,7 +7,7 @@
       "users": ["alice", "bob"],
       "workspaces": [0, 1],
       "config": {
-        "image": "ghcr.io/omnigent-ai/omnigent-host:latest",
+        "image": "ghcr.io/marquezinii/pantheon-host:latest",
         "resources": {
           "requests": {"cpu": "1", "memory": "2Gi"},
           "limits": {"cpu": "1", "memory": "2Gi"}
@@ -21,7 +21,7 @@
       "users": ["alice"],
       "workspaces": [0, 1],
       "config": {
-        "image": "ghcr.io/omnigent-ai/omnigent-host:latest",
+        "image": "ghcr.io/marquezinii/pantheon-host:latest",
         "resources": {
           "requests": {"cpu": "4", "memory": "8Gi"},
           "limits": {"cpu": "4", "memory": "8Gi"}

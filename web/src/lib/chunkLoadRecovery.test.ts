@@ -48,7 +48,7 @@ describe("isChunkLoadError", () => {
 describe("reloadAfterChunkError", () => {
   it("records the guard before refreshing the current URL", () => {
     reload.mockImplementation(() => {
-      expect(sessionStorage.getItem("omnigent:chunk-reload-at")).toBe("1000000");
+      expect(sessionStorage.getItem("pantheon:chunk-reload-at")).toBe("1000000");
     });
 
     expect(reloadAfterChunkError()).toBe(true);
@@ -83,7 +83,7 @@ describe("reloadAfterChunkError", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     expect(reloadAfterChunkError()).toBe(false);
     expect(reload).not.toHaveBeenCalled();
-    expect(sessionStorage.getItem("omnigent:chunk-reload-at")).toBeNull();
+    expect(sessionStorage.getItem("pantheon:chunk-reload-at")).toBeNull();
   });
 
   it.each(["getItem", "setItem"] as const)("does not reload if storage.%s throws", (method) => {

@@ -67,7 +67,7 @@ describe("useHostReviewerSearch", () => {
       ],
       teams: [],
     });
-    // The host's SearchReviewers answer, as omnigent/runner/github_search.py shapes it.
+    // The host's SearchReviewers answer, as pantheon/runner/github_search.py shapes it.
     host.read.mockResolvedValue({
       object: "list",
       data: [

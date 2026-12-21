@@ -1,8 +1,8 @@
 """End-to-end tests for canonical local-server lifecycle.
 
-A foreground ``omnigent server`` registers itself in the machine-global
+A foreground ``pantheon server`` registers itself in the machine-global
 pidfile AND must stamp the config-signature sidecar, so a later
-``omnigent host`` / ``omnigent run`` reuses it instead of stopping
+``pantheon host`` / ``pantheon run`` reuses it instead of stopping
 and respawning it. These tests spawn the REAL CLI subprocesses and assert
 process survival across the three scenarios the bug report describes:
 
@@ -18,8 +18,8 @@ without ``--llm-api-key``::
     .venv/bin/python -m pytest tests/e2e/test_local_server_lifecycle_e2e.py -v
 
 Each test isolates ``$HOME`` to a tmp dir so the pidfile / sig / DB land
-under ``<home>/.omnigent`` and never touch the developer's real
-``~/.omnigent`` or a server on the real :8000 (a busy :8000 just makes
+under ``<home>/.pantheon`` and never touch the developer's real
+``~/.pantheon`` or a server on the real :8000 (a busy :8000 just makes
 the canonical server fall back to a free port, recorded in the isolated
 pidfile — discovery is via the pidfile, never the port).
 """
@@ -46,13 +46,13 @@ from tests.e2e.helpers import HEALTH_TIMEOUT_S, POLL_INTERVAL_S
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 # Server boot budget — shared with the e2e suite's live_server fixture: a
-# cold `omnigent server` imports the whole stack and runs SQLite
+# cold `pantheon server` imports the whole stack and runs SQLite
 # migrations before /health answers.
 _SERVER_BOOT_TIMEOUT_S = HEALTH_TIMEOUT_S
 _POLL_INTERVAL_S = POLL_INTERVAL_S
 # How long to let `connect` settle after reuse before we trust the verdict.
 # The bug (stop + respawn) fires within ~1-2s of connect calling
-# ensure_local_omnigent_server, so a host appearing online on the ORIGINAL port
+# ensure_local_pantheon_server, so a host appearing online on the ORIGINAL port
 # within this window is decisive.
 _HOST_ONLINE_TIMEOUT_S = 45.0
 # Env vars that would leak the coding-agent harness's own creds / config
@@ -64,18 +64,18 @@ _ENV_TO_CLEAR = (
     "OPENAI_API_KEY",
     "CLAUDE_CODE",
     "CODEX",
-    "OMNIGENT_DATA_DIR",
-    "OMNIGENT_CONFIG_HOME",
-    "OMNIGENT_AUTH_ENABLED",
+    "PANTHEON_DATA_DIR",
+    "PANTHEON_CONFIG_HOME",
+    "PANTHEON_AUTH_ENABLED",
     # An ambient issuer would select oidc once auth is (accidentally) enabled.
-    "OMNIGENT_OIDC_ISSUER",
-    "OMNIGENT_AUTH_PROVIDER",
-    # ensure_local_omnigent_server honors OMNIGENT_DATABASE_URI over the isolated
-    # tmp sqlite db, and the server honors OMNIGENT_RUNNER_TUNNEL_TOKEN — if
+    "PANTHEON_OIDC_ISSUER",
+    "PANTHEON_AUTH_PROVIDER",
+    # ensure_local_pantheon_server honors PANTHEON_DATABASE_URI over the isolated
+    # tmp sqlite db, and the server honors PANTHEON_RUNNER_TUNNEL_TOKEN — if
     # either is set on the dev box / CI, the spawned server escapes the
     # isolated HOME (shared DB, tunnel-token allowlist) and the test flakes.
-    "OMNIGENT_DATABASE_URI",
-    "OMNIGENT_RUNNER_TUNNEL_TOKEN",
+    "PANTHEON_DATABASE_URI",
+    "PANTHEON_RUNNER_TUNNEL_TOKEN",
 )
 
 
@@ -119,7 +119,7 @@ def _isolated_env(home: Path) -> dict[str, str]:
     Databricks profile. PYTHONPATH pins the worktree checkout so the
     subprocess imports the branch under test, not a stale installed wheel.
 
-    :param home: The tmp home dir; ``<home>/.omnigent`` holds the pidfile,
+    :param home: The tmp home dir; ``<home>/.pantheon`` holds the pidfile,
         sig, DB, and artifacts for this test.
     :returns: The environment dict for ``subprocess.Popen``.
     """
@@ -135,9 +135,9 @@ def _pidfile_path(home: Path) -> Path:
     """Return the canonical local-server pidfile path under an isolated home.
 
     :param home: The isolated home dir.
-    :returns: ``<home>/.omnigent/local_server.pid``.
+    :returns: ``<home>/.pantheon/local_server.pid``.
     """
-    return home / ".omnigent" / "local_server.pid"
+    return home / ".pantheon" / "local_server.pid"
 
 
 def _read_pidfile(path: Path) -> tuple[int, int] | None:
@@ -257,16 +257,16 @@ def _respawned_server_pids(home: Path) -> set[int]:
 
     The single-server invariant for scenario 1: ``connect`` must REUSE the
     foreground server, not spawn a competitor. Any respawn goes through
-    :func:`ensure_local_omnigent_server`, which spawns a detached
-    ``omnigent server --database-uri sqlite:///<home>/.omnigent/chat.db
-    --artifact-location <home>/.omnigent/artifacts`` — so its argv carries
+    :func:`ensure_local_pantheon_server`, which spawns a detached
+    ``pantheon server --database-uri sqlite:///<home>/.pantheon/chat.db
+    --artifact-location <home>/.pantheon/artifacts`` — so its argv carries
     this isolated HOME path. The reused foreground server (spawned here as a
     bare ``["server"]``) does NOT, so every match is a respawned competitor,
     never the original. This is independent of the pidfile, so it catches a
     respawn that preserved the pidfile (e.g. a stray bound to a random port).
 
     :param home: The test's isolated home dir.
-    :returns: PIDs of live ``omnigent.cli ... server`` processes whose
+    :returns: PIDs of live ``pantheon.cli ... server`` processes whose
         command line references ``home``; empty when ``connect`` reused.
     """
     # ``ww`` disables ps's column-width truncation: the home path sits late in
@@ -279,13 +279,13 @@ def _respawned_server_pids(home: Path) -> set[int]:
         text=True,
         check=False,
     ).stdout
-    # Match the home as a directory PREFIX (``<home>/.omnigent/...`` always
+    # Match the home as a directory PREFIX (``<home>/.pantheon/...`` always
     # appears in a respawn's argv), not a bare substring — so a sibling home
     # sharing a prefix (``/tmp/x/home`` vs ``/tmp/x/home2``) can't false-match.
     home_prefix = f"{home}{os.sep}"
     pids: set[int] = set()
     for line in out.splitlines():
-        if "omnigent.cli" not in line or home_prefix not in line:
+        if "pantheon.cli" not in line or home_prefix not in line:
             continue
         if not re.search(r"\bserver\b", line):
             continue
@@ -327,7 +327,7 @@ class _Procs:
     ) -> subprocess.Popen[bytes]:
         """Spawn a CLI subprocess with output captured to ``log``.
 
-        :param args: CLI args after the ``python -m omnigent.cli`` prefix.
+        :param args: CLI args after the ``python -m pantheon.cli`` prefix.
         :param env: Subprocess environment.
         :param cwd: Working directory (an isolated home).
         :param log: File to capture combined stdout/stderr.
@@ -337,7 +337,7 @@ class _Procs:
         fh = open(log, "wb")  # noqa: SIM115
         self._logs.append(fh)
         proc = subprocess.Popen(
-            [sys.executable, "-m", "omnigent.cli", *args],
+            [sys.executable, "-m", "pantheon.cli", *args],
             env=env,
             cwd=str(cwd),
             stdout=fh,
@@ -426,7 +426,7 @@ def test_orphan_stop_preserves_server_in_another_runtime(procs: _Procs, tmp_path
         pytest.skip("lsof is required to resolve the real server listener")
     home = tmp_path / "home"
     home.mkdir()
-    owner_env = {**_isolated_env(home), "OMNIGENT_DATA_DIR": str(home / "runtime-a")}
+    owner_env = {**_isolated_env(home), "PANTHEON_DATA_DIR": str(home / "runtime-a")}
     port = find_free_port()
     log = tmp_path / "server.log"
     server = procs.spawn(["server", "--port", str(port)], env=owner_env, cwd=home, log=log)
@@ -435,13 +435,13 @@ def test_orphan_stop_preserves_server_in_another_runtime(procs: _Procs, tmp_path
     stop_command = [
         sys.executable,
         "-c",
-        "from functools import partial; import sys; from omnigent import cli; "
-        "from omnigent.host.local_server import stop_untracked_local_server; "
+        "from functools import partial; import sys; from pantheon import cli; "
+        "from pantheon.host.local_server import stop_untracked_local_server; "
         "cli.stop_untracked_local_server = partial(stop_untracked_local_server, "
         "port=int(sys.argv[1])); cli.cli(args=['server', 'stop'])",
         str(port),
     ]
-    other_env = {**owner_env, "OMNIGENT_DATA_DIR": str(home / "runtime-b")}
+    other_env = {**owner_env, "PANTHEON_DATA_DIR": str(home / "runtime-b")}
     other_stop = subprocess.run(
         stop_command, env=other_env, cwd=home, capture_output=True, text=True, timeout=30
     )
@@ -495,7 +495,7 @@ def test_connect_reuses_foreground_server_without_killing_it(
     assert _health_ok(port1), "original server stopped answering /health"
     # Direct single-server invariant: the asserts above prove the
     # ORIGINAL survived but, on their own, only catch a respawn TRANSITIVELY —
-    # via the pidfile rewrite that `ensure_local_omnigent_server` happens to do. A
+    # via the pidfile rewrite that `ensure_local_pantheon_server` happens to do. A
     # respawn that left the pidfile pointing at the original (a stray bound to
     # a random port) would slip past them. Assert directly that connect spawned
     # no detached server for this isolated HOME, so exactly one server exists.
@@ -514,7 +514,7 @@ def test_foreground_server_reuses_connect_owned_server(
     """Scenario 2 (vice versa): ``connect`` then ``server`` — both survive.
 
     The connect-owned local server is already healthy in the pidfile, so a
-    second canonical ``omnigent server`` must reuse it (print "already
+    second canonical ``pantheon server`` must reuse it (print "already
     running — reusing it" and exit 0) rather than bind a competing server or
     tear the running one down.
     """
@@ -532,7 +532,7 @@ def test_foreground_server_reuses_connect_owned_server(
     rc = server2.wait(timeout=_SERVER_BOOT_TIMEOUT_S)
 
     assert rc == 0, (
-        f"second `omnigent server` exited non-zero (rc={rc}).\n"
+        f"second `pantheon server` exited non-zero (rc={rc}).\n"
         f"--- log ---\n{_tail(tmp_path / 'server2.log')}"
     )
     assert "reusing it" in _tail(tmp_path / "server2.log"), (

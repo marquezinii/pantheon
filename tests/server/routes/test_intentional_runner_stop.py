@@ -11,15 +11,15 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.host.frames import HostHelloFrame, HostStopRunnerFrame, decode_host_frame
-from omnigent.runtime import session_stream
-from omnigent.server import session_live_state
-from omnigent.server.host_registry import HostRegistry, WebSocketLike
-from omnigent.server.routes import sessions
-from omnigent.server.routes._sessions import common, helpers, orchestration
-from omnigent.server.schemas import ErrorDetail
-from omnigent.stores.conversation_store import RUNNER_LIVENESS_TTL_S
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.host.frames import HostHelloFrame, HostStopRunnerFrame, decode_host_frame
+from pantheon.runtime import session_stream
+from pantheon.server import session_live_state
+from pantheon.server.host_registry import HostRegistry, WebSocketLike
+from pantheon.server.routes import sessions
+from pantheon.server.routes._sessions import common, helpers, orchestration
+from pantheon.server.schemas import ErrorDetail
+from pantheon.stores.conversation_store import RUNNER_LIVENESS_TTL_S
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.budgets import budget
 
 _RUNNER = "runner-stopped"
@@ -51,7 +51,7 @@ def family(
         store.set_session_live_status(row.id, status)
         if name != "cold":
             sessions._session_status_cache[row.id] = status
-    store.set_labels(ids["failed"], {"omnigent.last_task_error_code": "native_turn_error"})
+    store.set_labels(ids["failed"], {"pantheon.last_task_error_code": "native_turn_error"})
     try:
         yield store, ids
     finally:
@@ -144,7 +144,7 @@ async def test_stop_marks_only_affected_active_sessions_and_rolls_back(
         expected if outcome == "delivered" else set()
     )
     assert (
-        store.get_conversation(ids["failed"]).labels["omnigent.last_task_error_code"]
+        store.get_conversation(ids["failed"]).labels["pantheon.last_task_error_code"]
         == "native_turn_error"
     )
     assert sessions._session_status_cache[ids["elsewhere"]] == "running"
@@ -614,7 +614,7 @@ async def test_old_runner_sweep_preserves_rebound_session(
     child_id = ids["active"]
     old_row = store.get_conversation(child_id)
     store.replace_runner_id(child_id, "runner-replacement")
-    replacement_error = {"omnigent.last_task_error_code": "replacement_error"}
+    replacement_error = {"pantheon.last_task_error_code": "replacement_error"}
     store.set_labels(child_id, replacement_error)
     if stopped_runner is not None:
         sessions._intentional_stop_sessions[child_id] = stopped_runner
@@ -631,7 +631,7 @@ async def test_old_runner_sweep_preserves_rebound_session(
         after = store.get_conversation(child_id)
         assert after.runner_id == "runner-replacement"
         assert after.live_status == "running"
-        assert after.labels["omnigent.last_task_error_code"] == "replacement_error"
+        assert after.labels["pantheon.last_task_error_code"] == "replacement_error"
         if stopped_runner == _RUNNER:
             assert child_id not in sessions._intentional_stop_sessions
             # The old stop must not suppress a real crash of the replacement.
@@ -878,7 +878,7 @@ async def test_offline_sweep_retries_a_transient_settlement_write(
                 _RUNNER, relay, relay_gate
             )
         if recovery in {"failed", "rebound"}:
-            store.set_labels(child_id, {"omnigent.last_task_error_code": "preserved"})
+            store.set_labels(child_id, {"pantheon.last_task_error_code": "preserved"})
         await asyncio.wait_for(sweep, timeout=10)
         after = store.get_conversation(child_id)
         expected = "running" if recovery in {"rebound", "relay"} else recovery
@@ -889,7 +889,7 @@ async def test_offline_sweep_retries_a_transient_settlement_write(
         else:
             assert child_id not in sessions._intentional_stop_sessions
         if recovery in {"failed", "rebound"}:
-            assert after.labels["omnigent.last_task_error_code"] == "preserved"
+            assert after.labels["pantheon.last_task_error_code"] == "preserved"
         if recovery == "rebound":
             assert after.runner_id == "runner-replacement"
     finally:
@@ -934,7 +934,7 @@ async def test_stop_settlement_is_ordered_and_checks_the_current_binding(
         assert not sweep.done(), "Settlement must follow the pending status write"
         if handoff == "rebind":
             store.replace_runner_id(child_id, "runner-replacement")
-            store.set_labels(child_id, {"omnigent.last_task_error_code": "replacement_error"})
+            store.set_labels(child_id, {"pantheon.last_task_error_code": "replacement_error"})
         elif handoff == "relay":
             relay = asyncio.create_task(relay_gate.wait())
             sessions._runner_relay_tasks[child_id] = sessions._RelayHandle(
@@ -952,7 +952,7 @@ async def test_stop_settlement_is_ordered_and_checks_the_current_binding(
         assert after.live_status == ("running" if handoff == "rebind" else "idle")
         assert sessions._session_status_cache[child_id] == after.live_status
         if handoff == "rebind":
-            assert after.labels["omnigent.last_task_error_code"] == "replacement_error"
+            assert after.labels["pantheon.last_task_error_code"] == "replacement_error"
         else:
             # Settlement must not deduplicate away the next real running edge.
             session_live_state.persist_live_status(child_id, "running")
@@ -1008,7 +1008,7 @@ async def test_failed_stop_settlement_preserves_intent_for_safe_reconciliation(
     elif recovery == "rebound":
         store.replace_runner_id(child_id, "runner-replacement")
     if recovery != "idle":
-        store.set_labels(child_id, {"omnigent.last_task_error_code": "preserved"})
+        store.set_labels(child_id, {"pantheon.last_task_error_code": "preserved"})
 
     await sessions._mark_runner_sessions_offline([old_row], error, store)
     after = store.get_conversation(child_id)
@@ -1016,7 +1016,7 @@ async def test_failed_stop_settlement_preserves_intent_for_safe_reconciliation(
     assert sessions._session_status_cache[child_id] == after.live_status
     assert child_id not in sessions._intentional_stop_sessions
     if recovery != "idle":
-        assert after.labels["omnigent.last_task_error_code"] == "preserved"
+        assert after.labels["pantheon.last_task_error_code"] == "preserved"
     if recovery == "rebound":
         assert after.runner_id == "runner-replacement"
 

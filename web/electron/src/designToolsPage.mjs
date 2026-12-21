@@ -16,13 +16,13 @@ export const DESCRIBE_JS =
 // In-page JS defining `keyOf(el)`: a key that is the same for an element each time and
 // never another's, so a later hit test can tell it's still the same node.
 export const KEY_JS =
-  "const keyOf = (el) => { const keys = window.omnigentElementKeys || " +
-  "(window.omnigentElementKeys = new WeakMap()); let key = keys.get(el); " +
-  "if (!key) { window.omnigentElementNext = (window.omnigentElementNext || 0) + 1; " +
-  "key = 'e' + window.omnigentElementNext; keys.set(el, key); } " +
+  "const keyOf = (el) => { const keys = window.pantheonElementKeys || " +
+  "(window.pantheonElementKeys = new WeakMap()); let key = keys.get(el); " +
+  "if (!key) { window.pantheonElementNext = (window.pantheonElementNext || 0) + 1; " +
+  "key = 'e' + window.pantheonElementNext; keys.set(el, key); } " +
   // Each key's element, for operations that name one (designToolsReact.mjs), newest last;
   // past a few thousand the oldest go (hovering keys every element it crosses).
-  "const byKey = window.omnigentElementByKey || (window.omnigentElementByKey = new Map()); " +
+  "const byKey = window.pantheonElementByKey || (window.pantheonElementByKey = new Map()); " +
   "byKey.delete(key); byKey.set(key, new WeakRef(el)); " +
   "if (byKey.size > 5000) byKey.delete(byKey.keys().next().value); return key; }; ";
 

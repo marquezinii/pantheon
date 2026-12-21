@@ -1,4 +1,4 @@
-"""Tests for omnigent.inner.egress.proxy — MITM proxy with rule enforcement."""
+"""Tests for pantheon.inner.egress.proxy — MITM proxy with rule enforcement."""
 
 from __future__ import annotations
 
@@ -22,27 +22,27 @@ import h2.connection
 import h2.events
 import pytest
 
-from omnigent.inner.claude_gateway_shim import gateway_body_transform
-from omnigent.inner.claude_model_access import ClaudeModelAccess
-from omnigent.inner.credential_proxy import (
+from pantheon.inner.claude_gateway_shim import gateway_body_transform
+from pantheon.inner.claude_model_access import ClaudeModelAccess
+from pantheon.inner.credential_proxy import (
     CODEX_GATEWAY_TOKEN_ENV,
     SYNTHETIC_CREDENTIAL_PREFIX,
     CredentialRewriteRule,
     RefreshingSecretProvider,
     prepare_credential_proxy_runtime,
 )
-from omnigent.inner.datamodel import (
+from pantheon.inner.datamodel import (
     CredentialProxyEntry,
     CredentialProxySpec,
     CredentialSourceSpec,
 )
-from omnigent.inner.egress import controller
-from omnigent.inner.egress.ca import ensure_ca, ensure_ca_bundle
-from omnigent.inner.egress.certs import HostCertCache
-from omnigent.inner.egress.proxy import EgressProxy, RequestBodyTransform
-from omnigent.inner.egress.rules import parse_rules
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.spec.parser import _parse_credential_proxy
+from pantheon.inner.egress import controller
+from pantheon.inner.egress.ca import ensure_ca, ensure_ca_bundle
+from pantheon.inner.egress.certs import HostCertCache
+from pantheon.inner.egress.proxy import EgressProxy, RequestBodyTransform
+from pantheon.inner.egress.rules import parse_rules
+from pantheon.inner.sandbox import SandboxPolicy
+from pantheon.spec.parser import _parse_credential_proxy
 from tests._helpers.egress_h2 import h2_client_exchange as _h2_client_exchange
 
 
@@ -60,8 +60,8 @@ def test_terminal_and_egress_import_without_loading_h2(missing_h2: bool) -> None
 import sys
 if sys.argv[1] == "True":
     sys.modules["h2"] = None
-import omnigent.inner.terminal
-import omnigent.inner.egress
+import pantheon.inner.terminal
+import pantheon.inner.egress
 if sys.argv[1] == "True":
     del sys.modules["h2"]
 assert not any(name == "h2" or name.startswith("h2.") for name in sys.modules)
@@ -880,11 +880,11 @@ async def test_s2_dns_rebinding_fail_then_loopback_is_blocked_e2e(
 
 def _basic_auth_header_bytes(token: str) -> bytes:
     """Construct the header bytes a well-behaved HTTP client emits
-    when the proxy URL is ``http://omnigent:<token>@host:port``.
+    when the proxy URL is ``http://pantheon:<token>@host:port``.
     """
     import base64
 
-    return b"Basic " + base64.b64encode(f"omnigent:{token}".encode())
+    return b"Basic " + base64.b64encode(f"pantheon:{token}".encode())
 
 
 @pytest.mark.asyncio
@@ -920,7 +920,7 @@ async def test_s4_proxy_returns_407_without_proxy_authorization(
             f"request. Got: {response[:200]!r}. Regression: a "
             f"same-UID attacker can now use the proxy."
         )
-        assert b'Proxy-Authenticate: Basic realm="omnigent"' in response
+        assert b'Proxy-Authenticate: Basic realm="pantheon"' in response
     finally:
         await proxy.stop()
 
@@ -1066,9 +1066,9 @@ def test_s4_check_proxy_auth_is_case_insensitive_on_header_name() -> None:
     proxy._auth_token = "tok"
     import base64
 
-    proxy._expected_auth_value = b"Basic " + base64.b64encode(b"omnigent:tok")
+    proxy._expected_auth_value = b"Basic " + base64.b64encode(b"pantheon:tok")
 
-    expected = b"Basic " + base64.b64encode(b"omnigent:tok")
+    expected = b"Basic " + base64.b64encode(b"pantheon:tok")
     lower = b"proxy-authorization: " + expected + b"\r\n\r\n"
     mixed = b"Proxy-Authorization: " + expected + b"\r\n\r\n"
     upper = b"PROXY-AUTHORIZATION: " + expected + b"\r\n\r\n"
@@ -1875,7 +1875,7 @@ async def test_without_h2_an_unnegotiated_http2_preface_is_refused_before_any_up
             timeout=15,
         )
         assert b"403 Forbidden" in observed
-        assert b"omnigent[linux-bwrap]" in observed
+        assert b"pantheon[linux-bwrap]" in observed
         assert accepted == []
     finally:
         await proxy.stop()
@@ -2057,7 +2057,7 @@ async def test_connect_rewrites_and_guards_credentials_over_http2(
 async def test_connect_blocks_http2_when_relay_requires_http1(
     ca_paths: tuple[Path, Path, Path], monkeypatch: pytest.MonkeyPatch, model_relay: bool
 ) -> None:
-    from omnigent.inner.claude_model_access import ClaudeModelAccess
+    from pantheon.inner.claude_model_access import ClaudeModelAccess
 
     cert_path, key_path, bundle_path = ca_paths
     host = "model.example.com"
@@ -2140,7 +2140,7 @@ async def test_claude_relay_scopes_strict_connect_parsing_to_model_host(
     forwarded_headers: bytes | None,
 ) -> None:
     """Ordinary HTTPS remains compatible while signed framing stays strict."""
-    from omnigent.inner.claude_model_access import ClaudeModelAccess
+    from pantheon.inner.claude_model_access import ClaudeModelAccess
 
     cert_path, key_path, bundle_path = ca_paths
     host = "model.example.com" if model_host else "ordinary.example.com"
@@ -2227,9 +2227,9 @@ def test_tunnel_parser_defaults_preserve_frozen_signer_framing(
     ca_paths: tuple[Path, Path, Path],
 ) -> None:
     """Signers without a host override retain their frozen route and strict headers."""
-    from omnigent.inner.model_egress import FrozenModelRoute
-    from omnigent.inner.model_signer_service import _SignerRelay
-    from omnigent.inner.model_signing import SigningRejected
+    from pantheon.inner.model_egress import FrozenModelRoute
+    from pantheon.inner.model_signer_service import _SignerRelay
+    from pantheon.inner.model_signing import SigningRejected
 
     cert_path, key_path, bundle_path = ca_paths
     host = "model.example.com"
@@ -2881,7 +2881,7 @@ async def test_running_proxy_refreshes_after_idle_and_recovers_from_source_failu
     token_file.write_text("startup-token")
     clock = Mock(return_value=0.0)
     monkeypatch.setattr(
-        "omnigent.inner.credential_proxy.RefreshingSecretProvider",
+        "pantheon.inner.credential_proxy.RefreshingSecretProvider",
         partial(RefreshingSecretProvider, clock=clock),
     )
     binding = (
@@ -3899,7 +3899,7 @@ async def test_http_request_with_upstream_proxy(
 
     server = await asyncio.start_server(upstream_proxy, "127.0.0.1", 0)
     monkeypatch.setenv("http_proxy", proxy_url.format(port=server.sockets[0].getsockname()[1]))
-    caplog.set_level("DEBUG", logger="omnigent.inner.egress.proxy")
+    caplog.set_level("DEBUG", logger="pantheon.inner.egress.proxy")
     monkeypatch.setattr(
         asyncio.get_event_loop(),
         "getaddrinfo",

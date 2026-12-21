@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServerInfo } from "@/lib/capabilities";
 import type { CapabilitiesContext as CapabilitiesContextType } from "@/lib/CapabilitiesContext";
 
-const getOmnigentHostConfig = vi.fn();
+const getPantheonHostConfig = vi.fn();
 const authenticatedFetch = vi.fn();
 let hostGeneration = 0;
 
 vi.mock("@/lib/host", () => ({
-  getOmnigentHostConfig: () => getOmnigentHostConfig(),
-  getOmnigentHostGeneration: () => hostGeneration,
+  getPantheonHostConfig: () => getPantheonHostConfig(),
+  getPantheonHostGeneration: () => hostGeneration,
 }));
 vi.mock("@/lib/identity", () => ({
   authenticatedFetch: (path: string) => authenticatedFetch(path),
@@ -73,7 +73,7 @@ function logoTree(info: ServerInfo) {
 
 describe("BrandLogo", () => {
   it("uses the direct route in standalone deployments", () => {
-    getOmnigentHostConfig.mockReturnValue({ fetcher: undefined });
+    getPantheonHostConfig.mockReturnValue({ fetcher: undefined });
 
     render(logoTree(serverInfo("/v1/branding/logo/standalone")));
 
@@ -85,7 +85,7 @@ describe("BrandLogo", () => {
   });
 
   it("falls back to Otto when a standalone image fails to load", () => {
-    getOmnigentHostConfig.mockReturnValue({ fetcher: undefined });
+    getPantheonHostConfig.mockReturnValue({ fetcher: undefined });
     render(logoTree(serverInfo("/v1/branding/logo/missing")));
 
     fireEvent.error(screen.getByRole("img", { name: "Acme Agent" }));
@@ -94,7 +94,7 @@ describe("BrandLogo", () => {
   });
 
   it("uses the host transport and an object URL in embedded deployments", async () => {
-    getOmnigentHostConfig.mockReturnValue({ fetcher: () => {} });
+    getPantheonHostConfig.mockReturnValue({ fetcher: () => {} });
     const blob = new Blob(["logo"]);
     authenticatedFetch.mockResolvedValue({ ok: true, blob: () => Promise.resolve(blob) });
 
@@ -110,7 +110,7 @@ describe("BrandLogo", () => {
   });
 
   it("keeps the mascot fallback when the embedded fetch fails", async () => {
-    getOmnigentHostConfig.mockReturnValue({ fetcher: () => {} });
+    getPantheonHostConfig.mockReturnValue({ fetcher: () => {} });
     authenticatedFetch.mockResolvedValue({ ok: false, status: 404 });
 
     render(logoTree(serverInfo("/v1/branding/logo/missing")));
@@ -121,7 +121,7 @@ describe("BrandLogo", () => {
   });
 
   it("falls back and releases the URL when embedded image decoding fails", async () => {
-    getOmnigentHostConfig.mockReturnValue({ fetcher: () => {} });
+    getPantheonHostConfig.mockReturnValue({ fetcher: () => {} });
     authenticatedFetch.mockResolvedValue({
       ok: true,
       blob: () => Promise.resolve(new Blob(["not an image"])),
@@ -136,7 +136,7 @@ describe("BrandLogo", () => {
   });
 
   it("deduplicates concurrent consumers and revokes after the last release", async () => {
-    getOmnigentHostConfig.mockReturnValue({ fetcher: () => {} });
+    getPantheonHostConfig.mockReturnValue({ fetcher: () => {} });
     authenticatedFetch.mockResolvedValue({
       ok: true,
       blob: () => Promise.resolve(new Blob(["logo"])),
@@ -154,7 +154,7 @@ describe("BrandLogo", () => {
   });
 
   it("revokes a URL that resolves after its consumer unmounts", async () => {
-    getOmnigentHostConfig.mockReturnValue({ fetcher: () => {} });
+    getPantheonHostConfig.mockReturnValue({ fetcher: () => {} });
     const blobResult = deferred<Blob>();
     authenticatedFetch.mockResolvedValue({ ok: true, blob: () => blobResult.promise });
     const view = render(logoTree(serverInfo("/v1/branding/logo/slow")));
@@ -167,7 +167,7 @@ describe("BrandLogo", () => {
   });
 
   it("releases the old URL and fetches again when the path changes", async () => {
-    getOmnigentHostConfig.mockReturnValue({ fetcher: () => {} });
+    getPantheonHostConfig.mockReturnValue({ fetcher: () => {} });
     createObjectURL.mockReturnValueOnce("blob:first").mockReturnValueOnce("blob:second");
     authenticatedFetch.mockResolvedValue({
       ok: true,
@@ -186,7 +186,7 @@ describe("BrandLogo", () => {
   });
 
   it("isolates identical paths across host generations", async () => {
-    getOmnigentHostConfig.mockReturnValue({ fetcher: () => {} });
+    getPantheonHostConfig.mockReturnValue({ fetcher: () => {} });
     createObjectURL.mockReturnValueOnce("blob:host-a").mockReturnValueOnce("blob:host-b");
     authenticatedFetch.mockResolvedValue({
       ok: true,

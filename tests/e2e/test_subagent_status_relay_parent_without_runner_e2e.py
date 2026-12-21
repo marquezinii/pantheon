@@ -28,7 +28,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN, token_bound_runner_id
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN, token_bound_runner_id
 from tests._helpers.compat import resolve_server_version
 from tests._helpers.live_server import isolated_process_env, terminate_process
 from tests._helpers.server_runner import ServerRunner, server_runner
@@ -95,12 +95,12 @@ def relay_rig(
     }
     env = {
         "CODEX_HOME": str(codex_home),
-        "OMNIGENT_CONFIG_HOME": str(config_dir),
-        "OMNIGENT_RUNNER_WORKSPACE": str(workspace),
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_SKIP_WEB_UI": "true",
-        "OMNIGENT_CODEX_PATH": str(shutil.which("codex")),
+        "PANTHEON_CONFIG_HOME": str(config_dir),
+        "PANTHEON_RUNNER_WORKSPACE": str(workspace),
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_WEB_UI": "true",
+        "PANTHEON_CODEX_PATH": str(shutil.which("codex")),
     }
     token = secrets.token_urlsafe(32)
     with (
@@ -119,7 +119,7 @@ def relay_rig(
             base_url=stack.base_url,
             timeout=15,
             trust_env=False,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         stack.start_runner(cwd=_REPO, env=env)
@@ -156,7 +156,7 @@ def _items_blob(client: httpx.Client, session_id: str) -> str:
 
 def _create_session(client: httpx.Client, body: dict[str, Any]) -> str:
     response = client.post(
-        "/v1/sessions", json=body, headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN}
+        "/v1/sessions", json=body, headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN}
     )
     assert response.status_code == 201, response.text
     return str(response.json()["id"])
@@ -177,7 +177,7 @@ def _event_post_statuses(stack: ServerRunner, session_id: str) -> list[int]:
     )
     return [
         int(match.group(1))
-        for line in _log_lines(stack.server_home / ".omnigent" / "logs")
+        for line in _log_lines(stack.server_home / ".pantheon" / "logs")
         if (match := request_line.search(line))
     ]
 
@@ -186,7 +186,7 @@ def _terminal_relays(stack: ServerRunner, child_id: str) -> int:
     """How many relayed terminal statuses for *child_id* found no parent inbox on its runner."""
     return sum(
         1
-        for line in _log_lines(stack.runner_home / ".omnigent" / "logs")
+        for line in _log_lines(stack.runner_home / ".pantheon" / "logs")
         if _MISSING_INBOX_LINE in line and f"child={child_id}" in line
     )
 
@@ -219,15 +219,15 @@ def _bind_to_a_second_runner(
     (home / ".codex").mkdir(parents=True)
     with (home / "runner.log").open("ab") as log:
         runner = subprocess.Popen(
-            [sys.executable, "-m", "omnigent.runner._entry"],
+            [sys.executable, "-m", "pantheon.runner._entry"],
             env=isolated_process_env(
                 home,
                 {
                     **env,
                     "CODEX_HOME": str(home / ".codex"),
-                    "OMNIGENT_RUNNER_ID": runner_id,
-                    "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": token,
-                    "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+                    "PANTHEON_RUNNER_ID": runner_id,
+                    "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": token,
+                    "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
                     "RUNNER_SERVER_URL": stack.base_url,
                 },
                 base_env,
@@ -260,7 +260,7 @@ def test_terminal_status_for_a_parent_that_never_ran_is_accepted_once(
     common = {
         "spec_version": 1,
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "auth": {"type": "provider", "name": "relay-test"},
             "config": {"harness": "codex-native", "yolo": True},
         },

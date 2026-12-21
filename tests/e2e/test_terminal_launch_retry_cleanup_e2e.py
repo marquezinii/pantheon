@@ -14,10 +14,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.inner.terminal import TerminalCreateResult, TerminalInstance
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.terminals import TerminalRegistry, registry
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from pantheon.inner.terminal import TerminalCreateResult, TerminalInstance
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.terminals import TerminalRegistry, registry
 
 _CLIPBOARD_TEXT_PROBE = """
 import subprocess, sys

@@ -1,4 +1,4 @@
-"""Tests for parsing the ``OMNIGENT_SEEDED_AGENTS`` allowlist.
+"""Tests for parsing the ``PANTHEON_SEEDED_AGENTS`` allowlist.
 
 The seeding gate and the suppressed set live with the other seeder tests in
 ``tests/server/test_app.py``; the list-route filter in
@@ -11,7 +11,7 @@ import os
 
 import pytest
 
-from omnigent.server.seeded_agents import SEEDED_AGENTS_ENV, seeded_agent_allowlist
+from pantheon.server.seeded_agents import SEEDED_AGENTS_ENV, seeded_agent_allowlist
 
 
 @pytest.mark.parametrize(

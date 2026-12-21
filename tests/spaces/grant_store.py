@@ -10,12 +10,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from omnigent.entities import SpacePermission
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server import session_sharing
-from omnigent.server.auth import RESERVED_USER_LOCAL, RESERVED_USER_PUBLIC
-from omnigent.stores.permission_store import MAX_SHARED_SPACES_PAGE_SIZE
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.entities import SpacePermission
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server import session_sharing
+from pantheon.server.auth import RESERVED_USER_LOCAL, RESERVED_USER_PUBLIC
+from pantheon.stores.permission_store import MAX_SHARED_SPACES_PAGE_SIZE
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 # Grants per database, so every store a test opens on one database sees the same grants.
 # Cleared after every test (see ``tests/conftest.py``): a shared test database keeps its URI
@@ -43,9 +43,9 @@ class SpaceGrantStore(SqlAlchemyPermissionStore):
         self, user_id: str, space_id: str, level: int, *, ensure_minimum: bool = False
     ) -> SpacePermission:
         if user_id in (RESERVED_USER_PUBLIC, RESERVED_USER_LOCAL):
-            raise OmnigentError("Spaces are never public", code=ErrorCode.INVALID_INPUT)
+            raise PantheonError("Spaces are never public", code=ErrorCode.INVALID_INPUT)
         if level not in session_sharing.SPACE_GRANT_LEVELS:
-            raise OmnigentError("Invalid level", code=ErrorCode.INVALID_INPUT)
+            raise PantheonError("Invalid level", code=ErrorCode.INVALID_INPUT)
         grants = self._space_grants.setdefault(space_id, {})
         stored = max(level, grants.get(user_id, level)) if ensure_minimum else level
         grants[user_id] = stored
@@ -76,7 +76,7 @@ class SpaceGrantStore(SqlAlchemyPermissionStore):
         after_space_id: str | None = None,
     ) -> tuple[list[str], str | None]:
         if not 1 <= limit <= MAX_SHARED_SPACES_PAGE_SIZE:
-            raise OmnigentError("Invalid limit", code=ErrorCode.INVALID_INPUT)
+            raise PantheonError("Invalid limit", code=ErrorCode.INVALID_INPUT)
         wanted = set(principals)
         ids = sorted(
             space_id

@@ -1,6 +1,6 @@
-# Omnigent on Railway
+# Pantheon on Railway
 
-Deploy Omnigent to Railway. Railway pulls the pre-built image, runs it next to
+Deploy Pantheon to Railway. Railway pulls the pre-built image, runs it next to
 a managed Postgres, and serves it over HTTPS on `*.up.railway.app`.
 
 > **Railway is not yet a true one-click.** Unlike Render's `render.yaml` (fully
@@ -16,11 +16,11 @@ a managed Postgres, and serves it over HTTPS on `*.up.railway.app`.
 
 ## What gets provisioned
 
-- **omnigent** — web service that pulls `ghcr.io/omnigent-ai/omnigent-server`
+- **pantheon** — web service that pulls `ghcr.io/marquezinii/pantheon-server`
   via `deploy/docker/Dockerfile.prebuilt`, served on `https://<project>.up.railway.app`.
 - **Postgres** — Railway-managed PostgreSQL plugin you add to the project.
   Adding the plugin does **not** wire its `DATABASE_URL` into the app on its
-  own. You add that reference variable on the omnigent service yourself before
+  own. You add that reference variable on the pantheon service yourself before
   the app can boot (see step 2).
 
 Artifact storage uses the container's local filesystem by default (ephemeral
@@ -43,7 +43,7 @@ steps below are validated end-to-end:
    to the project.
 2. **Add the `DATABASE_URL` reference on the app service** (required before the
    first successful boot). Adding the Postgres plugin does **not** inject its
-   `DATABASE_URL` into the omnigent service. Open the **omnigent** service →
+   `DATABASE_URL` into the pantheon service. Open the **pantheon** service →
    **Variables**, add a variable named `DATABASE_URL`, and set its value to a
    reference to the Postgres service: `${{Postgres.DATABASE_URL}}`. If your
    database service is named something other than `Postgres`, match that name
@@ -65,20 +65,20 @@ steps below are validated end-to-end:
 > Settings → Networking and set the domain's target port to the `PORT` Railway
 > injected (shown in the boot log as `Uvicorn running on …:<port>`).
 
-> The cookie secret is auto-minted and `OMNIGENT_ACCOUNTS_BASE_URL` is
+> The cookie secret is auto-minted and `PANTHEON_ACCOUNTS_BASE_URL` is
 > auto-detected from `RAILWAY_PUBLIC_DOMAIN`, so those don't need setting. To
-> pin a known admin password, set `OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD`
+> pin a known admin password, set `PANTHEON_ACCOUNTS_INIT_ADMIN_PASSWORD`
 > before first boot.
 
 > **Security note for public deployments:** `POST /auth/setup` is
 > unauthenticated while no password-bearing account exists, so an instance
 > exposed before you reach the Create-admin form can be claimed by the first
-> visitor. Pre-seed `OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD`, or complete setup
+> visitor. Pre-seed `PANTHEON_ACCOUNTS_INIT_ADMIN_PASSWORD`, or complete setup
 > promptly after the deploy goes live.
 
 ## Release features
 
-In the Omnigent service's **Variables** tab, set `OMNIGENT_FEATURES` to a
+In the Pantheon service's **Variables** tab, set `PANTHEON_FEATURES` to a
 comma-separated overrides such as `usage_page`: names enable, `-name` disables,
 and empty uses defaults. Railway redeploys the service automatically. Add
 `-feature_name` to roll back, then reload the web app. Runner overrides such as
@@ -100,17 +100,17 @@ your project before completing these steps.
    - Authorization callback URL: `https://<project>.up.railway.app/auth/callback`
    - Click **Register application**, then **Generate a new client secret**.
 
-2. In your Railway project, open the **omnigent** service → **Variables**
+2. In your Railway project, open the **pantheon** service → **Variables**
    and add:
 
    | Variable | Value |
    |---|---|
-   | `OMNIGENT_AUTH_PROVIDER` | `oidc` |
-   | `OMNIGENT_OIDC_ISSUER` | `https://github.com` |
-   | `OMNIGENT_OIDC_CLIENT_ID` | your GitHub OAuth client ID |
-   | `OMNIGENT_OIDC_CLIENT_SECRET` | your GitHub OAuth client secret |
-   | `OMNIGENT_OIDC_REDIRECT_URI` | `https://<project>.up.railway.app/auth/callback` |
-   | `OMNIGENT_OIDC_COOKIE_SECRET` | output of `openssl rand -hex 32` |
+   | `PANTHEON_AUTH_PROVIDER` | `oidc` |
+   | `PANTHEON_OIDC_ISSUER` | `https://github.com` |
+   | `PANTHEON_OIDC_CLIENT_ID` | your GitHub OAuth client ID |
+   | `PANTHEON_OIDC_CLIENT_SECRET` | your GitHub OAuth client secret |
+   | `PANTHEON_OIDC_REDIRECT_URI` | `https://<project>.up.railway.app/auth/callback` |
+   | `PANTHEON_OIDC_COOKIE_SECRET` | output of `openssl rand -hex 32` |
 
 3. Railway redeploys automatically. Visit the URL — you'll be redirected to
    GitHub to log in.
@@ -119,21 +119,21 @@ your project before completing these steps.
 
 | Variable | Value |
 |---|---|
-| `OMNIGENT_AUTH_PROVIDER` | `oidc` |
-| `OMNIGENT_OIDC_ISSUER` | `https://accounts.google.com` |
-| `OMNIGENT_OIDC_CLIENT_ID` | `…apps.googleusercontent.com` |
-| `OMNIGENT_OIDC_CLIENT_SECRET` | your client secret |
-| `OMNIGENT_OIDC_REDIRECT_URI` | `https://<project>.up.railway.app/auth/callback` |
-| `OMNIGENT_OIDC_COOKIE_SECRET` | output of `openssl rand -hex 32` |
-| `OMNIGENT_OIDC_ALLOWED_DOMAINS` | `example.com` (critical — see note below) |
+| `PANTHEON_AUTH_PROVIDER` | `oidc` |
+| `PANTHEON_OIDC_ISSUER` | `https://accounts.google.com` |
+| `PANTHEON_OIDC_CLIENT_ID` | `…apps.googleusercontent.com` |
+| `PANTHEON_OIDC_CLIENT_SECRET` | your client secret |
+| `PANTHEON_OIDC_REDIRECT_URI` | `https://<project>.up.railway.app/auth/callback` |
+| `PANTHEON_OIDC_COOKIE_SECRET` | output of `openssl rand -hex 32` |
+| `PANTHEON_OIDC_ALLOWED_DOMAINS` | `example.com` (critical — see note below) |
 
-> **Important:** Without `OMNIGENT_OIDC_ALLOWED_DOMAINS`, any Google account
+> **Important:** Without `PANTHEON_OIDC_ALLOWED_DOMAINS`, any Google account
 > can log in when the OAuth consent screen is "External." Always restrict to
 > your domain.
 
 ### Generic OIDC (Okta, Auth0, Keycloak, Entra ID)
 
-Set `OMNIGENT_OIDC_ISSUER` to your IdP's base URL (the one that publishes
+Set `PANTHEON_OIDC_ISSUER` to your IdP's base URL (the one that publishes
 `/.well-known/openid-configuration`). The rest of the variables are the same
 as above.
 
@@ -143,7 +143,7 @@ In your Railway project, open **Settings** → **Domains** → **Add domain**.
 Point your DNS A/AAAA record at the Railway-assigned address. Railway
 provisions a Let's Encrypt cert automatically.
 
-Update `OMNIGENT_OIDC_REDIRECT_URI` to use the custom domain after DNS
+Update `PANTHEON_OIDC_REDIRECT_URI` to use the custom domain after DNS
 propagates.
 
 ## Upgrading
@@ -151,13 +151,13 @@ propagates.
 Railway redeploys automatically when a new image tag is pushed to GHCR
 (if you've configured a webhook) or on demand:
 
-1. In the Railway dashboard, open the **omnigent** service.
+1. In the Railway dashboard, open the **pantheon** service.
 2. Click **Deploy** → **Latest** to pull the newest `:latest` image.
 
 ## Cost
 
 Railway Hobby plan: ~$5/month base + per-minute CPU/memory usage. A lightly
-loaded Omnigent instance (few concurrent users) typically stays under
+loaded Pantheon instance (few concurrent users) typically stays under
 $10–15/month total including the Postgres plugin.
 
 ## Publishing the template
@@ -165,7 +165,7 @@ $10–15/month total including the Postgres plugin.
 One-time setup done by the repo owner after the repository is public:
 
 1. Go to `railway.com/new/template` and click **Create template**.
-2. Point it at `github.com/omnigent-ai/omnigent`.
+2. Point it at `github.com/marquezinii/pantheon`.
 3. Select the **Postgres** plugin.
 4. Pre-fill default env vars with descriptions for the optional OIDC fields.
 5. Click **Publish**. Copy the generated deploy URL and update the badge at the

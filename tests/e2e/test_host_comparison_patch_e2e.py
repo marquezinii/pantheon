@@ -12,9 +12,9 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.api.workspace.v1alpha1.workspace_connect import WorkspaceServiceClientSync
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import ReadComparisonPatchRequest
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.api.workspace.v1alpha1.workspace_connect import WorkspaceServiceClientSync
+from pantheon.api.workspace.v1alpha1.workspace_pb2 import ReadComparisonPatchRequest
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.host.test_workspace_comparison_patch import _commit_all, _reference_patch
@@ -26,7 +26,7 @@ def test_a_replaced_file_patch_excludes_many_descendants_over_the_host_tunnel(
     tmp_path: Path,
 ) -> None:
     with server_runner(
-        tmp_path / "stack", server_env={"OMNIGENT_FEATURES": "workspace_api_server_access"}
+        tmp_path / "stack", server_env={"PANTHEON_FEATURES": "workspace_api_server_access"}
     ) as stack:
         root = _repository(stack.workspace)
         (root / "replaced").write_text("old\n")
@@ -45,7 +45,7 @@ def test_a_replaced_file_patch_excludes_many_descendants_over_the_host_tunnel(
             "name": "comparison-patch",
             "prompt": "Answer the user.",
             "executor": {
-                "type": "omnigent",
+                "type": "pantheon",
                 "model": "unused",
                 "config": {"harness": "openai-agents"},
                 "auth": {
@@ -62,7 +62,7 @@ def test_a_replaced_file_patch_excludes_many_descendants_over_the_host_tunnel(
                 "/v1/sessions",
                 bundle_files({"config.yaml": yaml.safe_dump(config).encode()}),
                 metadata={"host_id": stack.host_id, "workspace": str(root)},
-                headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
             )
             created.raise_for_status()
             session_id = created.json()["session_id"]

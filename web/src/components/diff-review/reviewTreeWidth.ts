@@ -8,7 +8,7 @@ import { REVIEW_TREE_DEFAULT_WIDTH, WIDE_REVIEW_MIN_WIDTH } from "./reviewLayout
 /** The tree's largest share of its review. */
 const REVIEW_TREE_MAX_SHARE = 0.48;
 /** Where a session's Changes review kept its tree width before the tree followed the panel. */
-const LEGACY_CHANGES_REVIEW_TREE_WIDTH_KEY = "omnigent:changes-review-tree-width";
+const LEGACY_CHANGES_REVIEW_TREE_WIDTH_KEY = "pantheon:changes-review-tree-width";
 
 /** A session's Changes review tree width chosen in pixels, or null when there's none. */
 function readLegacyChangesReviewTreeWidth(): number | null {

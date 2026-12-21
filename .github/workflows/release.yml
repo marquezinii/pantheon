@@ -5,7 +5,7 @@
 #   push branch + tag. Later dispatches (0.6.0rc2, 0.6.0, 0.6.1) reuse the
 #   existing release/v0.6.0 head and ignore `ref`.
 #
-# The branch + tag are pushed with the omnigent-ci App token, NOT GITHUB_TOKEN:
+# The branch + tag are pushed with the pantheon-ci App token, NOT GITHUB_TOKEN:
 # GITHUB_TOKEN-pushed tags trigger no workflows by GitHub policy, and the whole
 # release chain (github-release.yml -> draft-release-notes.yml, and
 # oss-publish-images.yml) hangs off the tag push.
@@ -63,7 +63,7 @@ jobs:
   # write access, so gate on the dispatcher's actual repo role instead of a
   # hand-kept list. `github.actor` on a dispatch is the dispatcher.
   authorize:
-    if: github.repository == 'omnigent-ai/omnigent'
+    if: github.repository == 'marquezinii/pantheon'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -299,14 +299,14 @@ jobs:
       UV_INDEX_URL: https://pypi.org/simple
       PIP_INDEX_URL: https://pypi.org/simple
     steps:
-      - name: Mint App token (omnigent)
+      - name: Mint App token (pantheon)
         id: app-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ vars.OMNIGENT_BOT_APP_ID }}
-          private-key: ${{ secrets.OMNIGENT_BOT_APP_KEY }}
+          app-id: ${{ vars.PANTHEON_BOT_APP_ID }}
+          private-key: ${{ secrets.PANTHEON_BOT_APP_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: omnigent
+          repositories: pantheon
 
       - name: Checkout base
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -321,7 +321,7 @@ jobs:
           python-version-file: ".python-version"
 
       - name: Install uv
-        uses: omnigent-ai/omnigent/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
+        uses: marquezinii/pantheon/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
         with:
           enable-cache: false
 
@@ -354,8 +354,8 @@ jobs:
           BRANCH: ${{ needs.plan.outputs.branch }}
         run: |
           set -euo pipefail
-          git config user.name "omnigent-ci[bot]"
-          git config user.email "294685417+omnigent-ci[bot]@users.noreply.github.com"
+          git config user.name "pantheon-ci[bot]"
+          git config user.email "294685417+pantheon-ci[bot]@users.noreply.github.com"
 
           # Stage everything the stamp touched: update_versions.py owns the
           # file set, and a hand-kept path list here goes stale whenever a
@@ -388,9 +388,9 @@ jobs:
             echo "1. Dispatch the secure-release repo on this tag. Substitute the repo"
             echo "   name from the maintainer release runbook, then run:"
             echo '   ```'
-            echo "   gh workflow run omnigent.yml --repo <secure-release-repo> \\"
+            echo "   gh workflow run pantheon.yml --repo <secure-release-repo> \\"
             echo "     -f ref=${TAG} -f destination=pypi -f dry-run=true    # gates rehearsal"
-            echo "   gh workflow run omnigent.yml --repo <secure-release-repo> \\"
+            echo "   gh workflow run pantheon.yml --repo <secure-release-repo> \\"
             echo "     -f ref=${TAG} -f destination=pypi -f dry-run=false   # real publish"
             echo '   ```'
             if [ "$PRERELEASE" = "true" ]; then

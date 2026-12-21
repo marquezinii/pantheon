@@ -13,7 +13,7 @@ runs:
       run: |
         # Under RUNNER_TEMP: an npm install inside the checkout would hoist into
         # the repository's root package.
-        cli_dir="${RUNNER_TEMP}/omnigent-e2e-opencode"
+        cli_dir="${RUNNER_TEMP}/pantheon-e2e-opencode"
         mkdir -p "$cli_dir"
         cp "${GITHUB_ACTION_PATH}/"{package.json,package-lock.json} "$cli_dir/"
         npm ci --prefix "$cli_dir" --ignore-scripts --no-audit --no-fund

@@ -1,8 +1,8 @@
 #!/bin/sh
 
-# Omnigent installer.
+# Pantheon installer.
 #
-# Installs `omnigent[databricks]` from PyPI with uv and the Databricks CLI,
+# Installs `pantheon[databricks]` from PyPI with uv and the Databricks CLI,
 # wires up PATH, and points you at first-run. The wheel bundles the web UI, so the
 # default install needs no Node/npm and runs no build.
 #
@@ -24,7 +24,7 @@
 set -eu
 
 # Published PyPI package, the default install. --version pins a release.
-PACKAGE_NAME="omnigent"
+PACKAGE_NAME="pantheon"
 VERSION=
 # Databricks workspace login is included; --extra adds other integrations.
 EXTRAS=
@@ -62,7 +62,7 @@ init_style() {
     BOLD="${ESC}[1m"
     DIM="${ESC}[2m"
     # Brand accent — Otto's magenta-pink (#F43BA6), matching the Python CLI
-    # palette in omnigent/inner/ui.py so the installer and the tool agree.
+    # palette in pantheon/inner/ui.py so the installer and the tool agree.
     MAGENTA="${ESC}[38;2;244;59;166m"
     GREEN="${ESC}[32m"
     YELLOW="${ESC}[33m"
@@ -70,8 +70,8 @@ init_style() {
   fi
 }
 
-# The Otto + "omnigent" wordmark lockup, printed once at the top of an
-# interactive install. Mirrors omnigent.inner.wordmark.lockup_lines(); the
+# The Otto + "pantheon" wordmark lockup, printed once at the top of an
+# interactive install. Mirrors pantheon.inner.wordmark.lockup_lines(); the
 # whole lockup is painted in the brand magenta (flat — no gradient in sh).
 # Skipped off a TTY (use_terminal_ui) so piped/CI installs stay clean.
 print_banner() {
@@ -132,8 +132,8 @@ run_with_spinner() {
     return
   fi
 
-  log_file="${TMPDIR:-/tmp}/omnigent-oss-installer.$$.log"
-  status_file="${TMPDIR:-/tmp}/omnigent-oss-installer.$$.status"
+  log_file="${TMPDIR:-/tmp}/pantheon-oss-installer.$$.log"
+  status_file="${TMPDIR:-/tmp}/pantheon-oss-installer.$$.status"
   rm -f "$log_file" "$status_file"
 
   (
@@ -342,8 +342,8 @@ ensure_git() {
 # and fall back to a fail-with-hint on decline/non-interactive/failure.
 ensure_uv() {
   if command -v uv >/dev/null 2>&1; then
-    OMNIGENT_LEDGER_DEP_UV=preexisting
-    export OMNIGENT_LEDGER_DEP_UV
+    PANTHEON_LEDGER_DEP_UV=preexisting
+    export PANTHEON_LEDGER_DEP_UV
     step "uv is available"
     return
   fi
@@ -362,8 +362,8 @@ ensure_uv() {
       done
     fi
     if command -v uv >/dev/null 2>&1; then
-      OMNIGENT_LEDGER_DEP_UV=omnigent
-      export OMNIGENT_LEDGER_DEP_UV
+      PANTHEON_LEDGER_DEP_UV=pantheon
+      export PANTHEON_LEDGER_DEP_UV
       step "Installed uv"
       return
     fi
@@ -393,8 +393,8 @@ check_node() {
     require_or_warn "node not found — Node.js 22+ is needed for the Claude/Codex/Pi harnesses (https://nodejs.org)."
     return
   fi
-  OMNIGENT_LEDGER_DEP_NODE=preexisting
-  export OMNIGENT_LEDGER_DEP_NODE
+  PANTHEON_LEDGER_DEP_NODE=preexisting
+  export PANTHEON_LEDGER_DEP_NODE
   if node -e "process.exit(typeof require('node:worker_threads').markAsUncloneable === 'function' ? 0 : 1)" >/dev/null 2>&1; then
     step "Node.js is new enough for the harness CLIs"
   else
@@ -404,15 +404,15 @@ check_node() {
 
 check_npm() {
   if command -v npm >/dev/null 2>&1; then
-    OMNIGENT_LEDGER_DEP_NPM=preexisting
-    export OMNIGENT_LEDGER_DEP_NPM
+    PANTHEON_LEDGER_DEP_NPM=preexisting
+    export PANTHEON_LEDGER_DEP_NPM
     step "npm is available (installs the Claude/Codex/Pi harness CLIs on first run)"
   else
     require_or_warn "npm not found — needed to install the Claude/Codex/Pi harness CLIs (https://nodejs.org)."
   fi
 }
 
-# `omnigent claude` / `omnigent codex` launch through a local tmux terminal
+# `pantheon claude` / `pantheon codex` launch through a local tmux terminal
 # and won't start without it, so surface it up front and offer to install it.
 # Emit the package-manager command that installs $1 on this Linux box, or
 # nothing when no known package manager is present. Shared by the tmux and
@@ -434,8 +434,8 @@ linux_pkg_install_cmd() {
 
 check_tmux() {
   if command -v tmux >/dev/null 2>&1; then
-    OMNIGENT_LEDGER_DEP_TMUX=preexisting
-    export OMNIGENT_LEDGER_DEP_TMUX
+    PANTHEON_LEDGER_DEP_TMUX=preexisting
+    export PANTHEON_LEDGER_DEP_TMUX
     step "tmux is available"
     return
   fi
@@ -443,35 +443,35 @@ check_tmux() {
   case "$(uname -s)" in
     Darwin)
       if command -v brew >/dev/null 2>&1; then
-        if prompt_yes_no "tmux is missing (needed for \`omnigent claude\` / \`omnigent codex\`). Install it with brew?"; then
-          run_with_spinner "brew install tmux" brew install tmux || warn "brew install tmux failed — install tmux manually before \`omnigent claude\`."
+        if prompt_yes_no "tmux is missing (needed for \`pantheon claude\` / \`pantheon codex\`). Install it with brew?"; then
+          run_with_spinner "brew install tmux" brew install tmux || warn "brew install tmux failed — install tmux manually before \`pantheon claude\`."
           return
         fi
       fi
-      warn "tmux not found — \`omnigent claude\` / \`omnigent codex\` need it. Install with: brew install tmux"
+      warn "tmux not found — \`pantheon claude\` / \`pantheon codex\` need it. Install with: brew install tmux"
       ;;
     Linux)
       install_cmd="$(linux_pkg_install_cmd tmux)"
-      if [ -n "$install_cmd" ] && prompt_yes_no "tmux is missing (needed for \`omnigent claude\` / \`omnigent codex\`). Install it now ($install_cmd)?"; then
+      if [ -n "$install_cmd" ] && prompt_yes_no "tmux is missing (needed for \`pantheon claude\` / \`pantheon codex\`). Install it now ($install_cmd)?"; then
         # Run directly (not via run_with_spinner) so sudo can prompt for a password.
         sh -c "$install_cmd" || warn "tmux install failed — run manually: $install_cmd"
         if command -v tmux >/dev/null 2>&1; then
-          OMNIGENT_LEDGER_DEP_TMUX=omnigent
-          export OMNIGENT_LEDGER_DEP_TMUX
+          PANTHEON_LEDGER_DEP_TMUX=pantheon
+          export PANTHEON_LEDGER_DEP_TMUX
           step "tmux installed"
         fi
         return
       fi
       if [ -n "$install_cmd" ]; then
-        warn "tmux not found — \`omnigent claude\` / \`omnigent codex\` need it. Install with: $install_cmd"
+        warn "tmux not found — \`pantheon claude\` / \`pantheon codex\` need it. Install with: $install_cmd"
       else
-        warn "tmux not found — \`omnigent claude\` / \`omnigent codex\` need it. Install it with your package manager."
+        warn "tmux not found — \`pantheon claude\` / \`pantheon codex\` need it. Install it with your package manager."
       fi
       ;;
   esac
 }
 
-# The native `omnigent claude` / `omnigent codex` / `pi` harnesses wrap each
+# The native `pantheon claude` / `pantheon codex` / `pi` harnesses wrap each
 # agent terminal in a bubblewrap (`bwrap`) OS-sandbox; on Linux that isolation
 # is mandatory and fail-loud, so a missing `bwrap` binary makes those terminals
 # fail to start. macOS sandboxes with the built-in seatbelt backend and needs
@@ -480,25 +480,25 @@ check_bubblewrap() {
   [ "$(uname -s)" = Linux ] || return 0
 
   if command -v bwrap >/dev/null 2>&1; then
-    OMNIGENT_LEDGER_DEP_BWRAP=preexisting
-    export OMNIGENT_LEDGER_DEP_BWRAP
+    PANTHEON_LEDGER_DEP_BWRAP=preexisting
+    export PANTHEON_LEDGER_DEP_BWRAP
     step "bubblewrap (bwrap) is available"
     return
   fi
 
   install_cmd="$(linux_pkg_install_cmd bubblewrap)"
-  if [ -n "$install_cmd" ] && prompt_yes_no "bubblewrap is missing (needed to sandbox native \`omnigent claude\` / \`omnigent codex\` terminals). Install it now ($install_cmd)?"; then
+  if [ -n "$install_cmd" ] && prompt_yes_no "bubblewrap is missing (needed to sandbox native \`pantheon claude\` / \`pantheon codex\` terminals). Install it now ($install_cmd)?"; then
     run_with_spinner "install bubblewrap" sh -c "$install_cmd" || warn "bubblewrap install failed — run manually: $install_cmd"
     if command -v bwrap >/dev/null 2>&1; then
-      OMNIGENT_LEDGER_DEP_BWRAP=omnigent
-      export OMNIGENT_LEDGER_DEP_BWRAP
+      PANTHEON_LEDGER_DEP_BWRAP=pantheon
+      export PANTHEON_LEDGER_DEP_BWRAP
     fi
     return
   fi
   if [ -n "$install_cmd" ]; then
-    warn "bubblewrap (bwrap) not found — native \`omnigent claude\` / \`omnigent codex\` terminals need it on Linux. Install with: $install_cmd"
+    warn "bubblewrap (bwrap) not found — native \`pantheon claude\` / \`pantheon codex\` terminals need it on Linux. Install with: $install_cmd"
   else
-    warn "bubblewrap (bwrap) not found — native \`omnigent claude\` / \`omnigent codex\` terminals need it on Linux. Install it with your package manager."
+    warn "bubblewrap (bwrap) not found — native \`pantheon claude\` / \`pantheon codex\` terminals need it on Linux. Install it with your package manager."
   fi
 }
 
@@ -513,7 +513,7 @@ python_request() {
   fi
 }
 
-install_omnigent() {
+install_pantheon() {
   # PyPI wheels bundle the web UI; --repo builds it from source with npm.
   # Extras apply to every install mode, including Databricks by default.
   extras_suffix=
@@ -522,20 +522,20 @@ install_omnigent() {
   fi
   if building_from_source; then
     # A PEP 508 direct reference attaches extras to a git source install:
-    # "omnigent[databricks] @ git+https://...". Without extras, keep the bare
+    # "pantheon[databricks] @ git+https://...". Without extras, keep the bare
     # URL (the long-standing form uv accepts directly).
     if [ -n "$extras_suffix" ]; then
       target="${PACKAGE_NAME}${extras_suffix} @ ${INSTALL_URL}"
     else
       target="$INSTALL_URL"
     fi
-    step "Installing Omnigent from source${extras_suffix:+ $extras_suffix} (Python $PYTHON_VERSION)"
+    step "Installing Pantheon from source${extras_suffix:+ $extras_suffix} (Python $PYTHON_VERSION)"
   elif [ -n "$VERSION" ]; then
     target="${PACKAGE_NAME}${extras_suffix}==${VERSION}"
-    step "Installing Omnigent $VERSION${extras_suffix:+ $extras_suffix} (Python $PYTHON_VERSION)"
+    step "Installing Pantheon $VERSION${extras_suffix:+ $extras_suffix} (Python $PYTHON_VERSION)"
   else
     target="${PACKAGE_NAME}${extras_suffix}"
-    step "Installing Omnigent${extras_suffix:+ $extras_suffix} (Python $PYTHON_VERSION)"
+    step "Installing Pantheon${extras_suffix:+ $extras_suffix} (Python $PYTHON_VERSION)"
   fi
   # --reinstall replaces existing hard-linked packages with private copies.
   # -q hides uv's executable summary (the package also ships an `omni` alias).
@@ -560,7 +560,7 @@ install_databricks_cli() (
     darwin:arm64) databricks_sha256="$DATABRICKS_CLI_SHA256_DARWIN_ARM64" ;;
   esac
 
-  databricks_tmp="$(mktemp -d "${TMPDIR:-/tmp}/omnigent-databricks.XXXXXX")" || exit 1
+  databricks_tmp="$(mktemp -d "${TMPDIR:-/tmp}/pantheon-databricks.XXXXXX")" || exit 1
   trap 'rm -rf "$databricks_tmp"' 0
   trap 'exit 1' 1 2 15
   databricks_archive="databricks_cli_${DATABRICKS_CLI_VERSION}_${databricks_os}_${databricks_arch}.zip"
@@ -600,8 +600,8 @@ ensure_databricks_cli() {
     if ! "$databricks_cli" auth login --help >/dev/null 2>&1; then
       fail "Databricks CLI at $databricks_cli cannot run auth login. Update it using https://docs.databricks.com/aws/en/dev-tools/cli/install, then rerun this installer, or use --no-databricks to install without workspace login dependencies."
     fi
-    OMNIGENT_LEDGER_DEP_DATABRICKS=preexisting
-    export OMNIGENT_LEDGER_DEP_DATABRICKS
+    PANTHEON_LEDGER_DEP_DATABRICKS=preexisting
+    export PANTHEON_LEDGER_DEP_DATABRICKS
     step "Databricks CLI is available at $databricks_cli"
     return
   fi
@@ -609,8 +609,8 @@ ensure_databricks_cli() {
   if ! run_with_spinner "Install Databricks CLI $DATABRICKS_CLI_VERSION" install_databricks_cli "$1"; then
     fail "Databricks CLI installation failed. Check the error above and rerun this installer."
   fi
-  OMNIGENT_LEDGER_DEP_DATABRICKS=omnigent
-  export OMNIGENT_LEDGER_DEP_DATABRICKS
+  PANTHEON_LEDGER_DEP_DATABRICKS=pantheon
+  export PANTHEON_LEDGER_DEP_DATABRICKS
   step "Installed Databricks CLI at $1/databricks"
 }
 
@@ -661,8 +661,8 @@ maybe_add_bin_to_path() {
 
   path_line="export PATH=\"$bin_dir:\$PATH\""
   profile="$(pick_profile)"
-  begin_marker="# >>> Omnigent installer >>>"
-  end_marker="# <<< Omnigent installer <<<"
+  begin_marker="# >>> Pantheon installer >>>"
+  end_marker="# <<< Pantheon installer <<<"
 
   warn "$bin_dir is not on PATH."
   if [ "$NON_INTERACTIVE" = true ]; then
@@ -676,7 +676,7 @@ maybe_add_bin_to_path() {
       step "PATH is already configured in $profile"
       return
     fi
-    fail "$profile already has an Omnigent installer block. Update it manually to: $path_line"
+    fail "$profile already has an Pantheon installer block. Update it manually to: $path_line"
   fi
 
   if ! prompt_yes_no "Add $bin_dir to PATH in $profile?"; then
@@ -696,17 +696,17 @@ maybe_add_bin_to_path() {
 
 write_install_ledger() {
   bin_dir="$1"
-  cli_path="$bin_dir/omnigent"
+  cli_path="$bin_dir/pantheon"
   if [ ! -x "$cli_path" ]; then
-    cli_path="$(command -v omnigent 2>/dev/null || true)"
+    cli_path="$(command -v pantheon 2>/dev/null || true)"
   fi
   if [ -z "$cli_path" ]; then
-    warn "Could not write install ledger: omnigent command not found."
+    warn "Could not write install ledger: pantheon command not found."
     return 0
   fi
   if [ -n "$LEDGER_PROFILE" ]; then
-    OMNIGENT_LEDGER_PROFILE="$LEDGER_PROFILE"
-    export OMNIGENT_LEDGER_PROFILE
+    PANTHEON_LEDGER_PROFILE="$LEDGER_PROFILE"
+    export PANTHEON_LEDGER_PROFILE
   fi
   ledger_command_path="$PATH"
   if ! path_contains "$bin_dir"; then
@@ -719,31 +719,31 @@ write_install_ledger() {
   fi
 }
 
-verify_omnigent() {
+verify_pantheon() {
   bin_dir="$1"
-  cli_path="$bin_dir/omnigent"
+  cli_path="$bin_dir/pantheon"
 
   if [ ! -x "$cli_path" ]; then
-    cli_path="$(command -v omnigent 2>/dev/null || true)"
+    cli_path="$(command -v pantheon 2>/dev/null || true)"
   fi
 
   if [ -z "$cli_path" ]; then
-    fail "Omnigent installed, but the omnigent command was not found."
+    fail "Pantheon installed, but the pantheon command was not found."
   fi
 
   "$cli_path" --help >/dev/null
   step "Verified $cli_path"
 
-  # `omni` is a shorthand alias installed alongside `omnigent`; check it so a
+  # `omni` is a shorthand alias installed alongside `pantheon`; check it so a
   # packaging regression that drops it surfaces here rather than later.
   for alias_cmd in omni; do
     if [ ! -x "$bin_dir/$alias_cmd" ] && ! command -v "$alias_cmd" >/dev/null 2>&1; then
-      warn "the $alias_cmd alias was not installed (expected a console-script entry point alongside omnigent)."
+      warn "the $alias_cmd alias was not installed (expected a console-script entry point alongside pantheon)."
     fi
   done
 }
 
-# No setup step here by design: the first `omnigent` run configures a model
+# No setup step here by design: the first `pantheon` run configures a model
 # credential and offers to install the harness CLI you pick.
 print_next_steps() {
   bin_dir="$1"
@@ -753,21 +753,21 @@ print_next_steps() {
     command_prefix="PATH=\"$bin_dir:\$PATH\" "
   fi
 
-  printf '\n%sOmnigent installed successfully.%s\n\n' "$BOLD" "$RESET"
+  printf '\n%sPantheon installed successfully.%s\n\n' "$BOLD" "$RESET"
   printf 'Start chatting — first run sets up a model and a local web UI:\n'
-  printf '  %s%somnigent%s\n\n' "$command_prefix" "$MAGENTA" "$RESET"
+  printf '  %s%spantheon%s\n\n' "$command_prefix" "$MAGENTA" "$RESET"
   printf 'Or launch a specific coding harness:\n'
-  printf '  %somnigent claude          # Claude Code\n' "$command_prefix"
-  printf '  %somnigent codex           # Codex\n\n' "$command_prefix"
+  printf '  %spantheon claude          # Claude Code\n' "$command_prefix"
+  printf '  %spantheon codex           # Codex\n\n' "$command_prefix"
   printf 'Manage model credentials any time:\n'
-  printf '  %somnigent setup\n\n' "$command_prefix"
+  printf '  %spantheon setup\n\n' "$command_prefix"
   printf 'Uninstall the CLI but keep local history and credentials:\n'
-  printf '  %somnigent uninstall --yes\n\n' "$command_prefix"
+  printf '  %spantheon uninstall --yes\n\n' "$command_prefix"
   if has_databricks_extra; then
-    printf 'Connect to a Databricks-hosted Omnigent server:\n'
-    printf '  %somnigent login <workspace-url>/omnigent\n\n' "$command_prefix"
+    printf 'Connect to a Databricks-hosted Pantheon server:\n'
+    printf '  %spantheon login <workspace-url>/pantheon\n\n' "$command_prefix"
     printf '%sDatabricks dependencies and CLI are installed. To use a workspace\n' "$DIM"
-    printf 'as your model provider, select Databricks in omnigent setup.%s\n' "$RESET"
+    printf 'as your model provider, select Databricks in pantheon setup.%s\n' "$RESET"
   fi
 }
 
@@ -782,9 +782,9 @@ main() {
   check_npm
   check_tmux
   check_bubblewrap
-  install_omnigent
+  install_pantheon
   bin_dir="$(uv_tool_bin_dir)"
-  verify_omnigent "$bin_dir"
+  verify_pantheon "$bin_dir"
   if has_databricks_extra; then
     ensure_databricks_cli "$bin_dir"
   fi

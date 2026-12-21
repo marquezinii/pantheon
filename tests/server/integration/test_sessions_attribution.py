@@ -21,30 +21,30 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
-from omnigent.server.routes._auth_helpers import attribution_user
-from omnigent.server.routes.sessions import _build_new_item
-from omnigent.server.scheduled.schedule import timer_rule
-from omnigent.server.schemas import SessionEventInput
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store import (
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
+from pantheon.server.routes._auth_helpers import attribution_user
+from pantheon.server.routes.sessions import _build_new_item
+from pantheon.server.scheduled.schedule import timer_rule
+from pantheon.server.schemas import SessionEventInput
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store import (
     LOOP_TIMER_LABEL_KEY,
     LOOP_TIMER_SUPERSEDED_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import (
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import (
     SqlAlchemyPermissionStore,
 )
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests.server.helpers import create_test_agent
 
 _RUNNER_BINDING_TOKEN = "runner-created-by-token"
@@ -167,7 +167,7 @@ def auth_app(
     sentinel (exercised by the attribution tests below) instead of
     being rejected with 401 as on a deployed multi-user server.
     """
-    from omnigent.server.auth import UnifiedAuthProvider
+    from pantheon.server.auth import UnifiedAuthProvider
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
@@ -259,7 +259,7 @@ async def test_post_event_records_authenticated_poster(
     persisted ``created_by``. If the route stopped threading the
     user_id, the read-back below would be ``None``.
     """
-    from omnigent.server.routes import sessions as sessions_mod
+    from pantheon.server.routes import sessions as sessions_mod
 
     async def _stub(*_: Any, **__: Any) -> _CaptureRunnerClient:
         return _CaptureRunnerClient()
@@ -294,8 +294,8 @@ async def test_post_event_uses_runner_supplied_created_by(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Runner-originated wake events preserve the triggering collaborator."""
-    from omnigent.server.routes import sessions as sessions_mod
-    from omnigent.server.routes.sessions import routes_events as events_mod
+    from pantheon.server.routes import sessions as sessions_mod
+    from pantheon.server.routes.sessions import routes_events as events_mod
 
     async def _stub(*_: Any, **__: Any) -> _CaptureRunnerClient:
         return _CaptureRunnerClient()
@@ -448,7 +448,7 @@ async def test_native_reports_follow_session_permissions(
     }
     redirects = []
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.routes_events._publish_session_superseded",
+        "pantheon.server.routes.sessions.routes_events._publish_session_superseded",
         lambda source, target: redirects.append((source, target)),
     )
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -506,7 +506,7 @@ async def test_post_event_rejects_client_supplied_created_by(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Co-editors cannot spoof another editor as the policy actor."""
-    from omnigent.server.routes import sessions as sessions_mod
+    from pantheon.server.routes import sessions as sessions_mod
 
     async def _stub(*_: Any, **__: Any) -> _CaptureRunnerClient:
         return _CaptureRunnerClient()
@@ -538,8 +538,8 @@ async def test_post_event_stale_runner_created_by_falls_back_to_runner_user(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A revoked collaborator cannot strand a trusted runner wake notice."""
-    from omnigent.server.routes import sessions as sessions_mod
-    from omnigent.server.routes.sessions import routes_events as events_mod
+    from pantheon.server.routes import sessions as sessions_mod
+    from pantheon.server.routes.sessions import routes_events as events_mod
 
     async def _stub(*_: Any, **__: Any) -> _CaptureRunnerClient:
         return _CaptureRunnerClient()
@@ -584,7 +584,7 @@ async def test_input_consumed_event_carries_created_by(
     would omit it (``None``) and the other client's bubble would stay
     unlabeled until refresh.
     """
-    from omnigent.server.routes import sessions as sessions_mod
+    from pantheon.server.routes import sessions as sessions_mod
 
     async def _stub(*_: Any, **__: Any) -> _CaptureRunnerClient:
         return _CaptureRunnerClient()
@@ -706,7 +706,7 @@ async def test_external_conversation_item_direct_terminal_attributes_request_act
     argument, so items persisted with ``None`` and the author label never
     appeared in the web UI for terminal-typed messages.
     """
-    from omnigent.runtime import pending_inputs
+    from pantheon.runtime import pending_inputs
 
     # External transcripts require session ownership or a bound runner.
     session_id = _seed_shared_session(db_uri, {"alice@example.com": LEVEL_OWNER})

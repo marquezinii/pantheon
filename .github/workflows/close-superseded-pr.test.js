@@ -25,7 +25,7 @@ async function run({
     },
   };
   const context = {
-    repo: { owner: "omnigent-ai", repo: "omnigent" },
+    repo: { owner: "marquezinii", repo: "pantheon" },
     payload: {
       pull_request: {
         number: 20,

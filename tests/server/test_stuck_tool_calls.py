@@ -17,30 +17,30 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import event
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities import FunctionCallData, MessageData, NewConversationItem
-from omnigent.factory.access import FactoryAccess
-from omnigent.factory.identity_routes import create_identity_router
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, ROUTER_SETTING
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.mcp_selection import FACTORY_MCP_SERVICE
-from omnigent.planes.api import TurnDeliveryRequest
-from omnigent.planes.inprocess import InProcessTurnDelivery
-from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-from omnigent.server import session_wake
-from omnigent.server.feature_flags import Feature, FeatureFlags, resolve_feature_flags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes._sessions.common import _session_status_cache, running_session_ids
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.startup_inputs import ManagedStartupInputs, StartupInputContext
-from omnigent.spec.types import AgentSpec
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.tools import ToolManager
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.db.utils import get_or_create_engine
+from pantheon.entities import FunctionCallData, MessageData, NewConversationItem
+from pantheon.factory.access import FactoryAccess
+from pantheon.factory.identity_routes import create_identity_router
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID, ROUTER_SETTING
+from pantheon.factory.runtime import FactoryRuntime
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.mcp_selection import FACTORY_MCP_SERVICE
+from pantheon.planes.api import TurnDeliveryRequest
+from pantheon.planes.inprocess import InProcessTurnDelivery
+from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
+from pantheon.runner.transports.ws_tunnel.registry import TunnelRegistry
+from pantheon.server import session_wake
+from pantheon.server.feature_flags import Feature, FeatureFlags, resolve_feature_flags
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes._sessions.common import _session_status_cache, running_session_ids
+from pantheon.server.schemas import SessionEventInput
+from pantheon.server.startup_inputs import ManagedStartupInputs, StartupInputContext
+from pantheon.spec.types import AgentSpec
+from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.tools import ToolManager
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import recorded_statements
 
@@ -70,8 +70,8 @@ def _paused_check_read(
             sql.startswith("select") and "from conversation_items" in sql and "order by" in sql
             if latest_item
             else sql.startswith(
-                "select omnigent_conversation_metadata.runner_id, "
-                "omnigent_conversation_metadata.runner_last_seen"
+                "select pantheon_conversation_metadata.runner_id, "
+                "pantheon_conversation_metadata.runner_last_seen"
             )
         )
         if selected and not entered.is_set():
@@ -94,11 +94,11 @@ def _failed_receipt_write(
     engine = get_or_create_engine(db_uri)
     key = engine.dialect.identifier_preparer.quote("key")
     condition = (
-        f"OLD.{key} IN ('omnigent.stuck', 'omnigent.stuck.notified')"
+        f"OLD.{key} IN ('pantheon.stuck', 'pantheon.stuck.notified')"
         if clear
         else "NEW.response_id = 'pending_input'"
         if input_save
-        else f"NEW.{key} = 'omnigent.stuck.notified' AND length(NEW.value) = 32"
+        else f"NEW.{key} = 'pantheon.stuck.notified' AND length(NEW.value) = 32"
     )
     events = ("DELETE",) if clear else ("INSERT",) if input_save else ("INSERT", "UPDATE")
     table = "conversation_items" if input_save else "conversation_labels"
@@ -183,10 +183,10 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
     db_uri: str, scenario: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Use real queues to verify durable deduplication and flag-off SQL.
-    from omnigent.factory.stuck_tool_calls import StuckToolCallCheck
+    from pantheon.factory.stuck_tool_calls import StuckToolCallCheck
 
     _session_status_cache.clear()
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     state_path = tmp_path / "reliability" / "stuck-sessions.json"
     stores = SqlAlchemyConversationStore(db_uri)
     projects = SqlAlchemyProjectStore(db_uri)
@@ -204,14 +204,14 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
     app = SimpleNamespace(
         state=SimpleNamespace(
             host_sharded=True,
-            feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": "factory"}),
+            feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": "factory"}),
         )
     )
     sleeping_router = scenario in {"asleep-router", "destination-race-asleep-router"}
     wake_starts: list[str] = []
     if scenario == "destination-race-asleep-router":
         monkeypatch.setattr(
-            "omnigent.server.startup_inputs.start_session_wake",
+            "pantheon.server.startup_inputs.start_session_wake",
             lambda conv, *_args, **_kwargs: wake_starts.append(conv.id),
         )
     if sleeping_router:
@@ -352,7 +352,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                 first_labels = {
                     sid
                     for sid in workers
-                    if "omnigent.stuck" in stores.get_conversation(sid).labels
+                    if "pantheon.stuck" in stores.get_conversation(sid).labels
                 }
             assert len(first_labels) == 32
             assert sum(sql.lstrip().upper().startswith("SELECT") for sql in first_pass) <= 32 * 32
@@ -360,7 +360,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                 await check.check_once()
             with workspace_scope(0):
                 assert all(
-                    "omnigent.stuck" in stores.get_conversation(sid).labels for sid in workers
+                    "pantheon.stuck" in stores.get_conversation(sid).labels for sid in workers
                 )
             assert sum(sql.lstrip().upper().startswith("SELECT") for sql in second_pass) <= 5 * 32
             for statements, expected in ((first_pass, 32), (second_pass, 5)):
@@ -387,7 +387,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                 await check.check_once()
             for statement in many_idle_queries:
                 sql = " ".join(statement.lower().split())
-                if "omnigent_conversation_metadata" in sql or "conversation_labels" in sql:
+                if "pantheon_conversation_metadata" in sql or "conversation_labels" in sql:
                     where = sql.partition(" where ")[2].partition(" order by ")[0]
                     assert "workspace_id" in where, sql
                     assert re.search(r"\b(?:conversation_id|id)\s*(?:=|in\s*\()", where), sql
@@ -403,7 +403,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
             ]
             assert len(reads) == len(quiet_reads) <= 32
         with workspace_scope(0):
-            assert "omnigent.stuck" not in stores.get_conversation(worker_id).labels
+            assert "pantheon.stuck" not in stores.get_conversation(worker_id).labels
         now[0] += 20 * 60 + 1
         if scenario == "late-stop-write":
             # Stop on the clock boundary, after the checker read but before its label write.
@@ -415,7 +415,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                 try:
                     assert await asyncio.to_thread(entered.wait, 10)
                     with workspace_scope(0):
-                        pin = stores.get_conversation(worker_id).labels["omnigent.stuck.notified"]
+                        pin = stores.get_conversation(worker_id).labels["pantheon.stuck.notified"]
                         receipt = pin.split(":", 1)[0]
                         replacement = stores.create_conversation(
                             project_id=project_id,
@@ -430,7 +430,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                         if scenario == "lost-claim":
                             assert stores.replace_label_if(
                                 worker_id,
-                                "omnigent.stuck.notified",
+                                "pantheon.stuck.notified",
                                 expected=pin,
                                 value=f"{receipt}:{replacement.id}",
                             )
@@ -452,13 +452,13 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                 if scenario == "lost-claim":
                     assert stores.get_item(replacement.id, receipt) is None
                     assert (
-                        stores.get_conversation(worker_id).labels["omnigent.stuck.notified"]
+                        stores.get_conversation(worker_id).labels["pantheon.stuck.notified"]
                         == f"{receipt}:{replacement.id}"
                     )
                     await second.check_once()
                 assert len(stores.list_pending_inputs(replacement.id)) == 1
                 assert (
-                    stores.get_conversation(worker_id).labels["omnigent.stuck.notified"] == receipt
+                    stores.get_conversation(worker_id).labels["pantheon.stuck.notified"] == receipt
                 )
             return
         if scenario == "asleep-router":
@@ -480,12 +480,12 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                 sent.append(event.data["content"][0]["text"])
                 return {"queued": True}
 
-            monkeypatch.setattr("omnigent.server.routes.sessions.ensure_runner_connected", wake)
+            monkeypatch.setattr("pantheon.server.routes.sessions.ensure_runner_connected", wake)
             monkeypatch.setattr(session_wake, "wake_clock", lambda: wake_now[0])
             inputs.dispatch = dispatch
             await check.check_once()
             with workspace_scope(0):
-                pin = stores.get_conversation(worker_id).labels["omnigent.stuck.notified"]
+                pin = stores.get_conversation(worker_id).labels["pantheon.stuck.notified"]
                 receipt = pin.split(":", 1)[0]
                 # Saved, with the claim still in its pending "receipt:router" form.
                 assert pin.split(":", 1)[1:] == [router_id]
@@ -496,7 +496,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
             await poll_until_async(lambda: len(wakes) == 2, timeout_s=10)
             with workspace_scope(0):
                 assert [item.id for item in stores.list_pending_inputs(router_id)] == [receipt]
-                assert stores.get_conversation(worker_id).labels["omnigent.stuck.notified"] == pin
+                assert stores.get_conversation(worker_id).labels["pantheon.stuck.notified"] == pin
             app.state.tunnel_registry.register(
                 "router-0",
                 _IdleSocket(),
@@ -506,7 +506,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
             await poll_until_async(lambda: len(sent) == 1, timeout_s=10)
             await check.check_once()
             with workspace_scope(0):
-                assert stores.get_conversation(worker_id).labels["omnigent.stuck.notified"] == (
+                assert stores.get_conversation(worker_id).labels["pantheon.stuck.notified"] == (
                     receipt
                 )
             return
@@ -521,7 +521,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
             # An input saved before transactional receipts must still complete after a move.
             for workspace in workspaces:
                 with workspace_scope(workspace):
-                    pin = stores.get_conversation(worker_id).labels["omnigent.stuck.notified"]
+                    pin = stores.get_conversation(worker_id).labels["pantheon.stuck.notified"]
                     assert (
                         await delivery.deliver(
                             router_id,
@@ -532,7 +532,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                                 stable_id=pin.split(":", 1)[0],
                                 text="Previously saved alert",
                                 automatic="stuck_tool_call",
-                                label_keys=(PROJECT_IDENTITY_LABEL_KEY, "omnigent.closed"),
+                                label_keys=(PROJECT_IDENTITY_LABEL_KEY, "pantheon.closed"),
                             ),
                         )
                         is True
@@ -548,7 +548,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
             receipts = {}
             for workspace in workspaces:
                 with workspace_scope(workspace):
-                    pin = stores.get_conversation(worker_id).labels["omnigent.stuck.notified"]
+                    pin = stores.get_conversation(worker_id).labels["pantheon.stuck.notified"]
                     receipt, destination = pin.split(":", 1)
                     receipts[workspace] = receipt
                     assert destination == router_id
@@ -563,7 +563,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                         if scenario == "router-archived":
                             stores.update_conversation(router_id, archived=True)
                         else:
-                            stores.set_labels(router_id, {"omnigent.closed": "true"})
+                            stores.set_labels(router_id, {"pantheon.closed": "true"})
                         factory.settings.update(
                             project_id, actor_user_id=None, changes={ROUTER_SETTING: identity_id}
                         )
@@ -603,7 +603,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                         not saved_in_first
                     )
                     assert (
-                        stores.get_conversation(worker_id).labels["omnigent.stuck.notified"]
+                        stores.get_conversation(worker_id).labels["pantheon.stuck.notified"]
                         == receipt
                     )
             return
@@ -638,7 +638,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                 _IdleSocket(),
                 HelloFrame(runner_version="0.0.0", frame_protocol_version=1),
             )
-            stores.delete_label(worker_id, "omnigent.stuck.notified")
+            stores.delete_label(worker_id, "pantheon.stuck.notified")
             with recorded_statements(db_uri) as local_queries:
                 await check.check_once()
 
@@ -683,14 +683,14 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
             with workspace_scope(workspace):
                 labels = stores.get_conversation(worker_id).labels
                 pending = stores.list_pending_inputs(router_id)
-                assert ("omnigent.stuck" in labels) is not excluded
+                assert ("pantheon.stuck" in labels) is not excluded
                 assert len(pending) == (
                     0 if excluded or scenario in {"receipt-retry", "late-stop-write"} else 1
                 )
                 if not excluded:
-                    assert f"Bash `{command}`" in labels["omnigent.stuck"]
+                    assert f"Bash `{command}`" in labels["pantheon.stuck"]
                     if scenario == "receipt-retry":
-                        assert ":" in labels["omnigent.stuck.notified"]
+                        assert ":" in labels["pantheon.stuck.notified"]
                     elif scenario != "late-stop-write":
                         assert worker_id in str(pending[0].data)
                 if scenario == "automatic-framing":
@@ -763,7 +763,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                     await successor.check_once()
                     with workspace_scope(0):
                         newer_labels = stores.get_conversation(worker_id).labels
-                        receipt = newer_labels["omnigent.stuck.notified"]
+                        receipt = newer_labels["pantheon.stuck.notified"]
                         assert ":" not in receipt
                         assert stores.get_item(router_id, receipt) is not None
                 finally:
@@ -842,8 +842,8 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                             assert row.archived
                         else:
                             assert row.live_status == "idle"
-                        assert "omnigent.stuck" in row.labels
-                        from omnigent.stores.conversation_store import (
+                        assert "pantheon.stuck" in row.labels
+                        from pantheon.stores.conversation_store import (
                             stuck_tool_call_labels_are_valid,
                         )
 
@@ -871,13 +871,13 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                             stores.set_session_live_status(worker_id, "running")
                             stores.set_labels(
                                 worker_id,
-                                {"omnigent.stuck.notified": row.labels["omnigent.stuck.notified"]},
+                                {"pantheon.stuck.notified": row.labels["pantheon.stuck.notified"]},
                             )
                             await check.check_once()
                             assert len(stores.list_pending_inputs(router_id)) == 2
                     else:
-                        assert "omnigent.stuck" not in row.labels
-                        assert "omnigent.stuck.notified" not in row.labels
+                        assert "pantheon.stuck" not in row.labels
+                        assert "pantheon.stuck.notified" not in row.labels
             return
         if scenario in {"restart", "receipt-retry", "stopped"}:
             if scenario == "receipt-retry":
@@ -928,7 +928,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
             for workspace in workspaces:
                 with workspace_scope(workspace):
                     preserved[workspace] = stores.get_conversation(worker_id).labels
-                    assert "omnigent.stuck.notified" in preserved[workspace]
+                    assert "pantheon.stuck.notified" in preserved[workspace]
                     _session_status_cache.pop(worker_id, None)
         if scenario in {"progress", "stopped"}:
             for workspace in workspaces:
@@ -956,7 +956,7 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
         for workspace in workspaces:
             with workspace_scope(workspace):
                 labels = stores.get_conversation(worker_id).labels
-                assert ("omnigent.stuck" in labels) is (
+                assert ("pantheon.stuck" in labels) is (
                     not excluded and scenario not in {"progress", "stopped"}
                 )
                 assert len(stores.list_pending_inputs(router_id)) == (0 if excluded else 1)
@@ -978,8 +978,8 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
                 with workspace_scope(workspace):
                     stores.set_session_live_status(worker_id, "idle")
                     labels = stores.get_conversation(worker_id).labels
-                    assert "omnigent.stuck" not in labels
-                    assert "omnigent.stuck.notified" not in labels
+                    assert "pantheon.stuck" not in labels
+                    assert "pantheon.stuck.notified" not in labels
     finally:
         _session_status_cache.clear()
         await inputs.shutdown()
@@ -987,12 +987,12 @@ async def test_stuck_tool_call_router_lead_by_default_grid(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("key", ["omnigent.stuck", "omnigent.stuck.notified"])
+@pytest.mark.parametrize("key", ["pantheon.stuck", "pantheon.stuck.notified"])
 @pytest.mark.parametrize("operation", ["create", "patch"])
 async def test_monitor_labels_are_server_owned(db_uri: str, key: str, operation: str) -> None:
     # Editors must not seed or overwrite server notification state through real routes.
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
     from tests.server.routes.test_sessions_cost_labels import _multi_user_app, _seed_session
 
     stores = (

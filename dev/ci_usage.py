@@ -8,7 +8,7 @@ import os
 import urllib.request
 from collections.abc import Mapping
 
-from omnigent.databricks_ai_gateway import (
+from pantheon.databricks_ai_gateway import (
     REQUEST_TAGS_HEADER,
     ci_gateway_base_url,
     ci_request_tags,
@@ -103,7 +103,7 @@ def main() -> None:
     parser.add_argument("--model")
     args = parser.parse_args()
     if not ci_request_tags(strict=True).get("pipeline"):
-        parser.error("OMNIGENT_CI_PIPELINE or OMNIGENT_CI_CONTEXT must be set")
+        parser.error("PANTHEON_CI_PIPELINE or PANTHEON_CI_CONTEXT must be set")
     if args.command == "validate":
         return
     if not args.protocol or not args.model:

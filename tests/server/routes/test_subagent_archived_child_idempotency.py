@@ -13,10 +13,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.server.routes._sessions import helpers
-from omnigent.server.schemas import SessionEventInput
-from omnigent.stores.conversation_store import NameAlreadyExistsError
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.server.routes._sessions import helpers
+from pantheon.server.schemas import SessionEventInput
+from pantheon.stores.conversation_store import NameAlreadyExistsError
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 _PARENT_AGENT_ID = "0123456789abcdef0123456789abcdef"
 
@@ -47,7 +47,7 @@ def no_side_effects(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[Any]]:
 
     monkeypatch.setattr(helpers, "_publish_session_created", fake_publish)
     monkeypatch.setattr(
-        "omnigent.server.subagent_activity.record_subagent_activity", fake_activity
+        "pantheon.server.subagent_activity.record_subagent_activity", fake_activity
     )
     return {"published": published}
 

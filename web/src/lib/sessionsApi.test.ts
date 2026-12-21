@@ -444,7 +444,7 @@ describe("createSession", () => {
     await createSession("agent_xyz");
 
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(new Headers(init.headers).get("X-Omnigent-Background-Session-Titles")).toBe("off");
+    expect(new Headers(init.headers).get("X-Pantheon-Background-Session-Titles")).toBe("off");
   });
 
   it("forwards parent_session_id, sub_agent_name and title for the Add-agent path", async () => {
@@ -492,7 +492,7 @@ describe("createSession", () => {
       hostId: "host_1",
       workflowId: "0123456789abcdef0123456789abcdef",
       workspace: "/home/you/project",
-      labels: { "omnigent.ui": "terminal" },
+      labels: { "pantheon.ui": "terminal" },
       terminalLaunchArgs: ["--permission-mode", "plan"],
       modelOverride: "claude-opus-4-7",
       reasoningEffort: "high",
@@ -507,7 +507,7 @@ describe("createSession", () => {
       host_id: "host_1",
       workflow_id: "0123456789abcdef0123456789abcdef",
       workspace: "/home/you/project",
-      labels: { "omnigent.ui": "terminal" },
+      labels: { "pantheon.ui": "terminal" },
       terminal_launch_args: ["--permission-mode", "plan"],
       model_override: "claude-opus-4-7",
       reasoning_effort: "high",
@@ -737,7 +737,7 @@ describe("createBundledSession", () => {
 
     expect(result).toEqual({ id: "conv_bundle", agentId: "ag_bundle" });
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(new Headers(init.headers).get("X-Omnigent-Background-Session-Titles")).toBe("off");
+    expect(new Headers(init.headers).get("X-Pantheon-Background-Session-Titles")).toBe("off");
   });
 });
 
@@ -1051,7 +1051,7 @@ describe("createSideChat", () => {
     agent_id: "agent_fork",
     status: "idle",
     created_at: 1704067200,
-    labels: { "omnigent.side_chat": "1", "omnigent.side_chat.source_id": source.id },
+    labels: { "pantheon.side_chat": "1", "pantheon.side_chat.source_id": source.id },
   };
 
   it.each(["max", null])(
@@ -1159,13 +1159,13 @@ describe("createSideChat", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it.each(["omnigent.side_chat.source_id", "omnigent.fork.source_id"])(
+  it.each(["pantheon.side_chat.source_id", "pantheon.fork.source_id"])(
     "routes the initial runner bind using %s without making the fork a sub-agent",
     async (sourceLabel) => {
       vi.stubEnv("VITE_DATABRICKS_WORKSPACE", "true");
       const side = {
         ...fork,
-        labels: { "omnigent.side_chat": "1", [sourceLabel]: source.id },
+        labels: { "pantheon.side_chat": "1", [sourceLabel]: source.id },
       };
       fetchMock
         .mockResolvedValueOnce(mockJsonResponse(source))
@@ -1175,7 +1175,7 @@ describe("createSideChat", () => {
       await createSideChat(source.id);
 
       const init = fetchMock.mock.calls[2][1] as RequestInit;
-      expect(new Headers(init.headers).get("X-Databricks-Omnigent-Slice-Key")).toBe(source.host_id);
+      expect(new Headers(init.headers).get("X-Databricks-Pantheon-Slice-Key")).toBe(source.host_id);
       expect(getSessionHost(side.id)).toBe(source.host_id);
       fetchMock.mockResolvedValueOnce(mockJsonResponse(side));
       expect(await getSession(side.id)).toMatchObject({
@@ -1372,7 +1372,7 @@ describe("runner binding", () => {
         status: "idle",
         created_at: 1704067200,
         items: [],
-        labels: { "omnigent.codex_native.collaboration_mode": "plan" },
+        labels: { "pantheon.codex_native.collaboration_mode": "plan" },
       }),
     );
 
@@ -1380,7 +1380,7 @@ describe("runner binding", () => {
 
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(JSON.parse(init.body as string)).toEqual({ collaboration_mode: "plan" });
-    expect(session.labels?.["omnigent.codex_native.collaboration_mode"]).toBe("plan");
+    expect(session.labels?.["pantheon.codex_native.collaboration_mode"]).toBe("plan");
   });
 
   it("surfaces AP error messages from failed PATCHes", async () => {
@@ -2310,7 +2310,7 @@ describe("postEvent", () => {
     await postEvent("conv_abc", { type: "message", data: {} });
 
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(new Headers(init.headers).get("X-Omnigent-Background-Session-Titles")).toBe("off");
+    expect(new Headers(init.headers).get("X-Pantheon-Background-Session-Titles")).toBe("off");
   });
 
   it("reads pending_id for a native-terminal message", async () => {
@@ -2581,9 +2581,9 @@ describe("approve", () => {
 
 describe("importLocalSessions", () => {
   it("sends the browser tools mode header on the import request", async () => {
-    const win = window as unknown as { omnigentDesktop?: unknown };
-    const before = win.omnigentDesktop;
-    win.omnigentDesktop = { browserTabs: () => undefined };
+    const win = window as unknown as { pantheonDesktop?: unknown };
+    const before = win.pantheonDesktop;
+    win.pantheonDesktop = { browserTabs: () => undefined };
     try {
       fetchMock.mockResolvedValueOnce(
         mockNdjsonResponse([
@@ -2593,9 +2593,9 @@ describe("importLocalSessions", () => {
       await importLocalSessions("host_1", "all", 25);
       const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
       expect(url).toBe("/v1/imports/local/stream");
-      expect(new Headers(init.headers).get("X-Omnigent-Browser-Agent-Tools")).toBe("on");
+      expect(new Headers(init.headers).get("X-Pantheon-Browser-Agent-Tools")).toBe("on");
     } finally {
-      win.omnigentDesktop = before;
+      win.pantheonDesktop = before;
     }
   });
 
@@ -2957,7 +2957,7 @@ describe("importLocalSessions", () => {
         code: "stream_interrupted",
         retryable: true,
         message:
-          "The connection to Omnigent dropped after 3 sessions. Import again to continue — sessions already imported are skipped.",
+          "The connection to Pantheon dropped after 3 sessions. Import again to continue — sessions already imported are skipped.",
       },
     });
   });
@@ -3499,7 +3499,7 @@ describe("importErrorFromException", () => {
           import_code: "internal",
           retryable: true,
           error_id: "err_123",
-          fix_commands: [{ label: "Restart the host", command: "omnigent host" }],
+          fix_commands: [{ label: "Restart the host", command: "pantheon host" }],
         },
       },
       500,
@@ -3508,7 +3508,7 @@ describe("importErrorFromException", () => {
       code: "internal",
       retryable: true,
       errorId: "err_123",
-      fixCommands: [{ label: "Restart the host", command: "omnigent host" }],
+      fixCommands: [{ label: "Restart the host", command: "pantheon host" }],
     });
   });
 

@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from omnigent.runtime import tool_call_deadline as deadlines
+from pantheon.runtime import tool_call_deadline as deadlines
 
 
 def test_execution_budget_preserves_consumed_time_and_bounds_a_stuck_approval(monkeypatch):

@@ -4,8 +4,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.runtime import session_stream
-from omnigent.server.schemas import SessionEventInput
+from pantheon.runtime import session_stream
+from pantheon.server.schemas import SessionEventInput
 from tests.server.routes.test_session_resources import _ConversationStore, _FailOnceStore
 
 
@@ -53,8 +53,8 @@ async def test_claude_native_mirrored_shell_command_drains_its_queued_entry(
     outlives the command and the next ordinary message would skip it, persisting
     a false "not delivered" error for a command that ran. Older entries stay.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -99,8 +99,8 @@ async def test_forwarded_shell_retains_submission_after_pending_ttl(
     retry_append: bool,
 ) -> None:
     """A shell queued in the CLI can outlive the pending bubble's cleanup timeout."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     now = [1000.0]
@@ -145,8 +145,8 @@ async def test_claude_native_message_after_a_shell_command_reports_no_lost_input
     message used to skip the still-queued ``!echo hi`` entry and persist it as
     undelivered next to an error, although the command had run and shown.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.routes.sessions import _persist_external_conversation_item
 
     published: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(
@@ -197,8 +197,8 @@ async def test_claude_native_message_after_a_shell_command_reports_no_lost_input
 @pytest.mark.asyncio
 async def test_claude_native_shell_command_output_drains_nothing() -> None:
     """Only the input half of a shell command settles its queued entry."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -231,8 +231,8 @@ async def test_claude_native_shell_command_output_drains_nothing() -> None:
 @pytest.mark.asyncio
 async def test_claude_native_shell_command_typed_in_the_terminal_leaves_the_queue_alone() -> None:
     """A command run in the TUI, with no web entry of its own, consumes nothing queued."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -268,8 +268,8 @@ async def test_claude_native_shell_command_leaves_older_uncertain_entries_availa
     match it: its own message would persist without a receipt and its bubble
     would stay queued until the TTL.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.routes.sessions import _persist_external_conversation_item
 
     published: list[tuple[str, dict[str, Any]]] = []
     monkeypatch.setattr(
@@ -322,8 +322,8 @@ async def test_claude_native_shell_command_leaves_older_uncertain_entries_availa
 @pytest.mark.asyncio
 async def test_claude_native_failed_shell_command_append_restores_its_entry() -> None:
     """A shell-command mirror whose append fails puts its queued entry back, in order."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _FailOnceStore()
@@ -364,8 +364,8 @@ async def test_claude_native_failed_shell_command_append_restores_its_entry() ->
 @pytest.mark.asyncio
 async def test_claude_native_retried_shell_command_mirror_leaves_the_queue_alone() -> None:
     """A forwarder retry of a persisted shell input must not drain a newer identical entry."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()
@@ -408,8 +408,8 @@ async def test_claude_native_shell_message_recorded_after_a_later_prompt_is_not_
     Claude holds a queued ``!cmd`` until the turn ends but folds a plain prompt
     sent after it in at the next tool call, so the prompt's mirror arrives first.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes.sessions import _persist_external_conversation_item
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.routes.sessions import _persist_external_conversation_item
 
     pending_inputs.reset_for_tests()
     store = _ConversationStore()

@@ -14,7 +14,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from omnigent.inner.terminal import TerminalInstance
+    from pantheon.inner.terminal import TerminalInstance
 
 
 def poll_until(

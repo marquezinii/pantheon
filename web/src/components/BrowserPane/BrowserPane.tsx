@@ -94,7 +94,7 @@ interface NavResult {
   error?: string;
 }
 
-/** Subset of `window.omnigentDesktop` the pane calls. Typed locally so the
+/** Subset of `window.pantheonDesktop` the pane calls. Typed locally so the
  *  component doesn't depend on the full nativeBridge type; every method is
  *  optional (an older shell may predate the browser feature). */
 interface BrowserPaneBridge {
@@ -151,8 +151,8 @@ interface BrowserPaneBridge {
 
 function getBridge(): BrowserPaneBridge | null {
   if (!supportsBrowser()) return null;
-  const w = window as unknown as { omnigentDesktop?: BrowserPaneBridge };
-  return w.omnigentDesktop ?? null;
+  const w = window as unknown as { pantheonDesktop?: BrowserPaneBridge };
+  return w.pantheonDesktop ?? null;
 }
 
 /** Whether the shell offers every website's cookies for this Chrome profile. */

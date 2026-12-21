@@ -23,26 +23,26 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.db.account_authority import account_checks_scope
-from omnigent.entities import ErrorData, ScheduledTask, ScheduledTaskRun
-from omnigent.server.auth import (
+from pantheon.db.account_authority import account_checks_scope
+from pantheon.entities import ErrorData, ScheduledTask, ScheduledTaskRun
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_OWNER,
     LEVEL_READ,
     RESERVED_USER_LOCAL,
     RESERVED_USER_PUBLIC,
 )
-from omnigent.server.managed_hosts import ManagedLaunchTracker
-from omnigent.server.scheduled import fire as fire_mod
-from omnigent.server.scheduled import telemetry
-from omnigent.server.scheduled.dispatch_scheduler import (
+from pantheon.server.managed_hosts import ManagedLaunchTracker
+from pantheon.server.scheduled import fire as fire_mod
+from pantheon.server.scheduled import telemetry
+from pantheon.server.scheduled.dispatch_scheduler import (
     FireIdentityRevoked,
     PersistentTaskScheduler,
     StartupLease,
     StartupLeaseLost,
 )
-from omnigent.server.scheduled.fire import ClaimedRunExecutor, FireDeps, RunnerConnectRateLimited
-from omnigent.server.scheduled.schedule import (
+from pantheon.server.scheduled.fire import ClaimedRunExecutor, FireDeps, RunnerConnectRateLimited
+from pantheon.server.scheduled.schedule import (
     continued_sandbox_host_id,
     host_ownership_key,
     manual_trigger_key,
@@ -51,17 +51,17 @@ from omnigent.server.scheduled.schedule import (
     scheduled_trigger_key,
     timer_rule,
 )
-from omnigent.server.session_journal import open_store as open_journal_store
-from omnigent.server.startup_inputs import STARTUP_LABEL
-from omnigent.server.workflows import open_store as open_workflow_store
-from omnigent.stores.conversation_store import (
+from pantheon.server.session_journal import open_store as open_journal_store
+from pantheon.server.startup_inputs import STARTUP_LABEL
+from pantheon.server.workflows import open_store as open_workflow_store
+from pantheon.stores.conversation_store import (
     LOOP_TIMER_LABEL_KEY,
     LOOP_TIMER_SUPERSEDED_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-from omnigent.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
 from tests.budgets import budget
 from tests.server.scheduled.test_dispatch_scheduler import _drain
 from tests.server.scheduled.test_fire import (
@@ -266,7 +266,7 @@ async def test_a_claimed_run_of_a_workflow_automation_starts_as_a_run_of_the_wor
 async def test_a_failed_startup_is_retried_only_if_its_prompt_was_never_sent(
     store, monkeypatch, failed_stage, retried
 ) -> None:
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     claimed = _claim(store, max_retries=1)
     deps = _deps(store, conversation_store=_ConversationStore())
@@ -331,7 +331,7 @@ async def test_only_a_failure_a_later_attempt_can_get_past_is_retried(
 async def test_prompt_logs_measure_delivery_and_locate_failures(
     store, monkeypatch, caplog, session_mode, failed_stage, db_uri
 ) -> None:
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     caplog.set_level(logging.INFO)
     claimed = _claim(
@@ -368,7 +368,7 @@ async def test_prompt_logs_measure_delivery_and_locate_failures(
     monkeypatch.setattr(sessions, "_ensure_runner_session_initialized", initialize)
     native_refusal = failed_stage == "native_refusal"
     if native_refusal:
-        from omnigent.server.routes._sessions import orchestration
+        from pantheon.server.routes._sessions import orchestration
 
         monkeypatch.setattr(
             orchestration,
@@ -386,7 +386,7 @@ async def test_prompt_logs_measure_delivery_and_locate_failures(
         persisted_failure = AsyncMock(return_value="failure-item")
         monkeypatch.setattr(orchestration, "_persist_native_terminal_failure", persisted_failure)
     elif post_acceptance:
-        from omnigent.server.routes._sessions import orchestration
+        from pantheon.server.routes._sessions import orchestration
 
         def fail_acknowledgement(*args, **kwargs):
             raise RuntimeError("bookkeeping failed after acceptance")
@@ -410,7 +410,7 @@ async def test_prompt_logs_measure_delivery_and_locate_failures(
             conv = SimpleNamespace(
                 **{**vars(conv), "kind": "default", "harness_override": "claude-native"}
             )
-            conv.labels = {**conv.labels, "omnigent.wrapper": "claude-native"}
+            conv.labels = {**conv.labels, "pantheon.wrapper": "claude-native"}
         if post_acceptance:
             async with httpx.AsyncClient(
                 base_url="http://runner", transport=httpx.MockTransport(accept)
@@ -539,7 +539,7 @@ async def test_prompt_logs_measure_delivery_and_locate_failures(
 
 
 async def test_delivery_log_failure_does_not_fail_the_run(store, monkeypatch) -> None:
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     claimed = _claim(store)
     deps = _deps(store)
@@ -571,10 +571,10 @@ async def test_delivery_log_failure_does_not_fail_the_run(store, monkeypatch) ->
 async def test_continued_session_fire_runs_on_the_claimed_run(
     store, db_uri, tmp_path, one_time, missing_pinned, agent_present
 ) -> None:
-    from omnigent.runtime import init as init_runtime
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
+    from pantheon.runtime import init as init_runtime
+    from pantheon.runtime.agent_cache import AgentCache
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.artifact_store.local import LocalArtifactStore
     from tests._helpers.statements import recorded_statements
     from tests.server.helpers import build_agent_bundle
 
@@ -707,9 +707,9 @@ async def test_a_deferred_new_session_start_leaves_no_unused_runner_running(
     store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Each try of a new-session run launches its own runner, so a deferred start stops its own."""
-    import omnigent.server.routes._host_launch as host_launch
-    import omnigent.server.routes.sessions as sessions_routes
-    from omnigent.server.feature_flags import resolve_feature_flags
+    import pantheon.server.routes._host_launch as host_launch
+    import pantheon.server.routes.sessions as sessions_routes
+    from pantheon.server.feature_flags import resolve_feature_flags
 
     claimed = _claim(store)
     assert claimed.task.max_retries == 0
@@ -756,7 +756,7 @@ async def test_a_deferred_new_session_start_leaves_no_unused_runner_running(
             store,
             conversation_store=conversations,
             app_state=SimpleNamespace(
-                feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": "serving_capacity"}),
+                feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": "serving_capacity"}),
                 scheduled_task_dispatch_enabled=True,
             ),
         ),
@@ -802,7 +802,7 @@ async def test_a_continued_fire_names_its_run_on_the_session_before_sending(stor
     replica that never saw the fire, still lands on this run rather than on the
     earlier run, which the session's run row does not name until delivery.
     """
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
 
     claimed = _claim(store, session_mode="continue", session_id=_CONV_ID)
     conversations = _ExistingConversationStore(
@@ -885,7 +885,7 @@ def _dispatch_recording_shares(
 async def test_each_claimed_run_shares_its_new_session_with_the_current_grants(
     store, db_uri, monkeypatch
 ) -> None:
-    from omnigent.stores import permission_store
+    from pantheon.stores import permission_store
 
     # Smaller pages, so the grantees span more than one.
     monkeypatch.setattr(permission_store, "MAX_GRANTS_PAGE_SIZE", 2)
@@ -920,8 +920,8 @@ async def test_each_claimed_run_shares_its_new_session_with_the_current_grants(
 async def test_a_grantee_replaced_during_a_run_is_not_given_the_session(
     store, db_uri, monkeypatch, replaced
 ) -> None:
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.server.scheduled import run_sharing
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.server.scheduled import run_sharing
 
     accounts = SqlAlchemyAccountStore(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -1210,7 +1210,7 @@ async def test_unsupported_target_skips_the_claimed_run(store) -> None:
 
 
 async def test_proactive_gate_is_checked_as_the_task_owner(store) -> None:
-    from omnigent.server.proactive_agent import PROACTIVE_AGENT_ID
+    from pantheon.server.proactive_agent import PROACTIVE_AGENT_ID
 
     owner: contextvars.ContextVar[str | None] = contextvars.ContextVar("owner", default=None)
     seen: list[tuple[str | None, str]] = []
@@ -1250,7 +1250,7 @@ async def test_proactive_gate_is_checked_as_the_task_owner(store) -> None:
 
 
 async def test_proactive_task_skips_when_its_agent_is_not_shipped(store) -> None:
-    from omnigent.server.proactive_agent import PROACTIVE_AGENT_ID
+    from pantheon.server.proactive_agent import PROACTIVE_AGENT_ID
 
     claimed = _claim(store, agent_id=PROACTIVE_AGENT_ID)
     deps = _deps(store)
@@ -1293,7 +1293,7 @@ async def test_lost_lease_stops_before_the_prompt_is_sent(store) -> None:
 async def test_a_lease_lost_as_dispatch_begins_keeps_the_prompt_here(
     store, monkeypatch, target
 ) -> None:
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     managed = target == "managed_sandbox"
     claimed = _claim(
@@ -1531,8 +1531,8 @@ async def test_a_run_starts_only_while_automations_are_on_for_its_owner(
 
 
 def test_a_factory_manager_is_not_checked_against_the_automations_gate(store) -> None:
-    from omnigent.factory.beta.slack_manager import manager_configuration
-    from omnigent.factory.slack_trigger import factory_target
+    from pantheon.factory.beta.slack_manager import manager_configuration
+    from pantheon.factory.slack_trigger import factory_target
 
     prompt = manager_configuration(uuid.uuid4().hex, uuid.uuid4().hex, "C0EXAMPLE")["prompt"]
     task = _claim(store, prompt=prompt).task
@@ -1604,7 +1604,7 @@ async def test_revoked_identity_of_a_deleted_owner_disables_the_task(store, monk
 async def test_managed_fire_hands_off_once_the_sandbox_host_is_bound(
     store, monkeypatch, outcome: str
 ) -> None:
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     claimed = _claim(
         store,
@@ -1709,7 +1709,7 @@ async def test_managed_fire_hands_off_once_the_sandbox_host_is_bound(
         assert (run.status, run.conversation_id) == ("running", conversations.ids[0])
         assert startup.launch_failures == []
         # The session routes by the host id it launched under, from its first request.
-        from omnigent.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
+        from pantheon.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
 
         labels = conversations.existing[conversations.ids[0]].labels
         assert labels[REQUESTED_HOST_ID_LABEL_KEY] == run.host_id
@@ -1767,8 +1767,8 @@ async def test_a_prompt_that_may_have_been_saved_for_a_sandbox_is_not_retried(st
 async def test_sandbox_that_never_registers_is_abandoned_and_torn_down(
     store, monkeypatch, hint_outcome
 ) -> None:
-    from omnigent.server import managed_hosts
-    from omnigent.server.routes import sessions
+    from pantheon.server import managed_hosts
+    from pantheon.server.routes import sessions
 
     claimed = _claim(
         store,
@@ -1848,9 +1848,9 @@ async def test_sandbox_that_never_registers_is_abandoned_and_torn_down(
 async def test_replacement_registration_timeout_preserves_provider_guidance(
     store, db_uri, monkeypatch
 ) -> None:
-    from omnigent.server.routes import sessions
-    from omnigent.server.routes._sessions.helpers import _provision_managed_sandbox
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.routes import sessions
+    from pantheon.server.routes._sessions.helpers import _provision_managed_sandbox
+    from pantheon.stores.host_store import HostStore
     from tests.server.helpers import FakeSandboxLauncher
     from tests.server.test_managed_hosts import _injected_config
 
@@ -1942,7 +1942,7 @@ async def test_the_run_after_an_unregistered_sandbox_starts_a_new_session(
     store, db_uri, monkeypatch, same_server, failed_launches
 ) -> None:
     """Retrying failed startups keeps one session and preserves each run's error."""
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     claimed = _claim(
         store,
@@ -2062,7 +2062,7 @@ async def test_a_run_during_an_unregistered_sandboxs_teardown_keeps_the_session(
 ) -> None:
     """A replica without the abandoned launch must not start a sandbox under its host
     until the run tearing that sandbox down finishes."""
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     claimed = _claim(
         store,
@@ -2138,7 +2138,7 @@ async def test_an_unregistered_sandbox_whose_teardown_fails_still_settles_its_la
 ) -> None:
     """Requests waiting on the abandoned launch get its failure even when teardown
     raises, and the run stays for recovery to fail once its lease expires."""
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     claimed = _claim(
         store,
@@ -2176,7 +2176,7 @@ async def test_an_unregistered_sandbox_whose_teardown_fails_still_settles_its_la
 
 def _bound_unstarted_session_waits(monkeypatch: pytest.MonkeyPatch) -> None:
     """Bound the waits a run continuing an unstarted session makes."""
-    from omnigent.server import managed_hosts
+    from pantheon.server import managed_hosts
 
     monkeypatch.setattr(managed_hosts, "MANAGED_LAUNCH_RENDEZVOUS_TIMEOUT_S", 0.5)
     monkeypatch.setattr(fire_mod, "_LAUNCH_START_WAIT_S", 0.5)
@@ -2189,7 +2189,7 @@ def _unregistered_executor(
     registration_timeout_s: float = 0.2,
 ) -> ClaimedRunExecutor:
     """An executor that abandons a sandbox not registered within *registration_timeout_s*."""
-    from omnigent.server.startup_inputs import ManagedStartupInputs
+    from pantheon.server.startup_inputs import ManagedStartupInputs
 
     return ClaimedRunExecutor(
         _deps(
@@ -2206,7 +2206,7 @@ def _unregistered_executor(
 async def test_lost_lease_during_the_binding_wait_leaves_the_launch_running(
     store, monkeypatch
 ) -> None:
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     claimed = _claim(store, execution_target="managed_sandbox", host_id=None, workspace=None)
     conversations = _ConversationStore()
@@ -2435,7 +2435,7 @@ def test_a_continue_tasks_runs_share_one_sandbox_identity() -> None:
 @pytest.mark.parametrize("owned", [True, False])
 async def test_a_reminder_wakes_the_sandbox_its_session_runs_in(store, monkeypatch, owned) -> None:
     """The run goes to the session's own sandbox and wakes it as a message would."""
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     sandbox = uuid.uuid5(uuid.NAMESPACE_DNS, "session sandbox").hex
     claimed = _claim(
@@ -2553,7 +2553,7 @@ def _sandbox_hosts(task: ScheduledTask, run: ScheduledTaskRun, provider: str | N
 async def test_recovery_keeps_a_bound_managed_run_and_reads_its_turn(
     store, monkeypatch, pending, items, live_status, expected, session_mode
 ) -> None:
-    from omnigent.server import managed_hosts
+    from pantheon.server import managed_hosts
 
     terminate = AsyncMock()
     monkeypatch.setattr(managed_hosts, "terminate_managed_host", terminate)
@@ -2603,7 +2603,7 @@ async def test_recovery_waits_while_this_server_still_provisions_the_sandbox(sto
 async def test_recovery_cleans_up_an_unbound_managed_run(
     store, monkeypatch, provider, prompt_dispatch, expected
 ) -> None:
-    from omnigent.server import managed_hosts
+    from pantheon.server import managed_hosts
 
     terminate = AsyncMock()
     monkeypatch.setattr(managed_hosts, "terminate_managed_host", terminate)
@@ -2676,7 +2676,7 @@ async def test_recovery_cannot_rule_out_a_send_once_the_launch_bound_its_host(
 
 
 async def test_recovery_cleans_up_the_sandbox_of_a_deleted_session(store, monkeypatch) -> None:
-    from omnigent.server import managed_hosts
+    from pantheon.server import managed_hosts
 
     terminate = AsyncMock()
     monkeypatch.setattr(managed_hosts, "terminate_managed_host", terminate)
@@ -2710,7 +2710,7 @@ async def test_recovery_never_tears_down_a_continue_tasks_shared_sandbox(
 ) -> None:
     """Another session of the task, such as one started after a reset, may be using it,
     and the sandbox a reminder joined is its session's."""
-    from omnigent.server import managed_hosts
+    from pantheon.server import managed_hosts
 
     terminate = AsyncMock()
     monkeypatch.setattr(managed_hosts, "terminate_managed_host", terminate)
@@ -2765,7 +2765,7 @@ async def test_recovery_never_tears_down_a_continue_tasks_shared_sandbox(
 
 
 def _draining_sandbox_config(shutdown_drain_s: float) -> Any:
-    from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+    from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
 
     return ManagedSandboxDeployment.single(
         ManagedSandboxConfig(
@@ -2793,7 +2793,7 @@ def _draining_sandbox_config(shutdown_drain_s: float) -> Any:
 async def test_recovery_fails_a_failed_managed_launch_and_tears_down_its_sandbox(
     store, monkeypatch, launch, expected
 ) -> None:
-    from omnigent.server import managed_hosts
+    from pantheon.server import managed_hosts
 
     terminate = AsyncMock()
     monkeypatch.setattr(managed_hosts, "terminate_managed_host", terminate)
@@ -2874,7 +2874,7 @@ async def test_recovery_cannot_rule_out_a_send_before_a_failed_move(
     store, failed_by, expected
 ) -> None:
     """A session a failed move left behind ran before the move, unlike a failed create."""
-    from omnigent.server.startup_inputs import STARTUP_SETTLED_BY_LABEL
+    from pantheon.server.startup_inputs import STARTUP_SETTLED_BY_LABEL
 
     task = _saved_task(store, execution_target="managed_sandbox", session_mode="continue")
     run = _expired_run(task, prompt_dispatch="started")
@@ -2901,7 +2901,7 @@ async def test_recovery_cannot_rule_out_a_send_before_a_failed_move(
 
 
 async def test_recovery_waits_out_another_replicas_shutdown_drain(store, monkeypatch) -> None:
-    from omnigent.server import managed_hosts
+    from pantheon.server import managed_hosts
 
     terminate = AsyncMock()
     monkeypatch.setattr(managed_hosts, "terminate_managed_host", terminate)
@@ -2966,7 +2966,7 @@ async def test_recovery_retries_after_a_temporary_identity_error(store) -> None:
 async def test_recovery_follows_the_claimed_target_not_a_later_edit(
     store, monkeypatch, claimed_target
 ) -> None:
-    from omnigent.server import managed_hosts
+    from pantheon.server import managed_hosts
 
     terminate = AsyncMock()
     monkeypatch.setattr(managed_hosts, "terminate_managed_host", terminate)
@@ -3076,7 +3076,7 @@ async def test_late_startup_failure_logs_only_a_transition(store, caplog, monkey
 
 @pytest.mark.parametrize("stage", ["input_validation", "runner_start"])
 def test_stage_started_deduplicates_nested_scopes_per_run(caplog, stage):
-    from omnigent.entities.scheduled_task import ScheduledRunLogContext
+    from pantheon.entities.scheduled_task import ScheduledRunLogContext
 
     caplog.set_level(logging.INFO)
     for run_id in ("A", "B"):
@@ -3107,8 +3107,8 @@ def test_stage_started_deduplicates_nested_scopes_per_run(caplog, stage):
 async def test_failed_run_releases_its_binding_without_deleting_a_peers_sandbox(
     store, db_uri, shared
 ) -> None:
-    from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+    from pantheon.stores.host_store import HostStore
     from tests.server.helpers import FakeSandboxLauncher
 
     hosts = HostStore(db_uri)
@@ -3229,7 +3229,7 @@ def _startup_outcomes(caplog: pytest.LogCaptureFixture) -> list[tuple[str, str |
     "session",
     [
         {},
-        {"labels": {"omnigent.claude_native.permission_mode": "bypassPermissions"}},
+        {"labels": {"pantheon.claude_native.permission_mode": "bypassPermissions"}},
         # A session without a host keeps the timer on its saved one.
         {"host_id": None},
     ],
@@ -3263,7 +3263,7 @@ async def test_a_timer_firing_wakes_its_session(store, repeat, session) -> None:
 
 
 async def test_a_cancel_during_a_firing_stops_later_ticks_but_not_this_one(store, caplog) -> None:
-    caplog.set_level(logging.INFO, logger="omnigent.server.scheduled.dispatch_scheduler")
+    caplog.set_level(logging.INFO, logger="pantheon.server.scheduled.dispatch_scheduler")
     claimed = _claim_timer(store, repeat=True)
     sending = asyncio.Event()
     release = asyncio.Event()
@@ -3351,7 +3351,7 @@ async def test_a_timer_follows_its_session_to_another_replicas_host(
 async def test_a_cancel_stops_a_timer_firing_handed_to_another_host(
     store, caplog, cancelled
 ) -> None:
-    caplog.set_level(logging.INFO, logger="omnigent.server.scheduled.dispatch_scheduler")
+    caplog.set_level(logging.INFO, logger="pantheon.server.scheduled.dispatch_scheduler")
     claimed = _claim_timer(store, repeat=False)
     sessions = _ExistingConversationStore(_timer_session(host_id=_MOVED_HOST_ID))
     dispatch = AsyncMock()
@@ -3481,7 +3481,7 @@ async def test_a_wake_that_reaches_no_runner_fails_only_that_tick(
         dispatch = AsyncMock(side_effect=RuntimeError("no runner can be reached or woken"))
         executor = ClaimedRunExecutor(_timer_deps(store), launch_dispatch=dispatch)
     else:
-        from omnigent.server.routes import sessions
+        from pantheon.server.routes import sessions
 
         # The runner answers without taking the wake, e.g. when its terminal can't start.
         monkeypatch.setattr(
@@ -3525,8 +3525,8 @@ async def test_recovery_fails_an_interrupted_timer_firing_without_inspecting_it(
 
 @pytest.mark.parametrize("enabled", [True, False])
 async def test_an_event_run_sends_the_prompt_with_its_event(store, enabled: bool) -> None:
-    from omnigent.server.scheduled import session_triggers
-    from omnigent.server.scheduled.schedule import event_trigger_key
+    from pantheon.server.scheduled import session_triggers
+    from pantheon.server.scheduled.schedule import event_trigger_key
 
     created = store.create(
         uuid.uuid4().hex,
@@ -3538,9 +3538,9 @@ async def test_an_event_run_sends_the_prompt_with_its_event(store, enabled: bool
         "UTC",
         workspace="/repo",
         host_id=_HOST_ID,
-        trigger_config={"provider": "omnigent", "events": ["turn.completed"]},
+        trigger_config={"provider": "pantheon", "events": ["turn.completed"]},
     )
-    key = event_trigger_key("omnigent", "s1:turn.completed:resp_1")
+    key = event_trigger_key("pantheon", "s1:turn.completed:resp_1")
     assert (
         store.record_event_run(
             created, now=1_000, trigger_key=key, host_id=_HOST_ID, max_runs_per_minute=10
@@ -3574,10 +3574,10 @@ async def test_an_event_run_sends_the_prompt_with_its_event(store, enabled: bool
         assert (finished.status, finished.error_code) == ("skipped", "session_triggers_off")
         return
     [prompt] = prompts
-    assert prompt.startswith("Review the finished session.\n\n<omnigent-trigger-events>\n")
+    assert prompt.startswith("Review the finished session.\n\n<pantheon-trigger-events>\n")
     event = json.loads(prompt.split("\n")[-2])
     assert (event["provider"], event["session_id"], event["type"]) == (
-        "omnigent",
+        "pantheon",
         "s1",
         "turn.completed",
     )
@@ -3588,8 +3588,8 @@ async def test_an_event_run_sends_the_prompt_with_its_event(store, enabled: bool
 async def test_an_event_run_out_of_its_tasks_project_is_skipped(
     store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.scheduled import session_triggers
-    from omnigent.server.scheduled.schedule import event_trigger_key
+    from pantheon.server.scheduled import session_triggers
+    from pantheon.server.scheduled.schedule import event_trigger_key
 
     created = store.create(
         uuid.uuid4().hex,
@@ -3601,9 +3601,9 @@ async def test_an_event_run_out_of_its_tasks_project_is_skipped(
         "UTC",
         workspace="/repo",
         host_id=_HOST_ID,
-        trigger_config={"provider": "omnigent", "events": ["turn.completed"]},
+        trigger_config={"provider": "pantheon", "events": ["turn.completed"]},
     )
-    key = event_trigger_key("omnigent", "s1:turn.completed:resp_1")
+    key = event_trigger_key("pantheon", "s1:turn.completed:resp_1")
     store.record_event_run(
         created, now=1_000, trigger_key=key, host_id=_HOST_ID, max_runs_per_minute=10
     )
@@ -3643,8 +3643,8 @@ async def test_an_event_run_out_of_its_tasks_project_is_skipped(
 async def test_events_claimed_together_go_out_in_one_prompt(
     store, monkeypatch: pytest.MonkeyPatch, moved: str, sent: list[str]
 ) -> None:
-    from omnigent.server.scheduled import session_triggers
-    from omnigent.server.scheduled.schedule import event_trigger_key
+    from pantheon.server.scheduled import session_triggers
+    from pantheon.server.scheduled.schedule import event_trigger_key
 
     created = store.create(
         uuid.uuid4().hex,
@@ -3656,9 +3656,9 @@ async def test_events_claimed_together_go_out_in_one_prompt(
         "UTC",
         workspace="/repo",
         host_id=_HOST_ID,
-        trigger_config={"provider": "omnigent", "events": ["turn.completed"]},
+        trigger_config={"provider": "pantheon", "events": ["turn.completed"]},
     )
-    keys = [event_trigger_key("omnigent", f"s{i}:turn.completed:r{i}") for i in (1, 2, 3)]
+    keys = [event_trigger_key("pantheon", f"s{i}:turn.completed:r{i}") for i in (1, 2, 3)]
     # Matched within one second: their order is kept all the same.
     store.record_event_runs(
         created, events=[(key, 1_000) for key in keys], now=1_003, max_runs_per_minute=60
@@ -3702,8 +3702,8 @@ async def test_events_claimed_together_go_out_in_one_prompt(
 
     # One prompt, with the two events still in scope, oldest first.
     [prompt] = prompts
-    lines = prompt.split("<omnigent-trigger-events>\n")[1].split("\n")
-    assert lines[0].startswith("This run was started by the following 2 Omnigent events")
+    lines = prompt.split("<pantheon-trigger-events>\n")[1].split("\n")
+    assert lines[0].startswith("This run was started by the following 2 Pantheon events")
     assert [json.loads(line)["session_id"] for line in lines[1:3]] == sent
     finished = {r.trigger_key: r for r in store.list_runs(task.id)[0]}
     by_session = dict(zip(("s1", "s2", "s3"), keys, strict=True))
@@ -3724,8 +3724,8 @@ async def test_a_crashed_group_recovers_to_at_most_one_running_run(store, sent: 
     """Recovery decides each expired run alone, as every release does; see its rules in
     ``ClaimedRunExecutor.recover``. A run claimed with another has no session until the
     outcome, so it is never found ``running`` beside the one that has it."""
-    from omnigent.server.scheduled import session_triggers
-    from omnigent.server.scheduled.schedule import event_trigger_key
+    from pantheon.server.scheduled import session_triggers
+    from pantheon.server.scheduled.schedule import event_trigger_key
 
     created = store.create(
         uuid.uuid4().hex,
@@ -3737,10 +3737,10 @@ async def test_a_crashed_group_recovers_to_at_most_one_running_run(store, sent: 
         "UTC",
         workspace="/repo",
         host_id=_HOST_ID,
-        trigger_config={"provider": "omnigent", "events": ["turn.completed"]},
+        trigger_config={"provider": "pantheon", "events": ["turn.completed"]},
     )
     created = store.update(created.id, max_retries=1)
-    keys = [event_trigger_key("omnigent", f"s{i}:turn.completed:r{i}") for i in (1, 2, 3)]
+    keys = [event_trigger_key("pantheon", f"s{i}:turn.completed:r{i}") for i in (1, 2, 3)]
     store.record_event_runs(
         created, events=[(key, 1_000) for key in keys], now=1_000, max_runs_per_minute=60
     )

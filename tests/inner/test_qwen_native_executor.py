@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner import qwen_native_executor as qne
-from omnigent.inner.executor import ExecutorError, TurnComplete
+from pantheon.inner import qwen_native_executor as qne
+from pantheon.inner.executor import ExecutorError, TurnComplete
 
 
 def test_supports_flags(tmp_path: Path) -> None:

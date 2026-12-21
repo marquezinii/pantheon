@@ -27,8 +27,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.errors import OmnigentError
-from omnigent.host.frames import (
+from pantheon.errors import PantheonError
+from pantheon.host.frames import (
     CAP_CODEX_SIDE_CHAT,
     HostDetectCredentialsFrame,
     HostDetectCredentialsResultFrame,
@@ -38,15 +38,15 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.server.feature_flags import FeatureFlags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes.host_tunnel import create_host_tunnel_router
-from omnigent.server.routes.hosts import create_hosts_router
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.server.feature_flags import FeatureFlags
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes.host_tunnel import create_host_tunnel_router
+from pantheon.server.routes.hosts import create_hosts_router
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.host_store import HostStore
-from omnigent.version import VERSION
+from pantheon.stores.host_store import HostStore
+from pantheon.version import VERSION
 from tests.server.helpers import websocket_scope as _websocket_scope
 
 pytestmark = [
@@ -61,7 +61,7 @@ _HOST_NAME = "credential-test-laptop"
 @pytest.fixture(autouse=True)
 def _enable_flag(monkeypatch: pytest.MonkeyPatch) -> None:
     """Enable the feature flag for every test except the flag-off case."""
-    monkeypatch.setenv("OMNIGENT_FEATURES", "harness_install")
+    monkeypatch.setenv("PANTHEON_FEATURES", "harness_install")
 
 
 def _hello_text(
@@ -132,10 +132,10 @@ def cred_app(
     app.include_router(create_host_tunnel_router(registry, host_store), prefix="/v1")
     app.include_router(create_hosts_router(registry, host_store, conv_store), prefix="/v1")
 
-    @app.exception_handler(OmnigentError)
-    async def _handle_omnigent_error(
+    @app.exception_handler(PantheonError)
+    async def _handle_pantheon_error(
         request: Request,
-        exc: OmnigentError,
+        exc: PantheonError,
     ) -> JSONResponse:
         """Convert application errors to structured JSON responses."""
         return JSONResponse(
@@ -278,7 +278,7 @@ async def test_store_credential_tolerates_a_garbled_gateway_inference(
         }
 
     monkeypatch.setattr(
-        "omnigent.server.routes.hosts._proxy_store_secret",
+        "pantheon.server.routes.hosts._proxy_store_secret",
         _garbled_reply,
     )
 
@@ -597,7 +597,7 @@ def _record_forwarded_kinds(comm: ApplicationCommunicator, kinds: list[str]) -> 
     return asyncio.create_task(_drain())
 
 
-# The rc shape matters: omnigent ships prerelease daemons (v0.6.0rc1, …), and a
+# The rc shape matters: pantheon ships prerelease daemons (v0.6.0rc1, …), and a
 # naive major.minor.patch split fails on "0rc1" and would fall through to the
 # permissive unparseable path — re-opening the 30s-timeout bug for rc hosts.
 @pytest.mark.parametrize("version", ["0.6.0", "0.6.0rc1", "0.6.0.dev0"])
@@ -634,7 +634,7 @@ async def test_rejects_host_predating_store_secret_fast_and_clearly(
     detail = resp.json()["detail"]
     # Actionable: names the too-old version and the remedy …
     assert version in detail
-    assert "update omnigent on the host" in detail
+    assert "update pantheon on the host" in detail
     # … and never blames responsiveness — the host answered everything it knows.
     assert "did not respond" not in detail.lower()
     # Rejected before forwarding: the daemon never saw a frame it would drop.
@@ -701,7 +701,7 @@ async def test_old_host_gates_detect_install_and_model_options(
         "_INSTALL_HARNESS_TIMEOUT_S",
         "_MODEL_OPTIONS_TIMEOUT_S",
     ):
-        monkeypatch.setattr(f"omnigent.server.routes.hosts.{name}", 2.0)
+        monkeypatch.setattr(f"pantheon.server.routes.hosts.{name}", 2.0)
     comm = await _connect_mock_host(app, registry, hello=_old_host_hello_text("0.6.0"))
     forwarded: list[str] = []
     drain_task = _record_forwarded_kinds(comm, forwarded)
@@ -717,7 +717,7 @@ async def test_old_host_gates_detect_install_and_model_options(
     assert forwarded == []
     for resp in (detect, install, models):
         assert resp.status_code == 409, resp.text
-        assert "update omnigent on the host" in resp.json()["detail"]
+        assert "update pantheon on the host" in resp.json()["detail"]
         assert "did not respond" not in resp.json()["detail"].lower()
 
 
@@ -727,7 +727,7 @@ async def test_non_owner_returns_403(
     """A host owned by another user returns 403 — not configurable by non-owners."""
     from typing import Any as _Any
 
-    from omnigent.server.auth import AuthProvider
+    from pantheon.server.auth import AuthProvider
 
     _app, _reg, host_store, conv_store = cred_app
 

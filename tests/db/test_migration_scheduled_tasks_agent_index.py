@@ -7,7 +7,7 @@ from pathlib import Path
 import sqlalchemy as sa
 from alembic import command
 
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache
+from pantheon.db.utils import _build_alembic_config, clear_engine_cache
 
 _REVISION = "b4e2d7a91c35"
 _PREVIOUS = "fcc79fe2b985"

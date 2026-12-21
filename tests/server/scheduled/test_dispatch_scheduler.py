@@ -12,26 +12,26 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.server.scheduled.dispatch_scheduler import (
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.server.scheduled.dispatch_scheduler import (
     TRIGGER_POLL_SECONDS,
     PersistentTaskScheduler,
     ScheduledTaskDispatchHooks,
     StartupLease,
     StartupLeaseLost,
 )
-from omnigent.server.scheduled.schedule import (
+from pantheon.server.scheduled.schedule import (
     next_scheduled_time,
     occurrence_host_id,
     sandbox_host_id,
     scheduled_trigger_key,
     timer_rule,
 )
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests._helpers.polling import poll_until_async
 from tests.server.scheduled.test_scheduler import FakeClock
 
-_SCHEDULER_LOGGER = "omnigent.server.scheduled.dispatch_scheduler"
+_SCHEDULER_LOGGER = "pantheon.server.scheduled.dispatch_scheduler"
 
 
 @pytest.fixture
@@ -68,7 +68,7 @@ def _create_tasks_half_past_the_hour(monkeypatch) -> None:
     ``created_at`` reaches the next hourly occurrence whenever the test runs in the
     last minute of an hour, and that occurrence fires beside the run under test.
     """
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     monkeypatch.setattr(sqlalchemy_store, "now_epoch", lambda: 1_800_000_000 + 30 * 60)
 
@@ -89,8 +89,8 @@ async def _drain(scheduler: PersistentTaskScheduler) -> None:
 
 async def test_a_rule_is_validated_until_it_passes_then_not_again(store, monkeypatch) -> None:
     """Each validation is a thread hop that enumerates the rule; a passed rule needs neither."""
-    from omnigent.server.scheduled import dispatch_scheduler
-    from omnigent.server.scheduled.rrule import RRuleSearchError
+    from pantheon.server.scheduled import dispatch_scheduler
+    from pantheon.server.scheduled.rrule import RRuleSearchError
 
     task = _task(store)
     original = dispatch_scheduler.validate_rrule
@@ -115,7 +115,7 @@ async def test_a_rule_is_validated_until_it_passes_then_not_again(store, monkeyp
 
 
 async def test_enabling_dispatch_does_not_replay_legacy_timer_occurrences(store, monkeypatch):
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     store.configure_dispatch(False)
     task = _task(store)
@@ -223,7 +223,7 @@ async def test_two_pollers_fire_once_and_do_not_catch_up_outage(store, rrule) ->
 async def test_a_pending_reminder_survives_a_restart_and_fires_once(db_uri, store) -> None:
     from datetime import UTC, datetime, timedelta
 
-    from omnigent.tools.builtins.scheduled_tasks import reminder_rrule
+    from pantheon.tools.builtins.scheduled_tasks import reminder_rrule
 
     when = (datetime.now(UTC) + timedelta(hours=2)).replace(second=0, microsecond=0)
     task = _task(
@@ -273,7 +273,7 @@ async def test_a_pending_reminder_survives_a_restart_and_fires_once(db_uri, stor
 async def test_scan_pages_past_unowned_tasks_and_ownership_errors(
     store, caplog, monkeypatch
 ) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     caplog.set_level(logging.INFO)
     clock = FakeClock()
@@ -1293,7 +1293,7 @@ def test_d1_dispatch_is_rejected_before_polling(store, monkeypatch) -> None:
 async def test_subminimum_legacy_schedule_is_paused(store, bootstrap, caplog) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.db_models import SqlScheduledTask
 
     task = _task(store)
     invalid = store.update(task.id, rrule="FREQ=MINUTELY")
@@ -1324,7 +1324,7 @@ async def test_lease_expiring_while_waiting_for_row_lock_is_not_revived(
 ) -> None:
     from sqlalchemy.orm import Session
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
+    from pantheon.db.db_models import SqlScheduledTaskRun
 
     task = _task(store)
     clock = FakeClock(task.next_run_at)
@@ -1411,9 +1411,9 @@ async def test_schedule_search_failure_preserves_next_run_at_and_retries(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
-    from omnigent.server.scheduled import dispatch_scheduler, schedule
-    from omnigent.server.scheduled.rrule import RRuleSearchError
+    from pantheon.db.db_models import SqlScheduledTask
+    from pantheon.server.scheduled import dispatch_scheduler, schedule
+    from pantheon.server.scheduled.rrule import RRuleSearchError
 
     task = _task(store)
     healthy = _task(store, "healthy")
@@ -1475,7 +1475,7 @@ async def test_initialization_advances_pages_past_bad_rows_while_work_continues(
 ):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.db_models import SqlScheduledTask
 
     legacy = sorted([_task(store, f"legacy-{i}") for i in range(5)], key=lambda task: task.id)
     due = _task(store, "due")
@@ -1663,7 +1663,7 @@ async def test_restart_after_stop_starts_recovery_scan_from_the_beginning(store)
 async def test_debug_events_cover_fire_success_delays_and_recovery(store, caplog):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.db_models import SqlScheduledTask
 
     caplog.set_level(logging.INFO, logger=_SCHEDULER_LOGGER)
     pinned = {"execution_target": "connected_host", "host_id": uuid.uuid4().hex}
@@ -1776,7 +1776,7 @@ async def test_debug_events_cover_fire_success_delays_and_recovery(store, caplog
 async def test_failed_operations_log_debug_events(store, monkeypatch, caplog, failure):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.db_models import SqlScheduledTask
 
     caplog.set_level(logging.INFO, logger=_SCHEDULER_LOGGER)
     task = _task(store)
@@ -1872,7 +1872,7 @@ async def test_failed_operations_log_debug_events(store, monkeypatch, caplog, fa
 
 
 async def test_failed_outcome_log_does_not_fail_committed_finish(store, monkeypatch, caplog):
-    from omnigent.server.scheduled import dispatch_scheduler
+    from pantheon.server.scheduled import dispatch_scheduler
 
     task = _task(store)
     clock = FakeClock(task.next_run_at)
@@ -2047,7 +2047,7 @@ async def test_recovery_failure_after_stop_is_still_logged(store, monkeypatch, c
 
 
 async def test_failing_claim_log_still_starts_the_claimed_run(store, monkeypatch, caplog):
-    from omnigent.server.scheduled import dispatch_scheduler
+    from pantheon.server.scheduled import dispatch_scheduler
 
     caplog.set_level(logging.INFO, logger=_SCHEDULER_LOGGER)
     task = _task(store)
@@ -2192,7 +2192,7 @@ async def test_run_now_records_a_manual_run_that_the_next_poll_starts(store, sco
     assert state == "paused"
     assert (started.id, started.status) == (run.id, "starting")
     assert started.trigger_key.startswith("manual:")
-    from omnigent.server.scheduled.schedule import manual_session_id
+    from pantheon.server.scheduled.schedule import manual_session_id
 
     assert manual_session_id(started.trigger_key) == (task.session_id if scoped else None)
     assert started.host_id == occurrence_host_id(task, started.trigger_key)
@@ -2238,7 +2238,7 @@ async def test_a_failed_startup_retries_on_the_next_poll(store, monkeypatch, ove
 
 
 async def test_a_rate_limited_startup_starts_again_only_once_it_is_due(store, monkeypatch) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     monkeypatch.setattr(sqlalchemy_store, "deferred_start_delay_s", lambda attempt: 30)
     _create_tasks_half_past_the_hour(monkeypatch)
@@ -2339,7 +2339,7 @@ async def test_a_due_occurrence_follows_the_overlap_mode(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
+    from pantheon.db.db_models import SqlScheduledTaskRun
 
     _create_tasks_half_past_the_hour(monkeypatch)
     task = _task(store, overlap_mode=mode)
@@ -2396,7 +2396,7 @@ async def test_a_due_occurrence_follows_the_overlap_mode(
 
 
 async def test_stale_runs_do_not_keep_a_skip_automation_from_running(store, monkeypatch) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
 
     _create_tasks_half_past_the_hour(monkeypatch)
     task = _task(store, overlap_mode="skip")
@@ -2544,7 +2544,7 @@ async def test_only_a_scheduled_automation_follows_the_overlap_mode(
     """A trigger has its own busy check, and a reminder fires once."""
     from datetime import timedelta
 
-    from omnigent.tools.builtins.scheduled_tasks import reminder_rrule
+    from pantheon.tools.builtins.scheduled_tasks import reminder_rrule
 
     when = (datetime.now(UTC) + timedelta(hours=2)).replace(second=0, microsecond=0)
     settings = {
@@ -2626,7 +2626,7 @@ async def test_only_an_automation_that_continues_a_session_checks_for_an_answer(
     """A new session has no answer to wait on, a trigger checks its own, a reminder fires once."""
     from datetime import timedelta
 
-    from omnigent.tools.builtins.scheduled_tasks import reminder_rrule
+    from pantheon.tools.builtins.scheduled_tasks import reminder_rrule
 
     when = (datetime.now(UTC) + timedelta(hours=2)).replace(second=0, microsecond=0)
     settings = {
@@ -3227,7 +3227,7 @@ async def test_ten_minute_persisted_schedule_by_execution(store, session_mode, e
     assert executor.await_count == 2
 
 
-_TRIGGER_PROMPT = "This automation watches Slack and starts one Omnigent session per message."
+_TRIGGER_PROMPT = "This automation watches Slack and starts one Pantheon session per message."
 
 
 async def test_busy_trigger_automation_skips_its_poll_without_a_run(store, caplog) -> None:
@@ -3281,7 +3281,7 @@ async def test_trigger_automations_poll_every_two_minutes_whatever_their_schedul
 async def test_an_uninitialized_trigger_automation_polls_within_two_minutes(
     store, monkeypatch
 ) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     # Half past the hour, so the hourly schedule's next occurrence is not sooner.
     monkeypatch.setattr(sqlalchemy_store, "now_epoch", lambda: 1_800_000_000 + 30 * 60)
@@ -3305,7 +3305,7 @@ async def test_an_uninitialized_trigger_automation_polls_within_two_minutes(
 async def test_a_saved_trigger_polls_two_minutes_out_only_with_a_busy_check(
     store, busy_check, monkeypatch
 ) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     # Half past the hour, so the hourly schedule's next occurrence is not sooner.
     clock = FakeClock(1_800_000_000 + 30 * 60)
@@ -3455,8 +3455,8 @@ async def test_a_busy_session_never_holds_back_a_timer(store, repeat: bool) -> N
 
 
 async def test_an_event_task_skips_its_rule_and_runs_its_event_runs(store) -> None:
-    from omnigent.server.scheduled.schedule import event_trigger_key
-    from omnigent.server.scheduled.session_triggers import EVENT_TRIGGER_RULE
+    from pantheon.server.scheduled.schedule import event_trigger_key
+    from pantheon.server.scheduled.session_triggers import EVENT_TRIGGER_RULE
 
     clock = FakeClock(1_800_000_000)
     task = store.create(
@@ -3467,7 +3467,7 @@ async def test_an_event_task_skips_its_rule_and_runs_its_event_runs(store) -> No
         None,
         uuid.uuid4().hex,
         "UTC",
-        trigger_config={"provider": "omnigent", "events": ["turn.completed"]},
+        trigger_config={"provider": "pantheon", "events": ["turn.completed"]},
     )
     assert task.next_run_at is not None
     fire = AsyncMock()
@@ -3481,7 +3481,7 @@ async def test_an_event_task_skips_its_rule_and_runs_its_event_runs(store) -> No
     assert stored.next_run_at > task.next_run_at
     assert store.list_runs(task.id)[0] == []
     # An event's run starts like a Run now request.
-    key = event_trigger_key("omnigent", "s1")
+    key = event_trigger_key("pantheon", "s1")
     assert (
         store.record_event_run(
             stored,
@@ -3504,8 +3504,8 @@ async def test_a_factory_manager_records_no_runs_while_factory_is_off(
 ) -> None:
     from types import SimpleNamespace
 
-    from omnigent.factory.beta.slack_manager import manager_configuration
-    from omnigent.server.scheduled.fire import build_busy_until
+    from pantheon.factory.beta.slack_manager import manager_configuration
+    from pantheon.server.scheduled.fire import build_busy_until
     from tests._helpers.statements import is_write_statement, recorded_statements
 
     prompt = manager_configuration(uuid.uuid4().hex, uuid.uuid4().hex, "C0EXAMPLE")["prompt"]
@@ -3558,7 +3558,7 @@ async def test_a_factory_manager_records_no_runs_while_factory_is_off(
 
 
 def _continuing_event_task(store):
-    from omnigent.server.scheduled.session_triggers import EVENT_TRIGGER_RULE
+    from pantheon.server.scheduled.session_triggers import EVENT_TRIGGER_RULE
 
     return store.create(
         uuid.uuid4().hex,
@@ -3571,16 +3571,16 @@ def _continuing_event_task(store):
         host_id=uuid.uuid4().hex,
         session_mode="continue",
         session_id=uuid.uuid4().hex,
-        trigger_config={"provider": "omnigent", "events": ["turn.completed"]},
+        trigger_config={"provider": "pantheon", "events": ["turn.completed"]},
     )
 
 
 def _record_events(store, task, occurrences, at):
-    from omnigent.server.scheduled.schedule import event_trigger_key
+    from pantheon.server.scheduled.schedule import event_trigger_key
 
     outcomes = store.record_event_runs(
         task,
-        events=[(event_trigger_key("omnigent", o), at) for o in occurrences],
+        events=[(event_trigger_key("pantheon", o), at) for o in occurrences],
         now=at,
         max_runs_per_minute=60,
     )
@@ -3590,8 +3590,8 @@ def _record_events(store, task, occurrences, at):
 async def test_events_wait_while_the_continued_session_is_busy_then_go_out_together(
     store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.scheduled import session_triggers
-    from omnigent.server.scheduled.dispatch_scheduler import EVENT_HOLD_MAX_SECONDS
+    from pantheon.server.scheduled import session_triggers
+    from pantheon.server.scheduled.dispatch_scheduler import EVENT_HOLD_MAX_SECONDS
 
     monkeypatch.setattr(session_triggers, "enabled", lambda: True)
     clock = FakeClock(1_800_000_000)
@@ -3644,7 +3644,7 @@ async def test_events_wait_while_the_continued_session_is_busy_then_go_out_toget
 
 
 def _delivering_scheduler(store, clock, monkeypatch, busy, fire):
-    from omnigent.server.scheduled import session_triggers
+    from pantheon.server.scheduled import session_triggers
 
     monkeypatch.setattr(session_triggers, "enabled", lambda: True)
     return PersistentTaskScheduler(
@@ -3660,7 +3660,7 @@ def _delivering_scheduler(store, clock, monkeypatch, busy, fire):
 async def test_a_second_group_waits_for_the_first_to_show_in_its_session(
     store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.scheduled.dispatch_scheduler import (
+    from pantheon.server.scheduled.dispatch_scheduler import (
         EVENT_GROUP_LIMIT,
         EVENT_HANDOFF_SECONDS,
         EVENT_HOLD_MAX_SECONDS,
@@ -3762,7 +3762,7 @@ async def test_a_second_group_waits_for_the_first_to_show_in_its_session(
 async def test_no_second_prompt_while_a_group_is_starting(
     store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.scheduled.dispatch_scheduler import EVENT_HANDOFF_SECONDS
+    from pantheon.server.scheduled.dispatch_scheduler import EVENT_HANDOFF_SECONDS
 
     clock = FakeClock(1_800_000_000)
     task = _continuing_event_task(store)
@@ -3839,7 +3839,7 @@ async def test_no_second_prompt_while_a_group_is_starting(
 async def test_a_task_starts_one_group_at_a_time_whatever_its_events_age(
     store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.scheduled.dispatch_scheduler import (
+    from pantheon.server.scheduled.dispatch_scheduler import (
         EVENT_GROUP_LIMIT,
         EVENT_HOLD_MAX_SECONDS,
     )
@@ -3890,8 +3890,8 @@ async def test_a_task_starts_one_group_at_a_time_whatever_its_events_age(
 async def test_events_left_pending_while_triggers_are_off_go_to_their_skip_unread(
     store, db_uri
 ) -> None:
-    from omnigent.server.scheduled import session_triggers
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.server.scheduled import session_triggers
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from tests._helpers.statements import recorded_statements
 
     # The server's own switch, turned off after the events were recorded.
@@ -3931,7 +3931,7 @@ async def test_events_left_pending_while_triggers_are_off_go_to_their_skip_unrea
 async def test_a_wake_claims_pending_runs_without_a_full_poll(
     store, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.scheduled import session_triggers
+    from pantheon.server.scheduled import session_triggers
 
     monkeypatch.setattr(session_triggers, "enabled", lambda: True)
     clock = FakeClock(1_800_000_000)
@@ -3976,7 +3976,7 @@ async def test_a_wake_claims_pending_runs_without_a_full_poll(
 
 
 async def test_a_wake_queued_before_triggers_were_turned_off_reads_nothing(store) -> None:
-    from omnigent.server.scheduled import session_triggers
+    from pantheon.server.scheduled import session_triggers
 
     clock = FakeClock(1_800_000_000)
     task = _continuing_event_task(store)
@@ -4085,9 +4085,9 @@ async def test_a_lost_lease_stops_leaving_the_leading_run_out(store) -> None:
 
 
 async def test_a_fire_that_sends_one_event_gets_each_event_run_alone(store, db_uri) -> None:
-    from omnigent.server.scheduled import session_triggers
-    from omnigent.server.scheduled.dispatch_scheduler import ScheduledTaskDispatchHooks
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.server.scheduled import session_triggers
+    from pantheon.server.scheduled.dispatch_scheduler import ScheduledTaskDispatchHooks
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     clock = FakeClock(1_800_000_000)
     task = _continuing_event_task(store)

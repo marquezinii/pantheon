@@ -1,10 +1,10 @@
 # Long-term memory
 
-Omnigent agents can have long-term memory that persists across sessions,
+Pantheon agents can have long-term memory that persists across sessions,
 harnesses, models and forks. Something saved from a Claude Code session can be
 recalled from a later Codex session, or after forking to another model.
 
-Memory is off by default. Turn it on for a server with `OMNIGENT_FEATURES=memory`.
+Memory is off by default. Turn it on for a server with `PANTHEON_FEATURES=memory`.
 While it is off, agents get no memory tools and no startup note, and runners make
 no calls to the memory routes.
 
@@ -62,13 +62,13 @@ rather than timestamps. The index is built once per launch, so a memory saved
 later in the session is found with `memory_list`, or `memory_search` where the
 backend can search.
 
-Claude Code has its own machine-local auto memory. In a session with Omnigent
+Claude Code has its own machine-local auto memory. In a session with Pantheon
 memory on, Claude Code launches with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, so the
 agent keeps one set of memories. Its existing notes stay on disk, unused in those
 sessions. A value already set in the runner's environment is kept.
 
 Codex has its own machine-local memory too, off unless the user enabled it. In a
-session with Omnigent memory on, Codex launches with `features.memories=false`,
+session with Pantheon memory on, Codex launches with `features.memories=false`,
 so it neither loads its notes nor writes new ones. Its existing notes stay on
 disk as well.
 
@@ -92,8 +92,8 @@ backend.
 | Backend | Selected by | Notes |
 | --- | --- | --- |
 | SQLAlchemy | Default | Stores memory in the server database (`--database-uri`). Lists in path order. No search, so agents don't get `memory_search` |
-| Hindsight | `--memory-backend hindsight`, or `memory.backend: hindsight` in the config file (used by `omnigent server --background`, Docker, and Databricks Apps) | Needs `pip install 'omnigent[hindsight]'` (or `--build-arg OMNIGENT_EXTRAS=hindsight` for the Docker server image) with `hindsight-client` 0.5.0 or later. One Hindsight bank per user and one document per path; lists most recently updated first; search uses Hindsight's recall |
-| Databricks Managed Memory | `--memory-backend databricks`, or `memory.backend: databricks` in the config file (used by Docker and Databricks Apps) | Needs `pip install 'omnigent[databricks]'` (or `--build-arg OMNIGENT_EXTRAS=databricks` for the Docker server image), an existing Managed Memory store, and server credentials with `WRITE` access. Supports ranked search |
+| Hindsight | `--memory-backend hindsight`, or `memory.backend: hindsight` in the config file (used by `pantheon server --background`, Docker, and Databricks Apps) | Needs `pip install 'pantheon[hindsight]'` (or `--build-arg PANTHEON_EXTRAS=hindsight` for the Docker server image) with `hindsight-client` 0.5.0 or later. One Hindsight bank per user and one document per path; lists most recently updated first; search uses Hindsight's recall |
+| Databricks Managed Memory | `--memory-backend databricks`, or `memory.backend: databricks` in the config file (used by Docker and Databricks Apps) | Needs `pip install 'pantheon[databricks]'` (or `--build-arg PANTHEON_EXTRAS=databricks` for the Docker server image), an existing Managed Memory store, and server credentials with `WRITE` access. Supports ranked search |
 
 Hindsight is configured in the server config file. The API key is a secret
 reference resolved on the server, never written into agent specs:
@@ -137,12 +137,12 @@ variables can override profile fields. Use a dedicated server environment and
 select the intended authentication type when multiple credentials are present.
 
 An administrator must grant the server identity `WRITE` permission on the Managed
-Memory store (`WRITE` includes `READ`). Omnigent checks store access and effective
+Memory store (`WRITE` includes `READ`). Pantheon checks store access and effective
 permission at startup and fails if configuration, authentication, or access is
 unavailable. It does not create stores, change grants, or fall back to local memory.
 The workspace must have the Managed Memory store-permission APIs enabled.
 
-End users sign in to Omnigent normally. They do not need Databricks identities or
+End users sign in to Pantheon normally. They do not need Databricks identities or
 access to the backing Lakebase. The server uses its configured identity for every
 backend request and derives an opaque `actor_id` from the namespace, local
 workspace, and authenticated user. Agents and API request bodies cannot choose
@@ -151,17 +151,17 @@ another actor. Existing restrictions on memory tools in shared sessions still ap
 Keep `namespace` stable across replicas and restarts. Use a different namespace
 for independent OSS installations sharing a store; changing it makes the previous
 partition inaccessible through that configuration. This backend uses deterministic
-entry IDs and cross-session memories in its partitions. Only Omnigent should
-write those partitions; this does not import or share a user's Managed Omnigent
+entry IDs and cross-session memories in its partitions. Only Pantheon should
+write those partitions; this does not import or share a user's Managed Pantheon
 memories. Backend selection does not migrate existing SQLAlchemy or Hindsight data.
 
 Enable the existing memory feature and start the server:
 
 ```sh
-OMNIGENT_FEATURES=memory omnigent server --config server.yaml
+PANTHEON_FEATURES=memory pantheon server --config server.yaml
 ```
 
-To verify a deployment, sign in as two Omnigent users. Save a memory as the first,
+To verify a deployment, sign in as two Pantheon users. Save a memory as the first,
 then read, list, search, replace, and delete it through the memory tools. The
 second user's list and search must not contain it. Restart with the same namespace
 and confirm that retained memories remain available. Switching to a different

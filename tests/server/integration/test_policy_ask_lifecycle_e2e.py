@@ -28,8 +28,8 @@ import asyncio
 import httpx
 import pytest
 
-from omnigent.runtime import pending_elicitations
-from omnigent.runtime.policies.builder import invalidate_default_policy_specs_cache
+from pantheon.runtime import pending_elicitations
+from pantheon.runtime.policies.builder import invalidate_default_policy_specs_cache
 from tests.budgets import Deadline
 from tests.server.helpers import (
     SessionStreamCollector,
@@ -74,7 +74,7 @@ async def _attach_ask_policy(
         json={
             "name": "test_ask_policy",
             "type": "python",
-            "handler": "omnigent.policies.builtins.safety.ask_on_os_tools",
+            "handler": "pantheon.policies.builtins.safety.ask_on_os_tools",
         },
     )
     assert resp.status_code == 200, f"attach policy failed: {resp.status_code} {resp.text}"
@@ -90,7 +90,7 @@ async def _attach_global_ask_policy(client: httpx.AsyncClient) -> str:
         json={
             "name": "test_global_ask_policy",
             "type": "python",
-            "handler": "omnigent.policies.builtins.safety.ask_on_os_tools",
+            "handler": "pantheon.policies.builtins.safety.ask_on_os_tools",
         },
     )
     assert resp.status_code == 200, f"attach policy failed: {resp.status_code} {resp.text}"

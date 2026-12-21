@@ -1,7 +1,7 @@
 """Real-server E2E: session continuations recheck live sharing policy per copied grant.
 
-Starts a real ``omnigent`` server subprocess (header auth, multi-user permission
-store, admin ``PUT /v1/sharing``) and a real ``omnigent`` host daemon, creates
+Starts a real ``pantheon`` server subprocess (header auth, multi-user permission
+store, admin ``PUT /v1/sharing``) and a real ``pantheon`` host daemon, creates
 host-bound ``claude-sdk`` sessions, shares them, tightens the server's sharing
 policy live via ``PUT /v1/sharing``, and triggers real ``/clear`` and ``/rewind``
 continuations.
@@ -160,8 +160,8 @@ def continuation_env(tmp_path_factory: pytest.TempPathFactory) -> Iterator[_Env]
         encoding="utf-8",
     )
     server_env = {
-        "OMNIGENT_ADMIN_LIST_PATH": str(admins_path),
-        "OMNIGENT_ACL_RESOLVE_CACHE_TTL_S": "0",
+        "PANTHEON_ADMIN_LIST_PATH": str(admins_path),
+        "PANTHEON_ACL_RESOLVE_CACHE_TTL_S": "0",
     }
     with (
         isolated_local_server(

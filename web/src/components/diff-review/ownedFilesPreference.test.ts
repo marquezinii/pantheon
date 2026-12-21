@@ -19,7 +19,7 @@ describe("owned files preference", () => {
     expect(readOwnedFilesOnly("pr-2")).toBe(false);
     writeOwnedFilesOnly("pr-1", false);
     expect(readOwnedFilesOnly("pr-1")).toBe(false);
-    expect(window.localStorage.getItem("omnigent.diffReview.ownedFilesOnly")).toBe("[]");
+    expect(window.localStorage.getItem("pantheon.diffReview.ownedFilesOnly")).toBe("[]");
   });
 
   it("keeps the choice for this session when storage refuses it", () => {

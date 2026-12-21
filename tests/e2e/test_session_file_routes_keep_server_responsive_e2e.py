@@ -15,7 +15,7 @@ slowed. While a probe GETs ``/health`` back to back, no slowed call may run on
 the loop, and every probe call that overlaps a request must answer within the
 limit. Then, with the fault off and no probe running, a series of copies must
 cost the event loop little CPU. That budget is checked only in the CPU lane
-(``OMNIGENT_CPU_BUDGETS=1``).
+(``PANTHEON_CPU_BUDGETS=1``).
 
 Run:
     uv run --no-sync pytest \\
@@ -36,7 +36,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.cpu_budget import cpu_budgets_enabled
 from tests._helpers.live_server import isolated_local_server
 from tests._helpers.loop_responsiveness import (
@@ -61,7 +61,7 @@ import uvicorn.server
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from omnigent.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
 
 _DELAY_FILE = os.environ["E2E_FILE_STORE_DELAY_FILE"]
 _HITS_FILE = os.environ["E2E_SLOW_FILE_STORE_HITS_FILE"]
@@ -126,7 +126,7 @@ def _report_loop_cpu():
 
 threading.Thread(target=_report_loop_cpu, daemon=True).start()
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -234,7 +234,7 @@ def _create_session(client: httpx.Client) -> tuple[str, str]:
         "name": name,
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": name,
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "unused", "base_url": "http://127.0.0.1:9/v1"},
@@ -244,7 +244,7 @@ def _create_session(client: httpx.Client) -> tuple[str, str]:
         client.post,
         "/v1/sessions",
         bundle_files({"config.yaml": yaml.safe_dump(spec).encode()}),
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     created.raise_for_status()
     session_id = str(created.json()["session_id"])

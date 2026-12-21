@@ -9,7 +9,7 @@ stall of every request and socket message the server handles.
 The server is real and runs on SQLite, with the counter policy
 ``max_tool_calls_per_session`` attached to a session. A bootstrap fault slows
 the session-state write: while the test's delay file exists, every
-``UPDATE omnigent_conversation_metadata ... session_state`` waits that long, in
+``UPDATE pantheon_conversation_metadata ... session_state`` waits that long, in
 whichever thread runs it, and records whether that thread was the server's
 event loop. Nothing else is slowed.
 
@@ -40,7 +40,7 @@ from pathlib import Path
 import httpx
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.live_server import isolated_local_server
 from tests._helpers.loop_responsiveness import ResponsivenessProbe, assert_responsive, rest_probe
 from tests._helpers.polling import poll_until
@@ -62,7 +62,7 @@ from sqlalchemy.engine import Engine
 _DELAY_FILE = os.environ["E2E_STATE_WRITE_DELAY_FILE"]
 _HITS_FILE = os.environ["E2E_STATE_WRITE_HITS_FILE"]
 _STATE_WRITE = re.compile(
-    r"^\\s*UPDATE omnigent_conversation_metadata SET\\b.*\\bsession_state\\b",
+    r"^\\s*UPDATE pantheon_conversation_metadata SET\\b.*\\bsession_state\\b",
     re.IGNORECASE | re.DOTALL,
 )
 _loop_threads = set()
@@ -100,7 +100,7 @@ def _slow_connection_factory():
 
 
 if _FACTORY_DELAY_FILE:
-    from omnigent.runtime.caps import RuntimeCaps
+    from pantheon.runtime.caps import RuntimeCaps
 
     _caps_init = RuntimeCaps.__init__
 
@@ -121,11 +121,11 @@ async def _serve_noting_loop_thread(self, *args, **kwargs):
 
 uvicorn.server.Server.serve = _serve_noting_loop_thread
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
-_HANDLER = "omnigent.policies.builtins.safety.max_tool_calls_per_session"
+_HANDLER = "pantheon.policies.builtins.safety.max_tool_calls_per_session"
 _TOOL_CALL = {
     "event": {"type": "PHASE_TOOL_CALL", "data": {"name": "Bash", "arguments": {"command": "ls"}}}
 }
@@ -148,7 +148,7 @@ def _create_session(client: httpx.Client, *, limit: int) -> str:
         "name": name,
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": name,
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "unused", "base_url": "http://127.0.0.1:9/v1"},
@@ -158,7 +158,7 @@ def _create_session(client: httpx.Client, *, limit: int) -> str:
         client.post,
         "/v1/sessions",
         bundle_files({"config.yaml": yaml.safe_dump(config).encode()}),
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     created.raise_for_status()
     session_id = str(created.json()["session_id"])

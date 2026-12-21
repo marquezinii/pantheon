@@ -24,7 +24,7 @@ from tests._helpers.live_server import find_free_port
 from tests.e2e._k8s_crashloop_server import AGENT_NAME, spawn_server, terminate, wait_for_health
 from tests.e2e._k8s_crashloop_stub_sdk import CLONE_ERROR_LINE
 
-_REPO_URL = "https://github.com/omnigent-ai/omnigent"
+_REPO_URL = "https://github.com/marquezinii/pantheon"
 _PROMPT = "Investigate this repository"
 
 # Pod-ready budget: generous enough that a fail-fast well under it is
@@ -59,7 +59,7 @@ async def _drive_launch_to_failure(
     """
     async with async_playwright() as pw:
         browser = await pw.chromium.launch()
-        # The e2e_ui conftest injects record_video_dir when OMNIGENT_E2E_RECORD_DIR
+        # The e2e_ui conftest injects record_video_dir when PANTHEON_E2E_RECORD_DIR
         # is set; keep that recording at viewport size so the error stays legible.
         context = await browser.new_context(
             viewport={"width": 1280, "height": 900},
@@ -86,7 +86,7 @@ async def _drive_launch_to_failure(
             # the popover's repo-list state and flakes pointer clicks.
             await repo_input.press("Enter")
             await expect(repository).to_have_attribute(
-                "aria-label", "Sandbox repositories: omnigent", timeout=15_000
+                "aria-label", "Sandbox repositories: pantheon", timeout=15_000
             )
             await page.keyboard.press("Escape")
 
@@ -114,7 +114,7 @@ async def _drive_launch_to_failure(
             await content.wait_for(state="visible", timeout=15_000)
             outcome["error"] = await content.inner_text()
             await page.screenshot(path=str(screenshot))
-            if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+            if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
                 # Hold the expanded error on screen so the recording ends on it.
                 await page.wait_for_timeout(4_000)
         finally:

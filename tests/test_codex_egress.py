@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.harnesses.codex_egress import (
+from pantheon.harnesses.codex_egress import (
     CERTIFICATE_REMEDIATION,
     certificate_failure_message,
     connection_retry_detail,

@@ -104,7 +104,7 @@ function createBrowserPermissionPrompt({ BrowserWindow, ipcMain, promptPage, pre
         height: PROMPT_HEIGHT,
         webPreferences: {
           preload: preloadPath,
-          partition: "omnigent-browser-permission-ui",
+          partition: "pantheon-browser-permission-ui",
           nodeIntegration: false,
           contextIsolation: true,
           sandbox: true,
@@ -169,8 +169,8 @@ function createBrowserPermissionPrompt({ BrowserWindow, ipcMain, promptPage, pre
   }
 
   function registerIpc() {
-    ipcMain.handle("omnigent:browser-permission-info", (event) => forSender(event).info);
-    ipcMain.handle("omnigent:browser-permission-choose", (event, choice) => {
+    ipcMain.handle("pantheon:browser-permission-info", (event) => forSender(event).info);
+    ipcMain.handle("pantheon:browser-permission-choose", (event, choice) => {
       const request = forSender(event);
       if (!CHOICES[request.kind].has(choice)) throw new Error("Invalid permission choice");
       request.finish(choice === "failed" && request.kind === "permission" ? "dismiss" : choice);

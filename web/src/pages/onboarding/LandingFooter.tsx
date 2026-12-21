@@ -12,25 +12,25 @@ const LINKS: { key: string; label: string; icon: ReactNode; href: string }[] = [
     key: "ios",
     label: "iOS App",
     icon: <AppleGlyph />,
-    href: "https://apps.apple.com/us/app/omnigent/id6783102694",
+    href: "https://apps.apple.com/us/app/pantheon/id6783102694",
   },
   {
     key: "android",
     label: "Android App",
     icon: <AndroidGlyph />,
-    href: "https://omnigent.ai/docs/interact/mobile#android-app",
+    href: "https://pantheon.invalid/docs/interact/mobile#android-app",
   },
   {
     key: "github",
     label: "GitHub",
     icon: <GithubMono size={16} />,
-    href: "https://github.com/omnigent-ai/omnigent",
+    href: "https://github.com/marquezinii/pantheon",
   },
   {
     key: "discord",
     label: "Join Discord",
     icon: <DiscordGlyph />,
-    href: "https://discord.gg/omnigent",
+    href: "https://discord.gg/pantheon",
   },
 ];
 
@@ -53,7 +53,7 @@ export function LandingFooter() {
         •
       </span>
       <span className="whitespace-nowrap px-2 text-base text-muted-foreground">
-        Maintained by Databricks and the Omnigent community
+        Maintained by Databricks and the Pantheon community
       </span>
     </div>
   );

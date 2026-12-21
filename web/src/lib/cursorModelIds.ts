@@ -1,4 +1,4 @@
-// Mirrors `_cursor_base_model_id` in omnigent/harnesses/cursor_native/main.py: the
+// Mirrors `_cursor_base_model_id` in pantheon/harnesses/cursor_native/main.py: the
 // host lists Cursor models by base id, while a session keeps the variant it launched.
 const CURSOR_VARIANT_SUFFIX = /(?:-(?:extra-high|thinking|xhigh|medium|high|low|none|max|fast))+$/;
 const CURSOR_DOTTED_CLAUDE = /^claude-(\d+)\.(\d+)-([a-z][a-z0-9-]*)$/;

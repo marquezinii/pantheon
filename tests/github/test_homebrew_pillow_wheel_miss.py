@@ -1,6 +1,6 @@
 """The formula generator must never silently emit pillow's unbuildable sdist.
 
-`brew install omnigent-ai/tap/omnigent` broke when the generated formula pinned
+`brew install marquezinii/tap/pantheon` broke when the generated formula pinned
 pillow's sdist: Homebrew builds sdist resources from source inside a sandbox
 that only exposes headers for `depends_on` libraries, the formula declares no
 jpeg dependency, and pillow's source build dies with
@@ -30,7 +30,7 @@ import pytest
 
 _SCRIPT_DIR = Path(__file__).resolve().parents[2] / ".github" / "scripts" / "homebrew"
 _SCRIPT = _SCRIPT_DIR / "generate_formula.py"
-_TEMPLATE = _SCRIPT_DIR / "omnigent.rb.template"
+_TEMPLATE = _SCRIPT_DIR / "pantheon.rb.template"
 
 _spec = importlib.util.spec_from_file_location("generate_formula_pillow_wheel_miss", _SCRIPT)
 assert _spec and _spec.loader, f"Could not load spec for {_SCRIPT}"
@@ -82,11 +82,11 @@ _PILLOW_FILES_NO_COMPATIBLE_WHEEL = [
     },
 ]
 
-_OMNIGENT_FILES = [
+_PANTHEON_FILES = [
     {
-        "filename": "omnigent-0.10.0.tar.gz",
+        "filename": "pantheon-0.10.0.tar.gz",
         "packagetype": "sdist",
-        "url": "https://files.pythonhosted.org/packages/11/22/omnigent-0.10.0.tar.gz",
+        "url": "https://files.pythonhosted.org/packages/11/22/pantheon-0.10.0.tar.gz",
         "digests": {"sha256": "e" * 64},
     },
 ]
@@ -106,8 +106,8 @@ def _generate_formula_without_pillow_wheels(monkeypatch) -> str | None:
         return {"pillow": PILLOW_VERSION}
 
     def fake_pypi_release_files(name, version, api_base=gf.PYPI_JSON_API):
-        if name == "omnigent":
-            return _OMNIGENT_FILES
+        if name == "pantheon":
+            return _PANTHEON_FILES
         if name == "pillow":
             assert version == PILLOW_VERSION
             return _PILLOW_FILES_NO_COMPATIBLE_WHEEL
@@ -151,7 +151,7 @@ def test_pillow_wheel_miss_does_not_silently_pin_the_sdist(monkeypatch) -> None:
     assert f"pillow-{PILLOW_VERSION}.tar.gz" not in formula, (
         "with no compatible macOS wheel for pillow, the generator succeeded "
         "and pinned pillow's sdist into the formula. That formula cannot "
-        "build (`brew install omnigent` dies with 'RequiredDependencyException: "
+        "build (`brew install pantheon` dies with 'RequiredDependencyException: "
         "... jpeg' — the formula declares no jpeg depends_on), so the silent "
         "fallback ships a broken install to every Homebrew user. The generator "
         "must fail loudly at generation time instead of emitting pillow's "
@@ -183,8 +183,8 @@ def test_pillow_wheel_miss_fails_generation_loudly(monkeypatch) -> None:
         return {"pillow": PILLOW_VERSION}
 
     def fake_pypi_release_files(name, version, api_base=gf.PYPI_JSON_API):
-        if name == "omnigent":
-            return _OMNIGENT_FILES
+        if name == "pantheon":
+            return _PANTHEON_FILES
         return _PILLOW_FILES_NO_COMPATIBLE_WHEEL
 
     monkeypatch.setattr(gf, "resolve_closure", fake_resolve_closure)

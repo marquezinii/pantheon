@@ -14,9 +14,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities.conversation import Conversation
-from omnigent.server.routes.sessions.routes_events import _session_offline_host_id
-from omnigent.stores.host_store import HOST_LIVENESS_TTL_S, Host
+from pantheon.entities.conversation import Conversation
+from pantheon.server.routes.sessions.routes_events import _session_offline_host_id
+from pantheon.stores.host_store import HOST_LIVENESS_TTL_S, Host
 
 pytestmark = pytest.mark.asyncio
 
@@ -90,7 +90,7 @@ class _ConversationStore:
 async def test_offline_host_recovery_window(
     kind: str, expected: bool | None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.routes._sessions.orchestration import _host_row_offline
+    from pantheon.server.routes._sessions.orchestration import _host_row_offline
 
     host = (
         None
@@ -120,7 +120,7 @@ async def test_offline_host_recovery_window(
 async def test_offline_host_recovery_window_includes_cutoff(
     cutoff_offset_s: int, expected: bool
 ) -> None:
-    from omnigent.server.routes._sessions.orchestration import _host_row_offline
+    from pantheon.server.routes._sessions.orchestration import _host_row_offline
 
     host = _host(age_s=300)
     store = _Store(host)

@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from omnigent.inner.executor import (
+from pantheon.inner.executor import (
     INTERRUPTION_MARKER_TEXT,
     MockExecutor,
     TextChunk,

@@ -28,7 +28,7 @@ import dev.lint.custom_lint as custom_lint
 from tests._helpers.live_server import isolated_local_server
 from tests.e2e.test_cli_server_rejection_e2e import _SHORT_HINT_S, _rate_limit, _RejectingProxy
 
-_PLANTED = "omnigent/runner/planted_server_client.py"
+_PLANTED = "pantheon/runner/planted_server_client.py"
 _SENT_ONCE = """\
 import httpx
 
@@ -39,7 +39,7 @@ async def fetch_info(client: httpx.AsyncClient) -> httpx.Response:
 _RETRIED = """\
 import httpx
 
-from omnigent.util.http_retry import wait_out_rate_limits
+from pantheon.util.http_retry import wait_out_rate_limits
 
 
 async def fetch_info(client: httpx.AsyncClient) -> httpx.Response:

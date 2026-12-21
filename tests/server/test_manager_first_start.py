@@ -14,11 +14,11 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from omnigent.factory.beta import slack_link
-from omnigent.server.managed_hosts import ManagedLaunchTracker
-from omnigent.server.scheduled.fire import FireDeps, build_on_fire
-from omnigent.server.scheduled.run_reconciler import STALE_RUN_MAX_AGE_SECONDS
-from omnigent.server.scheduled.schedule import continued_sandbox_host_id
+from pantheon.factory.beta import slack_link
+from pantheon.server.managed_hosts import ManagedLaunchTracker
+from pantheon.server.scheduled.fire import FireDeps, build_on_fire
+from pantheon.server.scheduled.run_reconciler import STALE_RUN_MAX_AGE_SECONDS
+from pantheon.server.scheduled.schedule import continued_sandbox_host_id
 from tests._helpers.statements import recorded_statements
 from tests.server.scheduled.test_fire import FakeStartupInputs, _drain, _drain_managed_launches
 from tests.server.test_factory_beta_slack_link import (  # noqa: F401 - the make fixture
@@ -74,9 +74,9 @@ async def _fire_claimed(
     app: Any, task: Any, *, fake: Any, startup: Any, registration_timeout_s: float
 ) -> None:
     """Fire *task* as the persistent scheduler does: claim its run, then start it."""
-    from omnigent.server.scheduled.dispatch_scheduler import StartupLease
-    from omnigent.server.scheduled.fire import ClaimedRunExecutor
-    from omnigent.server.scheduled.schedule import occurrence_host_id, scheduled_trigger_key
+    from pantheon.server.scheduled.dispatch_scheduler import StartupLease
+    from pantheon.server.scheduled.fire import ClaimedRunExecutor
+    from pantheon.server.scheduled.schedule import occurrence_host_id, scheduled_trigger_key
 
     tasks = app.state.scheduled_task_store
     task = tasks.get(task.id)
@@ -182,7 +182,7 @@ async def _started_watcher(
     app: Any, client: Any, project: str, fake: Any, monkeypatch: pytest.MonkeyPatch
 ) -> tuple[dict[str, Any], Any]:
     """A sandbox Lead's linked watcher, after its own first start has bound a sandbox."""
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     binding, watcher = await _linked_watcher(client, app, project)
     monkeypatch.setattr(sessions, "_run_managed_launch", _Launches(app, fake))
@@ -217,7 +217,7 @@ async def test_factory_off_a_sandbox_manager_makes_no_beta_reads_and_starts_noth
     monkeypatch: pytest.MonkeyPatch,
     step: str,
 ) -> None:
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
     from tests._helpers.statements import recorded_statements
 
     app, client, project, binding, watcher, fake = await _first_start(make)
@@ -261,10 +261,10 @@ async def _withhold_then_replace(
     """Factory off fails the bound start's first prompt; back on, the next poll starts again."""
     from starlette.datastructures import Headers
 
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.routes import sessions
-    from omnigent.server.schemas import SessionEventInput
-    from omnigent.server.startup_inputs import ManagedStartupInputs
+    from pantheon.server.host_registry import HostRegistry
+    from pantheon.server.routes import sessions
+    from pantheon.server.schemas import SessionEventInput
+    from pantheon.server.startup_inputs import ManagedStartupInputs
 
     tasks = app.state.scheduled_task_store
     bound = tasks.get(watcher.id)
@@ -293,7 +293,7 @@ async def _withhold_then_replace(
     assert replaced not in (None, bound.session_id)
     [first] = [item["event"] for item in startup.enqueued if item["session_id"] == replaced]
     text = json.dumps(first.data)
-    assert "<omnigent-slack-recovery>" in text and sent in text
+    assert "<pantheon-slack-recovery>" in text and sent in text
 
 
 # Guards the three-attempt cap however the third attempt ends, with the real startup-input
@@ -306,8 +306,8 @@ async def test_three_failed_first_starts_end_in_needs_repair_with_no_live_sandbo
     monkeypatch: pytest.MonkeyPatch,
     third: str,
 ) -> None:
-    from omnigent.server.routes import sessions
-    from omnigent.server.startup_inputs import session_inputs
+    from pantheon.server.routes import sessions
+    from pantheon.server.startup_inputs import session_inputs
 
     app, client, project, binding, task, fake = await _first_start(make)
     tasks = app.state.scheduled_task_store
@@ -375,9 +375,9 @@ async def test_the_poll_after_a_failed_first_start_starts_fresh_only_when_it_nev
     retried: bool,
     record_property: Any,
 ) -> None:
-    from omnigent.entities import ErrorData, NewConversationItem
-    from omnigent.server.routes import sessions
-    from omnigent.server.startup_inputs import session_inputs
+    from pantheon.entities import ErrorData, NewConversationItem
+    from pantheon.server.routes import sessions
+    from pantheon.server.startup_inputs import session_inputs
 
     app, client, project, binding, task, fake = await _first_start(make)
     startup = session_inputs(app) if left == "unmarked" else FakeStartupInputs()
@@ -387,7 +387,7 @@ async def test_the_poll_after_a_failed_first_start_starts_fresh_only_when_it_nev
     tasks = app.state.scheduled_task_store
     failed_session = tasks.get(task.id).session_id
     if left == "unmarked":
-        from omnigent.factory.beta.slack_manager import INITIALIZING_FIELD
+        from pantheon.factory.beta.slack_manager import INITIALIZING_FIELD
 
         assert (await _shown(client, project, binding["id"]))["manager_state"] == "starting"
         assert app.state.factory.beta.update_claim_metadata(
@@ -414,7 +414,7 @@ async def test_the_poll_after_a_failed_first_start_starts_fresh_only_when_it_nev
     assert (tasks.get(task.id).session_id != failed_session) is retried
     assert len(retry.provisioned) == (1 if retried else 0)
     if left == "unmarked":
-        from omnigent.stores.conversation_store import STARTUP_SETTLED_BY_LABEL
+        from pantheon.stores.conversation_store import STARTUP_SETTLED_BY_LABEL
 
         assert "manager_session_missing" in [run.error_code for run in tasks.list_runs(task.id)[0]]
         with recorded_statements(engines=[sa.Engine]) as failed_statements:
@@ -456,8 +456,8 @@ async def test_a_failed_attempts_late_cleanup_leaves_the_retrys_sandbox_running(
     make: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.routes import sessions
-    from omnigent.server.scheduled import fire as fire_module
+    from pantheon.server.routes import sessions
+    from pantheon.server.scheduled import fire as fire_module
 
     app, _client, _project, _binding, task, fake = await _first_start(make)
     tasks = app.state.scheduled_task_store
@@ -500,7 +500,7 @@ async def test_unlink_before_a_first_start_registers_leaves_no_sandbox_or_prompt
     make: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     app, client, project, binding, watcher, fake = await _first_start(make)
     tasks = app.state.scheduled_task_store
@@ -537,10 +537,10 @@ async def test_a_first_prompt_saved_before_unlink_is_never_delivered(
 ) -> None:
     from starlette.datastructures import Headers
 
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.scheduled import fire as fire_module
-    from omnigent.server.schemas import SessionEventInput
-    from omnigent.server.startup_inputs import ManagedStartupInputs
+    from pantheon.server.host_registry import HostRegistry
+    from pantheon.server.scheduled import fire as fire_module
+    from pantheon.server.schemas import SessionEventInput
+    from pantheon.server.startup_inputs import ManagedStartupInputs
 
     app, client, project, binding, watcher, _fake = await _first_start(make)
     conversations = app.state.factory.conversation_store
@@ -586,7 +586,7 @@ async def test_a_link_paused_repaired_and_resumed_before_its_first_fire_still_st
     make: Any,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     app, client, project, binding, _watcher, fake = await _first_start(make)
     path = f"{_links(project)}/{binding['id']}"
@@ -614,9 +614,9 @@ async def test_deleting_a_project_stops_its_sandbox_managers_sandbox_and_retries
     db_uri: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.errors import OmnigentError
-    from omnigent.factory.beta.slack_manager import stop_deleted_project_managers
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.errors import PantheonError
+    from pantheon.factory.beta.slack_manager import stop_deleted_project_managers
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
     from tests.server.test_factory_beta import ALICE
 
     fake = _fake_launcher()
@@ -629,7 +629,7 @@ async def test_deleting_a_project_stops_its_sandbox_managers_sandbox_and_retries
             tasks.update_run(run.id, status="succeeded", finished_at=int(time.time()))
     assert SqlAlchemyProjectStore(db_uri).delete(project, user_id=ALICE)
     teardown = app.state.factory.slack_manager_teardown
-    passes: list[OmnigentError] = []
+    passes: list[PantheonError] = []
 
     def fails_once(task: Any) -> None:
         monkeypatch.setattr(app.state.factory, "slack_manager_teardown", teardown)
@@ -640,7 +640,7 @@ async def test_deleting_a_project_stops_its_sandbox_managers_sandbox_and_retries
         try:
             await asyncio.to_thread(stop_deleted_project_managers, app.state.factory, project)
             break
-        except OmnigentError as pending:
+        except PantheonError as pending:
             passes.append(pending)
     assert passes and all("pending" in error.message for error in passes)
     assert sandbox in fake.terminated and "sb-lead" not in fake.terminated
@@ -655,8 +655,8 @@ async def test_owner_only_with_default_public_on_then_the_next_fire_uses_the_ses
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Default-public on: one owner grant and no public grant; the next fire continues it."""
-    from omnigent.server.auth import LEVEL_OWNER, RESERVED_USER_PUBLIC
-    from omnigent.server.routes import sessions
+    from pantheon.server.auth import LEVEL_OWNER, RESERVED_USER_PUBLIC
+    from pantheon.server.routes import sessions
 
     app, _client, _project, _binding, task, fake = await _first_start(make)
     app.state.default_public_sessions = lambda: "all"

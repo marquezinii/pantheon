@@ -1,9 +1,9 @@
 ---
 name: draft-release-notes
-description: Draft or refresh Omnigent package release notes for the next version using the existing GitHub Actions preview, merged PR material, and release-note composer. Use when preparing release highlights before a tag exists or reviewing a release-note draft; does not cut or publish a release.
+description: Draft or refresh Pantheon package release notes for the next version using the existing GitHub Actions preview, merged PR material, and release-note composer. Use when preparing release highlights before a tag exists or reviewing a release-note draft; does not cut or publish a release.
 ---
 
-# Draft the next Omnigent release notes
+# Draft the next Pantheon release notes
 
 Produce a reviewable release-note draft and a complete changelog preview for a
 specific version and commit range. Use the repository's existing generation
@@ -11,7 +11,7 @@ contract and keep the result unpublished. A drafting request covers the preview
 workflow and local artifacts; tags, version bumps, changelog PRs, and GitHub
 Release writes require a request for those actions.
 
-Run commands from an Omnigent checkout with Git history, authenticated `gh`, and
+Run commands from an Pantheon checkout with Git history, authenticated `gh`, and
 Python 3.11+ with `packaging`. Preserve unrelated changes; use an isolated
 worktree of the trusted default branch if the current checkout differs.
 
@@ -42,13 +42,13 @@ For an uncut release, pin the current remote `main` SHA, or the user's chosen
 cutoff, as the range head. For an existing release tag, use its commit. Do not
 create a tag just to make the generator accept the upcoming version.
 
-Set `notes_repo` to `omnigent-ai/omnigent`, `notes_version` to the intended
+Set `notes_repo` to `marquezinii/pantheon`, `notes_version` to the intended
 version, `notes_head` to that full commit SHA, and `notes_base` to the verified
 base ref. Record the base SHA too. Keep these fixed throughout one draft.
 Create an output directory outside the tracked tree:
 
 ```bash
-notes_dir="$(mktemp -d "${TMPDIR:-/tmp}/omnigent-release-notes.XXXXXX")"
+notes_dir="$(mktemp -d "${TMPDIR:-/tmp}/pantheon-release-notes.XXXXXX")"
 ```
 
 Record the version, base ref/SHA, head SHA, and snapshot time with timezone in

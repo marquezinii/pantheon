@@ -18,32 +18,32 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent import debug_logging as dl
-from omnigent.runner.identity import (
-    OMNIGENT_INTERNAL_WS_ORIGIN,
+from pantheon import debug_logging as dl
+from pantheon.runner.identity import (
+    PANTHEON_INTERNAL_WS_ORIGIN,
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import spaces as spaces_routes
-from omnigent.server.app import create_app
-from omnigent.server.auth import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import spaces as spaces_routes
+from pantheon.server.app import create_app
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_OWNER,
     LEVEL_READ,
     SharingMode,
     UnifiedAuthProvider,
 )
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.space_store.local import LocalSpaceStore
-from omnigent.telemetry.anon import anon_user_id
-from omnigent.telemetry.installation_id import get_installation_id
-from omnigent.util.uuid import normalize_uuid
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.space_store.local import LocalSpaceStore
+from pantheon.telemetry.anon import anon_user_id
+from pantheon.telemetry.installation_id import get_installation_id
+from pantheon.util.uuid import normalize_uuid
 from tests._helpers.home_space import (
     as_user,
     files_by_content,
@@ -109,7 +109,7 @@ def _app(
         auth_provider=auth
         if auth is not None
         else UnifiedAuthProvider(source="header", local_single_user=False),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": features}),
+        feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": features}),
         space_store=stores.spaces if with_store else None,
         space_ownership=ownership,
         owner_cache_single_process=single_process,
@@ -228,8 +228,8 @@ async def test_the_server_closes_its_space_store_at_shutdown_off_the_loop(
 ) -> None:
     from sqlalchemy import create_engine
 
-    import omnigent.db.utils as db_utils
-    from omnigent.stores.space_store.databricks_volume import DatabricksVolumeSpaceStore
+    import pantheon.db.utils as db_utils
+    from pantheon.stores.space_store.databricks_volume import DatabricksVolumeSpaceStore
     from tests.stores.fake_databricks_files import FakeDatabricksFiles, FakeWorkspaceClient
 
     held = _HeldDisposal()
@@ -238,7 +238,7 @@ async def test_the_server_closes_its_space_store_at_shutdown_off_the_loop(
     monkeypatch.setattr(db_utils, "create_small_pool_engine", lambda *_a, **_k: engine)
     store = DatabricksVolumeSpaceStore(
         "dbfs:/Volumes/test/catalog/vol/spaces",
-        db_uri="postgresql+psycopg://user:pass@example.invalid/omnigent",
+        db_uri="postgresql+psycopg://user:pass@example.invalid/pantheon",
         workspace_client=FakeWorkspaceClient(FakeDatabricksFiles()),
         maintain=False,
     )
@@ -270,8 +270,8 @@ async def test_a_volume_store_does_no_work_while_spaces_is_off(
     """With the flag off, a request reaches neither the Files API nor the lock
     coordinator; turned on live, the same app serves through the store, and
     turned off again it does no further work."""
-    from omnigent.server.feature_flags import resolve_feature_flags as resolve
-    from omnigent.stores.space_store.databricks_volume import DatabricksVolumeSpaceStore
+    from pantheon.server.feature_flags import resolve_feature_flags as resolve
+    from pantheon.stores.space_store.databricks_volume import DatabricksVolumeSpaceStore
     from tests.stores.fake_databricks_files import (
         FakeDatabricksFiles,
         FakeWorkspaceClient,
@@ -311,11 +311,11 @@ async def test_a_volume_store_does_no_work_while_spaces_is_off(
         assert await requests() == [404, 404]
         assert files.calls == [] and leases == [], "off: no Files API call, no lock session"
 
-        app.state.feature_flags = resolve({"OMNIGENT_FEATURES": "spaces"})
+        app.state.feature_flags = resolve({"PANTHEON_FEATURES": "spaces"})
         assert await requests() == [201, 200]
         assert files.calls and leases, "on: the store serves the request"
 
-        app.state.feature_flags = resolve({"OMNIGENT_FEATURES": "-spaces"})
+        app.state.feature_flags = resolve({"PANTHEON_FEATURES": "-spaces"})
         files.reset_calls()
         leases.clear()
         assert await requests() == [404, 404]
@@ -349,7 +349,7 @@ async def test_requests_need_an_identity_and_a_json_body(
 ) -> None:
     assert (await client.get("/v1/spaces")).status_code == 401
     # A change from a page on an untrusted origin is refused before its body is read.
-    monkeypatch.setenv("OMNIGENT_WS_ALLOWED_ORIGINS", "https://omnigent.example")
+    monkeypatch.setenv("PANTHEON_WS_ALLOWED_ORIGINS", "https://pantheon.example")
     foreign = await client.post(
         "/v1/spaces",
         json={"name": "Board"},
@@ -360,10 +360,10 @@ async def test_requests_need_an_identity_and_a_json_body(
     trusted = await client.post(
         "/v1/spaces",
         json={"name": "Board"},
-        headers={**_as(ALICE), "Origin": "https://omnigent.example"},
+        headers={**_as(ALICE), "Origin": "https://pantheon.example"},
     )
     assert trusted.status_code in (200, 201)
-    monkeypatch.delenv("OMNIGENT_WS_ALLOWED_ORIGINS")
+    monkeypatch.delenv("PANTHEON_WS_ALLOWED_ORIGINS")
     form = await client.post(
         "/v1/spaces", content="name=bad", headers={**_as(ALICE), "Content-Type": "text/plain"}
     )
@@ -525,7 +525,7 @@ async def test_the_frame_learns_when_the_published_revision_changed(
 async def test_share_changes_refuse_an_untrusted_origin(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_WS_ALLOWED_ORIGINS", "https://omnigent.example")
+    monkeypatch.setenv("PANTHEON_WS_ALLOWED_ORIGINS", "https://pantheon.example")
     space = await _published(client)
     base = f"/v1/spaces/{space['id']}"
     foreign = {"Origin": "https://evil.example"}
@@ -551,13 +551,13 @@ async def test_share_changes_refuse_an_untrusted_origin(
 
 @pytest.mark.parametrize(
     "origin_header",
-    [{"Origin": "https://omnigent.example"}, {"Origin": OMNIGENT_INTERNAL_WS_ORIGIN}],
+    [{"Origin": "https://pantheon.example"}, {"Origin": PANTHEON_INTERNAL_WS_ORIGIN}],
     ids=["allowlisted-origin", "first-party-sentinel"],
 )
 async def test_share_changes_accept_first_party_origins(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, origin_header: dict[str, str]
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_WS_ALLOWED_ORIGINS", "https://omnigent.example")
+    monkeypatch.setenv("PANTHEON_WS_ALLOWED_ORIGINS", "https://pantheon.example")
     space = await _published(client)
     base = f"/v1/spaces/{space['id']}"
 
@@ -1059,7 +1059,7 @@ async def test_an_account_deleted_after_its_request_authenticated_writes_nothing
 ) -> None:
     # The account is gone by the time the space routes look up its registration: with none,
     # the write would land where the account's cleanup never looks.
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
 
     accounts = SqlAlchemyAccountStore(stores.db_uri)
     accounts.create_user_with_password("carol@example.com", "carol-hash")
@@ -1081,8 +1081,8 @@ async def test_an_account_activated_from_a_sharing_placeholder_uses_spaces(
 ) -> None:
     # Sharing made a placeholder row without a registration; an administrator then set a
     # password. The live account is itself: it uses spaces, with no registration.
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.db.account_authority import account_authority_scope
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
 
     accounts = SqlAlchemyAccountStore(stores.db_uri)
     stores.permissions.ensure_user("erin@example.com")
@@ -1105,8 +1105,8 @@ def test_a_request_that_outlived_its_account_names_no_registration(
 ) -> None:
     # Authenticated as one account, whose name was then deleted and registered again: the
     # new account's registration is not this request's.
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.db.account_authority import account_authority_scope
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
 
     accounts = SqlAlchemyAccountStore(stores.db_uri)
     old = accounts.create_user_with_password("dave@example.com", "dave-hash")
@@ -1126,7 +1126,7 @@ async def test_a_create_waiting_too_long_for_the_owner_index_is_busy_and_retryab
 ) -> None:
     from filelock import FileLock
 
-    import omnigent.stores.space_store.local as local_module
+    import pantheon.stores.space_store.local as local_module
 
     first = await client.post("/v1/spaces", json={"name": "Board"}, headers=_as(ALICE))
     assert first.status_code == 201
@@ -1147,7 +1147,7 @@ async def test_one_request_runs_one_volume_cleanup_step(
 ) -> None:
     """A request that opens several sequential record scopes still triggers the
     volume store's piggybacked cleanup exactly once."""
-    import omnigent.stores.space_store.databricks_volume as volume_module
+    import pantheon.stores.space_store.databricks_volume as volume_module
     from tests.stores.fake_databricks_files import (
         FakeDatabricksFiles,
         FakeWorkspaceClient,
@@ -1235,7 +1235,7 @@ async def test_a_volume_store_lock_failure_answers_busy_through_the_route(
 ) -> None:
     """A real volume-store coordination failure crosses the request boundary as
     the structured retryable busy answer, not an unhandled 500."""
-    import omnigent.stores.space_store.databricks_volume as volume_module
+    import pantheon.stores.space_store.databricks_volume as volume_module
     from tests.stores.fake_databricks_files import (
         FakeDatabricksFiles,
         FakeWorkspaceClient,
@@ -1276,8 +1276,8 @@ async def test_a_volume_store_lock_failure_answers_busy_through_the_route(
 
 
 async def test_store_conflicts_carry_their_reason_and_busy_ones_are_retryable() -> None:
-    from omnigent.server.spaces import space_failure
-    from omnigent.stores.space_store import Conflict
+    from pantheon.server.spaces import space_failure
+    from pantheon.stores.space_store import Conflict
 
     stale = space_failure(
         Conflict("changed", reason="version_mismatch", current_version="v2"), "req-9"
@@ -1300,13 +1300,13 @@ async def test_store_conflicts_carry_their_reason_and_busy_ones_are_retryable() 
 async def test_the_app_has_account_deletion_remove_spaces_only_with_the_feature(
     stores: SimpleNamespace, tmp_path: Path, features: str
 ) -> None:
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.spaces.accounts import DeletedAccountSpaces
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.spaces.accounts import DeletedAccountSpaces
 
     accounts = SqlAlchemyAccountStore(stores.db_uri)
     artifacts = LocalArtifactStore(str(tmp_path / "artifacts"))
     create_app(
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": features}),
+        feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": features}),
         agent_store=SqlAlchemyAgentStore(stores.db_uri),
         file_store=SqlAlchemyFileStore(stores.db_uri),
         conversation_store=stores.conversations,
@@ -1328,7 +1328,7 @@ def test_a_session_id_that_is_not_a_uuid_is_left_to_the_permission_store(
     # Deployments can plug in stores whose session IDs are not UUIDs (for example decimal IDs);
     # the permission store, not the ID's format, decides. The stub stands in for such a
     # deployment's access check.
-    import omnigent.server.spaces as space_routes
+    import pantheon.server.spaces as space_routes
 
     def check(user_id: str | None, session_id: str, *_args: object, **_kwargs: object) -> bool:
         if session_id == "not-parseable":
@@ -1680,7 +1680,7 @@ async def test_a_template_draft_is_pending_for_its_owner_until_it_is_published(
 async def test_templates_are_the_owners_where_spaces_cant_be_shared(
     stores: SimpleNamespace, tmp_path: Path
 ) -> None:
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     unshared = SimpleNamespace(
         **{**vars(stores), "permissions": SqlAlchemyPermissionStore(stores.db_uri)}
@@ -1717,9 +1717,9 @@ async def test_template_links_work_through_a_deployments_own_access_rules(
 ) -> None:
     """A store backed by folder permissions: its template IDs differ from space IDs, it keeps
     no grants in the permission store, and it decides template use itself."""
-    from omnigent.spaces.access import FULL_ACCESS, NO_ACCESS, SharedPage, SpaceAccess
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.spaces.access import FULL_ACCESS, NO_ACCESS, SharedPage, SpaceAccess
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     class FolderStore(LocalSpaceStore):
         def template_id(self, space_id: str) -> str:
@@ -2388,7 +2388,7 @@ async def test_turning_space_sharing_off_applies_to_a_running_server(
 ) -> None:
     app = _app(stores, tmp_path)
     enabled = app.state.feature_flags
-    disabled = resolve_feature_flags({"OMNIGENT_FEATURES": "spaces,-space_sharing"})
+    disabled = resolve_feature_flags({"PANTHEON_FEATURES": "spaces,-space_sharing"})
     async for client in _client(app):
         space = await _published(client)
         base = f"/v1/spaces/{space['id']}"

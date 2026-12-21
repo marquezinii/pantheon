@@ -1,6 +1,6 @@
 name: Security Alert Triage
 
-# Scheduled AI triage of open Dependabot + CodeQL alerts via Omnigent.
+# Scheduled AI triage of open Dependabot + CodeQL alerts via Pantheon.
 #
 # Architecture (prompt-injection resistant — same model as issue-triage.yml):
 #   1. TRUSTED steps fetch the open alerts via `gh api`.
@@ -42,8 +42,8 @@ permissions:
   security-events: write # dismiss CodeQL code-scanning alerts
 
 env:
-  OMNIGENT_CI_PIPELINE: security-triage
-  OMNIGENT_SKIP_WEB_UI: "true"
+  PANTHEON_CI_PIPELINE: security-triage
+  PANTHEON_SKIP_WEB_UI: "true"
   UV_INDEX_URL: https://pypi.org/simple
   PIP_INDEX_URL: https://pypi.org/simple
   # Mutations stay OFF until explicitly enabled, so merging this workflow never
@@ -194,7 +194,7 @@ jobs:
 
       - name: Install Claude Code CLI
         if: steps.creds.outputs.available == 'true'
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: claude
 
@@ -216,17 +216,17 @@ jobs:
           # broaden the credential to every later step. The agent step passes
           # LLM_API_KEY in its own env; the gateway config reads env:LLM_API_KEY.
 
-      - name: Write Omnigent provider config
+      - name: Write Pantheon provider config
         if: steps.creds.outputs.available == 'true'
         env:
           GATEWAY_BASE_URL: ${{ secrets.GATEWAY_BASE_URL }}
-          OMNIGENT_AGENT_MODEL: ${{ vars.OMNIGENT_CI_FAST_ANTHROPIC_MODEL }}
+          PANTHEON_AGENT_MODEL: ${{ vars.PANTHEON_CI_FAST_ANTHROPIC_MODEL }}
         run: |
-          : "${OMNIGENT_AGENT_MODEL:?Set OMNIGENT_CI_FAST_ANTHROPIC_MODEL}"
-          mkdir -p "$HOME/.omnigent"
+          : "${PANTHEON_AGENT_MODEL:?Set PANTHEON_CI_FAST_ANTHROPIC_MODEL}"
+          mkdir -p "$HOME/.pantheon"
           python3 -c "
           import pathlib, os, json
-          from omnigent.databricks_ai_gateway import ci_gateway_base_url, ci_request_tags
+          from pantheon.databricks_ai_gateway import ci_gateway_base_url, ci_request_tags
           if not ci_request_tags(strict=True).get('pipeline'):
               raise ValueError('CI pipeline is required')
           gw = os.environ['GATEWAY_BASE_URL']
@@ -238,12 +238,12 @@ jobs:
                       'anthropic': {
                           'base_url': ci_gateway_base_url(gw, 'anthropic'),
                           'api_key_ref': 'env:LLM_API_KEY',
-                          'models': {'default': os.environ['OMNIGENT_AGENT_MODEL']},
+                          'models': {'default': os.environ['PANTHEON_AGENT_MODEL']},
                       },
                   }
               }
           }
-          pathlib.Path.home().joinpath('.omnigent', 'config.yaml').write_text(
+          pathlib.Path.home().joinpath('.pantheon', 'config.yaml').write_text(
               json.dumps(cfg, indent=2)
           )
           "
@@ -274,7 +274,7 @@ jobs:
         run: |
           set -euo pipefail
           prompt=$(cat /tmp/sec_prompt.txt)
-          uv run omnigent run .github/triage/security/ \
+          uv run pantheon run .github/triage/security/ \
             -p "$prompt" \
             --no-session \
             2>sec-stderr.log \

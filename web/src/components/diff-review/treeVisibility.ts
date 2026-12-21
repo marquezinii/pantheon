@@ -2,7 +2,7 @@
 
 import { readSidebarVisible, writeSidebarVisible } from "@/lib/sidebarVisibility";
 
-const TREE_VISIBLE_STORAGE_KEY = "omnigent:diff-review-tree-visible";
+const TREE_VISIBLE_STORAGE_KEY = "pantheon:diff-review-tree-visible";
 
 export function readDiffReviewTreeVisible(fallback: boolean): boolean {
   return readSidebarVisible(TREE_VISIBLE_STORAGE_KEY, fallback);

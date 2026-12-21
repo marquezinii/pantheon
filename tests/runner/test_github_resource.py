@@ -1,4 +1,4 @@
-"""Tests for :mod:`omnigent.runner.github_resource`.
+"""Tests for :mod:`pantheon.runner.github_resource`.
 
 :func:`github_file_diff` (the on-demand expand-context reader) runs ``git show``
 against a real temp repo. The PR-backed :func:`github_changed_files` /
@@ -21,17 +21,17 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.git_providers import load_facet
-from omnigent.runner import github_resource, pr_resource
-from omnigent.runner.github_resource import (
+from pantheon.errors import PantheonError
+from pantheon.git_providers import load_facet
+from pantheon.runner import github_resource, pr_resource
+from pantheon.runner.github_resource import (
     _summarize_checks,
     github_changed_files,
     github_file_diff,
     github_info,
     github_pr_diff,
 )
-from omnigent.runner.session_prs import PullRequestRef
+from pantheon.runner.session_prs import PullRequestRef
 from tests._helpers.polling import poll_until
 from tests.budgets import budget
 
@@ -936,11 +936,11 @@ def test_github_info_runs_gh_as_preferred_account(
 ) -> None:
     """The workspace's stored account is applied as GH_TOKEN on the API calls."""
     monkeypatch.delenv("IS_SANDBOX", raising=False)
-    monkeypatch.setattr(github_resource, "_workspace_key", lambda _root: "/ws/omnigent")
+    monkeypatch.setattr(github_resource, "_workspace_key", lambda _root: "/ws/pantheon")
     monkeypatch.setattr(
         github_resource._config,
         "github_account_preference",
-        lambda key: "bob" if key == "/ws/omnigent" else None,
+        lambda key: "bob" if key == "/ws/pantheon" else None,
     )
     monkeypatch.setattr(github_resource, "_gh_auth_token", lambda _root, login: f"tok-{login}")
     seen: dict[str, str | None] = {}
@@ -1084,7 +1084,7 @@ def test_github_file_diff_shallow_missing_merge_base(
         tmp_path,
     )
 
-    with pytest.raises(OmnigentError, match="shallow") as exc:
+    with pytest.raises(PantheonError, match="shallow") as exc:
         github_file_diff(str(clone), "main", "fileA.py")
     assert "origin/main" in str(exc.value)
     assert "git fetch --deepen=" in str(exc.value)
@@ -1152,7 +1152,7 @@ def test_github_file_diff_missing_base_in_single_branch_clone(
         ],
         tmp_path,
     )
-    with pytest.raises(OmnigentError, match=r"base.*not available locally") as exc:
+    with pytest.raises(PantheonError, match=r"base.*not available locally") as exc:
         github_file_diff(str(clone), "main", "fileA.py")
     assert "fetch" in str(exc.value)
     assert "main" in str(exc.value)
@@ -1187,7 +1187,7 @@ def test_github_file_diff_partial_blob_fetch_failure(repo: Path) -> None:
     assert f"?{old_blob}" in missing
     _run(["git", "remote", "set-url", "origin", (repo / "unavailable").as_uri()], clone)
 
-    with pytest.raises(OmnigentError, match="content") as exc:
+    with pytest.raises(PantheonError, match="content") as exc:
         github_file_diff(str(clone), "main", "fileA.py")
     assert "partial clone" in str(exc.value)
     assert "access" in str(exc.value)
@@ -1217,7 +1217,7 @@ def test_github_file_diff_content_failure(
         return git(args, cwd=cwd)
 
     monkeypatch.setattr(github_resource, "_git", fail_show)
-    with pytest.raises(OmnigentError, match="content"):
+    with pytest.raises(PantheonError, match="content"):
         github_file_diff(str(repo), "main", "fileA.py")
 
 
@@ -2008,7 +2008,7 @@ def test_a_pr_read_on_a_known_host_shares_the_listing_and_one_on_an_unknown_host
 ) -> None:
     monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path))
     monkeypatch.delenv("GH_HOST", raising=False)
-    monkeypatch.setenv("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", "github.example.com")
+    monkeypatch.setenv("PANTHEON_GIT_PROVIDER_GITHUB_HOSTS", "github.example.com")
     gh = _ScriptedAuthGh(_listing("octo", host="github.example.com"), _NO_ANSWER)
     _read_pr_info(monkeypatch, gh, host="github.example.com")
     accounts_clock[0] += github_resource._ACCOUNTS_FRESH_SECONDS + 1
@@ -2163,7 +2163,7 @@ def test_a_read_waiting_on_a_refresh_stops_at_its_own_deadline(
 def test_account_token_for_none_in_sandbox(monkeypatch: pytest.MonkeyPatch) -> None:
     """A sandbox keeps its single broker identity — never a per-workspace override."""
     monkeypatch.setenv("IS_SANDBOX", "1")
-    monkeypatch.setattr(github_resource, "_workspace_key", lambda _root: "/ws/omnigent")
+    monkeypatch.setattr(github_resource, "_workspace_key", lambda _root: "/ws/pantheon")
     monkeypatch.setattr(github_resource._config, "github_account_preference", lambda _key: "bob")
     assert github_resource._account_token_for("/root") is None
 
@@ -2171,7 +2171,7 @@ def test_account_token_for_none_in_sandbox(monkeypatch: pytest.MonkeyPatch) -> N
 def test_account_token_for_none_without_preference(monkeypatch: pytest.MonkeyPatch) -> None:
     """No stored preference → no override (gh's active account is used)."""
     monkeypatch.delenv("IS_SANDBOX", raising=False)
-    monkeypatch.setattr(github_resource, "_workspace_key", lambda _root: "/ws/omnigent")
+    monkeypatch.setattr(github_resource, "_workspace_key", lambda _root: "/ws/pantheon")
     monkeypatch.setattr(github_resource._config, "github_account_preference", lambda _key: None)
     assert github_resource._account_token_for("/root") is None
 
@@ -2184,7 +2184,7 @@ def test_set_github_preference_sets_default_and_account(
     keyed by the workspace, not the base repo."""
     calls: list[tuple[str, ...]] = []
     saved: dict[str, str | None] = {}
-    monkeypatch.setattr(github_resource, "_workspace_key", lambda _root: "/ws/omnigent")
+    monkeypatch.setattr(github_resource, "_workspace_key", lambda _root: "/ws/pantheon")
     monkeypatch.setattr(
         github_resource._config,
         "set_github_account_preference",
@@ -2202,7 +2202,7 @@ def test_set_github_preference_sets_default_and_account(
     out = github_resource.set_github_preference(str(repo), account="bob", remote=remote)
     # After `--`, a remote named like a flag still reaches gh as the remote.
     assert ("repo", "set-default", "--", remote) in calls
-    assert saved == {"key": "/ws/omnigent", "login": "bob"}
+    assert saved == {"key": "/ws/pantheon", "login": "bob"}
     assert out == {"stub": True}
 
 

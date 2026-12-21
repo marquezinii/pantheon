@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const { registerBrowserIpc } = require("../src/browserIpc");
 const { createBrowserTabs, registerBrowserTabsIpc } = require("../src/browserTabs");
 
-const ORIGIN = "https://omnigent.example";
+const ORIGIN = "https://pantheon.example";
 const TAB = "browser-tab:conv:t1";
 const record = (tabs, extra = {}) => ({
   tabs,
@@ -101,7 +101,7 @@ function mainWith(shells, showsServer) {
   const from = (shell) => ({ sender: { win: shell.win, send: shell.win.webContents.send } });
   return {
     call: (shell, channel, args) => handlers.get(channel)(from(shell), args),
-    tabs: (shell, args) => handlers.get("omnigent:browser-tabs")(from(shell), args),
+    tabs: (shell, args) => handlers.get("pantheon:browser-tabs")(from(shell), args),
   };
 }
 
@@ -231,30 +231,30 @@ describe("one page per tab", () => {
     // Claims alternate between the windows; each call reaches a's page.
     for (const claimant of [b, a, b]) {
       // oxlint-disable-next-line no-await-in-loop -- One call at a time, as claims come.
-      await main.call(claimant, "omnigent:browser-perform-action", {
+      await main.call(claimant, "pantheon:browser-perform-action", {
         conversationId: TAB,
         action: "snapshot",
       });
     }
-    const shot = await main.call(b, "omnigent:browser-screenshot", { conversationId: TAB });
+    const shot = await main.call(b, "pantheon:browser-screenshot", { conversationId: TAB });
     assert.equal(
       Buffer.from(shot.dataUrl.split(",")[1], "base64").toString(),
       "https://a.example/",
     );
-    const listed = await main.call(b, "omnigent:browser-has-view", { conversationId: TAB });
+    const listed = await main.call(b, "pantheon:browser-has-view", { conversationId: TAB });
     assert.deepEqual(listed, {
       exists: false,
       elsewhere: true,
       url: "https://a.example/",
       title: "title of https://a.example/",
     });
-    const nav = await main.call(b, "omnigent:browser-open-or-navigate", {
+    const nav = await main.call(b, "pantheon:browser-open-or-navigate", {
       conversationId: TAB,
       url: "https://next.example/",
       opts: { agent: true },
     });
     assert.equal(nav.ok, true);
-    await main.call(b, "omnigent:browser-close", { conversationId: TAB });
+    await main.call(b, "pantheon:browser-close", { conversationId: TAB });
     assert.deepEqual(log, [
       "a ran a script on https://a.example/",
       "a ran a script on https://a.example/",
@@ -271,13 +271,13 @@ describe("one page per tab", () => {
     const b = shellWindow("b", {}, log);
     const main = mainWith([a, b]);
     withRecord(main, a);
-    const typed = await main.call(b, "omnigent:browser-open-or-navigate", {
+    const typed = await main.call(b, "pantheon:browser-open-or-navigate", {
       conversationId: TAB,
       url: "https://typed.example/",
       opts: { force: true },
     });
     assert.deepEqual([typed.ok, typed.elsewhere], [false, true]);
-    assert.match(typed.error, /open in another Omnigent window/);
+    assert.match(typed.error, /open in another Pantheon window/);
     assert.deepEqual(log, []);
   });
 
@@ -289,17 +289,17 @@ describe("one page per tab", () => {
     withRecord(main, a);
     for (const claimant of [a, b]) {
       // oxlint-disable-next-line no-await-in-loop -- Each window in turn.
-      const r = await main.call(claimant, "omnigent:browser-perform-action", {
+      const r = await main.call(claimant, "pantheon:browser-perform-action", {
         conversationId: TAB,
         action: "click",
         params: { selector: "#buy" },
       });
       assert.equal(r.ok, false);
-      assert.match(r.error, /more than one Omnigent window/);
+      assert.match(r.error, /more than one Pantheon window/);
     }
     assert.deepEqual(log, [], "neither page was touched");
     // Closing the tab closes every copy, so none lives on unseen.
-    const closed = await main.call(b, "omnigent:browser-close", { conversationId: TAB });
+    const closed = await main.call(b, "pantheon:browser-close", { conversationId: TAB });
     assert.equal(closed.ok, true);
     assert.deepEqual(log.toSorted(), [`a closed ${TAB}`, `b closed ${TAB}`]);
   });
@@ -316,7 +316,7 @@ describe("one page per tab", () => {
     const settle = (verdict) => waiting.splice(0).forEach((resolve) => resolve(verdict));
     return { a, pass: () => settle({ ok: true }), fail: () => settle({ ok: false, error: "no" }) };
   }
-  const OPEN = "omnigent:browser-open-or-navigate";
+  const OPEN = "pantheon:browser-open-or-navigate";
   const tick = () =>
     new Promise((resolve) => {
       setImmediate(resolve);
@@ -346,7 +346,7 @@ describe("one page per tab", () => {
     withRecord(main, a);
     const opening = main.call(a, OPEN, { conversationId: TAB, url: "https://a.example/" });
     await tick();
-    assert.equal((await main.call(b, "omnigent:browser-close", { conversationId: TAB })).ok, true);
+    assert.equal((await main.call(b, "pantheon:browser-close", { conversationId: TAB })).ok, true);
     pass();
     assert.equal((await opening).ok, false);
     assert.deepEqual(log, [`a closed ${TAB}`], "no page was opened after the close");
@@ -401,7 +401,7 @@ describe("one page per tab", () => {
     withRecord(main, a);
     void main.call(a, OPEN, { conversationId: TAB, url: "https://a.example/" });
     await tick();
-    await main.call(b, "omnigent:browser-close", { conversationId: TAB });
+    await main.call(b, "pantheon:browser-close", { conversationId: TAB });
     const reopened = await main.call(b, OPEN, { conversationId: TAB, url: "https://b.example/" });
     assert.equal(reopened.ok, true);
     assert.deepEqual(log, [`a closed ${TAB}`, `b opened ${TAB} at https://b.example/`]);
@@ -432,13 +432,13 @@ describe("one page per tab", () => {
       expectedVersion: 0,
       next: record(["t1"], { navs: { t1: 2 } }),
     });
-    const stale = await main.call(a, "omnigent:browser-close", {
+    const stale = await main.call(a, "pantheon:browser-close", {
       conversationId: TAB,
       expectedNavs: { tabId: "t1", count: 1 },
     });
     assert.deepEqual(stale, { ok: false, removed: false, superseded: true });
     assert.deepEqual(log, [], "the newer page is still there");
-    const current = await main.call(a, "omnigent:browser-close", {
+    const current = await main.call(a, "pantheon:browser-close", {
       conversationId: TAB,
       expectedNavs: { tabId: "t1", count: 2 },
     });
@@ -447,7 +447,7 @@ describe("one page per tab", () => {
 
   const T2 = "browser-tab:conv:t2";
   const T3 = "browser-tab:conv:t3";
-  const OPEN_PAGE = "omnigent:browser-open-or-navigate";
+  const OPEN_PAGE = "pantheon:browser-open-or-navigate";
 
   it("keeps a session's new tabs in the window with its other pages, which share its cookies", async () => {
     const log = [];
@@ -457,7 +457,7 @@ describe("one page per tab", () => {
     withRecord(main, b);
     const typed = await main.call(b, OPEN_PAGE, { conversationId: T2, url: "https://b.example/" });
     assert.deepEqual([typed.ok, typed.elsewhere], [false, true]);
-    assert.match(typed.error, /This session's browser tabs are open in another Omnigent window/);
+    assert.match(typed.error, /This session's browser tabs are open in another Pantheon window/);
     const agent = await main.call(b, OPEN_PAGE, {
       conversationId: T2,
       url: "https://agent.example/",
@@ -504,7 +504,7 @@ describe("one page per tab", () => {
       opts: { agent: true },
     });
     assert.equal(split.ok, false);
-    assert.match(split.error, /open in more than one Omnigent window/);
+    assert.match(split.error, /open in more than one Pantheon window/);
     assert.equal(log.length, 2);
   });
 
@@ -518,7 +518,7 @@ describe("one page per tab", () => {
     withRecord(main, a);
     withRecord(main, b);
     assert.equal(main.tabs(a, { op: "get", conversationId: "conv" }).record.version, 1);
-    const shot = await main.call(b, "omnigent:browser-perform-action", {
+    const shot = await main.call(b, "pantheon:browser-perform-action", {
       conversationId: TAB,
       action: "snapshot",
     });
@@ -536,13 +536,13 @@ describe("one page per tab", () => {
     const a = shellWindow("a", { [TAB]: "https://a.example/" }, log);
     const main = mainWith([a]);
     withRecord(main, a);
-    const late = await main.call(a, "omnigent:browser-close", {
+    const late = await main.call(a, "pantheon:browser-close", {
       conversationId: TAB,
       deadlineAt: Date.now() - 1,
     });
     assert.deepEqual(late, { ok: false, removed: false, expired: true });
     assert.deepEqual(log, []);
-    const inTime = await main.call(a, "omnigent:browser-close", {
+    const inTime = await main.call(a, "pantheon:browser-close", {
       conversationId: TAB,
       deadlineAt: Date.now() + 10_000,
     });
@@ -555,7 +555,7 @@ describe("one page per tab", () => {
     const b = shellWindow("b", {}, log);
     const main = mainWith([a, b]);
     withRecord(main, b);
-    const nav = await main.call(b, "omnigent:browser-open-or-navigate", {
+    const nav = await main.call(b, "pantheon:browser-open-or-navigate", {
       conversationId: TAB,
       url: "https://new.example/",
       opts: { agent: true },
@@ -576,17 +576,17 @@ describe("one page per tab", () => {
     const a = shellWindow("a", { [TAB]: "https://a.example/" }, log);
     const b = shellWindow("b", {}, log);
     const main = mainWith([a, b]);
-    const r = await main.call(b, "omnigent:browser-perform-action", {
+    const r = await main.call(b, "pantheon:browser-perform-action", {
       conversationId: TAB,
       action: "snapshot",
     });
     assert.deepEqual([r.ok, r.error], [false, "No browser view"]);
-    const typed = await main.call(b, "omnigent:browser-open-or-navigate", {
+    const typed = await main.call(b, "pantheon:browser-open-or-navigate", {
       conversationId: TAB,
       url: "https://typed.example/",
     });
     assert.equal(typed.ok, true);
-    assert.deepEqual(await main.call(b, "omnigent:browser-has-view", { conversationId: "conv" }), {
+    assert.deepEqual(await main.call(b, "pantheon:browser-has-view", { conversationId: "conv" }), {
       exists: false,
     });
     assert.deepEqual(log, [`b opened ${TAB} at https://typed.example/`]);
@@ -605,7 +605,7 @@ describe("one page per tab", () => {
     const main = mainWith([a, other, b]);
     withRecord(main, b);
     a.win.destroyed = true;
-    const r = await main.call(b, "omnigent:browser-perform-action", {
+    const r = await main.call(b, "pantheon:browser-perform-action", {
       conversationId: TAB,
       action: "snapshot",
     });

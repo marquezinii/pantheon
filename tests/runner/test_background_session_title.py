@@ -15,16 +15,16 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harness_plugins import BackgroundTitleGeneratorSpec
-from omnigent.harnesses.codex_native.app_server import NativeCodexLaunch
-from omnigent.inner.codex_executor import _provider_codex_config_overrides
-from omnigent.runner import create_runner_app
-from omnigent.runner.background_titles import BackgroundTitleContext
-from omnigent.runner.background_titles import claude_native as claude_native_titles
-from omnigent.runner.background_titles import codex_native as codex_native_titles
-from omnigent.runner.background_titles import sdk as sdk_titles
-from omnigent.runner.background_titles import service as title_service
-from omnigent.runner.background_titles.service import (
+from pantheon.harness_plugins import BackgroundTitleGeneratorSpec
+from pantheon.harnesses.codex_native.app_server import NativeCodexLaunch
+from pantheon.inner.codex_executor import _provider_codex_config_overrides
+from pantheon.runner import create_runner_app
+from pantheon.runner.background_titles import BackgroundTitleContext
+from pantheon.runner.background_titles import claude_native as claude_native_titles
+from pantheon.runner.background_titles import codex_native as codex_native_titles
+from pantheon.runner.background_titles import sdk as sdk_titles
+from pantheon.runner.background_titles import service as title_service
+from pantheon.runner.background_titles.service import (
     BACKGROUND_TITLE_MAX_OUTPUT_TOKENS,
     CUSTOM_BACKGROUND_TITLE_MAX_OUTPUT_TOKENS,
     FOLLOW_USER_LANGUAGE_TITLE_INSTRUCTION,
@@ -32,8 +32,8 @@ from omnigent.runner.background_titles.service import (
     background_title_model,
     build_background_title_instructions,
 )
-from omnigent.runner.identity import RUNNER_AUTH_SECRET_ENV_VARS
-from omnigent.runtime.harnesses.process_manager import _build_harness_spawn_env
+from pantheon.runner.identity import RUNNER_AUTH_SECRET_ENV_VARS
+from pantheon.runtime.harnesses.process_manager import _build_harness_spawn_env
 from tests.runner.helpers import NullServerClient
 
 
@@ -119,7 +119,7 @@ async def test_background_title_isolates_genie_process(monkeypatch: pytest.Monke
             "HARNESS_GENIE_BUNDLE_DIR": "/bundle",
         }
 
-    monkeypatch.setattr("omnigent.runner.app._resolve_harness_config", resolve_harness_config)
+    monkeypatch.setattr("pantheon.runner.app._resolve_harness_config", resolve_harness_config)
     app = create_runner_app(
         process_manager=process_manager,  # type: ignore[arg-type]
         server_client=NullServerClient(),  # type: ignore[arg-type]
@@ -144,8 +144,8 @@ async def test_background_title_isolates_genie_process(monkeypatch: pytest.Monke
         "HARNESS_GENIE_MODEL": "gpt-5.4-mini",
         "HARNESS_GENIE_SKILLS_FILTER": '"none"',
         "HARNESS_GENIE_SKILLS_DIR": "",
-        "OMNIGENT_CLIENT_SURFACE": "unknown",
-        "OMNIGENT_EXECUTION_SOURCE": "unknown",
+        "PANTHEON_CLIENT_SURFACE": "unknown",
+        "PANTHEON_EXECUTION_SOURCE": "unknown",
     }
 
 
@@ -167,7 +167,7 @@ async def test_background_title_uses_isolated_codex_process(
         }
 
     monkeypatch.setattr(
-        "omnigent.runner.app._resolve_harness_config",
+        "pantheon.runner.app._resolve_harness_config",
         resolve_harness_config,
     )
     app = create_runner_app(
@@ -203,8 +203,8 @@ async def test_background_title_uses_isolated_codex_process(
         "HARNESS_CODEX_MODEL": "gpt-5.4-mini",
         "HARNESS_CODEX_SKILLS_FILTER": '"none"',
         "HARNESS_CODEX_SKILLS_DIR": "",
-        "OMNIGENT_CLIENT_SURFACE": "unknown",
-        "OMNIGENT_EXECUTION_SOURCE": "unknown",
+        "PANTHEON_CLIENT_SURFACE": "unknown",
+        "PANTHEON_EXECUTION_SOURCE": "unknown",
     }
     assert _build_harness_spawn_env(env)["HARNESS_CODEX_SKILLS_DIR"] == ""
     assert process_manager.released == [process_key]
@@ -276,11 +276,11 @@ def test_background_title_model_claude_env_override(
     expected: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """OMNIGENT_BACKGROUND_TITLE_CLAUDE_MODEL overrides only the claude family."""
+    """PANTHEON_BACKGROUND_TITLE_CLAUDE_MODEL overrides only the claude family."""
     if env is None:
-        monkeypatch.delenv("OMNIGENT_BACKGROUND_TITLE_CLAUDE_MODEL", raising=False)
+        monkeypatch.delenv("PANTHEON_BACKGROUND_TITLE_CLAUDE_MODEL", raising=False)
     else:
-        monkeypatch.setenv("OMNIGENT_BACKGROUND_TITLE_CLAUDE_MODEL", env)
+        monkeypatch.setenv("PANTHEON_BACKGROUND_TITLE_CLAUDE_MODEL", env)
     assert background_title_model(harness) == expected
 
 
@@ -361,11 +361,11 @@ async def test_background_title_resolves_synthetic_claude_policy_gate(
         return "claude-sdk", None
 
     monkeypatch.setattr(
-        "omnigent.runner.app._resolve_harness_config",
+        "pantheon.runner.app._resolve_harness_config",
         resolve_harness_config,
     )
     monkeypatch.setattr(
-        "omnigent.runner.background_titles.sdk.BACKGROUND_TITLE_INFERENCE_TIMEOUT_SECONDS",
+        "pantheon.runner.background_titles.sdk.BACKGROUND_TITLE_INFERENCE_TIMEOUT_SECONDS",
         0.05,
     )
     app = create_runner_app(
@@ -436,7 +436,7 @@ async def test_background_title_rejects_policy_gate_without_evaluation_id(
         return "claude-sdk", None
 
     monkeypatch.setattr(
-        "omnigent.runner.app._resolve_harness_config",
+        "pantheon.runner.app._resolve_harness_config",
         resolve_harness_config,
     )
     app = create_runner_app(
@@ -494,11 +494,11 @@ async def test_background_title_maps_claude_native_to_claude_cli(
         return "Debug authentication timeout"
 
     monkeypatch.setattr(
-        "omnigent.runner.app._resolve_harness_config",
+        "pantheon.runner.app._resolve_harness_config",
         resolve_harness_config,
     )
     monkeypatch.setattr(
-        "omnigent.runner.background_titles.claude_native.generate_background_title",
+        "pantheon.runner.background_titles.claude_native.generate_background_title",
         generate_claude_title,
     )
     app = create_runner_app(
@@ -542,7 +542,7 @@ async def test_claude_native_title_uses_tool_free_print_mode(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path,
 ) -> None:
-    from omnigent.harnesses.claude_native.main import ClaudeNativeUcodeConfig
+    from pantheon.harnesses.claude_native.main import ClaudeNativeUcodeConfig
 
     monkeypatch.setenv("ANTHROPIC_API_KEY", "ambient-key")
     monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "ambient-token")
@@ -579,11 +579,11 @@ async def test_claude_native_title_uses_tool_free_print_mode(
         return FakeProcess()
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.resolve_native_claude_config",
+        "pantheon.harnesses.claude_native.main.resolve_native_claude_config",
         resolve_config,
     )
     monkeypatch.setattr(
-        "omnigent.claude_launcher.resolve_claude_launch",
+        "pantheon.claude_launcher.resolve_claude_launch",
         lambda command, args: (command, args),
     )
     monkeypatch.setattr(asyncio, "create_subprocess_exec", create_subprocess_exec)
@@ -627,7 +627,7 @@ async def test_claude_native_title_uses_tool_free_print_mode(
     assert "--no-session-persistence" in args
     # The helper runs outside the session sandbox, in a fresh temp directory.
     title_cwd = Path(captured["kwargs"]["cwd"])
-    assert title_cwd.name.startswith("omnigent-claude-title-")
+    assert title_cwd.name.startswith("pantheon-claude-title-")
     assert title_cwd.resolve() != tmp_path.resolve()
     assert tmp_path.resolve() not in title_cwd.resolve().parents
     # Project and local settings never load: only the user's.
@@ -657,16 +657,16 @@ async def test_claude_native_title_skips_under_windows_native_claude_on_wsl(
         raise AssertionError("must not spawn claude when the interpreter check fails")
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.resolve_native_claude_config",
+        "pantheon.harnesses.claude_native.main.resolve_native_claude_config",
         lambda spec=None: None,
     )
     monkeypatch.setattr(
-        "omnigent.claude_launcher.resolve_claude_launch",
+        "pantheon.claude_launcher.resolve_claude_launch",
         lambda command, args: (command, args),
     )
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge.is_wsl", lambda: True)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge.is_wsl", lambda: True)
     monkeypatch.setattr(
-        "omnigent._platform.resolve_cli_binary",
+        "pantheon._platform.resolve_cli_binary",
         lambda name, **kwargs: "/mnt/c/Users/example/AppData/Roaming/npm/claude.cmd",
     )
     monkeypatch.setattr(asyncio, "create_subprocess_exec", _unreached_subprocess_exec)
@@ -703,11 +703,11 @@ async def test_claude_native_title_prefers_title_model_over_session_sources(
         return FakeProcess()
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.resolve_native_claude_config",
+        "pantheon.harnesses.claude_native.main.resolve_native_claude_config",
         lambda spec=None: None,
     )
     monkeypatch.setattr(
-        "omnigent.claude_launcher.resolve_claude_launch",
+        "pantheon.claude_launcher.resolve_claude_launch",
         lambda command, args: (command, args),
     )
     monkeypatch.setattr(asyncio, "create_subprocess_exec", create_subprocess_exec)
@@ -757,11 +757,11 @@ async def test_claude_native_title_kills_process_when_cancelled(
     process = FakeProcess()
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.resolve_native_claude_config",
+        "pantheon.harnesses.claude_native.main.resolve_native_claude_config",
         lambda spec=None: None,
     )
     monkeypatch.setattr(
-        "omnigent.claude_launcher.resolve_claude_launch",
+        "pantheon.claude_launcher.resolve_claude_launch",
         lambda command, args: (command, args),
     )
     monkeypatch.setattr(
@@ -809,11 +809,11 @@ async def test_background_title_uses_native_codex_without_spawning_headless_harn
         return "Debug authentication timeout"
 
     monkeypatch.setattr(
-        "omnigent.runner.app._resolve_harness_config",
+        "pantheon.runner.app._resolve_harness_config",
         resolve_harness_config,
     )
     monkeypatch.setattr(
-        "omnigent.runner.background_titles.codex_native.generate_background_title",
+        "pantheon.runner.background_titles.codex_native.generate_background_title",
         generate_codex_title,
     )
     app = create_runner_app(
@@ -881,18 +881,18 @@ async def test_codex_native_title_keeps_loop_responsive_during_profile_resolutio
             wait_for_lookup()
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.resolve_native_codex_launch",
+        "pantheon.harnesses.codex_native.app_server.resolve_native_codex_launch",
         resolve_launch,
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._find_codex_cli", lambda: "codex"
+        "pantheon.harnesses.codex_native.app_server._find_codex_cli", lambda: "codex"
     )
-    monkeypatch.setattr("omnigent.harnesses.codex_native.app_server._clean_codex_env", dict)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.app_server._clean_codex_env", dict)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._databricks_gateway_host", resolve_host
+        "pantheon.harnesses.codex_native.app_server._databricks_gateway_host", resolve_host
     )
     monkeypatch.setattr(
-        "omnigent.inner.codex_executor._codex_home_config_source_from_env",
+        "pantheon.inner.codex_executor._codex_home_config_source_from_env",
         lambda: tmp_path,
     )
     make_temp_dir = codex_native_titles.tempfile.TemporaryDirectory
@@ -914,7 +914,7 @@ async def test_codex_native_title_keeps_loop_responsive_during_profile_resolutio
     )
     try:
         await asyncio.wait_for(lookup_started.wait(), timeout=2.0)
-        title_roots = list(tmp_path.glob("omnigent-codex-title-*"))
+        title_roots = list(tmp_path.glob("pantheon-codex-title-*"))
         if lookup_stage == "server":
             assert len(title_roots) == 1
         if cancel_during_lookup:
@@ -931,7 +931,7 @@ async def test_codex_native_title_keeps_loop_responsive_during_profile_resolutio
         assert await asyncio.to_thread(lookup_finished.wait, 2.0)
 
     assert loop_progressed == [True], "title profile resolution blocked the runner's event loop"
-    assert not list(tmp_path.glob("omnigent-codex-title-*"))
+    assert not list(tmp_path.glob("pantheon-codex-title-*"))
 
 
 @pytest.mark.asyncio
@@ -992,15 +992,15 @@ async def test_codex_native_title_uses_ephemeral_tool_free_exec(
         wire_api="responses",
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.resolve_native_codex_launch",
+        "pantheon.harnesses.codex_native.app_server.resolve_native_codex_launch",
         lambda *, model, spec=None: NativeCodexLaunch(provider_overrides, model, None),
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._find_codex_cli",
+        "pantheon.harnesses.codex_native.app_server._find_codex_cli",
         lambda: "codex",
     )
     monkeypatch.setattr(
-        "omnigent.inner.codex_executor._codex_home_config_source_from_env",
+        "pantheon.inner.codex_executor._codex_home_config_source_from_env",
         lambda: source_home,
     )
 
@@ -1026,7 +1026,7 @@ async def test_codex_native_title_uses_ephemeral_tool_free_exec(
     assert "features.plugins=false" in args
     assert 'web_search="disabled"' in args
     assert all("sk-sentinel-do-not-use" not in arg for arg in args)
-    assert "omnigent-codex-title-" in captured["kwargs"]["cwd"]
+    assert "pantheon-codex-title-" in captured["kwargs"]["cwd"]
     codex_home = Path(captured["kwargs"]["env"]["CODEX_HOME"])
     assert codex_home != source_home
     assert captured["auth_text"] == '{"auth_mode": "oauth"}'
@@ -1038,7 +1038,7 @@ async def test_codex_native_title_uses_ephemeral_tool_free_exec(
     assert "mcp_servers" not in config_text
     assert "[features]" not in config_text
     assert "sk-sentinel-do-not-use" in config_text
-    assert "omnigent_provider" in config_text
+    assert "pantheon_provider" in config_text
     assert captured["codex_home_mode"] == 0o700
     assert captured["config_mode"] == 0o600
     assert captured["agents_exists"] is False
@@ -1070,15 +1070,15 @@ async def test_codex_native_title_prefers_title_model_over_session_sources(
     source_home.mkdir()
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.resolve_native_codex_launch",
+        "pantheon.harnesses.codex_native.app_server.resolve_native_codex_launch",
         fake_launch,
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._find_codex_cli",
+        "pantheon.harnesses.codex_native.app_server._find_codex_cli",
         lambda: "codex",
     )
     monkeypatch.setattr(
-        "omnigent.inner.codex_executor._codex_home_config_source_from_env",
+        "pantheon.inner.codex_executor._codex_home_config_source_from_env",
         lambda: source_home,
     )
     monkeypatch.setattr(asyncio, "create_subprocess_exec", create_subprocess_exec)
@@ -1124,11 +1124,11 @@ async def test_codex_native_title_kills_process_when_cancelled(
     process = FakeProcess()
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.resolve_native_codex_launch",
+        "pantheon.harnesses.codex_native.app_server.resolve_native_codex_launch",
         lambda *, model, spec=None: NativeCodexLaunch([], model, None),
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._find_codex_cli",
+        "pantheon.harnesses.codex_native.app_server._find_codex_cli",
         lambda: "codex",
     )
     monkeypatch.setattr(
@@ -1137,7 +1137,7 @@ async def test_codex_native_title_kills_process_when_cancelled(
         lambda *args, **kwargs: asyncio.sleep(0, result=process),
     )
     monkeypatch.setattr(
-        "omnigent.inner._proc.kill_tree",
+        "pantheon.inner._proc.kill_tree",
         lambda candidate: killed.append(candidate),
     )
 
@@ -1177,19 +1177,19 @@ async def test_background_title_dispatches_any_registered_harness(
         return "Review generic dispatch"
 
     monkeypatch.setattr(
-        "omnigent.runner.app._resolve_harness_config",
+        "pantheon.runner.app._resolve_harness_config",
         resolve_harness_config,
     )
     monkeypatch.setattr(
-        "omnigent.runner.background_titles.service.background_title_generators",
+        "pantheon.runner.background_titles.service.background_title_generators",
         lambda: {
             "community-example": BackgroundTitleGeneratorSpec(
-                "omnigent.community.harness.example.background_titles:generate"
+                "pantheon.community.harness.example.background_titles:generate"
             )
         },
     )
     monkeypatch.setattr(
-        "omnigent.runner.background_titles.service.load_object",
+        "pantheon.runner.background_titles.service.load_object",
         lambda _path: generate_title,
     )
     app = create_runner_app(
@@ -1215,8 +1215,8 @@ async def test_background_title_dispatches_any_registered_harness(
     assert context.harness == "community-example"
     assert context.spawn_env == {
         "EXAMPLE_MODEL": "example-model",
-        "OMNIGENT_CLIENT_SURFACE": "unknown",
-        "OMNIGENT_EXECUTION_SOURCE": "unknown",
+        "PANTHEON_CLIENT_SURFACE": "unknown",
+        "PANTHEON_EXECUTION_SOURCE": "unknown",
     }
     assert context.model_override == "example-model"
     assert process_manager.get_client_calls == []
@@ -1229,11 +1229,11 @@ def _register_fake_title_generator(
     generator: Any,
 ) -> None:
     monkeypatch.setattr(
-        "omnigent.runner.background_titles.service.background_title_generators",
+        "pantheon.runner.background_titles.service.background_title_generators",
         lambda: {harness: BackgroundTitleGeneratorSpec("example:generate")},
     )
     monkeypatch.setattr(
-        "omnigent.runner.background_titles.service.load_object",
+        "pantheon.runner.background_titles.service.load_object",
         lambda _path: generator,
     )
 
@@ -1398,7 +1398,7 @@ async def test_background_title_skips_unsupported_harness_without_spawning(
         return "pi", None
 
     monkeypatch.setattr(
-        "omnigent.runner.app._resolve_harness_config",
+        "pantheon.runner.app._resolve_harness_config",
         resolve_harness_config,
     )
     app = create_runner_app(
@@ -1454,7 +1454,7 @@ async def test_background_title_surfaces_harness_failure_and_releases_process(
         return "codex", None
 
     monkeypatch.setattr(
-        "omnigent.runner.app._resolve_harness_config",
+        "pantheon.runner.app._resolve_harness_config",
         resolve_harness_config,
     )
     app = create_runner_app(
@@ -1567,11 +1567,11 @@ async def test_background_title_timeout_releases_process(
         return "codex", None
 
     monkeypatch.setattr(
-        "omnigent.runner.app._resolve_harness_config",
+        "pantheon.runner.app._resolve_harness_config",
         resolve_harness_config,
     )
     monkeypatch.setattr(
-        "omnigent.runner.background_titles.sdk.BACKGROUND_TITLE_INFERENCE_TIMEOUT_SECONDS",
+        "pantheon.runner.background_titles.sdk.BACKGROUND_TITLE_INFERENCE_TIMEOUT_SECONDS",
         0.01,
     )
     app = create_runner_app(

@@ -40,7 +40,7 @@ function signedInAs(user: string | null) {
   for (const listener of identity.listeners) listener();
 }
 
-const STORAGE_KEY = "omnigent:reviewer-search";
+const STORAGE_KEY = "pantheon:reviewer-search";
 
 beforeEach(() => {
   identity.user = "user-1";
@@ -125,7 +125,7 @@ describe("reviewer search cache", () => {
         NOW + index,
       );
     }
-    const stored = window.localStorage.getItem("omnigent:reviewer-search") ?? "";
+    const stored = window.localStorage.getItem("pantheon:reviewer-search") ?? "";
     expect(stored.length).toBeGreaterThan(0);
     expect(stored.length).toBeLessThanOrEqual(MAX_SAVED_CHARS);
     expect(savedReviewerSearch("github.com", "acme/repo-0", NOW + 5).people).toEqual([]);
@@ -135,7 +135,7 @@ describe("reviewer search cache", () => {
   });
 
   it("ignores a stored value it can't read", () => {
-    window.localStorage.setItem("omnigent:reviewer-search", "{not json");
+    window.localStorage.setItem("pantheon:reviewer-search", "{not json");
     expect(savedReviewerSearch("github.com", "acme/app", NOW).people).toEqual([]);
     rememberReviewerSearch("github.com", "acme/app", { people: [person("octo")], teams: [] }, NOW);
     expect(savedReviewerSearch("github.com", "acme/app", NOW).people).toEqual([person("octo")]);

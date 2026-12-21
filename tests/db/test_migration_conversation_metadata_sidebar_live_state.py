@@ -24,12 +24,12 @@ from alembic.ddl.sqlite import SQLiteImpl
 from sqlalchemy.dialects import registry
 from sqlalchemy.dialects.sqlite.pysqlite import SQLiteDialect_pysqlite
 
-from omnigent.db.db_models import OmnigentBase, SqlConversationMetadata
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache
+from pantheon.db.db_models import PantheonBase, SqlConversationMetadata
+from pantheon.db.utils import _build_alembic_config, clear_engine_cache
 
 _PREVIOUS = "e5b2c8d4f1a7"
 _REVISION = "c7cd88f24c1c"
-_TABLE = "omnigent_conversation_metadata"
+_TABLE = "pantheon_conversation_metadata"
 _SESSION_ID = bytes.fromhex("0123456789abcdef0123456789abcdef")
 
 
@@ -165,7 +165,7 @@ def test_model_built_schema_bounds_the_new_columns(database: tuple[str, sa.Engin
     _, engine = database
     with engine.begin() as conn:
         conn.execute(sa.text(f"DROP TABLE {_TABLE}"))
-    OmnigentBase.metadata.create_all(engine, tables=[SqlConversationMetadata.__table__])
+    PantheonBase.metadata.create_all(engine, tables=[SqlConversationMetadata.__table__])
 
     _assert_blocked_on_bytes_are_bounded(engine)
     _assert_flag_and_report_time_are_typed(engine)

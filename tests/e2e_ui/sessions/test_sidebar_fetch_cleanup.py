@@ -246,7 +246,7 @@ def test_shared_loading_keeps_pins_and_projects_mounted(
             "updated_at": 100 - number,
         }
 
-    pinned = row(1, "Stable pinned session", {"omnigent.pinned": "1"})
+    pinned = row(1, "Stable pinned session", {"pantheon.pinned": "1"})
     filed = row(2, "Stable project session", {"omni_project": "Stable project"})
     shared = row(3, "New shared session", {}, 1)
 
@@ -626,7 +626,7 @@ def test_admin_identity_resolves_after_shared_sessions_and_pins(
             "permission_level": 4,
             "created_at": 1,
             "updated_at": 1,
-            "labels": {"omnigent.pinned": "1"} if pinned else {},
+            "labels": {"pantheon.pinned": "1"} if pinned else {},
         }
         route.fulfill(json={"data": [row], "has_more": False})
 
@@ -639,7 +639,7 @@ def test_admin_identity_resolves_after_shared_sessions_and_pins(
             list_responses.append(response.url) if "/v1/sessions?" in response.url else None
         ),
     )
-    page.add_init_script("localStorage.setItem('omnigent:sidebar-owner:v2', 'all')")
+    page.add_init_script("localStorage.setItem('pantheon:sidebar-owner:v2', 'all')")
     page.clock.install()
     with page.expect_response(
         lambda response: (

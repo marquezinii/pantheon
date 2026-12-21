@@ -709,7 +709,7 @@ function McpSwitch({
         </span>
       </TooltipTrigger>
       <TooltipContent>
-        {server.locked ? "Managed by your organization" : "Omnigent sessions only"}
+        {server.locked ? "Managed by your organization" : "Pantheon sessions only"}
       </TooltipContent>
     </Tooltip>
   );

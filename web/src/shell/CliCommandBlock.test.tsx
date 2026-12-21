@@ -10,20 +10,20 @@ describe("renderTextWithInlineCode", () => {
     render(
       <div>
         {renderTextWithInlineCode(
-          "Run `omnigent login https://x` and retry, or run `omnigent setup`.",
+          "Run `pantheon login https://x` and retry, or run `pantheon setup`.",
         )}
       </div>,
     );
 
     // Both commands render as <code>.
-    expect(screen.getByText("omnigent login https://x").tagName).toBe("CODE");
-    expect(screen.getByText("omnigent setup").tagName).toBe("CODE");
+    expect(screen.getByText("pantheon login https://x").tagName).toBe("CODE");
+    expect(screen.getByText("pantheon setup").tagName).toBe("CODE");
     // Plain text between them is preserved.
     expect(screen.getByText(/and retry, or run/)).toBeInTheDocument();
 
     // Copy button copies just its command.
     fireEvent.click(screen.getAllByRole("button", { name: "Copy command" })[1]!);
-    expect(writeText).toHaveBeenCalledWith("omnigent setup");
+    expect(writeText).toHaveBeenCalledWith("pantheon setup");
 
     vi.unstubAllGlobals();
   });

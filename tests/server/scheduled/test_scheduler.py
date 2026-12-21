@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, replace
 
 import pytest
 
-from omnigent.server.scheduled.scheduler import (
+from pantheon.server.scheduled.scheduler import (
     MISFIRE_GRACE_TIME_S,
     ScheduledTaskScheduler,
 )
@@ -367,7 +367,7 @@ async def test_rearm_work_limit_clears_next_run(
     scheduler, clock, seam, fired = _make([_task("a")])
     await scheduler.start()
     clock.advance(seam.live()[0].delay)
-    monkeypatch.setattr("omnigent.server.scheduled.rrule._MAX_SEARCH_STEPS", 0)
+    monkeypatch.setattr("pantheon.server.scheduled.rrule._MAX_SEARCH_STEPS", 0)
     await seam.fire_latest()
     assert fired.calls == [(0, "a")]
     assert scheduler.next_run_at("a") is None
@@ -515,20 +515,20 @@ async def test_host_reconnect_and_missed_run_history(
     import uuid
     from types import SimpleNamespace
 
-    from omnigent.db.utils import builtin_agent_id
-    from omnigent.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.server.app import _ensure_default_native_agents
-    from omnigent.server.feature_flags import resolve_feature_flags
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.scheduled import fire as fire_module
-    from omnigent.server.scheduled.dispatch_scheduler import StartupLease
-    from omnigent.server.scheduled.schedule import manual_trigger_key
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.host_store import HostStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.db.utils import builtin_agent_id
+    from pantheon.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
+    from pantheon.runtime.agent_cache import AgentCache
+    from pantheon.server.app import _ensure_default_native_agents
+    from pantheon.server.feature_flags import resolve_feature_flags
+    from pantheon.server.host_registry import HostRegistry
+    from pantheon.server.scheduled import fire as fire_module
+    from pantheon.server.scheduled.dispatch_scheduler import StartupLease
+    from pantheon.server.scheduled.schedule import manual_trigger_key
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.artifact_store.local import LocalArtifactStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.host_store import HostStore
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests._helpers.polling import poll_until_async
     from tests.server.test_host_registry import FakeWebSocket, _make_hello
 
@@ -557,7 +557,7 @@ async def test_host_reconnect_and_missed_run_history(
     )
     clock = FakeClock(task.created_at)
     monkeypatch.setattr(
-        "omnigent.stores.scheduled_task_store.sqlalchemy_store.now_epoch",
+        "pantheon.stores.scheduled_task_store.sqlalchemy_store.now_epoch",
         lambda: task.created_at,
     )
     task = store.update(task.id, name="hourly queue check")
@@ -579,7 +579,7 @@ async def test_host_reconnect_and_missed_run_history(
         agent_cache=cache,
         app_state=SimpleNamespace(
             feature_flags=resolve_feature_flags(
-                {"OMNIGENT_FEATURES": "" if scenario == "gate_off" else "serving_capacity"}
+                {"PANTHEON_FEATURES": "" if scenario == "gate_off" else "serving_capacity"}
             )
         ),
     )
@@ -609,7 +609,7 @@ async def test_host_reconnect_and_missed_run_history(
         from datetime import UTC, datetime
         from zoneinfo import ZoneInfo
 
-        from omnigent.server.scheduled.rrule import get_next_fire_time
+        from pantheon.server.scheduled.rrule import get_next_fire_time
 
         clock.advance(7200)
         occurrence = get_next_fire_time(
@@ -622,7 +622,7 @@ async def test_host_reconnect_and_missed_run_history(
 
         report_missed = fire_module.build_on_missed(deps)
         monkeypatch.setattr(
-            "omnigent.stores.scheduled_task_store.sqlalchemy_store.now_epoch",
+            "pantheon.stores.scheduled_task_store.sqlalchemy_store.now_epoch",
             lambda: int(clock.now()),
         )
 
@@ -869,7 +869,7 @@ async def test_host_reconnect_and_missed_run_history(
         if scenario == "accounting_during_wait":
             # A separate manual run's accounting must not invalidate a waiting occurrence.
             monkeypatch.setattr(
-                "omnigent.stores.scheduled_task_store.sqlalchemy_store.now_epoch",
+                "pantheon.stores.scheduled_task_store.sqlalchemy_store.now_epoch",
                 lambda: int(clock.now()),
             )
             manual = store.request_manual_run(

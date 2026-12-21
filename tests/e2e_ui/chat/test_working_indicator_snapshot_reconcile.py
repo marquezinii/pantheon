@@ -219,7 +219,7 @@ def test_snapshot_idle_backfills_reply_a_silent_stream_missed(
         key="missed-reply",
         match=_MISSED_REPLY_TOKEN,
     )
-    page.add_init_script("localStorage.setItem('omnigent:background-session-titles', 'off')")
+    page.add_init_script("localStorage.setItem('pantheon:background-session-titles', 'off')")
     page.clock.install()
     _install_stream_silenced_after_turn_opens(page, session_id)
     page.goto(f"{base_url}/c/{session_id}")

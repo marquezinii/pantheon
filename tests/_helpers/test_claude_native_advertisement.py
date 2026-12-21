@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
+from pantheon.harnesses.claude_native import bridge as claude_native_bridge
 from tests._helpers.claude_native_advertisement import remove_tmux_advertisement
 
 

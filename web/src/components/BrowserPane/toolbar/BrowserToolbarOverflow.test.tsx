@@ -182,11 +182,11 @@ describe("BrowserToolbarOverflow", () => {
         }),
         calls,
       };
-      (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = bridge;
+      (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = bridge;
       return bridge;
     };
     afterEach(() => {
-      (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = undefined;
+      (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = undefined;
     });
     const openMore = async () => {
       await act(async () => {
@@ -371,7 +371,7 @@ describe("BrowserToolbarOverflow", () => {
     });
 
     it("leaves the tools in the row in an app that can't hide its page for the menu", async () => {
-      (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = {
+      (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = {
         browserOpenOrNavigate: vi.fn(),
       };
       render(<Toolbar />);

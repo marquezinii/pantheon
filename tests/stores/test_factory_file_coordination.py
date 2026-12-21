@@ -11,12 +11,12 @@ import pytest
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from omnigent.entities import StoredFile
-from omnigent.errors import OmnigentError
-from omnigent.factory import file_lifecycle
-from omnigent.factory.file_lifecycle import FactoryFileLifecycle, scope
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore, merge_file_metadata
+from pantheon.entities import StoredFile
+from pantheon.errors import PantheonError
+from pantheon.factory import file_lifecycle
+from pantheon.factory.file_lifecycle import FactoryFileLifecycle, scope
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore, merge_file_metadata
 from tests._helpers.factory_files import file_lifecycle_project, register_file
 
 
@@ -57,7 +57,7 @@ def test_project_marker_waits_for_guarded_metadata_commit(lifecycle: Any) -> Non
             release.set()
         assert writer.result(timeout=10) is not None
         marker.result(timeout=10)
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         service.run_locked(
             project,
             "move_project_file",
@@ -129,7 +129,7 @@ def test_active_move_does_not_invert_publication_lock(
         if transition == "publish":
             service.publish(project, pending.id, b"notes", blobs)
         elif transition == "stale_publish":
-            with pytest.raises(OmnigentError):
+            with pytest.raises(PantheonError):
                 service.publish(project, active.id, b"notes", blobs)
             changed.set()
         elif transition == "queue_delete":
@@ -178,11 +178,11 @@ def test_folder_duplicate_savepoint_keeps_later_ancestors(
 ) -> None:
     from types import SimpleNamespace
 
-    from omnigent.db.db_models import SqlFile
-    from omnigent.factory import file_folders
-    from omnigent.factory.access import FactoryCaller
-    from omnigent.server.auth import LEVEL_EDIT
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.db.db_models import SqlFile
+    from pantheon.factory import file_folders
+    from pantheon.factory.access import FactoryCaller
+    from pantheon.server.auth import LEVEL_EDIT
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
     service, files, blobs, project_id = lifecycle
     project = SqlAlchemyProjectStore(files.storage_location).get(
@@ -266,7 +266,7 @@ def test_drain_and_recovery_wait_for_publication_then_recheck_state(
                 release.set()
             try:
                 assert published.result(timeout=10).id == pending.id
-            except OmnigentError as exc:
+            except PantheonError as exc:
                 assert cleanup == "drain" and "being removed" in str(exc)
             assert removed.result(timeout=10)
     finally:
@@ -276,5 +276,5 @@ def test_drain_and_recovery_wait_for_publication_then_recheck_state(
         assert blobs.get(pending.id) == b"notes"
     else:
         assert files.get(pending.id) is None and not blobs.exists(pending.id)
-        with pytest.raises(OmnigentError, match="being removed"):
+        with pytest.raises(PantheonError, match="being removed"):
             register_file(service, project)

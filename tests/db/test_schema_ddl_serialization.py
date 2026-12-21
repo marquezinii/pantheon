@@ -40,7 +40,7 @@ def test_schema_ddl_selection(
 def test_schema_lock_is_released_after_protocol(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, protocol_error: bool
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_TEST_DB_URI", "cockroachdb://localhost/database")
+    monkeypatch.setenv("PANTHEON_TEST_DB_URI", "cockroachdb://localhost/database")
     lock_path = tmp_path / "schema.lock"
     monkeypatch.setattr(schema_fixtures, "_CRDB_SCHEMA_LOCK", lock_path)
     item = Mock(path=Path("test_migration_example.py"), fixturenames=["db_uri"], callspec=None)
@@ -61,7 +61,7 @@ def test_schema_lock_is_released_after_protocol(
 def test_schema_lock_can_be_taken_again_inside_a_locked_test(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_TEST_DB_URI", "cockroachdb://localhost/database")
+    monkeypatch.setenv("PANTHEON_TEST_DB_URI", "cockroachdb://localhost/database")
     lock_path = tmp_path / "schema.lock"
     monkeypatch.setattr(schema_fixtures, "_CRDB_SCHEMA_LOCK", lock_path)
     item = Mock(path=Path("test_migration_example.py"), fixturenames=["db_uri"], callspec=None)
@@ -123,7 +123,7 @@ def test_skips(record_outcome):
 def test_schema_lock_wraps_timeout_timer(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_TEST_DB_URI", "cockroachdb://localhost/database")
+    monkeypatch.setenv("PANTHEON_TEST_DB_URI", "cockroachdb://localhost/database")
     monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
     monkeypatch.setenv("PYTHONPATH", str(Path(__file__).resolve().parents[2]))
     pytester.makeini("[pytest]\n")

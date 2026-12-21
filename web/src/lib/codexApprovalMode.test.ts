@@ -55,7 +55,7 @@ describe("codexApprovalMode", () => {
       expect(codexApprovalModeFromSession({ labels: {} })).toBeNull();
       expect(
         codexApprovalModeFromSession({
-          labels: { "omnigent.codex_native.bypass_sandbox": "1" },
+          labels: { "pantheon.codex_native.bypass_sandbox": "1" },
         }),
       ).toBeNull();
     });

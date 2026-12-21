@@ -1,5 +1,5 @@
 """
-Tests for :mod:`omnigent.repl._resume_picker` — the
+Tests for :mod:`pantheon.repl._resume_picker` — the
 stderr/stdin interactive picker that ports legacy ``--resume`` to
 AP mode.
 
@@ -32,8 +32,8 @@ from types import MappingProxyType, SimpleNamespace
 
 import pytest
 
-from omnigent.entities import ConversationItem, MessageData
-from omnigent.repl._resume_picker import (
+from pantheon.entities import ConversationItem, MessageData
+from pantheon.repl._resume_picker import (
     _extract_text_from_content_blocks,
     _last_message_preview_from_dicts,
     _last_message_preview_from_entities,
@@ -42,8 +42,8 @@ from omnigent.repl._resume_picker import (
     pick_conversation_cross_agent_from_sdk,
     pick_conversation_from_store,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 
@@ -859,9 +859,9 @@ def test_runtime_badge_claude_native() -> None:
     server-side label — a typo here would silently route every
     session to ``[chat]`` in the cross-agent picker.
     """
-    from omnigent.repl._resume_picker import _runtime_badge
+    from pantheon.repl._resume_picker import _runtime_badge
 
-    row = _BadgeRow(labels={"omnigent.wrapper": "claude-code-native-ui"})
+    row = _BadgeRow(labels={"pantheon.wrapper": "claude-code-native-ui"})
     assert _runtime_badge(row) == "[claude]"
 
 
@@ -871,9 +871,9 @@ def test_runtime_badge_codex_native() -> None:
     ``[codex]`` so the cross-agent picker identifies the terminal UI
     owner before dispatch.
     """
-    from omnigent.repl._resume_picker import _runtime_badge
+    from pantheon.repl._resume_picker import _runtime_badge
 
-    row = _BadgeRow(labels={"omnigent.wrapper": "codex-native-ui"})
+    row = _BadgeRow(labels={"pantheon.wrapper": "codex-native-ui"})
     assert _runtime_badge(row) == "[codex]"
 
 
@@ -881,12 +881,12 @@ def test_read_only_mapping_labels_drive_badge_and_launch_state(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """All Mapping implementations follow the same wrapper-label paths."""
-    from omnigent.repl import _resume_picker
+    from pantheon.repl import _resume_picker
 
     state = SimpleNamespace(working_directory="/tmp/workspace")
     monkeypatch.setattr(_resume_picker, "_read_codex_launch_state", lambda _session_id: state)
     row = _BadgeRow(
-        labels=MappingProxyType({"omnigent.wrapper": "codex-native-ui"}),
+        labels=MappingProxyType({"pantheon.wrapper": "codex-native-ui"}),
     )
 
     assert _resume_picker._runtime_badge(row) == "[codex]"
@@ -897,7 +897,7 @@ def test_read_only_mapping_labels_drive_badge_and_launch_state(
     "labels",
     [
         {},
-        {"omnigent.wrapper": "some-other-wrapper"},
+        {"pantheon.wrapper": "some-other-wrapper"},
         {"unrelated": "x"},
         # Defensive: legacy fakes without a ``labels`` attribute
         # surface as ``None`` (handled via ``getattr`` in production).
@@ -912,7 +912,7 @@ def test_runtime_badge_non_claude_native(labels: Mapping[str, str] | None) -> No
     doesn't know about), and the no-labels-attribute case (legacy
     test rows). All three must NOT raise.
     """
-    from omnigent.repl._resume_picker import _runtime_badge
+    from pantheon.repl._resume_picker import _runtime_badge
 
     row = _BadgeRow(labels=labels)
     assert _runtime_badge(row) == "[chat]"
@@ -922,7 +922,7 @@ def test_runtime_badge_non_claude_native(labels: Mapping[str, str] | None) -> No
 
 
 class _FakeSessionsNamespace:
-    """Stub mimicking :class:`omnigent_client.SessionsNamespace`.
+    """Stub mimicking :class:`pantheon_client.SessionsNamespace`.
 
     Picker switched to the Sessions API so wrapper-only sessions (no
     task rows) still appear. Captures the kwargs each ``list`` call
@@ -940,7 +940,7 @@ class _FakeSessionsNamespace:
 
 
 class _FakeConversationsNamespace:
-    """Stub mimicking :class:`omnigent_client.ConversationsNamespace`.
+    """Stub mimicking :class:`pantheon_client.ConversationsNamespace`.
 
     Only ``list_items`` is used (by the preview fetch); list lives on
     sessions now."""
@@ -960,7 +960,7 @@ class _FakeConversationsNamespace:
 
 
 class _FakeAPClient:
-    """Stub :class:`omnigent_client.OmnigentClient` exposing
+    """Stub :class:`pantheon_client.PantheonClient` exposing
     ``.sessions`` (for list) and ``.conversations`` (for list_items)."""
 
     def __init__(self, rows: list[_BadgeRow]) -> None:
@@ -975,11 +975,11 @@ async def test_cross_agent_picker_lists_without_agent_id_filter() -> None:
     SDK list endpoint with ``agent_id=None`` so all runtimes are
     visible. A regression that scoped to a single agent would
     defeat the purpose of the cross-agent picker the top-level
-    ``omnigent resume`` depends on.
+    ``pantheon resume`` depends on.
     """
     import io
 
-    from omnigent.repl._resume_picker import pick_conversation_cross_agent_from_sdk
+    from pantheon.repl._resume_picker import pick_conversation_cross_agent_from_sdk
 
     client = _FakeAPClient(rows=[])  # empty list → picker prints "no prior"
     out = io.StringIO()
@@ -1008,13 +1008,13 @@ async def test_cross_agent_picker_selection_returns_id_with_runtime_badge_render
     """
     import io
 
-    from omnigent.repl._resume_picker import pick_conversation_cross_agent_from_sdk
+    from pantheon.repl._resume_picker import pick_conversation_cross_agent_from_sdk
 
     rows = [
         _BadgeRow(
             id="dbb8b733fdfaca2c150b42317d3829f6",
             title="claude session",
-            labels={"omnigent.wrapper": "claude-code-native-ui"},
+            labels={"pantheon.wrapper": "claude-code-native-ui"},
         ),
         _BadgeRow(id="f8fb0016d56510e7e6b3ee8618d78415", title="chat session", labels={}),
     ]
@@ -1042,20 +1042,20 @@ async def test_wrapper_label_picker_filters_and_lists_without_agent_filter(
     empty) and filter to only rows carrying the wrapper label."""
     import io
 
-    from omnigent.repl._resume_picker import pick_conversation_by_wrapper_label_from_sdk
+    from pantheon.repl._resume_picker import pick_conversation_by_wrapper_label_from_sdk
 
-    monkeypatch.setenv("OMNIGENT_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
     rows = [
         _BadgeRow(
             id="ad9fa6806e0d3c94166f9b4dafcc1069",
             title="claude one",
-            labels={"omnigent.wrapper": "claude-code-native-ui"},
+            labels={"pantheon.wrapper": "claude-code-native-ui"},
         ),
         _BadgeRow(id="11dc2163ab84c5afa09348998a2b6690", title="chat one", labels={}),
         _BadgeRow(
             id="260b9c4331a54a53fc1d1c5720cb4bc2",
             title="claude two",
-            labels={"omnigent.wrapper": "claude-code-native-ui"},
+            labels={"pantheon.wrapper": "claude-code-native-ui"},
         ),
     ]
     client = _FakeAPClient(rows=rows)
@@ -1101,10 +1101,10 @@ def test_render_workspace_cell_no_state_returns_none(
     metadata segment for legacy sessions / sessions created on
     another machine / non-wrapper sessions.
     """
-    from omnigent.repl._resume_picker import _render_workspace_cell
+    from pantheon.repl._resume_picker import _render_workspace_cell
 
-    monkeypatch.setenv("OMNIGENT_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
-    row = _BadgeRow(id="fdae2ccf4f08f386de6f9dabb02ddf22", labels={"omnigent.wrapper": "x"})
+    monkeypatch.setenv("PANTHEON_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    row = _BadgeRow(id="fdae2ccf4f08f386de6f9dabb02ddf22", labels={"pantheon.wrapper": "x"})
     cell = _render_workspace_cell(row, current_cwd=tmp_path.resolve())
     assert cell is None
 
@@ -1121,14 +1121,14 @@ def test_render_workspace_cell_matching_cwd_no_flag(
     *where* the session was started; only the action-required
     hint is suppressed.
     """
-    from omnigent.harnesses.claude_native.state import write_launch_state
-    from omnigent.repl._resume_picker import _render_workspace_cell
+    from pantheon.harnesses.claude_native.state import write_launch_state
+    from pantheon.repl._resume_picker import _render_workspace_cell
 
-    monkeypatch.setenv("OMNIGENT_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.chdir(tmp_path)
     write_launch_state("d27bd0e48c10689c10e6ae23e869877a", str(tmp_path.resolve()))
     row = _BadgeRow(
-        id="d27bd0e48c10689c10e6ae23e869877a", labels={"omnigent.wrapper": "claude-code-native-ui"}
+        id="d27bd0e48c10689c10e6ae23e869877a", labels={"pantheon.wrapper": "claude-code-native-ui"}
     )
 
     cell = _render_workspace_cell(row, current_cwd=tmp_path.resolve())
@@ -1153,17 +1153,17 @@ def test_render_workspace_cell_mismatched_cwd_shows_cd_flag(
     this row is picked — without it the user has no way to
     anticipate the prompt.
     """
-    from omnigent.harnesses.claude_native.state import write_launch_state
-    from omnigent.repl._resume_picker import _render_workspace_cell
+    from pantheon.harnesses.claude_native.state import write_launch_state
+    from pantheon.repl._resume_picker import _render_workspace_cell
 
-    monkeypatch.setenv("OMNIGENT_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
     recorded = tmp_path / "recorded"
     recorded.mkdir()
     current = tmp_path / "current"
     current.mkdir()
     write_launch_state("3d86a9c5a27d38d42e1ff818058816e3", str(recorded.resolve()))
     row = _BadgeRow(
-        id="3d86a9c5a27d38d42e1ff818058816e3", labels={"omnigent.wrapper": "claude-code-native-ui"}
+        id="3d86a9c5a27d38d42e1ff818058816e3", labels={"pantheon.wrapper": "claude-code-native-ui"}
     )
 
     cell = _render_workspace_cell(row, current_cwd=current.resolve())
@@ -1193,10 +1193,10 @@ def test_workspace_metadata_appears_in_wrapper_picker_list(
     ``show_workspace=True`` somewhere between the wrapper picker
     entry point and item rendering is caught.
     """
-    from omnigent.harnesses.claude_native.state import write_launch_state
-    from omnigent.repl._resume_picker import pick_conversation
+    from pantheon.harnesses.claude_native.state import write_launch_state
+    from pantheon.repl._resume_picker import pick_conversation
 
-    monkeypatch.setenv("OMNIGENT_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
     workspace = tmp_path / "ws-marker"
     workspace.mkdir()
     monkeypatch.chdir(workspace)
@@ -1204,7 +1204,7 @@ def test_workspace_metadata_appears_in_wrapper_picker_list(
     row = _BadgeRow(
         id="3ed07f9b6e6fd72020467ffd0f5dfd80",
         title="with ws",
-        labels={"omnigent.wrapper": "claude-code-native-ui"},
+        labels={"pantheon.wrapper": "claude-code-native-ui"},
     )
 
     out = io.StringIO()
@@ -1241,18 +1241,18 @@ def test_render_workspace_cell_codex_native_uses_codex_state(
     :param tmp_path: Temporary state root and workspace.
     :returns: None.
     """
-    from omnigent.harnesses.codex_native.state import write_launch_state
-    from omnigent.repl._resume_picker import _render_workspace_cell
+    from pantheon.harnesses.codex_native.state import write_launch_state
+    from pantheon.repl._resume_picker import _render_workspace_cell
 
-    monkeypatch.setenv("OMNIGENT_CODEX_NATIVE_STATE_DIR", str(tmp_path / "codex-state"))
-    monkeypatch.setenv("OMNIGENT_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "claude-state"))
+    monkeypatch.setenv("PANTHEON_CODEX_NATIVE_STATE_DIR", str(tmp_path / "codex-state"))
+    monkeypatch.setenv("PANTHEON_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "claude-state"))
     workspace = tmp_path / "codex-workspace"
     workspace.mkdir()
     write_launch_state("07e373dac8325f8b8821267a54336f42", str(workspace.resolve()))
     row = _BadgeRow(
         id="07e373dac8325f8b8821267a54336f42",
         title="codex ws",
-        labels={"omnigent.wrapper": "codex-native-ui"},
+        labels={"pantheon.wrapper": "codex-native-ui"},
     )
 
     cell = _render_workspace_cell(row, current_cwd=tmp_path.resolve())
@@ -1274,13 +1274,13 @@ def test_workspace_metadata_omits_unrecorded_workspace_segment(
     showing workspace metadata for rows where the wrapper actually
     recorded a cwd.
     """
-    from omnigent.repl._resume_picker import pick_conversation
+    from pantheon.repl._resume_picker import pick_conversation
 
-    monkeypatch.setenv("OMNIGENT_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
     row = _BadgeRow(
         id="eadade68b1f6e5f2f5e0c57a00d8d378",
         title="without ws",
-        labels={"omnigent.wrapper": "claude-code-native-ui"},
+        labels={"pantheon.wrapper": "claude-code-native-ui"},
     )
 
     out = io.StringIO()
@@ -1300,7 +1300,7 @@ def test_workspace_metadata_omits_unrecorded_workspace_segment(
 
 # ── Cross-agent picker — owner filter ────────────────────
 #
-# ``omnigent resume`` (no id) lists the server's ACL-scoped sessions,
+# ``pantheon resume`` (no id) lists the server's ACL-scoped sessions,
 # which include ones merely shared with the caller. Resume is
 # owner-only, so the picker drops rows the caller does not own. Reuses
 # the ``_FakeAPClient`` / ``_BadgeRow`` fakes above.
@@ -1383,9 +1383,9 @@ async def test_wrapper_picker_includes_owned_children_on_the_invoking_host(
 ) -> None:
     """Children resolve their host through listed ancestors; unresolved ones are dropped."""
     import httpx
-    from omnigent_client._sessions import SessionsNamespace
+    from pantheon_client._sessions import SessionsNamespace
 
-    from omnigent.repl._resume_picker import pick_conversation_by_wrapper_label_from_sdk
+    from pantheon.repl._resume_picker import pick_conversation_by_wrapper_label_from_sdk
 
     rows = [
         {
@@ -1411,7 +1411,7 @@ async def test_wrapper_picker_includes_owned_children_on_the_invoking_host(
             "id": "conv_other_wrapper",
             "title": "other native wrapper",
             "kind": "sub_agent",
-            "labels": {"omnigent.wrapper": "claude-code-native-ui"},
+            "labels": {"pantheon.wrapper": "claude-code-native-ui"},
         },
         {
             "id": "conv_local_grandchild",
@@ -1451,7 +1451,7 @@ async def test_wrapper_picker_includes_owned_children_on_the_invoking_host(
             "created_at": 1700000100 - index,
             "updated_at": 1700000100 - index,
             "owner": "me@example.test",
-            "labels": {"omnigent.wrapper": wrapper_value},
+            "labels": {"pantheon.wrapper": wrapper_value},
             **row,
         }
         for index, row in enumerate(rows)
@@ -1520,28 +1520,28 @@ async def test_wrapper_label_picker_drops_rows_bound_to_other_hosts(
     """
     import io
 
-    from omnigent.repl._resume_picker import pick_conversation_by_wrapper_label_from_sdk
+    from pantheon.repl._resume_picker import pick_conversation_by_wrapper_label_from_sdk
 
-    monkeypatch.setenv("OMNIGENT_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
     local_host = "aaaa1111aaaa1111aaaa1111aaaa1111"
     other_host = "bbbb2222bbbb2222bbbb2222bbbb2222"
     rows = [
         _BadgeRow(
             id="5f0f4a3f7b0c4c05a6c81e2b6d5c0a11",
             title="local claude",
-            labels={"omnigent.wrapper": "claude-code-native-ui"},
+            labels={"pantheon.wrapper": "claude-code-native-ui"},
             host_id=local_host,
         ),
         _BadgeRow(
             id="9f31de2ab8a04b52a3a6c0b40cf3ab22",
             title="remote claude",
-            labels={"omnigent.wrapper": "claude-code-native-ui"},
+            labels={"pantheon.wrapper": "claude-code-native-ui"},
             host_id=other_host,
         ),
         _BadgeRow(
             id="1c8be6dd41f544f584a17a7ce34ecd33",
             title="unbound claude",
-            labels={"omnigent.wrapper": "claude-code-native-ui"},
+            labels={"pantheon.wrapper": "claude-code-native-ui"},
             host_id=None,
         ),
     ]
@@ -1570,20 +1570,20 @@ async def test_wrapper_label_picker_without_host_id_keeps_all_hosts(
     """``host_id=None`` disables host filtering (legacy behavior)."""
     import io
 
-    from omnigent.repl._resume_picker import pick_conversation_by_wrapper_label_from_sdk
+    from pantheon.repl._resume_picker import pick_conversation_by_wrapper_label_from_sdk
 
-    monkeypatch.setenv("OMNIGENT_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
     rows = [
         _BadgeRow(
             id="5f0f4a3f7b0c4c05a6c81e2b6d5c0a11",
             title="claude a",
-            labels={"omnigent.wrapper": "claude-code-native-ui"},
+            labels={"pantheon.wrapper": "claude-code-native-ui"},
             host_id="aaaa1111aaaa1111aaaa1111aaaa1111",
         ),
         _BadgeRow(
             id="9f31de2ab8a04b52a3a6c0b40cf3ab22",
             title="claude b",
-            labels={"omnigent.wrapper": "claude-code-native-ui"},
+            labels={"pantheon.wrapper": "claude-code-native-ui"},
             host_id="bbbb2222bbbb2222bbbb2222bbbb2222",
         ),
     ]
@@ -1613,7 +1613,7 @@ class _RateLimitedThenOkSessionsNamespace(_FakeSessionsNamespace):
 
     async def list(self, **kwargs: object) -> list[_BadgeRow]:
         """Raise ``RateLimitedError`` until the budget is exhausted."""
-        from omnigent_client import RateLimitedError
+        from pantheon_client import RateLimitedError
 
         assert kwargs["visibility"] == "mine"
         self.calls += 1
@@ -1634,11 +1634,11 @@ async def test_wrapper_label_picker_leaves_a_rate_limit_to_its_client(
     """
     import io
 
-    from omnigent_client import RateLimitedError
+    from pantheon_client import RateLimitedError
 
-    from omnigent.repl._resume_picker import pick_conversation_by_wrapper_label_from_sdk
+    from pantheon.repl._resume_picker import pick_conversation_by_wrapper_label_from_sdk
 
-    monkeypatch.setenv("OMNIGENT_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_CLAUDE_NATIVE_STATE_DIR", str(tmp_path / "state"))
     client = _FakeAPClient(rows=[])
     client.sessions = _RateLimitedThenOkSessionsNamespace([], fail_times=1)
     with pytest.raises(RateLimitedError):

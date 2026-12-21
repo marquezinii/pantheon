@@ -7,13 +7,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
-from omnigent.databricks_ai_gateway import REQUEST_TAGS_HEADER
-from omnigent.llms.adapters.openai import (
+from pantheon.databricks_ai_gateway import REQUEST_TAGS_HEADER
+from pantheon.llms.adapters.openai import (
     OpenAIAdapter,
     OpenAICompatibleAdapter,
     _parse_sse_line,
 )
-from omnigent.llms.types import ResponseTextDeltaEvent
+from pantheon.llms.types import ResponseTextDeltaEvent
 
 # ── Payload building ─────────────────────────────────────
 
@@ -147,8 +147,8 @@ def _capture_requests(monkeypatch, response_body: bytes) -> list[httpx.Request]:
 def test_chat_request_adds_only_opted_in_gateway_metadata(monkeypatch, stream, scenario):
     gateway = "https://dbc-test.cloud.databricks.com/ai-gateway/mlflow/v1"
     external = "https://provider.example/v1"
-    monkeypatch.delenv("OMNIGENT_CI_PIPELINE", raising=False)
-    monkeypatch.delenv("OMNIGENT_CI_CONTEXT", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_PIPELINE", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_CONTEXT", raising=False)
     adapter = OpenAICompatibleAdapter(
         base_url=external if scenario == "gateway-override" else gateway
     )
@@ -186,9 +186,9 @@ def test_chat_request_adds_only_opted_in_gateway_metadata(monkeypatch, stream, s
     asyncio.run(send())
     tags = {"pipeline": "flake-stress-e2e", "run_id": "123"}
     if scenario == "malformed":
-        monkeypatch.setenv("OMNIGENT_CI_CONTEXT", "not-json")
+        monkeypatch.setenv("PANTHEON_CI_CONTEXT", "not-json")
     elif scenario != "disabled":
-        monkeypatch.setenv("OMNIGENT_CI_CONTEXT", json.dumps(tags))
+        monkeypatch.setenv("PANTHEON_CI_CONTEXT", json.dumps(tags))
     asyncio.run(send())
 
     assert len(requests) == 2
@@ -213,7 +213,7 @@ def test_chat_request_adds_only_opted_in_gateway_metadata(monkeypatch, stream, s
 
 @pytest.mark.parametrize("existing_tags", ['{"team":"platform"}', "not-json", "[]"])
 def test_chat_request_preserves_existing_tag_headers(monkeypatch, existing_tags):
-    monkeypatch.setenv("OMNIGENT_CI_CONTEXT", '{"pipeline":"flake-stress-e2e"}')
+    monkeypatch.setenv("PANTHEON_CI_CONTEXT", '{"pipeline":"flake-stress-e2e"}')
     extra_headers = {REQUEST_TAGS_HEADER.lower(): existing_tags, "X-Caller": "policy"}
     requests = _capture_requests(monkeypatch, b'{"choices":[]}')
     adapter = OpenAICompatibleAdapter(
@@ -244,10 +244,10 @@ def test_chat_request_preserves_existing_tag_headers(monkeypatch, existing_tags)
 
 @pytest.mark.parametrize("model", ["databricks-policy-test-model", "system.ai.policy-test-model"])
 def test_ci_policy_model_uses_tagged_databricks_chat_transport(monkeypatch, model):
-    from omnigent.runtime.policies.builder import _build_policy_llm_client
-    from omnigent.spec.types import LLMConfig
+    from pantheon.runtime.policies.builder import _build_policy_llm_client
+    from pantheon.spec.types import LLMConfig
 
-    monkeypatch.setenv("OMNIGENT_CI_CONTEXT", '{"pipeline":"flake-stress-e2e","run_id":"123"}')
+    monkeypatch.setenv("PANTHEON_CI_CONTEXT", '{"pipeline":"flake-stress-e2e","run_id":"123"}')
     response = {
         "id": "reply",
         "model": model,
@@ -452,7 +452,7 @@ def test_stream_responses_decodes_utf8_split_across_chunks() -> None:
 
 
 def test_resolve_base_url_override_wins() -> None:
-    from omnigent.llms.adapters.openai import _resolve_base_url
+    from pantheon.llms.adapters.openai import _resolve_base_url
 
     assert (
         _resolve_base_url("https://custom.api/v1/", "https://default.api/v1")
@@ -461,16 +461,16 @@ def test_resolve_base_url_override_wins() -> None:
 
 
 def test_resolve_base_url_falls_back_to_default() -> None:
-    from omnigent.llms.adapters.openai import _resolve_base_url
+    from pantheon.llms.adapters.openai import _resolve_base_url
 
     assert _resolve_base_url(None, "https://default.api/v1") == "https://default.api/v1"
 
 
 def test_resolve_base_url_raises_when_both_none() -> None:
-    from omnigent.errors import OmnigentError
-    from omnigent.llms.adapters.openai import _resolve_base_url
+    from pantheon.errors import PantheonError
+    from pantheon.llms.adapters.openai import _resolve_base_url
 
-    with pytest.raises(OmnigentError, match="base_url"):
+    with pytest.raises(PantheonError, match="base_url"):
         _resolve_base_url(None, None)
 
 
@@ -478,7 +478,7 @@ def test_resolve_base_url_raises_when_both_none() -> None:
 
 
 def test_to_responses_tools_flattens_chat_format() -> None:
-    from omnigent.llms.adapters.openai import _to_responses_tools
+    from pantheon.llms.adapters.openai import _to_responses_tools
 
     tools = [
         {
@@ -501,7 +501,7 @@ def test_to_responses_tools_flattens_chat_format() -> None:
 
 
 def test_to_responses_tools_passes_through_responses_format() -> None:
-    from omnigent.llms.adapters.openai import _to_responses_tools
+    from pantheon.llms.adapters.openai import _to_responses_tools
 
     tools = [
         {
@@ -515,7 +515,7 @@ def test_to_responses_tools_passes_through_responses_format() -> None:
 
 
 def test_to_responses_tools_no_description() -> None:
-    from omnigent.llms.adapters.openai import _to_responses_tools
+    from pantheon.llms.adapters.openai import _to_responses_tools
 
     tools = [
         {
@@ -534,8 +534,8 @@ def test_to_responses_tools_no_description() -> None:
 
 
 def test_parse_responses_output_message() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_output
-    from omnigent.llms.types import MessageOutput
+    from pantheon.llms.adapters.openai import _parse_responses_output
+    from pantheon.llms.types import MessageOutput
 
     items = [
         {
@@ -550,8 +550,8 @@ def test_parse_responses_output_message() -> None:
 
 
 def test_parse_responses_output_function_call() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_output
-    from omnigent.llms.types import FunctionCallOutput
+    from pantheon.llms.adapters.openai import _parse_responses_output
+    from pantheon.llms.types import FunctionCallOutput
 
     items = [
         {
@@ -569,8 +569,8 @@ def test_parse_responses_output_function_call() -> None:
 
 
 def test_parse_responses_output_native_tool() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_output
-    from omnigent.llms.types import NativeToolOutput
+    from pantheon.llms.adapters.openai import _parse_responses_output
+    from pantheon.llms.types import NativeToolOutput
 
     items = [
         {
@@ -586,8 +586,8 @@ def test_parse_responses_output_native_tool() -> None:
 
 
 def test_parse_responses_output_reasoning_item() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_output
-    from omnigent.llms.types import NativeToolOutput
+    from pantheon.llms.adapters.openai import _parse_responses_output
+    from pantheon.llms.types import NativeToolOutput
 
     items = [
         {
@@ -601,7 +601,7 @@ def test_parse_responses_output_reasoning_item() -> None:
 
 
 def test_parse_responses_output_ignores_unknown_type() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_output
+    from pantheon.llms.adapters.openai import _parse_responses_output
 
     items = [{"type": "unknown_future_type", "data": "something"}]
     output = _parse_responses_output(items)
@@ -612,8 +612,8 @@ def test_parse_responses_output_ignores_unknown_type() -> None:
 
 
 def test_parse_responses_response_full() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_response
-    from omnigent.llms.types import MessageOutput, Usage
+    from pantheon.llms.adapters.openai import _parse_responses_response
+    from pantheon.llms.types import MessageOutput, Usage
 
     data = {
         "model": "gpt-5.4",
@@ -636,15 +636,15 @@ def test_parse_responses_response_full() -> None:
 
 
 def test_parse_responses_response_missing_model_raises() -> None:
-    from omnigent.errors import OmnigentError
-    from omnigent.llms.adapters.openai import _parse_responses_response
+    from pantheon.errors import PantheonError
+    from pantheon.llms.adapters.openai import _parse_responses_response
 
-    with pytest.raises(OmnigentError, match="model"):
+    with pytest.raises(PantheonError, match="model"):
         _parse_responses_response({"output": []})
 
 
 def test_parse_responses_response_no_usage() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_response
+    from pantheon.llms.adapters.openai import _parse_responses_response
 
     data = {"model": "gpt-5.4", "output": []}
     resp = _parse_responses_response(data)
@@ -655,8 +655,8 @@ def test_parse_responses_response_no_usage() -> None:
 
 
 def test_parse_responses_event_text_delta() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_event
-    from omnigent.llms.types import ResponseTextDeltaEvent
+    from pantheon.llms.adapters.openai import _parse_responses_event
+    from pantheon.llms.types import ResponseTextDeltaEvent
 
     event = _parse_responses_event("response.output_text.delta", {"delta": "Hello"})
     assert isinstance(event, ResponseTextDeltaEvent)
@@ -664,8 +664,8 @@ def test_parse_responses_event_text_delta() -> None:
 
 
 def test_parse_responses_event_reasoning_delta() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_event
-    from omnigent.llms.types import ResponseReasoningTextDeltaEvent
+    from pantheon.llms.adapters.openai import _parse_responses_event
+    from pantheon.llms.types import ResponseReasoningTextDeltaEvent
 
     event = _parse_responses_event("response.reasoning_text.delta", {"delta": "thinking"})
     assert isinstance(event, ResponseReasoningTextDeltaEvent)
@@ -673,8 +673,8 @@ def test_parse_responses_event_reasoning_delta() -> None:
 
 
 def test_parse_responses_event_reasoning_summary_delta() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_event
-    from omnigent.llms.types import ResponseReasoningSummaryTextDeltaEvent
+    from pantheon.llms.adapters.openai import _parse_responses_event
+    from pantheon.llms.types import ResponseReasoningSummaryTextDeltaEvent
 
     event = _parse_responses_event("response.reasoning_summary_text.delta", {"delta": "summary"})
     assert isinstance(event, ResponseReasoningSummaryTextDeltaEvent)
@@ -682,16 +682,16 @@ def test_parse_responses_event_reasoning_summary_delta() -> None:
 
 
 def test_parse_responses_event_reasoning_started() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_event
-    from omnigent.llms.types import ResponseReasoningStartedEvent
+    from pantheon.llms.adapters.openai import _parse_responses_event
+    from pantheon.llms.types import ResponseReasoningStartedEvent
 
     event = _parse_responses_event("response.output_item.added", {"item": {"type": "reasoning"}})
     assert isinstance(event, ResponseReasoningStartedEvent)
 
 
 def test_parse_responses_event_native_tool_done() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_event
-    from omnigent.llms.types import NativeToolOutputAddedEvent
+    from pantheon.llms.adapters.openai import _parse_responses_event
+    from pantheon.llms.types import NativeToolOutputAddedEvent
 
     event = _parse_responses_event(
         "response.output_item.done",
@@ -702,8 +702,8 @@ def test_parse_responses_event_native_tool_done() -> None:
 
 
 def test_parse_responses_event_reasoning_done() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_event
-    from omnigent.llms.types import NativeToolOutputAddedEvent
+    from pantheon.llms.adapters.openai import _parse_responses_event
+    from pantheon.llms.types import NativeToolOutputAddedEvent
 
     event = _parse_responses_event(
         "response.output_item.done",
@@ -713,8 +713,8 @@ def test_parse_responses_event_reasoning_done() -> None:
 
 
 def test_parse_responses_event_completed() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_event
-    from omnigent.llms.types import ResponseCompletedEvent
+    from pantheon.llms.adapters.openai import _parse_responses_event
+    from pantheon.llms.types import ResponseCompletedEvent
 
     event = _parse_responses_event(
         "response.completed",
@@ -736,14 +736,14 @@ def test_parse_responses_event_completed() -> None:
 
 
 def test_parse_responses_event_unknown_returns_none() -> None:
-    from omnigent.llms.adapters.openai import _parse_responses_event
+    from pantheon.llms.adapters.openai import _parse_responses_event
 
     assert _parse_responses_event("response.some_future_event", {}) is None
 
 
 def test_parse_responses_event_non_reasoning_item_added_returns_none() -> None:
     """output_item.added for non-reasoning types returns None."""
-    from omnigent.llms.adapters.openai import _parse_responses_event
+    from pantheon.llms.adapters.openai import _parse_responses_event
 
     event = _parse_responses_event("response.output_item.added", {"item": {"type": "message"}})
     assert event is None
@@ -751,7 +751,7 @@ def test_parse_responses_event_non_reasoning_item_added_returns_none() -> None:
 
 def test_parse_responses_event_non_native_item_done_returns_none() -> None:
     """output_item.done for non-native types returns None."""
-    from omnigent.llms.adapters.openai import _parse_responses_event
+    from pantheon.llms.adapters.openai import _parse_responses_event
 
     event = _parse_responses_event("response.output_item.done", {"item": {"type": "message"}})
     assert event is None
@@ -776,8 +776,8 @@ def test_streamed_400_overflow_classified_as_context_window_exceeded(
 
     import httpx
 
-    from omnigent.llms.errors import ContextWindowExceededError
-    from omnigent.runtime.llm_retry import classify_llm_error
+    from pantheon.llms.errors import ContextWindowExceededError
+    from pantheon.runtime.llm_retry import classify_llm_error
 
     adapter = OpenAICompatibleAdapter(base_url="https://fake-host/v1", api_key_env=None)
     overflow_body = json.dumps(

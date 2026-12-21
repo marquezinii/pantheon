@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { OmnigentHostConfig } from "./host";
+import type { PantheonHostConfig } from "./host";
 
 const fetchMock = vi.fn();
-const getHostConfig = vi.fn<() => OmnigentHostConfig>();
+const getHostConfig = vi.fn<() => PantheonHostConfig>();
 const isWorkspace = vi.fn(() => true);
-const SLICE_KEY = "X-Databricks-Omnigent-Slice-Key";
+const SLICE_KEY = "X-Databricks-Pantheon-Slice-Key";
 const CLIENT_KEY_RE = /^[0-9a-f]{32}$/;
 const SESSION_ID = "managed-session";
 const EVENTS_URL = `/v1/sessions/${SESSION_ID}/events`;
@@ -28,7 +28,7 @@ beforeEach(() => {
   isWorkspace.mockReturnValue(true);
   vi.doUnmock("./sessionHost");
   vi.doMock("./host", () => ({
-    getOmnigentHostConfig: getHostConfig,
+    getPantheonHostConfig: getHostConfig,
     hostFetch: fetchMock,
     isDatabricksWorkspace: isWorkspace,
     isHostRoutingEnabled: isWorkspace,
@@ -645,7 +645,7 @@ describe("host-less requests", () => {
 
     expect(requestHeaders(0).has(SLICE_KEY)).toBe(false);
     expect(requestHeaders(1).has(SLICE_KEY)).toBe(false);
-    expect(window.localStorage.getItem("omnigent:routing-key")).toBeNull();
+    expect(window.localStorage.getItem("pantheon:routing-key")).toBeNull();
   });
 });
 
@@ -667,7 +667,7 @@ describe("managed create routing by a chosen host id", () => {
 
   it("routes a session by its chosen host id until the host binds", async () => {
     const { authenticatedFetch, sessionRoutingHostId, setSessionHost } = await setup();
-    const labels = { "omnigent.sandbox.requested_host_id": "0123456789abcdef0123456789abcdef" };
+    const labels = { "pantheon.sandbox.requested_host_id": "0123456789abcdef0123456789abcdef" };
     setSessionHost(SESSION_ID, sessionRoutingHostId(null, labels));
     fetchMock.mockResolvedValue(Response.json({ queued: true }));
 

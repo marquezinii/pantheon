@@ -10,13 +10,13 @@ from __future__ import annotations
 import asyncio
 from unittest import mock
 
-from omnigent.host import connect as host_connect
-from omnigent.host.frames import (
+from pantheon.host import connect as host_connect
+from pantheon.host.frames import (
     HostImportLocalDoneFrame,
     HostImportLocalFrame,
     decode_host_frame,
 )
-from omnigent.session_import.errors import ImportErrorCode
+from pantheon.session_import.errors import ImportErrorCode
 from tests._helpers.import_host_harness import ImportPatchTestCase, RecordingWs, TunnelPair
 
 
@@ -29,7 +29,7 @@ class HostListingFailureTest(ImportPatchTestCase):
             host = TunnelPair().host
             recorder = RecordingWs()
             with mock.patch(
-                "omnigent.session_import.local.list_recent_local_session_ids", _recent
+                "pantheon.session_import.local.list_recent_local_session_ids", _recent
             ):
                 await host._handle_import_local(
                     recorder.as_ws(),

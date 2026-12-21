@@ -1,4 +1,4 @@
-// Workspace links as text: `omnigent://<kind>[/<id>]?<params>` for Omnigent
+// Workspace links as text: `pantheon://<kind>[/<id>]?<params>` for Pantheon
 // places, and bare http(s) URLs for browser pages. Parsing is purely syntactic
 // (no workspace root or code hosts; see workspaceLinkResolver.ts), and
 // formatting is canonical, so parse(format(link)) gives back the same link.
@@ -15,7 +15,7 @@ import type {
   WorkspacePlace,
 } from "./workspacePlace";
 
-const SCHEME = "omnigent://";
+const SCHEME = "pantheon://";
 const PULL_REQUEST_VIEWS: readonly PullRequestView[] = [
   "summary",
   "comments",
@@ -147,7 +147,7 @@ class Params {
 
 function needsId(kind: string, id: string | undefined): string {
   if (id === undefined || id === "")
-    refuse(`A ${kind} link needs an ID, as in omnigent://${kind}/<id>.`);
+    refuse(`A ${kind} link needs an ID, as in pantheon://${kind}/<id>.`);
   return id;
 }
 
@@ -257,7 +257,7 @@ function parsePlace(kind: string, id: string | undefined, params: Params): Works
       return url === null ? { kind } : { kind, url: parseWebUrl(url) };
     }
     default:
-      refuse(`Omnigent has no workspace place “${kind}”.`);
+      refuse(`Pantheon has no workspace place “${kind}”.`);
   }
 }
 
@@ -269,7 +269,7 @@ function decodeSegment(segment: string): string {
   }
 }
 
-function parseOmnigentLink(text: string): { link: WorkspaceLink; ignored: string[] } {
+function parsePantheonLink(text: string): { link: WorkspaceLink; ignored: string[] } {
   const rest = text.slice(SCHEME.length);
   const hashAt = rest.indexOf("#");
   const withoutHash = hashAt === -1 ? rest : rest.slice(0, hashAt);
@@ -294,14 +294,14 @@ export function parseWorkspaceLink(text: string): ParsedWorkspaceLink {
   const trimmed = text.trim();
   try {
     if (trimmed.slice(0, SCHEME.length).toLowerCase() === SCHEME) {
-      return { ok: true, ...parseOmnigentLink(trimmed) };
+      return { ok: true, ...parsePantheonLink(trimmed) };
     }
     if (/^https?:\/\//i.test(trimmed)) {
       return { ok: true, link: { place: { kind: "web", url: parseWebUrl(trimmed) } }, ignored: [] };
     }
     return {
       ok: false,
-      reason: "That isn't a workspace link. It should start with omnigent:// or https://.",
+      reason: "That isn't a workspace link. It should start with pantheon:// or https://.",
     };
   } catch (error) {
     if (error instanceof LinkError) return { ok: false, reason: error.message };

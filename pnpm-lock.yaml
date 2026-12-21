@@ -149,7 +149,7 @@ importers:
 
   examples/extensions/hello-page/web:
     dependencies:
-      '@omnigent/extension-sdk':
+      '@pantheon/extension-sdk':
         specifier: workspace:*
         version: link:../../../../sdks/web-extension
     devDependencies:

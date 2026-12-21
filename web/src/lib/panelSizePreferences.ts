@@ -54,7 +54,7 @@ export type PanelSizePreferenceKey = (typeof WIDTH_KEYS)[number];
 /** A panel remembered as its share of the container it's in. */
 export type PanelSharePreferenceKey = (typeof SHARE_KEYS)[number];
 
-const STORAGE_KEY = "omnigent:panel-size-preferences";
+const STORAGE_KEY = "pantheon:panel-size-preferences";
 
 function isValidWidth(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;

@@ -30,8 +30,8 @@ const SCAN_INTERVAL_MS = 100;
  * the watcher writes the no-answer line when the app is gone.
  */
 const ASKPASS_SCRIPT = `#!/bin/sh
-dir=$OMNIGENT_SSH_ASKPASS_DIR
-app=$OMNIGENT_SSH_ASKPASS_APP_PID
+dir=$PANTHEON_SSH_ASKPASS_DIR
+app=$PANTHEON_SSH_ASKPASS_APP_PID
 ask=$dir/q.$$
 reply=$dir/r.$$
 watch=
@@ -39,7 +39,7 @@ umask 077
 trap 'rm -f "$ask.tmp" "$ask" "$reply"; [ -z "$watch" ] || kill "$watch" 2>/dev/null' EXIT
 mkfifo "$reply" || exit 1
 exec 3<>"$reply" || exit 1
-printf '%s\\n%s\\n%s' "$OMNIGENT_SSH_ASKPASS_TOKEN" "$SSH_ASKPASS_PROMPT" "$1" >"$ask.tmp" || exit 1
+printf '%s\\n%s\\n%s' "$PANTHEON_SSH_ASKPASS_TOKEN" "$SSH_ASKPASS_PROMPT" "$1" >"$ask.tmp" || exit 1
 mv "$ask.tmp" "$ask" || exit 1
 (
   while kill -0 "$app" 2>/dev/null && kill -0 $$ 2>/dev/null; do sleep 1; done
@@ -217,9 +217,9 @@ async function createAskpass({ dir, onPrompt }) {
     env: {
       SSH_ASKPASS: scriptPath,
       SSH_ASKPASS_REQUIRE: "force",
-      OMNIGENT_SSH_ASKPASS_DIR: dir,
-      OMNIGENT_SSH_ASKPASS_APP_PID: String(process.pid),
-      OMNIGENT_SSH_ASKPASS_TOKEN: token,
+      PANTHEON_SSH_ASKPASS_DIR: dir,
+      PANTHEON_SSH_ASKPASS_APP_PID: String(process.pid),
+      PANTHEON_SSH_ASKPASS_TOKEN: token,
     },
     close,
   };

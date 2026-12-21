@@ -26,14 +26,14 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.server.routes import _host_launch
-from omnigent.server.routes import sessions as _sessions_facade
-from omnigent.server.routes._sessions import common as _sessions_common
-from omnigent.server.routes._sessions import orchestration as _sessions_orchestration
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.server.routes import _host_launch
+from pantheon.server.routes import sessions as _sessions_facade
+from pantheon.server.routes._sessions import common as _sessions_common
+from pantheon.server.routes._sessions import orchestration as _sessions_orchestration
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.host_store import HostStore
 from tests.server.helpers import create_test_session
 
 pytestmark = pytest.mark.asyncio
@@ -131,7 +131,7 @@ async def test_each_archive_reports_its_own_session_event(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Archive, unarchive and archive again report two archives; a repeat reports none."""
-    from omnigent.server.scheduled import session_triggers
+    from pantheon.server.scheduled import session_triggers
 
     seen: list[tuple[str, str, str | None]] = []
     monkeypatch.setattr(
@@ -502,7 +502,7 @@ async def test_failed_archive_leaves_session_running(
         with patch.object(_sessions_orchestration, "_stop_session_via_runner", mock_stop):
             resp = await client.patch(
                 f"/v1/sessions/{session_id}",
-                json={"archived": True, "labels": {"omnigent.pinned.someone": "1"}},
+                json={"archived": True, "labels": {"pantheon.pinned.someone": "1"}},
             )
             await _drain_detached_stops()
         assert resp.status_code >= 400

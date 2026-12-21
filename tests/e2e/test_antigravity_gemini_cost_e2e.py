@@ -15,7 +15,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.harnesses.antigravity_native import reader as agy_reader
+from pantheon.harnesses.antigravity_native import reader as agy_reader
 from tests._helpers.live_server import HarnessCredentials, start_live_server, terminate_process
 from tests._helpers.model_catalog import offline_catalog_isolated, seed_offline_catalog
 
@@ -47,7 +47,7 @@ def _build_minimal_agent_bundle() -> bytes:
         {
             "spec_version": 1,
             "name": _AGENT_NAME,
-            "executor": {"type": "omnigent", "config": {"harness": "openai-agents"}},
+            "executor": {"type": "pantheon", "config": {"harness": "openai-agents"}},
             "llm": {"model": _AGENT_NAME, "connection": {"api_key": "test-key"}},
         }
     ).encode()

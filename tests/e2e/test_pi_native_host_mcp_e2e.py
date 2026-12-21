@@ -1,7 +1,7 @@
 """Real Pi connects to MCP servers that only Claude Code, Codex and Cursor configure.
 
 Run with ``pytest tests/e2e/test_pi_native_host_mcp_e2e.py -v``. Needs a Pi CLI
-with built-in MCP (0.99 or newer) on ``PATH`` or in ``OMNIGENT_PI_PATH``. The
+with built-in MCP (0.99 or newer) on ``PATH`` or in ``PANTHEON_PI_PATH``. The
 host home, Pi agent dir and server are temporary; no model is called.
 """
 
@@ -19,9 +19,9 @@ from pathlib import Path
 import click
 import pytest
 
-from omnigent.harnesses.pi_native.credentials import PiProviderConfig, pi_native_provider_launch
-from omnigent.harnesses.pi_native.main import pi_version, resolve_pi_executable
-from omnigent.host import mcp_inventory
+from pantheon.harnesses.pi_native.credentials import PiProviderConfig, pi_native_provider_launch
+from pantheon.harnesses.pi_native.main import pi_version, resolve_pi_executable
+from pantheon.host import mcp_inventory
 from tests._helpers.live_server import find_free_port, terminate_process
 
 _FIXTURES = Path(__file__).parents[1] / "tools" / "fixtures"
@@ -147,7 +147,7 @@ def test_managed_pi_session_connects_to_host_servers(
     (pi_agent / "mcp.json").write_text(user_config, encoding="utf-8")
     monkeypatch.setenv("PI_CODING_AGENT_DIR", str(pi_agent))
     provider = PiProviderConfig(
-        provider_id="omnigent",
+        provider_id="pantheon",
         base_url="http://127.0.0.1:9/v1",
         api="openai-completions",
         model="demo-model",

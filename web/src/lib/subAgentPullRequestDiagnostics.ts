@@ -37,7 +37,7 @@ export function formatSubAgentReadFailure(failure: SubAgentReadFailure): string 
     ...(failure.childSessionId ? [`child=${failure.childSessionId}`] : []),
     ...(failure.status !== undefined ? [`status=${failure.status}`] : []),
   ];
-  return `[omnigent] sub-agent pull requests read failed ${fields.join(" ")}`;
+  return `[pantheon] sub-agent pull requests read failed ${fields.join(" ")}`;
 }
 
 // What `fetch` rejects with when the request never got an answer: Chromium, Firefox and WebKit.

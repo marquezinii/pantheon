@@ -26,7 +26,7 @@ const {
 } = require("../src/ssh_connect");
 const { IDENTITY_START, IDENTITY_END } = require("../src/arcaIdentity");
 
-const SERVER = "https://example.cloud.databricks.com/omnigent";
+const SERVER = "https://example.cloud.databricks.com/pantheon";
 const sleep = (ms) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
@@ -74,17 +74,17 @@ describe("remote scripts", () => {
     for (const script of [loginScript(SERVER), hostScript(SERVER), installScript()]) {
       assert.match(remoteCommand(script), /^sh -c '[^'\\]*'$/);
     }
-    assert.match(loginScript(SERVER), /BROWSER=none \$group omnigent login "https:/);
+    assert.match(loginScript(SERVER), /BROWSER=none \$group pantheon login "https:/);
   });
 });
 
 describe("loginScript on a real shell", () => {
-  /** A fake `omnigent` in ~/.local/bin that starts a child, like the CLI it wraps. */
+  /** A fake `pantheon` in ~/.local/bin that starts a child, like the CLI it wraps. */
   function fakeHome(t, body) {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), "ssh-login-test-"));
     t.after(() => fs.rmSync(home, { recursive: true, force: true }));
     fs.mkdirSync(path.join(home, ".local", "bin"), { recursive: true });
-    const script = path.join(home, ".local", "bin", "omnigent");
+    const script = path.join(home, ".local", "bin", "pantheon");
     fs.writeFileSync(script, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
     return home;
   }
@@ -181,7 +181,7 @@ describe("loginScript on a real shell", () => {
     );
   }
 
-  it("returns the login's own exit code, including 127 when omnigent is missing", async (t) => {
+  it("returns the login's own exit code, including 127 when pantheon is missing", async (t) => {
     const ok = runLogin(fakeHome(t, "exit 0"));
     assert.equal((await ok.exited).code, 0, "stdin still open: the watchdog must not block exit");
     ok.child.stdin.end();
@@ -230,7 +230,7 @@ describe("signInLinkRefusal", () => {
     "a workspace on the server's own origin, as the E2E's stand-in workspace": [
       databricksLink("https://127.0.0.1:8443", 8021),
       null,
-      "https://127.0.0.1:8443/api/2.0/omnigent",
+      "https://127.0.0.1:8443/api/2.0/pantheon",
     ],
     "another site posing as the server's page": [
       "Opening browser for login: https://evil.example/auth/cli",
@@ -333,7 +333,7 @@ function fakeSession({ logins, host = { code: 0, stdout: statusOutput(), stderr:
         calls.push("cancel-exec");
         finish({ code: null, stdout: "", stderr: "", timedOut: false });
       };
-      if (script.includes("omnigent login")) {
+      if (script.includes("pantheon login")) {
         const step = logins[loginRuns];
         loginRuns += 1;
         calls.push("exec login");
@@ -349,7 +349,7 @@ function fakeSession({ logins, host = { code: 0, stdout: statusOutput(), stderr:
           await sleep(10);
           if (!canceled) finish({ code: step.code, stdout: "", stderr: step.stderr ?? "" });
         })();
-      } else if (script.includes("omnigent host")) {
+      } else if (script.includes("pantheon host")) {
         calls.push("exec host");
         finish({ ...host, timedOut: false });
       } else {
@@ -459,7 +459,7 @@ describe("runSshConnect", () => {
   it("asks before installing a missing CLI, pipes the bundled installer, then signs in again", async () => {
     const session = fakeSession({
       logins: [
-        { lines: ["sh: 1: exec: omnigent: not found"], code: 127 },
+        { lines: ["sh: 1: exec: pantheon: not found"], code: 127 },
         { lines: [authorizeLink(8020)], code: 0 },
       ],
     });
@@ -490,7 +490,7 @@ describe("runSshConnect", () => {
     "this build has no bundled installer": [
       { logins: [{ lines: [], code: 127 }] },
       { readInstallScript: () => null },
-      "This build doesn't include the Omnigent installer.",
+      "This build doesn't include the Pantheon installer.",
     ],
     "the installer fails": [
       {
@@ -498,14 +498,14 @@ describe("runSshConnect", () => {
         install: { code: 1, stderr: "Error: uv: no space left" },
       },
       {},
-      "Installing Omnigent on my-ec2 failed: uv: no space left",
+      "Installing Pantheon on my-ec2 failed: uv: no space left",
     ],
     "the installer times out": [
       { logins: [{ lines: [], code: 127 }], install: { code: null, timedOut: true } },
       {},
-      "Installing Omnigent on my-ec2 timed out.",
+      "Installing Pantheon on my-ec2 timed out.",
     ],
-    "omnigent is still missing after installing": [
+    "pantheon is still missing after installing": [
       {
         logins: [
           { lines: [], code: 127 },
@@ -513,7 +513,7 @@ describe("runSshConnect", () => {
         ],
       },
       {},
-      "Omnigent still isn't on the PATH on my-ec2.",
+      "Pantheon still isn't on the PATH on my-ec2.",
     ],
   };
   for (const [label, [script, overrides, error]] of Object.entries(installFailures)) {
@@ -691,7 +691,7 @@ describe("runSshConnect", () => {
 
     assert.equal(
       (await runSshConnect(ctx)).error,
-      "Starting the Omnigent host on my-ec2 failed: not signed in",
+      "Starting the Pantheon host on my-ec2 failed: not signed in",
     );
   });
 });
@@ -926,7 +926,7 @@ describe("createSshSession", () => {
       }
       setImmediate(() => {
         // Sign-in succeeds, then the shared connection drops before the next step.
-        if (line.includes("omnigent login")) master.emit("exit", 255);
+        if (line.includes("pantheon login")) master.emit("exit", 255);
         child.emit("close", 0);
       });
       return child;
@@ -943,10 +943,10 @@ describe("createSshSession", () => {
 
     assert.deepEqual(result, {
       ok: false,
-      error: "Starting the Omnigent host on my-ec2 failed: the connection closed",
+      error: "Starting the Pantheon host on my-ec2 failed: the connection closed",
     });
-    assert.ok(spawned.some((line) => line.includes("omnigent login")));
-    assert.ok(!spawned.some((line) => line.includes("omnigent host")), spawned.join("\n"));
+    assert.ok(spawned.some((line) => line.includes("pantheon login")));
+    assert.ok(!spawned.some((line) => line.includes("pantheon host")), spawned.join("\n"));
   });
 
   // The master either exits when asked, or is killed once the grace period ends.
@@ -1031,8 +1031,8 @@ describe("createSshSession", () => {
     await session.forwardLocal(8021);
     await session.cancelLocal(8021);
     await session.holdRemote(8020);
-    await session.forwardSocket("/tmp/s/w1.sock", "/tmp/omnigent-workspace-ab/workspace.sock");
-    await session.cancelSocket("/tmp/s/w1.sock", "/tmp/omnigent-workspace-ab/workspace.sock");
+    await session.forwardSocket("/tmp/s/w1.sock", "/tmp/pantheon-workspace-ab/workspace.sock");
+    await session.cancelSocket("/tmp/s/w1.sock", "/tmp/pantheon-workspace-ab/workspace.sock");
     await session.exec("true").promise;
 
     // The user's config reaches the connection and commands, but never its ControlMaster,
@@ -1064,14 +1064,14 @@ describe("createSshSession", () => {
         ...control,
         "forward",
         "-L",
-        "/tmp/s/w1.sock:/tmp/omnigent-workspace-ab/workspace.sock",
+        "/tmp/s/w1.sock:/tmp/pantheon-workspace-ab/workspace.sock",
         "my-ec2",
       ],
       [
         ...control,
         "cancel",
         "-L",
-        "/tmp/s/w1.sock:/tmp/omnigent-workspace-ab/workspace.sock",
+        "/tmp/s/w1.sock:/tmp/pantheon-workspace-ab/workspace.sock",
         "my-ec2",
       ],
       [

@@ -245,7 +245,7 @@ def test_space_answers_pending_input_and_follows_the_inbox(page: Page, spaces_se
     )
     question_card = _card(frame, _QUESTION_TITLE)
     push_card = _card(frame, _PERMISSION_TITLE)
-    # Answer comes from Omnigent's report of waiting sessions. (The card's status line comes
+    # Answer comes from Pantheon's report of waiting sessions. (The card's status line comes
     # from the space's own poll; these runner-less sessions read as idle there.)
     for card in (question_card, push_card):
         expect(card.get_by_role("button", name="Answer")).to_be_visible(timeout=_UI_MS)

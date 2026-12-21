@@ -1,6 +1,6 @@
-# Deploying Omnigent
+# Deploying Pantheon
 
-Omnigent ships several ways to deploy the server, organized by
+Pantheon ships several ways to deploy the server, organized by
 target platform. Pick the one that matches your environment.
 
 Deploying buys you a stable URL: sessions become reachable from any device,
@@ -11,11 +11,11 @@ the machines that register as hosts (see [Execution model](#execution-model)).
 ## Deploy in one click
 
 No local tooling needed. Pick a platform, click the button, and your
-Omnigent server is live with HTTPS in a few minutes.
+Pantheon server is live with HTTPS in a few minutes.
 
 | Platform | Button | Docs |
 |---|---|---|
-| **Render** | [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/omnigent-ai/omnigent) | [`render/README.md`](render/README.md) |
+| **Render** | [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/marquezinii/pantheon) | [`render/README.md`](render/README.md) |
 | **Railway** | *(button pending; see below)* | [`railway/README.md`](railway/README.md) |
 
 <!-- TODO(oss-release): publish the Railway template at railway.com/new/template
@@ -28,7 +28,7 @@ Both provision a managed Postgres database automatically and default to the
 built-in `accounts` auth provider, so a fresh deploy is multi-user with no
 external IdP. First boot auto-creates an admin (password in the service
 logs); invite teammates from the web UI. Prefer your own IdP? Switch to OIDC
-after deploy by setting the `OMNIGENT_OIDC_*` vars (auth stays enabled; the
+after deploy by setting the `PANTHEON_OIDC_*` vars (auth stays enabled; the
 issuer is what flips the mode); see the platform README for both
 walkthroughs.
 
@@ -112,7 +112,7 @@ deploy/
 │
 └── docker/            ← common Docker image + compose stack
     ├── Dockerfile         multi-stage slim image (node web build → python builder → runtime)
-    ├── docker-compose.yaml   omnigent + postgres for any Docker host
+    ├── docker-compose.yaml   pantheon + postgres for any Docker host
     ├── entrypoint.py
     ├── .env.example
     ├── README.md
@@ -136,10 +136,10 @@ deploy/
 | Deploy on a Databricks workspace (Lakebase + UC Volumes), self-managed | Databricks Apps | [`databricks/README.md`](databricks/README.md): uses Asset Bundles |
 
 > **On Databricks?** The fully managed
-> [Omnigent on Databricks](https://docs.databricks.com/aws/en/omnigent/)
+> [Pantheon on Databricks](https://docs.databricks.com/aws/en/pantheon/)
 > (Beta) is the recommended path: Databricks operates the server for
 > you, wired to workspace identity, Foundation Models, Unity Gateway, and
-> MLflow Tracing. Enable the **Omnigent** preview in your workspace
+> MLflow Tracing. Enable the **Pantheon** preview in your workspace
 > settings. The self-managed Databricks Apps bundle above is for when
 > you need control the managed service does not expose yet.
 
@@ -250,7 +250,7 @@ See [`designs/SPACES.md`](../designs/SPACES.md) for details.
 
 ## Execution model
 
-Omnigent runs in two pieces that talk to each other over a
+Pantheon runs in two pieces that talk to each other over a
 WebSocket tunnel:
 
 - **Server**: the FastAPI app you deploy here. Handles HTTP / SSE
@@ -262,7 +262,7 @@ WebSocket tunnel:
 
 The deploy options here are all about the server. Runners aren't
 deployed; every user launches one on their own machine with
-`omnigent run …  --server <url>` or `omnigent claude  --server <url>`.
+`pantheon run …  --server <url>` or `pantheon claude  --server <url>`.
 
 This separation is why the server image is small (no `tmux`, no
 harness SDKs, no LLM API keys in the image) and why no agent code
@@ -274,7 +274,7 @@ Once the server is up, sign in from your machine. The token is reused by
 `run`, `attach`, and `host`:
 
 ```bash
-omnigent login https://your-host
+pantheon login https://your-host
 ```
 
 `login` detects the server's auth mode automatically. Built-in accounts,
@@ -291,7 +291,7 @@ clients: their next login cannot complete until they are updated. Existing
 sessions and refresh grants keep their normal expiry and revocation behavior.
 Browser-only login and the other authentication modes are unchanged.
 
-An old client's empty login request opens an **Update Omnigent to sign in**
+An old client's empty login request opens an **Update Pantheon to sign in**
 page. CLI users should run `omni upgrade` and retry their login; mobile users
 should update the app through their normal distribution channel; Slack users
 need their administrator to update the integration. The terminal or Slack
@@ -316,7 +316,7 @@ provider. The old client must show the upgrade page without signing in; the
 updated client must complete fresh sign-in and browser approval. Preserve
 PKCE and consent enforcement if rolling back an unrelated deployment issue.
 
-Updated clients send proof in `X-Omnigent-Code-Verifier`; proxies must forward
+Updated clients send proof in `X-Pantheon-Code-Verifier`; proxies must forward
 this header without logging it. Query-based proof remains supported for API
 compatibility, so do not retain `/auth/cli-poll` query strings either: a ticket
 and verifier together can redeem an approved login. Approval requires a browser
@@ -325,15 +325,15 @@ runner tokens, and refresh-issued tokens cannot approve it. Existing sessions
 remain valid elsewhere. Generic OIDC ticket flows require fresh IdP authentication
 and a signed ID token with `auth_time` at or after the reauthentication request.
 Verify that your IdP honors `prompt=login` with a positive `max_age` (300 seconds
-by default; `OMNIGENT_OIDC_REAUTH_MAX_AGE` changes it) and supplies `auth_time`;
+by default; `PANTHEON_OIDC_REAUTH_MAX_AGE` changes it) and supplies `auth_time`;
 missing or stale claims fail closed. GitHub OAuth may reuse its provider session,
 but still requires ticket-specific browser sign-in and approval.
 For an IdP that cannot supply a fresh `auth_time` (for example, Cloudflare
-Access), set `OMNIGENT_OIDC_REQUIRE_REAUTH=0`. The server still sends
+Access), set `PANTHEON_OIDC_REQUIRE_REAUTH=0`. The server still sends
 `prompt=login` and requires PKCE, ticket-specific sign-in, and approval, but it
 no longer verifies that the IdP asked for credentials again.
 If the IdP fails the sign-in when asked to re-authenticate (for example,
-self-managed GitLab), also set `OMNIGENT_OIDC_REAUTH_PROMPT=0` to stop sending
+self-managed GitLab), also set `PANTHEON_OIDC_REAUTH_PROMPT=0` to stop sending
 `prompt=login` and `max_age`. The IdP then reuses its session, so only the
 ticket-specific approval screen confirms the request.
 Polling responses forbid caching, including successful credential responses.
@@ -347,29 +347,29 @@ Then register the machine as a host, so sessions created in the web UI can
 run on it:
 
 ```bash
-omnigent host https://your-host
+pantheon host https://your-host
 ```
 
 Or point a one-off run at the server directly:
 
 ```bash
-omnigent run path/to/agent.yaml --server https://your-host
+pantheon run path/to/agent.yaml --server https://your-host
 ```
 
 ## Run hosts in cloud sandboxes
 
 Don't want a laptop to be the host? Run the host in a cloud sandbox instead.
 
-**From the CLI (Modal, Daytona, Blaxel, Islo, or E2B).** Install the provider extra when needed (`pip install 'omnigent[modal]'`, `'omnigent[daytona]'`, `'omnigent[blaxel]'`, or `'omnigent[e2b]'`; Islo uses the built-in HTTP client). Authenticate with `modal token new`, `DAYTONA_API_KEY`, Blaxel's `BL_WORKSPACE` and `BL_API_KEY`, `ISLO_API_KEY`, or `E2B_API_KEY`. Then run:
+**From the CLI (Modal, Daytona, Blaxel, Islo, or E2B).** Install the provider extra when needed (`pip install 'pantheon[modal]'`, `'pantheon[daytona]'`, `'pantheon[blaxel]'`, or `'pantheon[e2b]'`; Islo uses the built-in HTTP client). Authenticate with `modal token new`, `DAYTONA_API_KEY`, Blaxel's `BL_WORKSPACE` and `BL_API_KEY`, `ISLO_API_KEY`, or `E2B_API_KEY`. Then run:
 
 ```bash
-omnigent sandbox create --provider modal     # or --provider daytona / blaxel / islo / e2b
-omnigent sandbox connect --provider modal --sandbox-id <id> --server https://your-host
+pantheon sandbox create --provider modal     # or --provider daytona / blaxel / islo / e2b
+pantheon sandbox connect --provider modal --sandbox-id <id> --server https://your-host
 ```
 
 > [!NOTE]
 > Modal caps sandbox lifetime at 24 hours. Re-run `create` + `connect` to
-> roll the host onto a fresh sandbox. Daytona and Islo have no Omnigent-imposed
+> roll the host onto a fresh sandbox. Daytona and Islo have no Pantheon-imposed
 > lifetime cap; Daytona Tier 1/2 orgs restrict egress to an allowlist; see
 > [`daytona/README.md`](daytona/README.md#prerequisites) for your options. E2B
 > shares Modal's 24-hour cap **and** boots from a pre-built E2B *template*
@@ -382,7 +382,7 @@ omnigent sandbox connect --provider modal --sandbox-id <id> --server https://you
 server provision a sandbox, start a host in it, and run the session there.
 No laptop, no CLI steps per session; the sandbox is terminated when the
 session is deleted. Configuration is a `sandbox:` section in the server
-config (`omnigent server -c config.yaml`, or `<data_dir>/config.yaml`):
+config (`pantheon server -c config.yaml`, or `<data_dir>/config.yaml`):
 
 ```yaml
 sandbox:
@@ -461,12 +461,12 @@ own schedule: the first sweep runs at a random point within the first
 the host table at the same moment. Both `terminate_after_offline_days` and
 `sweep_interval_s` must be positive integers.
 
-**The host image.** Most sandboxes boot from the official prebaked host image (`ghcr.io/omnigent-ai/omnigent-host:latest`, published by CI from the `host` target of [`docker/Dockerfile`](docker/Dockerfile)), so the host starts in seconds instead of installing Omnigent at boot. The image ships the coding-harness CLIs (`claude`, `codex`, `pi`, `kiro-cli`). Blaxel uses `blaxel/omnigent-host:latest`, which combines this host runtime with Blaxel's required `sandbox-api`. E2B uses its provider template. Gensee uses a provider-managed runtime rather than this registry-image setting. To use a custom image with a provider that accepts one, build the same `host` target and point the provider config at it:
+**The host image.** Most sandboxes boot from the official prebaked host image (`ghcr.io/marquezinii/pantheon-host:latest`, published by CI from the `host` target of [`docker/Dockerfile`](docker/Dockerfile)), so the host starts in seconds instead of installing Pantheon at boot. The image ships the coding-harness CLIs (`claude`, `codex`, `pi`, `kiro-cli`). Blaxel uses `blaxel/pantheon-host:latest`, which combines this host runtime with Blaxel's required `sandbox-api`. E2B uses its provider template. Gensee uses a provider-managed runtime rather than this registry-image setting. To use a custom image with a provider that accepts one, build the same `host` target and point the provider config at it:
 
 ```bash
 docker build -f docker/Dockerfile --target host \
-  -t docker.io/<you>/omnigent-host:latest .
-docker push docker.io/<you>/omnigent-host:latest
+  -t docker.io/<you>/pantheon-host:latest .
+docker push docker.io/<you>/pantheon-host:latest
 ```
 
 ```yaml
@@ -474,10 +474,10 @@ sandbox:
   provider: modal
   server_url: https://your-host
   modal:
-    image: docker.io/<you>/omnigent-host:latest
+    image: docker.io/<you>/pantheon-host:latest
 ```
 
-For private registries, set `OMNIGENT_MODAL_REGISTRY_SECRET` on the server to the name of a Modal secret holding `REGISTRY_USERNAME` and `REGISTRY_PASSWORD`. For CLI-launched sandboxes, `OMNIGENT_MODAL_HOST_IMAGE`, `OMNIGENT_DAYTONA_HOST_IMAGE`, `OMNIGENT_BLAXEL_HOST_IMAGE`, or `OMNIGENT_ISLO_HOST_IMAGE` overrides the image.
+For private registries, set `PANTHEON_MODAL_REGISTRY_SECRET` on the server to the name of a Modal secret holding `REGISTRY_USERNAME` and `REGISTRY_PASSWORD`. For CLI-launched sandboxes, `PANTHEON_MODAL_HOST_IMAGE`, `PANTHEON_DAYTONA_HOST_IMAGE`, `PANTHEON_BLAXEL_HOST_IMAGE`, or `PANTHEON_ISLO_HOST_IMAGE` overrides the image.
 
 **LLM credentials for managed sessions.** A fresh sandbox has no API keys.
 Park your provider credentials in a [Modal secret](https://modal.com/secrets)
@@ -485,15 +485,15 @@ and list it in the config. Its env vars are injected into every managed
 sandbox, and the in-sandbox host forwards the standard harness credential
 vars (`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
 `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_ACCESS_TOKEN`, `OPENAI_API_KEY`,
-`OPENAI_BASE_URL`, `GEMINI_API_KEY`, plus their `OMNIGENT_`-prefixed
+`OPENAI_BASE_URL`, `GEMINI_API_KEY`, plus their `PANTHEON_`-prefixed
 aliases) to its runners:
 
 ```bash
-modal secret create omnigent-llm \
-  OMNIGENT_ANTHROPIC_API_KEY=sk-ant-… OPENAI_API_KEY=sk-…
+modal secret create pantheon-llm \
+  PANTHEON_ANTHROPIC_API_KEY=sk-ant-… OPENAI_API_KEY=sk-…
 ```
 
-Prefer `OMNIGENT_ANTHROPIC_API_KEY` for Claude Code API-key auth. Omnigent
+Prefer `PANTHEON_ANTHROPIC_API_KEY` for Claude Code API-key auth. Pantheon
 resolves it into Claude Code's `apiKeyHelper`, avoiding a raw
 `ANTHROPIC_API_KEY` in the Claude CLI process.
 
@@ -502,7 +502,7 @@ sandbox:
   provider: modal
   server_url: https://your-host
   modal:
-    secrets: [omnigent-llm]
+    secrets: [pantheon-llm]
 ```
 
 For Daytona, Blaxel, and Islo, list server environment variable names under `sandbox.daytona.env`, `sandbox.blaxel.env`, or `sandbox.islo.env`. The launcher copies the current server values into each sandbox:
@@ -523,7 +523,7 @@ token as `CLAUDE_CODE_OAUTH_TOKEN` in the secret. A **ChatGPT
 Business/Enterprise plan** works the same way via a
 [Codex access token](https://developers.openai.com/codex/enterprise/access-tokens)
 stored as `CODEX_ACCESS_TOKEN`. For gateway setups or other env vars beyond
-the standard set, add `OMNIGENT_RUNNER_ENV_PASSTHROUGH=NAME1,NAME2` to the
+the standard set, add `PANTHEON_RUNNER_ENV_PASSTHROUGH=NAME1,NAME2` to the
 secret to name the extra vars the host should forward to runners.
 
 **Private repositories.** Managed sessions can clone a repository as the
@@ -536,22 +536,22 @@ See the [`modal`](modal/README.md), [`daytona`](daytona/README.md), [`blaxel`](b
 
 ## Auth
 
-Auth is driven by a single switch, `OMNIGENT_AUTH_ENABLED`. The framework
-default (a bare local `omnigent server`) leaves it off: single-user
+Auth is driven by a single switch, `PANTHEON_AUTH_ENABLED`. The framework
+default (a bare local `pantheon server`) leaves it off: single-user
 `header` mode, no login. The containerized deploys here (Docker / HF / Render /
-Railway / Modal / Fly) set `OMNIGENT_AUTH_ENABLED=1` by default in their
+Railway / Modal / Fly) set `PANTHEON_AUTH_ENABLED=1` by default in their
 entrypoints,
 since a network-exposed instance should be authenticated. With the switch on,
-the mode is chosen by your config: supply the `OMNIGENT_OIDC_*` vars and you
+the mode is chosen by your config: supply the `PANTHEON_OIDC_*` vars and you
 get `oidc`, otherwise you get the built-in `accounts` flow.
-`OMNIGENT_AUTH_PROVIDER` is an explicit escape hatch that pins the mode and
+`PANTHEON_AUTH_PROVIDER` is an explicit escape hatch that pins the mode and
 overrides this auto-selection.
 
 | Mode | When to use | What's needed |
 |---|---|---|
-| `accounts` (deploy default) | Standalone deploy, no external IdP: built-in username/password with first-user-is-admin bootstrap and UI-based invites. Opt in with `OMNIGENT_AUTH_ENABLED=1` (and no OIDC vars). | Set `OMNIGENT_ACCOUNTS_COOKIE_SECRET` (or let `bootstrap.sh` mint it) and `OMNIGENT_ACCOUNTS_BASE_URL` (public URL). On first boot, set the admin password via the web Create-admin form, the terminal prompt, or `--admin-password` / `OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD`. |
-| `oidc` | Standalone deploy with your own IdP: server handles the full login flow | Set `OMNIGENT_AUTH_ENABLED=1` and the `OMNIGENT_OIDC_*` env vars; the presence of `OMNIGENT_OIDC_ISSUER` selects OIDC (or pin `OMNIGENT_AUTH_PROVIDER=oidc`). Requires HTTPS (the session cookie uses the `__Host-` prefix). |
-| `header` | Behind an existing SSO proxy (oauth2-proxy, AWS ALB OIDC, Cloudflare Access, Tailscale Funnel, …) that injects an identity header | The default when `OMNIGENT_AUTH_ENABLED` is off; or pin `OMNIGENT_AUTH_PROVIDER=header`. Reads `X-Forwarded-Email` by default; set `OMNIGENT_AUTH_HEADER` for proxies that use another name (e.g. `Cf-Access-Authenticated-User-Email`), and `OMNIGENT_AUTH_HEADER_STRIP_PREFIX=accounts.google.com:` for Google IAP. Proxy MUST strip any inbound copy of the header from clients. Missing headers are always rejected. |
+| `accounts` (deploy default) | Standalone deploy, no external IdP: built-in username/password with first-user-is-admin bootstrap and UI-based invites. Opt in with `PANTHEON_AUTH_ENABLED=1` (and no OIDC vars). | Set `PANTHEON_ACCOUNTS_COOKIE_SECRET` (or let `bootstrap.sh` mint it) and `PANTHEON_ACCOUNTS_BASE_URL` (public URL). On first boot, set the admin password via the web Create-admin form, the terminal prompt, or `--admin-password` / `PANTHEON_ACCOUNTS_INIT_ADMIN_PASSWORD`. |
+| `oidc` | Standalone deploy with your own IdP: server handles the full login flow | Set `PANTHEON_AUTH_ENABLED=1` and the `PANTHEON_OIDC_*` env vars; the presence of `PANTHEON_OIDC_ISSUER` selects OIDC (or pin `PANTHEON_AUTH_PROVIDER=oidc`). Requires HTTPS (the session cookie uses the `__Host-` prefix). |
+| `header` | Behind an existing SSO proxy (oauth2-proxy, AWS ALB OIDC, Cloudflare Access, Tailscale Funnel, …) that injects an identity header | The default when `PANTHEON_AUTH_ENABLED` is off; or pin `PANTHEON_AUTH_PROVIDER=header`. Reads `X-Forwarded-Email` by default; set `PANTHEON_AUTH_HEADER` for proxies that use another name (e.g. `Cf-Access-Authenticated-User-Email`), and `PANTHEON_AUTH_HEADER_STRIP_PREFIX=accounts.google.com:` for Google IAP. Proxy MUST strip any inbound copy of the header from clients. Missing headers are always rejected. |
 
 > [!NOTE]
 > **Managed sandboxes need `header`/`oidc` or single-user auth.** Each session's
@@ -562,7 +562,7 @@ overrides this auto-selection.
 
 ### Ending accounts sessions
 
-An `accounts` session lasts `OMNIGENT_ACCOUNTS_SESSION_TTL_HOURS` (default 8).
+An `accounts` session lasts `PANTHEON_ACCOUNTS_SESSION_TTL_HOURS` (default 8).
 To end one user's sessions sooner, change the password (Account menu → Change
 password) or have an admin reset it (Members → Reset). Either one invalidates
 the browser sessions, CLI logins, refresh tokens, and unused sign-in links
@@ -574,32 +574,32 @@ mean they keep running. A host that is already connected keeps its connection,
 and still looks online, but launches on it fail, including scheduled runs,
 until it reconnects:
 
-- A host signed in with the user's credentials (`omnigent host` after
-  `omnigent login`) cannot reconnect with them. Run `omnigent login`, then
+- A host signed in with the user's credentials (`pantheon host` after
+  `pantheon login`) cannot reconnect with them. Run `pantheon login`, then
   restart the host.
 - A managed host, which the server starts in a sandbox, connects with its own
   launch token rather than the user's credentials. It needs no login: once it
   reconnects with that token, before the token expires, launches work again.
 
-CLIs need `omnigent login` too.
+CLIs need `pantheon login` too.
 
 Servers running a release without this behaviour keep the user's sessions when
 they change or reset a password. During a rolling upgrade, repeat a change made
 while such instances were still serving.
 
-Rotating `OMNIGENT_ACCOUNTS_COOKIE_SECRET` signs out every user at once: it
+Rotating `PANTHEON_ACCOUNTS_COOKIE_SECRET` signs out every user at once: it
 invalidates all session tokens, CLI logins, and refresh tokens. Unused sign-in
 and invite links are looked up by value, not signed with the secret, so they
 keep working until they expire (sign-in links after
-`OMNIGENT_ACCOUNTS_MAGIC_TTL_MINUTES`, default 10; invites after
-`OMNIGENT_ACCOUNTS_INVITE_TTL_HOURS`, default 72).
+`PANTHEON_ACCOUNTS_MAGIC_TTL_MINUTES`, default 10; invites after
+`PANTHEON_ACCOUNTS_INVITE_TTL_HOURS`, default 72).
 
 ### Browser origin allowlist
 
 Independent of the auth mode above, the server also checks the browser
 `Origin` header on WebSocket handshakes and file-upload POSTs — the only
 signal that tells the user's own web UI apart from some other page open in
-the same browser. Set `OMNIGENT_WS_ALLOWED_ORIGINS` (comma-separated) to
+the same browser. Set `PANTHEON_WS_ALLOWED_ORIGINS` (comma-separated) to
 trust origins beyond the server's own host, e.g. when the web UI is reached
 through a proxy, tunnel, or a domain the server doesn't know about itself.
 
@@ -609,7 +609,7 @@ or rotating subdomains all serve the same deploy (per-workspace subdomains,
 preview environments, a tunnel provider's generated hostnames, …):
 
 ```dotenv
-OMNIGENT_WS_ALLOWED_ORIGINS=https://*.example.com
+PANTHEON_WS_ALLOWED_ORIGINS=https://*.example.com
 ```
 
 This matches `https://foo.example.com` and `https://a.b.example.com` (any
@@ -625,12 +625,12 @@ Microsoft), point the server at your identity provider. In `docker/.env` (or
 your platform's env settings):
 
 ```dotenv
-# Auth is already on (OMNIGENT_AUTH_ENABLED=1) by default in the deploys here.
+# Auth is already on (PANTHEON_AUTH_ENABLED=1) by default in the deploys here.
 # Adding an OIDC issuer flips the mode to single sign-on. No extra flag.
-OMNIGENT_OIDC_ISSUER=https://accounts.google.com     # or https://github.com / your Okta / Entra URL
-OMNIGENT_DOMAIN=agents.yourcompany.com               # your server's domain
-OMNIGENT_OIDC_CLIENT_ID=…
-OMNIGENT_OIDC_CLIENT_SECRET=…
+PANTHEON_OIDC_ISSUER=https://accounts.google.com     # or https://github.com / your Okta / Entra URL
+PANTHEON_DOMAIN=agents.yourcompany.com               # your server's domain
+PANTHEON_OIDC_CLIENT_ID=…
+PANTHEON_OIDC_CLIENT_SECRET=…
 ```
 
 ```bash
@@ -660,14 +660,14 @@ admins: [you@yourcompany.com]         # who can manage members
 
 > [!TIP]
 > Need to let in one outsider, say a contractor on a personal account? Set
-> `OMNIGENT_OIDC_ALLOW_INVITES=1` and send them a one-time invite link,
+> `PANTHEON_OIDC_ALLOW_INVITES=1` and send them a one-time invite link,
 > instead of opening up the whole allowlist.
 
 **Already have a team on built-in accounts?** One command brings everyone
 across when you switch, so they keep their sessions and admin rights:
 
 ```bash
-omnigent debug migrate-accounts-to-oidc <database-url> --domain yourcompany.com \
+pantheon debug migrate-accounts-to-oidc <database-url> --domain yourcompany.com \
   --space-dir /data/spaces
 ```
 
@@ -688,32 +688,32 @@ generic OIDC), see
 > Don't deploy a shared server in header-auth mode unless you run a trusted
 > reverse proxy.
 
-`header` mode (`OMNIGENT_AUTH_PROVIDER=header`) takes the caller's identity
+`header` mode (`PANTHEON_AUTH_PROVIDER=header`) takes the caller's identity
 from a trusted request header — `X-Forwarded-Email` by default. It exists for
 deployments that sit behind an SSO proxy (oauth2-proxy, Cloudflare Access, an
 ALB/OIDC listener, Databricks Apps) that authenticates the user and injects
 that header on every request.
 
 Proxies that authenticate with a different header name set
-`OMNIGENT_AUTH_HEADER` to that name instead of standing up an extra hop to
+`PANTHEON_AUTH_HEADER` to that name instead of standing up an extra hop to
 rename it. For example, behind **Cloudflare Access** (which provides the
 authenticated email in `Cf-Access-Authenticated-User-Email`):
 
 ```dotenv
-OMNIGENT_AUTH_PROVIDER=header
-OMNIGENT_AUTH_HEADER=Cf-Access-Authenticated-User-Email
+PANTHEON_AUTH_PROVIDER=header
+PANTHEON_AUTH_HEADER=Cf-Access-Authenticated-User-Email
 ```
 
 Some proxies namespace the identity they inject. **Google IAP** forwards the
 email in `X-Goog-Authenticated-User-Email` prefixed with `accounts.google.com:`
 (e.g. `accounts.google.com:user@example.com`). Set
-`OMNIGENT_AUTH_HEADER_STRIP_PREFIX` to drop that prefix and recover the bare
+`PANTHEON_AUTH_HEADER_STRIP_PREFIX` to drop that prefix and recover the bare
 email:
 
 ```dotenv
-OMNIGENT_AUTH_PROVIDER=header
-OMNIGENT_AUTH_HEADER=X-Goog-Authenticated-User-Email
-OMNIGENT_AUTH_HEADER_STRIP_PREFIX=accounts.google.com:
+PANTHEON_AUTH_PROVIDER=header
+PANTHEON_AUTH_HEADER=X-Goog-Authenticated-User-Email
+PANTHEON_AUTH_HEADER_STRIP_PREFIX=accounts.google.com:
 ```
 
 In header mode **the server trusts whatever that header says**. If no proxy
@@ -734,7 +734,7 @@ first.
 ## Branding (white-labeling)
 
 Customize the app name, landing heading, and logos with a `branding:` block in
-the server config (`omnigent server -c config.yaml`, or `<data_dir>/config.yaml`
+the server config (`pantheon server -c config.yaml`, or `<data_dir>/config.yaml`
 — `/data/config.yaml` in the Docker stack). Takes effect on the next server
 start.
 
@@ -747,7 +747,7 @@ branding:
     main: logo.png               # branding-assets/logo.png
     loading: loading.webp        # working indicator (falls back to main)
     favicon: favicon.png         # browser-tab icon
-  powered_by: true               # "Powered by Omnigent" credit; false to hide
+  powered_by: true               # "Powered by Pantheon" credit; false to hide
 ```
 
 Logo files must live under a dedicated `branding-assets/` directory beside the
@@ -762,22 +762,22 @@ The values are served over the unauthenticated `GET /v1/info` and
 `GET /v1/branding/logo/<variant>` endpoints so the login screen is branded before
 sign-in. Any unset field keeps its built-in default, so a partial block is fine.
 
-The small "Powered by Omnigent" credit under the landing composer appears only
+The small "Powered by Pantheon" credit under the landing composer appears only
 once you set custom branding; `powered_by: false` hides it even then. It always
-shows the Omnigent mascot, never your logo.
+shows the Pantheon mascot, never your logo.
 
 `server_name` names this particular server, so people who connect the desktop
 app to several servers can tell them apart. It is published in the
-unauthenticated `GET /.well-known/omnigent.json` manifest, not in `/v1/info`.
+unauthenticated `GET /.well-known/pantheon.json` manifest, not in `/v1/info`.
 Desktop builds that read it always show the host next to it, and a name set by
-device policy (`omnigentServerName`) takes precedence. When unset, the desktop shows the
+device policy (`pantheonServerName`) takes precedence. When unset, the desktop shows the
 host; it does not fall back to `app_name`.
 
 ## Curating the New Chat picker
 
 Limit and order what New Chat offers, and choose where a fresh chat starts, with
-two optional keys in the same server config as `branding:` (`omnigent server -c
-config.yaml`, `OMNIGENT_CONFIG`, or `<data_dir>/config.yaml` — `/data/config.yaml`
+two optional keys in the same server config as `branding:` (`pantheon server -c
+config.yaml`, `PANTHEON_CONFIG`, or `<data_dir>/config.yaml` — `/data/config.yaml`
 in the Docker stack). Takes effect on the next server start.
 
 ```yaml
@@ -792,7 +792,7 @@ offered. The server logs a warning at startup for a name it can't offer.
 
 This is display only, not access control: the API, the CLI, the automation and
 project-default pickers, and existing sessions still reach every agent. To
-remove packaged agents everywhere, use `OMNIGENT_SEEDED_AGENTS` ([Trimming the
+remove packaged agents everywhere, use `PANTHEON_SEEDED_AGENTS` ([Trimming the
 packaged built-in agents](docker/README.md#trimming-the-packaged-built-in-agents));
 an agent it removes stays hidden even when `restrict_to_agent_names` lists it.
 Both keys are served on the unauthenticated `GET /v1/info`.

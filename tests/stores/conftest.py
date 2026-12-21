@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
 
 
 @pytest.fixture()
@@ -43,11 +43,11 @@ def conversation_store(db_uri: str) -> SqlAlchemyConversationStore:
 def split_db_conversation_store(tmp_path: Path) -> SqlAlchemyConversationStore:
     """
     :returns: A SqlAlchemyConversationStore with two separate SQLite databases
-        (Omnigent DB + AP/conversations DB) to exercise split-DB routing.
+        (Pantheon DB + AP/conversations DB) to exercise split-DB routing.
     """
-    omnigent_uri = f"sqlite:///{tmp_path}/omnigent.db"
+    pantheon_uri = f"sqlite:///{tmp_path}/pantheon.db"
     conv_uri = f"sqlite:///{tmp_path}/conversations.db"
-    return SqlAlchemyConversationStore(omnigent_uri, conv_uri)
+    return SqlAlchemyConversationStore(pantheon_uri, conv_uri)
 
 
 @pytest.fixture()

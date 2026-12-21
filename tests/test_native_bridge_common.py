@@ -11,11 +11,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.inner.native_attachments import (
+from pantheon.inner.native_attachments import (
     attachment_cache_dir,
     materialize_attachment,
 )
-from omnigent.native import native_bridge_common, owner_claim
+from pantheon.native import native_bridge_common, owner_claim
 from tests._helpers.native_bridge import write_dead_owner_marker
 
 
@@ -128,7 +128,7 @@ def test_prune_retains_entry_when_eligibility_check_fails(
     for bridge_dir in (failing_dir, eligible_dir):
         bridge_dir.mkdir(parents=True)
         write_dead_owner_marker(bridge_dir / "owner.pid")
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda _pid: False)
+    monkeypatch.setattr("pantheon.inner.terminal._process_alive", lambda _pid: False)
 
     def _should_prune(bridge_dir: Path) -> bool:
         if bridge_dir == failing_dir:
@@ -150,7 +150,7 @@ def test_prune_retains_entry_reclaimed_during_eligibility_check(
     bridge_dir.mkdir(parents=True)
     marker = bridge_dir / native_bridge_common.OWNER_PID_FILENAME
     write_dead_owner_marker(marker)
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda _pid: False)
+    monkeypatch.setattr("pantheon.inner.terminal._process_alive", lambda _pid: False)
 
     def _reclaim(_bridge_dir: Path) -> bool:
         marker.write_text(str(os.getpid()), encoding="utf-8")
@@ -205,7 +205,7 @@ def test_reap_invokes_prune_for_every_native_agent(monkeypatch: pytest.MonkeyPat
         SimpleNamespace(key="antigravity"),
         SimpleNamespace(key="opencode"),
     )
-    monkeypatch.setattr("omnigent.harness_plugins.native_agents", lambda: agents)
+    monkeypatch.setattr("pantheon.harness_plugins.native_agents", lambda: agents)
 
     called: list[str] = []
 
@@ -217,18 +217,18 @@ def test_reap_invokes_prune_for_every_native_agent(monkeypatch: pytest.MonkeyPat
         return _prune
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.prune_orphaned_bridge_dirs",
+        "pantheon.harnesses.claude_native.bridge.prune_orphaned_bridge_dirs",
         _recorder("claude", 1),
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge.prune_orphaned_bridge_dirs", _recorder("codex", 2)
+        "pantheon.harnesses.codex_native.bridge.prune_orphaned_bridge_dirs", _recorder("codex", 2)
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.bridge.prune_orphaned_bridge_dirs",
+        "pantheon.harnesses.antigravity_native.bridge.prune_orphaned_bridge_dirs",
         _recorder("antigravity", 3),
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.opencode_native.bridge.prune_orphaned_bridge_dirs",
+        "pantheon.harnesses.opencode_native.bridge.prune_orphaned_bridge_dirs",
         _recorder("opencode", 4),
     )
 
@@ -247,7 +247,7 @@ def test_reap_skips_agents_without_a_prune_and_bad_modules(
         SimpleNamespace(key="not_a_real_harness"),  # import fails
         SimpleNamespace(key="claude"),  # the one real pruner
     )
-    monkeypatch.setattr("omnigent.harness_plugins.native_agents", lambda: agents)
+    monkeypatch.setattr("pantheon.harness_plugins.native_agents", lambda: agents)
 
     called: list[str] = []
 
@@ -256,7 +256,7 @@ def test_reap_skips_agents_without_a_prune_and_bad_modules(
         return 5
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.prune_orphaned_bridge_dirs", _claude_prune
+        "pantheon.harnesses.claude_native.bridge.prune_orphaned_bridge_dirs", _claude_prune
     )
 
     total = native_bridge_common.reap_orphaned_native_bridge_dirs()
@@ -268,7 +268,7 @@ def test_reap_skips_agents_without_a_prune_and_bad_modules(
 def test_reap_isolates_a_failing_pruner(monkeypatch: pytest.MonkeyPatch) -> None:
     """One harness's prune raising must not abort the sweep of the others."""
     agents = (SimpleNamespace(key="codex"), SimpleNamespace(key="claude"))
-    monkeypatch.setattr("omnigent.harness_plugins.native_agents", lambda: agents)
+    monkeypatch.setattr("pantheon.harness_plugins.native_agents", lambda: agents)
 
     def _boom() -> int:
         raise RuntimeError("boom")
@@ -276,8 +276,8 @@ def test_reap_isolates_a_failing_pruner(monkeypatch: pytest.MonkeyPatch) -> None
     def _ok() -> int:
         return 7
 
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge.prune_orphaned_bridge_dirs", _boom)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge.prune_orphaned_bridge_dirs", _ok)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.bridge.prune_orphaned_bridge_dirs", _boom)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge.prune_orphaned_bridge_dirs", _ok)
 
     # codex raises but is swallowed; claude still runs and its count is returned.
     assert native_bridge_common.reap_orphaned_native_bridge_dirs() == 7
@@ -289,12 +289,12 @@ def test_reap_isolates_a_module_that_raises_on_import(
     """A bridge module raising a non-ImportError at import time is skipped,
     never propagated — a broken transitive import must not crash startup."""
     agents = (SimpleNamespace(key="broken"), SimpleNamespace(key="claude"))
-    monkeypatch.setattr("omnigent.harness_plugins.native_agents", lambda: agents)
+    monkeypatch.setattr("pantheon.harness_plugins.native_agents", lambda: agents)
 
     real_import = native_bridge_common.importlib.import_module
 
     def _fake_import(name: str, *args: object, **kwargs: object):
-        if name == "omnigent.broken_native_bridge":
+        if name == "pantheon.broken_native_bridge":
             raise RuntimeError("boom at import time")
         return real_import(name, *args, **kwargs)
 
@@ -307,7 +307,7 @@ def test_reap_isolates_a_module_that_raises_on_import(
         return 3
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.prune_orphaned_bridge_dirs", _claude_prune
+        "pantheon.harnesses.claude_native.bridge.prune_orphaned_bridge_dirs", _claude_prune
     )
 
     # The broken module's import RuntimeError is swallowed; claude still runs.
@@ -326,18 +326,18 @@ def test_reap_logs_an_unavailable_harness_below_error(
     maintenance housekeeping read as a mid-session failure.
     """
     agents = (SimpleNamespace(key="unavailable"), SimpleNamespace(key="claude"))
-    monkeypatch.setattr("omnigent.harness_plugins.native_agents", lambda: agents)
+    monkeypatch.setattr("pantheon.harness_plugins.native_agents", lambda: agents)
 
     real_import = native_bridge_common.importlib.import_module
 
     def _fake_import(name: str, *args: object, **kwargs: object):
-        if name == "omnigent.harnesses.unavailable_native.bridge":
+        if name == "pantheon.harnesses.unavailable_native.bridge":
             raise ModuleNotFoundError("No module named '_sqlite3'")
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(native_bridge_common.importlib, "import_module", _fake_import)
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.prune_orphaned_bridge_dirs", lambda: 3
+        "pantheon.harnesses.claude_native.bridge.prune_orphaned_bridge_dirs", lambda: 3
     )
 
     with caplog.at_level(logging.DEBUG, logger=native_bridge_common.__name__):
@@ -353,12 +353,12 @@ def test_reap_still_errors_on_a_module_that_raises_on_import(
 ) -> None:
     """A bridge that imports and then raises is a defect, and keeps its ERROR."""
     agents = (SimpleNamespace(key="broken"),)
-    monkeypatch.setattr("omnigent.harness_plugins.native_agents", lambda: agents)
+    monkeypatch.setattr("pantheon.harness_plugins.native_agents", lambda: agents)
 
     real_import = native_bridge_common.importlib.import_module
 
     def _fake_import(name: str, *args: object, **kwargs: object):
-        if name == "omnigent.harnesses.broken_native.bridge":
+        if name == "pantheon.harnesses.broken_native.bridge":
             raise RuntimeError("boom at import time")
         return real_import(name, *args, **kwargs)
 
@@ -385,20 +385,20 @@ _NATIVE_BRIDGE_HARNESSES = pytest.mark.parametrize(
 def _run_python(
     code: str, *, cwd: Path | None, data_dir: str | None, home: Path | None = None
 ) -> str:
-    """Run *code* in a fresh interpreter with *cwd* and ``OMNIGENT_DATA_DIR``.
+    """Run *code* in a fresh interpreter with *cwd* and ``PANTHEON_DATA_DIR``.
 
     :param code: Python source passed to ``-c``.
     :param cwd: Working directory of the child, or ``None`` to inherit it.
-    :param data_dir: ``OMNIGENT_DATA_DIR`` for the child, or ``None`` to unset it.
+    :param data_dir: ``PANTHEON_DATA_DIR`` for the child, or ``None`` to unset it.
     :param home: Home directory for the child, or ``None`` to inherit it.
     :returns: The child's stripped stdout.
     """
     repo_root = Path(__file__).resolve().parents[1]
     pythonpath = os.pathsep.join(filter(None, [str(repo_root), os.environ.get("PYTHONPATH")]))
     env = {**os.environ, "PYTHONPATH": pythonpath}
-    env.pop("OMNIGENT_DATA_DIR", None)
+    env.pop("PANTHEON_DATA_DIR", None)
     if data_dir is not None:
-        env["OMNIGENT_DATA_DIR"] = data_dir
+        env["PANTHEON_DATA_DIR"] = data_dir
     if home is not None:
         env["HOME"] = str(home)
         env["USERPROFILE"] = str(home)
@@ -415,7 +415,7 @@ def _run_python(
 
 def _bridge_root_code(harness: str) -> str:
     """Return child code that prints *harness*'s import-time bridge root."""
-    return f"from omnigent.harnesses.{harness} import bridge; print(bridge._BRIDGE_ROOT)"
+    return f"from pantheon.harnesses.{harness} import bridge; print(bridge._BRIDGE_ROOT)"
 
 
 @_NATIVE_BRIDGE_HARNESSES
@@ -430,16 +430,16 @@ def test_bridge_root_follows_the_configured_data_dir(
 
 
 @_NATIVE_BRIDGE_HARNESSES
-def test_bridge_root_defaults_to_the_home_omnigent_dir(
+def test_bridge_root_defaults_to_the_home_pantheon_dir(
     tmp_path: Path, harness: str, dirname: str
 ) -> None:
-    """With no data dir override, a single instance keeps ``~/.omnigent/<harness>-native``."""
+    """With no data dir override, a single instance keeps ``~/.pantheon/<harness>-native``."""
     home = tmp_path / "home"
     home.mkdir()
 
     root = _run_python(_bridge_root_code(harness), cwd=None, data_dir=None, home=home)
 
-    assert Path(root) == home / ".omnigent" / dirname
+    assert Path(root) == home / ".pantheon" / dirname
 
 
 @_NATIVE_BRIDGE_HARNESSES
@@ -468,8 +468,8 @@ def test_relay_in_another_workspace_accepts_the_runner_bridge_dir(
     workspace.mkdir()
 
     runner_root, pinned_data_dir = _run_python(
-        f"from omnigent.harnesses.{harness} import bridge\n"
-        "from omnigent.native import native_bridge_common\n"
+        f"from pantheon.harnesses.{harness} import bridge\n"
+        "from pantheon.native import native_bridge_common\n"
         "print(bridge._BRIDGE_ROOT)\n"
         "print(native_bridge_common.native_bridge_data_dir())",
         cwd=launch_dir,
@@ -480,8 +480,8 @@ def test_relay_in_another_workspace_accepts_the_runner_bridge_dir(
     # The relay runs in the session's workspace with only the pinned data dir.
     relay_root = _run_python(
         f"from pathlib import Path\n"
-        f"from omnigent.harnesses.{harness} import bridge\n"
-        "from omnigent.harnesses.claude_native import bridge as relay\n"
+        f"from pantheon.harnesses.{harness} import bridge\n"
+        "from pantheon.harnesses.claude_native import bridge as relay\n"
         f"relay._trusted_parent_for_bridge_dir(Path({str(Path(runner_root) / 'sess')!r}))\n"
         "print(bridge._BRIDGE_ROOT)",
         cwd=workspace,

@@ -1,6 +1,6 @@
 """E2E regression test for antigravity-native bridge retention after unclean death.
 
-Per-session antigravity-native directories under ``~/.omnigent/antigravity-native/``
+Per-session antigravity-native directories under ``~/.pantheon/antigravity-native/``
 hold the isolated agy state root (``agy-home/.gemini``) where agy stores the
 session's conversation database. A host/runner that dies uncleanly leaves that
 directory behind with a dead ``owner.pid``; the next host's startup sweep must
@@ -15,7 +15,7 @@ check the old bridge is reclaimed.
 
 Run::
 
-    OMNIGENT_E2E_ANTIGRAVITY_NATIVE=1 .venv/bin/python -m pytest \
+    PANTHEON_E2E_ANTIGRAVITY_NATIVE=1 .venv/bin/python -m pytest \
         tests/e2e/test_antigravity_native_dir_gc_e2e.py -v
 """
 
@@ -36,9 +36,9 @@ import httpx
 import psutil
 import pytest
 
-from omnigent.harnesses.antigravity_native import bridge as antigravity_bridge
-from omnigent.harnesses.antigravity_native.launch import agy_binary_path
-from omnigent.native.native_coding_agents import ANTIGRAVITY_NATIVE_AGENT_NAME
+from pantheon.harnesses.antigravity_native import bridge as antigravity_bridge
+from pantheon.harnesses.antigravity_native.launch import agy_binary_path
+from pantheon.native.native_coding_agents import ANTIGRAVITY_NATIVE_AGENT_NAME
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests.e2e.helpers import POLL_INTERVAL_S
 
@@ -62,7 +62,7 @@ def _spawn_host_daemon(
     live_server: str,
 ) -> subprocess.Popen[bytes]:
     """
-    Spawn an ``omnigent host`` daemon bound to the test server.
+    Spawn an ``pantheon host`` daemon bound to the test server.
 
     :param home_dir: Isolated home containing only this test's bridge state.
     :param log_path: File that captures the daemon's stdout/stderr.
@@ -77,15 +77,15 @@ def _spawn_host_daemon(
     # so a signed-in run can exercise real agy.
     env.setdefault("GEMINI_API_KEY", "e2e-readiness-stand-in")
     # The restart's sweep-completion marker logs at INFO; pin the level so an
-    # ambient OMNIGENT_LOG_LEVEL cannot suppress the line the test waits on.
-    env["OMNIGENT_LOG_LEVEL"] = "INFO"
+    # ambient PANTHEON_LOG_LEVEL cannot suppress the line the test waits on.
+    env["PANTHEON_LOG_LEVEL"] = "INFO"
     env["PYTHONPATH"] = f"{repo_root}{os.pathsep}{env.get('PYTHONPATH', '')}"
     with open(log_path, "w") as log_fh:
         return subprocess.Popen(
             [
                 runner_executable(),
                 "-m",
-                "omnigent.host._daemon_entry",
+                "pantheon.host._daemon_entry",
                 "--server",
                 live_server,
             ],
@@ -267,12 +267,12 @@ def _expire_antigravity_bridge_activity(bridge_dir: Path, agy_state_dir: Path) -
 
 
 @pytest.mark.skipif(
-    os.environ.get("OMNIGENT_E2E_ANTIGRAVITY_NATIVE") != "1"
+    os.environ.get("PANTHEON_E2E_ANTIGRAVITY_NATIVE") != "1"
     or _AGY_BIN is None
     or shutil.which("tmux") is None,
     reason=(
         "antigravity-native dir GC e2e needs the real `agy` CLI and `tmux` on PATH "
-        "and OMNIGENT_E2E_ANTIGRAVITY_NATIVE=1 to run"
+        "and PANTHEON_E2E_ANTIGRAVITY_NATIVE=1 to run"
     ),
 )
 def test_host_restart_retains_recent_antigravity_bridge_then_reclaims_it(
@@ -289,7 +289,7 @@ def test_host_restart_retains_recent_antigravity_bridge_then_reclaims_it(
     monkeypatch.setattr(
         antigravity_bridge,
         "_BRIDGE_ROOT",
-        home_dir / ".omnigent" / "antigravity-native",
+        home_dir / ".pantheon" / "antigravity-native",
     )
 
     daemon_a_log = tmp_path / "host-daemon-a.log"

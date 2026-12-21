@@ -2,7 +2,7 @@
 harness DEFAULT provider.
 
 Custom pricing is resolved through
-``omnigent.llms.context_window.fetch_model_pricing_with_provider``. In the relay
+``pantheon.llms.context_window.fetch_model_pricing_with_provider``. In the relay
 accounting path (``_accumulate_session_usage``), the rate must come from the
 provider the session was actually launched with (a named provider selected via
 ``executor.auth: {type: provider, name: ...}``), not the family DEFAULT.
@@ -24,7 +24,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from tests.server.helpers import build_agent_bundle
@@ -121,18 +121,18 @@ async def test_named_provider_session_priced_at_named_rate_not_default(
     """A session launched with a named, non-default provider is priced at the
     named provider's custom rate — not the harness default provider's rate.
     """
-    from omnigent.server.routes import sessions as sessions_routes
+    from pantheon.server.routes import sessions as sessions_routes
 
     # The catalog must not supply a competing price — provider-config custom
     # pricing is the only source under test.
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "pantheon.llms.context_window.fetch_model_pricing",
         lambda model: None,
     )
     # Both the create-time provider resolution and the accounting path read the
     # provider config via load_config(); serve our two-provider config.
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config.load_config",
+        "pantheon.onboarding.provider_config.load_config",
         lambda: _PROVIDER_CONFIG,
     )
 
@@ -181,8 +181,8 @@ def test_accounting_uses_saved_inference_provider_and_harness(
     """A saved binding survives bundle changes; sessions without one keep legacy pricing."""
     from types import SimpleNamespace
 
-    from omnigent.onboarding.provider_config import load_providers
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.onboarding.provider_config import load_providers
+    from pantheon.server.routes._sessions import orchestration
 
     config = copy.deepcopy(_PROVIDER_CONFIG)
     for name, rates in (("cheap-default", (4.0, 8.0)), ("expensive-named", (40.0, 80.0))):
@@ -224,8 +224,8 @@ def test_accounting_uses_saved_inference_provider_and_harness(
         lambda _: load_providers(config)["cheap-default"],
     )
     monkeypatch.setattr(orchestration, "_record_daily_cost", lambda *args: None)
-    monkeypatch.setattr("omnigent.onboarding.provider_config.load_config", lambda: config)
-    monkeypatch.setattr("omnigent.llms.context_window.fetch_model_pricing", lambda _: None)
+    monkeypatch.setattr("pantheon.onboarding.provider_config.load_config", lambda: config)
+    monkeypatch.setattr("pantheon.llms.context_window.fetch_model_pricing", lambda _: None)
     model = "pricing-fixture-model"
 
     if usage_path == "relay":
@@ -273,10 +273,10 @@ def test_resolve_session_provider_entry_resolves_nested_sub_agent(
     """
     from types import SimpleNamespace
 
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.server.routes._sessions.orchestration import (
         _resolve_session_provider_entry,
     )
-    from omnigent.spec.types import AgentSpec, ExecutorSpec, ProviderAuth
+    from pantheon.spec.types import AgentSpec, ExecutorSpec, ProviderAuth
 
     leaf = AgentSpec(
         spec_version=1,
@@ -304,15 +304,15 @@ def test_resolve_session_provider_entry_resolves_nested_sub_agent(
         id="a1", bundle_location="loc", session_id=None, operator_authored=True
     )
     monkeypatch.setattr(
-        "omnigent.runtime.get_agent_store",
+        "pantheon.runtime.get_agent_store",
         lambda: SimpleNamespace(get=lambda _agent_id: agent),
     )
     monkeypatch.setattr(
-        "omnigent.runtime.get_agent_cache",
+        "pantheon.runtime.get_agent_cache",
         lambda: SimpleNamespace(load=lambda *a, **k: SimpleNamespace(spec=root)),
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config.load_config",
+        "pantheon.onboarding.provider_config.load_config",
         lambda: _PROVIDER_CONFIG,
     )
 
@@ -338,11 +338,11 @@ def test_resolve_session_provider_entry_does_not_expand_user_bundle_env(
     """
     from types import SimpleNamespace
 
-    from omnigent.entities.agent import Agent
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.entities.agent import Agent
+    from pantheon.server.routes._sessions.orchestration import (
         _resolve_session_provider_entry,
     )
-    from omnigent.spec.types import AgentSpec, ExecutorSpec, ProviderAuth
+    from pantheon.spec.types import AgentSpec, ExecutorSpec, ProviderAuth
 
     spec = AgentSpec(
         spec_version=1,
@@ -361,15 +361,15 @@ def test_resolve_session_provider_entry_does_not_expand_user_bundle_env(
         return SimpleNamespace(spec=spec)
 
     monkeypatch.setattr(
-        "omnigent.runtime.get_agent_store",
+        "pantheon.runtime.get_agent_store",
         lambda: SimpleNamespace(get=lambda _agent_id: agent),
     )
     monkeypatch.setattr(
-        "omnigent.runtime.get_agent_cache",
+        "pantheon.runtime.get_agent_cache",
         lambda: SimpleNamespace(load=_fake_load),
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config.load_config",
+        "pantheon.onboarding.provider_config.load_config",
         lambda: _PROVIDER_CONFIG,
     )
 
@@ -393,16 +393,16 @@ async def test_native_cumulative_usage_priced_at_named_provider_rate(
     no authoritative cost in this report, so the session's own provider rate
     must price the reported token totals.
     """
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.server.routes._sessions.orchestration import (
         _persist_native_cumulative_usage,
     )
 
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "pantheon.llms.context_window.fetch_model_pricing",
         lambda model: None,
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config.load_config",
+        "pantheon.onboarding.provider_config.load_config",
         lambda: _PROVIDER_CONFIG,
     )
 
@@ -436,10 +436,10 @@ def test_resolve_session_provider_entry_keeps_default_for_unnamed_auth(
     """
     from types import SimpleNamespace
 
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.server.routes._sessions.orchestration import (
         _resolve_session_provider_entry,
     )
-    from omnigent.spec.types import AgentSpec, ExecutorSpec
+    from pantheon.spec.types import AgentSpec, ExecutorSpec
 
     spec = AgentSpec(
         spec_version=1,
@@ -450,15 +450,15 @@ def test_resolve_session_provider_entry_keeps_default_for_unnamed_auth(
         id="a1", bundle_location="loc", session_id=None, operator_authored=True
     )
     monkeypatch.setattr(
-        "omnigent.runtime.get_agent_store",
+        "pantheon.runtime.get_agent_store",
         lambda: SimpleNamespace(get=lambda _agent_id: agent),
     )
     monkeypatch.setattr(
-        "omnigent.runtime.get_agent_cache",
+        "pantheon.runtime.get_agent_cache",
         lambda: SimpleNamespace(load=lambda *a, **k: SimpleNamespace(spec=spec)),
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config.load_config",
+        "pantheon.onboarding.provider_config.load_config",
         lambda: _PROVIDER_CONFIG,
     )
 
@@ -490,8 +490,8 @@ def test_resolve_session_provider_entry_warns_once_for_unconfigured_name(
     import logging
     from types import SimpleNamespace
 
-    from omnigent.server.routes._sessions import orchestration
-    from omnigent.spec.types import AgentSpec, ExecutorSpec, ProviderAuth
+    from pantheon.server.routes._sessions import orchestration
+    from pantheon.spec.types import AgentSpec, ExecutorSpec, ProviderAuth
 
     spec = AgentSpec(
         spec_version=1,
@@ -505,20 +505,20 @@ def test_resolve_session_provider_entry_warns_once_for_unconfigured_name(
         id="a-missing", bundle_location="loc", session_id=None, operator_authored=True
     )
     monkeypatch.setattr(
-        "omnigent.runtime.get_agent_store",
+        "pantheon.runtime.get_agent_store",
         lambda: SimpleNamespace(get=lambda _agent_id: agent),
     )
     monkeypatch.setattr(
-        "omnigent.runtime.get_agent_cache",
+        "pantheon.runtime.get_agent_cache",
         lambda: SimpleNamespace(load=lambda *a, **k: SimpleNamespace(spec=spec)),
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config.load_config",
+        "pantheon.onboarding.provider_config.load_config",
         lambda: _PROVIDER_CONFIG,
     )
     # Ambient detection must not turn a missing name into a hit in a test run.
-    monkeypatch.setattr("omnigent.onboarding.detected.detect_providers", list)
-    from omnigent.db.workspace_cache import WorkspaceScopedSet
+    monkeypatch.setattr("pantheon.onboarding.detected.detect_providers", list)
+    from pantheon.db.workspace_cache import WorkspaceScopedSet
 
     monkeypatch.setattr(orchestration, "_WARNED_PRICING_LOOKUPS", WorkspaceScopedSet())
 

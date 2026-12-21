@@ -13,7 +13,7 @@
 // the recording claims to show.
 //
 // Run from web/electron after building the SPA:
-//   OMNIGENT_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_recording_shows_views.e2e.js
+//   PANTHEON_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_recording_shows_views.e2e.js
 
 "use strict";
 
@@ -103,7 +103,7 @@ async function openView(window, conversationId, url) {
 }
 
 async function setActive(window, conversationId) {
-  return window.evaluate((cid) => window.omnigentDesktop.browserSetActive(cid), conversationId);
+  return window.evaluate((cid) => window.pantheonDesktop.browserSetActive(cid), conversationId);
 }
 
 // Poll until the view has actually LANDED on the target origin, racing each
@@ -167,8 +167,8 @@ describe(
             .waitFor({ state: "visible", timeout: 20_000 });
           await window.waitForFunction(
             () =>
-              !!window.omnigentDesktop &&
-              typeof window.omnigentDesktop.browserOpenOrNavigate === "function",
+              !!window.pantheonDesktop &&
+              typeof window.pantheonDesktop.browserOpenOrNavigate === "function",
             null,
             { timeout: 20_000 },
           );

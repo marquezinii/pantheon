@@ -5,16 +5,16 @@ intend to exercise isolated fallback/config behavior, but two ambient host
 signals leak *past* their fixture boundary and shadow the test configuration:
 
 * A reachable local **Ollama** (``localhost:11434`` TCP-connectable) is picked
-  up by :func:`omnigent.onboarding.ambient._ollama_reachable` — an
+  up by :func:`pantheon.onboarding.ambient._ollama_reachable` — an
   openai-family provider that becomes the "first available" credential and
   shadows the configured-but-not-default openai key the codex tests set up.
 * A cached **Claude Code subscription login** (on macOS, read from the
-  Keychain by :func:`omnigent.onboarding.ambient._claude_login_detected` via
+  Keychain by :func:`pantheon.onboarding.ambient._claude_login_detected` via
   ``claude auth status``) is surfaced as an anthropic subscription and shadows
   the configured-but-not-default anthropic key the claude-sdk test sets up.
 
 Neither the ``config_home`` fixture (which only redirects
-``$OMNIGENT_CONFIG_HOME``) nor the per-test ``HOME`` isolation stops a live TCP
+``$PANTHEON_CONFIG_HOME``) nor the per-test ``HOME`` isolation stops a live TCP
 socket probe or a Keychain read, so the affected tests' PASS/FAIL outcome
 depends on developer-machine ambient services/credentials. That produces false
 CI/local failures and obscures real regressions.
@@ -86,7 +86,7 @@ import sys
 
 def pytest_configure(config):
     mode = os.environ.get("OMNI_REPRO_INJECT", "")
-    import omnigent.onboarding.ambient as amb
+    import pantheon.onboarding.ambient as amb
 
     if "ollama" in mode:
         amb._ollama_reachable = lambda: True
@@ -98,7 +98,7 @@ def pytest_configure(config):
         # (and its httpx/urllib chain) BEFORE flipping sys.platform so the
         # already-cached module is reused — importing it fresh under a faked
         # "darwin" would pull the macOS-only _scproxy C module and fail on Linux.
-        import omnigent.onboarding.harness_install as hi
+        import pantheon.onboarding.harness_install as hi
 
         hi.harness_cli_logged_in = lambda *a, **k: True
         sys.platform = "darwin"
@@ -109,12 +109,12 @@ def pytest_configure(config):
 # sys.platform for the same _scproxy reason as the plugin above.
 _CLAUDE_CONTROL_SNIPPET = (
     "import os, sys, tempfile;"
-    "import omnigent.onboarding.harness_install as hi;"
+    "import pantheon.onboarding.harness_install as hi;"
     "hi.harness_cli_logged_in=lambda *a, **k: True;"
     "sys.platform='darwin';"
     "os.environ['HOME']=tempfile.mkdtemp();"
     "os.environ.pop('ANTHROPIC_API_KEY', None);"
-    "import omnigent.onboarding.ambient as amb;"
+    "import pantheon.onboarding.ambient as amb;"
     "print('claude' in [d.name for d in amb.detect_providers()])"
 )
 
@@ -182,11 +182,11 @@ def _run_affected(tests: tuple[str, ...], *, inject: str) -> int:
     # Neutralize ambient vendor keys so the ONLY variable across the two runs
     # is the injected signal under test, not a stray env credential.
     # (The subprocess's conftest.py fixture further clears these in-process.)
-    from omnigent.onboarding.providers import PROVIDER_ENV_VARS
+    from pantheon.onboarding.providers import PROVIDER_ENV_VARS
 
     for var in PROVIDER_ENV_VARS.values():
         env.pop(var, None)
-        env.pop(f"OMNIGENT_{var}", None)
+        env.pop(f"PANTHEON_{var}", None)
     proc = subprocess.run(
         [
             sys.executable,

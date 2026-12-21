@@ -333,7 +333,7 @@ def test_coloured_3mf_keeps_filament_hues_across_themes(
     workspace = Path(response.json()["metadata"]["root"])
     external = (
         request.config.getoption("--ui-base-url")
-        or prepared_repro_environment()["OMNIGENT_REPRO_SERVER_URL"]
+        or prepared_repro_environment()["PANTHEON_REPRO_SERVER_URL"]
     )
     if external and (not workspace.is_absolute() or not workspace.is_dir()):
         pytest.skip("binary seeding needs a same-host workspace; filesystem PUT is text-only")

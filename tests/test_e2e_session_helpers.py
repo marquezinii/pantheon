@@ -31,7 +31,7 @@ class _PollingClock:
 
 @pytest.mark.parametrize("startup", ["ready", "model-after-link", "wrong-session", "exit"])
 def test_pi_launch_waits_for_its_input_ready_marker(tmp_path: Path, monkeypatch, startup) -> None:
-    from omnigent.harnesses.pi_native.bridge import bridge_dir_for_session_id
+    from pantheon.harnesses.pi_native.bridge import bridge_dir_for_session_id
     from tests._helpers import polling
     from tests.e2e import test_pi_native_smart_routing as journey
 
@@ -41,11 +41,11 @@ def test_pi_launch_waits_for_its_input_ready_marker(tmp_path: Path, monkeypatch,
     monkeypatch.setattr(journey, "_LAUNCH_TIMEOUT", 1)
     executable = tmp_path / "bin" / "python"
     executable.parent.mkdir()
-    executable.with_name("omnigent").touch()
+    executable.with_name("pantheon").touch()
     monkeypatch.setattr(journey, "sys", SimpleNamespace(executable=str(executable)))
     session = "a" * 32
-    data = tmp_path / ".omnigent"
-    env = {"HOME": str(tmp_path), "OMNIGENT_DATA_DIR": str(data)}
+    data = tmp_path / ".pantheon"
+    env = {"HOME": str(tmp_path), "PANTHEON_DATA_DIR": str(data)}
     bridge_root = data / "pi-native"
     marker = bridge_root / bridge_dir_for_session_id(session).name / "input_ready"
     marker.parent.mkdir(parents=True)
@@ -81,7 +81,7 @@ def test_pi_launch_waits_for_its_input_ready_marker(tmp_path: Path, monkeypatch,
             return output
         if startup in ("ready", "model-after-link") and len(drained) == 2:
             marker.touch()
-            return "Omnigent linked"
+            return "Pantheon linked"
         raise journey.pexpect.TIMEOUT("managed-tool setup is pending")
 
     def teardown(actual_child, actual_env):
@@ -445,8 +445,8 @@ def test_native_create_failure_keeps_bounded_redacted_response(
         credential_tails = ("synthetic-encoded-note-tail",)
         message = r'{"\u0070assphrase":"synthetic-encoded-note-tail"}'
     elif failure_kind == "metadata-validation":
-        from omnigent.errors import OmnigentError
-        from omnigent.server.routes._sessions.helpers import _parse_session_create_metadata
+        from pantheon.errors import PantheonError
+        from pantheon.server.routes._sessions.helpers import _parse_session_create_metadata
 
         credential_tails = (
             "synthetic-passphrase-tail",
@@ -455,7 +455,7 @@ def test_native_create_failure_keeps_bounded_redacted_response(
             "synthetic-object-tail",
             "synthetic-list-tail",
         )
-        with pytest.raises(OmnigentError) as validation:
+        with pytest.raises(PantheonError) as validation:
             _parse_session_create_metadata(
                 json.dumps(
                     {

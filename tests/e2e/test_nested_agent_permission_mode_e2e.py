@@ -15,14 +15,14 @@ import httpx
 import pytest
 import yaml
 
-from omnigent._wrapper_labels import (
+from pantheon._wrapper_labels import (
     PI_NATIVE_WRAPPER_VALUE,
     UI_MODE_LABEL_KEY,
     UI_MODE_TERMINAL_VALUE,
     WRAPPER_LABEL_KEY,
 )
-from omnigent.harnesses.pi_native.main import _materialize_pi_agent_spec
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.harnesses.pi_native.main import _materialize_pi_agent_spec
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
 from tests._helpers.mock_llm import captured_tool_result
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
@@ -48,7 +48,7 @@ class _Harness:
     :param launch_args: The run's permission mode, as the Run dialog sends it.
     :param mode_label: The label where the CLI reports the mode it runs in.
     :param run_mode: The mode the run reports there.
-    :param ready_token: Text in a model request once the Omnigent tools are listed.
+    :param ready_token: Text in a model request once the Pantheon tools are listed.
     :param tool_guard: A tool every scripted request must advertise.
     """
 
@@ -62,17 +62,17 @@ class _Harness:
 _HARNESSES = {
     "codex": _Harness(
         PERMISSION_LAUNCH_ARGS["codex-native"]["full-access"],
-        "omnigent.codex_native.approval_mode",
+        "pantheon.codex_native.approval_mode",
         "full-access",
-        '"mcp__omnigent"',
-        "mcp__omnigent",
+        '"mcp__pantheon"',
+        "mcp__pantheon",
     ),
     "claude": _Harness(
         PERMISSION_LAUNCH_ARGS["claude-native"]["bypassPermissions"],
-        "omnigent.claude_native.permission_mode",
+        "pantheon.claude_native.permission_mode",
         "bypassPermissions",
-        '"mcp__omnigent__sys_session_create"',
-        "mcp__omnigent__sys_session_message",
+        '"mcp__pantheon__sys_session_create"',
+        "mcp__pantheon__sys_session_message",
     ),
     # Pi has no permission modes and asks no one, so it is a control.
     "pi": _Harness(None, None, None, '"sys_session_create"', "sys_session_message"),
@@ -108,12 +108,12 @@ def _advertised_tools(request: dict) -> str:
 
 
 def _tool_call(harness: str, name: str, arguments: dict, call_id: str) -> dict:
-    """A scripted model call of Omnigent tool *name*, named as *harness* lists it."""
+    """A scripted model call of Pantheon tool *name*, named as *harness* lists it."""
     call = {"name": name, "arguments": json.dumps(arguments), "call_id": call_id}
     if harness == "codex":
-        return {**call, "namespace": "mcp__omnigent"}
+        return {**call, "namespace": "mcp__pantheon"}
     if harness == "claude":
-        return {**call, "name": f"mcp__omnigent__{name}"}
+        return {**call, "name": f"mcp__pantheon__{name}"}
     return call
 
 
@@ -159,14 +159,14 @@ def test_nested_agent_runs_unattended_like_its_creator(
     base_env = {k: v for k, v in os.environ.items() if k in {"PATH", "LANG", "TMPDIR"}}
     with tempfile.TemporaryDirectory(prefix="nested-mode-", dir="/tmp") as native_state:
         env = {
-            "OMNIGENT_FEATURES": "sibling_sessions",
-            "OMNIGENT_CONFIG_HOME": str(config),
-            "OMNIGENT_CODEX_NATIVE_STATE_DIR": native_state,
-            "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-            "OMNIGENT_NO_UPDATE_CHECK": "1",
-            "OMNIGENT_HARNESS_STDERR_ENABLED": "1",
-            "OMNIGENT_AUTH_PROVIDER": "header",
-            "OMNIGENT_LOCAL_SINGLE_USER": "1",
+            "PANTHEON_FEATURES": "sibling_sessions",
+            "PANTHEON_CONFIG_HOME": str(config),
+            "PANTHEON_CODEX_NATIVE_STATE_DIR": native_state,
+            "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
+            "PANTHEON_NO_UPDATE_CHECK": "1",
+            "PANTHEON_HARNESS_STDERR_ENABLED": "1",
+            "PANTHEON_AUTH_PROVIDER": "header",
+            "PANTHEON_LOCAL_SINGLE_USER": "1",
             "PI_OFFLINE": "1",
             "TERM": "xterm-256color",
         }
@@ -178,7 +178,7 @@ def test_nested_agent_runs_unattended_like_its_creator(
                 base_url=stack.base_url,
                 timeout=60,
                 trust_env=False,
-                headers={"x-omnigent-background-session-titles": "off"},
+                headers={"x-pantheon-background-session-titles": "off"},
             ) as client:
                 poll_until(
                     lambda: [
@@ -211,7 +211,7 @@ def test_nested_agent_runs_unattended_like_its_creator(
                     return json.dumps(response.json()["data"])
 
                 def resend_until_tools_listed(session_id, marker, settled):
-                    # A CLI can take a turn before its Omnigent tools are listed, and
+                    # A CLI can take a turn before its Pantheon tools are listed, and
                     # no queue serves that turn; ask again once the session is idle.
                     seen_requests = 0
 
@@ -233,7 +233,7 @@ def test_nested_agent_runs_unattended_like_its_creator(
                     try:
                         poll_until(ready, timeout_s=120)
                     except AssertionError as error:
-                        # Name what the model saw: a request without the Omnigent
+                        # Name what the model saw: a request without the Pantheon
                         # namespace and the CLI's MCP startup state.
                         matching = [r for r in get_mock_requests(mock) if marker in _user_text(r)]
                         advertised = _advertised_tools(matching[-1]) if matching else "no request"
@@ -332,7 +332,7 @@ def test_nested_agent_runs_unattended_like_its_creator(
                 )
                 send_user_text(client, session_id=run, text=_RUN_TASK)
                 poll_until(lambda: "NESTED_MODE_RUN_STARTED_WORKER" in items(run), timeout_s=120)
-                # The run's own Omnigent call needed no approval.
+                # The run's own Pantheon call needed no approval.
                 assert not session(run)["pending_elicitations"]
                 rows = client.get("/v1/sessions", params={"visibility": "mine"}).json()["data"]
                 workers = [row["id"] for row in rows if row["title"] == "Review step"]
@@ -345,9 +345,9 @@ def test_nested_agent_runs_unattended_like_its_creator(
                     f"{captured_tool_result(get_mock_requests(mock), 'create-worker')}"
                 )
                 (worker,) = workers
-                assert session(worker)["labels"]["omnigent.created_by_session_id"] == run
+                assert session(worker)["labels"]["pantheon.created_by_session_id"] == run
 
-                # The worker either finishes its Omnigent call or stops to ask for approval.
+                # The worker either finishes its Pantheon call or stops to ask for approval.
                 latest = {}
 
                 def worker_settled():

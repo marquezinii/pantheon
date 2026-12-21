@@ -10,8 +10,8 @@ whose cost grows writes two things:
 On a durable MySQL or PostgreSQL server database, each write transaction waits for its commit
 to reach disk. That wait is the largest part of the report's server time.
 
-The test boots a real ``omnigent server`` (``BenchEnvironment``) on a fresh database, on the
-server named by ``OMNIGENT_TEST_DB_URI``, and creates sessions owned by one account. It then
+The test boots a real ``pantheon server`` (``BenchEnvironment``) on a fresh database, on the
+server named by ``PANTHEON_TEST_DB_URI``, and creates sessions owned by one account. It then
 times two claude-native report shapes on the same route, interleaved, with one request in flight:
 
 - a context report (``context_tokens`` and the turn's token counts): one label write, one
@@ -26,11 +26,11 @@ under the one account: every request must succeed, and the rollup must still equ
 
 Budgets are constants, identical on every branch. Wall-clock asserts are noise-prone on shared CI
 runners, and the commit cost only shows on a durable server database. So the module runs only
-with ``OMNIGENT_LATENCY_BUDGETS=1`` and a MySQL or PostgreSQL ``OMNIGENT_TEST_DB_URI``, both set
+with ``PANTHEON_LATENCY_BUDGETS=1`` and a MySQL or PostgreSQL ``PANTHEON_TEST_DB_URI``, both set
 by hand on a quiet machine:
 
-    export OMNIGENT_TEST_DB_URI=mysql+pymysql://root:pw@127.0.0.1:3306/omnigent
-    OMNIGENT_LATENCY_BUDGETS=1 .venv/bin/python -m pytest \\
+    export PANTHEON_TEST_DB_URI=mysql+pymysql://root:pw@127.0.0.1:3306/pantheon
+    PANTHEON_LATENCY_BUDGETS=1 .venv/bin/python -m pytest \\
         tests/benchmarks/test_native_usage_cost_report_latency.py -q -s
 """
 
@@ -50,19 +50,19 @@ from typing import Any
 
 import pytest
 
-from dev.benchmarks.omnigent.environment import BenchEnvironment
+from dev.benchmarks.pantheon.environment import BenchEnvironment
 
-_SERVER_DB = os.environ.get("OMNIGENT_TEST_DB_URI", "")
+_SERVER_DB = os.environ.get("PANTHEON_TEST_DB_URI", "")
 
 pytestmark = [
     pytest.mark.skipif(
-        os.environ.get("OMNIGENT_LATENCY_BUDGETS") != "1",
-        reason="latency budgets run in the latency lane (OMNIGENT_LATENCY_BUDGETS=1)",
+        os.environ.get("PANTHEON_LATENCY_BUDGETS") != "1",
+        reason="latency budgets run in the latency lane (PANTHEON_LATENCY_BUDGETS=1)",
     ),
     pytest.mark.skipif(
         not _SERVER_DB.startswith(("mysql", "postgresql")),
         reason="commit cost needs a durable server database (a MySQL or PostgreSQL"
-        " OMNIGENT_TEST_DB_URI)",
+        " PANTHEON_TEST_DB_URI)",
     ),
 ]
 
@@ -100,7 +100,7 @@ def _scratch_database(base_uri: str) -> Iterator[str]:
     """Create a uniquely named database on *base_uri*'s server, yield its URI, then drop it."""
     import sqlalchemy as sa
 
-    name = f"omnigent_latency_{uuid.uuid4().hex[:10]}"
+    name = f"pantheon_latency_{uuid.uuid4().hex[:10]}"
     uri = re.sub(r"/[^/?]*(\?.*)?$", lambda match: f"/{name}{match.group(1) or ''}", base_uri)
     quote = "`" if base_uri.startswith("mysql") else '"'
     engine = sa.create_engine(base_uri, isolation_level="AUTOCOMMIT")

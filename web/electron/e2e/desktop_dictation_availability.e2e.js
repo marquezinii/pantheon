@@ -1,7 +1,7 @@
 // The desktop mic follows the server's dictation capability (GET /v1/info);
 // without it, only macOS offers a mic (macOS Dictation).
 // Run from web/electron after building the SPA (see e2e/README.md):
-//   OMNIGENT_PW_NO_SANDBOX=1 OMNIGENT_PYTHON=../../.venv/bin/python xvfb-run -a node --test e2e/desktop_dictation_availability.e2e.js
+//   PANTHEON_PW_NO_SANDBOX=1 PANTHEON_PYTHON=../../.venv/bin/python xvfb-run -a node --test e2e/desktop_dictation_availability.e2e.js
 
 "use strict";
 
@@ -22,9 +22,9 @@ const {
 
 const deps = desktopDepsAvailable();
 const RECORD_DIR =
-  process.env.OMNIGENT_DESKTOP_RECORD_DIR ||
+  process.env.PANTHEON_DESKTOP_RECORD_DIR ||
   path.join(__dirname, "recordings", "desktop-dictation");
-const PYTHON = process.env.OMNIGENT_PYTHON || "python3";
+const PYTHON = process.env.PANTHEON_PYTHON || "python3";
 
 const COMPOSER_LABEL = "Describe a task to start a new session…";
 const MIC_NAME = "Voice dictation";
@@ -39,7 +39,7 @@ const TRANSCRIPT_TIMEOUT_MS = 15_000;
 function fakeScript() {
   const result = spawnSync(
     PYTHON,
-    ["-c", "from omnigent.server.dictation import FAKE_SCRIPT; print(FAKE_SCRIPT)"],
+    ["-c", "from pantheon.server.dictation import FAKE_SCRIPT; print(FAKE_SCRIPT)"],
     { encoding: "utf8", env: { ...process.env, PYTHONPATH: REPO_ROOT } },
   );
   assert.equal(result.status, 0, `could not read FAKE_SCRIPT: ${result.stderr}`);
@@ -135,7 +135,7 @@ describe(
     it("offers no mic without server dictation, except macOS Dictation on a Mac", async () => {
       const clipName = "mic-without-server-dictation";
       const server = await spawnServer(fs.mkdtempSync(path.join(tmpDir, "no-dictation-")), {
-        env: () => ({ OMNIGENT_DICTATION_ENGINE: UNAVAILABLE_ENGINE }),
+        env: () => ({ PANTHEON_DICTATION_ENGINE: UNAVAILABLE_ENGINE }),
       });
       let saved;
       try {
@@ -171,7 +171,7 @@ describe(
       const clipName = "mic-dictates-through-server";
       const script = fakeScript();
       const server = await spawnServer(fs.mkdtempSync(path.join(tmpDir, "fake-engine-")), {
-        env: () => ({ OMNIGENT_DICTATION_ENGINE: "fake" }),
+        env: () => ({ PANTHEON_DICTATION_ENGINE: "fake" }),
       });
       let saved;
       try {

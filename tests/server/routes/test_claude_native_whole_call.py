@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.server.routes.sessions.routes_hooks import _claude_native_whole_tool_input
+from pantheon.server.routes.sessions.routes_hooks import _claude_native_whole_tool_input
 
 # Longer than any card preview or former cap, so only an uncut input matches.
 LONG_TEXT = "x" * 20_000

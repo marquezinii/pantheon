@@ -4,7 +4,7 @@ independently of the app theme, and persists.
 The terminal-theme control lives on the Settings page (``pages/SettingsPage.tsx``,
 ``TerminalThemeControl``): three radio cards — Match app / Light / Dark — under a
 ``role="radiogroup"`` labelled "Terminal theme". Picking a mode writes the choice
-to ``localStorage["omnigent:terminal-theme"]`` (absent = "auto" = follow the app).
+to ``localStorage["pantheon:terminal-theme"]`` (absent = "auto" = follow the app).
 
 Unlike the chrome, the terminal is an xterm.js widget whose colors are a JS
 ``ITheme`` object, so the choice can't ride the ``.dark`` class the app theme
@@ -36,7 +36,7 @@ from playwright.sync_api import Locator, Page, WebSocket, expect
 from tests.e2e_ui._quick_pick_palette import enable_quick_pick_palette, run_palette_command
 from tests.e2e_ui.conftest import open_right_rail
 
-TERMINAL_THEME_KEY = "omnigent:terminal-theme"
+TERMINAL_THEME_KEY = "pantheon:terminal-theme"
 APP_THEME_KEY = "web-theme"
 
 
@@ -275,10 +275,10 @@ def _open_terminal_on_a_custom_theme(
     """
     enable_quick_pick_palette(page, "workspace_sidebar_v2", *features)
     stored = {
-        "omnigent:pinned-workspace-tabs": "[]",
+        "pantheon:pinned-workspace-tabs": "[]",
         APP_THEME_KEY: appearance,
-        "omnigent:ui-theme-palette": json.dumps("custom"),
-        "omnigent:custom-theme": json.dumps(_CUSTOM_THEME),
+        "pantheon:ui-theme-palette": json.dumps("custom"),
+        "pantheon:custom-theme": json.dumps(_CUSTOM_THEME),
     }
     page.add_init_script(
         f"for (const [key, value] of Object.entries({json.dumps(stored)})) "

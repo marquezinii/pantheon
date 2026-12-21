@@ -54,7 +54,7 @@ import { type ComponentType, type ContextType, type ReactNode, useEffect, useMem
 import { FileViewerContext } from "./FileViewerContext";
 import { GridSessionsProvider } from "@/grid/GridSessionsContext";
 import * as readStateHooks from "@/hooks/useUnseenConversations";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonServerIdentity } from "@/lib/host";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { ARIA_MOD_KEY, MOD_KEY, SHIFT_KEY } from "@/components/KeyboardShortcut";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -275,7 +275,7 @@ function conv(id: string, agentName: string, partial: Partial<Conversation> = {}
 }
 
 // The server's latest-activity label: the sole source of the sidebar error badge.
-const ERROR_LABELS = { "omnigent.latest_activity_error": "error" };
+const ERROR_LABELS = { "pantheon.latest_activity_error": "error" };
 
 // Three distinct agent types, mirroring the user's report
 // (databricks_coding_agent / Claude Code / Codex).
@@ -557,7 +557,7 @@ describe("Sidebar session list", () => {
   it("keeps role avatars consistent with the chat across renames, refusals and Factory off", async () => {
     const projectId = "0123456789abcdef0123456789abcdef";
     const roleId = "11111111111111111111111111111111";
-    const roleLabels = { "omnigent.project_identity_id": roleId };
+    const roleLabels = { "pantheon.project_identity_id": roleId };
     const role = conv("review_session", "codex-native-ui", {
       title: "Review work",
       project_id: projectId,
@@ -565,7 +565,7 @@ describe("Sidebar session list", () => {
     });
     const lead = conv("lead_session", "claude-native-ui", {
       project_id: projectId,
-      labels: { "omnigent.project_identity_id": "00000000000000000000000000000001" },
+      labels: { "pantheon.project_identity_id": "00000000000000000000000000000001" },
       family: { id: "team", representative_id: "lead_session", pinned: false },
     });
     const ordinary = conv("ordinary_session", "codex-native-ui", {
@@ -1033,7 +1033,7 @@ describe("Sidebar session list", () => {
     mockConversations([
       conv("conv_opt", "Claude Code", {
         title: null,
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        labels: { "pantheon.wrapper": "claude-code-native-ui" },
       }),
     ]);
     renderSidebar();
@@ -2610,7 +2610,7 @@ describe("Sidebar failed session indicator", () => {
     const viewer = vi.spyOn(identity, "getCurrentUserId").mockReturnValue("local");
     const resolve = vi.spyOn(identity, "resolveIdentity").mockResolvedValue("local");
     const readState = vi.spyOn(readStateHooks, "useConversationReadState");
-    const key = `omnigent:session-grids:${getOmnigentServerIdentity() ?? "default"}:local`;
+    const key = `pantheon:session-grids:${getPantheonServerIdentity() ?? "default"}:local`;
     const grid = {
       id: "saved",
       name: "Original",
@@ -3254,7 +3254,7 @@ describe("Sidebar sections", () => {
           labels: {
             ...labels,
             ...(id === "conv_nested" || (legacyRepresentative && id === "conv_parent")
-              ? { "omnigent.pinned": "1" }
+              ? { "pantheon.pinned": "1" }
               : {}),
           },
         }),
@@ -4259,7 +4259,7 @@ describe("Sidebar project sections", () => {
       mockConversations([row, conv("conv_loose", "Claude Code")]);
       projectSessionsMock.current.Alpha = [row];
     };
-    fetched({ "omnigent.scheduled_task_source": "st_1" });
+    fetched({ "pantheon.scheduled_task_source": "st_1" });
     const view = renderSidebar();
     fireEvent.click(screen.getByRole("button", { name: /^Alpha/ }));
     openProjectsMenu();
@@ -4406,7 +4406,7 @@ describe("Sidebar project Show more", () => {
 
   it("keeps a folder's own members in Custom order across Show more", () => {
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "pantheon:sidebar-view",
       JSON.stringify({ ordering: "custom", custom: { base: "updated", since: 1000, ids: [] } }),
     );
     projectsMock.push("Customer X");
@@ -4428,7 +4428,7 @@ describe("Sidebar project Show more", () => {
 
   it("lists and reorders every member of a Custom-order folder listing all sessions", () => {
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "pantheon:sidebar-view",
       JSON.stringify({ ordering: "custom", custom: { base: "updated", since: 1000, ids: [] } }),
     );
     projectsMock.push("Customer X");
@@ -4466,7 +4466,7 @@ describe("Sidebar project Show more", () => {
   };
   const startCustom = () =>
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "pantheon:sidebar-view",
       JSON.stringify({ ordering: "custom", custom: { base: "updated", since: 1000, ids: [] } }),
     );
 
@@ -4533,7 +4533,7 @@ describe("Sidebar project Show more", () => {
 
     forkArrives(refresh);
     expect(folderRowIds()).toEqual(["conv_fork", ...filedIds(3)]);
-    expect(localStorage.getItem("omnigent:sidebar-view")).toBeNull();
+    expect(localStorage.getItem("pantheon:sidebar-view")).toBeNull();
     // Used up once listed, so switching to Custom later doesn't move the fork.
     expect(takeListedForkSources(() => true).size).toBe(0);
   });
@@ -4758,7 +4758,7 @@ describe("Sidebar project Show more", () => {
   });
 
   it("lists the desktop Session chords in the open session's row menu while they work", async () => {
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       onDesktopCommand: () => () => {},
       setDesktopCommandState: () => {},
@@ -5191,7 +5191,7 @@ describe("Sidebar default section collapse", () => {
   it("honors a persisted collapse of the Sessions list across remount", () => {
     // "Chats" is the persisted collapse key (kept stable across the label
     // rename); the header it collapses now reads "Sessions".
-    localStorage.setItem("omnigent:collapsed-sidebar-sections", JSON.stringify(["Chats"]));
+    localStorage.setItem("pantheon:collapsed-sidebar-sections", JSON.stringify(["Chats"]));
     mockConversations([conv("conv_recent", "Claude Code")]);
     renderSidebar();
 
@@ -5207,7 +5207,7 @@ describe("Sidebar default section collapse", () => {
 // the just-pinned chat can't silently hide inside the collapsed group.
 describe("Sidebar auto-expand Pinned on pin", () => {
   it("expands a collapsed Pinned section when a session is newly pinned", () => {
-    localStorage.setItem("omnigent:collapsed-sidebar-sections", JSON.stringify(["Pinned"]));
+    localStorage.setItem("pantheon:collapsed-sidebar-sections", JSON.stringify(["Pinned"]));
     // Start with one already-pinned session (so the Pinned section renders) and
     // one unpinned session to pin.
     seedPins(["conv_pinned"]);
@@ -5244,7 +5244,7 @@ describe("Sidebar auto-expand Pinned on pin", () => {
     // The Pinned section auto-expands so the freshly-pinned session is visible,
     // and the expansion is persisted (dropped from the collapsed list).
     expect(screen.getByRole("button", { name: /Pinned/ })).toHaveAttribute("aria-expanded", "true");
-    expect(JSON.parse(localStorage.getItem("omnigent:collapsed-sidebar-sections")!)).not.toContain(
+    expect(JSON.parse(localStorage.getItem("pantheon:collapsed-sidebar-sections")!)).not.toContain(
       "Pinned",
     );
   });
@@ -5656,7 +5656,7 @@ describe("Sidebar view options", () => {
   const groupSection = (title: string) => screen.getByText(title).closest("section")!;
 
   it("keeps muted unread sessions out of the Unread status group", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "status" }));
+    localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ grouping: "status" }));
     const mutedLabels = { [MUTED_LABEL_KEY]: "1" };
     const rows = [
       conv("muted_idle", "Codex", { status: "idle", updated_at: 200, labels: mutedLabels }),
@@ -5680,7 +5680,7 @@ describe("Sidebar view options", () => {
   });
 
   it("restores Status grouping from a saved selection and offers it in the menu", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "status" }));
+    localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ grouping: "status" }));
     projectsMock.push("Customer X");
     mockConversations([
       conv("conv_running", "Codex", { status: "running" }),
@@ -5717,7 +5717,7 @@ describe("Sidebar view options", () => {
     "groups by harness across agents, projects and sharing with %s ordering",
     (ordering) => {
       localStorage.setItem(
-        "omnigent:sidebar-view",
+        "pantheon:sidebar-view",
         JSON.stringify({ grouping: "harness", ordering }),
       );
       projectsMock.push("Customer X");
@@ -5741,7 +5741,7 @@ describe("Sidebar view options", () => {
           updated_at: 200,
         }),
         conv("conv_wrapper", "custom_name", {
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "pantheon.wrapper": "claude-code-native-ui" },
         }),
         conv("conv_claude_sdk", "custom_claude", { harness: "claude-sdk" }),
         conv("conv_raw", "custom_acp", { harness: "acp:private" }),
@@ -5782,7 +5782,7 @@ describe("Sidebar view options", () => {
   );
 
   it.each(["empty", "loading", "error"])("keeps Working visible while %s", (state) => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "status" }));
+    localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ grouping: "status" }));
     mockConversations([]);
     const original = useConvMock.getMockImplementation()!;
     useConvMock.mockImplementation(
@@ -5817,7 +5817,7 @@ describe("Sidebar view options", () => {
   ])("holds startup for grouping while row status stays live: %j", (startup) => {
     vi.useFakeTimers();
     try {
-      localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "status" }));
+      localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ grouping: "status" }));
       mockConversations([conv("conv_new", "Codex", { status: "idle" })]);
       renderGroupingSidebar();
       expect(groupHeaders()).toEqual(["Working", "Done"]);
@@ -5839,7 +5839,7 @@ describe("Sidebar view options", () => {
   });
 
   it("updates read and draft groups live while preserving the hover hold", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "status" }));
+    localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ grouping: "status" }));
     seedReadState([{ id: "conv_idle", viewer_last_seen: 100 }]);
     mockConversations([conv("conv_idle", "Codex", { status: "idle", updated_at: 200 })]);
     renderGroupingSidebar();
@@ -5855,7 +5855,7 @@ describe("Sidebar view options", () => {
   });
 
   it.each(["status", "updated"])("folds shared sessions into %s groups", (grouping) => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping }));
+    localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ grouping }));
     mockConversations([
       conv("conv_mine", "Claude Code", { status: "running", updated_at: Date.now() / 1000 }),
       conv("conv_shared", "Claude Code", {
@@ -5881,7 +5881,7 @@ describe("Sidebar view options", () => {
   it.each(["updated", "harness"])(
     "keeps the filter reachable when %s has nothing to group",
     (grouping) => {
-      localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping }));
+      localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ grouping }));
       mockConversations([]);
       renderGroupingSidebar();
 
@@ -5892,7 +5892,7 @@ describe("Sidebar view options", () => {
   );
 
   it("keeps Load more while any group is expanded", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "updated" }));
+    localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ grouping: "updated" }));
     const rows = [
       conv("conv_running", "Codex", { status: "running", updated_at: Date.now() / 1000 }),
       conv("conv_done", "Codex", { status: "idle", updated_at: 0 }),
@@ -5946,7 +5946,7 @@ describe("Sidebar view options", () => {
   ])(
     "groups by %s day independently of %s ordering, including project sessions",
     (grouping, ordering) => {
-      localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping, ordering }));
+      localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ grouping, ordering }));
       projectsMock.push("Customer X");
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 1000;
@@ -5989,9 +5989,9 @@ describe("Sidebar view options", () => {
     "prefixes the first available %s group and preserves collapse keys",
     (grouping) => {
       const prefix = grouping === "created" ? "Created" : "Updated";
-      localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping }));
+      localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ grouping }));
       localStorage.setItem(
-        "omnigent:collapsed-sidebar-sections",
+        "pantheon:collapsed-sidebar-sections",
         JSON.stringify([`${prefix} earlier`]),
       );
       const now = new Date();
@@ -6028,7 +6028,7 @@ describe("Sidebar view options", () => {
     expect(screen.getByTestId("sidebar-conversation-list")).not.toContainElement(created);
     fireEvent.mouseOver(created);
     fireEvent.click(created);
-    expect(JSON.parse(localStorage.getItem("omnigent:sidebar-view")!).ordering).toBe("created");
+    expect(JSON.parse(localStorage.getItem("pantheon:sidebar-view")!).ordering).toBe("created");
     const links = within(groupSection("Sessions")).getAllByRole("link", { name: /^conv_/ });
     expect(links.map((link) => link.textContent)).toEqual([
       "conv_done_new",
@@ -6090,7 +6090,7 @@ describe("Sidebar view options", () => {
       fireEvent.click(within(menu).getByTestId("session-ordering-menu"));
       fireEvent.click(within(menu).getByRole("menuitemradio", { name: "Created" }));
       expect(screen.queryByRole("menu")).toBeNull();
-      expect(JSON.parse(localStorage.getItem("omnigent:sidebar-view")!)).toMatchObject({
+      expect(JSON.parse(localStorage.getItem("pantheon:sidebar-view")!)).toMatchObject({
         ordering: "created",
         show: ["branch"],
       });
@@ -6109,7 +6109,7 @@ describe("Sidebar view options", () => {
     "uses Created for saved %s grouping and project folders",
     (grouping) => {
       localStorage.setItem(
-        "omnigent:sidebar-view",
+        "pantheon:sidebar-view",
         JSON.stringify({ ordering: "created", grouping }),
       );
       projectsMock.push("Customer X");
@@ -6173,7 +6173,7 @@ describe("Sidebar view options", () => {
     const bare = screen.getByText("conv_no_branch").closest("li")!;
     expect(within(bare).getByTestId("session-row-meta")).toHaveTextContent(/^Local machine$/);
     expect(within(bare).getByText("Local machine")).toHaveClass("sr-only");
-    expect(JSON.parse(localStorage.getItem("omnigent:sidebar-view")!).show).toEqual([
+    expect(JSON.parse(localStorage.getItem("pantheon:sidebar-view")!).show).toEqual([
       "updated",
       "environment",
       "branch",
@@ -6181,7 +6181,7 @@ describe("Sidebar view options", () => {
   });
 
   it("names each row's project under its title when Project is shown, except in its folder", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ show: ["project"] }));
+    localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ show: ["project"] }));
     projectRowsRef.current = [
       { id: "p_Alpha", name: "Alpha", icon: "🧪" },
       { id: "p_Plain", name: "Plain" },
@@ -6219,13 +6219,13 @@ describe("Sidebar view options", () => {
     openViewSubmenu("session-property-visibility-menu");
     fireEvent.click(screen.getByTestId("session-show-project"));
     expect(meta("conv_alpha")).toBeNull();
-    expect(JSON.parse(localStorage.getItem("omnigent:sidebar-view")!).show).toEqual([]);
+    expect(JSON.parse(localStorage.getItem("pantheon:sidebar-view")!).show).toEqual([]);
   });
 
   it("leads each row with its harness icon when Harness is shown", () => {
     mockConversations([
       conv("conv_claude", "claude-native-ui", {
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        labels: { "pantheon.wrapper": "claude-code-native-ui" },
       }),
       conv("conv_custom", "custom_acp", { harness: "acp:private" }),
     ]);
@@ -6244,7 +6244,7 @@ describe("Sidebar view options", () => {
     const link = claude.getByTestId("session-row-harness").closest("a");
     expect(link).toHaveClass("items-center");
     expect(link).not.toHaveClass("flex-col");
-    expect(JSON.parse(localStorage.getItem("omnigent:sidebar-view")!).show).toEqual(["harness"]);
+    expect(JSON.parse(localStorage.getItem("pantheon:sidebar-view")!).show).toEqual(["harness"]);
   });
 
   it("resolves an unrecorded branch only when Branch is shown, without a GitHub lookup", () => {
@@ -6294,7 +6294,7 @@ describe("Sidebar view options", () => {
     { status: "ok", worktrees: [] },
     { status: "ok", worktrees: [{ path: "/repo", branch: "HEAD", detached: true }] },
   ])("omits unresolved or detached workspace branches: %j", (data) => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ show: ["branch"] }));
+    localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ show: ["branch"] }));
     useSessionWorktreesMock.mockReturnValue({ data });
     mockConversations([conv("conv_workspace", "Codex", { host_id: "host", workspace: "/repo" })]);
     renderGroupingSidebar();
@@ -6302,7 +6302,7 @@ describe("Sidebar view options", () => {
   });
 
   it("keeps the device name accessible on the environment icon", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ show: ["environment"] }));
+    localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ show: ["environment"] }));
     // A loopback server with one online host: that host is this machine.
     isServerLocalMock.mockReturnValue(true);
     useHostsMock.mockReturnValue({
@@ -6322,7 +6322,7 @@ describe("Sidebar view options", () => {
     mockConversations([
       conv("conv_sandbox", "Codex", {
         status: "idle",
-        labels: { "omnigent.sandbox.repo.0": "https://github.com/omnigent-ai/omnigent#main" },
+        labels: { "pantheon.sandbox.repo.0": "https://github.com/marquezinii/pantheon#main" },
       }),
       conv("conv_local", "Codex", { status: "idle" }),
     ]);
@@ -6332,7 +6332,7 @@ describe("Sidebar view options", () => {
     fireEvent.click(screen.getByTestId("session-show-repo"));
 
     const sandbox = screen.getByText("conv_sandbox").closest("li")!;
-    expect(within(sandbox).getByTestId("session-row-meta")).toHaveTextContent(/^omnigent$/);
+    expect(within(sandbox).getByTestId("session-row-meta")).toHaveTextContent(/^pantheon$/);
     // A session with no repo label omits the row entirely.
     const local = screen.getByText("conv_local").closest("li")!;
     expect(within(local).queryByTestId("session-row-meta")).toBeNull();
@@ -6345,22 +6345,22 @@ describe("Sidebar view options", () => {
         available: true,
         branch: "onboarding-flow",
         // An older host sends no provider, which means GitHub.
-        repo: { name_with_owner: "omnigent-ai/omnigent" },
+        repo: { name_with_owner: "marquezinii/pantheon" },
         pr: {
           number: 419,
           state: "OPEN",
           is_draft: true,
-          url: "https://github.com/omnigent-ai/omnigent/pull/419",
+          url: "https://github.com/marquezinii/pantheon/pull/419",
           // Opened from a fork, so its branch lives there, not upstream.
           head_ref: "onboarding-flow",
-          head_repository_url: "https://github.com/contributor/omnigent",
+          head_repository_url: "https://github.com/contributor/pantheon",
         },
       },
     });
     mockConversations([
       conv("conv_gh", "claude-native-ui", {
-        workspace: "/Users/me/omnigent",
-        labels: { "omnigent.wrapper": "claude-code-native-ui" },
+        workspace: "/Users/me/pantheon",
+        labels: { "pantheon.wrapper": "claude-code-native-ui" },
       }),
       conv("conv_no_workspace", "Codex"),
     ]);
@@ -6372,7 +6372,7 @@ describe("Sidebar view options", () => {
     await waitFor(() => {
       const tooltip = screen.getByTestId("session-tooltip-content");
       expect(within(tooltip).getByRole("img", { name: "Claude Code harness" })).toBeTruthy();
-      expect(within(tooltip).getByTestId("session-tooltip-repo")).toHaveTextContent("Repoomnigent");
+      expect(within(tooltip).getByTestId("session-tooltip-repo")).toHaveTextContent("Repopantheon");
       expect(within(tooltip).getByTestId("session-tooltip-pr")).toHaveTextContent("PR#419 · Draft");
       expect(within(tooltip).getByTestId("session-tooltip-branch")).toHaveTextContent(
         "Branchonboarding-flow",
@@ -6382,17 +6382,17 @@ describe("Sidebar view options", () => {
     // Each value links to its page on the code host, and the branch's name can be copied.
     const tooltip = screen.getByTestId("session-tooltip-content");
     expect(tooltip).not.toHaveAttribute("role");
-    expect(within(tooltip).getByRole("link", { name: "omnigent" })).toHaveAttribute(
+    expect(within(tooltip).getByRole("link", { name: "pantheon" })).toHaveAttribute(
       "href",
-      "https://github.com/omnigent-ai/omnigent",
+      "https://github.com/marquezinii/pantheon",
     );
     expect(within(tooltip).getByRole("link", { name: "#419" })).toHaveAttribute(
       "href",
-      "https://github.com/omnigent-ai/omnigent/pull/419",
+      "https://github.com/marquezinii/pantheon/pull/419",
     );
     expect(within(tooltip).getByRole("link", { name: "onboarding-flow" })).toHaveAttribute(
       "href",
-      "https://github.com/contributor/omnigent/tree/onboarding-flow",
+      "https://github.com/contributor/pantheon/tree/onboarding-flow",
     );
     const writeText = vi.fn(async (_text: string) => {});
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -6412,7 +6412,7 @@ describe("Sidebar view options", () => {
           available: true,
           branch: "onboarding-flow",
           provider: "github",
-          repo: { name_with_owner: "omnigent-ai/omnigent" },
+          repo: { name_with_owner: "marquezinii/pantheon" },
           pr: {
             number: 419,
             state: "OPEN",
@@ -6422,7 +6422,7 @@ describe("Sidebar view options", () => {
           },
         },
       });
-      mockConversations([conv("conv_gh", "Codex", { workspace: "/Users/me/omnigent" })]);
+      mockConversations([conv("conv_gh", "Codex", { workspace: "/Users/me/pantheon" })]);
       renderGroupingSidebar();
 
       fireEvent.pointerEnter(screen.getByRole("link", { name: "conv_gh" }), {
@@ -6436,10 +6436,10 @@ describe("Sidebar view options", () => {
   );
 
   it.each([
-    { row: "conv_gh", url: "https://github.com/omnigent-ai/omnigent/pull/419", inSidebar: true },
+    { row: "conv_gh", url: "https://github.com/marquezinii/pantheon/pull/419", inSidebar: true },
     {
       row: "conv_other",
-      url: "https://github.com/omnigent-ai/omnigent/pull/419",
+      url: "https://github.com/marquezinii/pantheon/pull/419",
       inSidebar: false,
     },
     // Offline: only the server's stored PR, on an Enterprise host no live info names.
@@ -6462,7 +6462,7 @@ describe("Sidebar view options", () => {
                 object: "session.github.info",
                 available: true,
                 provider: "github",
-                repo: { name_with_owner: "omnigent-ai/omnigent" },
+                repo: { name_with_owner: "marquezinii/pantheon" },
                 pr: { number: 419, state: "OPEN", url },
               },
             }
@@ -6486,8 +6486,8 @@ describe("Sidebar view options", () => {
             },
           };
       mockConversations([
-        conv("conv_gh", "Codex", { workspace: "/Users/me/omnigent", ...stored }),
-        conv("conv_other", "Codex", { workspace: "/Users/me/omnigent", ...stored }),
+        conv("conv_gh", "Codex", { workspace: "/Users/me/pantheon", ...stored }),
+        conv("conv_other", "Codex", { workspace: "/Users/me/pantheon", ...stored }),
       ]);
       const showPullRequests = vi.fn();
       renderSidebar(
@@ -6501,7 +6501,7 @@ describe("Sidebar view options", () => {
             sidebar_grouping_ui: true,
             workspace_sidebar_v2: true,
             pull_requests_v2: true,
-            pull_request_open_in_omnigent: true,
+            pull_request_open_in_pantheon: true,
           },
         },
         [],
@@ -6518,7 +6518,7 @@ describe("Sidebar view options", () => {
       const prLink = await screen.findByRole("link", { name: live ? "#419" : "#7" });
       expect(within(screen.getByTestId("session-tooltip-repo")).getByRole("link")).toHaveAttribute(
         "href",
-        live ? "https://github.com/omnigent-ai/omnigent" : "https://ghe.example.com/acme/app",
+        live ? "https://github.com/marquezinii/pantheon" : "https://ghe.example.com/acme/app",
       );
       // A click the app doesn't take follows the link to the code host.
       expect(fireEvent.click(prLink)).toBe(!inSidebar);
@@ -6571,7 +6571,7 @@ describe("Sidebar view options", () => {
   ])(
     "keeps live PR status when a newer stored summary has the same lifecycle: $label",
     async ({ label, icon, ...status }) => {
-      const url = "https://github.com/omnigent-ai/omnigent/pull/419";
+      const url = "https://github.com/marquezinii/pantheon/pull/419";
       const checkedAt = Date.now() / 1000 - 600;
       usePullRequestInfoMock.mockReturnValue({
         dataUpdatedAt: (checkedAt - 60) * 1000,
@@ -6583,11 +6583,11 @@ describe("Sidebar view options", () => {
       });
       mockConversations([
         conv("conv_gh", "Codex", {
-          workspace: "/Users/me/omnigent",
+          workspace: "/Users/me/pantheon",
           pull_request: {
             url,
             provider: "github",
-            repository: "omnigent-ai/omnigent",
+            repository: "marquezinii/pantheon",
             number: 419,
             state: "open",
             state_checked_at: checkedAt,
@@ -6617,7 +6617,7 @@ describe("Sidebar view options", () => {
           pr: { number: 419, state: "OPEN", is_draft: false, merge_state_status: "CLEAN" },
         },
       });
-      mockConversations([conv("conv_gh", "Codex", { workspace: "/Users/me/omnigent" })]);
+      mockConversations([conv("conv_gh", "Codex", { workspace: "/Users/me/pantheon" })]);
       renderGroupingSidebar();
 
       fireEvent.pointerEnter(screen.getByRole("link", { name: "conv_gh" }), {
@@ -6671,23 +6671,23 @@ describe("Sidebar view options", () => {
           available: true,
           branch: "fix/x",
           pr: {
-            url: "https://github.com/omnigent-ai/omnigent/pull/419",
+            url: "https://github.com/marquezinii/pantheon/pull/419",
             number: 419,
             state: liveState,
             is_draft: false,
             merge_state_status: "CLEAN",
             head_ref: "fix/x",
-            head_repository_url: "https://github.com/omnigent-ai/omnigent",
+            head_repository_url: "https://github.com/marquezinii/pantheon",
           },
         },
       });
       mockConversations([
         conv("conv_gh", "Codex", {
-          workspace: "/Users/me/omnigent",
+          workspace: "/Users/me/pantheon",
           pull_request: {
-            url: `https://github.com/omnigent-ai/omnigent/pull/${storedNumber}`,
+            url: `https://github.com/marquezinii/pantheon/pull/${storedNumber}`,
             provider: "github",
-            repository: "omnigent-ai/omnigent",
+            repository: "marquezinii/pantheon",
             number: storedNumber,
             state: storedState,
             is_draft: storedDraft,
@@ -6708,7 +6708,7 @@ describe("Sidebar view options", () => {
       if (branchLinked) {
         expect(branchLink).toHaveAttribute(
           "href",
-          "https://github.com/omnigent-ai/omnigent/tree/fix/x",
+          "https://github.com/marquezinii/pantheon/tree/fix/x",
         );
       } else {
         expect(branchLink).toBeNull();
@@ -6723,21 +6723,21 @@ describe("Sidebar view options", () => {
         object: "session.github.info",
         available: true,
         authenticated: false,
-        repo: { name_with_owner: "omnigent-ai/omnigent" },
+        repo: { name_with_owner: "marquezinii/pantheon" },
         pr: null,
-        selected_pr_url: "https://github.com/omnigent-ai/omnigent/pull/7918",
+        selected_pr_url: "https://github.com/marquezinii/pantheon/pull/7918",
         prs: [
           {
-            url: "https://github.com/omnigent-ai/omnigent/pull/7918",
+            url: "https://github.com/marquezinii/pantheon/pull/7918",
             host: "github.com",
-            repository: "omnigent-ai/omnigent",
+            repository: "marquezinii/pantheon",
             number: 7918,
             relationship: "created",
           },
         ],
       },
     });
-    mockConversations([conv("conv_assoc", "Codex", { workspace: "/Users/me/omnigent" })]);
+    mockConversations([conv("conv_assoc", "Codex", { workspace: "/Users/me/pantheon" })]);
     renderGroupingSidebar();
 
     fireEvent.pointerEnter(screen.getByRole("link", { name: "conv_assoc" }), {
@@ -6753,11 +6753,11 @@ describe("Sidebar view options", () => {
     usePullRequestInfoMock.mockReturnValue({ data: undefined });
     mockConversations([
       conv("conv_offline", "Codex", {
-        workspace: "/Users/me/omnigent",
+        workspace: "/Users/me/pantheon",
         pull_request: {
-          url: "https://github.com/omnigent-ai/omnigent/pull/7918",
+          url: "https://github.com/marquezinii/pantheon/pull/7918",
           provider: "github",
-          repository: "omnigent-ai/omnigent",
+          repository: "marquezinii/pantheon",
           number: 7918,
           title: "Ship it",
           state: "MERGED",
@@ -6771,7 +6771,7 @@ describe("Sidebar view options", () => {
       pointerType: "mouse",
     });
     await waitFor(() => {
-      expect(screen.getByTestId("session-tooltip-repo")).toHaveTextContent("Repoomnigent");
+      expect(screen.getByTestId("session-tooltip-repo")).toHaveTextContent("Repopantheon");
       expect(screen.getByTestId("session-tooltip-pr")).toHaveTextContent("PR#7918 · Merged");
     });
   });
@@ -6780,11 +6780,11 @@ describe("Sidebar view options", () => {
     usePullRequestInfoMock.mockReturnValue({ data: undefined });
     mockConversations([
       conv("conv_stale", "Codex", {
-        workspace: "/Users/me/omnigent",
+        workspace: "/Users/me/pantheon",
         pull_request: {
-          url: "https://github.com/omnigent-ai/omnigent/pull/7918",
+          url: "https://github.com/marquezinii/pantheon/pull/7918",
           provider: "github",
-          repository: "omnigent-ai/omnigent",
+          repository: "marquezinii/pantheon",
           number: 7918,
           state: "OPEN",
           is_draft: false,
@@ -6987,7 +6987,7 @@ describe("sidebar_grouping_ui release flag", () => {
     "ignores saved %s grouping while the flag is off",
     async (grouping) => {
       localStorage.setItem(
-        "omnigent:sidebar-view",
+        "pantheon:sidebar-view",
         JSON.stringify({
           grouping,
           ordering: "created",
@@ -7176,7 +7176,7 @@ describe("sidebar_grouping_ui release flag", () => {
     (start) => {
       if (start === "shared") writeSidebarOwnerFilter("shared");
       const archived = start === "archived";
-      if (archived) localStorage.setItem("omnigent:session-filter", "archived-auto");
+      if (archived) localStorage.setItem("pantheon:session-filter", "archived-auto");
       const done = conv("conv_archived", "Claude Code", { archived: true });
       const rows = [...SHARED_AND_OWNED, done];
       mockConversations(rows);
@@ -7187,7 +7187,7 @@ describe("sidebar_grouping_ui release flag", () => {
       fireEvent.click(screen.getByTestId(button));
       expect(screen.queryByText(restoredRow)).toBeNull();
       expect(readSidebarOwnerFilter(true)).toBe(start === "shared" ? "shared" : null);
-      const stored = localStorage.getItem("omnigent:session-filter");
+      const stored = localStorage.getItem("pantheon:session-filter");
       expect(stored).toBe(archived ? "archived-auto" : null);
       const attempt = beginSessionCreation();
       const optimistic = start === "shared";
@@ -7398,8 +7398,8 @@ describe("sidebar_grouping_ui release flag", () => {
 
   // Server-owned labels on the session an automation's run created.
   const RUN_LABELS = {
-    "omnigent.scheduled_task_origin": "st_1",
-    "omnigent.scheduled_task_initial_run": "run_1",
+    "pantheon.scheduled_task_origin": "st_1",
+    "pantheon.scheduled_task_initial_run": "run_1",
   };
   const ALICE = "alice@example.com";
   const SHARED_RUNS = [
@@ -7410,17 +7410,17 @@ describe("sidebar_grouping_ui release flag", () => {
     }),
     conv("conv_shared_launch", "Claude Code", {
       owner: ALICE,
-      labels: { "omnigent.scheduled_task_launch": "st_1" },
+      labels: { "pantheon.scheduled_task_launch": "st_1" },
     }),
     // A fork keeps the origin but drops the initial run, so it's an ordinary share.
     conv("conv_shared_fork", "Claude Code", {
       owner: ALICE,
-      labels: { "omnigent.scheduled_task_origin": "st_1" },
+      labels: { "pantheon.scheduled_task_origin": "st_1" },
     }),
     conv("conv_shared_other", "Claude Code", { owner: ALICE }),
   ];
   const automationFolder = () =>
-    screen.getByRole("button", { name: /^Omnigent Automation/ }).closest("section")!;
+    screen.getByRole("button", { name: /^Pantheon Automation/ }).closest("section")!;
   // Each scope serves only its own rows, as the server splits them.
   const mockScopedConversations = (rows: Conversation[]) => {
     mockConversations(rows);
@@ -7432,17 +7432,17 @@ describe("sidebar_grouping_ui release flag", () => {
     );
   };
 
-  it("files other users' automation runs in the viewer's Omnigent Automation folder", () => {
-    projectsMock.push("Alpha", "Omnigent Automation");
+  it("files other users' automation runs in the viewer's Pantheon Automation folder", () => {
+    projectsMock.push("Alpha", "Pantheon Automation");
     mockScopedConversations([
       conv("conv_own_run", "Claude Code", {
-        labels: { ...RUN_LABELS, omni_project: "Omnigent Automation" },
+        labels: { ...RUN_LABELS, omni_project: "Pantheon Automation" },
       }),
       ...SHARED_RUNS,
     ]);
     renderGroupingSidebar();
     selectSessionFilter("all");
-    fireEvent.click(screen.getByRole("button", { name: /^Omnigent Automation/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Pantheon Automation/ }));
     fireEvent.click(screen.getByRole("button", { name: "Alpha" }));
 
     const folder = automationFolder();
@@ -7487,17 +7487,17 @@ describe("sidebar_grouping_ui release flag", () => {
   });
 
   it("names a shared run's own project in the automation folder when Project is shown", () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ show: ["project"] }));
-    projectsMock.push("Alpha", "Omnigent Automation");
+    localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ show: ["project"] }));
+    projectsMock.push("Alpha", "Pantheon Automation");
     mockScopedConversations([
       conv("conv_own_run", "Claude Code", {
-        labels: { ...RUN_LABELS, omni_project: "Omnigent Automation" },
+        labels: { ...RUN_LABELS, omni_project: "Pantheon Automation" },
       }),
       ...SHARED_RUNS,
     ]);
     renderGroupingSidebar();
     selectSessionFilter("all");
-    fireEvent.click(screen.getByRole("button", { name: /^Omnigent Automation/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Pantheon Automation/ }));
     const meta = (id: string) =>
       within(within(automationFolder()).getByText(id).closest("li")!).queryByTestId(
         "session-row-meta",
@@ -7515,26 +7515,26 @@ describe("sidebar_grouping_ui release flag", () => {
     selectSessionFilter("all");
     const folderNames = () =>
       screen
-        .getAllByRole("button", { name: /^(Alpha|Zeta|Omnigent Automation)/ })
+        .getAllByRole("button", { name: /^(Alpha|Zeta|Pantheon Automation)/ })
         .map((button) => button.textContent);
-    expect(folderNames()).toEqual(["Alpha", "Omnigent Automation", "Zeta"]);
+    expect(folderNames()).toEqual(["Alpha", "Pantheon Automation", "Zeta"]);
     // Nothing to rename, delete or start a session in: it isn't a project yet.
     expect(
-      screen.queryByRole("button", { name: "Project actions for Omnigent Automation" }),
+      screen.queryByRole("button", { name: "Project actions for Pantheon Automation" }),
     ).toBeNull();
-    expect(screen.queryByRole("button", { name: "New session in Omnigent Automation" })).toBeNull();
-    fireEvent.doubleClick(screen.getByRole("button", { name: /^Omnigent Automation/ }));
+    expect(screen.queryByRole("button", { name: "New session in Pantheon Automation" })).toBeNull();
+    fireEvent.doubleClick(screen.getByRole("button", { name: /^Pantheon Automation/ }));
     expect(screen.queryByTestId("rename-project-inline-input")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^Omnigent Automation/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Pantheon Automation/ }));
     expect(within(automationFolder()).getByText("conv_shared_run")).toBeInTheDocument();
 
     // The viewer's own first automation creates the project, which takes its place.
-    projectsMock.splice(1, 0, "Omnigent Automation");
+    projectsMock.splice(1, 0, "Pantheon Automation");
     view.refresh();
-    expect(folderNames()).toEqual(["Alpha", "Omnigent Automation", "Zeta"]);
+    expect(folderNames()).toEqual(["Alpha", "Pantheon Automation", "Zeta"]);
     expect(within(automationFolder()).getByText("conv_shared_run")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Project actions for Omnigent Automation" }),
+      screen.getByRole("button", { name: "Project actions for Pantheon Automation" }),
     ).toBeInTheDocument();
 
     // My sessions shows it too, while a pinned run stays in Pinned.
@@ -7542,7 +7542,7 @@ describe("sidebar_grouping_ui release flag", () => {
     seedPins(["conv_shared_launch"]);
     view.refresh();
     selectSessionFilter("mine");
-    expect(folderNames()).toEqual(["Alpha", "Omnigent Automation", "Zeta"]);
+    expect(folderNames()).toEqual(["Alpha", "Pantheon Automation", "Zeta"]);
     expect(within(automationFolder()).getByText("conv_shared_run")).toBeInTheDocument();
     const pinned = screen.getByText("Pinned").closest("section")!;
     expect(within(pinned).getByText("conv_shared_launch")).toBeInTheDocument();
@@ -7551,9 +7551,9 @@ describe("sidebar_grouping_ui release flag", () => {
     // Without a shared run to file, there is no placeholder.
     mockScopedConversations([SHARED_RUNS[2]!, SHARED_RUNS[3]!]);
     view.refresh();
-    expect(screen.queryByRole("button", { name: /^Omnigent Automation/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Pantheon Automation/ })).toBeNull();
     selectSessionFilter("all");
-    expect(screen.queryByRole("button", { name: /^Omnigent Automation/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Pantheon Automation/ })).toBeNull();
   });
 
   it("files no shared runs on My sessions when it doesn't load shared sessions", () => {
@@ -7561,14 +7561,14 @@ describe("sidebar_grouping_ui release flag", () => {
     mockScopedConversations(SHARED_RUNS);
     const view = renderGroupingSidebar({ ...sidebarConfig, inboxIncludesShared: false });
     selectSessionFilter("mine");
-    expect(screen.queryByRole("button", { name: /^Omnigent Automation/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Pantheon Automation/ })).toBeNull();
     expect(screen.queryByText("conv_shared_run")).toBeNull();
 
     // Nor from the folder's own page, and the shared scope stays unfetched.
-    projectsMock.push("Omnigent Automation");
-    projectSessionsMock.current["Omnigent Automation"] = [SHARED_RUNS[1]!];
+    projectsMock.push("Pantheon Automation");
+    projectSessionsMock.current["Pantheon Automation"] = [SHARED_RUNS[1]!];
     view.refresh();
-    fireEvent.click(screen.getByRole("button", { name: /^Omnigent Automation/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Pantheon Automation/ }));
     expect(within(automationFolder()).queryByText("conv_shared_launch")).toBeNull();
     expect(automationFolder()).toHaveTextContent("No sessions");
     const sharedScopeCalls = useConvMock.mock.calls.filter((args) => args[4] === "shared");
@@ -7580,7 +7580,7 @@ it.each(["default", "updated", "shared"])(
   "keeps import status on the first list heading in the %s view",
   (view) => {
     localStorage.setItem(
-      "omnigent:sidebar-view",
+      "pantheon:sidebar-view",
       JSON.stringify({ grouping: view === "updated" ? "updated" : "default" }),
     );
     mockConversations([

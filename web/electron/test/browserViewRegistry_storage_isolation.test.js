@@ -8,7 +8,7 @@
 // window. Agent A's login bleeds into Agent B's view.
 //
 // The fix: each view must be constructed with a per-conversation partition,
-// e.g. `persist:omnigent-agent-<conversationId>` (or an in-memory one).
+// e.g. `persist:pantheon-agent-<conversationId>` (or an in-memory one).
 //
 // How the test works: We replace `WebContentsViewCtor` with a spy that records
 // the `webPreferences` opts it receives and expose those via the registry's
@@ -96,7 +96,7 @@ describe("browserViewRegistry — storage partition isolation", () => {
       agentPartition("w1", "session:one/two"),
     );
     for (const id of ["browser-tab:conv_A", "browser-tab:conv_A:", "browser-tab:%ZZ:tab"]) {
-      assert.equal(agentPartition("w1", id), `omnigent-agent-w1-${id}`);
+      assert.equal(agentPartition("w1", id), `pantheon-agent-w1-${id}`);
     }
   });
 

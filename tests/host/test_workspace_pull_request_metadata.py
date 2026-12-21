@@ -14,13 +14,13 @@ from typing import Any
 
 import pytest
 
-from omnigent.api.workspace.v1alpha1 import workspace_pb2 as pb
-from omnigent.host import workspace_pull_requests, workspace_service
-from omnigent.host.workspace_pull_requests import PullRequestCall, run_pull_request_op
-from omnigent.runner import github_resource as github
-from omnigent.runner import pull_request_metadata as metadata
-from omnigent.runner.session_prs import PullRequestRef
-from omnigent.workspace_fs import WorkspaceReader
+from pantheon.api.workspace.v1alpha1 import workspace_pb2 as pb
+from pantheon.host import workspace_pull_requests, workspace_service
+from pantheon.host.workspace_pull_requests import PullRequestCall, run_pull_request_op
+from pantheon.runner import github_resource as github
+from pantheon.runner import pull_request_metadata as metadata
+from pantheon.runner.session_prs import PullRequestRef
+from pantheon.workspace_fs import WorkspaceReader
 
 PR = "https://github.com/example-org/example-repo/pull/7"
 TOKEN = "gho_example_active_token_value"
@@ -39,7 +39,7 @@ MARKED_REQUESTS: dict[str, Any] = {
 
 @pytest.fixture(autouse=True)
 def isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path / "gh"))
     for name in ("GH_HOST", "GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN"):
         monkeypatch.delenv(name, raising=False)
@@ -162,7 +162,7 @@ async def test_listing_capabilities_before_the_check_answers_lists_nothing_and_r
 def test_a_marked_list_read_revalidates_or_cold_fills_and_an_unmarked_one_reads_as_today(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.runner import github_lookup, pull_request_cold_fill, pull_request_revalidate
+    from pantheon.runner import github_lookup, pull_request_cold_fill, pull_request_revalidate
 
     calls: list[str] = []
     monkeypatch.setattr(

@@ -15,8 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.harnesses.claude_native import bridge
+from pantheon.debug_logging import record_to_row
+from pantheon.harnesses.claude_native import bridge
 
 _TERMINAL = r"""
 import json

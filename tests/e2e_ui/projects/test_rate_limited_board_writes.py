@@ -43,8 +43,8 @@ def board_server(built_spa: None, tmp_path_factory: pytest.TempPathFactory) -> I
     with isolated_local_server(
         tmp_path_factory.mktemp("board_server"),
         env={
-            "OMNIGENT_FEATURES": "factory,project_kanban",
-            "OMNIGENT_WEB_UI_DIST": str(_BUILD_OUTPUT),
+            "PANTHEON_FEATURES": "factory,project_kanban",
+            "PANTHEON_WEB_UI_DIST": str(_BUILD_OUTPUT),
             "PYTHONPATH": server_pythonpath(_REPO_ROOT),
         },
         executable=server_executable(),

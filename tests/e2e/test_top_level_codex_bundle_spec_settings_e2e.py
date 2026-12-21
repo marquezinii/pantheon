@@ -8,7 +8,7 @@ agent —
     spec_version: 1
     name: codex-top-level-probe
     executor:
-      type: omnigent
+      type: pantheon
       config:
         harness: codex-native
         yolo: true
@@ -16,7 +16,7 @@ agent —
       model: gpt-5.6-terra
       reasoning_effort: xhigh
 
-— and starts a fresh top-level session from it (``omnigent run <dir>``, no
+— and starts a fresh top-level session from it (``pantheon run <dir>``, no
 picker-supplied model/effort/launch-arg overrides). The persisted session then
 drives the native Codex launch, so whatever is missing from the row is missing
 from the real Codex thread:
@@ -31,7 +31,7 @@ from the real Codex thread:
   stance, and terminal commands park on approval cards despite ``yolo: true``.
 
 The three tests drive the two create shapes a real user hits — the multipart
-bundle upload ``omnigent run`` performs, and the JSON ``agent_id`` +
+bundle upload ``pantheon run`` performs, and the JSON ``agent_id`` +
 ``sub_agent_name`` create the runner's ``sys_session_send`` dispatch posts —
 against a real spawned server, then assert on the persisted session the same
 way the reporter inspected the conversation row::
@@ -72,7 +72,7 @@ spec_version: 1
 name: codex-top-level-probe
 
 executor:
-  type: omnigent
+  type: pantheon
   config:
     harness: codex-native
     yolo: true
@@ -91,7 +91,7 @@ spec_version: 1
 name: coordinator-probe
 
 executor:
-  type: omnigent
+  type: pantheon
   config:
     harness: claude-sdk
 
@@ -105,7 +105,7 @@ name: codex_worker
 description: named codex-native worker (same spec as the top-level probe)
 
 executor:
-  type: omnigent
+  type: pantheon
   config:
     harness: codex-native
     yolo: true
@@ -154,11 +154,11 @@ def spec_probe_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]
         "PYTHONPATH": f"{_REPO_ROOT}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
         "NO_PROXY": "127.0.0.1,localhost",
         "no_proxy": "127.0.0.1,localhost",
-        "OMNIGENT_CONFIG_HOME": str(config_home),
+        "PANTHEON_CONFIG_HOME": str(config_home),
         "HOME": str(home_dir),
         # A binding token so the server boots with the same tunnel posture as
         # production; no runner connects in this suite.
-        "OMNIGENT_RUNNER_TUNNEL_TOKEN": secrets.token_urlsafe(32),
+        "PANTHEON_RUNNER_TUNNEL_TOKEN": secrets.token_urlsafe(32),
     }
 
     log_path = work / "server.log"
@@ -169,7 +169,7 @@ def spec_probe_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]
             [
                 sys.executable,
                 "-m",
-                "omnigent.cli",
+                "pantheon.cli",
                 "server",
                 "--host",
                 "127.0.0.1",
@@ -215,7 +215,7 @@ def spec_probe_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]
 def _create_top_level_session(base_url: str) -> dict:
     """Create a fresh top-level session from the reporter's bundle.
 
-    Same multipart POST /v1/sessions body ``omnigent run <dir>`` sends, with
+    Same multipart POST /v1/sessions body ``pantheon run <dir>`` sends, with
     no model / reasoning_effort / terminal_launch_args in the metadata (the
     report's "without picker-supplied ... overrides").
 
@@ -314,7 +314,7 @@ def test_named_codex_worker_keeps_effort_and_bypass_parity(
     parent.raise_for_status()
 
     # The exact create body shape the runner's sys_session_send dispatch posts
-    # (omnigent/runner/tool_dispatch.py): parent agent_id + sub_agent_name,
+    # (pantheon/runner/tool_dispatch.py): parent agent_id + sub_agent_name,
     # no reasoning_effort / terminal_launch_args from the caller.
     child_create = _client.post(
         f"{base_url}/v1/sessions",

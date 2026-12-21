@@ -11,16 +11,16 @@ import pytest
 from click import ClickException
 from click.testing import CliRunner
 
-from omnigent.cli import _HostDaemonRecord, _SessionPagesResult, cli
-from omnigent.host.local_server import LocalServerInfo, LocalServerStartup
+from pantheon.cli import _HostDaemonRecord, _SessionPagesResult, cli
+from pantheon.host.local_server import LocalServerInfo, LocalServerStartup
 
 
 @pytest.mark.parametrize("drain_s", [0.0, 5.0, 20.0])
 def test_pair_shutdown_covers_application_drain(drain_s):
     # The process deadline must cover lifespan work after uvicorn's separate connection drain.
-    from omnigent.host.local_server import _STOP_GRACE_S
-    from omnigent.planes.supervisor import shutdown_grace
-    from omnigent.server.graceful_shutdown import SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S
+    from pantheon.host.local_server import _STOP_GRACE_S
+    from pantheon.planes.supervisor import shutdown_grace
+    from pantheon.server.graceful_shutdown import SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S
 
     assert shutdown_grace(drain_s) >= (
         drain_s + SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S + _STOP_GRACE_S
@@ -33,12 +33,12 @@ def test_plane_socket_path_length_boundary(extra_byte):
     import os
     import sys
 
-    from omnigent.planes.supervisor import validate_socket_paths
+    from pantheon.planes.supervisor import validate_socket_paths
 
     limit = 104 if sys.platform == "darwin" else 108
     root = Path("/é" + "x" * (limit - len(os.fsencode("/é/plane-project.sock")) - 1))
     if extra_byte:
-        with pytest.raises(ClickException, match="shorter OMNIGENT_DATA_DIR"):
+        with pytest.raises(ClickException, match="shorter PANTHEON_DATA_DIR"):
             validate_socket_paths(Path(str(root) + "x"))
     else:
         validate_socket_paths(root)
@@ -48,7 +48,7 @@ def test_plane_socket_path_length_boundary(extra_byte):
 @pytest.mark.parametrize("order", ["plane-first", "background-first", "alias"])
 def test_split_plane_background_refuses_before_dispatch(monkeypatch, plane, order):
     spawn = Mock()
-    monkeypatch.setattr("omnigent.cli._run_background_server", spawn)
+    monkeypatch.setattr("pantheon.cli._run_background_server", spawn)
     options = ["--plane", plane, "--background"]
     if order == "background-first":
         options = ["--background", "--plane", plane]
@@ -69,7 +69,7 @@ def test_split_plane_background_refuses_before_dispatch(monkeypatch, plane, orde
 )
 def test_server_plane_rejects_invalid_input(monkeypatch, tmp_path, args):
     spawn = Mock()
-    monkeypatch.setattr("omnigent.cli._run_background_server", spawn)
+    monkeypatch.setattr("pantheon.cli._run_background_server", spawn)
     if args[-1] == "--agent":
         args = [*args, str(tmp_path)]
     result = CliRunner().invoke(cli, ["server", *args])
@@ -82,19 +82,19 @@ def test_server_plane_rejects_invalid_input(monkeypatch, tmp_path, args):
 def test_foreground_plane_is_explicit_and_not_advertised(monkeypatch, tmp_path, db_uri, plane):
     import uvicorn.server
 
-    from omnigent.host import local_server
-    from omnigent.server import app as app_module
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.host import local_server
+    from pantheon.server import app as app_module
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     SqlAlchemyConversationStore(db_uri)  # Prepare the database as an all server would.
 
-    monkeypatch.setenv("OMNIGENT_PLANE", "project")  # Obsolete configuration has no effect.
-    monkeypatch.setenv("OMNIGENT_PLANE_TOKEN", "inherited-private-token")
-    monkeypatch.setenv("OMNIGENT_PLANE_INTERNAL_SOCKET", str(tmp_path / "unexpected-session.sock"))
-    monkeypatch.setenv("OMNIGENT_PLANE_PROJECT_SOCKET", str(tmp_path / "unexpected-project.sock"))
-    monkeypatch.setattr("omnigent.cli._default_db_uri", lambda: db_uri)
+    monkeypatch.setenv("PANTHEON_PLANE", "project")  # Obsolete configuration has no effect.
+    monkeypatch.setenv("PANTHEON_PLANE_TOKEN", "inherited-private-token")
+    monkeypatch.setenv("PANTHEON_PLANE_INTERNAL_SOCKET", str(tmp_path / "unexpected-session.sock"))
+    monkeypatch.setenv("PANTHEON_PLANE_PROJECT_SOCKET", str(tmp_path / "unexpected-project.sock"))
+    monkeypatch.setattr("pantheon.cli._default_db_uri", lambda: db_uri)
     monkeypatch.setattr(
-        "omnigent.cli._default_artifact_location", lambda: str(tmp_path / "artifacts")
+        "pantheon.cli._default_artifact_location", lambda: str(tmp_path / "artifacts")
     )
     monkeypatch.setattr(local_server, "pick_local_port", lambda port: port)
     lookup = Mock(return_value=None)
@@ -105,7 +105,7 @@ def test_foreground_plane_is_explicit_and_not_advertised(monkeypatch, tmp_path, 
     monkeypatch.setattr(local_server, "clear_local_server_record", clear)
     run = Mock()
     monkeypatch.setattr(uvicorn.server.Server, "run", run)
-    monkeypatch.setattr("omnigent.cli._server_uvicorn_log_config", lambda path: None)
+    monkeypatch.setattr("pantheon.cli._server_uvicorn_log_config", lambda path: None)
     apps = []
     original = app_module.create_app
 
@@ -130,7 +130,7 @@ def test_foreground_plane_is_explicit_and_not_advertised(monkeypatch, tmp_path, 
             client.post(
                 "/internal/v1/sessions/missing/turns",
                 json={},
-                headers={"X-Omnigent-Plane-Token": "inherited-private-token"},
+                headers={"X-Pantheon-Plane-Token": "inherited-private-token"},
             ).status_code
             == 404
         )
@@ -152,8 +152,8 @@ def test_foreground_plane_is_explicit_and_not_advertised(monkeypatch, tmp_path, 
 @pytest.mark.parametrize("plane", ["session", "project"])
 def test_plane_commands_keep_config_credentials_private(tmp_path: Path, plane: str) -> None:
     # Resolved settings must survive both child commands without exposing file-only secrets in ps.
-    from omnigent.cli import _load_config
-    from omnigent.planes.supervisor import child_command
+    from pantheon.cli import _load_config
+    from pantheon.planes.supervisor import child_command
 
     config = tmp_path / "private.yaml"
     import yaml
@@ -188,8 +188,8 @@ def test_plane_commands_keep_config_credentials_private(tmp_path: Path, plane: s
     )
     assert "config-only-secret" not in " ".join(argv)
     assert all(value not in " ".join(argv) for value in settings.values())
-    assert env["OMNIGENT_DATABASE_URI"] == settings["database_uri"]
-    assert env["OMNIGENT_CONVERSATION_DATABASE_URI"] == settings["conversation_database_uri"]
+    assert env["PANTHEON_DATABASE_URI"] == settings["database_uri"]
+    assert env["PANTHEON_CONVERSATION_DATABASE_URI"] == settings["conversation_database_uri"]
 
 
 @pytest.mark.posix_only
@@ -216,24 +216,24 @@ def test_identical_base_path_invocation_reuses_recorded_pair(tmp_path, monkeypat
     import httpx
     import yaml
 
-    from omnigent.host import local_server
-    from omnigent.planes.supervisor import _identity
+    from pantheon.host import local_server
+    from pantheon.planes.supervisor import _identity
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_WEB_BASE_PATH", "/proxy")
-    monkeypatch.delenv("OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD", raising=False)
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_WEB_BASE_PATH", "/proxy")
+    monkeypatch.delenv("PANTHEON_ACCOUNTS_INIT_ADMIN_PASSWORD", raising=False)
     for variable in (
-        "OMNIGENT_AUTH_PROVIDER",
-        "OMNIGENT_AUTH_ENABLED",
-        "OMNIGENT_LOCAL_SINGLE_USER",
+        "PANTHEON_AUTH_PROVIDER",
+        "PANTHEON_AUTH_ENABLED",
+        "PANTHEON_LOCAL_SINGLE_USER",
     ):
         monkeypatch.delenv(variable, raising=False)
-    monkeypatch.delenv("OMNIGENT_RUNNER_TUNNEL_TOKEN", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_TUNNEL_TOKEN", raising=False)
     if case == "runner-token-replaced":
-        monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_TOKEN", "runner-policy-before")
+        monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_TOKEN", "runner-policy-before")
     host = "0.0.0.0" if case == "non-loopback" else "127.0.0.1"
     if host == "0.0.0.0":
-        monkeypatch.setenv("OMNIGENT_AUTH_ENABLED", "1")
+        monkeypatch.setenv("PANTHEON_AUTH_ENABLED", "1")
     config = tmp_path / "server.yaml"
     settings = {
         "sandbox": {"provider": "e2b", "server_url": "https://example.test", "shutdown_drain_s": 5}
@@ -250,9 +250,9 @@ def test_identical_base_path_invocation_reuses_recorded_pair(tmp_path, monkeypat
         "--no-open",
     ]
     runtime_signature = local_server.server_config_signature(two_process=True)
-    monkeypatch.delenv("OMNIGENT_WEB_BASE_PATH")
+    monkeypatch.delenv("PANTHEON_WEB_BASE_PATH")
     if case == "runner-token-replaced":
-        monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_TOKEN", "runner-policy-after")
+        monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_TOKEN", "runner-policy-after")
     health = httpx.MockTransport(lambda request: httpx.Response(200, json={"status": "ok"}))
     with contextlib.ExitStack() as stack:
         identity = _identity(os.getpid())
@@ -332,7 +332,7 @@ def test_pair_configuration_resolution(tmp_path, monkeypatch, db_uri, case):
 
     import yaml
 
-    from omnigent.cli import _resolve_server_configuration
+    from pantheon.cli import _resolve_server_configuration
 
     host = (
         "[::1]"
@@ -342,30 +342,30 @@ def test_pair_configuration_resolution(tmp_path, monkeypatch, db_uri, case):
         else "127.0.0.1"
     )
     if case.startswith("ipv6-cli-"):
-        monkeypatch.setenv("OMNIGENT_AUTH_PROVIDER", "accounts")
-        monkeypatch.setenv("OMNIGENT_AUTH_ENABLED", "1")
-        monkeypatch.setenv("OMNIGENT_ACCOUNTS_COOKIE_SECRET", "ab" * 32)
-        monkeypatch.setenv("OMNIGENT_ACCOUNTS_BASE_URL", "http://[::1]:6767")
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
-    monkeypatch.delenv("OMNIGENT_WEB_BASE_PATH", raising=False)
+        monkeypatch.setenv("PANTHEON_AUTH_PROVIDER", "accounts")
+        monkeypatch.setenv("PANTHEON_AUTH_ENABLED", "1")
+        monkeypatch.setenv("PANTHEON_ACCOUNTS_COOKIE_SECRET", "ab" * 32)
+        monkeypatch.setenv("PANTHEON_ACCOUNTS_BASE_URL", "http://[::1]:6767")
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("PANTHEON_WEB_BASE_PATH", raising=False)
     config = tmp_path / "server.yaml"
     settings = {
         "sandbox": {"provider": "e2b", "server_url": "https://example.test", "shutdown_drain_s": 5}
     }
     config.write_text(yaml.safe_dump(settings))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "user"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "user"))
     user = tmp_path / "user" / "config.yaml"
     user.parent.mkdir()
     user.write_text("admins: [global-admin]\n")
     if case == "foreground-config-parity" or case.startswith("ipv6-cli-"):
-        monkeypatch.delenv("OMNIGENT_CONFIG", raising=False)
+        monkeypatch.delenv("PANTHEON_CONFIG", raising=False)
         data_config = tmp_path / "config.yaml"
         data_config.write_text("admins: [server-admin]\n")
-        monkeypatch.setenv("OMNIGENT_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
+        monkeypatch.setenv("PANTHEON_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
         import uvicorn.server
 
-        from omnigent.planes import supervisor
-        from omnigent.server import app as app_module
+        from pantheon.planes import supervisor
+        from pantheon.server import app as app_module
 
         # Intercept startup after real CLI resolution; no listener serves or runner starts.
         configurations = []
@@ -414,7 +414,7 @@ def test_pair_configuration_resolution(tmp_path, monkeypatch, db_uri, case):
         monkeypatch.setattr(uvicorn.server.Server, "run", lambda *args, **kwargs: None)
         try:
             for flags in ([], ["--two-process"]):
-                monkeypatch.delenv("OMNIGENT_CONFIG", raising=False)
+                monkeypatch.delenv("PANTHEON_CONFIG", raising=False)
                 result = CliRunner().invoke(
                     cli,
                     [
@@ -446,11 +446,11 @@ def test_pair_configuration_resolution(tmp_path, monkeypatch, db_uri, case):
                 if app.state.factory is not None:
                     app.state.factory.close()
         return
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(config))
+    monkeypatch.setenv("PANTHEON_CONFIG", str(config))
     resolved = _resolve_server_configuration(None, None, None, None)
     assert resolved["server_config"] == settings
     assert resolved["cfg"] == {} and resolved["config_path"] is None
-    assert os.environ["OMNIGENT_CONFIG"] == str(config)
+    assert os.environ["PANTHEON_CONFIG"] == str(config)
     return
 
 
@@ -480,10 +480,10 @@ def _record(
 def test_server_status_not_running(monkeypatch: pytest.MonkeyPatch) -> None:
     """``server status`` reports not-running when no background server is recorded."""
     monkeypatch.setattr(
-        "omnigent.cli.local_server_status",
+        "pantheon.cli.local_server_status",
         lambda: LocalServerInfo(running=False, pid=None, port=None, url=None),
     )
-    monkeypatch.setattr("omnigent.cli._find_daemon_record", lambda target: None)
+    monkeypatch.setattr("pantheon.cli._find_daemon_record", lambda target: None)
 
     result = CliRunner().invoke(cli, ["server", "status"])
 
@@ -494,13 +494,13 @@ def test_server_status_not_running(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_server_status_running_reports_details(monkeypatch: pytest.MonkeyPatch) -> None:
     """``server status`` prints url/pid/port, the live-session count, and daemon-attached state."""
     monkeypatch.setattr(
-        "omnigent.cli.local_server_status",
+        "pantheon.cli.local_server_status",
         lambda: LocalServerInfo(running=True, pid=4321, port=8123, url="http://127.0.0.1:8123"),
     )
     # A record exists → "host daemon attached: yes".
-    monkeypatch.setattr("omnigent.cli._find_daemon_record", lambda target: _record())
+    monkeypatch.setattr("pantheon.cli._find_daemon_record", lambda target: _record())
     monkeypatch.setattr(
-        "omnigent.cli._fetch_session_pages",
+        "pantheon.cli._fetch_session_pages",
         lambda **kwargs: _SessionPagesResult(sessions=[], error=None),
     )
 
@@ -516,18 +516,18 @@ def test_server_status_running_reports_details(monkeypatch: pytest.MonkeyPatch) 
 def test_server_status_json(monkeypatch: pytest.MonkeyPatch) -> None:
     """``server status --json`` emits the structured fields incl. the log path."""
     monkeypatch.setattr(
-        "omnigent.cli.local_server_status",
+        "pantheon.cli.local_server_status",
         lambda: LocalServerInfo(
             running=True,
             pid=4321,
             port=8123,
             url="http://127.0.0.1:8123",
-            log_path=Path("/tmp/.omnigent/logs/server/server-ab12.log"),
+            log_path=Path("/tmp/.pantheon/logs/server/server-ab12.log"),
         ),
     )
-    monkeypatch.setattr("omnigent.cli._find_daemon_record", lambda target: None)
+    monkeypatch.setattr("pantheon.cli._find_daemon_record", lambda target: None)
     monkeypatch.setattr(
-        "omnigent.cli._fetch_session_pages",
+        "pantheon.cli._fetch_session_pages",
         lambda **kwargs: _SessionPagesResult(sessions=[], error=None),
     )
 
@@ -539,7 +539,7 @@ def test_server_status_json(monkeypatch: pytest.MonkeyPatch) -> None:
         "pid": 4321,
         "port": 8123,
         "url": "http://127.0.0.1:8123",
-        "log_path": "/tmp/.omnigent/logs/server/server-ab12.log",
+        "log_path": "/tmp/.pantheon/logs/server/server-ab12.log",
         "live_sessions": 0,
         "daemon_attached": False,
     }
@@ -548,18 +548,18 @@ def test_server_status_json(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_server_status_text_reports_log_path(monkeypatch: pytest.MonkeyPatch) -> None:
     """``server status`` (text) names the running server's captured log file."""
     monkeypatch.setattr(
-        "omnigent.cli.local_server_status",
+        "pantheon.cli.local_server_status",
         lambda: LocalServerInfo(
             running=True,
             pid=4321,
             port=8123,
             url="http://127.0.0.1:8123",
-            log_path=Path.home() / ".omnigent" / "logs" / "server" / "server-ab12.log",
+            log_path=Path.home() / ".pantheon" / "logs" / "server" / "server-ab12.log",
         ),
     )
-    monkeypatch.setattr("omnigent.cli._find_daemon_record", lambda target: None)
+    monkeypatch.setattr("pantheon.cli._find_daemon_record", lambda target: None)
     monkeypatch.setattr(
-        "omnigent.cli._fetch_session_pages",
+        "pantheon.cli._fetch_session_pages",
         lambda **kwargs: _SessionPagesResult(sessions=[], error=None),
     )
 
@@ -567,21 +567,21 @@ def test_server_status_text_reports_log_path(monkeypatch: pytest.MonkeyPatch) ->
 
     assert result.exit_code == 0, result.output
     assert "running at http://127.0.0.1:8123" in result.output
-    assert "log: ~/.omnigent/logs/server/server-ab12.log" in result.output
+    assert "log: ~/.pantheon/logs/server/server-ab12.log" in result.output
 
 
 def test_server_status_session_count_failure_is_graceful(monkeypatch: pytest.MonkeyPatch) -> None:
     """A failed session fetch leaves the count unknown rather than erroring the command."""
     monkeypatch.setattr(
-        "omnigent.cli.local_server_status",
+        "pantheon.cli.local_server_status",
         lambda: LocalServerInfo(running=True, pid=1, port=8123, url="http://127.0.0.1:8123"),
     )
-    monkeypatch.setattr("omnigent.cli._find_daemon_record", lambda target: None)
+    monkeypatch.setattr("pantheon.cli._find_daemon_record", lambda target: None)
 
     def _boom(**kwargs: object) -> _SessionPagesResult:
         raise ClickException("server unreachable")
 
-    monkeypatch.setattr("omnigent.cli._fetch_session_pages", _boom)
+    monkeypatch.setattr("pantheon.cli._fetch_session_pages", _boom)
 
     result = CliRunner().invoke(cli, ["server", "status"])
 
@@ -596,11 +596,11 @@ def test_server_status_session_count_failure_is_graceful(monkeypatch: pytest.Mon
 def test_server_background_spawns(monkeypatch: pytest.MonkeyPatch) -> None:
     """``server --background`` reports the URL and exact log file of a spawned server."""
     monkeypatch.setattr(
-        "omnigent.cli.ensure_local_omnigent_server",
+        "pantheon.cli.ensure_local_pantheon_server",
         lambda **kwargs: LocalServerStartup(
             url="http://127.0.0.1:8123",
             spawned=True,
-            log_path=Path.home() / ".omnigent" / "logs" / "server" / "server-ab12.log",
+            log_path=Path.home() / ".pantheon" / "logs" / "server" / "server-ab12.log",
         ),
     )
 
@@ -610,7 +610,7 @@ def test_server_background_spawns(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "Started background server at http://127.0.0.1:8123" in result.output
     # The exact captured-log file is surfaced so the detached server isn't a
     # black box — collapsed to ``~`` for readability.
-    assert "log: ~/.omnigent/logs/server/server-ab12.log" in result.output
+    assert "log: ~/.pantheon/logs/server/server-ab12.log" in result.output
 
 
 @pytest.mark.parametrize("listen_fd", [None, -1])
@@ -619,7 +619,7 @@ def test_server_background_rejects_a_memory_backend_it_would_ignore(monkeypatch,
     arguments = ["server", "--background", "--memory-backend", "hindsight"]
     spawned = []
     monkeypatch.setattr(
-        "omnigent.cli.ensure_local_omnigent_server", lambda **kwargs: spawned.append(True)
+        "pantheon.cli.ensure_local_pantheon_server", lambda **kwargs: spawned.append(True)
     )
     if listen_fd is not None:
         arguments += ["--listen-fd", str(listen_fd)]
@@ -640,31 +640,31 @@ def test_server_background_with_base_path_sets_env_before_spawning(
     detached server (which inherits this process's environ) spawns without
     ever seeing the configured base path.
     """
-    monkeypatch.delenv("OMNIGENT_WEB_BASE_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_WEB_BASE_PATH", raising=False)
     seen_env: dict[str, str | None] = {}
 
     def _fake_ensure(*, two_process: bool = False) -> LocalServerStartup:
         import os
 
-        seen_env["OMNIGENT_WEB_BASE_PATH"] = os.environ.get("OMNIGENT_WEB_BASE_PATH")
+        seen_env["PANTHEON_WEB_BASE_PATH"] = os.environ.get("PANTHEON_WEB_BASE_PATH")
         return LocalServerStartup(url="http://127.0.0.1:8123", spawned=True, log_path=None)
 
-    monkeypatch.setattr("omnigent.cli.ensure_local_omnigent_server", _fake_ensure)
+    monkeypatch.setattr("pantheon.cli.ensure_local_pantheon_server", _fake_ensure)
 
     result = CliRunner().invoke(cli, ["server", "--background", "--base-path", "/proxy/6767"])
 
     assert result.exit_code == 0, result.output
-    assert seen_env["OMNIGENT_WEB_BASE_PATH"] == "/proxy/6767"
+    assert seen_env["PANTHEON_WEB_BASE_PATH"] == "/proxy/6767"
 
 
 def test_server_background_reuses(monkeypatch: pytest.MonkeyPatch) -> None:
     """``server --background`` reports reuse and the reused server's log file."""
     monkeypatch.setattr(
-        "omnigent.cli.ensure_local_omnigent_server",
+        "pantheon.cli.ensure_local_pantheon_server",
         lambda **kwargs: LocalServerStartup(
             url="http://127.0.0.1:8123",
             spawned=False,
-            log_path=Path.home() / ".omnigent" / "logs" / "server" / "server-cd34.log",
+            log_path=Path.home() / ".pantheon" / "logs" / "server" / "server-cd34.log",
         ),
     )
 
@@ -674,18 +674,18 @@ def test_server_background_reuses(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "already running at http://127.0.0.1:8123" in result.output
     # Even a reused server (one this invocation didn't spawn) names its log,
     # read back from the sidecar.
-    assert "log: ~/.omnigent/logs/server/server-cd34.log" in result.output
+    assert "log: ~/.pantheon/logs/server/server-cd34.log" in result.output
 
 
 def test_server_background_omits_log_when_unknown(monkeypatch: pytest.MonkeyPatch) -> None:
     """No log line when the running server has no captured-log file.
 
-    A foreground ``omnigent server`` streams logs to its terminal, so a
+    A foreground ``pantheon server`` streams logs to its terminal, so a
     reuse of it carries ``log_path=None`` and ``server --background`` must not
     print a bogus or empty ``log:`` line.
     """
     monkeypatch.setattr(
-        "omnigent.cli.ensure_local_omnigent_server",
+        "pantheon.cli.ensure_local_pantheon_server",
         lambda **kwargs: LocalServerStartup(
             url="http://127.0.0.1:8123", spawned=False, log_path=None
         ),
@@ -709,11 +709,11 @@ def test_server_start_alias_still_starts_background_server(
     that its stdout contract is byte-identical to the flag's.
     """
     monkeypatch.setattr(
-        "omnigent.cli.ensure_local_omnigent_server",
+        "pantheon.cli.ensure_local_pantheon_server",
         lambda **kwargs: LocalServerStartup(
             url="http://127.0.0.1:8123",
             spawned=True,
-            log_path=Path.home() / ".omnigent" / "logs" / "server" / "server-ab12.log",
+            log_path=Path.home() / ".pantheon" / "logs" / "server" / "server-ab12.log",
         ),
     )
 
@@ -721,7 +721,7 @@ def test_server_start_alias_still_starts_background_server(
 
     assert result.exit_code == 0, result.output
     assert "Started background server at http://127.0.0.1:8123" in result.stdout
-    assert "log: ~/.omnigent/logs/server/server-ab12.log" in result.stdout
+    assert "log: ~/.pantheon/logs/server/server-ab12.log" in result.stdout
 
 
 def test_server_start_alias_warns_on_stderr_only(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -732,7 +732,7 @@ def test_server_start_alias_warns_on_stderr_only(monkeypatch: pytest.MonkeyPatch
     the migration hint.
     """
     monkeypatch.setattr(
-        "omnigent.cli.ensure_local_omnigent_server",
+        "pantheon.cli.ensure_local_pantheon_server",
         lambda **kwargs: LocalServerStartup(
             url="http://127.0.0.1:8123", spawned=False, log_path=None
         ),
@@ -772,21 +772,21 @@ def test_server_start_alias_is_hidden_from_help() -> None:
 def test_server_stop_stops_server_and_local_daemon(monkeypatch: pytest.MonkeyPatch) -> None:
     """``server stop`` terminates the local daemon, then stops the background server."""
     monkeypatch.setattr(
-        "omnigent.cli.local_server_url_if_healthy", lambda: "http://127.0.0.1:8123"
+        "pantheon.cli.local_server_url_if_healthy", lambda: "http://127.0.0.1:8123"
     )
     local_record = _record()
     monkeypatch.setattr(
-        "omnigent.cli._find_daemon_record",
+        "pantheon.cli._find_daemon_record",
         lambda target: local_record if target == "local" else None,
     )
     terminated: list[_HostDaemonRecord] = []
     monkeypatch.setattr(
-        "omnigent.cli._terminate_daemon",
+        "pantheon.cli._terminate_daemon",
         lambda record, *, force: terminated.append(record),
     )
     stop_server = Mock()
-    monkeypatch.setattr("omnigent.cli.stop_local_omnigent_server", stop_server)
-    monkeypatch.setattr("omnigent.cli.stop_untracked_local_server", lambda: None)
+    monkeypatch.setattr("pantheon.cli.stop_local_pantheon_server", stop_server)
+    monkeypatch.setattr("pantheon.cli.stop_untracked_local_server", lambda: None)
 
     result = CliRunner().invoke(cli, ["server", "stop"])
 
@@ -798,11 +798,11 @@ def test_server_stop_stops_server_and_local_daemon(monkeypatch: pytest.MonkeyPat
 
 def test_server_stop_no_server_running(monkeypatch: pytest.MonkeyPatch) -> None:
     """``server stop`` reports nothing running when no background server exists."""
-    monkeypatch.setattr("omnigent.cli.local_server_url_if_healthy", lambda: None)
-    monkeypatch.setattr("omnigent.cli._find_daemon_record", lambda target: None)
+    monkeypatch.setattr("pantheon.cli.local_server_url_if_healthy", lambda: None)
+    monkeypatch.setattr("pantheon.cli._find_daemon_record", lambda target: None)
     stop_server = Mock()
-    monkeypatch.setattr("omnigent.cli.stop_local_omnigent_server", stop_server)
-    monkeypatch.setattr("omnigent.cli.stop_untracked_local_server", lambda: None)
+    monkeypatch.setattr("pantheon.cli.stop_local_pantheon_server", stop_server)
+    monkeypatch.setattr("pantheon.cli.stop_untracked_local_server", lambda: None)
 
     result = CliRunner().invoke(cli, ["server", "stop"])
 
@@ -817,18 +817,18 @@ def test_server_stop_no_server_running(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_stop_terminates_all_daemons_and_server(monkeypatch: pytest.MonkeyPatch) -> None:
     """``stop`` terminates every daemon and stops the background server."""
     records = [_record("local"), _record("https://example.com", mode="server")]
-    monkeypatch.setattr("omnigent.cli._list_daemon_records", lambda: records)
+    monkeypatch.setattr("pantheon.cli._list_daemon_records", lambda: records)
     terminated: list[_HostDaemonRecord] = []
     monkeypatch.setattr(
-        "omnigent.cli._terminate_daemon",
+        "pantheon.cli._terminate_daemon",
         lambda record, *, force: terminated.append(record),
     )
     monkeypatch.setattr(
-        "omnigent.cli.local_server_url_if_healthy", lambda: "http://127.0.0.1:8123"
+        "pantheon.cli.local_server_url_if_healthy", lambda: "http://127.0.0.1:8123"
     )
     stop_server = Mock()
-    monkeypatch.setattr("omnigent.cli.stop_local_omnigent_server", stop_server)
-    monkeypatch.setattr("omnigent.cli.stop_untracked_local_server", lambda: None)
+    monkeypatch.setattr("pantheon.cli.stop_local_pantheon_server", stop_server)
+    monkeypatch.setattr("pantheon.cli.stop_untracked_local_server", lambda: None)
 
     result = CliRunner().invoke(cli, ["stop"])
 
@@ -840,10 +840,10 @@ def test_stop_terminates_all_daemons_and_server(monkeypatch: pytest.MonkeyPatch)
 
 def test_stop_nothing_running(monkeypatch: pytest.MonkeyPatch) -> None:
     """``stop`` reports nothing to stop when no daemons or server exist."""
-    monkeypatch.setattr("omnigent.cli._list_daemon_records", list)
-    monkeypatch.setattr("omnigent.cli.local_server_url_if_healthy", lambda: None)
-    monkeypatch.setattr("omnigent.cli.stop_local_omnigent_server", Mock())
-    monkeypatch.setattr("omnigent.cli.stop_untracked_local_server", lambda: None)
+    monkeypatch.setattr("pantheon.cli._list_daemon_records", list)
+    monkeypatch.setattr("pantheon.cli.local_server_url_if_healthy", lambda: None)
+    monkeypatch.setattr("pantheon.cli.stop_local_pantheon_server", Mock())
+    monkeypatch.setattr("pantheon.cli.stop_untracked_local_server", lambda: None)
 
     result = CliRunner().invoke(cli, ["stop"])
 
@@ -854,16 +854,16 @@ def test_stop_nothing_running(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_stop_surfaces_failures_and_suggests_force(monkeypatch: pytest.MonkeyPatch) -> None:
     """A stubborn daemon makes ``stop`` exit nonzero and suggest ``--force``."""
     records = [_record("local"), _record("https://example.com", mode="server")]
-    monkeypatch.setattr("omnigent.cli._list_daemon_records", lambda: records)
+    monkeypatch.setattr("pantheon.cli._list_daemon_records", lambda: records)
 
     def _terminate(record: _HostDaemonRecord, *, force: bool) -> None:
         if record.target == "local":
             raise ClickException(f"daemon {record.pid} did not exit")
 
-    monkeypatch.setattr("omnigent.cli._terminate_daemon", _terminate)
-    monkeypatch.setattr("omnigent.cli.local_server_url_if_healthy", lambda: None)
-    monkeypatch.setattr("omnigent.cli.stop_local_omnigent_server", Mock())
-    monkeypatch.setattr("omnigent.cli.stop_untracked_local_server", lambda: None)
+    monkeypatch.setattr("pantheon.cli._terminate_daemon", _terminate)
+    monkeypatch.setattr("pantheon.cli.local_server_url_if_healthy", lambda: None)
+    monkeypatch.setattr("pantheon.cli.stop_local_pantheon_server", Mock())
+    monkeypatch.setattr("pantheon.cli.stop_untracked_local_server", lambda: None)
 
     result = CliRunner().invoke(cli, ["stop"])
 
@@ -883,10 +883,10 @@ def test_stop_clears_stale_legacy_host_pid(
     host_pid = tmp_path / "host.pid"
     # 2147483647 is not a real PID, so _pid_alive() is False → delete-only path.
     host_pid.write_text("2147483647\nhttps://stale.example\n")
-    monkeypatch.setattr("omnigent.cli._HOST_PID_PATH", host_pid)
-    monkeypatch.setattr("omnigent.cli.local_server_url_if_healthy", lambda: None)
-    monkeypatch.setattr("omnigent.cli.stop_local_omnigent_server", Mock())
-    monkeypatch.setattr("omnigent.cli.stop_untracked_local_server", lambda: None)
+    monkeypatch.setattr("pantheon.cli._HOST_PID_PATH", host_pid)
+    monkeypatch.setattr("pantheon.cli.local_server_url_if_healthy", lambda: None)
+    monkeypatch.setattr("pantheon.cli.stop_local_pantheon_server", Mock())
+    monkeypatch.setattr("pantheon.cli.stop_untracked_local_server", lambda: None)
 
     first = CliRunner().invoke(cli, ["stop"])
     assert first.exit_code == 0, first.output
@@ -903,10 +903,10 @@ def test_stop_reports_untracked_orphan_server(monkeypatch: pytest.MonkeyPatch) -
     yet a live server lingers on :6767. The off-switch must stop it (via
     :func:`stop_untracked_local_server`) and say so — not "Nothing to stop."
     """
-    monkeypatch.setattr("omnigent.cli._list_daemon_records", list)
-    monkeypatch.setattr("omnigent.cli.local_server_url_if_healthy", lambda: None)
-    monkeypatch.setattr("omnigent.cli.stop_local_omnigent_server", Mock())
-    monkeypatch.setattr("omnigent.cli.stop_untracked_local_server", lambda: 93359)
+    monkeypatch.setattr("pantheon.cli._list_daemon_records", list)
+    monkeypatch.setattr("pantheon.cli.local_server_url_if_healthy", lambda: None)
+    monkeypatch.setattr("pantheon.cli.stop_local_pantheon_server", Mock())
+    monkeypatch.setattr("pantheon.cli.stop_untracked_local_server", lambda: 93359)
 
     result = CliRunner().invoke(cli, ["stop"])
 
@@ -925,10 +925,10 @@ def test_server_stop_finds_untracked_orphan_when_pidfile_lost(
     server is running" while the server kept running; now the orphan sweep
     catches it.
     """
-    monkeypatch.setattr("omnigent.cli.local_server_url_if_healthy", lambda: None)
-    monkeypatch.setattr("omnigent.cli._find_daemon_record", lambda target: None)
-    monkeypatch.setattr("omnigent.cli.stop_local_omnigent_server", Mock())
-    monkeypatch.setattr("omnigent.cli.stop_untracked_local_server", lambda: 93359)
+    monkeypatch.setattr("pantheon.cli.local_server_url_if_healthy", lambda: None)
+    monkeypatch.setattr("pantheon.cli._find_daemon_record", lambda target: None)
+    monkeypatch.setattr("pantheon.cli.stop_local_pantheon_server", Mock())
+    monkeypatch.setattr("pantheon.cli.stop_untracked_local_server", lambda: 93359)
 
     result = CliRunner().invoke(cli, ["server", "stop"])
 

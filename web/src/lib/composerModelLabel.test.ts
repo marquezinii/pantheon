@@ -81,7 +81,7 @@ describe("catalog model labels", () => {
   it.each(["system.ai.gpt-6-astra", "databricks-gpt-6-astra"])(
     "formats provider-qualified Pi labels for %s without changing selection IDs",
     (displayName) => {
-      const id = `omnigent-openai/${displayName}`;
+      const id = `pantheon-openai/${displayName}`;
       const row = Object.freeze({ id, model: id, displayName });
       expect(nativeModelLabel(row)).toBe("gpt-6-astra");
       expect(formatStatusModelLabel(id, [row])).toBe("gpt-6-astra");

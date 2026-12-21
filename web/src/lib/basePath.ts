@@ -6,8 +6,8 @@
  * browser-issued URL — REST/SSE/WebSocket calls, navigation, and static
  * assets — with that subpath so the proxy routes them to the right origin.
  * The server injects the configured base path into `index.html` as
- * `window.__OMNIGENT_BASE_PATH__` (see `_rewrite_web_ui_index` in
- * `omnigent/server/app.py`); this module reads and applies it.
+ * `window.__PANTHEON_BASE_PATH__` (see `_rewrite_web_ui_index` in
+ * `pantheon/server/app.py`); this module reads and applies it.
  *
  * Default (unset / root deployment) → `getBasePath()` returns `""` and every
  * helper below is an identity, preserving today's behavior.
@@ -21,9 +21,9 @@
 declare global {
   interface Window {
     /** Public base path injected by the server, e.g. `"/proxy/6767"`. */
-    __OMNIGENT_BASE_PATH__?: string;
+    __PANTHEON_BASE_PATH__?: string;
     /** Where the server's API lives when it isn't under the app's base path. */
-    __OMNIGENT_API_BASE_PATH__?: string;
+    __PANTHEON_API_BASE_PATH__?: string;
   }
 }
 
@@ -33,7 +33,7 @@ declare global {
  */
 export function getBasePath(): string {
   if (typeof window === "undefined") return "";
-  return normalizeBasePath(window.__OMNIGENT_BASE_PATH__);
+  return normalizeBasePath(window.__PANTHEON_BASE_PATH__);
 }
 
 /**
@@ -42,7 +42,7 @@ export function getBasePath(): string {
  */
 export function getApiBasePath(): string {
   if (typeof window === "undefined") return "";
-  const apiBase = window.__OMNIGENT_API_BASE_PATH__;
+  const apiBase = window.__PANTHEON_API_BASE_PATH__;
   return typeof apiBase === "string" ? normalizeBasePath(apiBase) : getBasePath();
 }
 

@@ -8,10 +8,10 @@ from typing import cast
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.stores.memory_store import MemoryStore
-from omnigent.stores.memory_store.databricks_store import DatabricksManagedMemoryStore
+from pantheon.db.db_models import workspace_scope
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.stores.memory_store import MemoryStore
+from pantheon.stores.memory_store.databricks_store import DatabricksManagedMemoryStore
 from tests.stores.managed_memory_api import (
     SERVICE_TOKEN,
     ManagedMemoryAPI,
@@ -115,7 +115,7 @@ def test_persistent_write_conflicts_fail_with_conflict(
 ) -> None:
     managed_memory_api.persistent_conflict = True
 
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         store.write(ALICE, "/p", "x")
 
     assert error.value.code == ErrorCode.CONFLICT
@@ -162,7 +162,7 @@ def test_cursor_cannot_switch_partitions(
     token = store.list(ALICE, page_size=1).next_page_token
     assert token
 
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         if scope == "workspace":
             with workspace_scope(7):
                 store.list(ALICE, page_token=token)
@@ -197,7 +197,7 @@ def test_unexpected_entry_identity_is_rejected_before_mutation(
     )
     requests_before = len(managed_memory_api.requests)
 
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         _operation(store, operation)
 
     assert error.value.code == ErrorCode.INTERNAL_ERROR
@@ -227,7 +227,7 @@ def test_backend_read_auth_failures_are_explicit_and_do_not_expose_credentials(
 ) -> None:
     managed_memory_api.failure = status, code
 
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         _operation(store, operation)
 
     assert error.value.code == expected
@@ -261,7 +261,7 @@ def test_backend_mutation_auth_failures_are_explicit_and_do_not_expose_credentia
     managed_memory_api.failure = status, code
     managed_memory_api.fail_method = failing_method
 
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         _operation(store, operation)
 
     assert error.value.code == expected
@@ -279,7 +279,7 @@ def test_a_missing_store_is_not_reported_as_missing_memory(
 ) -> None:
     managed_memory_api.missing_store = True
 
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         _operation(store, operation)
 
     assert error.value.code == ErrorCode.INTERNAL_ERROR
@@ -305,7 +305,7 @@ def test_malformed_pages_fail_explicitly(
 ) -> None:
     managed_memory_api.response_override = response
 
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         store.list(ALICE)
 
     assert error.value.code == ErrorCode.INTERNAL_ERROR
@@ -321,7 +321,7 @@ def test_incomplete_or_invalid_search_scores_fail_explicitly(
         "results": [{"managed_memory_entry": entry, "score": score}]
     }
 
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         store.search(ALICE, "content")
 
     assert error.value.code == ErrorCode.INTERNAL_ERROR

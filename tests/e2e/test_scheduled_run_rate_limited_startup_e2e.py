@@ -37,7 +37,7 @@ _LIMIT_S = 60.0
 _START_AFTER_LIMIT_S = 150.0
 _UNFINISHED = {"pending", "scheduled", "starting", "running", "queued"}
 # The serving-capacity behaviors this deployment opts into, deferred starts among them.
-_SERVER_ENV = {"OMNIGENT_FEATURES": "serving_capacity"}
+_SERVER_ENV = {"PANTHEON_FEATURES": "serving_capacity"}
 
 
 def _write_agent(tmp_path: Path) -> Path:

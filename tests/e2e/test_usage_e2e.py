@@ -19,7 +19,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
+from pantheon.harnesses.codex_native import forwarder as codex_native_forwarder
 from tests._helpers.session import bundle_files, post_session_bundle
 
 _OWNER_EMAIL = "usage-owner@e2e.test"
@@ -32,7 +32,7 @@ def _build_minimal_agent_bundle() -> bytes:
         {
             "spec_version": 1,
             "name": _AGENT_NAME,
-            "executor": {"type": "omnigent", "config": {"harness": "openai-agents"}},
+            "executor": {"type": "pantheon", "config": {"harness": "openai-agents"}},
             "llm": {"model": _AGENT_NAME, "connection": {"api_key": "test-key"}},
         }
     ).encode()

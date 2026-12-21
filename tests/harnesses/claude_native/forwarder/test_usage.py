@@ -15,8 +15,8 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native import bridge
+import pantheon.harnesses.claude_native.forwarder as forwarder
+from pantheon.harnesses.claude_native import bridge
 from tests.harnesses.claude_native.forwarder._support import _ForwarderClock
 
 
@@ -65,7 +65,7 @@ def otel_exporter(monkeypatch: pytest.MonkeyPatch) -> Iterator[InMemorySpanExpor
     Restores the previous provider on teardown so OTel's set-once
     semantics do not leak into later tests in the same process.
     """
-    monkeypatch.setenv("OMNIGENT_TELEMETRY_ENABLED", "true")
+    monkeypatch.setenv("PANTHEON_TELEMETRY_ENABLED", "true")
     previous = otel_trace._TRACER_PROVIDER  # type: ignore[attr-defined]
     previous_done = otel_trace._TRACER_PROVIDER_SET_ONCE._done  # type: ignore[attr-defined]
     in_mem = InMemorySpanExporter()
@@ -91,7 +91,7 @@ def _ok_usage_client() -> httpx.AsyncClient:
     """
     return httpx.AsyncClient(
         transport=httpx.MockTransport(lambda _request: httpx.Response(200, json={})),
-        base_url="http://omnigent.test",
+        base_url="http://pantheon.test",
     )
 
 
@@ -529,7 +529,7 @@ async def test_forward_session_cost_prices_saved_inference_binding(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Saved bindings price child spend; invalid bindings still forward known cost."""
-    from omnigent.llms.context_window import ModelPricing
+    from pantheon.llms.context_window import ModelPricing
 
     def provider(rate: float, *, default: bool) -> dict[str, Any]:
         return {
@@ -546,7 +546,7 @@ async def test_forward_session_cost_prices_saved_inference_binding(
     monkeypatch.delenv("OMNI_NATIVE_PRICING_KEY", raising=False)
     ambient_config: dict[str, Any] = {"providers": {"ambient": provider(1.0, default=True)}}
     monkeypatch.setattr(
-        "omnigent.onboarding.provider_config._load_config",
+        "pantheon.onboarding.provider_config._load_config",
         lambda: ambient_config,
     )
     saved_path = tmp_path / "inference.json"
@@ -562,10 +562,10 @@ async def test_forward_session_cost_prices_saved_inference_binding(
         ),
         encoding="utf-8",
     )
-    monkeypatch.setenv("OMNIGENT_INFERENCE_CONFIG", str(saved_path))
+    monkeypatch.setenv("PANTHEON_INFERENCE_CONFIG", str(saved_path))
     monkeypatch.setattr(bridge, "_TRANSCRIPT_PRICING_CACHE", {})
     monkeypatch.setattr(
-        "omnigent.llms.context_window.fetch_model_pricing",
+        "pantheon.llms.context_window.fetch_model_pricing",
         lambda _model: pytest.fail("Static provider rates must not query the catalog"),
     )
     bridge_dir = tmp_path / "bridge"
@@ -619,13 +619,13 @@ async def test_forward_session_cost_prices_saved_inference_binding(
 
         await poll()
         caplog.clear()
-        monkeypatch.delenv("OMNIGENT_INFERENCE_CONFIG")
+        monkeypatch.delenv("PANTHEON_INFERENCE_CONFIG")
         ambient_config.clear()
         ambient_config["inference"] = {
             "harnesses": {"claude-native": {"provider": "removed-provider"}}
         }
         monkeypatch.setattr(
-            "omnigent.llms.context_window.fetch_model_pricing",
+            "pantheon.llms.context_window.fetch_model_pricing",
             lambda _: ModelPricing(input_per_token=3.0 / 1_000_000, output_per_token=0.0),
         )
         await poll()

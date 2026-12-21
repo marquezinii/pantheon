@@ -1,4 +1,4 @@
-"""Tests for omnigent.inner.egress.certs — per-host certificate cache."""
+"""Tests for pantheon.inner.egress.certs — per-host certificate cache."""
 
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ from cryptography.hazmat.primitives.asymmetric import ed25519
 from cryptography.x509.oid import NameOID
 from cryptography.x509.verification import PolicyBuilder, Store
 
-from omnigent.inner.egress.ca import ensure_ca
-from omnigent.inner.egress.certs import HostCertCache
+from pantheon.inner.egress.ca import ensure_ca
+from pantheon.inner.egress.certs import HostCertCache
 
 
 def test_new_certificates_verify_with_a_lagging_clock(tmp_path: Path) -> None:

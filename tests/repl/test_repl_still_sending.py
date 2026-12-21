@@ -8,9 +8,9 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-from omnigent_client import OmnigentClient
+from pantheon_client import PantheonClient
 
-from omnigent.repl import _repl as repl_mod
+from pantheon.repl import _repl as repl_mod
 from tests._helpers.polling import poll_until_async
 
 
@@ -21,7 +21,7 @@ def _adapter(
 ) -> repl_mod._SessionsChatReplAdapter:
     """An adapter on an existing session whose host records what the REPL prints."""
     monkeypatch.setattr(repl_mod, "_STILL_SENDING_AFTER_S", 0.05)
-    client = Mock(spec=OmnigentClient)
+    client = Mock(spec=PantheonClient)
     client.sessions = SimpleNamespace(post_event=post_event)
     adapter = repl_mod._SessionsChatReplAdapter(
         client=client,

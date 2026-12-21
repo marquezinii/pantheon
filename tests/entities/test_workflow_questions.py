@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.entities.session_journal import InvalidJournalEntryError
-from omnigent.entities.workflow_questions import (
+from pantheon.entities.session_journal import InvalidJournalEntryError
+from pantheon.entities.workflow_questions import (
     answers_from_content,
     normalize_questions,
     question_form,

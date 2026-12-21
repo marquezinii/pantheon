@@ -12,13 +12,13 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.factory.identity_store import ROUTER_SETTING
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.server import spaces as server_spaces
-from omnigent.server.auth import LEVEL_READ
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.factory.identity_store import ROUTER_SETTING
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.server import spaces as server_spaces
+from pantheon.server.auth import LEVEL_READ
+from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.home_space import (
     ALICE,
     as_user,

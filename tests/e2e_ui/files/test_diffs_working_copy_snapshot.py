@@ -24,9 +24,9 @@ def snapshot_session(built_spa: None) -> Iterator[tuple[str, str, Path]]:
     The host refuses a store a sandbox could write, such as one under the temporary
     directory pytest works in, so the stack, and with it the host's data dir, lies outside it.
     """
-    base = Path(tempfile.mkdtemp(prefix="omnigent-e2e-snapshots-", dir=Path.home()))
+    base = Path(tempfile.mkdtemp(prefix="pantheon-e2e-snapshots-", dir=Path.home()))
     try:
-        host_env = {"OMNIGENT_FEATURES": "working_copy_snapshot"}
+        host_env = {"PANTHEON_FEATURES": "working_copy_snapshot"}
         with git_session_on_host(base, host_env) as (base_url, session_id):
             yield base_url, session_id, base / "repository"
     finally:

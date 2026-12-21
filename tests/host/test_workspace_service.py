@@ -34,11 +34,11 @@ from google.protobuf.message import Message
 from pyqwest import Client
 from pyqwest.testing import ASGITransport
 
-from omnigent.api.workspace.v1alpha1.workspace_connect import (
+from pantheon.api.workspace.v1alpha1.workspace_connect import (
     WorkspaceServiceASGIApplication,
     WorkspaceServiceClient,
 )
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from pantheon.api.workspace.v1alpha1.workspace_pb2 import (
     CHANGE_STATUS_MODIFIED,
     CONTENT_ENCODING_UTF8,
     ENTRY_TYPE_DIRECTORY,
@@ -60,7 +60,7 @@ from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
     SearchTextResponse,
     StatPathRequest,
 )
-from omnigent.host.frames import (
+from pantheon.host.frames import (
     CAP_WORKSPACE_API,
     HostHelloFrame,
     HostWorkspaceCallFrame,
@@ -68,11 +68,11 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.host.workspace_binding import bind_workspace_socket
-from omnigent.host.workspace_git.ignored import DirectoryIgnores
-from omnigent.host.workspace_git.runner import Deadline, GitError, GitProblem, GitRepository
-from omnigent.host.workspace_methods import WORKSPACE_METHODS
-from omnigent.host.workspace_service import (
+from pantheon.host.workspace_binding import bind_workspace_socket
+from pantheon.host.workspace_git.ignored import DirectoryIgnores
+from pantheon.host.workspace_git.runner import Deadline, GitError, GitProblem, GitRepository
+from pantheon.host.workspace_methods import WORKSPACE_METHODS
+from pantheon.host.workspace_service import (
     _SERVED,
     WRITE_ACCOUNT_FEATURE,
     WorkspaceService,
@@ -80,11 +80,11 @@ from omnigent.host.workspace_service import (
     serve_tunnel_call,
     start_workspace_socket,
 )
-from omnigent.host.workspace_tokens import mint_token
-from omnigent.runner import github_resource, pull_request_metadata
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.host_registry import HostConnection, HostRegistry, deliver_workspace_reply
-from omnigent.workspace_fs import WorkspaceReader, single_child_chain
+from pantheon.host.workspace_tokens import mint_token
+from pantheon.runner import github_resource, pull_request_metadata
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.host_registry import HostConnection, HostRegistry, deliver_workspace_reply
+from pantheon.workspace_fs import WorkspaceReader, single_child_chain
 from tests._helpers.polling import poll_until_async
 from tests.host.test_workspace_git_runner import _git, _repository
 from tests.server.routes.test_shell_permission_gate import _StubAgentStore, _StubConversationStore
@@ -143,12 +143,12 @@ def _server_app(
     from fastapi import Request
     from fastapi.responses import JSONResponse
 
-    from omnigent.errors import OmnigentError, WrongReplicaError
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import create_sessions_router
-    from omnigent.spec.types import AgentSpec
-    from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+    from pantheon.errors import PantheonError, WrongReplicaError
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import create_sessions_router
+    from pantheon.spec.types import AgentSpec
+    from pantheon.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
 
     store = _StubConversationStore()
     store.add(_SESSION)
@@ -192,8 +192,8 @@ def _server_app(
     monkeypatch.setattr(sessions_module, "_load_agent_spec_for_session", lambda *_: spec)
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def _omnigent_error(_request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def _pantheon_error(_request: Request, exc: PantheonError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.http_status,
             content={"error": {"code": exc.code, "message": exc.message}},
@@ -202,7 +202,7 @@ def _server_app(
     if remote_host:
         app.state.host_store = SimpleNamespace(get_host=lambda _host_id: object())
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions.routes_resources.host_absent_error",
+            "pantheon.server.routes.sessions.routes_resources.host_absent_error",
             lambda _host: WrongReplicaError("host is on another replica", host_id="host_ws"),
         )
     if flag:
@@ -620,7 +620,7 @@ def test_single_child_chains_stop_where_the_helper_stops(
     (tmp_path / "linked" / "a" / "to_src").symlink_to(tmp_path / "file_inside")
     (tmp_path / "link_to_chain").symlink_to(tmp_path / "file_inside")
     (tmp_path / "deep" / "1" / "2" / "3" / "4").mkdir(parents=True)
-    monkeypatch.setattr("omnigent.workspace_fs._MAX_DIRECTORY_CHAIN", 2)
+    monkeypatch.setattr("pantheon.workspace_fs._MAX_DIRECTORY_CHAIN", 2)
     reader = WorkspaceReader(tmp_path)
 
     page = reader.list_directory("", limit=100, after=None, collapse_single_child_directories=True)
@@ -651,7 +651,7 @@ async def test_read_file_flags_a_truncated_stream_like_rest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, client_for: ClientFor
 ) -> None:
     """A cap that splits "é" keeps the text prefix, marked truncated, on every route."""
-    monkeypatch.setattr("omnigent.workspace_fs._MAX_READ_BYTES", 2)
+    monkeypatch.setattr("pantheon.workspace_fs._MAX_READ_BYTES", 2)
     reader = WorkspaceReader(_workspace(tmp_path))
     client = client_for(tmp_path)
 
@@ -885,9 +885,9 @@ async def test_only_a_working_tree_search_finds_untracked_and_ignored_files(
 async def test_search_text_matches_the_rest_content_search(
     tmp_path: Path, client_for: ClientFor, fields: dict[str, Any]
 ) -> None:
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.inner.os_env import create_os_environment
-    from omnigent.runner.content_search import search_content
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.os_env import create_os_environment
+    from pantheon.runner.content_search import search_content
 
     root = _workspace(tmp_path)
     (root / "src" / "more.py").write_text("Title = 'title'\nnothing\n")
@@ -1106,7 +1106,7 @@ async def test_capabilities_list_the_served_methods(
 async def test_capabilities_leave_out_methods_whose_tool_is_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.host.workspace_service.shutil.which", lambda _name: None)
+    monkeypatch.setattr("pantheon.host.workspace_service.shutil.which", lambda _name: None)
     app = WorkspaceServiceASGIApplication(WorkspaceService(lambda _ctx: WorkspaceReader(tmp_path)))
     client = _connect(app, "http://workspace.test", ProtocolType.CONNECT)
 
@@ -1124,7 +1124,7 @@ async def test_capabilities_leave_out_methods_whose_tool_is_missing(
 async def test_capabilities_leave_out_fuzzy_search_where_paths_cant_be_ranked(
     tmp_path: Path, client_for: ClientFor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.host.workspace_fuzzy._frizbee", lambda: None)
+    monkeypatch.setattr("pantheon.host.workspace_fuzzy._frizbee", lambda: None)
     client = client_for(tmp_path)
 
     response = await client.get_capabilities(GetCapabilitiesRequest())
@@ -1137,7 +1137,7 @@ async def test_a_search_mode_not_served_answers_unimplemented(
     tmp_path: Path, client_for: ClientFor, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A client that skips GetCapabilities still gets a code it can fall back on."""
-    monkeypatch.setattr("omnigent.host.workspace_fuzzy._frizbee", lambda: None)
+    monkeypatch.setattr("pantheon.host.workspace_fuzzy._frizbee", lambda: None)
     client = client_for(tmp_path)
 
     with pytest.raises(ConnectError) as fuzzy:
@@ -1241,7 +1241,7 @@ async def test_server_route_readdresses_a_host_on_another_replica(
     async with httpx.AsyncClient(transport=transport, base_url="http://server") as http:
         response = await http.post(
             f"/v1/sessions/{_SESSION}/workspace"
-            "/omnigent.api.workspace.v1alpha1.WorkspaceService/ListDirectory",
+            "/pantheon.api.workspace.v1alpha1.WorkspaceService/ListDirectory",
             json={},
         )
 
@@ -1251,7 +1251,7 @@ async def test_server_route_readdresses_a_host_on_another_replica(
 
 async def test_host_disconnect_ends_a_waiting_call(tmp_path: Path) -> None:
     """A call waiting on a host that drops gets an error instead of waiting out its timeout."""
-    from omnigent.server.workspace_api import HostTarget, HostWorkspaceService
+    from pantheon.server.workspace_api import HostTarget, HostWorkspaceService
 
     registry = HostRegistry()
     hello = HostHelloFrame(version="t", frame_protocol_version=1, name="ws")
@@ -1301,7 +1301,7 @@ async def test_socket_serves_only_valid_tokens_for_this_host(tmp_path: Path) -> 
             async def list_root(authorization: str | None) -> httpx.Response:
                 headers = {"Authorization": authorization} if authorization else {}
                 return await http.post(
-                    "/omnigent.api.workspace.v1alpha1.WorkspaceService/ListDirectory",
+                    "/pantheon.api.workspace.v1alpha1.WorkspaceService/ListDirectory",
                     json={},
                     headers=headers,
                 )
@@ -1338,7 +1338,7 @@ async def test_socket_that_cannot_be_prepared_leaves_the_host_running(
     def no_space(*_args: object, **_kwargs: object) -> str:
         raise OSError(28, "No space left on device")
 
-    monkeypatch.setattr("omnigent.host.workspace_binding.tempfile.mkdtemp", no_space)
+    monkeypatch.setattr("pantheon.host.workspace_binding.tempfile.mkdtemp", no_space)
 
     assert await start_workspace_socket(lambda ws: WorkspaceReader(Path(ws)), host_id="h") is None
 
@@ -1360,7 +1360,7 @@ async def test_socket_bound_before_the_service_loads_answers_a_waiting_caller(
     # Connect and send before anything serves the socket: the request waits in the backlog.
     reader, writer = await asyncio.open_unix_connection(str(binding.path))
     writer.write(
-        b"POST /omnigent.api.workspace.v1alpha1.WorkspaceService/ListDirectory HTTP/1.1\r\n"
+        b"POST /pantheon.api.workspace.v1alpha1.WorkspaceService/ListDirectory HTTP/1.1\r\n"
         b"Host: workspace\r\nContent-Type: application/json\r\nContent-Length: 2\r\n"
         b"Connection: close\r\nAuthorization: Bearer " + token.encode() + b"\r\n\r\n{}"
     )
@@ -1404,7 +1404,7 @@ async def test_cancelling_socket_startup_stops_the_server_task(
                 serve_cancelled.set()
                 raise
 
-    monkeypatch.setattr("omnigent.host.workspace_service.NoSignalServer", _NeverStartedServer)
+    monkeypatch.setattr("pantheon.host.workspace_service.NoSignalServer", _NeverStartedServer)
     binding = bind_workspace_socket()
     assert binding is not None
     try:

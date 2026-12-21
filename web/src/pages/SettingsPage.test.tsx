@@ -416,7 +416,7 @@ beforeEach(() => {
   mocks.archiveFails = false;
   mocks.archiveGate = null;
   mocks.refetch.mockReset();
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
 });
 afterEach(() => {
   cleanup();
@@ -432,7 +432,7 @@ afterEach(() => {
   for (const property of Array.from(document.documentElement.style)) {
     if (property.startsWith("--custom-")) document.documentElement.style.removeProperty(property);
   }
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
 });
 
 describe("Keyboard shortcuts", () => {
@@ -528,7 +528,7 @@ function installUpdateBridge(config: UpdateConfig = DEFAULT_UPDATE_CONFIG) {
       return unsubscribe;
     }),
   };
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).pantheonDesktop = {
     kind: "electron",
     setBadgeCount: vi.fn(),
     notify: vi.fn(),
@@ -553,13 +553,13 @@ describe("SettingsPage", () => {
       mocks.me = { id: "admin", is_admin: true };
       mocks.adminViewSupported = supported;
       mocks.bootFallback = bootFallback;
-      if (!enabled) document.cookie = "omnigent_admin_view=off; Path=/";
+      if (!enabled) document.cookie = "pantheon_admin_view=off; Path=/";
       try {
         renderPage("/settings/general");
         expect(screen.queryByRole("switch", { name: "Admin view" })).toBeNull();
         expectSearchToMatchAdminViewSwitch();
       } finally {
-        document.cookie = "omnigent_admin_view=; Max-Age=0; Path=/";
+        document.cookie = "pantheon_admin_view=; Max-Age=0; Path=/";
       }
     },
   );
@@ -585,7 +585,7 @@ describe("SettingsPage", () => {
       mocks.adminViewSupported = supported;
       mocks.singleUser = false;
       vi.spyOn(host, "isDatabricksWorkspace").mockReturnValue(workspace);
-      if (!enabled) document.cookie = "omnigent_admin_view=off; Path=/";
+      if (!enabled) document.cookie = "pantheon_admin_view=off; Path=/";
       const update = vi.spyOn(adminView, "setAdminViewEnabled").mockImplementation(() => {});
       try {
         renderPage("/settings/general");
@@ -595,7 +595,7 @@ describe("SettingsPage", () => {
         fireEvent.click(control);
         expect(update).toHaveBeenCalledWith(!enabled);
       } finally {
-        document.cookie = "omnigent_admin_view=; Max-Age=0; Path=/";
+        document.cookie = "pantheon_admin_view=; Max-Age=0; Path=/";
       }
     },
   );
@@ -609,7 +609,7 @@ describe("SettingsPage", () => {
   it("groups General settings into titled outlined cards and hides its description on mobile", () => {
     renderPage("/settings/general");
 
-    expect(screen.getByText("Configure general Omnigent behavior.")).toHaveClass("max-md:hidden");
+    expect(screen.getByText("Configure general Pantheon behavior.")).toHaveClass("max-md:hidden");
     expect(screen.queryByRole("switch", { name: "Admin view" })).toBeNull();
 
     for (const testId of [
@@ -637,7 +637,7 @@ describe("SettingsPage", () => {
     cleanup();
 
     // An older shell can read the shortcut but not save it.
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       setBadgeCount: vi.fn(),
       notify: vi.fn(),
@@ -647,7 +647,7 @@ describe("SettingsPage", () => {
     expect(screen.queryByTestId("settings-group-desktop-app")).toBeNull();
     cleanup();
 
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       setBadgeCount: vi.fn(),
       notify: vi.fn(),
@@ -656,7 +656,7 @@ describe("SettingsPage", () => {
     };
     renderPage("/settings/general");
     expect(
-      await screen.findByRole("switch", { name: "Show Omnigent from anywhere" }),
+      await screen.findByRole("switch", { name: "Show Pantheon from anywhere" }),
     ).toBeInTheDocument();
   });
 
@@ -671,7 +671,7 @@ describe("SettingsPage", () => {
         floatingComposer: true,
         floatingComposerShortcut,
       }));
-      (window as unknown as Record<string, unknown>).omnigentDesktop = {
+      (window as unknown as Record<string, unknown>).pantheonDesktop = {
         kind: "electron",
         setBadgeCount: vi.fn(),
         notify: vi.fn(),
@@ -688,7 +688,7 @@ describe("SettingsPage", () => {
     const oldShellFeatures = shell(false);
     renderPage("/settings/general");
     expect(
-      await screen.findByRole("switch", { name: "Show Omnigent from anywhere" }),
+      await screen.findByRole("switch", { name: "Show Pantheon from anywhere" }),
     ).toBeInTheDocument();
     // Let the New Agent row's own check answer before asserting it stayed away.
     await waitFor(() => expect(oldShellFeatures).toHaveBeenCalled());
@@ -700,7 +700,7 @@ describe("SettingsPage", () => {
     mocks.floatingComposer = false;
     shell(true);
     renderPage("/settings/general");
-    await screen.findByRole("switch", { name: "Show Omnigent from anywhere" });
+    await screen.findByRole("switch", { name: "Show Pantheon from anywhere" });
     expect(screen.queryByRole("switch", newAgent)).toBeNull();
     cleanup();
 
@@ -724,7 +724,7 @@ describe("SettingsPage", () => {
       opened: vi.fn(),
       closed: vi.fn(),
     };
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       setBadgeCount: vi.fn(),
       notify: vi.fn(),
@@ -862,7 +862,7 @@ describe("SettingsPage", () => {
 
   describe("where links open", () => {
     const withInAppBrowser = () => {
-      (window as unknown as Record<string, unknown>).omnigentDesktop = {
+      (window as unknown as Record<string, unknown>).pantheonDesktop = {
         kind: "electron",
         browserOpenOrNavigate: vi.fn(),
       };
@@ -870,14 +870,14 @@ describe("SettingsPage", () => {
 
     it("keeps the in-app switch, as before, without the Chrome browser", () => {
       withInAppBrowser();
-      localStorage.setItem("omnigent:open-links-in-app", "true");
+      localStorage.setItem("pantheon:open-links-in-app", "true");
       renderPage("/settings/general");
 
       const toggle = screen.getByRole("switch", { name: "Open links in the in-app browser" });
       expect(toggle).toBeChecked();
       expect(screen.queryByTestId("default-browser-select")).toBeNull();
       fireEvent.click(toggle);
-      expect(localStorage.getItem("omnigent:open-links-in-app")).toBe("false");
+      expect(localStorage.getItem("pantheon:open-links-in-app")).toBe("false");
     });
 
     it("shows no links setting in a plain browser without the Chrome browser", () => {
@@ -888,7 +888,7 @@ describe("SettingsPage", () => {
     it("turns the switch into a default browser choice, keeping what it said", () => {
       mocks.chromeBrowser = true;
       withInAppBrowser();
-      localStorage.setItem("omnigent:open-links-in-app", "true");
+      localStorage.setItem("pantheon:open-links-in-app", "true");
       renderPage("/settings/general");
 
       expect(screen.queryByRole("switch", { name: "Open links in the in-app browser" })).toBeNull();
@@ -900,14 +900,14 @@ describe("SettingsPage", () => {
           .map((option) => option.textContent),
       ).toEqual(["System browser", "In-app browser", "Chrome browser"]);
       fireEvent.change(select, { target: { value: "chrome" } });
-      expect(localStorage.getItem("omnigent:open-links-in-app")).toBe("chrome");
+      expect(localStorage.getItem("pantheon:open-links-in-app")).toBe("chrome");
       fireEvent.change(select, { target: { value: "system" } });
-      expect(localStorage.getItem("omnigent:open-links-in-app")).toBe("false");
+      expect(localStorage.getItem("pantheon:open-links-in-app")).toBe("false");
     });
 
     it("offers only the system and Chrome browsers in a plain browser", () => {
       mocks.chromeBrowser = true;
-      localStorage.setItem("omnigent:open-links-in-app", "true");
+      localStorage.setItem("pantheon:open-links-in-app", "true");
       renderPage("/settings/general");
 
       const select = screen.getByTestId("default-browser-select");
@@ -937,9 +937,9 @@ describe("SettingsPage", () => {
     ).toEqual(["Standard", "Faster"]);
     expect(screen.getByText(/uses more of the host's GitHub API budget/)).toBeInTheDocument();
     fireEvent.change(select, { target: { value: "faster" } });
-    expect(localStorage.getItem("omnigent:pull-request-refresh")).toBe("faster");
+    expect(localStorage.getItem("pantheon:pull-request-refresh")).toBe("faster");
     fireEvent.change(select, { target: { value: "standard" } });
-    expect(localStorage.getItem("omnigent:pull-request-refresh")).toBeNull();
+    expect(localStorage.getItem("pantheon:pull-request-refresh")).toBeNull();
   });
 
   it("asks before terminal copying by default and explains the scope", () => {
@@ -987,14 +987,14 @@ describe("SettingsPage", () => {
 
   it("updates the terminal clipboard control when another tab changes its decision", () => {
     renderPage("/settings/general");
-    const key = `omnigent:terminal-clipboard:v1:${JSON.stringify(host.getOmnigentServerIdentity())}`;
+    const key = `pantheon:terminal-clipboard:v1:${JSON.stringify(host.getPantheonServerIdentity())}`;
     localStorage.setItem(key, "block");
     fireEvent(window, new StorageEvent("storage", { key, storageArea: localStorage }));
     expect(screen.getByTestId("terminal-clipboard-preference-select")).toHaveValue("block");
   });
 
   it("disables remembered clipboard preferences when the server identity is unavailable", () => {
-    vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue(null);
+    vi.spyOn(host, "getPantheonServerIdentity").mockReturnValue(null);
     renderPage("/settings/general");
 
     expect(screen.getByTestId("terminal-clipboard-preference-select")).toBeDisabled();
@@ -1063,7 +1063,7 @@ describe("SettingsPage", () => {
     expect(
       screen.getByText("Sets interface and conversation text. Icons and spacing stay fixed."),
     ).toHaveClass("max-md:hidden");
-    expect(screen.getByText("Choose how Omnigent looks on this device.")).toHaveClass(
+    expect(screen.getByText("Choose how Pantheon looks on this device.")).toHaveClass(
       "max-md:hidden",
     );
     for (const testId of [
@@ -1094,7 +1094,7 @@ describe("SettingsPage", () => {
   it("offers explicit modes and links the automatic browser mode to Databricks settings", () => {
     mocks.isEmbedded = true;
     const url = "https://workspace.example.com/settings/user/preferences";
-    vi.spyOn(host, "getOmnigentThemeSettingsUrl").mockReturnValue(url);
+    vi.spyOn(host, "getPantheonThemeSettingsUrl").mockReturnValue(url);
     renderPage("/settings/appearance");
 
     for (const [name, value] of [
@@ -1117,7 +1117,7 @@ describe("SettingsPage", () => {
 
   it("keeps System, Light and Dark in the embedded Electron app", () => {
     mocks.isEmbedded = true;
-    Object.defineProperty(window, "omnigentDesktop", {
+    Object.defineProperty(window, "pantheonDesktop", {
       value: { kind: "electron" },
       configurable: true,
     });
@@ -1155,7 +1155,7 @@ describe("SettingsPage", () => {
     expect(screen.getByTestId("terminal-theme-auto")).toHaveAttribute("aria-checked", "true");
     expect(screen.getByTestId("terminal-theme-light")).toHaveAttribute("aria-checked", "false");
     expect(screen.getByTestId("terminal-theme-dark")).toHaveAttribute("aria-checked", "false");
-    expect(localStorage.getItem("omnigent:terminal-theme")).toBeNull();
+    expect(localStorage.getItem("pantheon:terminal-theme")).toBeNull();
   });
 
   it("renders Mode as a compact monitor, sun, and moon segmented control", async () => {
@@ -1188,18 +1188,18 @@ describe("SettingsPage", () => {
     renderPage("/settings/appearance");
 
     fireEvent.click(screen.getByTestId("terminal-theme-dark"));
-    expect(localStorage.getItem("omnigent:terminal-theme")).toBe("dark");
+    expect(localStorage.getItem("pantheon:terminal-theme")).toBe("dark");
     expect(screen.getByTestId("terminal-theme-dark")).toHaveAttribute("aria-checked", "true");
     expect(screen.getByTestId("terminal-theme-auto")).toHaveAttribute("aria-checked", "false");
 
     fireEvent.click(screen.getByTestId("terminal-theme-light"));
-    expect(localStorage.getItem("omnigent:terminal-theme")).toBe("light");
+    expect(localStorage.getItem("pantheon:terminal-theme")).toBe("light");
     expect(screen.getByTestId("terminal-theme-light")).toHaveAttribute("aria-checked", "true");
     expect(screen.getByTestId("terminal-theme-dark")).toHaveAttribute("aria-checked", "false");
   });
 
   it("reflects a stored light terminal theme on mount", () => {
-    localStorage.setItem("omnigent:terminal-theme", "light");
+    localStorage.setItem("pantheon:terminal-theme", "light");
     renderPage("/settings/appearance");
     expect(screen.getByTestId("terminal-theme-light")).toHaveAttribute("aria-checked", "true");
     expect(screen.getByTestId("terminal-theme-auto")).toHaveAttribute("aria-checked", "false");
@@ -1213,14 +1213,14 @@ describe("SettingsPage", () => {
       "aria-checked",
       "true",
     );
-    expect(localStorage.getItem("omnigent:default-transcript-view")).toBeNull();
+    expect(localStorage.getItem("pantheon:default-transcript-view")).toBeNull();
 
     fireEvent.click(screen.getByTestId("transcript-view-default-terminal"));
     expect(screen.getByTestId("transcript-view-default-terminal")).toHaveAttribute(
       "aria-checked",
       "true",
     );
-    expect(localStorage.getItem("omnigent:default-transcript-view")).toBe("terminal");
+    expect(localStorage.getItem("pantheon:default-transcript-view")).toBe("terminal");
   });
 
   it("selects and persists the default Workspace tab", () => {
@@ -1236,7 +1236,7 @@ describe("SettingsPage", () => {
       "aria-checked",
       "true",
     );
-    expect(localStorage.getItem("omnigent:default-workspace-tab")).toBeNull();
+    expect(localStorage.getItem("pantheon:default-workspace-tab")).toBeNull();
 
     fireEvent.click(screen.getByTestId("workspace-tab-default-subagents"));
     expect(screen.getByTestId("workspace-tab-default-subagents")).toHaveAttribute(
@@ -1248,11 +1248,11 @@ describe("SettingsPage", () => {
         name: "Sidebar preview: Agents, Files, Changes, Pull Requests, Tasks pinned.",
       }),
     ).toBeInTheDocument();
-    expect(localStorage.getItem("omnigent:default-workspace-tab")).toBe("subagents");
+    expect(localStorage.getItem("pantheon:default-workspace-tab")).toBe("subagents");
   });
 
   it("seeds the preferred Workspace tab and restores it when repinned", () => {
-    localStorage.setItem("omnigent:default-workspace-tab", "changes");
+    localStorage.setItem("pantheon:default-workspace-tab", "changes");
     renderPage("/settings/appearance");
 
     expect(screen.getByTestId("workspace-tab-default-changes")).toHaveAttribute(
@@ -1269,7 +1269,7 @@ describe("SettingsPage", () => {
       "aria-checked",
       "true",
     );
-    expect(localStorage.getItem("omnigent:default-workspace-tab")).toBe("changes");
+    expect(localStorage.getItem("pantheon:default-workspace-tab")).toBe("changes");
     fireEvent.click(screen.getByRole("button", { name: "Pin Changes" }));
     expect(screen.getByTestId("workspace-tab-default-changes")).toHaveAttribute(
       "aria-checked",
@@ -1300,7 +1300,7 @@ describe("SettingsPage", () => {
     expect(
       screen.getByRole("img", { name: "Sidebar preview: all pages in the + menu." }),
     ).toBeInTheDocument();
-    expect(localStorage.getItem("omnigent:pinned-workspace-tabs")).toBe("[]");
+    expect(localStorage.getItem("pantheon:pinned-workspace-tabs")).toBe("[]");
 
     page.unmount();
     renderPage("/settings/appearance");
@@ -1316,7 +1316,7 @@ describe("SettingsPage", () => {
     expect(
       screen.getByRole("img", { name: "Sidebar preview: Changes pinned." }),
     ).toBeInTheDocument();
-    expect(localStorage.getItem("omnigent:default-workspace-tab")).toBeNull();
+    expect(localStorage.getItem("pantheon:default-workspace-tab")).toBeNull();
     expect(readSessionWorkspaceState("file")).toEqual({
       openFiles: ["README.md"],
       selectedFilePath: "README.md",
@@ -1328,12 +1328,12 @@ describe("SettingsPage", () => {
     });
   });
 
-  it("renders the color theme dropdown, defaults to Omnigent, and applies a palette on change", () => {
+  it("renders the color theme dropdown, defaults to Pantheon, and applies a palette on change", () => {
     localStorage.clear();
     renderPage("/settings/appearance");
 
     const select = screen.getByTestId("color-theme-select") as HTMLSelectElement;
-    // Nothing stored → the default (Omnigent) palette is selected and no
+    // Nothing stored → the default (Pantheon) palette is selected and no
     // data-theme override is applied to the document.
     expect(select.value).toBe("omni");
     expect(document.documentElement.getAttribute("data-theme")).toBeNull();
@@ -1342,7 +1342,7 @@ describe("SettingsPage", () => {
     fireEvent.change(select, { target: { value: "github" } });
     expect(select.value).toBe("github");
     expect(document.documentElement.getAttribute("data-theme")).toBe("github");
-    expect(localStorage.getItem("omnigent:ui-theme-palette")).toBe(JSON.stringify("github"));
+    expect(localStorage.getItem("pantheon:ui-theme-palette")).toBe(JSON.stringify("github"));
   });
 
   it("creates and applies a custom theme when a guided color control changes", () => {
@@ -1357,8 +1357,8 @@ describe("SettingsPage", () => {
 
     expect(select.value).toBe("custom");
     expect(document.documentElement.getAttribute("data-theme")).toBe("custom");
-    expect(localStorage.getItem("omnigent:ui-theme-palette")).toBe(JSON.stringify("custom"));
-    expect(JSON.parse(localStorage.getItem("omnigent:custom-theme") ?? "null")).toMatchObject({
+    expect(localStorage.getItem("pantheon:ui-theme-palette")).toBe(JSON.stringify("custom"));
+    expect(JSON.parse(localStorage.getItem("pantheon:custom-theme") ?? "null")).toMatchObject({
       basePalette: "github",
       accent: "#2563eb",
       darkAccent: "#58a6ff",
@@ -1394,7 +1394,7 @@ describe("SettingsPage", () => {
     expect(tint.value).toBe("#0D1117");
     fireEvent.change(tint, { target: { value: "#160e24" } });
 
-    expect(JSON.parse(localStorage.getItem("omnigent:custom-theme") ?? "null")).toMatchObject({
+    expect(JSON.parse(localStorage.getItem("pantheon:custom-theme") ?? "null")).toMatchObject({
       basePalette: "github",
       accent: "#0969da",
       darkAccent: "#f59e0b",
@@ -1471,7 +1471,7 @@ describe("SettingsPage", () => {
     });
     expect(screen.getByTestId("color-theme-select")).toHaveValue("custom");
     expect(screen.getByTestId("custom-theme-contrast-value")).toHaveTextContent("68");
-    expect(JSON.parse(localStorage.getItem("omnigent:custom-theme") ?? "null")).toMatchObject({
+    expect(JSON.parse(localStorage.getItem("pantheon:custom-theme") ?? "null")).toMatchObject({
       contrast: 68,
       translucentSidebar: true,
     });
@@ -1506,7 +1506,7 @@ describe("SettingsPage", () => {
     fireEvent.click(screen.getByTestId("ui-font-size-inc"));
     expect(input.value).toBe("15");
     // The choice is persisted so it survives a refresh.
-    expect(localStorage.getItem("omnigent:ui-font-size")).toBe("15");
+    expect(localStorage.getItem("pantheon:ui-font-size")).toBe("15");
     // The discrete desktop size is applied live to the document root.
     expect(document.documentElement.style.getPropertyValue("--desktop-ui-font-size")).toBe("15px");
   });
@@ -1540,7 +1540,7 @@ describe("SettingsPage", () => {
     expect(input).toHaveValue(14);
     fireEvent.focus(input);
     fireEvent.blur(input);
-    expect(localStorage.getItem("omnigent:ui-font-size")).toBeNull();
+    expect(localStorage.getItem("pantheon:ui-font-size")).toBeNull();
     expect(input).toHaveValue(14);
     act(() => {
       narrow = true;
@@ -1557,7 +1557,7 @@ describe("SettingsPage", () => {
   });
 
   it("retains the applied font size when saving a font choice fails", () => {
-    localStorage.setItem("omnigent:ui-font-size", "18");
+    localStorage.setItem("pantheon:ui-font-size", "18");
     let widthChange = () => {};
     vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
       matches: query === UI_FONT_SIZE_MOBILE_QUERY,
@@ -1586,14 +1586,14 @@ describe("SettingsPage", () => {
   });
 
   it("disables the steppers at the min and max bounds", () => {
-    localStorage.setItem("omnigent:ui-font-size", "18");
+    localStorage.setItem("pantheon:ui-font-size", "18");
     renderPage("/settings/appearance");
     // At the 18px max, only the increase button is disabled.
     expect(screen.getByTestId("ui-font-size-inc")).toBeDisabled();
     expect(screen.getByTestId("ui-font-size-dec")).not.toBeDisabled();
 
     cleanup();
-    localStorage.setItem("omnigent:ui-font-size", "11");
+    localStorage.setItem("pantheon:ui-font-size", "11");
     renderPage("/settings/appearance");
     // At the 11px min, only the decrease button is disabled.
     expect(screen.getByTestId("ui-font-size-dec")).toBeDisabled();
@@ -1615,7 +1615,7 @@ describe("SettingsPage", () => {
     fireEvent.change(input, { target: { value: "Inter" } });
     expect(input.value).toBe("Inter");
     // The choice is persisted so it survives a refresh...
-    expect(localStorage.getItem("omnigent:ui-font-family")).toBe(JSON.stringify("Inter"));
+    expect(localStorage.getItem("pantheon:ui-font-family")).toBe(JSON.stringify("Inter"));
     // ...and applied live to the document root, with the system stack appended
     // so an uninstalled/partial name degrades to the default sans, not serif.
     expect(document.documentElement.style.getPropertyValue("--ui-font-family")).toBe(
@@ -1625,7 +1625,7 @@ describe("SettingsPage", () => {
   });
 
   it("reset restores the system default font family", () => {
-    localStorage.setItem("omnigent:ui-font-family", JSON.stringify("Georgia"));
+    localStorage.setItem("pantheon:ui-font-family", JSON.stringify("Georgia"));
     renderPage("/settings/appearance");
     const input = screen.getByTestId("ui-font-family-input") as HTMLInputElement;
     // The control reflects the stored preference on mount.
@@ -1635,7 +1635,7 @@ describe("SettingsPage", () => {
     // Reset clears the field, the applied property, and the stored key.
     expect(input.value).toBe("");
     expect(document.documentElement.style.getPropertyValue("--ui-font-family")).toBe("");
-    expect(localStorage.getItem("omnigent:ui-font-family")).toBeNull();
+    expect(localStorage.getItem("pantheon:ui-font-family")).toBeNull();
   });
 
   it("resets every appearance preference back to product defaults", () => {
@@ -1676,27 +1676,27 @@ describe("SettingsPage", () => {
       target: { value: "Fira Code" },
     });
     fireEvent.click(screen.getByTestId("heavier-code-text-toggle"));
-    localStorage.setItem("omnigent:hidden-picker-agents", '["polly"]');
+    localStorage.setItem("pantheon:hidden-picker-agents", '["polly"]');
     // Code block wrap is toggled from a code block, not this page.
     act(() => writeCodeBlockWordWrap(false));
     const codeWrap = renderHook(() => useCodeBlockWordWrap());
     expect(codeWrap.result.current).toBe(false);
 
     // Sanity: the non-default choices were persisted.
-    expect(localStorage.getItem("omnigent:terminal-theme")).toBe("dark");
-    expect(localStorage.getItem("omnigent:default-transcript-view")).toBe("terminal");
-    expect(localStorage.getItem("omnigent:ui-theme-palette")).toBe(JSON.stringify("github"));
-    expect(localStorage.getItem("omnigent:default-workspace-panel")).toBe("open");
-    expect(localStorage.getItem("omnigent:default-workspace-tab")).toBe("subagents");
-    expect(localStorage.getItem("omnigent:ui-font-size")).toBe("16");
-    expect(localStorage.getItem("omnigent:code-font-size")).toBe("15");
-    expect(localStorage.getItem("omnigent:code-font-weight")).toBe("500");
-    expect(localStorage.getItem("omnigent:fold-assistant-narration")).toBe("true");
+    expect(localStorage.getItem("pantheon:terminal-theme")).toBe("dark");
+    expect(localStorage.getItem("pantheon:default-transcript-view")).toBe("terminal");
+    expect(localStorage.getItem("pantheon:ui-theme-palette")).toBe(JSON.stringify("github"));
+    expect(localStorage.getItem("pantheon:default-workspace-panel")).toBe("open");
+    expect(localStorage.getItem("pantheon:default-workspace-tab")).toBe("subagents");
+    expect(localStorage.getItem("pantheon:ui-font-size")).toBe("16");
+    expect(localStorage.getItem("pantheon:code-font-size")).toBe("15");
+    expect(localStorage.getItem("pantheon:code-font-weight")).toBe("500");
+    expect(localStorage.getItem("pantheon:fold-assistant-narration")).toBe("true");
     expect(screen.getByTestId("fold-assistant-narration-toggle")).toHaveAttribute(
       "aria-checked",
       "true",
     );
-    expect(localStorage.getItem("omnigent:session-row-quick-actions")).toBe("false");
+    expect(localStorage.getItem("pantheon:session-row-quick-actions")).toBe("false");
     expect(screen.getByTestId("session-row-quick-actions-toggle")).toHaveAttribute(
       "aria-checked",
       "false",
@@ -1716,13 +1716,13 @@ describe("SettingsPage", () => {
     expect((screen.getByTestId("code-font-family-input") as HTMLInputElement).value).toBe("");
     expect(document.documentElement.style.getPropertyValue("--desktop-ui-font-size")).toBe("");
     expect(document.documentElement.style.getPropertyValue("--ui-font-family")).toBe("");
-    expect(localStorage.getItem("omnigent:ui-font-size")).toBeNull();
-    expect(localStorage.getItem("omnigent:code-font-size")).toBeNull();
-    expect(localStorage.getItem("omnigent:code-font-weight")).toBeNull();
+    expect(localStorage.getItem("pantheon:ui-font-size")).toBeNull();
+    expect(localStorage.getItem("pantheon:code-font-size")).toBeNull();
+    expect(localStorage.getItem("pantheon:code-font-weight")).toBeNull();
     expect(localStorage.getItem(CODE_BLOCK_WORD_WRAP_STORAGE_KEY)).toBeNull();
     expect(codeWrap.result.current).toBe(true);
 
-    // Color theme is back to Omnigent.
+    // Color theme is back to Pantheon.
     expect((screen.getByTestId("color-theme-select") as HTMLSelectElement).value).toBe("omni");
     expect(document.documentElement.getAttribute("data-theme")).toBeNull();
 
@@ -1740,8 +1740,8 @@ describe("SettingsPage", () => {
       "aria-checked",
       "true",
     );
-    expect(localStorage.getItem("omnigent:default-workspace-tab")).toBeNull();
-    expect(localStorage.getItem("omnigent:pinned-workspace-tabs")).toBeNull();
+    expect(localStorage.getItem("pantheon:default-workspace-tab")).toBeNull();
+    expect(localStorage.getItem("pantheon:pinned-workspace-tabs")).toBeNull();
     expect(screen.getByRole("button", { name: "Pin Changes" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -1754,20 +1754,20 @@ describe("SettingsPage", () => {
       "aria-checked",
       "false",
     );
-    expect(localStorage.getItem("omnigent:fold-assistant-narration")).toBeNull();
-    expect(localStorage.getItem("omnigent:project-folder-collapse")).toBeNull();
-    expect(localStorage.getItem("omnigent:project-folder-page-size")).toBeNull();
+    expect(localStorage.getItem("pantheon:fold-assistant-narration")).toBeNull();
+    expect(localStorage.getItem("pantheon:project-folder-collapse")).toBeNull();
+    expect(localStorage.getItem("pantheon:project-folder-page-size")).toBeNull();
     expect(folderPagination.result.current).toEqual([true, 5]);
-    expect(localStorage.getItem("omnigent:session-row-quick-actions")).toBeNull();
+    expect(localStorage.getItem("pantheon:session-row-quick-actions")).toBeNull();
     expect(screen.getByTestId("session-row-quick-actions-toggle")).toHaveAttribute(
       "aria-checked",
       "true",
     );
-    expect(localStorage.getItem("omnigent:hidden-picker-agents")).toBeNull();
+    expect(localStorage.getItem("pantheon:hidden-picker-agents")).toBeNull();
   });
 
   it("lets you clear and retype the font size without clamping mid-edit", () => {
-    localStorage.setItem("omnigent:ui-font-size", "13");
+    localStorage.setItem("pantheon:ui-font-size", "13");
     renderPage("/settings/appearance");
     const input = screen.getByTestId("ui-font-size-input") as HTMLInputElement;
     expect(input.value).toBe("13");
@@ -1776,18 +1776,18 @@ describe("SettingsPage", () => {
     // (free editing) without snapping to 11 or persisting the transient value.
     fireEvent.change(input, { target: { value: "1" } });
     expect(input.value).toBe("1");
-    expect(localStorage.getItem("omnigent:ui-font-size")).toBe("13");
+    expect(localStorage.getItem("pantheon:ui-font-size")).toBe("13");
     expect(document.documentElement.style.getPropertyValue("--desktop-ui-font-size")).toBe("");
 
     // Finishing the number to a valid size applies it live and persists it.
     fireEvent.change(input, { target: { value: "18" } });
     expect(input.value).toBe("18");
-    expect(localStorage.getItem("omnigent:ui-font-size")).toBe("18");
+    expect(localStorage.getItem("pantheon:ui-font-size")).toBe("18");
     expect(document.documentElement.style.getPropertyValue("--desktop-ui-font-size")).toBe("18px");
   });
 
   it("clamps a below-min entry to the minimum on blur", () => {
-    localStorage.setItem("omnigent:ui-font-size", "16");
+    localStorage.setItem("pantheon:ui-font-size", "16");
     renderPage("/settings/appearance");
     const input = screen.getByTestId("ui-font-size-input") as HTMLInputElement;
 
@@ -1795,11 +1795,11 @@ describe("SettingsPage", () => {
     fireEvent.blur(input);
     // On blur the draft settles to the clamped minimum.
     expect(input.value).toBe("11");
-    expect(localStorage.getItem("omnigent:ui-font-size")).toBe("11");
+    expect(localStorage.getItem("pantheon:ui-font-size")).toBe("11");
   });
 
   it("reverts an empty entry to the committed size on blur", () => {
-    localStorage.setItem("omnigent:ui-font-size", "15");
+    localStorage.setItem("pantheon:ui-font-size", "15");
     renderPage("/settings/appearance");
     const input = screen.getByTestId("ui-font-size-input") as HTMLInputElement;
 
@@ -1808,7 +1808,7 @@ describe("SettingsPage", () => {
     fireEvent.blur(input);
     // An empty field restores the last committed value rather than a bogus one.
     expect(input.value).toBe("15");
-    expect(localStorage.getItem("omnigent:ui-font-size")).toBe("15");
+    expect(localStorage.getItem("pantheon:ui-font-size")).toBe("15");
   });
 
   it("places the Sidebar group after Workspace with Show more on and 5 sessions by default", () => {
@@ -1823,22 +1823,22 @@ describe("SettingsPage", () => {
     expect(
       within(sidebarGroup).getByRole("spinbutton", { name: 'Sessions to show before "Show more"' }),
     ).toHaveValue(5);
-    expect(localStorage.getItem("omnigent:project-folder-collapse")).toBeNull();
-    expect(localStorage.getItem("omnigent:project-folder-page-size")).toBeNull();
+    expect(localStorage.getItem("pantheon:project-folder-collapse")).toBeNull();
+    expect(localStorage.getItem("pantheon:project-folder-page-size")).toBeNull();
   });
 
   it("hides the session count while Show more is off and keeps it for when it returns", () => {
-    localStorage.setItem("omnigent:project-folder-page-size", "3");
+    localStorage.setItem("pantheon:project-folder-page-size", "3");
     renderPage("/settings/appearance");
     const toggle = screen.getByTestId("project-folder-collapse-toggle");
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-checked", "false");
-    expect(localStorage.getItem("omnigent:project-folder-collapse")).toBe("false");
+    expect(localStorage.getItem("pantheon:project-folder-collapse")).toBe("false");
     expect(screen.queryByTestId("project-folder-page-size-input")).not.toBeInTheDocument();
 
     fireEvent.click(toggle);
-    expect(localStorage.getItem("omnigent:project-folder-collapse")).toBeNull();
+    expect(localStorage.getItem("pantheon:project-folder-collapse")).toBeNull();
     expect(screen.getByTestId("project-folder-page-size-input")).toHaveValue(3);
   });
 
@@ -1848,7 +1848,7 @@ describe("SettingsPage", () => {
     fireEvent.change(screen.getByTestId("project-folder-page-size-input"), {
       target: { value: "3" },
     });
-    expect(localStorage.getItem("omnigent:project-folder-page-size")).toBe("3");
+    expect(localStorage.getItem("pantheon:project-folder-page-size")).toBe("3");
 
     cleanup();
     renderPage("/settings/appearance");
@@ -1857,12 +1857,12 @@ describe("SettingsPage", () => {
 
   // Other rejected entries are covered by projectFolderPaginationPreferences.test.ts.
   it.each(["51", ""])("keeps the last valid session count when %j is entered", (entry) => {
-    localStorage.setItem("omnigent:project-folder-page-size", "7");
+    localStorage.setItem("pantheon:project-folder-page-size", "7");
     renderPage("/settings/appearance");
     const input = screen.getByTestId("project-folder-page-size-input") as HTMLInputElement;
 
     fireEvent.change(input, { target: { value: entry } });
-    expect(localStorage.getItem("omnigent:project-folder-page-size")).toBe("7");
+    expect(localStorage.getItem("pantheon:project-folder-page-size")).toBe("7");
     fireEvent.blur(input);
     expect(input.value).toBe("7");
   });
@@ -1879,18 +1879,18 @@ describe("SettingsPage", () => {
     // Persisted under the code-font key (distinct from the chrome font's) so it
     // survives a refresh. It doesn't use --desktop-ui-font-size — the pref
     // reaches the editor/terminal imperatively, not via a CSS variable.
-    expect(localStorage.getItem("omnigent:code-font-size")).toBe("14");
+    expect(localStorage.getItem("pantheon:code-font-size")).toBe("14");
   });
 
   it("disables the code font steppers at the min and max bounds", () => {
-    localStorage.setItem("omnigent:code-font-size", "24");
+    localStorage.setItem("pantheon:code-font-size", "24");
     renderPage("/settings/appearance");
     // At the 24px max, only the increase button is disabled.
     expect(screen.getByTestId("code-font-size-inc")).toBeDisabled();
     expect(screen.getByTestId("code-font-size-dec")).not.toBeDisabled();
 
     cleanup();
-    localStorage.setItem("omnigent:code-font-size", "10");
+    localStorage.setItem("pantheon:code-font-size", "10");
     renderPage("/settings/appearance");
     // At the 10px min, only the decrease button is disabled.
     expect(screen.getByTestId("code-font-size-dec")).toBeDisabled();
@@ -1898,7 +1898,7 @@ describe("SettingsPage", () => {
   });
 
   it("lets you clear and retype the code font size, clamping below-min on blur", () => {
-    localStorage.setItem("omnigent:code-font-size", "13");
+    localStorage.setItem("pantheon:code-font-size", "13");
     renderPage("/settings/appearance");
     const input = screen.getByTestId("code-font-size-input") as HTMLInputElement;
     expect(input.value).toBe("13");
@@ -1907,18 +1907,18 @@ describe("SettingsPage", () => {
     // without snapping or persisting the transient value.
     fireEvent.change(input, { target: { value: "1" } });
     expect(input.value).toBe("1");
-    expect(localStorage.getItem("omnigent:code-font-size")).toBe("13");
+    expect(localStorage.getItem("pantheon:code-font-size")).toBe("13");
 
     // Finishing to a valid size applies + persists it.
     fireEvent.change(input, { target: { value: "20" } });
     expect(input.value).toBe("20");
-    expect(localStorage.getItem("omnigent:code-font-size")).toBe("20");
+    expect(localStorage.getItem("pantheon:code-font-size")).toBe("20");
 
     // A still-out-of-range draft clamps to the minimum on blur.
     fireEvent.change(input, { target: { value: "2" } });
     fireEvent.blur(input);
     expect(input.value).toBe("10");
-    expect(localStorage.getItem("omnigent:code-font-size")).toBe("10");
+    expect(localStorage.getItem("pantheon:code-font-size")).toBe("10");
   });
 
   it("shows the empty code font family default and applies + persists a typed name", () => {
@@ -1934,12 +1934,12 @@ describe("SettingsPage", () => {
     fireEvent.change(input, { target: { value: "Fira Code" } });
     expect(input.value).toBe("Fira Code");
     // The choice is persisted under the code-font family key so it survives a refresh.
-    expect(localStorage.getItem("omnigent:code-font-family")).toBe(JSON.stringify("Fira Code"));
+    expect(localStorage.getItem("pantheon:code-font-family")).toBe(JSON.stringify("Fira Code"));
     expect(screen.getByTestId("code-font-family-reset")).not.toBeDisabled();
   });
 
   it("reset restores the default code font family", () => {
-    localStorage.setItem("omnigent:code-font-family", JSON.stringify("JetBrains Mono"));
+    localStorage.setItem("pantheon:code-font-family", JSON.stringify("JetBrains Mono"));
     renderPage("/settings/appearance");
     const input = screen.getByTestId("code-font-family-input") as HTMLInputElement;
     // The control reflects the stored preference on mount.
@@ -1948,7 +1948,7 @@ describe("SettingsPage", () => {
     fireEvent.click(screen.getByTestId("code-font-family-reset"));
     // Reset clears the field and the stored key.
     expect(input.value).toBe("");
-    expect(localStorage.getItem("omnigent:code-font-family")).toBeNull();
+    expect(localStorage.getItem("pantheon:code-font-family")).toBeNull();
   });
 
   it("shows and persists the code font weight", () => {
@@ -1959,16 +1959,16 @@ describe("SettingsPage", () => {
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-checked", "true");
-    expect(localStorage.getItem("omnigent:code-font-weight")).toBe("500");
+    expect(localStorage.getItem("pantheon:code-font-weight")).toBe("500");
   });
 
   it("maps legacy font weights to the supported presets", () => {
-    localStorage.setItem("omnigent:code-font-weight", "900");
+    localStorage.setItem("pantheon:code-font-weight", "900");
     renderPage("/settings/appearance");
     expect(screen.getByTestId("heavier-code-text-toggle")).toHaveAttribute("aria-checked", "true");
 
     cleanup();
-    localStorage.setItem("omnigent:code-font-weight", "100");
+    localStorage.setItem("pantheon:code-font-weight", "100");
     renderPage("/settings/appearance");
     expect(screen.getByTestId("heavier-code-text-toggle")).toHaveAttribute("aria-checked", "false");
   });
@@ -2055,7 +2055,7 @@ describe("SettingsPage", () => {
       'Headers: {\n  "content-type": "text/html; charset=utf-8"\n}';
     const currentShellMessage =
       "The update server returned HTTP 429 (Too Many Requests). Try again later.";
-    const ipcPrefix = "Error invoking remote method 'omnigent:update-check':";
+    const ipcPrefix = "Error invoking remote method 'pantheon:update-check':";
     const { bridge, emitStatus } = installUpdateBridge();
     vi.mocked(bridge.check)
       .mockRejectedValueOnce(new Error("Cannot find latest.yml: 404"))
@@ -2186,18 +2186,18 @@ describe("SettingsPage", () => {
     fireEvent.change(input, { target: { value: "main" } });
     expect(input.value).toBe("main");
     // The choice persists so the composer can read it on the next new branch.
-    expect(localStorage.getItem("omnigent:default-base-branch")).toBe("main");
+    expect(localStorage.getItem("pantheon:default-base-branch")).toBe("main");
   });
 
   it("reflects a stored default base branch on mount", () => {
-    localStorage.setItem("omnigent:default-base-branch", "develop");
+    localStorage.setItem("pantheon:default-base-branch", "develop");
     renderPage("/settings/git");
     const input = screen.getByTestId("settings-default-base-branch-input") as HTMLInputElement;
     expect(input.value).toBe("develop");
   });
 
   it("clears the default base branch preference when emptied", () => {
-    localStorage.setItem("omnigent:default-base-branch", "main");
+    localStorage.setItem("pantheon:default-base-branch", "main");
     renderPage("/settings/git");
     const input = screen.getByTestId("settings-default-base-branch-input") as HTMLInputElement;
     expect(input.value).toBe("main");
@@ -2205,7 +2205,7 @@ describe("SettingsPage", () => {
     // Emptying the field turns auto-fill off — the key is removed, not stored blank.
     fireEvent.change(input, { target: { value: "" } });
     expect(input.value).toBe("");
-    expect(localStorage.getItem("omnigent:default-base-branch")).toBeNull();
+    expect(localStorage.getItem("pantheon:default-base-branch")).toBeNull();
   });
 
   it("renders the Archived sessions rows from their Settings catalog entries", () => {

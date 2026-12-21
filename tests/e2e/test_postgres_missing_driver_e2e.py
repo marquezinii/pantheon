@@ -1,16 +1,16 @@
 """E2E: Postgres-backed local server with the psycopg driver missing.
 
 Reproduces the missing-Postgres-driver journey: a user points
-``OMNIGENT_DATABASE_URI`` at a standalone Postgres database from a base
-install (no extras, so no psycopg), runs the daemon-owned ``omnigent
+``PANTHEON_DATABASE_URI`` at a standalone Postgres database from a base
+install (no extras, so no psycopg), runs the daemon-owned ``pantheon
 start``, and the local server crashes at boot with a bare
 ``ModuleNotFoundError: No module named 'psycopg'`` that only lands in
 the server log file — the terminal shows a generic "daemon exited"
 error with no actionable guidance about the missing driver.
 
-Each test spawns the REAL CLI (``python -m omnigent.cli start``) in an
+Each test spawns the REAL CLI (``python -m pantheon.cli start``) in an
 isolated ``$HOME`` so the daemon, pidfiles, and logs never touch the
-developer's ``~/.omnigent``. No Postgres server is needed: the failure
+developer's ``~/.pantheon``. No Postgres server is needed: the failure
 fires at DBAPI import time, before any connection attempt.
 
 These tests require the Postgres driver to be ABSENT from the
@@ -30,7 +30,7 @@ Expected behavior (the acceptance criteria) asserted here:
    not only reachable via the heavyweight ``databricks`` extra.
    (FAILS on the buggy build.)
 4. The failure must never echo the database password, and must not
-   print the misleading "run `omnigent setup`" model-credential hint
+   print the misleading "run `pantheon setup`" model-credential hint
    (regression guard for the removed unconditional hint).  (Passes.)
 
 Usage::
@@ -68,25 +68,25 @@ _ENV_TO_CLEAR = (
     "OPENAI_API_KEY",
     "CLAUDE_CODE",
     "CODEX",
-    "OMNIGENT_DATA_DIR",
-    "OMNIGENT_CONFIG_HOME",
-    "OMNIGENT_AUTH_ENABLED",
-    "OMNIGENT_OIDC_ISSUER",
-    "OMNIGENT_AUTH_PROVIDER",
-    "OMNIGENT_DATABASE_URI",
-    "OMNIGENT_RUNNER_TUNNEL_TOKEN",
+    "PANTHEON_DATA_DIR",
+    "PANTHEON_CONFIG_HOME",
+    "PANTHEON_AUTH_ENABLED",
+    "PANTHEON_OIDC_ISSUER",
+    "PANTHEON_AUTH_PROVIDER",
+    "PANTHEON_DATABASE_URI",
+    "PANTHEON_RUNNER_TUNNEL_TOKEN",
 )
 
 _missing = importlib.util.find_spec
 
 
 def _run_start(home: Path, database_uri: str) -> subprocess.CompletedProcess[str]:
-    """Run ``omnigent start`` against a Postgres URI in an isolated HOME.
+    """Run ``pantheon start`` against a Postgres URI in an isolated HOME.
 
-    :param home: Isolated home dir; ``<home>/.omnigent`` receives the
+    :param home: Isolated home dir; ``<home>/.pantheon`` receives the
         daemon pidfiles and the host/server logs.
-    :param database_uri: The ``OMNIGENT_DATABASE_URI`` value under test,
-        e.g. ``"postgresql+psycopg://u:pw@127.0.0.1:5432/omnigent"``.
+    :param database_uri: The ``PANTHEON_DATABASE_URI`` value under test,
+        e.g. ``"postgresql+psycopg://u:pw@127.0.0.1:5432/pantheon"``.
     :returns: The completed CLI process with captured stdout/stderr.
     """
     env = dict(os.environ)
@@ -94,9 +94,9 @@ def _run_start(home: Path, database_uri: str) -> subprocess.CompletedProcess[str
         env.pop(key, None)
     env["HOME"] = str(home)
     env["PYTHONPATH"] = f"{_REPO_ROOT}{os.pathsep}{env.get('PYTHONPATH', '')}"
-    env["OMNIGENT_DATABASE_URI"] = database_uri
+    env["PANTHEON_DATABASE_URI"] = database_uri
     return subprocess.run(
-        [sys.executable, "-m", "omnigent.cli", "start"],
+        [sys.executable, "-m", "pantheon.cli", "start"],
         env=env,
         cwd=str(home),
         capture_output=True,
@@ -112,7 +112,7 @@ def _server_log_text(home: Path) -> str:
     :param home: The isolated home dir used by :func:`_run_start`.
     :returns: The combined server log text ("" when no log was written).
     """
-    log_dir = home / ".omnigent" / "logs" / "server"
+    log_dir = home / ".pantheon" / "logs" / "server"
     if not log_dir.is_dir():
         return ""
     return "\n".join(p.read_text(errors="replace") for p in sorted(log_dir.glob("server-*.log")))
@@ -123,14 +123,14 @@ def _assert_actionable_driver_error(
 ) -> None:
     """Assert the acceptance criteria for a missing-driver Postgres boot.
 
-    :param result: The completed ``omnigent start`` process.
+    :param result: The completed ``pantheon start`` process.
     :param server_log: Combined server log text (journey anchor).
     :param dbapi_module: The DBAPI module SQLAlchemy tried to import for
         this URI dialect, e.g. ``"psycopg"`` or ``"psycopg2"``.
     """
     terminal = result.stdout + result.stderr
     assert result.returncode != 0, (
-        f"expected `omnigent start` to fail without the Postgres driver, got "
+        f"expected `pantheon start` to fail without the Postgres driver, got "
         f"rc={result.returncode}.\n--- terminal ---\n{terminal}"
     )
     # Journey anchor: the boot must have died on the missing Postgres
@@ -158,7 +158,7 @@ def _assert_actionable_driver_error(
     )
     assert re.search(r"(?i)install|postgresql\+psycopg://", terminal), (
         "terminal output offers no actionable recovery (an install command such "
-        "as `pip install 'omnigent[postgres]'` / `uv tool install omnigent "
+        "as `pip install 'pantheon[postgres]'` / `uv tool install pantheon "
         "--with 'psycopg[binary]'`, or a dialect-correct URI suggestion).\n"
         f"--- terminal ---\n{terminal}"
     )
@@ -169,16 +169,16 @@ def _assert_actionable_driver_error(
     reason="requires the base install condition: psycopg absent",
 )
 def test_missing_psycopg_surfaces_actionable_error_on_terminal(tmp_path: Path) -> None:
-    """`omnigent start` + psycopg3 Postgres URI without the driver.
+    """`pantheon start` + psycopg3 Postgres URI without the driver.
 
     The daemon-owned local server crashes at boot on ``import psycopg``;
     the terminal must surface an actionable driver-install message, not
-    only the generic "daemon exited before its Omnigent server became
+    only the generic "daemon exited before its Pantheon server became
     ready" pointer at two log directories.
     """
     home = tmp_path / "home"
     home.mkdir()
-    uri = f"postgresql+psycopg://omnigent:{_DB_PASSWORD}@127.0.0.1:5432/omnigent"
+    uri = f"postgresql+psycopg://pantheon:{_DB_PASSWORD}@127.0.0.1:5432/pantheon"
     result = _run_start(home, uri)
     _assert_actionable_driver_error(result, _server_log_text(home), "psycopg")
 
@@ -188,7 +188,7 @@ def test_missing_psycopg_surfaces_actionable_error_on_terminal(tmp_path: Path) -
     reason="requires the base install condition: psycopg/psycopg2 absent",
 )
 def test_bare_postgresql_uri_gets_dialect_correct_guidance(tmp_path: Path) -> None:
-    """`omnigent start` + bare ``postgresql://`` URI without any driver.
+    """`pantheon start` + bare ``postgresql://`` URI without any driver.
 
     A bare ``postgresql://`` URI makes SQLAlchemy select the *psycopg2*
     DBAPI. ``normalize_database_url`` exists but is only applied in the
@@ -199,7 +199,7 @@ def test_bare_postgresql_uri_gets_dialect_correct_guidance(tmp_path: Path) -> No
     """
     home = tmp_path / "home"
     home.mkdir()
-    uri = f"postgresql://omnigent:{_DB_PASSWORD}@127.0.0.1:5432/omnigent"
+    uri = f"postgresql://pantheon:{_DB_PASSWORD}@127.0.0.1:5432/pantheon"
     result = _run_start(home, uri)
     _assert_actionable_driver_error(result, _server_log_text(home), "psycopg2")
 
@@ -220,7 +220,7 @@ def test_postgres_extra_is_packaged() -> None:
         f"reachable via the heavyweight extras: {sorted(extras)}"
     )
     joined = " ".join(extras["postgres"]).lower()
-    assert "psycopg" in joined or "omnigent[postgres]" in joined, (
+    assert "psycopg" in joined or "pantheon[postgres]" in joined, (
         f"the `postgres` extra does not provide the psycopg driver: {extras['postgres']}"
     )
 
@@ -230,7 +230,7 @@ def test_postgres_extra_is_packaged() -> None:
     reason="requires the base install condition: psycopg absent",
 )
 def test_no_misleading_setup_hint_on_driver_failure(tmp_path: Path) -> None:
-    """The missing-driver failure must not suggest ``omnigent setup``.
+    """The missing-driver failure must not suggest ``pantheon setup``.
 
     Regression guard for the reported misleading recovery hint: the
     setup wizard configures model credentials and cannot install a
@@ -239,14 +239,14 @@ def test_no_misleading_setup_hint_on_driver_failure(tmp_path: Path) -> None:
     """
     home = tmp_path / "home"
     home.mkdir()
-    uri = f"postgresql+psycopg://omnigent:{_DB_PASSWORD}@127.0.0.1:5432/omnigent"
+    uri = f"postgresql+psycopg://pantheon:{_DB_PASSWORD}@127.0.0.1:5432/pantheon"
     result = _run_start(home, uri)
     terminal = result.stdout + result.stderr
     assert result.returncode != 0, (
-        f"expected `omnigent start` to fail without the Postgres driver, got "
+        f"expected `pantheon start` to fail without the Postgres driver, got "
         f"rc={result.returncode}.\n--- terminal ---\n{terminal}"
     )
-    assert not re.search(r"(?i)run\s+`?(omnigent|omni)\s+setup`?", terminal), (
-        "the misleading `omnigent setup` model-credential hint is back on a "
+    assert not re.search(r"(?i)run\s+`?(pantheon|omni)\s+setup`?", terminal), (
+        "the misleading `pantheon setup` model-credential hint is back on a "
         f"missing-dependency failure.\n--- terminal ---\n{terminal}"
     )

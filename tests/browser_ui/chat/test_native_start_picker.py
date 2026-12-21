@@ -80,7 +80,7 @@ def _open_picker(
     contract.json("/v1/sessions", create, method="POST")
     recent = json.dumps({chat.host_id: ["/work/repo"]})
     page.add_init_script(
-        f"localStorage.setItem('omnigent:recent-workspaces', JSON.stringify({recent}))"
+        f"localStorage.setItem('pantheon:recent-workspaces', JSON.stringify({recent}))"
     )
     page.goto(chat.base_url)
     expect(page.get_by_test_id("new-chat-landing-input")).to_be_visible()
@@ -117,14 +117,14 @@ def test_native_picker_label_and_wrapper_payload(
     assert body["host_id"] == chat.host_id, body
     assert body["workspace"] == "/work/repo", body
     assert body.get("labels") == {
-        "omnigent.ui": "terminal",
-        "omnigent.wrapper": f"{harness}-ui",
-        "omnigent.client_create_token": body["labels"]["omnigent.client_create_token"],
-        "omnigent.composer_context.v1.0": (
+        "pantheon.ui": "terminal",
+        "pantheon.wrapper": f"{harness}-ui",
+        "pantheon.client_create_token": body["labels"]["pantheon.client_create_token"],
+        "pantheon.composer_context.v1.0": (
             '{"version":1,"working_directory":{"path":"/work/repo"},"worktree":{"mode":"none"}}'
         ),
     }, body
-    assert re.fullmatch(r"[0-9a-f]{32}", body["labels"]["omnigent.client_create_token"])
+    assert re.fullmatch(r"[0-9a-f]{32}", body["labels"]["pantheon.client_create_token"])
 
 
 def test_native_picker_hides_sdk_kimi(

@@ -1,20 +1,20 @@
 # repro-agent
 
-Reproduce a bug **live in your running Omnigent app** and capture it as a
+Reproduce a bug **live in your running Pantheon app** and capture it as a
 minimal reliable regression test. Search existing tests and fixtures first;
 reuse or extend them when sufficient. Keep e2e coverage for a boundary that
 lower-level checks miss. It runs against whatever server you already have (the
-server `omnigent run` spins up, or one you pass with `--server`) and authors the
+server `pantheon run` spins up, or one you pass with `--server`) and authors the
 reproduction test into **this** checkout.
 
 ## Prerequisites
 
-- A configured Claude provider (`omnigent setup` — an Anthropic API key, a
+- A configured Claude provider (`pantheon setup` — an Anthropic API key, a
   Claude subscription, an OpenAI-compatible gateway, or a Databricks workspace).
   The agent's brain runs on the Claude Agent SDK.
 - `gh` authenticated (`gh auth login`) if your `bug_url` is a GitHub issue, so
   the agent can read the report.
-- Run it **from the root of your `omnigent-ai/omnigent` checkout** so the agent's
+- Run it **from the root of your `marquezinii/pantheon` checkout** so the agent's
   working directory is this repo and it can reuse or extend the appropriate
   existing test suite.
 - Optional, for reproduction recordings (skipped gracefully when absent):
@@ -25,13 +25,13 @@ reproduction test into **this** checkout.
 ## Usage
 
 ```bash
-# Against the server `omnigent run` spins up:
-omnigent run dev/repro-agent \
-  -p '{"bug_url":"https://github.com/omnigent-ai/omnigent/issues/1234"}'
+# Against the server `pantheon run` spins up:
+pantheon run dev/repro-agent \
+  -p '{"bug_url":"https://github.com/marquezinii/pantheon/issues/1234"}'
 
 # Against a server you already run:
-omnigent run dev/repro-agent --server http://localhost:6767 \
-  -p '{"bug_url":"https://linear.app/omnigent/issue/OMNI-1234"}'
+pantheon run dev/repro-agent --server http://localhost:6767 \
+  -p '{"bug_url":"https://linear.app/pantheon/issue/OMNI-1234"}'
 ```
 
 The `-p` payload is the input contract — just `bug_url`. The agent always
@@ -47,7 +47,7 @@ checkout, and runs the agent from there.
 
 ```bash
 python dev/repro.py                     # prompts for the bug URL
-python dev/repro.py https://github.com/omnigent-ai/omnigent/issues/1234
+python dev/repro.py https://github.com/marquezinii/pantheon/issues/1234
 python dev/repro.py OMNI-1234 --server http://localhost:6767
 python dev/repro.py <bug_url> --public  # share the session public-read at start
 ```
@@ -82,7 +82,7 @@ invocations below do not pause for registration or require those records.
    test files. Complete files remain in the Repro worktree or CI bundle; uploads
    are labeled pending until confirmed. Two new test layers are not required.
 4. Records each settled facet on its user-facing surface under `recordings/<slug>/`
-   — a suitable journey driver with `OMNIGENT_E2E_RECORD_DIR` for web/terminal
+   — a suitable journey driver with `PANTHEON_E2E_RECORD_DIR` for web/terminal
    facets, a rendered VHS tape for CLI facets. The driver may be temporary and
    separate from the selected regression test. A reproduced or likely-reproduced facet is
    filmed failing (before-fix footage the fix step pairs with its after-fix re-recording);
@@ -92,7 +92,7 @@ invocations below do not pause for registration or require those records.
    the handoff also carries a short attachment description. Best-effort: skipped (and noted) when
    the recorders aren't installed.
 5. Checkpoints the machine-readable handoff to
-   `.omnigent/repro-handoff.json` as soon as the verdict is known, updating it
+   `.pantheon/repro-handoff.json` as soon as the verdict is known, updating it
    as test and recording evidence lands so an interrupted final response does
    not lose a completed reproduction.
 6. Presents a **Steps to reproduce** section with prerequisites, concrete

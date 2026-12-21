@@ -100,7 +100,7 @@ def _patch_host_view(
     :param host_resumable: Whether the bound host is a resumable managed host.
         ``True`` (the default) keeps an offline host out of the ``host_offline``
         dead-end so the chat view renders normally; ``False`` is a real
-        laptop/external host the user reconnects with ``omnigent host``.
+        laptop/external host the user reconnects with ``pantheon host``.
     """
     host = {**host, "host_id": _FAKE_HOST_ID}
 
@@ -346,7 +346,7 @@ def test_host_badge_offline_host_keeps_name_when_runner_is_down_too(
     dialog = page.get_by_test_id("reconnect-session-dialog")
     expect(dialog).to_be_visible(timeout=15_000)
     page.get_by_test_id("reconnect-session-tab-reconnect").click()
-    expect(page.get_by_test_id("reconnect-session-command")).to_contain_text("omnigent host")
+    expect(page.get_by_test_id("reconnect-session-command")).to_contain_text("pantheon host")
 
 
 def test_host_badge_click_shows_host_reconnect_instructions(
@@ -357,7 +357,7 @@ def test_host_badge_click_shows_host_reconnect_instructions(
 
     Driven from the runner-still-up case: liveness reads ``online`` there, so
     the dialog's state must come from the session's host binding — otherwise it
-    would hand out the local ``omnigent run --resume`` command for a session
+    would hand out the local ``pantheon run --resume`` command for a session
     whose host is what actually needs restarting.
 
     :param page: Playwright page fixture.
@@ -389,7 +389,7 @@ def test_host_badge_click_shows_host_reconnect_instructions(
     expect(page.get_by_test_id("reconnect-session-description")).to_contain_text(
         "This session's host"
     )
-    expect(page.get_by_test_id("reconnect-session-command")).to_contain_text("omnigent host")
+    expect(page.get_by_test_id("reconnect-session-command")).to_contain_text("pantheon host")
 
 
 def test_host_badge_labels_sandbox_session_by_provider(

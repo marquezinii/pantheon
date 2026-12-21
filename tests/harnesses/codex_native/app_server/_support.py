@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.harnesses.codex_native.app_server import (
     CodexAppServerClient,
     CodexNativeAppServer,
 )
@@ -76,7 +76,7 @@ _CWD = "/home/user/repo"
 
 
 _OUR_COMMAND = (
-    "/venv/bin/python -m omnigent.harnesses.codex_native.hook evaluate-policy --bridge-dir /b"
+    "/venv/bin/python -m pantheon.harnesses.codex_native.hook evaluate-policy --bridge-dir /b"
 )
 
 
@@ -208,7 +208,7 @@ def _disable_codex_startup_rpc(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(CodexNativeAppServer, "_wait_until_ready", _fake_wait_until_ready)
     monkeypatch.setattr(CodexNativeAppServer, "_trust_policy_hooks", _fake_trust_policy_hooks)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._start_codex_model_discovery_process",
+        "pantheon.harnesses.codex_native.app_server._start_codex_model_discovery_process",
         AsyncMock(side_effect=OSError("no installed CLI in app-server unit tests")),
     )
 
@@ -262,5 +262,5 @@ def _set_codex_version(
         return version
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._codex_cli_version", _fake_version
+        "pantheon.harnesses.codex_native.app_server._codex_cli_version", _fake_version
     )

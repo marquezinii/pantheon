@@ -1,4 +1,4 @@
-"""Tests for :mod:`omnigent.onboarding.harness_install`."""
+"""Tests for :mod:`pantheon.onboarding.harness_install`."""
 
 from __future__ import annotations
 
@@ -16,10 +16,10 @@ import psutil  # type: ignore[import-untyped]
 import pytest
 from packaging.version import Version
 
-import omnigent._platform as _platform
-from omnigent.inner import _proc
-from omnigent.onboarding import harness_install as hi
-from omnigent.onboarding.provider_config import ANTHROPIC_FAMILY, GEMINI_FAMILY, OPENAI_FAMILY
+import pantheon._platform as _platform
+from pantheon.inner import _proc
+from pantheon.onboarding import harness_install as hi
+from pantheon.onboarding.provider_config import ANTHROPIC_FAMILY, GEMINI_FAMILY, OPENAI_FAMILY
 from tests._helpers.polling import poll_until
 
 # Captured before the autouse fixture forbids Popen, for the tests that need a
@@ -62,7 +62,7 @@ def _stub_cli_fallback_dirs(monkeypatch: pytest.MonkeyPatch) -> None:
     care about the version can override the stub explicitly.
     """
     monkeypatch.setattr(_platform, "_cli_fallback_dirs", lambda: ())
-    monkeypatch.delenv("OMNIGENT_PI_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_PI_PATH", raising=False)
     monkeypatch.delenv("HARNESS_PI_PATH", raising=False)
 
     def _stub_version_run(argv: list[str], **k: object) -> subprocess.CompletedProcess[str]:
@@ -686,7 +686,7 @@ def test_setup_hint_for_native_kiro_points_at_vendor_installer(harness: str) -> 
 
 
 @pytest.mark.parametrize("harness", ["codex", "pi", "claude-sdk", None])
-def test_setup_hint_defaults_to_omnigent_setup(harness: str | None) -> None:
+def test_setup_hint_defaults_to_pantheon_setup(harness: str | None) -> None:
     """Harnesses whose CLI ``omni setup`` installs (npm CLIs) — and the
     SDK / unknown / ``None`` cases — route to the ``omni setup`` hint.
 
@@ -1132,7 +1132,7 @@ def test_opencode_install_spec_pins_v2_cli() -> None:
 
 
 def test_opencode_install_never_removes_v1_package() -> None:
-    """Omnigent doesn't remove packages: it checks for v1 ``opencode-ai``
+    """Pantheon doesn't remove packages: it checks for v1 ``opencode-ai``
     and stops with a message instead of uninstalling it."""
     argv = hi.harness_install_command(hi.OPENCODE_KEY)
     assert argv[:2] == ["bash", "-c"]
@@ -1229,7 +1229,7 @@ def test_opencode_install_script_blocks_when_v1_present(
 
     assert result.returncode == 1
     assert "opencode-ai" in result.stderr
-    assert "Omnigent does not remove packages" in result.stderr
+    assert "Pantheon does not remove packages" in result.stderr
     calls = npm_log.read_text().splitlines() if npm_log.exists() else []
     assert not any(call.startswith("rm") for call in calls)
     assert not any(call.startswith("install") for call in calls)
@@ -1328,7 +1328,7 @@ def test_harness_login_skips_when_already_logged_in(monkeypatch: pytest.MonkeyPa
     """
     monkeypatch.setattr(hi.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_logged_in", lambda key: True
+        "pantheon.onboarding.harness_install.harness_cli_logged_in", lambda key: True
     )
 
     def _explode(*a: object, **k: object) -> None:
@@ -1362,7 +1362,7 @@ def test_harness_login_runs_cli_login_then_verifies(
     calls: list[list[str]] = []
     state = {"logged_in": False}
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_logged_in",
+        "pantheon.onboarding.harness_install.harness_cli_logged_in",
         lambda k: state["logged_in"],
     )
 
@@ -1515,7 +1515,7 @@ def test_harness_login_wires_dev_tty_when_stdin_not_a_tty(
     monkeypatch.setattr(hi.sys.stdin, "isatty", lambda: False)
     state = {"logged_in": False}
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_logged_in",
+        "pantheon.onboarding.harness_install.harness_cli_logged_in",
         lambda k: state["logged_in"],
     )
 
@@ -1552,7 +1552,7 @@ def test_harness_login_falls_back_when_dev_tty_unavailable(
     monkeypatch.setattr(hi.sys.stdin, "isatty", lambda: False)
     state = {"logged_in": False}
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_logged_in",
+        "pantheon.onboarding.harness_install.harness_cli_logged_in",
         lambda k: state["logged_in"],
     )
 
@@ -1583,7 +1583,7 @@ def test_harness_login_false_when_login_not_completed(monkeypatch: pytest.Monkey
     """
     monkeypatch.setattr(hi.shutil, "which", lambda name: f"/usr/bin/{name}")
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_logged_in", lambda k: False
+        "pantheon.onboarding.harness_install.harness_cli_logged_in", lambda k: False
     )
     monkeypatch.setattr(
         hi.subprocess,
@@ -1630,7 +1630,7 @@ def test_harness_logout_runs_cli_logout_then_verifies(
     calls: list[list[str]] = []
     state = {"logged_in": True}
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_logged_in",
+        "pantheon.onboarding.harness_install.harness_cli_logged_in",
         lambda k: state["logged_in"],
     )
 
@@ -1938,9 +1938,9 @@ def test_opencode_skip_version_check_counts_newer_cli_as_installed(
     """With the skip env var a 3.x CLI counts as installed, so setup offers no
     reinstall that would downgrade it to the pinned release."""
     if skip_env is None:
-        monkeypatch.delenv("OMNIGENT_OPENCODE_SKIP_VERSION_CHECK", raising=False)
+        monkeypatch.delenv("PANTHEON_OPENCODE_SKIP_VERSION_CHECK", raising=False)
     else:
-        monkeypatch.setenv("OMNIGENT_OPENCODE_SKIP_VERSION_CHECK", skip_env)
+        monkeypatch.setenv("PANTHEON_OPENCODE_SKIP_VERSION_CHECK", skip_env)
     monkeypatch.setattr(hi.shutil, "which", lambda name: f"/usr/bin/{name}")
     _stub_opencode_version(monkeypatch, "3.0.0")
     assert hi.harness_cli_installed(hi.OPENCODE_KEY) is expected

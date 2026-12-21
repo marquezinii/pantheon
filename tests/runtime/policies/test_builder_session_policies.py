@@ -18,11 +18,11 @@ from typing import Any
 import cachetools
 import pytest
 
-from omnigent.entities import Policy as StoredPolicy
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.policies.function import FunctionPolicy
-from omnigent.policies.registry import load_registry
-from omnigent.runtime.policies.builder import (
+from pantheon.entities import Policy as StoredPolicy
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.policies.function import FunctionPolicy
+from pantheon.policies.registry import load_registry
+from pantheon.runtime.policies.builder import (
     _DEFAULT_POLICY_SPECS_CACHE,
     _DEFAULT_POLICY_SPECS_KEY,
     _SESSION_POLICY_SPECS_CACHE,
@@ -34,16 +34,16 @@ from omnigent.runtime.policies.builder import (
     invalidate_session_policy_specs_cache,
     policy_specs_cache_age,
 )
-from omnigent.spec.types import (
+from pantheon.spec.types import (
     AgentSpec,
     FunctionPolicySpec,
     FunctionRef,
     GuardrailsSpec,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
 
 # Handlers attached by these fixtures. They are declared in this module's
 # POLICY_REGISTRY and loaded through the real registry, so attachment and
@@ -112,7 +112,7 @@ def test_stored_python_policy_with_unregistered_handler_is_rejected() -> None:
         factory_params=None,
     )
 
-    with pytest.raises(OmnigentError, match="not a registered policy handler") as excinfo:
+    with pytest.raises(PantheonError, match="not a registered policy handler") as excinfo:
         _stored_policy_to_spec(stored)
     assert excinfo.value.code == ErrorCode.INVALID_INPUT
 
@@ -152,7 +152,7 @@ def test_stored_url_policy_raises() -> None:
         type="url",
         handler="https://example.com/eval",
     )
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(PantheonError) as excinfo:
         _stored_policy_to_spec(stored)
     assert excinfo.value.code == ErrorCode.INVALID_INPUT
     assert "url" in str(excinfo.value)
@@ -267,7 +267,7 @@ def test_corrupted_session_cache_falls_back_to_db_and_resets(
     corrupted = _CorruptedTTLCache()
     monkeypatch.setattr(_SESSION_POLICY_SPECS_CACHE, "_backing", corrupted)
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.db.workspace_cache"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.db.workspace_cache"):
         engine = build_policy_engine(
             spec=_make_minimal_spec(),
             conversation_id=conv.id,
@@ -330,7 +330,7 @@ def test_load_session_policy_specs_rejects_enabled_url(db_uri: str) -> None:
         enabled=True,
     )
 
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(PantheonError) as excinfo:
         _load_session_policy_specs(conv.id, store)
     assert excinfo.value.code == ErrorCode.INVALID_INPUT
 
@@ -630,7 +630,7 @@ def test_subagent_same_name_different_params_keeps_root_policy(db_uri: str) -> N
 
     :param db_uri: Per-test SQLite URI.
     """
-    handler = "omnigent.policies.builtins.safety.max_tool_calls_per_session"
+    handler = "pantheon.policies.builtins.safety.max_tool_calls_per_session"
 
     conv_store = SqlAlchemyConversationStore(db_uri)
     root_conv = conv_store.create_conversation()

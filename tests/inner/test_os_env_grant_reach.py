@@ -27,10 +27,10 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent.entities.environment_filesystem import PathUnreachable
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.os_env import _handle_helper_request, create_os_environment
-from omnigent.inner.sandbox import (
+from pantheon.entities.environment_filesystem import PathUnreachable
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.os_env import _handle_helper_request, create_os_environment
+from pantheon.inner.sandbox import (
     SandboxPolicy,
     contained_realpath,
     containment_prefix,
@@ -38,7 +38,7 @@ from omnigent.inner.sandbox import (
     reachable_roots,
     resolve_sandbox,
 )
-from omnigent.runner.environment_filesystem import resolve_browse_target
+from pantheon.runner.environment_filesystem import resolve_browse_target
 
 
 def _grant_policy(
@@ -339,7 +339,7 @@ def delete_mode(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch)
     without a search-only open)."""
     if request.param == "read_only_dirs":
         flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_CLOEXEC", 0)
-        monkeypatch.setattr("omnigent.inner.os_env._DIR_TRAVERSE_FLAGS", flags)
+        monkeypatch.setattr("pantheon.inner.os_env._DIR_TRAVERSE_FLAGS", flags)
     return request.param
 
 
@@ -443,7 +443,7 @@ def test_delete_refuses_when_safe_traversal_is_unavailable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failure: str, recursive: bool
 ) -> None:
     """A full helper request must stop before removal when traversal fails."""
-    from omnigent.inner import os_env
+    from pantheon.inner import os_env
 
     workspace = tmp_path.resolve()
     parent = workspace / "parent"
@@ -523,7 +523,7 @@ def test_delete_refuses_a_component_that_became_a_symlink(
     delete_layout: tuple[Path, Path, Path], delete_mode: str
 ) -> None:
     """The walk after the reach check does not follow a swapped-in link."""
-    from omnigent.inner.os_env import _delete_beneath
+    from pantheon.inner.os_env import _delete_beneath
 
     workspace, _grant, outside = delete_layout
 
@@ -582,9 +582,9 @@ def test_relative_grant_resolves_against_cwd_outside_runner_workspace(
     """A forked environment's cwd lies outside the runner workspace; grants must still resolve."""
     runner_workspace = (tmp_path / "workspace").resolve()
     runner_workspace.mkdir()
-    fork_root = (tmp_path / "omnigent-fork-abc" / "root").resolve()
+    fork_root = (tmp_path / "pantheon-fork-abc" / "root").resolve()
     (fork_root / "sub").mkdir(parents=True)
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(runner_workspace))
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(runner_workspace))
     spec = OSEnvSpec(
         type="caller_process",
         cwd=str(fork_root),
@@ -609,7 +609,7 @@ def test_relative_grant_following_symlink_out_of_cwd_is_rejected(
     outside = (tmp_path / "outside").resolve()
     outside.mkdir()
     (cwd / "linked").symlink_to(outside, target_is_directory=True)
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(tmp_path))
     spec = OSEnvSpec(
         type="caller_process",
         cwd=str(cwd),
@@ -844,7 +844,7 @@ async def test_unconfined_write_inside_a_read_grant_still_succeeds(tmp_path: Pat
     helper will perform, so treating it as "covered" would deny a write the
     environment is otherwise allowed to make.
     """
-    from omnigent.runner.environment_filesystem import CallerProcessFilesystem
+    from pantheon.runner.environment_filesystem import CallerProcessFilesystem
 
     cwd = tmp_path / "ws"
     cwd.mkdir()

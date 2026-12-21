@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.server.scheduled.fire import UNATTENDED_RUN_NOTE
+from pantheon.server.scheduled.fire import UNATTENDED_RUN_NOTE
 from tests._helpers.async_thread import run_in_fresh_loop
 from tests.e2e_ui.conftest import configure_mock_llm
 from tests.e2e_ui.start_session.test_managed_first_message_routing import (
@@ -151,5 +151,5 @@ async def _drive_failed_launch(rig: ManagedReplicas) -> None:
                 for item in body["items"]
             ),
         )
-        assert snapshot["labels"]["omnigent.startup"] == "failed"
+        assert snapshot["labels"]["pantheon.startup"] == "failed"
         assert snapshot["pending_inputs"] == []

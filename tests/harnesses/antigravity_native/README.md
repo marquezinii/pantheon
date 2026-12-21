@@ -1,6 +1,6 @@
 # Antigravity-native adapter tests
 
-Tests here mirror `omnigent/harnesses/antigravity_native/`. Runner, runtime and full
+Tests here mirror `pantheon/harnesses/antigravity_native/`. Runner, runtime and full
 CLI/browser journeys stay in their owning suites. See [the placement guide](../../README.md).
 
 Recorded steps, RPC discovery, reader delivery and local bridge hooks. Recorded

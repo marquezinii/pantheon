@@ -12,10 +12,10 @@ pytest.importorskip("web_router")
 
 from web_router import ConfigurationError, SearchResponse, SearchResult, WebRouter
 
-from omnigent.tools.base import ToolContext
-from omnigent.tools.builtins import web_search_webrouter
-from omnigent.tools.builtins.web_search import WebSearchTool
-from omnigent.tools.builtins.web_search_webrouter import (
+from pantheon.tools.base import ToolContext
+from pantheon.tools.builtins import web_search_webrouter
+from pantheon.tools.builtins.web_search import WebSearchTool
+from pantheon.tools.builtins.web_search_webrouter import (
     _resolve_max_results as _resolve_max_results_webrouter,
 )
 
@@ -59,7 +59,7 @@ def test_webrouter_keyless_by_default(tool_ctx: ToolContext) -> None:
     tool = WebSearchTool(config={"search_provider": "webrouter"}, llm_provider="anthropic")
     with (
         patch(
-            "omnigent.tools.builtins.web_search_webrouter._build_router",
+            "pantheon.tools.builtins.web_search_webrouter._build_router",
             wraps=web_search_webrouter._build_router,
         ) as mock_build,
         patch.object(WebRouter, "search", return_value=_webrouter_response(1)),
@@ -82,7 +82,7 @@ def test_webrouter_forwards_only_spec_credentials(tool_ctx: ToolContext) -> None
     )
     with (
         patch(
-            "omnigent.tools.builtins.web_search_webrouter._build_router",
+            "pantheon.tools.builtins.web_search_webrouter._build_router",
             wraps=web_search_webrouter._build_router,
         ) as mock_build,
         patch.object(WebRouter, "search", return_value=_webrouter_response(1)),
@@ -164,7 +164,7 @@ def test_webrouter_missing_extra_returns_install_hint(
     tool = WebSearchTool(config={"search_provider": "webrouter"}, llm_provider="anthropic")
     result = tool.invoke(json.dumps({"query": "test"}), tool_ctx)
 
-    assert "omnigent[webrouter]" in result
+    assert "pantheon[webrouter]" in result
 
 
 def test_webrouter_max_results_clamped() -> None:

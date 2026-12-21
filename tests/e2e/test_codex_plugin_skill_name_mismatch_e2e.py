@@ -44,11 +44,11 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.host.frames import HostSkillsFrame
-from omnigent.host.skills import HostSkillDiscovery
-from omnigent.runner import create_runner_app
-from omnigent.runner.app import ResolvedSpec
-from omnigent.spec.types import AgentSpec, ExecutorSpec, ToolGroupsConfig
+from pantheon.host.frames import HostSkillsFrame
+from pantheon.host.skills import HostSkillDiscovery
+from pantheon.runner import create_runner_app
+from pantheon.runner.app import ResolvedSpec
+from pantheon.spec.types import AgentSpec, ExecutorSpec, ToolGroupsConfig
 
 _MARKETPLACE = "testmarket"
 _PLUGIN = "myplugin"
@@ -126,7 +126,7 @@ def _seed_plugin_home(home: Path) -> None:
 
 
 class _ServerClient:
-    """Fake Omnigent server client returning a fixed session snapshot."""
+    """Fake Pantheon server client returning a fixed session snapshot."""
 
     def __init__(self, workspace: str) -> None:
         """:param workspace: Session workspace path to report."""
@@ -161,10 +161,10 @@ def _make_app(harness: str, workspace: Path) -> Any:
     spec = AgentSpec(
         spec_version=1,
         name="plugin-skills",
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": harness}),
         skills=[],
         skills_filter="all",
-        # Keeps Omnigent's own skills out of the lists these tests compare.
+        # Keeps Pantheon's own skills out of the lists these tests compare.
         tool_groups=ToolGroupsConfig(journal=False),
     )
     entry = ResolvedSpec(spec=spec, workdir=workspace)
@@ -261,7 +261,7 @@ async def test_codex_home_and_exposed_name_agree(
 
     ``populate_codex_skills_from_bundle`` decides what the actual codex
     runtime can load (``CODEX_HOME/skills/<dir>``). Whatever name any
-    Omnigent surface exposes for the installed plugin skill (claude-family
+    Pantheon surface exposes for the installed plugin skill (claude-family
     menus namespace it ``<plugin>:<skill>``), the codex runtime must be able
     to load that same name — the reported contract's "the name shown to the model/user
     should be the same name that the Codex runtime can load, or the resolver
@@ -272,8 +272,8 @@ async def test_codex_home_and_exposed_name_agree(
     ``brand-review``, and the codex resolver rejects the namespaced form —
     so the exposed name is dead on codex.
     """
-    from omnigent.inner.codex_executor import populate_codex_skills_from_bundle
-    from omnigent.spec.skill_sources import SkillSourceContext, resolve_harness_skills
+    from pantheon.inner.codex_executor import populate_codex_skills_from_bundle
+    from pantheon.spec.skill_sources import SkillSourceContext, resolve_harness_skills
 
     home = tmp_path / "home"
     _seed_plugin_home(home)

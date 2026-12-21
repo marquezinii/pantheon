@@ -53,7 +53,7 @@ function fakeShell() {
     }),
     onBrowserDesignToolsEvent: () => () => {},
   };
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = bridge;
+  (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = bridge;
   return { page, ops: (op: string) => calls.filter((call) => call.op === op) };
 }
 
@@ -111,7 +111,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   for (const frame of document.querySelectorAll("iframe")) frame.remove();
-  delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop;
 });
 
 describe("DesktopDesignTools: Annotate on a React page", () => {
@@ -265,8 +265,8 @@ describe("DesktopDesignTools: Annotate on a React page", () => {
     const overlays = fakeOverlays();
     shell.page.mockImplementation(async () => JSON.stringify(HIT));
     // An older main refuses the React operations, as it does any request it doesn't know.
-    const shellBridge = (window as unknown as { omnigentDesktop: { browserDesignTools: Bridge } })
-      .omnigentDesktop;
+    const shellBridge = (window as unknown as { pantheonDesktop: { browserDesignTools: Bridge } })
+      .pantheonDesktop;
     const known = shellBridge.browserDesignTools;
     shellBridge.browserDesignTools = vi.fn(async (args: Call) =>
       ["react", "reactParent", "elementRect"].includes(args.op)

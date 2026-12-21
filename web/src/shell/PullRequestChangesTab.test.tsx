@@ -2067,7 +2067,7 @@ describe("PullRequestChangesTab commits", () => {
     expect(screen.queryByText("2 commits")).toBeNull();
     expect(isListed("a.ts")).toBe(true);
     expect(toast).toHaveBeenCalledWith(
-      "Commits need an updated Omnigent server.",
+      "Commits need an updated Pantheon server.",
       expect.objectContaining({ id: "pr-commits-unsupported" }),
     );
 

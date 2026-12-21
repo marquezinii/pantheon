@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import * as TabsPrimitive from "radix-ui/tabs";
 
 import { cn } from "@/lib/utils";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { usePantheonAnalytics } from "@/lib/analytics";
 
 function Tabs({
   className,
@@ -17,7 +17,7 @@ function Tabs({
   // root covers every trigger. Tab values are a bounded set, so the value is sent.
   componentId?: string;
 }) {
-  const { trackValueChange } = useOmnigentAnalytics();
+  const { trackValueChange } = usePantheonAnalytics();
   const handleValueChange = componentId
     ? (value: string) => {
         trackValueChange(componentId, "tabs", value, { valueHasNoPii: true });

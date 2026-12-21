@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useSessionUpdatesConnected } from "@/hooks/useSessionUpdatesConnected";
 import { reducedUiPollingEnabled } from "@/lib/capabilities";
 import { authenticatedFetch } from "@/lib/identity";
-import { getOmnigentPollIntervals, getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonPollIntervals, getPantheonServerIdentity } from "@/lib/host";
 import { harnessAccountKey } from "@/lib/nativeHarnessModes";
 import { ApiError, apiErrorFromResponse } from "@/lib/sessionsApi";
 import type { NativeModelOption } from "@/lib/types";
@@ -125,7 +125,7 @@ export async function fetchHostDetail(hostId: string, signal: AbortSignal): Prom
 
 export function useHostFileMentions(hostId: string | null) {
   const query = useQuery({
-    queryKey: ["host-file-mentions", hostId, getOmnigentServerIdentity()],
+    queryKey: ["host-file-mentions", hostId, getPantheonServerIdentity()],
     queryFn: async ({ signal }) => {
       const deadline = AbortSignal.timeout(5_000);
       const host = await fetchHostDetail(
@@ -183,9 +183,9 @@ export function useHosts(options: UseHostsOptions = {}) {
     [sourceHostId],
   );
   // Fallback poll cadence behind the WS hosts_changed push: an embedding host
-  // can tune it via OmnigentHostConfig; otherwise healthy push uses a longer
+  // can tune it via PantheonHostConfig; otherwise healthy push uses a longer
   // safety refresh and disconnected clients keep the built-in default (60s).
-  const hostsPollSeconds = getOmnigentPollIntervals()?.hosts;
+  const hostsPollSeconds = getPantheonPollIntervals()?.hosts;
   const hostsPollOverride = hostsPollSeconds !== undefined && hostsPollSeconds > 0;
   const pollMs = hostsPollOverride ? hostsPollSeconds * 1000 : 60_000;
   return useQuery({
@@ -257,7 +257,7 @@ export function useHostModelOptions(
 ) {
   const queryClient = useQueryClient();
   const canRefresh = enabled && hostId !== null && poll;
-  const server = getOmnigentServerIdentity();
+  const server = getPantheonServerIdentity();
   const pollerKey = JSON.stringify([hostId, harness, server]);
   // Only committed selections participate; suspended renders leave retries alone.
   useLayoutEffect(() => {

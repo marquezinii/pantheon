@@ -10,10 +10,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.harnesses.claude_native import bridge, forwarder
-from omnigent.harnesses.claude_native.failure_telemetry import claude_failure_context
-from omnigent.native.failure_telemetry import FailureContext
+from pantheon.debug_logging import record_to_row
+from pantheon.harnesses.claude_native import bridge, forwarder
+from pantheon.harnesses.claude_native.failure_telemetry import claude_failure_context
+from pantheon.native.failure_telemetry import FailureContext
 from tests.harnesses.claude_native.forwarder._support import _ForwarderClock
 
 
@@ -553,8 +553,8 @@ async def test_completed_parent_turn_supersedes_an_offline_failure(
     telemetry_failure: bool,
     previous_attempt_failed: bool,
 ) -> None:
-    from omnigent.runtime import session_stream
-    from omnigent.server.routes import sessions
+    from pantheon.runtime import session_stream
+    from pantheon.server.routes import sessions
 
     bridge_dir = tmp_path / "bridge"
     transcript_path = tmp_path / "session.jsonl"
@@ -938,7 +938,7 @@ async def test_explicit_transcript_api_error_is_observed_without_failing_session
         return httpx.Response(
             422 if retry_after_rejection and len(posted) == 1 else 202,
             json=[{"item_id": f"item-{index}"} for index in range(block_count)] if batch else {},
-            headers={"x-request-id": "omnigent-event-post-id"},
+            headers={"x-request-id": "pantheon-event-post-id"},
         )
 
     caplog.set_level(logging.INFO, logger=forwarder.__name__)
@@ -994,7 +994,7 @@ async def test_explicit_transcript_api_error_is_observed_without_failing_session
     assert attrs["failure_decision"] == "observed"
     assert "provider_request_id" in attrs["failure_context_missing_fields"]
     assert "gateway_request_id" in attrs["failure_context_missing_fields"]
-    assert "omnigent-event-post-id" not in str(attrs)
+    assert "pantheon-event-post-id" not in str(attrs)
 
 
 @pytest.mark.parametrize("batch", [False, True], ids=["single", "batch"])

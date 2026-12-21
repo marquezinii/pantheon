@@ -5,11 +5,11 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 
-from omnigent.runner.proxy_mcp_manager import ProxyMcpManager
-from omnigent.server.mcp_registry import McpRegistry, McpRegistryConfig, McpService
-from omnigent.server.routes.connections_base import ConnectionError
-from omnigent.spec.types import AgentSpec, MCPServerConfig
-from omnigent.stores.credential_store.sqlalchemy_store import CredentialStore
+from pantheon.runner.proxy_mcp_manager import ProxyMcpManager
+from pantheon.server.mcp_registry import McpRegistry, McpRegistryConfig, McpService
+from pantheon.server.routes.connections_base import ConnectionError
+from pantheon.spec.types import AgentSpec, MCPServerConfig
+from pantheon.stores.credential_store.sqlalchemy_store import CredentialStore
 from tests.e2e.test_mcp_registry import demo_mcp as demo_mcp
 from tests.server.helpers import create_test_session
 from tests.server.test_credential_store import _FakeCipher
@@ -17,14 +17,14 @@ from tests.server.test_credential_store import _FakeCipher
 
 @pytest.fixture
 def app(runtime_init, db_uri, tmp_path, demo_mcp, monkeypatch):
-    from omnigent.runtime import get_agent_cache, get_agent_store, get_conversation_store
-    from omnigent.server.app import create_app
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.runtime import get_agent_cache, get_agent_store, get_conversation_store
+    from pantheon.server.app import create_app
+    from pantheon.stores.artifact_store.local import LocalArtifactStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
+    monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "1")
     monkeypatch.setenv(
-        "OMNIGENT_MCP_OAUTH_STATE_SECRET", "local-test-signing-key-32-characters-long"
+        "PANTHEON_MCP_OAUTH_STATE_SECRET", "local-test-signing-key-32-characters-long"
     )
     entry = McpService(
         id="tracker",

@@ -18,7 +18,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native.bridge import (
     mark_shell_command_pending,
     read_bridge_state,
 )
@@ -75,7 +75,7 @@ def _codex_native_session(
         for key, value in os.environ.items()
         if key in {"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     }
-    native_env = {"OMNIGENT_CONFIG_HOME": str(config), "CODEX_HOME": str(source)}
+    native_env = {"PANTHEON_CONFIG_HOME": str(config), "CODEX_HOME": str(source)}
     with (
         server_runner(
             tmp_path / "stack",
@@ -88,7 +88,7 @@ def _codex_native_session(
             base_url=stack.base_url,
             timeout=30,
             trust_env=False,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         stack.start_runner(cwd=_REPO_ROOT, env=native_env)
@@ -101,7 +101,7 @@ def _codex_native_session(
         )
         session_id = created["session_id"]
         bridge_id = hashlib.sha256(session_id.encode()).hexdigest()[:32]
-        bridge = stack.runner_home / ".omnigent" / "codex-native" / bridge_id
+        bridge = stack.runner_home / ".pantheon" / "codex-native" / bridge_id
         try:
             client.patch(
                 f"/v1/sessions/{session_id}", json={"runner_id": stack.runner_id}
@@ -322,7 +322,7 @@ def test_prompt_steered_into_a_turn_interrupted_in_the_terminal_is_not_reported_
             )
 
         def steered_turns() -> int:
-            logs = (stack.runner_home / ".omnigent" / "logs" / "harness").glob("codex-native-*")
+            logs = (stack.runner_home / ".pantheon" / "logs" / "harness").glob("codex-native-*")
             return sum(log.read_text().count("Codex native steered active turn") for log in logs)
 
         release = stack.workspace / "release-shell"

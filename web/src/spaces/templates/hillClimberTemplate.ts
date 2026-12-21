@@ -398,7 +398,7 @@ const PAGE_SCRIPT = `
       else if (v === true) node.setAttribute(k, "");
       else node.setAttribute(k, String(v));
     }
-    if ((ui.demo || ui.preview) && a["data-omnigent-requires"]) { node.disabled = true; node.title = "Off in the example"; }
+    if ((ui.demo || ui.preview) && a["data-pantheon-requires"]) { node.disabled = true; node.title = "Off in the example"; }
     append(node, kids);
     return node;
   }
@@ -550,9 +550,9 @@ const PAGE_SCRIPT = `
   // ---------- connect ----------
   let client;
   try {
-    client = await window.omnigent.connect();
+    client = await window.pantheon.connect();
   } catch (error) {
-    document.getElementById("main").replaceChildren(h("p", { class: "error" }, "Could not connect to Omnigent: " + (error && error.message)));
+    document.getElementById("main").replaceChildren(h("p", { class: "error" }, "Could not connect to Pantheon: " + (error && error.message)));
     return;
   }
   document.documentElement.dataset.theme = client.ui.colorScheme === "dark" ? "dark" : "light";
@@ -748,7 +748,7 @@ const PAGE_SCRIPT = `
     proposed: ["Proposed", ""], queued: ["Queued", ""], testing: ["Testing", "accent"], won: ["Won", "good"],
     lost: ["Lost", "crit"], inconclusive: ["Inconclusive", "serious"], dropped: ["Dropped", ""],
   };
-  const refAttrs = (coll, doc, label) => (ui.demo ? {} : { "data-omnigent-ref": coll + "/" + doc.id, "data-omnigent-label": label });
+  const refAttrs = (coll, doc, label) => (ui.demo ? {} : { "data-pantheon-ref": coll + "/" + doc.id, "data-pantheon-label": label });
   function openSessionBtn(sessionId, label) {
     if (!sessionId || ui.demo) return null;
     return h("button", { type: "button", class: "small", onclick: () => client.navigation.openSession(sessionId, { display: "tab" }).catch(() => {}) }, label || "Open session");
@@ -901,8 +901,8 @@ const PAGE_SCRIPT = `
       h("h3", {}, "Suggest from my recent sessions"),
       h("p", { class: "sub small-text" }, "The agent reads your recent sessions and proposes targets that have a number attached: latency, test or build time, flakiness, error rates, cost, eval scores."),
       h("p", { class: "muted small-text" }, "People with access to this space can see the suggestions and the session details they cite."),
-      field("scan-hint", { placeholder: "Optional focus, e.g. “CI time for webapp tests”", maxlength: 500, "data-omnigent-requires": "action", onEnter: go }),
-      h("div", { class: "row" }, h("button", { type: "button", class: "primary", "data-omnigent-requires": "action", disabled: !!open || busy.has("scan"), onclick: go },
+      field("scan-hint", { placeholder: "Optional focus, e.g. “CI time for webapp tests”", maxlength: 500, "data-pantheon-requires": "action", onEnter: go }),
+      h("div", { class: "row" }, h("button", { type: "button", class: "primary", "data-pantheon-requires": "action", disabled: !!open || busy.has("scan"), onclick: go },
         open ? "Scanning…" : busy.has("scan") ? "Requesting…" : store.suggestions.size ? "Scan again" : "Scan recent sessions")),
       errLine("scan"),
       actionStatus(open || last, { open: "Reading your recent sessions…" }));
@@ -911,9 +911,9 @@ const PAGE_SCRIPT = `
     return h("div", { class: "card stack" },
       h("h3", {}, "…or name the target yourself"),
       h("p", { class: "sub small-text" }, "Say what should get better. The agent checks whether it can be climbed and drafts a plan."),
-      field("own-title", { placeholder: "e.g. p95 latency of the search API", maxlength: 200, "data-omnigent-requires": "write", onEnter: () => pick(null) }),
-      field("own-desc", { multiline: true, rows: 3, maxlength: 4000, placeholder: "Context (optional): where it's measured, why it matters, constraints, dashboards or commands you already use", "data-omnigent-requires": "write" }),
-      h("div", { class: "row" }, h("button", { type: "button", class: "primary", "data-omnigent-requires": "write", disabled: busy.has("own") || [...busy].some((k) => k.startsWith("pick:")) || targetCreatePending() || suggestionRecoveryBusy(), onclick: () => pick(null) }, busy.has("own") ? "Starting…" : "Climb this target")),
+      field("own-title", { placeholder: "e.g. p95 latency of the search API", maxlength: 200, "data-pantheon-requires": "write", onEnter: () => pick(null) }),
+      field("own-desc", { multiline: true, rows: 3, maxlength: 4000, placeholder: "Context (optional): where it's measured, why it matters, constraints, dashboards or commands you already use", "data-pantheon-requires": "write" }),
+      h("div", { class: "row" }, h("button", { type: "button", class: "primary", "data-pantheon-requires": "write", disabled: busy.has("own") || [...busy].some((k) => k.startsWith("pick:")) || targetCreatePending() || suggestionRecoveryBusy(), onclick: () => pick(null) }, busy.has("own") ? "Starting…" : "Climb this target")),
       errLine("own"));
   }
   function pick(sugg) {
@@ -1001,8 +1001,8 @@ const PAGE_SCRIPT = `
       (v.evidence || []).slice(0, 3).map((e) => h("div", { class: "row small-text muted", style: "flex-wrap:nowrap" },
         h("span", {}, "↳ " + e.title + (e.note ? ": " + e.note : "")), openSessionBtn(e.session_id, "Open"))),
       h("div", { class: "row actions" },
-        picked ? h("button", { type: "button", "data-omnigent-requires": "write", disabled: picking || busy.has("reset") || busy.has(offerKey), onclick: offerAgain }, busy.has(offerKey) ? "Restoring…" : "Offer again") : h("button", { type: "button", class: tried ? "" : "primary", "data-omnigent-requires": "write", disabled: picking || busy.has(dkey), onclick: () => pick(s) }, busy.has(key) ? "Starting…" : tried ? "Try again" : "Climb this"),
-        picked ? null : h("button", { type: "button", "data-omnigent-requires": "write", disabled: picking || busy.has(dkey), onclick: () => run(dkey, () => mutate("suggestions", s.id, (x) => { x.status = "dismissed"; x.updated_at = nowIso(); return x; })) }, busy.has(dkey) ? "Dismissing…" : "Dismiss")),
+        picked ? h("button", { type: "button", "data-pantheon-requires": "write", disabled: picking || busy.has("reset") || busy.has(offerKey), onclick: offerAgain }, busy.has(offerKey) ? "Restoring…" : "Offer again") : h("button", { type: "button", class: tried ? "" : "primary", "data-pantheon-requires": "write", disabled: picking || busy.has(dkey), onclick: () => pick(s) }, busy.has(key) ? "Starting…" : tried ? "Try again" : "Climb this"),
+        picked ? null : h("button", { type: "button", "data-pantheon-requires": "write", disabled: picking || busy.has(dkey), onclick: () => run(dkey, () => mutate("suggestions", s.id, (x) => { x.status = "dismissed"; x.updated_at = nowIso(); return x; })) }, busy.has(dkey) ? "Dismissing…" : "Dismiss")),
       errLine(key), errLine(dkey), errLine(offerKey));
   }
   function otherSuggestions() {
@@ -1104,7 +1104,7 @@ const PAGE_SCRIPT = `
   }
   function changeTargetControl(c) {
     if (ui.confirm === "reset") return confirm("Discard this target" + (c.value.plan ? " and its plan" : "") + "?", "Discard", () => resetTarget(c), discardBlocked());
-    return h("button", { type: "button", "data-omnigent-requires": "write", disabled: discardBlocked(),
+    return h("button", { type: "button", "data-pantheon-requires": "write", disabled: discardBlocked(),
       onclick: () => { ui.confirm = "reset"; scheduleRender(); } }, busy.has("reset") ? "Discarding…" : "Pick a different target");
   }
   function resetTarget(c) {
@@ -1153,9 +1153,9 @@ const PAGE_SCRIPT = `
     return h("div", { class: "card stack attn-soft" },
       h("h3", {}, "The evaluation did not finish"),
       h("p", { class: "sub small-text" }, "No check is running, and this target has no verdict yet. Evaluate again, with anything the agent missed."),
-      field(ctxId, { multiline: true, rows: 2, placeholder: "Anything it should know? Dashboards, commands, constraints (optional)", "data-omnigent-requires": "action" }),
+      field(ctxId, { multiline: true, rows: 2, placeholder: "Anything it should know? Dashboards, commands, constraints (optional)", "data-pantheon-requires": "action" }),
       h("div", { class: "row" },
-        h("button", { type: "button", class: "primary", "data-omnigent-requires": "action", disabled: busy.has("eval") || busy.has("reset") || unresolved.size > 0, onclick: again }, busy.has("eval") ? "Requesting…" : "Evaluate again")),
+        h("button", { type: "button", class: "primary", "data-pantheon-requires": "action", disabled: busy.has("eval") || busy.has("reset") || unresolved.size > 0, onclick: again }, busy.has("eval") ? "Requesting…" : "Evaluate again")),
       errLine("reset"));
   }
   function renderPre(c) {
@@ -1175,9 +1175,9 @@ const PAGE_SCRIPT = `
       out.push(h("div", { class: "card stack attn-soft" },
         h("h3", {}, "Next: check whether this can be climbed"),
         h("p", { class: "sub small-text" }, "The agent checks for a clear metric with a direction, then where a change can be measured: locally, in a dev or staging environment, or only in prod. Then it drafts a plan, or explains why it can't."),
-        field(ctxId, { multiline: true, rows: 2, placeholder: "Anything it should know? Dashboards, commands, constraints (optional)", "data-omnigent-requires": "action" }),
+        field(ctxId, { multiline: true, rows: 2, placeholder: "Anything it should know? Dashboards, commands, constraints (optional)", "data-pantheon-requires": "action" }),
         h("div", { class: "row" },
-          h("button", { type: "button", class: "primary", "data-omnigent-requires": "action", disabled: busy.has("eval") || busy.has("reset") || unresolved.size > 0, onclick: go }, busy.has("eval") ? "Requesting…" : "Evaluate feasibility"),
+          h("button", { type: "button", class: "primary", "data-pantheon-requires": "action", disabled: busy.has("eval") || busy.has("reset") || unresolved.size > 0, onclick: go }, busy.has("eval") ? "Requesting…" : "Evaluate feasibility"),
           changeTargetControl(c)),
         errLine("reset")));
     }
@@ -1210,10 +1210,10 @@ const PAGE_SCRIPT = `
         planBody(v),
         planIdeas(c),
         h("h4", {}, "Your call"),
-        field(fbId, { multiline: true, rows: 3, placeholder: "Feedback on the plan: change the target value, budget, environment, hypotheses… (or leave empty and press Go)", "data-omnigent-requires": "action" }),
+        field(fbId, { multiline: true, rows: 3, placeholder: "Feedback on the plan: change the target value, budget, environment, hypotheses… (or leave empty and press Go)", "data-pantheon-requires": "action" }),
         h("div", { class: "row", style: "margin-top:8px" },
-          h("button", { type: "button", class: "primary", "data-omnigent-requires": "action", disabled: busyAny, onclick: go }, busy.has("go") ? "Starting…" : "Go: start climbing"),
-          h("button", { type: "button", "data-omnigent-requires": "action", disabled: busyAny, onclick: revise }, busy.has("rev") ? "Sending…" : "Revise plan with feedback"),
+          h("button", { type: "button", class: "primary", "data-pantheon-requires": "action", disabled: busyAny, onclick: go }, busy.has("go") ? "Starting…" : "Go: start climbing"),
+          h("button", { type: "button", "data-pantheon-requires": "action", disabled: busyAny, onclick: revise }, busy.has("rev") ? "Sending…" : "Revise plan with feedback"),
           changeTargetControl(c)),
         errLine("fb"), errLine("reset")));
     }
@@ -1228,9 +1228,9 @@ const PAGE_SCRIPT = `
       out.push(h("div", { class: "card stack", style: "margin-top:14px" },
         h("h3", {}, "Think it can be done?"),
         h("p", { class: "sub small-text" }, "Add what the agent missed, such as a staging setup, a benchmark command or a dashboard, and it evaluates again. Or pick a different target for this Hill climber."),
-        field(ctxId, { multiline: true, rows: 2, placeholder: "e.g. There's a staging environment for this service; use the load-test script in tools/bench", "data-omnigent-requires": "action" }),
+        field(ctxId, { multiline: true, rows: 2, placeholder: "e.g. There's a staging environment for this service; use the load-test script in tools/bench", "data-pantheon-requires": "action" }),
         h("div", { class: "row" },
-          h("button", { type: "button", "data-omnigent-requires": "action", disabled: !!working || busy.has("eval") || busy.has("reset") || unresolved.size > 0, onclick: reeval }, "Re-evaluate"),
+          h("button", { type: "button", "data-pantheon-requires": "action", disabled: !!working || busy.has("eval") || busy.has("reset") || unresolved.size > 0, onclick: reeval }, "Re-evaluate"),
           changeTargetControl(c)),
         errLine("fb"), errLine("reset")));
     }
@@ -1247,12 +1247,12 @@ const PAGE_SCRIPT = `
     const ctlBusy = !!ctl || busy.has("ctl");
     const copied = !!v.owner_space_id && v.owner_space_id !== client.context.app.id;
     const buttons = [];
-    if (v.stage === "climbing") buttons.push(h("button", { type: "button", "data-omnigent-requires": "action", disabled: ctlBusy, onclick: () => control("pause") }, "Pause"));
-    if (v.stage === "paused" || (copied && v.stage === "climbing")) buttons.push(h("button", { type: "button", class: "primary", "data-omnigent-requires": "action", disabled: ctlBusy, onclick: () => control("resume") }, "Resume"));
+    if (v.stage === "climbing") buttons.push(h("button", { type: "button", "data-pantheon-requires": "action", disabled: ctlBusy, onclick: () => control("pause") }, "Pause"));
+    if (v.stage === "paused" || (copied && v.stage === "climbing")) buttons.push(h("button", { type: "button", class: "primary", "data-pantheon-requires": "action", disabled: ctlBusy, onclick: () => control("resume") }, "Resume"));
     if (v.stage !== "done") buttons.push(ui.confirm === "stop"
       ? confirm("Stop the climb and wrap up?", "Stop", () => control("stop"), ctlBusy)
-      : h("button", { type: "button", class: "danger", "data-omnigent-requires": "action", disabled: ctlBusy, onclick: () => { ui.confirm = "stop"; scheduleRender(); } }, "Stop"));
-    if (v.stage === "done") buttons.push(h("button", { type: "button", "data-omnigent-requires": "action", disabled: ctlBusy, onclick: () => control("resume") }, "Climb further"));
+      : h("button", { type: "button", class: "danger", "data-pantheon-requires": "action", disabled: ctlBusy, onclick: () => { ui.confirm = "stop"; scheduleRender(); } }, "Stop"));
+    if (v.stage === "done") buttons.push(h("button", { type: "button", "data-pantheon-requires": "action", disabled: ctlBusy, onclick: () => control("resume") }, "Climb further"));
     // A failed pause, resume, start or hypothesis request stays visible until a later one succeeds.
     const outcome = ctl || start ? null : latestAction(["control_climb", "start_climb", "suggest_hypotheses"], forClimb(c));
     out.push(h("div", { class: "row", style: "margin-bottom:12px" }, buttons,
@@ -1468,8 +1468,8 @@ const PAGE_SCRIPT = `
     };
     return [
       h("div", { class: "row", style: "margin-top:8px;flex-wrap:nowrap" },
-        field("hyp-new", { placeholder: "Your idea to try next", maxlength: 300, "data-omnigent-requires": "write", onEnter: add }),
-        h("button", { type: "button", "data-omnigent-requires": "write", disabled: busy.has("hyp") || !!pendingCreates[createKey], onclick: add }, busy.has("hyp") ? "Adding…" : "Add")),
+        field("hyp-new", { placeholder: "Your idea to try next", maxlength: 300, "data-pantheon-requires": "write", onEnter: add }),
+        h("button", { type: "button", "data-pantheon-requires": "write", disabled: busy.has("hyp") || !!pendingCreates[createKey], onclick: add }, busy.has("hyp") ? "Adding…" : "Add")),
       errLine("hyp"),
     ];
   }
@@ -1482,7 +1482,7 @@ const PAGE_SCRIPT = `
     const row = hypothesisRow(c);
     return h("div", { class: "card" },
       h("div", { class: "row", style: "justify-content:space-between" }, h("h3", { style: "margin:0" }, "Hypotheses"),
-        h("button", { type: "button", class: "small", "data-omnigent-requires": "action", disabled: !!sugg || busy.has("sugg"), onclick: () => act("sugg", "suggest_hypotheses", {}) }, sugg ? "Thinking…" : "Suggest more")),
+        h("button", { type: "button", class: "small", "data-pantheon-requires": "action", disabled: !!sugg || busy.has("sugg"), onclick: () => act("sugg", "suggest_hypotheses", {}) }, sugg ? "Thinking…" : "Suggest more")),
       sugg ? actionStatus(sugg, { open: "Coming up with more ideas…" }) : null, errLine("sugg"),
       testing.length ? [h("h4", {}, "Testing now"), testing.map(row)] : null,
       [h("h4", {}, "Up next"), next.length ? next.map(row) : h("p", { class: "muted small-text" }, "Nothing queued.")],
@@ -1509,7 +1509,7 @@ export const HILL_CLIMBER_HTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="omnigent-template" content="hill-climber">
+<meta name="pantheon-template" content="hill-climber">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hill climber</title>
 <style>${PAGE_STYLE}</style>

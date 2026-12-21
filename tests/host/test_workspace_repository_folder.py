@@ -16,11 +16,11 @@ from connectrpc.errors import ConnectError
 from pyqwest import Client
 from pyqwest.testing import ASGITransport
 
-from omnigent.api.workspace.v1alpha1.workspace_connect import (
+from pantheon.api.workspace.v1alpha1.workspace_connect import (
     WorkspaceServiceASGIApplication,
     WorkspaceServiceClient,
 )
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from pantheon.api.workspace.v1alpha1.workspace_pb2 import (
     CHANGE_STATUS_ADDED,
     CHANGE_STATUS_MODIFIED,
     COMPARISON_PROBLEM_NOT_A_REPOSITORY,
@@ -32,11 +32,11 @@ from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
     ReadComparisonPatchRequest,
     ResolveWorkingCopyBaseRequest,
 )
-from omnigent.host.workspace_git import runner
-from omnigent.host.workspace_git.repository_folder import repository_folder
-from omnigent.host.workspace_git.runner import OUTSIDE_ANY_REPOSITORY, GitError, GitProblem
-from omnigent.host.workspace_service import WorkspaceService
-from omnigent.workspace_fs import WorkspaceReader
+from pantheon.host.workspace_git import runner
+from pantheon.host.workspace_git.repository_folder import repository_folder
+from pantheon.host.workspace_git.runner import OUTSIDE_ANY_REPOSITORY, GitError, GitProblem
+from pantheon.host.workspace_service import WorkspaceService
+from pantheon.workspace_fs import WorkspaceReader
 from tests.host.test_workspace_git_runner import _git, _repository
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="the layout needs symlinks")

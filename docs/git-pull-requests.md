@@ -9,10 +9,10 @@ features without changing the dispatcher or frontend registry.
 
 Set the descriptor's `facets.pull_requests` to a module exposing
 `PULL_REQUESTS: PullRequestFacet`. The protocol and payload fields are documented
-in `omnigent/runner/git_providers/__init__.py`; the GitHub implementation is in
-`omnigent/runner/git_providers/github.py`.
+in `pantheon/runner/git_providers/__init__.py`; the GitHub implementation is in
+`pantheon/runner/git_providers/github.py`.
 
-`omnigent.runner.pr_resource` owns selection, association persistence, branch
+`pantheon.runner.pr_resource` owns selection, association persistence, branch
 inference, title caching, and routing. A facet implements workspace and linked
 request lookup, access checks, titles, changed files, diffs, preferences, and
 tool-output recognition. Calls can run concurrently in worker threads. Keep
@@ -29,7 +29,7 @@ authentication state and actionable host-side instructions in `auth`. A provider
 requires a CLI installation only while the provider is also signed out.
 
 Requests route to the selected association's provider. Without an association,
-the dispatcher checks the repository-local `omnigent.gitprovider` setting,
+the dispatcher checks the repository-local `pantheon.gitprovider` setting,
 then recognized remotes with `origin` first. The first available provider is a
 fallback for local repositories or SSH aliases that its CLI may understand.
 
@@ -96,7 +96,7 @@ change a tool's result or prevent another provider from recording requests.
 The server owns which requests belong to a session; the runner or host remains
 the only forge client. The server keeps each session's requests in one
 compressed JSON document on its metadata row
-(`omnigent_conversation_metadata.pull_requests`).
+(`pantheon_conversation_metadata.pull_requests`).
 
 **Discovery.** The runner records each request it discovers in the session
 registry, which keeps the entries the server has not acknowledged, and sends

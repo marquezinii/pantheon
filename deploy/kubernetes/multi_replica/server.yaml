@@ -3,7 +3,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: artifacts
-  namespace: omnigent-prototype
+  namespace: pantheon-prototype
 spec:
   # ReadWriteOnce works here because all pods share one kind node; use shared storage on multiple nodes.
   accessModes: [ReadWriteOnce]
@@ -14,8 +14,8 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: omnigent
-  namespace: omnigent-prototype
+  name: pantheon
+  namespace: pantheon-prototype
 spec:
   replicas: 2
   minReadySeconds: 10
@@ -25,27 +25,27 @@ spec:
       maxUnavailable: 0
   selector:
     matchLabels:
-      app: omnigent
+      app: pantheon
   template:
     metadata:
       labels:
-        app: omnigent
+        app: pantheon
     spec:
       terminationGracePeriodSeconds: 20
       containers:
-        - name: omnigent
-          image: omnigent-server:nginx-prototype
+        - name: pantheon
+          image: pantheon-server:nginx-prototype
           imagePullPolicy: Never
           envFrom:
             - secretRef:
                 name: database
           env:
-            - name: OMNIGENT_AUTH_ENABLED
+            - name: PANTHEON_AUTH_ENABLED
               value: "0"
-            - name: OMNIGENT_LOCAL_SINGLE_USER
+            - name: PANTHEON_LOCAL_SINGLE_USER
               value: "1"
             # Persistent scheduling needs per-replica host ownership.
-            - name: OMNIGENT_FEATURES
+            - name: PANTHEON_FEATURES
               value: "-automations_v2"
           ports:
             - name: http
@@ -75,11 +75,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: omnigent
-  namespace: omnigent-prototype
+  name: pantheon
+  namespace: pantheon-prototype
 spec:
   selector:
-    app: omnigent
+    app: pantheon
   ports:
     - port: 8000
       targetPort: http

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { readSavedSessionList } from "@/lib/savedSessionList";
 import {
   clearRecentlyCreated,
@@ -80,7 +80,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   focusManager.setFocused(undefined);
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
   clearSessionTombstones();
   clearRecentlyCreated();
   resetRateLimitWindowForTests();
@@ -728,7 +728,7 @@ describe("the saved session list", () => {
 
   it("neither shows nor keeps a saved list when the host turns saving off", async () => {
     seedSavedSessionList("alice", [savedRow]);
-    setOmnigentHostConfig({ persistSessionList: false });
+    setPantheonHostConfig({ persistSessionList: false });
     fetchPage.mockRejectedValue(new ApiError("Unavailable", 503, null));
     const { result } = renderHook(() => useScopeCache("mine", false), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));

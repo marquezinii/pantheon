@@ -9,7 +9,7 @@ it("distinguishes a mounted project route from collection and query paths", () =
   expect(projectRoutingKey("/v1/projects?q=/v1/projects/other/factory")).toBeNull();
 });
 
-const STORAGE_KEY = "omnigent:routing-key";
+const STORAGE_KEY = "pantheon:routing-key";
 
 async function freshKey(): Promise<string> {
   vi.resetModules();

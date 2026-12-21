@@ -11,13 +11,13 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.runner import create_runner_app
-from omnigent.runner._entry import _AgentSpecCache, _session_spec_resolver, _SessionSpecWorkdirs
-from omnigent.runner.mcp_manager import McpSchemasResult
-from omnigent.runner.session_init_protocol import build_runner_session_init_payload
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from omnigent.terminals import TerminalRegistry
+from pantheon.entities import Conversation
+from pantheon.runner import create_runner_app
+from pantheon.runner._entry import _AgentSpecCache, _session_spec_resolver, _SessionSpecWorkdirs
+from pantheon.runner.mcp_manager import McpSchemasResult
+from pantheon.runner.session_init_protocol import build_runner_session_init_payload
+from pantheon.spec.types import AgentSpec, ExecutorSpec
+from pantheon.terminals import TerminalRegistry
 from tests._helpers.session import bundle_files
 from tests.runner.conftest import (
     _FakeProcessManager,
@@ -30,7 +30,7 @@ from tests.runner.helpers import NullServerClient
 SESSION_ID = "conv_refused_child"
 PARENT_AGENT_ID = "ag_parent"
 STALE_NAME = "renamed_worker"
-MIRROR_LABELS = {"omnigent.wrapper": "claude-code-native-ui-subagent"}
+MIRROR_LABELS = {"pantheon.wrapper": "claude-code-native-ui-subagent"}
 PARENT_BUNDLE = bundle_files(
     {
         "config.yaml": (
@@ -179,13 +179,13 @@ def _parent(*, declares: str | None, child_harness: str = "claude-native") -> Ag
     return AgentSpec(
         spec_version=1,
         name="polly",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "claude-sdk"}),
         sub_agents=(
             [
                 AgentSpec(
                     spec_version=1,
                     name=declares,
-                    executor=ExecutorSpec(type="omnigent", config={"harness": child_harness}),
+                    executor=ExecutorSpec(type="pantheon", config={"harness": child_harness}),
                 )
             ]
             if declares

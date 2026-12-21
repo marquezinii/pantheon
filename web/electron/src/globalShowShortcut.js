@@ -23,7 +23,7 @@ const GLOBAL_SHORTCUTS = Object.freeze({
 const unavailableError = (label) =>
   `Couldn't use ${label}. It may be invalid or already in use by another app.`;
 const notWorkingError = (label) => `${label} isn't working. Another app may be using it.`;
-const CLAIMED_ERROR = "Another Omnigent shortcut already uses that chord. Choose a different one.";
+const CLAIMED_ERROR = "Another Pantheon shortcut already uses that chord. Choose a different one.";
 const SAVE_ERROR = "Couldn't save the shortcut. Try again.";
 
 /**
@@ -323,7 +323,7 @@ function createGlobalShowShortcut({
       saveSettings(settings);
       return true;
     } catch (err) {
-      console.warn("[omnigent] could not save the global shortcut:", err);
+      console.warn("[pantheon] could not save the global shortcut:", err);
       return false;
     }
   }

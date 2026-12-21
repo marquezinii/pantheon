@@ -331,7 +331,7 @@ def _approval_session(tmp_path: Path, mock_llm_server_url: str) -> Iterator[_Ses
         for key, value in os.environ.items()
         if key in {"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     }
-    native_env = {"OMNIGENT_CONFIG_HOME": str(config), "CODEX_HOME": str(source)}
+    native_env = {"PANTHEON_CONFIG_HOME": str(config), "CODEX_HOME": str(source)}
     with (
         server_runner(
             tmp_path / "stack",
@@ -344,7 +344,7 @@ def _approval_session(tmp_path: Path, mock_llm_server_url: str) -> Iterator[_Ses
             base_url=stack.base_url,
             timeout=30,
             trust_env=False,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         door = _HookDoor(stack.port)
@@ -355,8 +355,8 @@ def _approval_session(tmp_path: Path, mock_llm_server_url: str) -> Iterator[_Ses
                 env={
                     **native_env,
                     "RUNNER_SERVER_URL": door.url,
-                    "OMNIGENT_PROCESS_LOG_FILE": str(tmp_path / "runner-process.log"),
-                    "OMNIGENT_LOG_LEVEL": "INFO",
+                    "PANTHEON_PROCESS_LOG_FILE": str(tmp_path / "runner-process.log"),
+                    "PANTHEON_LOG_LEVEL": "INFO",
                 },
             )
             created = create_native_session(

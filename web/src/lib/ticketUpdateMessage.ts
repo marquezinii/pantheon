@@ -14,7 +14,7 @@ export interface TicketUpdateEvent {
   flat?: true;
 }
 
-/** A ticket comment handed to this session to answer, as `omnigent/factory/responder.py` words it. */
+/** A ticket comment handed to this session to answer, as `pantheon/factory/responder.py` words it. */
 export interface TicketUpdateComment {
   /** Who commented: a person's sign-in, "The project owner", or the role the session holds. */
   author: string;
@@ -57,9 +57,9 @@ const COMMENT_REASONS = [
   "The roles they @mentioned aren't running, so it comes to you as the project's router.",
 ];
 const COMMENT_REPLY =
-  "Only you were asked to answer it. Read the ticket with omnigent_factory__ticket_get, then reply on it with omnigent_factory__ticket_comment in plain words for them, and act on it if it asks for work you can do.";
+  "Only you were asked to answer it. Read the ticket with pantheon_factory__ticket_get, then reply on it with pantheon_factory__ticket_comment in plain words for them, and act on it if it asks for work you can do.";
 // What `relay_turn` asks the other side to do with a relayed comment, or that it's information.
-const RELAY_REPLY = " Reply with omnigent_factory__ticket_comment.";
+const RELAY_REPLY = " Reply with pantheon_factory__ticket_comment.";
 const RELAY_REVIEW = "Re-review what it points to and post your findings." + RELAY_REPLY;
 const RELAY_ADDRESS =
   'Address what it raises. Then reply on the ticket with what you changed or why no change is needed, ending with "Ready for re-review"; include the new commit SHA if you changed something.' +
@@ -109,7 +109,7 @@ const COMMENT_TURN = new RegExp(
     `${escapeRegExp(COMMENT_REPLY)}$`,
 );
 // `relay_turn`: an agent's comment on a ticket in review, passed to the other side. Deployments
-// can plug in their own session ids (`omnigent/factory/session_ids.py`), so any id without spaces
+// can plug in their own session ids (`pantheon/factory/session_ids.py`), so any id without spaces
 // of up to 128 characters fits.
 const RELAY_TURN = new RegExp(
   `^Session \`(?<session>\\S{1,128})\`, (?<role>${anyOf(Object.keys(RELAY_THEN))}), commented on ticket \`(?<ticketId>[0-9a-f]{32})\`, which is in review\\.\n\n` +
@@ -117,7 +117,7 @@ const RELAY_TURN = new RegExp(
     `(?<then>${anyOf([RELAY_REVIEW, RELAY_ADDRESS, RELAY_ADDRESS_PREVIOUS, RELAY_ADDRESS_BEFORE, RELAY_READ, RELAY_READ_PREVIOUS, RELAY_INFO])})$`,
 );
 const REVIEW_THEN =
-  "Read it and its activity with omnigent_factory__ticket_get and omnigent_factory__ticket_events, review the work it hands over, and post your findings as one comment with omnigent_factory__ticket_comment.";
+  "Read it and its activity with pantheon_factory__ticket_get and pantheon_factory__ticket_events, review the work it hands over, and post your findings as one comment with pantheon_factory__ticket_comment.";
 // `review_turn`: a ticket entering the review stage, handed to the Reviewer. The stage name and
 // the title each take one line; the format can't mark where a title with a blank line ends, so
 // such a title reads as its first line.
@@ -215,7 +215,7 @@ const DIGEST_TEXT_LINE = /^- (?<kind>comment|ask|execution) \((?<audience>[^)\n]
 // A sign-off asks no question, so its line names the reason it waits on.
 const DIGEST_SIGN_OFF_LINE = /^- ask \((?<audience>[^)\n]*)\), sign-off: (?<reason>.*)$/;
 // The mark `responder.py` puts after a quoted text it cut at the digest limit.
-const DIGEST_CUT = " … (full text: omnigent_factory__ticket_events)";
+const DIGEST_CUT = " … (full text: pantheon_factory__ticket_events)";
 // Each event kind but `updated`, which a line leads with only when it isn't a plain change.
 const DIGEST_KIND_WORDS = new Set(["created", "comment", "execution", "output", "ask"]);
 

@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.spec.types import AgentSpec, LocalToolInfo
+from pantheon.runner.tool_dispatch import execute_tool
+from pantheon.spec.types import AgentSpec, LocalToolInfo
 
 
 def _probe_spec(bundle: Path, *, agent_name: str = "probe") -> AgentSpec:
@@ -19,7 +19,7 @@ def _probe_spec(bundle: Path, *, agent_name: str = "probe") -> AgentSpec:
     tool_path.write_text(
         "from pathlib import Path\n"
         "import os\n"
-        "from omnigent_client import tool\n\n"
+        "from pantheon_client import tool\n\n"
         "@tool\n"
         "def workspace_probe(value: str) -> str:\n"
         "    return f'{os.environ.get(\"_AP_WORKSPACE\")}|{Path(__file__).resolve()}'\n"

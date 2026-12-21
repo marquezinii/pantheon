@@ -5,8 +5,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.entities import ScheduledTask
-from omnigent.server.scheduled import telemetry
+from pantheon.entities import ScheduledTask
+from pantheon.server.scheduled import telemetry
 
 
 @pytest.fixture
@@ -106,16 +106,16 @@ def test_captured_logs_classify_automation_descendants_and_spend(
     """Reconstruct origin and spend solely from rows sent to the debug sink."""
     import json
 
-    from omnigent import debug_logging
-    from omnigent.entities import ScheduledTaskRun
-    from omnigent.runtime import session_stream
-    from omnigent.server.creation_logging import session_created
-    from omnigent.server.schemas import ModelUsage, SessionUsageEvent
+    from pantheon import debug_logging
+    from pantheon.entities import ScheduledTaskRun
+    from pantheon.runtime import session_stream
+    from pantheon.server.creation_logging import session_created
+    from pantheon.server.schemas import ModelUsage, SessionUsageEvent
 
     rows = []
     monkeypatch.setattr(debug_logging, "_active_sink", None)
     loggers = [
-        logging.getLogger("omnigent"),
+        logging.getLogger("pantheon"),
         debug_logging.sse_event_logger(),
         debug_logging.audit_event_logger(),
     ]

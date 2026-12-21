@@ -18,8 +18,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import omnigent.stores.space_store.local as local_module
-from omnigent.stores.space_store import (
+import pantheon.stores.space_store.local as local_module
+from pantheon.stores.space_store import (
     MAX_FILE_BYTES,
     Busy,
     CapacityExceeded,
@@ -32,9 +32,9 @@ from omnigent.stores.space_store import (
     SpaceStore,
     is_space_id,
 )
-from omnigent.stores.space_store import deadline as deadline_module
-from omnigent.stores.space_store.deadline import write_fence
-from omnigent.stores.space_store.local import LocalSpaceStore
+from pantheon.stores.space_store import deadline as deadline_module
+from pantheon.stores.space_store.deadline import write_fence
+from pantheon.stores.space_store.local import LocalSpaceStore
 from tests.stores.fake_databricks_files import SpaceStoreCase, make_volume_space_store
 
 ALICE = "alice@example.com"
@@ -247,7 +247,7 @@ def test_unsafe_paths_are_refused(case: SpaceStoreCase, store: SpaceStore, path:
 
 
 def test_cached_root_file_still_requires_a_relative_path(local_store: LocalSpaceStore) -> None:
-    from omnigent.stores.space_store.cache import SpaceCache
+    from pantheon.stores.space_store.cache import SpaceCache
 
     space = local_store.create(ALICE, "Board")
     files = local_store.space_files(space.id)
@@ -464,7 +464,7 @@ def test_a_create_succeeds_when_its_cleanup_of_an_old_note_finds_a_busy_index(
 ) -> None:
     # After the create commits, its sweep repairs another owner's stopped create, whose
     # index another process holds: that repair waits for a later sweep; the create stands.
-    from omnigent.stores.space_store import local
+    from pantheon.stores.space_store import local
 
     location = tmp_path / "spaces"
     stopped = local_store.create(BOB, "Half made")
@@ -490,7 +490,7 @@ def test_a_delete_succeeds_when_retiring_its_emptied_segment_finds_a_busy_index(
     # The emptied segment's retirement happens after the deletion commits;
     # a busy owner index defers it instead of failing the committed answer.
     if case.fake is None:
-        from omnigent.stores.space_store import local
+        from pantheon.stores.space_store import local
 
         monkeypatch.setattr(local, "_OWNER_SEGMENT_SIZE", 1)
         first = case.store.create(ALICE, "First")
@@ -501,7 +501,7 @@ def test_a_delete_succeeds_when_retiring_its_emptied_segment_finds_a_busy_index(
     else:
         import threading
 
-        import omnigent.stores.space_store.databricks_volume as volume_module
+        import pantheon.stores.space_store.databricks_volume as volume_module
 
         monkeypatch.setattr(volume_module, "_OWNER_SEGMENT_SIZE", 1)
         monkeypatch.setattr(volume_module, "_LOCK_WAIT_S", 0.05)
@@ -536,7 +536,7 @@ def test_a_delete_succeeds_when_its_deadline_passes_after_it_commits(
     # The delete commits when its directory moves to the trash; a fence that has since
     # expired, met while retiring the emptied first segment, must not fail the done delete or
     # skip its cleanup.
-    from omnigent.stores.space_store import local
+    from pantheon.stores.space_store import local
 
     location = tmp_path / "spaces"
     store = LocalSpaceStore(str(location))
@@ -568,7 +568,7 @@ def test_a_delete_succeeds_when_its_deadline_passes_after_it_commits(
 def test_a_start_cleans_up_a_bounded_amount_and_never_lists_every_space(
     local_store: LocalSpaceStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.stores.space_store import local
+    from pantheon.stores.space_store import local
 
     location = tmp_path / "spaces"
     LocalSpaceStore(str(location))
@@ -717,7 +717,7 @@ def test_delete_tree_removes_a_file_or_a_directory_at_once(
 def test_delete_tree_detaches_at_once_and_removes_files_a_step_at_a_time(
     local_store: LocalSpaceStore, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from omnigent.stores.space_store import local
+    from pantheon.stores.space_store import local
 
     monkeypatch.setattr(local, "_TRASH_ENTRIES_PER_CALL", 5)
     files = local_store.space_files(local_store.create(ALICE, "Board").id)

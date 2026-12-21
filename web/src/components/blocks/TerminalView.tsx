@@ -26,7 +26,7 @@ import {
   queueTerminalClipboardWrite,
 } from "@/lib/terminalClipboardWriter";
 import {
-  getOmnigentServerIdentity,
+  getPantheonServerIdentity,
   isDatabricksWorkspace,
   isHostRoutingEnabled,
   resolveWebSocketUrl,
@@ -258,7 +258,7 @@ export function TerminalView({
   const setDraft = commandDrafts?.setDraft;
   const [connectAttempt, setConnectAttempt] = useState(0);
   const [resumeError, setResumeError] = useState<string | null>(null);
-  const clipboardServerIdentity = getOmnigentServerIdentity();
+  const clipboardServerIdentity = getPantheonServerIdentity();
   const clipboardScope = JSON.stringify([clipboardServerIdentity, sessionId, terminalId, readOnly]);
   const [clipboardPrompt, setClipboardPrompt] = useState<
     | (TerminalClipboardRequest & {
@@ -1156,7 +1156,7 @@ function resumeErrorText(error: unknown, target: string): string {
  *     e.g. ``"terminal_bash_s1"``.
  * :param readOnly: If true, requests a read-only attach. Forwarded
  *     to the server as ``?read_only=true``.
- * :param hostId: The session's host_id, forwarded as ``?omnigent_slice_key=``.
+ * :param hostId: The session's host_id, forwarded as ``?pantheon_slice_key=``.
  * :param awaitLaunch: If true, the terminal's create request is still in
  *     flight; ``?await_launch=true`` asks the server to wait for it.
  * :returns: The path-and-query portion of the WS URL, e.g.
@@ -1174,13 +1174,13 @@ export function buildAttachPath(
     `/resources/terminals/${encodeURIComponent(terminalId)}/attach`;
   // Query params are only emitted when set, so the common (unsharded) case
   // keeps URLs short and stable for anything that greps the access log.
-  // ``omnigent_slice_key`` pins this WebSocket to the replica holding the
+  // ``pantheon_slice_key`` pins this WebSocket to the replica holding the
   // tunnel: a browser WS handshake can't carry request headers, so the routing
   // key rides the query string — the one part of the handshake page JS controls
   // — and the server ignores it as an app param.
   const params = new URLSearchParams();
   if (readOnly) params.set("read_only", "true");
-  if (hostId) params.set("omnigent_slice_key", hostId);
+  if (hostId) params.set("pantheon_slice_key", hostId);
   if (awaitLaunch) params.set("await_launch", "true");
   const qs = params.toString();
   return qs ? `${path}?${qs}` : path;
@@ -1190,14 +1190,14 @@ export function buildAttachPath(
  * Build the WebSocket URL for the resource-addressed attach endpoint.
  *
  * Uses the current page's origin so the URL works whether the SPA is
- * served from the Omnigent server itself or via the Vite dev proxy.
+ * served from the Pantheon server itself or via the Vite dev proxy.
  * ``ws:``/``wss:`` matches the page's ``http:``/``https:``.
  *
  * :param sessionId: Session/conversation identifier.
  * :param terminalId: Opaque terminal resource id.
  * :param readOnly: If true, requests a read-only attach.
  * :param hostId: The session's host_id, forwarded as the routing key
- *     ``?omnigent_slice_key=``.
+ *     ``?pantheon_slice_key=``.
  * :param awaitLaunch: Wait for a terminal whose create is still in flight.
  * :param unkeyed: Dial without a routing key (a host whose tunnels connected without one).
  * :returns: The fully-qualified ``ws(s)://`` URL.

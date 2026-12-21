@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.runner import create_runner_app
-from omnigent.runner.session_init_protocol import build_runner_session_init_payload
+from pantheon.entities import Conversation
+from pantheon.runner import create_runner_app
+from pantheon.runner.session_init_protocol import build_runner_session_init_payload
 from tests.runner.conftest import _FakeProcessManager, _runner_client, _ScriptedHarnessClient
 from tests.runner.helpers import NullServerClient
 
@@ -31,7 +31,7 @@ async def test_session_init_requires_the_runners_saved_profile(
         runner_config = {"providers": {"other": {"kind": "gateway"}}, "inference": {}}
     config_path = tmp_path / "inference.json"
     config_path.write_text(json.dumps(runner_config))
-    monkeypatch.setenv("OMNIGENT_INFERENCE_CONFIG", str(config_path))
+    monkeypatch.setenv("PANTHEON_INFERENCE_CONFIG", str(config_path))
     conversation = Conversation(
         id="inference-session",
         created_at=1,
@@ -64,7 +64,7 @@ async def test_bound_runner_rejects_legacy_init_without_a_snapshot(
 ) -> None:
     config_path = tmp_path / "inference.json"
     config_path.write_text(json.dumps({"providers": {"gateway": {"kind": "gateway"}}}))
-    monkeypatch.setenv("OMNIGENT_INFERENCE_CONFIG", str(config_path))
+    monkeypatch.setenv("PANTHEON_INFERENCE_CONFIG", str(config_path))
     manager = _FakeProcessManager(_ScriptedHarnessClient([]))
     app = create_runner_app(
         process_manager=manager,  # type: ignore[arg-type]
@@ -84,10 +84,10 @@ async def test_inference_mismatch_response_does_not_expose_exception_details(
 ) -> None:
     from unittest.mock import Mock
 
-    from omnigent.runner.session_init_protocol import RunnerInferenceConfigMismatch
+    from pantheon.runner.session_init_protocol import RunnerInferenceConfigMismatch
 
     monkeypatch.setattr(
-        "omnigent.runner.session_init_protocol.validate_runner_inference_config",
+        "pantheon.runner.session_init_protocol.validate_runner_inference_config",
         Mock(side_effect=RunnerInferenceConfigMismatch("private-path/credential-sentinel")),
     )
     conversation = Conversation(

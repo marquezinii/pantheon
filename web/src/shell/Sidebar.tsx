@@ -185,7 +185,7 @@ import {
   useRebasePath,
 } from "@/lib/routing";
 import { SidebarHeaderActions, SidebarSearchButton } from "./SidebarHeaderActions";
-import omnigentWordmark from "@/assets/omnigent-wordmark.svg";
+import pantheonWordmark from "@/assets/pantheon-wordmark.svg";
 import { Button } from "@/components/ui/button";
 import { OmniGlassSurface } from "@/components/OmniGlassSurface";
 import {
@@ -340,7 +340,7 @@ import { IconButton } from "@/shell/PullRequestPanelControls";
 import { useChatPullRequestLinkBehavior } from "@/shell/pullRequestLinks/chatPullRequestLinkBehavior";
 import { useRegisterPullRequestTabOpener } from "@/shell/pullRequestLinks/linkRequests";
 import { sessionCodeHostLinks } from "@/shell/pullRequestReview";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { usePantheonAnalytics } from "@/lib/analytics";
 import { isDesktopLayout, useIsMobileViewport } from "@/hooks/useIsMobileViewport";
 import { useOpenSessionWindow } from "@/hooks/useOpenSessionWindow";
 import { isOwnSessionWindow } from "@/lib/sessionWindow";
@@ -882,7 +882,7 @@ const EMPTY_PROJECTS: ProjectSummary[] = [];
  * One-time migration of localStorage pins to server-side labels.
  *
  * Pins used to live only in `localStorage` under
- * `PINNED_CONVERSATION_IDS_STORAGE_KEY`. Now they're an `omnigent.pinned`
+ * `PINNED_CONVERSATION_IDS_STORAGE_KEY`. Now they're an `pantheon.pinned`
  * session label so they follow the user across devices. On the first mount
  * after this ships, push any still-local pins the server doesn't already know
  * about (as the label) so no one loses their existing pins.
@@ -1211,9 +1211,9 @@ function SidebarImpl({
       return;
     }
     const bridge = window as unknown as {
-      omnigentDesktop?: { browserSetActive?: (id: string | null) => Promise<unknown> };
+      pantheonDesktop?: { browserSetActive?: (id: string | null) => Promise<unknown> };
     };
-    const canSetActive = bridge.omnigentDesktop?.browserSetActive !== undefined;
+    const canSetActive = bridge.pantheonDesktop?.browserSetActive !== undefined;
     const viewId = document
       .querySelector("[data-native-browser-view]")
       ?.getAttribute("data-native-browser-view");
@@ -1448,7 +1448,7 @@ function SidebarImpl({
   // the sidebar stays mounted across the transition into settings.
   useTrackSettingsReturn();
 
-  // Pins are stored on the server as an `omnigent.pinned` session label, so
+  // Pins are stored on the server as an `pantheon.pinned` session label, so
   // they follow the user across devices. `usePinnedConversations` is the
   // authoritative pinned set (independent of the paginated window); the toggle
   // mutation flips the label and refreshes that query.
@@ -1523,7 +1523,7 @@ function SidebarImpl({
   });
 
   // One-time migration: pins used to live only in localStorage. Push any
-  // still-local pins up to the server (as the `omnigent.pinned` label) the
+  // still-local pins up to the server (as the `pantheon.pinned` label) the
   // first time this build runs, so no one loses their existing pins, then
   // clear the legacy key so this runs at most once.
   useMigrateLocalPinsToServer(serverPinnedIdSet, pinnedLoaded, pinnedFilterHonored, ownedPinIds);
@@ -1843,7 +1843,7 @@ function SidebarImpl({
           // so muted session titles still look muted.
           "text-foreground [--foreground:var(--sidebar-foreground)]",
           "[&_[data-browser-pending]]:bg-[var(--sidebar-active)] [&_[data-browser-pending]]:text-[var(--sidebar-active-foreground)]",
-          nativeSidebarSurface ? "omnigent-native-sidebar-surface" : "omnigent-sidebar-panel",
+          nativeSidebarSurface ? "pantheon-native-sidebar-surface" : "pantheon-sidebar-panel",
           !isElectronShell() && !nativeSidebarSurface && (open || peek) && "md:pl-1",
           // Mobile (default): a fixed drawer that slides in via translate-x
           // and stops short of the right edge, leaving a tappable strip of the
@@ -1990,8 +1990,8 @@ function SidebarImpl({
                   </span>
                 ) : (
                   <img
-                    src={omnigentWordmark}
-                    alt="Omnigent"
+                    src={pantheonWordmark}
+                    alt="Pantheon"
                     data-testid="sidebar-wordmark"
                     className="h-[15px] w-auto shrink-0 translate-y-px max-md:h-[18px] dark:invert"
                   />
@@ -3524,7 +3524,7 @@ function ConversationList({
 
     // Pinned takes precedence over Project: pinning a session moves it OUT of
     // its project into the flat global Pinned section (no nested pins). Ordered
-    // by the `omnigent.pinned` label value (pin time, or a dragged position;
+    // by the `pantheon.pinned` label value (pin time, or a dragged position;
     // newest pin at the bottom), NOT by `updated_at`, so a
     // pinned session holds its slot when a new message bumps its `updated_at`.
     // Pins are ownership-agnostic, so the Pinned section always shows every
@@ -3881,7 +3881,7 @@ function ConversationList({
   const openSessionIsLead =
     openSession.data?.id === activeId &&
     openSession.data?.parentSessionId == null &&
-    apiRoleId(openSession.data?.labels?.["omnigent.project_identity_id"] ?? "") ===
+    apiRoleId(openSession.data?.labels?.["pantheon.project_identity_id"] ?? "") ===
       LEAD_IDENTITY_ID &&
     openSessionProjectId === openSession.data?.projectId;
   const openProjectId =
@@ -4463,7 +4463,7 @@ function ConversationList({
     [pinReorderEnabled, pinWriting, sections.pinned, activeDrag, overPin, pinBelow],
   );
 
-  // Pinned membership is server-authoritative (the `omnigent.pinned` label),
+  // Pinned membership is server-authoritative (the `pantheon.pinned` label),
   // so there's no client-side list to normalize against the loaded window —
   // the pinned query returns exactly the pinned sessions, unpinning removes the
   // label, and a deleted session drops out of the query on the server.
@@ -6479,7 +6479,7 @@ export function ConversationMenuItems({
   isPinned?: boolean;
   isArchived: boolean;
   isOwner: boolean;
-  // Server-wide sharing kill switch (OMNIGENT_SHARING_MODE=off): disables the
+  // Server-wide sharing kill switch (PANTHEON_SHARING_MODE=off): disables the
   // Share item for everyone, independent of the per-user ownership check.
   sharingOff: boolean;
   // Single-user mode: hide the Share item entirely (no other users to share
@@ -6554,7 +6554,7 @@ export function ConversationMenuItems({
   const openSessionWindow = useOpenSessionWindow();
   const { conversationId: routeSessionId } = useParams<{ conversationId: string }>();
   const showsOwnSessionWindow = isOwnSessionWindow(conversation.id, routeSessionId);
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = usePantheonAnalytics();
   const rebasePath = useRebasePath();
   const [view, setView] = useState<"main" | "move" | "projects" | "nests">("main");
 
@@ -7745,7 +7745,7 @@ function ConversationRowImpl({
   const viewerId = useContext(ViewerIdContext);
   const resolvedViewerId = useContext(ResolvedViewerIdContext);
   const isOwner = isOwnedByViewer(conversation, viewerId);
-  // Server-wide sharing kill switch (OMNIGENT_SHARING_MODE=off) reported by
+  // Server-wide sharing kill switch (PANTHEON_SHARING_MODE=off) reported by
   // /v1/info — disables the row's Share item even for managers. Fail open
   // (share enabled) while the capability probe is still loading. From context.
   const serverInfo = useContext(ServerInfoContext);

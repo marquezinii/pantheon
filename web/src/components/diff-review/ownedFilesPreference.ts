@@ -12,8 +12,8 @@ export const MAX_REMEMBERED_OWNED_FILE_CHOICES = 200;
 const OWNED_ONLY_KEY = "owned-only";
 
 const memory = createScopedReviewMemory({
-  storageKey: "omnigent.diffReview.ownedFilesOnly",
-  changeEvent: "omnigent:owned-files-only-change",
+  storageKey: "pantheon.diffReview.ownedFilesOnly",
+  changeEvent: "pantheon:owned-files-only-change",
   maxEntries: MAX_REMEMBERED_OWNED_FILE_CHOICES,
 });
 

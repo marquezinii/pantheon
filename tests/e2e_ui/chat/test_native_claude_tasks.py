@@ -1,9 +1,9 @@
 """E2E: the tasks real Claude Code records fill the Tasks tab and the chat's task preview.
 
 Every journey runs the real ``claude`` CLI in the session terminal (the runner
-boots it through the ``claude-native`` wrapper, as ``omnigent claude`` does)
+boots it through the ``claude-native`` wrapper, as ``pantheon claude`` does)
 with the mock LLM scripting the model's turns. Claude Code executes each scripted
-tool call for real: the ``sys_journal_*`` tools travel the Omnigent MCP relay to
+tool call for real: the ``sys_journal_*`` tools travel the Pantheon MCP relay to
 the runner and the server's journal route, a background shell outlives its turn,
 the composer's Interrupt stops a turn, and Claude's own task tools fire the
 hooks the claude-native forwarder turns into session to-dos. The browser then
@@ -59,7 +59,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 _JOURNAL_TOOLS = {
-    tool: f"mcp__omnigent__sys_journal_{tool}"
+    tool: f"mcp__pantheon__sys_journal_{tool}"
     for tool in ("read", "write_plan", "write_status", "write_note")
 }
 # Pre-approve what the scripted turns call, so no permission prompt waits on a person.
@@ -98,7 +98,7 @@ def _call(tool_name: str, /, **arguments: object) -> dict[str, str]:
 
 
 def _journal_call(tool: str, /, **arguments: object) -> dict[str, str]:
-    """A scripted call to an Omnigent journal tool, e.g. ``_journal_call("read")``."""
+    """A scripted call to an Pantheon journal tool, e.g. ``_journal_call("read")``."""
     return _call(_JOURNAL_TOOLS[tool], **arguments)
 
 

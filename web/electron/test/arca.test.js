@@ -153,11 +153,11 @@ describe("dbcert refresh", () => {
     resolveDbcertPath: () => "/bin/dbcert",
   });
 
-  it("renews for Omnigent without updating kubeconfig", async () => {
+  it("renews for Pantheon without updating kubeconfig", async () => {
     const deps = dbcertDeps([{ stdout: "All credentials successfully written" }]);
     assert.deepEqual(await runDbcertRefresh(deps), { ok: true });
     assert.deepEqual(deps.calls, [
-      ["--force", "--caller-name", "omnigent", "--update-kubeconfig=false"],
+      ["--force", "--caller-name", "pantheon", "--update-kubeconfig=false"],
     ]);
   });
 
@@ -324,7 +324,7 @@ describe("arca binary resolution", () => {
 
 describe("arca connect command", () => {
   it("binds remote login and noninteractive startup to the same workspace", () => {
-    const server = "https://account.databricks.com/omnigent?o=123&test=value";
+    const server = "https://account.databricks.com/pantheon?o=123&test=value";
     const args = buildLoginArgs(server);
     assert.deepEqual(args, [
       "ssh",
@@ -338,7 +338,7 @@ describe("arca connect command", () => {
     assert.equal(buildConnectArgs(server)[7], args[6]);
   });
   it("passes the remote isaac omni host command through ssh", () => {
-    const args = buildConnectArgs("https://workspace.example.com/ml/omnigents");
+    const args = buildConnectArgs("https://workspace.example.com/ml/pantheons");
     assert.deepEqual(args.slice(0, 10), [
       "ssh",
       "-o",
@@ -347,7 +347,7 @@ describe("arca connect command", () => {
       "omni",
       "host",
       "--server",
-      "'https://workspace.example.com/ml/omnigents'",
+      "'https://workspace.example.com/ml/pantheons'",
       "--background",
       "--non-interactive",
     ]);
@@ -355,10 +355,10 @@ describe("arca connect command", () => {
   });
 
   it("quotes the URL for the remote shell so a query's `?` isn't globbed", () => {
-    const args = buildConnectArgs("https://ws.cloud.databricks.com/omnigent?o=123");
+    const args = buildConnectArgs("https://ws.cloud.databricks.com/pantheon?o=123");
     assert.equal(
       args[args.indexOf("--server") + 1],
-      "'https://ws.cloud.databricks.com/omnigent?o=123'",
+      "'https://ws.cloud.databricks.com/pantheon?o=123'",
     );
   });
 
@@ -370,18 +370,18 @@ describe("arca connect command", () => {
   it("rejects URLs smuggling shell metacharacters through path or query", () => {
     // ssh re-parses the remote command in a shell, so URL-legal but
     // shell-hostile characters must be refused, not passed through.
-    assert.throws(() => buildConnectArgs("https://ws.cloud.databricks.com/omnigent;id"));
+    assert.throws(() => buildConnectArgs("https://ws.cloud.databricks.com/pantheon;id"));
     assert.throws(() => buildConnectArgs("https://ws.cloud.databricks.com/a$(id)"));
     assert.throws(() => buildConnectArgs("https://ws.cloud.databricks.com/a'b"));
     // The ordinary workspace-mount shape stays accepted.
-    assert.doesNotThrow(() => buildConnectArgs("https://ws.cloud.databricks.com/omnigent?o=123"));
+    assert.doesNotThrow(() => buildConnectArgs("https://ws.cloud.databricks.com/pantheon?o=123"));
   });
 });
 
 describe("arca connect failures", () => {
   it("classifies managed OAuth failures without treating them as network errors", () => {
     for (const stderr of [
-      "Error: OMNIGENT_AUTH_REQUIRED: sign in",
+      "Error: PANTHEON_AUTH_REQUIRED: sign in",
       "Authentication failed (HTTP 401): rejected",
     ]) {
       assert.equal(describeConnectFailure({ code: 1, stdout: "", stderr }).errorKind, "omni-auth");
@@ -399,7 +399,7 @@ describe("arca connect failures", () => {
     const auth = describeConnectFailure({
       code: 1,
       stdout: "",
-      stderr: "Not signed in to https://srv (\u2026). Run `omnigent login https://srv` and retry.",
+      stderr: "Not signed in to https://srv (\u2026). Run `pantheon login https://srv` and retry.",
     });
     assert.equal(auth.authError, true);
     assert.match(auth.error, /isaac omni login/);
@@ -482,7 +482,7 @@ describe("startArcaConnect / connectArcaHost", () => {
 
   it("settles canceled login without waiting for a remote process exit", async () => {
     const child = fakeConnectChild();
-    const run = startArcaLogin("https://account.databricks.com/omnigent?o=123", {
+    const run = startArcaLogin("https://account.databricks.com/pantheon?o=123", {
       resolveArcaPath: () => "/bin/arca",
       spawn: () => child,
     });
@@ -501,7 +501,7 @@ describe("startArcaConnect / connectArcaHost", () => {
     ]) {
       const child = fakeConnectChild();
       const chunks = [];
-      const run = startArcaLogin("https://account.databricks.com/omnigent?o=123", {
+      const run = startArcaLogin("https://account.databricks.com/pantheon?o=123", {
         resolveArcaPath: () => "/bin/arca",
         spawn: (_file, args, opts) => {
           assert.equal(args[5], "login");
@@ -526,7 +526,7 @@ describe("startArcaConnect / connectArcaHost", () => {
 
   it("settles a timed-out login even if the child never emits exit", async () => {
     const child = fakeConnectChild();
-    const run = startArcaLogin("https://account.databricks.com/omnigent?o=123", {
+    const run = startArcaLogin("https://account.databricks.com/pantheon?o=123", {
       resolveArcaPath: () => "/bin/arca",
       spawn: () => child,
       timeoutMs: 1,

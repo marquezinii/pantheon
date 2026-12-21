@@ -7,7 +7,7 @@
     ``_build_session_list_item``).
 
 Read state is per-user and in-memory on the server (module-level dicts in
-``omnigent.server.routes.sessions``); each test resets those globals so
+``pantheon.server.routes.sessions``); each test resets those globals so
 state doesn't leak between cases. Runs without auth (``permission_store``
 is ``None``), so the caller is the single-user ``None`` identity and the
 PUT's access check short-circuits.
@@ -22,12 +22,12 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.testclient import TestClient
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.entities import Conversation
-from omnigent.errors import OmnigentError
-from omnigent.server.routes import sessions as sessions_mod
-from omnigent.server.routes._sessions import helpers as session_helpers
-from omnigent.server.routes.sessions import create_sessions_router
+from pantheon.db.db_models import workspace_scope
+from pantheon.entities import Conversation
+from pantheon.errors import PantheonError
+from pantheon.server.routes import sessions as sessions_mod
+from pantheon.server.routes._sessions import helpers as session_helpers
+from pantheon.server.routes.sessions import create_sessions_router
 
 
 class _ConversationStore:
@@ -54,8 +54,8 @@ def _build_app() -> FastAPI:
     )
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def _handle(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def _handle(request: Request, exc: PantheonError) -> JSONResponse:
         del request
         return JSONResponse(
             status_code=exc.http_status,
@@ -140,10 +140,10 @@ def test_put_mark_seen_clears_unread_and_advances_baseline(
     assert resp.status_code == 204, resp.text
     assert resp.content == b""
     assert (
-        int(first.headers["X-Omnigent-Read-State-Revision"]),
-        int(resp.headers["X-Omnigent-Read-State-Revision"]),
+        int(first.headers["X-Pantheon-Read-State-Revision"]),
+        int(resp.headers["X-Pantheon-Read-State-Revision"]),
     ) == (1_000, 1_001)
-    assert resp.headers["Access-Control-Expose-Headers"] == "X-Omnigent-Read-State-Revision"
+    assert resp.headers["Access-Control-Expose-Headers"] == "X-Pantheon-Read-State-Revision"
     key = sessions_mod._discovery_key(None)
     assert sessions_mod._read_last_seen[key]["conv_a"] == 9_000
     assert "conv_a" not in sessions_mod._read_explicit_unread.get(key, set())
@@ -161,8 +161,8 @@ def test_list_item_embeds_viewer_read_state() -> None:
 
 def test_list_item_reports_a_booting_session_as_running() -> None:
     """A parked first message or an in-flight dispatch reads as ``running``."""
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.routes._sessions import orchestration
 
     conv = _make_conversation("conv_boot")
     assert _build_item("u1", conv).status == "idle"  # type: ignore[attr-defined]
@@ -196,7 +196,7 @@ def test_list_item_reports_a_launching_sandbox_session_as_running(
     startup: str, live_status: str | None, expected: str
 ) -> None:
     """A startup still waiting on its sandbox reads as ``running`` without local launch state."""
-    from omnigent.server.startup_inputs import STARTUP_LABEL
+    from pantheon.server.startup_inputs import STARTUP_LABEL
 
     conv = _make_conversation("conv_launch")
     conv.labels[STARTUP_LABEL] = startup

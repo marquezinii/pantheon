@@ -70,7 +70,7 @@ async def _drive_no_prompt(rig: ManagedReplicas) -> None:
         assert not _events(rows, session_id), "no message may be needed to start the runner"
         # Startup is over once the runner is bound, so later reads skip it.
         await _poll(
-            client, rig.b + path, lambda body: "omnigent.startup" not in (body.get("labels") or {})
+            client, rig.b + path, lambda body: "pantheon.startup" not in (body.get("labels") or {})
         )
 
 
@@ -102,7 +102,7 @@ async def _drive_failed_launch(rig: ManagedReplicas) -> None:
             client,
             rig.b + path,
             lambda body: (
-                (body.get("labels") or {}).get("omnigent.startup") == "failed"
+                (body.get("labels") or {}).get("pantheon.startup") == "failed"
                 and any(item["type"] == "error" for item in body["items"])
             ),
             timeout=60,

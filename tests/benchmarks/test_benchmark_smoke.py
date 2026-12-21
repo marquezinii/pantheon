@@ -1,6 +1,6 @@
 """Fast smoke test for the HTTP-journey benchmark harness.
 
-Runs the real harness (boots an ``omnigent server``, no runner / no LLM /
+Runs the real harness (boots an ``pantheon server``, no runner / no LLM /
 no Databricks) with tiny counts and asserts the report shape and threshold
 logic. Runs on the normal CI lane — no creds, no ``databricks`` marker.
 
@@ -29,9 +29,9 @@ import httpx
 import psutil
 import pytest
 
-from dev.benchmarks.omnigent import journeys as bench_journeys
-from dev.benchmarks.omnigent import run as bench_run
-from dev.benchmarks.omnigent.environment import (
+from dev.benchmarks.pantheon import journeys as bench_journeys
+from dev.benchmarks.pantheon import run as bench_run
+from dev.benchmarks.pantheon.environment import (
     BenchEnvironment,
     GatedTurn,
     _close_reader,
@@ -39,9 +39,9 @@ from dev.benchmarks.omnigent.environment import (
     _stop_process_group,
     bench_child_environ,
 )
-from dev.benchmarks.omnigent.journeys import ALL_JOURNEYS, Journey, run_latency, run_throughput
-from dev.benchmarks.omnigent.measure import RunResult, aggregate, check_thresholds
-from dev.benchmarks.omnigent.schema import SCHEMA_VERSION, build_report
+from dev.benchmarks.pantheon.journeys import ALL_JOURNEYS, Journey, run_latency, run_throughput
+from dev.benchmarks.pantheon.measure import RunResult, aggregate, check_thresholds
+from dev.benchmarks.pantheon.schema import SCHEMA_VERSION, build_report
 
 _SMOKE_JOURNEYS = [
     "list_sessions",
@@ -916,12 +916,12 @@ async def test_policy_evaluate_setup_rejects_failed_warmup(response_status: int)
 
 def test_seed_creates_listable_corpus(tmp_path: Path) -> None:
     """Seed a tiny corpus and confirm it is listable as "local" with history."""
-    from dev.benchmarks.omnigent import seed as seed_mod
-    from omnigent.server.auth import RESERVED_USER_LOCAL
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from dev.benchmarks.pantheon import seed as seed_mod
+    from pantheon.server.auth import RESERVED_USER_LOCAL
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
     db_uri = f"sqlite:///{tmp_path / 'seed.db'}"
 
@@ -986,7 +986,7 @@ def test_report_markdown_renders_journey_matrix() -> None:
     The renderer feeds $GITHUB_STEP_SUMMARY; a broken cell silently degrades
     the CI matrix, so assert the exact row content, not just "contains name".
     """
-    from dev.benchmarks.omnigent.report_markdown import build_markdown
+    from dev.benchmarks.pantheon.report_markdown import build_markdown
 
     report = _markdown_report(
         {
@@ -1015,7 +1015,7 @@ def test_report_markdown_marks_skipped_and_failed_journeys() -> None:
     but no metric keys — both must render as explicit markers, never as fast
     zeros.
     """
-    from dev.benchmarks.omnigent.report_markdown import build_markdown
+    from dev.benchmarks.pantheon.report_markdown import build_markdown
 
     report = _markdown_report(
         {
@@ -1049,7 +1049,7 @@ def test_report_markdown_cross_report_matrix() -> None:
     makes them comparable at a glance, including journeys missing from one
     backend (rendered as —).
     """
-    from dev.benchmarks.omnigent.report_markdown import build_markdown
+    from dev.benchmarks.pantheon.report_markdown import build_markdown
 
     sqlite = _markdown_report(
         {
@@ -1076,37 +1076,37 @@ def test_report_markdown_cross_report_matrix() -> None:
 
 
 def test_bench_child_environ_drops_caller_session_vars() -> None:
-    """Bench processes must not inherit the enclosing Omnigent session's identity."""
+    """Bench processes must not inherit the enclosing Pantheon session's identity."""
     caller = {
         "PATH": "/usr/bin",
-        "OMNIGENT_SKIP_WEB_UI": "true",
-        "OMNIGENT_RUNNER_ZYGOTE": "0",  # a tuning knob, kept
-        "OMNIGENT_RUNNER_ID": "runner_caller",
-        "OMNIGENT_RUNNER_DELEGATED_AUTH": "token",
+        "PANTHEON_SKIP_WEB_UI": "true",
+        "PANTHEON_RUNNER_ZYGOTE": "0",  # a tuning knob, kept
+        "PANTHEON_RUNNER_ID": "runner_caller",
+        "PANTHEON_RUNNER_DELEGATED_AUTH": "token",
         "RUNNER_SERVER_URL": "http://caller:6767",
-        "OMNIGENT_PROCESS_LOG_FILE": "/home/u/.omnigent/logs/runner/runner-caller.log",
-        "OMNIGENT_TERMINAL_LAUNCH_ID": "launch_caller",
-        "OMNIGENT_REMOTE_AUTH_TOKEN": "caller-bearer",
-        "OMNIGENT_DATABRICKS_EXTRA_HEADERS": '{"X-Routing": "caller"}',
-        "OMNIGENT_HARNESS_AUTH_TOKEN": "caller-harness-token",
-        "OMNIGENT_SESSION_ID": "conv_caller",
-        "OMNIGENT_POLICY_URL": "http://caller:6767",
+        "PANTHEON_PROCESS_LOG_FILE": "/home/u/.pantheon/logs/runner/runner-caller.log",
+        "PANTHEON_TERMINAL_LAUNCH_ID": "launch_caller",
+        "PANTHEON_REMOTE_AUTH_TOKEN": "caller-bearer",
+        "PANTHEON_DATABRICKS_EXTRA_HEADERS": '{"X-Routing": "caller"}',
+        "PANTHEON_HARNESS_AUTH_TOKEN": "caller-harness-token",
+        "PANTHEON_SESSION_ID": "conv_caller",
+        "PANTHEON_POLICY_URL": "http://caller:6767",
     }
 
     assert bench_child_environ(caller) == {
         "PATH": "/usr/bin",
-        "OMNIGENT_SKIP_WEB_UI": "true",
-        "OMNIGENT_RUNNER_ZYGOTE": "0",
+        "PANTHEON_SKIP_WEB_UI": "true",
+        "PANTHEON_RUNNER_ZYGOTE": "0",
     }
 
 
 def test_caller_session_env_literals_match_the_runtime() -> None:
     """Names kept as literals (no cheap public constant) must track the runtime."""
-    from dev.benchmarks.omnigent.environment import _CALLER_SESSION_ENV_VARS
-    from omnigent.chat import _REMOTE_AUTH_TOKEN_ENV
-    from omnigent.runner.native import orchestration
-    from omnigent.runtime.harnesses.paths import HARNESS_TMP_PARENT_ENV_VAR
-    from omnigent.runtime.harnesses.process_manager import _HARNESS_AUTH_TOKEN_ENV
+    from dev.benchmarks.pantheon.environment import _CALLER_SESSION_ENV_VARS
+    from pantheon.chat import _REMOTE_AUTH_TOKEN_ENV
+    from pantheon.runner.native import orchestration
+    from pantheon.runtime.harnesses.paths import HARNESS_TMP_PARENT_ENV_VAR
+    from pantheon.runtime.harnesses.process_manager import _HARNESS_AUTH_TOKEN_ENV
 
     assert {
         _REMOTE_AUTH_TOKEN_ENV,
@@ -1115,7 +1115,7 @@ def test_caller_session_env_literals_match_the_runtime() -> None:
     } <= _CALLER_SESSION_ENV_VARS
     # The native policy hooks' env is built from literals in orchestration.
     source = Path(orchestration.__file__).read_text()
-    for name in ("OMNIGENT_SESSION_ID", "OMNIGENT_POLICY_URL"):
+    for name in ("PANTHEON_SESSION_ID", "PANTHEON_POLICY_URL"):
         assert f'policy_env["{name}"]' in source
         assert name in _CALLER_SESSION_ENV_VARS
 
@@ -1174,7 +1174,7 @@ def test_stop_process_group_kills_descendants_that_ignore_sigterm(tmp_path: Path
 def test_teardown_kills_terminals_under_the_bench_tmpdir() -> None:
     """A runner's leftover REPL tmux server under the bench TMPDIR is killed."""
     env = BenchEnvironment()
-    terminal_dir = env._child_tmp / "omnigent-terminal-test"
+    terminal_dir = env._child_tmp / "pantheon-terminal-test"
     terminal_dir.mkdir(parents=True)
     socket_path = terminal_dir / "tmux.sock"
     subprocess.run(["tmux", "-S", str(socket_path), "new-session", "-d", "sleep 60"], check=True)
@@ -1366,7 +1366,7 @@ def test_sigterm_mid_run_leaves_no_processes(tmp_path: Path) -> None:
 # Swallows the first cancellation the way anyio inside httpx can, then expects a retry.
 _SWALLOWING_RUN = """
 import argparse, asyncio, os, signal, sys
-from dev.benchmarks.omnigent import run as bench_run
+from dev.benchmarks.pantheon import run as bench_run
 
 async def fake_run_benchmark(args, *, teardown_started=None):
     os.kill(os.getpid(), signal.SIGTERM)
@@ -1423,15 +1423,15 @@ _PROMPT_READY = "\\342\\235\\257 "
 def _fake_cli(
     tmp_path: Path, calls: Path, *, drain: str = "exit 0", ready: str = _TOOLBAR_READY
 ) -> Path:
-    """A stand-in `omnigent`: logs each call, and prints a slow REPL for `polly`.
+    """A stand-in `pantheon`: logs each call, and prints a slow REPL for `polly`.
 
     :param drain: Shell run for a draining `host stop --all` (no `--daemon-only`).
     :param ready: What `polly` prints once its REPL is ready.
     """
-    fake = tmp_path / "omnigent"
+    fake = tmp_path / "pantheon"
     fake.write_text(
         "#!/bin/sh\n"
-        f'echo "$* | $OMNIGENT_DATA_DIR | $OMNIGENT_CONFIG_HOME" >> {calls}\n'
+        f'echo "$* | $PANTHEON_DATA_DIR | $PANTHEON_CONFIG_HOME" >> {calls}\n'
         f'if [ "$*" = "host stop --all" ]; then {drain}; fi\n'
         'if [ "$1" = polly ]; then\n'
         "  printf 'Launching your agent\\n'; sleep 0.5\n"
@@ -1455,13 +1455,13 @@ def _fake_cli(
 async def test_cli_startup_stops_only_its_own_daemons(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, drain: str, falls_back: bool
 ) -> None:
-    """cli_startup must never run `omnigent stop`, which kills any local server.
+    """cli_startup must never run `pantheon stop`, which kills any local server.
 
     Teardown drains the last session first; if that fails or hangs, it still
     stops the journey's daemons.
     """
     calls = tmp_path / "calls.txt"
-    monkeypatch.setenv("OMNIGENT_BIN", str(_fake_cli(tmp_path, calls, drain=drain)))
+    monkeypatch.setenv("PANTHEON_BIN", str(_fake_cli(tmp_path, calls, drain=drain)))
     monkeypatch.setattr(bench_journeys, "_CLI_DRAIN_TIMEOUT_S", 0.5)
     env = cast(BenchEnvironment, _CliStubEnv(tmp_path))
     journey = ALL_JOURNEYS["cli_startup"]
@@ -1471,15 +1471,15 @@ async def test_cli_startup_stops_only_its_own_daemons(
     await journey.run_prepare(env, ctx)
     await journey.run_teardown(env, ctx)
 
-    scoped = f"{cli_env['OMNIGENT_DATA_DIR']} | {cli_env['OMNIGENT_CONFIG_HOME']}"
+    scoped = f"{cli_env['PANTHEON_DATA_DIR']} | {cli_env['PANTHEON_CONFIG_HOME']}"
     assert calls.read_text().splitlines() == [
         f"host stop --all --daemon-only | {scoped}",  # prepare: daemons only, fast
         f"host stop --all | {scoped}",  # teardown: drain the last session first
         *([f"host stop --all --daemon-only | {scoped}"] if falls_back else []),
     ]
-    assert Path(cli_env["OMNIGENT_DATA_DIR"]).is_relative_to(tmp_path)
+    assert Path(cli_env["PANTHEON_DATA_DIR"]).is_relative_to(tmp_path)
     # Pre-set theme, so the first-run picker doesn't stand in for the REPL.
-    assert "theme: light" in (Path(cli_env["OMNIGENT_CONFIG_HOME"]) / "config.yaml").read_text()
+    assert "theme: light" in (Path(cli_env["PANTHEON_CONFIG_HOME"]) / "config.yaml").read_text()
 
 
 @pytest.mark.skipif(not hasattr(os, "killpg"), reason="fake CLI is a POSIX shell script")
@@ -1492,7 +1492,7 @@ async def test_cli_startup_times_until_the_repl_is_ready(
 ) -> None:
     """The spinner line is not readiness; the timed CLI runs in the scoped dirs."""
     calls = tmp_path / "calls.txt"
-    monkeypatch.setenv("OMNIGENT_BIN", str(_fake_cli(tmp_path, calls, ready=ready)))
+    monkeypatch.setenv("PANTHEON_BIN", str(_fake_cli(tmp_path, calls, ready=ready)))
     env = cast(BenchEnvironment, _CliStubEnv(tmp_path))
     journey = ALL_JOURNEYS["cli_startup"]
 

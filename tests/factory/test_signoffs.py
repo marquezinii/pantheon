@@ -7,19 +7,19 @@ from collections.abc import Iterator
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.factory import identities, sign_off_actions, tickets
-from omnigent.factory.access import FactoryCaller
-from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-from omnigent.factory.project_settings import factory_settings
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.work_rules import software_template, work_rules_fingerprint
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.errors import PantheonError
+from pantheon.factory import identities, sign_off_actions, tickets
+from pantheon.factory.access import FactoryCaller
+from pantheon.factory.identity_store import SqlAlchemyProjectIdentityStore
+from pantheon.factory.project_settings import factory_settings
+from pantheon.factory.runtime import FactoryRuntime
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.factory.work_rules import software_template, work_rules_fingerprint
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 OWNER, EDITOR, MANAGER = "owner@example.com", "editor@example.com", "manager@example.com"
 
@@ -79,7 +79,7 @@ def _working_as(db_uri: str, project: str, identity: str, *, active: bool = True
 
 def test_explicit_sign_off_journey(board: tuple[FactoryRuntime, str]) -> None:
     """Snapshot signing preserves existing authority, ask semantics and human audit attribution."""
-    from omnigent.errors import ErrorCode
+    from pantheon.errors import ErrorCode
 
     factory, project = board
     owner, manager, editor = [_caller(board, person) for person in (OWNER, MANAGER, EDITOR)]
@@ -111,13 +111,13 @@ def test_explicit_sign_off_journey(board: tuple[FactoryRuntime, str]) -> None:
     ):
         refused = sign_off_actions.get_sign_offs(factory, caller, ticket)
         assert all(not item["eligible"] and item["action"] is None for item in refused["pending"])
-        with pytest.raises(OmnigentError) as error:
+        with pytest.raises(PantheonError) as error:
             sign_off_actions.approve_sign_off(
                 factory, caller, ticket, key="product-ok", snapshot=refused["snapshot"]
             )
         assert error.value.code == ErrorCode.FORBIDDEN
     for key in ("approved", "owner-ok", "gate-ok", "approved-pr1"):
-        with pytest.raises(OmnigentError) as error:
+        with pytest.raises(PantheonError) as error:
             sign_off_actions.approve_sign_off(
                 factory, manager, ticket, key=key, snapshot=view["snapshot"]
             )
@@ -127,7 +127,7 @@ def test_explicit_sign_off_journey(board: tuple[FactoryRuntime, str]) -> None:
     )
     assert [item["key"] for item in signed["pending"]] == ["risk-ok"]
     assert tickets.get_ticket(factory, manager, ticket)["ask"] is not None
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         sign_off_actions.approve_sign_off(
             factory, manager, ticket, key="risk-ok", snapshot=view["snapshot"]
         )
@@ -152,7 +152,7 @@ def test_explicit_sign_off_journey(board: tuple[FactoryRuntime, str]) -> None:
 
 def test_sign_off_snapshot_and_revocation(board: tuple[FactoryRuntime, str]) -> None:
     """Old views cannot be replayed after policy, content or access changes."""
-    from omnigent.errors import ErrorCode
+    from pantheon.errors import ErrorCode
 
     factory, project = board
     changed = software_template().document()
@@ -174,7 +174,7 @@ def test_sign_off_snapshot_and_revocation(board: tuple[FactoryRuntime, str]) -> 
     ):
         view = sign_off_actions.get_sign_offs(factory, _caller(board, MANAGER), ticket)
         mutate()
-        with pytest.raises(OmnigentError) as error:
+        with pytest.raises(PantheonError) as error:
             sign_off_actions.approve_sign_off(
                 factory, manager, ticket, key="risk-ok", snapshot=view["snapshot"]
             )
@@ -185,7 +185,7 @@ def test_sign_off_snapshot_and_revocation(board: tuple[FactoryRuntime, str]) -> 
             factory.access_provider.revoke(owner.project, MANAGER, actor=OWNER)
         else:
             factory.access_provider.grant(owner.project, MANAGER, level, actor=OWNER)
-        with pytest.raises(OmnigentError) as error:
+        with pytest.raises(PantheonError) as error:
             sign_off_actions.approve_sign_off(
                 factory, manager, ticket, key="risk-ok", snapshot=view["snapshot"]
             )
@@ -212,7 +212,7 @@ def test_concurrent_sign_offs(board: tuple[FactoryRuntime, str]) -> None:
     """Two simultaneous submissions of one requirement produce exactly one audited decision."""
     from concurrent.futures import ThreadPoolExecutor
 
-    from omnigent.errors import ErrorCode
+    from pantheon.errors import ErrorCode
 
     factory, _project = board
     owner = _caller(board, OWNER)
@@ -225,7 +225,7 @@ def test_concurrent_sign_offs(board: tuple[FactoryRuntime, str]) -> None:
                 factory, owner, ticket, key="risk-ok", snapshot=snapshot
             )
             return "accepted"
-        except OmnigentError as exc:
+        except PantheonError as exc:
             assert exc.code == ErrorCode.CONFLICT
             return "conflict"
 
@@ -264,7 +264,7 @@ def test_reviewer_handover_journey(
     for session, sha in zip(sessions, ("a" * 40, "b" * 40), strict=True):
         approve(session, sha)
     replacement = _working_as(db_uri, project, first)
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         approve(sessions[0], "c" * 40)
     approve(replacement, "d" * 40)
     identities.delete_identity(factory, _caller(board, OWNER), first)
@@ -336,7 +336,7 @@ def test_reviewer_approval_locks_its_active_session_binding(
 
     stored = factory.tickets.get_ticket(project, approved_ticket)
     assert stored is not None and {"key": "approved", "value": "a" * 40} in stored.labels
-    with pytest.raises(OmnigentError, match="Only the project owner or its reviewer"):
+    with pytest.raises(PantheonError, match="Only the project owner or its reviewer"):
         approve("b" * 40)
 
 
@@ -378,7 +378,7 @@ def test_reviewer_approval_rechecks_authority_before_write(
 
     monkeypatch.setattr(factory.tickets, method, change_before_write)
     refusal = "Only the project owner or its reviewer"
-    with pytest.raises(OmnigentError, match=refusal):
+    with pytest.raises(PantheonError, match=refusal):
         labels = [{"key": "approved", "value": "a" * 40}]
         if ticket:
             tickets.update_ticket(factory, caller, ticket, add_labels=labels)
@@ -411,7 +411,7 @@ def test_reviewer_approval_retains_the_manager_authors_level_cap(
     monkeypatch.setattr(tickets, "given_sign_offs", capture_effective_level)
     before = factory.tickets.get_ticket(project, ticket)
     events = factory.tickets.list_events(project, ticket).items
-    with pytest.raises(OmnigentError, match="Only the project owner or its reviewer"):
+    with pytest.raises(PantheonError, match="Only the project owner or its reviewer"):
         tickets.update_ticket(
             factory,
             caller,
@@ -429,7 +429,7 @@ def test_agent_ask_needs_a_question(
     board: tuple[FactoryRuntime, str], db_uri: str, value: str, write: str
 ) -> None:
     # Empty explicit agent asks fail before changing labels or recording activity.
-    from omnigent.errors import ErrorCode
+    from pantheon.errors import ErrorCode
 
     factory, project = board
     ticket = tickets.create_ticket(factory, _caller(board, EDITOR), title="Confirm wording")["id"]
@@ -437,7 +437,7 @@ def test_agent_ask_needs_a_question(
     agent = _caller(board, OWNER, _working_as(db_uri, project, role))
     before = tickets.get_ticket(factory, agent, ticket)
     events = tickets.list_events(factory, agent, ticket)
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         if write == "create":
             tickets.create_ticket(
                 factory,
@@ -565,8 +565,8 @@ def test_routed_ask_journey(board: tuple[FactoryRuntime, str], db_uri: str) -> N
 
 
 def test_configured_kind_policy_grid() -> None:
-    from omnigent.factory.signoffs import applies
-    from omnigent.factory.work_rules import ApprovalCondition, ApprovalRule
+    from pantheon.factory.signoffs import applies
+    from pantheon.factory.work_rules import ApprovalCondition, ApprovalRule
 
     rules = software_template()
     for condition, expected in [
@@ -582,10 +582,10 @@ def test_configured_kind_policy_grid() -> None:
 
 
 def test_approval_rules_replace_implicit_requirements() -> None:
-    from omnigent.factory.role_guidance import LEAD_SKILL, _kind_policy_applied, for_session
-    from omnigent.factory.signoffs import land_gate, pending_sign_offs
-    from omnigent.factory.stages import default_stages
-    from omnigent.factory.work_rules import default_work_rules
+    from pantheon.factory.role_guidance import LEAD_SKILL, _kind_policy_applied, for_session
+    from pantheon.factory.signoffs import land_gate, pending_sign_offs
+    from pantheon.factory.stages import default_stages
+    from pantheon.factory.work_rules import default_work_rules
 
     document = default_work_rules().document()
     labels = [{"key": "kind", "value": "feature"}, {"key": "risk"}]

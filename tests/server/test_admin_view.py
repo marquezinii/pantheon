@@ -4,9 +4,9 @@ import asyncio
 
 import pytest
 
-from omnigent.server.auth import AdminViewMiddleware, effective_admin
-from omnigent.server.permissions import resolved_allows, resolved_level
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.server.auth import AdminViewMiddleware, effective_admin
+from pantheon.server.permissions import resolved_allows, resolved_level
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 
 @pytest.mark.asyncio
@@ -32,8 +32,8 @@ async def test_admin_view_is_scoped_to_each_connection(transport: str, db_uri: s
             middleware({"type": transport, "headers": headers, "expected": enabled}, None, None)
             for headers, enabled in [
                 ([], True),
-                ([(b"cookie", b"omnigent_admin_view=off")], False),
-                ([(b"cookie", b"omnigent_admin_view=on")], True),
+                ([(b"cookie", b"pantheon_admin_view=off")], False),
+                ([(b"cookie", b"pantheon_admin_view=on")], True),
             ]
         )
     )

@@ -11,18 +11,18 @@ from types import SimpleNamespace
 from typing import Any
 from unittest import mock
 
-from omnigent.errors import ErrorCode
-from omnigent.host import connect as connect_module
-from omnigent.host.frames import (
+from pantheon.errors import ErrorCode
+from pantheon.host import connect as connect_module
+from pantheon.host.frames import (
     HostImportLocalCancelFrame,
     HostImportLocalFrame,
     HostImportLocalProgressFrame,
     HostImportLocalProgressStopFrame,
     decode_host_frame,
 )
-from omnigent.server.feature_flags import Feature
-from omnigent.server.routes import imports as imports_module
-from omnigent.session_import.errors import ImportErrorCode, import_code_is_retryable
+from pantheon.server.feature_flags import Feature
+from pantheon.server.routes import imports as imports_module
+from pantheon.session_import.errors import ImportErrorCode, import_code_is_retryable
 from tests._helpers.import_host_harness import (
     HOST_ID,
     ImportPatchTestCase,

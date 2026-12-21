@@ -11,18 +11,18 @@ import pytest
 from sqlalchemy import event, select, text
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import SqlConversationItem, SqlConversationLabel, workspace_scope
-from omnigent.entities.conversation import MessageData, NewConversationItem, StartupInputOptions
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.stores.automatic_updates import EXPIRED_AUTOMATIC_LABEL, parse_automatic_expiry
-from omnigent.stores.conversation_store import (
+from pantheon.db.db_models import SqlConversationItem, SqlConversationLabel, workspace_scope
+from pantheon.entities.conversation import MessageData, NewConversationItem, StartupInputOptions
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.stores.automatic_updates import EXPIRED_AUTOMATIC_LABEL, parse_automatic_expiry
+from pantheon.stores.conversation_store import (
     MAX_PENDING_INPUTS,
     PENDING_INPUT_RESPONSE_ID,
     STARTUP_LABEL,
     DeliveryClaim,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.factory_delivery import receipt_bucket
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.factory_delivery import receipt_bucket
 from tests._helpers.statements import recorded_statements
 
 
@@ -56,7 +56,7 @@ def test_append_delivery_claim(db_uri, conversation_db_uri, complete, superseded
     claim = DeliveryClaim(worker.id, label_key, pin, item.stable_id, complete=complete)
 
     if superseded:
-        with pytest.raises(OmnigentError, match="Delivery claim changed") as error:
+        with pytest.raises(PantheonError, match="Delivery claim changed") as error:
             store.append(router.id, [item], delivery_claim=claim)
         assert error.value.code == ErrorCode.CONFLICT
         assert store.get_item(router.id, item.stable_id) is None
@@ -172,7 +172,7 @@ def test_pending_input_cleanup_rolls_back_labels_and_deletions_together(db_uri, 
 
     with monkeypatch.context() as patch:
         patch.setattr(
-            "omnigent.stores.conversation_store.sqlalchemy_store._upsert_labels", fail_label_write
+            "pantheon.stores.conversation_store.sqlalchemy_store._upsert_labels", fail_label_write
         )
         with pytest.raises(RuntimeError, match="storage failure"):
             store.settle_pending_inputs(session.id, cancel=True)
@@ -226,7 +226,7 @@ def test_native_receipt_replaces_pending_row_once_and_keeps_order(db_uri, conver
 def test_factory_receipt_queries_are_absent_from_ordinary_inputs(db_uri, status, monkeypatch):
     # Keep updated_at unchanged so a second boundary cannot add an ORM flush.
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: 1_800_000_000
+        "pantheon.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: 1_800_000_000
     )
     store = SqlAlchemyConversationStore(db_uri)
     conversation = store.create_conversation()
@@ -258,8 +258,8 @@ def test_factory_receipt_queries_are_absent_from_ordinary_inputs(db_uri, status,
 def test_full_factory_receipt_bucket_defers_then_prunes(db_uri):
     import time
 
-    from omnigent.db.db_models import LABEL_VALUE_MAX_LEN
-    from omnigent.stores.factory_delivery import (
+    from pantheon.db.db_models import LABEL_VALUE_MAX_LEN
+    from pantheon.stores.factory_delivery import (
         RECEIPT_MAX_AGE,
         FactoryDeliveryCollision,
         FactoryDeliveryDeferred,
@@ -281,7 +281,7 @@ def test_full_factory_receipt_bucket_defers_then_prunes(db_uri):
         assert store.transition_pending_input(
             conversation.id, saved.id, expected="in_progress", status=None
         )
-    with pytest.raises(OmnigentError, match="receipt bucket is full"):
+    with pytest.raises(PantheonError, match="receipt bucket is full"):
         store.append(conversation.id, [originals[-1]])
     assert store.list_pending_inputs(conversation.id) == []
     # A pre-receipt server can already have saved this id while the bucket is full.
@@ -332,7 +332,7 @@ def test_full_factory_receipt_bucket_defers_then_prunes(db_uri):
 def test_factory_fingerprint_streams_content_and_preserves_identity(monkeypatch):
     import json
 
-    from omnigent.stores.factory_delivery import delivery_fingerprint
+    from pantheon.stores.factory_delivery import delivery_fingerprint
 
     item = _input("🧪" * 1_000_000, factory_source=True, created_by="author@example.com")
     dumps = json.dumps
@@ -429,7 +429,7 @@ def test_bound_pending_read_and_failed_claim_does_not_change_history(db_uri):
     store = SqlAlchemyConversationStore(db_uri)
     session = store.create_conversation()
     saved = store.append(session.id, [_input() for _ in range(MAX_PENDING_INPUTS)])
-    with pytest.raises(OmnigentError, match="Too many messages"):
+    with pytest.raises(PantheonError, match="Too many messages"):
         store.append(session.id, [_input()])
     assert not store.transition_pending_input(
         session.id, saved[0].id, expected="failed", status="completed"
@@ -450,7 +450,7 @@ def test_bound_pending_read_and_failed_claim_does_not_change_history(db_uri):
 
 
 def test_pending_input_probe_matches_its_unbatched_form(db_uri):
-    from omnigent.stores.conversation_store import ConversationStore
+    from pantheon.stores.conversation_store import ConversationStore
 
     store = SqlAlchemyConversationStore(db_uri)
     ids = sorted(store.create_conversation().id for _ in range(3))
@@ -574,7 +574,7 @@ def test_host_pagination_and_workspace_isolation(db_uri):
     with store._session("test_host_query_plan") as db:
         plan = db.execute(
             text(
-                "EXPLAIN QUERY PLAN SELECT id FROM omnigent_conversation_metadata "
+                "EXPLAIN QUERY PLAN SELECT id FROM pantheon_conversation_metadata "
                 "WHERE workspace_id=0 AND host_id=:host AND id>:after ORDER BY id LIMIT 2"
             ),
             {"host": bytes.fromhex(host_id), "after": bytes.fromhex(ids[0])},
@@ -620,8 +620,8 @@ def _with_input(store, session_id, status="in_progress"):
 @pytest.mark.parametrize("conversation_db_uri", ["shared", "separate"], indirect=True)
 def test_host_startup_work_page_lists_only_sessions_with_startup_work(db_uri, conversation_db_uri):
     """A page examines the next bound ids and returns those startup recovery may act on."""
-    from omnigent.server.managed_hosts import MOVE_CLAIM_RUNNER_ID_PREFIX, new_move_claim
-    from omnigent.stores.automatic_updates import record_expired_automatic
+    from pantheon.server.managed_hosts import MOVE_CLAIM_RUNNER_ID_PREFIX, new_move_claim
+    from pantheon.stores.automatic_updates import record_expired_automatic
 
     store = SqlAlchemyConversationStore(db_uri, conversation_storage_location=conversation_db_uri)
     host_id = uuid4().hex
@@ -706,7 +706,7 @@ def test_host_startup_work_page_reads_are_bounded_by_the_page(db_uri):
     # One window read, then one read per startup signal over that window's ids.
     assert len(executed) == 3, executed
     expected_index = {
-        "omnigent_conversation_metadata": "ix_conversation_metadata_host_id",
+        "pantheon_conversation_metadata": "ix_conversation_metadata_host_id",
         "conversation_items": "ix_conversation_items_response_id",
         "conversation_labels": "sqlite_autoindex_conversation_labels_1",
     }
@@ -819,7 +819,7 @@ async def test_deleting_conversation_deletes_pending_input(db_uri):
 def test_fork_does_not_copy_undelivered_messages(db_uri, cancelled):
     store = SqlAlchemyConversationStore(db_uri)
     session = store.create_conversation()
-    store.set_labels(session.id, {"omnigent.startup": "pending"})
+    store.set_labels(session.id, {"pantheon.startup": "pending"})
     [saved] = store.append(session.id, [_input()])
     if cancelled:
         assert store.transition_pending_input(
@@ -833,7 +833,7 @@ def test_fork_does_not_copy_undelivered_messages(db_uri, cancelled):
     fork = store.fork_conversation(session.id)
     assert store.list_pending_inputs(fork.id) == []
     assert store.list_items(fork.id).data == []
-    assert "omnigent.startup" not in fork.labels
+    assert "pantheon.startup" not in fork.labels
 
 
 def test_pending_payload_and_options_use_item_encoding_hooks(db_uri):

@@ -1,9 +1,9 @@
 ---
 name: dogfood-from-source
-description: Set up macOS dogfooding from a source checkout — build the Omnigent desktop app from source to replace /Applications/Omnigent.app, then run this checkout's web UI (`just dev ui`) against a remote or Databricks-hosted server over HTTPS so the desktop app can connect to it. Load when the user asks to "build the desktop app from source", "replace my Omnigent.app", "dogfood my branch", "run the local UI against <server>", or hits ERR_CERT_AUTHORITY_INVALID / missing-token errors from `just dev ui`.
+description: Set up macOS dogfooding from a source checkout — build the Pantheon desktop app from source to replace /Applications/Pantheon.app, then run this checkout's web UI (`just dev ui`) against a remote or Databricks-hosted server over HTTPS so the desktop app can connect to it. Load when the user asks to "build the desktop app from source", "replace my Pantheon.app", "dogfood my branch", "run the local UI against <server>", or hits ERR_CERT_AUTHORITY_INVALID / missing-token errors from `just dev ui`.
 ---
 
-# Dogfood Omnigent from source (macOS)
+# Dogfood Pantheon from source (macOS)
 
 Two independent parts; do only what the user asks for:
 
@@ -15,7 +15,7 @@ workspace: `https://<workspace-host>/?o=<org-id>`).
 
 ## 1. Build and install the desktop app
 
-`pnpm run build:mac` makes the **Omnigent Dev** package (`ai.omnigent.desktop-dev`),
+`pnpm run build:mac` makes the **Pantheon Dev** package (`ai.pantheon.desktop-dev`),
 which keeps its own app data (see `web/electron/README.md`, "Build a
 distributable"). To *replace* the installed app and keep its servers, cookies and
 settings, build with the production identity instead. The release identity's
@@ -35,25 +35,25 @@ security find-identity -v -p codesigning   # pick an "Apple Development: …" ha
 Takes a few minutes; run it in the background. If there is no signing identity,
 stop and ask: an unsigned build can't reuse the installed app's keychain items.
 
-Verify, then swap it in. Quitting closes the user's Omnigent windows; tell them
-first. Run this as one block: it touches `/Applications/Omnigent.app` only after
+Verify, then swap it in. Quitting closes the user's Pantheon windows; tell them
+first. Run this as one block: it touches `/Applications/Pantheon.app` only after
 the new bundle verifies and has been staged in the backup folder, it moves the
 installed app to the backup, and it never overwrites an existing backup.
 
 ```sh
 ROOT=$(git rev-parse --show-toplevel)
-APP="$ROOT/web/electron/dist/mac-arm64/Omnigent.app"   # dist/mac/ on x64
-BACKUP_DIR=~/omnigent-app-backup
-BACKUP="$BACKUP_DIR/Omnigent-<version>.app"
-STAGED="$BACKUP_DIR/staged/Omnigent.app"
-if [ "$(defaults read "$APP/Contents/Info.plist" CFBundleIdentifier)" = ai.omnigent.desktop ] &&
+APP="$ROOT/web/electron/dist/mac-arm64/Pantheon.app"   # dist/mac/ on x64
+BACKUP_DIR=~/pantheon-app-backup
+BACKUP="$BACKUP_DIR/Pantheon-<version>.app"
+STAGED="$BACKUP_DIR/staged/Pantheon.app"
+if [ "$(defaults read "$APP/Contents/Info.plist" CFBundleIdentifier)" = ai.pantheon.desktop ] &&
    codesign --verify --deep --strict "$APP" &&
    [ ! -e "$BACKUP" ] && [ ! -e "$STAGED" ] &&
    mkdir -p "$BACKUP_DIR/staged" && ditto "$APP" "$STAGED"; then
-  osascript -e 'tell application id "ai.omnigent.desktop" to quit'
-  while pgrep -f /Applications/Omnigent.app/Contents/MacOS/Omnigent >/dev/null; do sleep 1; done
-  { [ ! -e /Applications/Omnigent.app ] || mv /Applications/Omnigent.app "$BACKUP"; } &&
-    mv "$STAGED" /Applications/Omnigent.app && open /Applications/Omnigent.app
+  osascript -e 'tell application id "ai.pantheon.desktop" to quit'
+  while pgrep -f /Applications/Pantheon.app/Contents/MacOS/Pantheon >/dev/null; do sleep 1; done
+  { [ ! -e /Applications/Pantheon.app ] || mv /Applications/Pantheon.app "$BACKUP"; } &&
+    mv "$STAGED" /Applications/Pantheon.app && open /Applications/Pantheon.app
 else
   echo "Not installed: bundle check failed, or the backup or staged path exists." >&2
 fi
@@ -65,7 +65,7 @@ fi
 - macOS may ask once whether the new build may use its keychain item: Always Allow.
 - Set the app's updates to manual: the update feed serves signed releases that
   won't install over, or will replace, a source build.
-- To restore: quit, then move the backup back to `/Applications/Omnigent.app`.
+- To restore: quit, then move the backup back to `/Applications/Pantheon.app`.
 
 ## 2. Run the UI against a server
 
@@ -118,7 +118,7 @@ To run a Linux host from the latest `main` and keep it updated, use
 ## Hand-off
 
 Tell the user the commit built, the backup path, and the UI URL, and how to
-check it: open Omnigent and confirm their servers and sessions are intact; add
+check it: open Pantheon and confirm their servers and sessions are intact; add
 `https://localhost:<port>/` as a server in the desktop app and confirm it
 connects and lists the server's sessions; edit a file under `web/src/` and see it
 reload (without `--prod`).

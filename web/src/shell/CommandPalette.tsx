@@ -266,7 +266,7 @@ export function CommandPalette({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         aria-describedby={undefined}
-        // Mobile: a top-anchored full-screen sheet sized to --omnigent-viewport-height,
+        // Mobile: a top-anchored full-screen sheet sized to --pantheon-viewport-height,
         // so the input and results sit above the soft keyboard. sm:max-w-full
         // overrides DialogContent's sm:max-w-sm between 640px and md.
         className={cn(
@@ -279,13 +279,13 @@ export function CommandPalette({
           isMobile
             ? {
                 top: 0,
-                height: "var(--omnigent-viewport-height, 100dvh)",
-                maxHeight: "var(--omnigent-viewport-height, 100dvh)",
+                height: "var(--pantheon-viewport-height, 100dvh)",
+                maxHeight: "var(--pantheon-viewport-height, 100dvh)",
                 // Pad both insets: the macOS title bar or safe-top clears the window
                 // controls or notch; safe-bottom keeps the last row above the home
                 // indicator when the keyboard is closed (the viewport then spans it).
-                paddingTop: "var(--mac-titlebar-height, var(--omnigent-safe-top, 0px))",
-                paddingBottom: "var(--omnigent-safe-bottom, 0px)",
+                paddingTop: "var(--mac-titlebar-height, var(--pantheon-safe-top, 0px))",
+                paddingBottom: "var(--pantheon-safe-bottom, 0px)",
               }
             : undefined
         }

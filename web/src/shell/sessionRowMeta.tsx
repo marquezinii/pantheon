@@ -60,7 +60,7 @@ function sessionEnvironmentLabel(
     : "Remote";
 }
 
-/** A managed-sandbox session's repo name from its first `omnigent.sandbox.repo` label; null otherwise. */
+/** A managed-sandbox session's repo name from its first `pantheon.sandbox.repo` label; null otherwise. */
 export function sessionRepoName(conversation: Conversation): string | null {
   const labels = conversation.labels ?? {};
   const workspace = labels[`${SANDBOX_REPO_LABEL_KEY}.0`] ?? labels[SANDBOX_REPO_LABEL_KEY];

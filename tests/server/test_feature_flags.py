@@ -8,8 +8,8 @@ from unittest import mock
 
 import pytest
 
-from omnigent.server import feature_flags
-from omnigent.server.feature_flags import (
+from pantheon.server import feature_flags
+from pantheon.server.feature_flags import (
     FEATURE_DEFINITIONS,
     FEATURES_ENV_VAR,
     Feature,
@@ -87,7 +87,7 @@ def test_unset_or_empty_uses_feature_defaults(environ: dict[str, str]) -> None:
         "shared_session_updates_socket": False,
         "reduced_ui_polling": True,
         "pull_requests_v2": False,
-        "pull_request_open_in_omnigent": False,
+        "pull_request_open_in_pantheon": False,
         "pull_request_metadata_sdk": False,
         "factory": False,
         "terminal_theme_colors": False,
@@ -251,12 +251,12 @@ def test_retired_gadgets_flag_never_touches_spaces() -> None:
 
 
 def test_removed_harness_install_variable_fails_with_migration_hint() -> None:
-    with pytest.raises(ValueError, match="OMNIGENT_FEATURES=harness_install"):
-        resolve_feature_flags({"OMNIGENT_HARNESS_INSTALL_ENABLED": "1"})
+    with pytest.raises(ValueError, match="PANTHEON_FEATURES=harness_install"):
+        resolve_feature_flags({"PANTHEON_HARNESS_INSTALL_ENABLED": "1"})
 
 
 def test_removed_harness_install_variable_allows_explicit_off() -> None:
-    flags = resolve_feature_flags({"OMNIGENT_HARNESS_INSTALL_ENABLED": "0"})
+    flags = resolve_feature_flags({"PANTHEON_HARNESS_INSTALL_ENABLED": "0"})
 
     assert not flags.enabled(Feature.HARNESS_INSTALL)
 
@@ -372,17 +372,17 @@ def test_shared_session_updates_socket_is_an_opt_in_frontend_feature() -> None:
     [
         ("", False),
         ("pull_requests_v2", True),
-        ("pull_requests_v2,-pull_request_open_in_omnigent", False),
-        ("pull_request_open_in_omnigent", True),
+        ("pull_requests_v2,-pull_request_open_in_pantheon", False),
+        ("pull_request_open_in_pantheon", True),
     ],
 )
-def test_pull_request_open_in_omnigent_follows_pull_requests_v2_unless_named(
+def test_pull_request_open_in_pantheon_follows_pull_requests_v2_unless_named(
     override: str, enabled: bool
 ) -> None:
     flags = resolve_feature_flags({FEATURES_ENV_VAR: override})
 
-    assert flags.enabled(Feature.PULL_REQUEST_OPEN_IN_OMNIGENT) is enabled
-    assert flags.frontend_dict()["pull_request_open_in_omnigent"] is enabled
+    assert flags.enabled(Feature.PULL_REQUEST_OPEN_IN_PANTHEON) is enabled
+    assert flags.frontend_dict()["pull_request_open_in_pantheon"] is enabled
 
 
 @pytest.mark.parametrize(
@@ -430,11 +430,11 @@ def test_a_following_feature_on_automatic_takes_its_policys_new_value() -> None:
         for definition in FEATURE_DEFINITIONS
     )
 
-    assert Feature.PULL_REQUEST_OPEN_IN_OMNIGENT in resolve_effective_features(ramped, {})
-    assert Feature.PULL_REQUEST_OPEN_IN_OMNIGENT not in resolve_effective_features(
-        ramped, {Feature.PULL_REQUEST_OPEN_IN_OMNIGENT: FeatureIntent.OFF}
+    assert Feature.PULL_REQUEST_OPEN_IN_PANTHEON in resolve_effective_features(ramped, {})
+    assert Feature.PULL_REQUEST_OPEN_IN_PANTHEON not in resolve_effective_features(
+        ramped, {Feature.PULL_REQUEST_OPEN_IN_PANTHEON: FeatureIntent.OFF}
     )
-    assert Feature.PULL_REQUEST_OPEN_IN_OMNIGENT not in resolve_effective_features(
+    assert Feature.PULL_REQUEST_OPEN_IN_PANTHEON not in resolve_effective_features(
         FEATURE_DEFINITIONS, {}
     )
 
@@ -595,7 +595,7 @@ def test_unknown_identity_flags_only_skip_provably_disabled_snapshots(enabled: b
     "claude,codex", [(False, False), (True, False), (False, True), (True, True)]
 )
 def test_mcp_active_harnesses(master, claude, codex):
-    from omnigent.server.feature_flags import FeatureFlags, active_harnesses
+    from pantheon.server.feature_flags import FeatureFlags, active_harnesses
 
     features = FeatureFlags(
         frozenset(
@@ -614,7 +614,7 @@ def test_mcp_active_harnesses(master, claude, codex):
 
 
 def test_mcp_gate_fails_closed():
-    from omnigent.server.feature_flags import FeatureFlags, active_harnesses
+    from pantheon.server.feature_flags import FeatureFlags, active_harnesses
 
     def broken():
         raise RuntimeError("SAFE unavailable")
@@ -623,8 +623,8 @@ def test_mcp_gate_fails_closed():
 
 
 def test_mcp_harness_feature_mapping_is_complete():
-    from omnigent.mcp_disabled_servers import HARNESS_EXECUTORS
-    from omnigent.server.feature_flags import MCP_DISABLED_SERVERS_HARNESS_FEATURES
+    from pantheon.mcp_disabled_servers import HARNESS_EXECUTORS
+    from pantheon.server.feature_flags import MCP_DISABLED_SERVERS_HARNESS_FEATURES
 
     assert MCP_DISABLED_SERVERS_HARNESS_FEATURES.keys() == HARNESS_EXECUTORS.keys()
 
@@ -645,7 +645,7 @@ def test_space_sharing_is_on_by_default_and_backend_only() -> None:
 def test_the_read_budget_stamp_follows_the_flag_the_server_serves(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server import feature_flags
+    from pantheon.server import feature_flags
 
     # Outside a server there is nothing to stamp, so a runner or host takes the default.
     assert feature_flags.github_read_budget_stamp() is None
@@ -662,7 +662,7 @@ def test_the_read_budget_stamp_follows_the_flag_the_server_serves(
 
 
 def test_the_etag_reads_stamp_is_off_unless_turned_on(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.server import feature_flags
+    from pantheon.server import feature_flags
 
     assert feature_flags.github_etag_reads_stamp() is None
     for environ, stamp in [({}, False), ({FEATURES_ENV_VAR: "github_etag_reads"}, True)]:

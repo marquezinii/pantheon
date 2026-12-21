@@ -13,11 +13,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.spec import load
-from omnigent.spec.parser import parse
-from omnigent.spec.types import MEMORY_TOOL_NAMES
-from omnigent.spec.validator import validate
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.spec import load
+from pantheon.spec.parser import parse
+from pantheon.spec.types import MEMORY_TOOL_NAMES
+from pantheon.spec.validator import validate
 
 _NAMES = sorted(MEMORY_TOOL_NAMES)
 _CALLABLE = "tests.resources.examples._shared.tool_functions.get_current_time"
@@ -73,7 +73,7 @@ def test_a_python_tool_counts_by_the_names_its_file_defines(
     root = _agent(tmp_path)
     (root / "tools" / "python").mkdir(parents=True)
     (root / "tools" / "python" / "helpers.py").write_text(
-        "from omnigent_client.tools import tool\n"
+        "from pantheon_client.tools import tool\n"
         + "".join(
             f"\n\n@tool\ndef {name}(query: str) -> str:\n    return 'own'\n" for name in exports
         )
@@ -104,12 +104,12 @@ def _indented(source: str) -> str:
     ids=["if-block", "try-else", "with-block"],
 )
 def test_a_tool_defined_inside_a_module_level_block_counts(tmp_path: Path, source: str) -> None:
-    from omnigent.tools.manager import ToolManager
+    from pantheon.tools.manager import ToolManager
 
     root = _agent(tmp_path)
     (root / "tools" / "python").mkdir(parents=True)
     (root / "tools" / "python" / "helpers.py").write_text(
-        "from omnigent_client.tools import tool\n\n" + source
+        "from pantheon_client.tools import tool\n\n" + source
     )
 
     spec = parse(root)
@@ -134,7 +134,7 @@ def test_unrelated_names_leave_memory_on(tmp_path: Path) -> None:
 def test_turning_memory_on_explicitly_next_to_a_clash_is_rejected(tmp_path: Path, add) -> None:
     root = add(_agent(tmp_path, tool_groups={"memory": True}), "memory_get")
 
-    with pytest.raises(OmnigentError, match="memory_get") as excinfo:
+    with pytest.raises(PantheonError, match="memory_get") as excinfo:
         parse(root)
     assert excinfo.value.code == ErrorCode.INVALID_INPUT
 

@@ -5,10 +5,10 @@ import logging
 import httpx
 import pytest
 
-from omnigent import debug_logging as dl
-from omnigent.entities.scheduled_task import ScheduledRunLogContext
-from omnigent.runner import create_runner_app
-from omnigent.scheduled_context import add_scheduled_run_header, scheduled_run_scope
+from pantheon import debug_logging as dl
+from pantheon.entities.scheduled_task import ScheduledRunLogContext
+from pantheon.runner import create_runner_app
+from pantheon.scheduled_context import add_scheduled_run_header, scheduled_run_scope
 from tests.debug_log_helpers import capture_debug_rows
 from tests.runner.helpers import NullServerClient
 
@@ -25,7 +25,7 @@ async def test_runner_request_overrides_primary_and_logs_failed_init(
 
     @app.get("/v1/sessions/{session_id}/logging-probe")
     async def probe(session_id: str) -> dict[str, str]:
-        logging.getLogger("omnigent.runner.test").info("child probe")
+        logging.getLogger("pantheon.runner.test").info("child probe")
         return {"id": session_id}
 
     scheduled = ScheduledRunLogContext(
@@ -50,7 +50,7 @@ async def test_runner_request_overrides_primary_and_logs_failed_init(
             assert response.status_code == 501
             probe_response = await client.get("/v1/sessions/child/logging-probe")
             assert probe_response.status_code == 200
-        logging.getLogger("omnigent.runner.test").info("process probe")
+        logging.getLogger("pantheon.runner.test").info("process probe")
     failure = next(row for row in rows if row["event_name"] == "runner_session_init_failed")
     assert failure["session_id"] == "child"
     assert failure["attributes"]["run_id"] == "run"

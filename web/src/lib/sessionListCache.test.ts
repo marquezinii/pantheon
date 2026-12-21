@@ -357,14 +357,14 @@ describe("mergeItemsIntoPages project-filtered membership", () => {
         "a",
         {
           id: "a",
-          labels: { omni_project: "Alpha", "omnigent.last_task_error_code": "rate_limited" },
+          labels: { omni_project: "Alpha", "pantheon.last_task_error_code": "rate_limited" },
         },
       ],
     ]);
 
     const { data: after, needsRefetch, changes } = mergeItemsIntoPages(before, items, unfiltered);
 
-    expect(after!.pages[0].data[0].labels["omnigent.last_task_error_code"]).toBe("rate_limited");
+    expect(after!.pages[0].data[0].labels["pantheon.last_task_error_code"]).toBe("rate_limited");
     expect(needsRefetch).toBe(false);
     expect(changes.size).toBe(0);
   });
@@ -380,15 +380,15 @@ describe("mergeItemsIntoPages project-filtered membership", () => {
     expect(fieldsFor({ title: "renamed" })).toEqual(new Set(["title"]));
     expect(fieldsFor({ project_id: "proj_1" })).toEqual(new Set(["project"]));
     // A pin label no cached list filters on names no membership field.
-    expect(fieldsFor({ labels: { "omnigent.pinned": "1" } })).toBeUndefined();
-    expect(fieldsFor({ labels: { "omnigent.archived_at": "1" } })).toEqual(new Set(["archived"]));
-    expect(fieldsFor({ labels: { "omnigent.side_chat": "1" } })).toEqual(new Set(["hidden"]));
+    expect(fieldsFor({ labels: { "pantheon.pinned": "1" } })).toBeUndefined();
+    expect(fieldsFor({ labels: { "pantheon.archived_at": "1" } })).toEqual(new Set(["archived"]));
+    expect(fieldsFor({ labels: { "pantheon.side_chat": "1" } })).toEqual(new Set(["hidden"]));
   });
 
   it("refetches a list a row turned into a side chat in, since the server drops it", () => {
     const before = data([conv("a", { labels: {} })]);
     const items = new Map<string, SessionListWireItem>([
-      ["a", { id: "a", labels: { "omnigent.side_chat": "1" } }],
+      ["a", { id: "a", labels: { "pantheon.side_chat": "1" } }],
     ]);
 
     expect(mergeItemsIntoPages(before, items, unfiltered).needsRefetch).toBe(true);

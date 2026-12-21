@@ -36,7 +36,7 @@ def _openshell_config() -> dict:
 
 
 def test_host_image_venv_is_writable_by_openshell_sandbox_user() -> None:
-    """OpenShell execs run as ``sandbox`` and pip-install Omnigent wheels into /opt/venv."""
+    """OpenShell execs run as ``sandbox`` and pip-install Pantheon wheels into /opt/venv."""
     venv_writes: list[tuple[int, int]] = []
     ownership_grants: list[tuple[int, int]] = []
     # (instruction, offset) positions, so a chown chained before pip install does not count.
@@ -82,7 +82,7 @@ def test_host_openshell_image_runs_from_the_seeded_sandbox_home() -> None:
     )
     # Launcher execs use `bash -lc`, whose /etc/profile resets PATH before profile.d.
     assert any(
-        "/sandbox/.venv/bin" in line and "/etc/profile.d/omnigent-venv.sh" in line
+        "/sandbox/.venv/bin" in line and "/etc/profile.d/pantheon-venv.sh" in line
         for line in image
     )
     # host-base has no venv, so the bytecode precompile must run in each host target.
@@ -225,7 +225,7 @@ def test_openshell_overlay_allows_server_egress_to_in_cluster_gateway() -> None:
 def test_openshell_overlay_forwards_runner_proxy_passthrough_into_sandboxes() -> None:
     """Runners only inherit the sandbox proxy when the host receives the passthrough list."""
     server_env = yaml.safe_load((_OVERLAY / "configmap-patch.yaml").read_text())["data"]
-    passthrough = set(server_env["OMNIGENT_RUNNER_ENV_PASSTHROUGH"].split(","))
+    passthrough = set(server_env["PANTHEON_RUNNER_ENV_PASSTHROUGH"].split(","))
 
-    assert "OMNIGENT_RUNNER_ENV_PASSTHROUGH" in _openshell_config()["env"]
+    assert "PANTHEON_RUNNER_ENV_PASSTHROUGH" in _openshell_config()["env"]
     assert {"HTTPS_PROXY", "https_proxy", "NO_PROXY", "no_proxy"} <= passthrough

@@ -1,10 +1,10 @@
 """Opt-in smoke test of host-owned Chrome against a real Chrome binary.
 
-Skipped unless ``OMNIGENT_TEST_CHROME_BINARY`` names a Chrome or Chromium
+Skipped unless ``PANTHEON_TEST_CHROME_BINARY`` names a Chrome or Chromium
 binary. Chrome runs headless on a throwaway profile under the test's temporary
 folder, never an everyday Chrome profile::
 
-    OMNIGENT_TEST_CHROME_BINARY="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \\
+    PANTHEON_TEST_CHROME_BINARY="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \\
         uv run --no-sync pytest tests/host/test_chrome_browser_real_chrome.py
 """
 
@@ -26,19 +26,19 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from omnigent.host.chrome_browser_host import ChromeBrowserHost
-from omnigent.runner.chrome_browser import (
+from pantheon.host.chrome_browser_host import ChromeBrowserHost
+from pantheon.runner.chrome_browser import (
     attach_to_tab,
     bridge_chrome_browser_to_websocket,
     connect_cdp,
     resolve_browser_websocket_url,
 )
-from omnigent.runner.chrome_browser_agent import run_host_chrome_browser_action
-from omnigent.runner.chrome_browser_state import read_state
+from pantheon.runner.chrome_browser_agent import run_host_chrome_browser_action
+from pantheon.runner.chrome_browser_state import read_state
 from tests._helpers.chrome_browser import FakeChromeBrowserViewer, decode_viewer_frame
 from tests._helpers.polling import poll_until_async
 
-_BINARY_ENV = "OMNIGENT_TEST_CHROME_BINARY"
+_BINARY_ENV = "PANTHEON_TEST_CHROME_BINARY"
 _PAGE_TITLE = "Chrome browser smoke page"
 # A name field and a button that greets it in the title, for the agent's tools.
 _FORM_PAGE = (
@@ -494,7 +494,7 @@ async def test_real_chrome_answers_annotate_from_an_isolated_world_and_the_pages
 
     tab_id = viewer.of_type("state")[-1]["tab_id"]
     # Hovering added nothing to the page's own world, and its keys stay out of the page's reach.
-    probe = "typeof window.__omnigentComponentProbe + ' ' + typeof window.omnigentElementKeys"
+    probe = "typeof window.__pantheonComponentProbe + ' ' + typeof window.pantheonElementKeys"
     assert await _evaluate_in(real_chrome, tab_id, probe) == "undefined undefined"
 
     viewer.say(type="design", id="d3", op="react", key=hit["key"])

@@ -109,8 +109,8 @@ def test_failed_plugin_inventory_is_not_shown_as_an_empty_catalog(
     _seed_plugin_cache(codex_home)
     shim, mode = _write_codex_shim(tmp_path / "codex-shim", codex_home)
     host_env = {
-        "OMNIGENT_RUNNER_ZYGOTE": "0",
-        "OMNIGENT_CODEX_PATH": str(shim),
+        "PANTHEON_RUNNER_ZYGOTE": "0",
+        "PANTHEON_CODEX_PATH": str(shim),
         "CODEX_HOME": str(codex_home),
         "OPENAI_API_KEY": "mock-key",
         "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
@@ -137,7 +137,7 @@ def test_failed_plugin_inventory_is_not_shown_as_an_empty_catalog(
             page = request.getfixturevalue("page")
             page.add_init_script(
                 "localStorage.setItem("
-                f"{json.dumps(f'omnigent:imports-reviewed:{host.host_id}')}, 'true')"
+                f"{json.dumps(f'pantheon:imports-reviewed:{host.host_id}')}, 'true')"
             )
             page.goto(f"{live_server}/c/{session_id}")
             composer = page.get_by_label("Message the agent")

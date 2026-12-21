@@ -12,8 +12,8 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runner import subagent_recovery, subagent_work
-from omnigent.runner.subagent_recovery import SubagentRecovery, build_subagent_recovery
+from pantheon.runner import subagent_recovery, subagent_work
+from pantheon.runner.subagent_recovery import SubagentRecovery, build_subagent_recovery
 
 _PARENT = "parent-session"
 _CHILD = "child-reviewer"

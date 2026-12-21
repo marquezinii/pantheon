@@ -1,10 +1,10 @@
-"""Tests for omnigent.onboarding.harness_readiness gating."""
+"""Tests for pantheon.onboarding.harness_readiness gating."""
 
 from __future__ import annotations
 
 import pytest
 
-from omnigent.onboarding import harness_readiness as hr
+from pantheon.onboarding import harness_readiness as hr
 
 
 @pytest.mark.parametrize("harness", ["pi", "pi-native", "native-pi"])
@@ -75,7 +75,7 @@ def test_configured_harness_map_pi_installed_no_provider_needs_auth(
 ) -> None:
     """Pi installed but with no configured provider reports ``"needs-auth"``.
 
-    Pi has no CLI login — its only credential is an omnigent-managed provider —
+    Pi has no CLI login — its only credential is an pantheon-managed provider —
     so an installed binary with no provider is the yellow "installed but not
     configured" state the setup dialog offers an "Add key" action for.
     """

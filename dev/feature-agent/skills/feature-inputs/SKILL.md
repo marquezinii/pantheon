@@ -10,7 +10,7 @@ description: Read the input and ticket, choose the mode, run preflight, and chec
 You are invoked with exactly one work source:
 
 - `feature_url`: a Linear feature ticket, e.g.
-  `https://linear.app/omnigent/issue/OMNI-1234`. Build this feature.
+  `https://linear.app/pantheon/issue/OMNI-1234`. Build this feature.
 - `review_pr`: a canonical GitHub PR URL for a PR this agent opened, where a
   trusted human requested changes. Load the shared `otto-review-remediation`
   skill; it takes precedence over the build phases. Preserve the scanner's
@@ -29,7 +29,7 @@ Optional fields:
    `user_id: "__public__"`, `level: "read"`. If it returns `access_denied`, note
    that and continue.
 2. Confirm the workspace: `git remote get-url origin` is
-   `omnigent-ai/omnigent`, the worktree is on a fresh branch off current
+   `marquezinii/pantheon`, the worktree is on a fresh branch off current
    `main` (in `review_pr` mode, the PR's current head branch instead), and
    `git`, `gh` (`gh auth status`), and the test runner work.
 3. Read the ticket with the Linear GraphQL API, using

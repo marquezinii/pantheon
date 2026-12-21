@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from omnigent_slack import app as app_module
-from omnigent_slack.app import _register_error_handler
+from pantheon_slack import app as app_module
+from pantheon_slack.app import _register_error_handler
 from slack_bolt.async_app import AsyncApp
 
 
@@ -72,14 +72,14 @@ async def test_run_passes_the_operator_setup_defaults_to_the_setup_flow(
     Without this the two env vars parse fine and do nothing. The socket handler
     is replaced so startup stops just after wiring, before any Slack call.
     """
-    for key in ("OMNIGENT_SLACK_DEFAULT_AGENT_ID", "OMNIGENT_SLACK_DEFAULT_HOST_TYPE"):
+    for key in ("PANTHEON_SLACK_DEFAULT_AGENT_ID", "PANTHEON_SLACK_DEFAULT_HOST_TYPE"):
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv("OMNIGENT_SLACK_BOT_TOKEN", "xoxb-dummy")
-    monkeypatch.setenv("OMNIGENT_SLACK_APP_TOKEN", "xapp-dummy")
-    monkeypatch.setenv("OMNIGENT_SERVER_URL", "https://omnigent.example.com")
-    monkeypatch.setenv("OMNIGENT_SLACK_DATABASE_PATH", str(tmp_path / "bot.sqlite3"))
-    monkeypatch.setenv("OMNIGENT_SLACK_DEFAULT_AGENT_ID", "ag_standard")
-    monkeypatch.setenv("OMNIGENT_SLACK_DEFAULT_HOST_TYPE", "managed")
+    monkeypatch.setenv("PANTHEON_SLACK_BOT_TOKEN", "xoxb-dummy")
+    monkeypatch.setenv("PANTHEON_SLACK_APP_TOKEN", "xapp-dummy")
+    monkeypatch.setenv("PANTHEON_SERVER_URL", "https://pantheon.example.com")
+    monkeypatch.setenv("PANTHEON_SLACK_DATABASE_PATH", str(tmp_path / "bot.sqlite3"))
+    monkeypatch.setenv("PANTHEON_SLACK_DEFAULT_AGENT_ID", "ag_standard")
+    monkeypatch.setenv("PANTHEON_SLACK_DEFAULT_HOST_TYPE", "managed")
 
     captured: dict[str, Any] = {}
     real_setup_flow = app_module.SetupFlow

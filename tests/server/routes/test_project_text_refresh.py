@@ -17,23 +17,23 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from omnigent.db.utils import generate_agent_id
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-from omnigent.factory.instructions import FactoryInstructionsProvider
-from omnigent.native.native_coding_agents import native_coding_agent_for_harness
-from omnigent.runtime import get_artifact_store
-from omnigent.runtime.project_instructions_notice import CAP_PROJECT_INSTRUCTION_REFRESH
-from omnigent.server.bundles import bundle_location
-from omnigent.server.project_text_refresh import (
+from pantheon.db.utils import generate_agent_id
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID
+from pantheon.factory.instructions import FactoryInstructionsProvider
+from pantheon.native.native_coding_agents import native_coding_agent_for_harness
+from pantheon.runtime import get_artifact_store
+from pantheon.runtime.project_instructions_notice import CAP_PROJECT_INSTRUCTION_REFRESH
+from pantheon.server.bundles import bundle_location
+from pantheon.server.project_text_refresh import (
     MAX_SESSIONS_PER_EDIT,
     refresh_after_project_text_edit,
 )
-from omnigent.server.routes._sessions.common import _session_status_cache
-from omnigent.server.session_instructions import register_session_instructions_provider
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.server.routes._sessions.common import _session_status_cache
+from pantheon.server.session_instructions import register_session_instructions_provider
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import recorded_statements
 from tests.budgets import budget
@@ -144,7 +144,7 @@ def _live_session(
         get_artifact_store().put(location, bundle)
         agents.create(agent_id=AGENT_ID, name="project-text-agent", bundle_location=location)
     labels = (
-        {"omnigent.wrapper": native_coding_agent_for_harness(harness).wrapper_label}
+        {"pantheon.wrapper": native_coding_agent_for_harness(harness).wrapper_label}
         if harness is not None
         else {}
     )
@@ -387,7 +387,7 @@ async def test_an_edit_handles_at_most_the_cap_and_logs_the_rest(
         assert len(reads) == MAX_SESSIONS_PER_EDIT
         return
 
-    with caplog.at_level(logging.INFO, logger="omnigent.server.project_text_refresh"):
+    with caplog.at_level(logging.INFO, logger="pantheon.server.project_text_refresh"):
         with recorded_statements(db_uri) as statements:
             await _edit_mandate(client, project_id, "Ship weekly.")
 
@@ -458,7 +458,7 @@ async def test_an_uninitialized_session_on_a_capable_runner_is_not_pushed(
 async def test_a_session_without_a_wrapper_label_has_its_agent_read_off_the_event_loop(
     factory_app: tuple[httpx.AsyncClient, Any], db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.runtime import _globals
+    from pantheon.runtime import _globals
 
     client, app = factory_app
     _attach_runner(app, [], capabilities=[CAP_PROJECT_INSTRUCTION_REFRESH])
@@ -505,9 +505,9 @@ async def test_a_persona_edit_through_the_factory_tool_pushes_that_roles_session
 ) -> None:
     from types import SimpleNamespace
 
-    from omnigent.factory.tools import FactoryTools
-    from omnigent.server.auth import LEVEL_OWNER
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.factory.tools import FactoryTools
+    from pantheon.server.auth import LEVEL_OWNER
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     client, app = factory_app
     requests: list[httpx.Request] = []

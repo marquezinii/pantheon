@@ -16,35 +16,35 @@ import pytest
 import pytest_asyncio
 import sqlalchemy as sa
 
-from omnigent.db.enum_codecs import encode_scheduled_task_state
-from omnigent.db.query_context import current_query_name
-from omnigent.db.utils import get_or_create_engine
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import session_messaging
-from omnigent.factory.beta import slack_forwarding as forwarding
-from omnigent.factory.beta import slack_link
-from omnigent.factory.beta.slack_manager import (
+from pantheon.db.enum_codecs import encode_scheduled_task_state
+from pantheon.db.query_context import current_query_name
+from pantheon.db.utils import get_or_create_engine
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory import session_messaging
+from pantheon.factory.beta import slack_forwarding as forwarding
+from pantheon.factory.beta import slack_link
+from pantheon.factory.beta.slack_manager import (
     ensure_manager,
     manager_configuration,
 )
-from omnigent.factory.beta.store import WORKSPACE_SCOPE
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.session_messaging import MANAGER_TARGET_LABEL as TARGET_LABEL
-from omnigent.factory.slack_trigger import ManagerPlacement
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, RESERVED_USER_PUBLIC
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.scheduled import fire
-from omnigent.server.scheduled.dispatch_scheduler import StartupLease
-from omnigent.server.scheduled.scheduler import ScheduledTaskScheduler
-from omnigent.server.sharing_settings import (
+from pantheon.factory.beta.store import WORKSPACE_SCOPE
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.session_messaging import MANAGER_TARGET_LABEL as TARGET_LABEL
+from pantheon.factory.slack_trigger import ManagerPlacement
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, RESERVED_USER_PUBLIC
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.scheduled import fire
+from pantheon.server.scheduled.dispatch_scheduler import StartupLease
+from pantheon.server.scheduled.scheduler import ScheduledTaskScheduler
+from pantheon.server.sharing_settings import (
     DefaultPublicSessions,
     resolve_default_public_sessions_path,
     write_default_public_sessions_override,
 )
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY as ORIGIN_LABEL
+from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from pantheon.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY as ORIGIN_LABEL
 from tests._helpers.statements import recorded_statements
 from tests.factory._beta_helpers import _damage, seed_legacy_manager_grant
 from tests.server.helpers import build_agent_bundle, create_test_session
@@ -59,9 +59,9 @@ pytestmark = pytest.mark.asyncio
 
 @pytest_asyncio.fixture
 async def manager(make: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> Any:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "settings"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "settings"))
     monkeypatch.setenv(
-        "OMNIGENT_ADMIN_CREDENTIALS_PATH", str(tmp_path / "settings" / "admin-credentials")
+        "PANTHEON_ADMIN_CREDENTIALS_PATH", str(tmp_path / "settings" / "admin-credentials")
     )
     # Parallel privacy cases must never write another test's or the developer's policy.
     assert resolve_default_public_sessions_path().resolve().is_relative_to(tmp_path.resolve())
@@ -263,7 +263,7 @@ async def test_binding_security_and_read_budget(manager: Any, condition: str, re
                 prompt=manager_configuration(target, env.binding, "C0FORWARD")["prompt"],
             )
             env.conversations.set_labels(env.source, {TARGET_LABEL: target + ":" + env.binding})
-            with pytest.raises(OmnigentError) as refused:
+            with pytest.raises(PantheonError) as refused:
                 forwarding.forwarding_destination(
                     env.factory, env.tasks, env.conversations.get_conversation(env.source)
                 )
@@ -292,7 +292,7 @@ async def test_binding_security_and_read_budget(manager: Any, condition: str, re
     elif condition == "project-deleted":
         assert env.factory._project_store.delete(env.project, user_id=ALICE)
     elif condition == "wrong-owner":
-        from omnigent.db.db_models import SqlScheduledTask
+        from pantheon.db.db_models import SqlScheduledTask
 
         with get_or_create_engine(env.db_uri).begin() as connection:
             connection.execute(
@@ -320,7 +320,7 @@ async def test_binding_security_and_read_budget(manager: Any, condition: str, re
         if condition in ("read-share", "public-share", "unshared"):
             assert forwarding.forwarding_destination(env.factory, env.tasks, source)
         else:
-            with pytest.raises(OmnigentError):
+            with pytest.raises(PantheonError):
                 forwarding.forwarding_destination(env.factory, env.tasks, source)
     beta = _beta_reads(statements)
     assert len(beta) == reads
@@ -359,7 +359,7 @@ async def test_real_flags_preserve_ordinary_routes_and_fire(manager: Any, scope:
     assert project is not None
     state.scheduled_task_dispatch_enabled = True
     state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "-factory" if scope == "deployment" else "factory"}
+        {"PANTHEON_FEATURES": "-factory" if scope == "deployment" else "factory"}
     )
     state.factory_beta_ready = scope != "not-ready"
     if scope == "project":
@@ -437,7 +437,7 @@ async def test_real_flags_preserve_ordinary_routes_and_fire(manager: Any, scope:
         else:
             assert env.launched[-1][0] == task_id and not _beta_reads(statements)
             env.launched.clear()
-    state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+    state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
     state.factory_beta_ready = True
     SqlAlchemyFactorySettingsStore(env.db_uri).update(
         env.project, actor_user_id=ALICE, changes={"enabled": True}
@@ -472,7 +472,7 @@ def _slack_input_policy(event: dict[str, Any]) -> dict[str, str]:
 
 async def test_peer_message_is_fenced_before_real_input_policy(manager: Any) -> None:
     """A configured policy must see channel text as untrusted data before runner delivery."""
-    from omnigent.policies.registry import load_registry
+    from pantheon.policies.registry import load_registry
 
     env = manager
     load_registry([__name__])
@@ -511,10 +511,10 @@ async def test_peer_message_is_fenced_before_real_input_policy(manager: Any) -> 
 async def test_slack_reply_instructions_in_forward_and_slot(
     manager: Any, hook: str, reply_as_bot: bool | None
 ) -> None:
-    from omnigent.entities import Conversation
-    from omnigent.factory.beta.slack_threads import slot_tool
-    from omnigent.factory.beta.tools import BetaToolCall
-    from omnigent.server.session_orchestration import orchestration_message
+    from pantheon.entities import Conversation
+    from pantheon.factory.beta.slack_threads import slot_tool
+    from pantheon.factory.beta.tools import BetaToolCall
+    from pantheon.server.session_orchestration import orchestration_message
 
     env = manager
     if reply_as_bot is not None:
@@ -623,8 +623,8 @@ async def test_slack_reply_instructions_in_forward_and_slot(
 async def test_hardened_forward_saves_its_cap_before_delivery(
     manager: Any, monkeypatch: pytest.MonkeyPatch, source_cap: int | None, caps_enabled: bool
 ) -> None:
-    from omnigent.server.startup_inputs import session_inputs
-    from omnigent.session_level_cap import TURN_LEVEL_CAP_LABEL
+    from pantheon.server.startup_inputs import session_inputs
+    from pantheon.session_level_cap import TURN_LEVEL_CAP_LABEL
     from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
 
     env = manager
@@ -648,8 +648,8 @@ async def test_hardened_forward_saves_its_cap_before_delivery(
         [saved] = env.conversations.list_pending_inputs(env.router)
         expected = source_cap if source_cap is not None else LEVEL_EDIT
         assert saved.data.startup_options.factory_level_cap == expected
-        labels = env.conversations.get_labels(env.router, ("omnigent.factory_forwarded_caps",))
-        assert json.loads(labels["omnigent.factory_forwarded_caps"]) == {saved.id: expected}
+        labels = env.conversations.get_labels(env.router, ("pantheon.factory_forwarded_caps",))
+        assert json.loads(labels["pantheon.factory_forwarded_caps"]) == {saved.id: expected}
     finally:
         await runner.aclose()
 
@@ -659,9 +659,9 @@ async def test_a_seventh_forward_retries_after_an_earlier_input_ends(
     manager: Any,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.factory_turn_cap import terminal_input
-    from omnigent.server.startup_inputs import session_inputs
-    from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL
+    from pantheon.server.factory_turn_cap import terminal_input
+    from pantheon.server.startup_inputs import session_inputs
+    from pantheon.session_level_cap import FORWARDED_INPUT_CAP_LABEL
     from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
 
     env = manager
@@ -754,7 +754,7 @@ async def test_only_the_current_private_watcher_polls(
         if (
             fault == "resumed-private"
             and not resumed
-            and current_query_name() == "omnigent.scheduled_task_store.update_task"
+            and current_query_name() == "pantheon.scheduled_task_store.update_task"
         ):
             resumed = True
             assert env.permissions.revoke(BOB, current.session_id)
@@ -790,7 +790,7 @@ async def test_manual_run_requires_an_active_current_binding(manager: Any) -> No
     """Run admission uses the binding even when the task's own state has drifted active."""
     env = manager
     path = f"/v1/scheduled-tasks/{env.task_id}/run"
-    from omnigent.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
+    from pantheon.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
 
     previous_scheduler = env.app.state.scheduled_task_scheduler
     executor = fire.ClaimedRunExecutor(env.deps, launch_dispatch=env.launch)
@@ -843,7 +843,7 @@ def _fake_runner(
     async def runner_client(*_: Any, **__: Any) -> httpx.AsyncClient:
         return runner
 
-    monkeypatch.setattr("omnigent.server.routes.sessions._get_runner_client", runner_client)
+    monkeypatch.setattr("pantheon.server.routes.sessions._get_runner_client", runner_client)
     return runner
 
 
@@ -862,8 +862,8 @@ async def test_registry_slack_watcher_forwards_a_mention_after_link_and_repair(
 
     from mcp.types import CallToolResult, TextContent
 
-    from omnigent.server.mcp_registry import McpRegistry, McpRegistryConfig
-    from omnigent.server.schemas import MAX_MCP_REGISTRY_SERVICES
+    from pantheon.server.mcp_registry import McpRegistry, McpRegistryConfig
+    from pantheon.server.schemas import MAX_MCP_REGISTRY_SERVICES
     from tests.server.test_factory_beta_slack_link import CHANNEL, _link
     from tests.server.test_manager_first_start import _repair
     from tests.server.test_manager_sandbox_repair import _lead_inputs, _ts
@@ -953,11 +953,11 @@ async def test_removing_a_link_drops_only_its_queued_forwards(
 
     from starlette.datastructures import Headers
 
-    from omnigent.factory.beta.kinds import DOC_KINDS
-    from omnigent.server.factory_turn_cap import entries, terminal_input
-    from omnigent.server.schemas import SessionEventInput
-    from omnigent.server.startup_inputs import session_inputs
-    from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL
+    from pantheon.factory.beta.kinds import DOC_KINDS
+    from pantheon.server.factory_turn_cap import entries, terminal_input
+    from pantheon.server.schemas import SessionEventInput
+    from pantheon.server.startup_inputs import session_inputs
+    from pantheon.session_level_cap import FORWARDED_INPUT_CAP_LABEL
     from tests._helpers.polling import poll_until_async
     from tests.factory.test_beta_claims import _link as seed_link
     from tests.server.helpers import register_test_runner
@@ -1110,8 +1110,8 @@ async def test_removing_a_link_works_with_a_session_plane_that_cant_withdraw(
 ) -> None:
     """A session plane released before withdrawing forwards answers 404 for the request.
     Removing the link must still succeed, leaving the queued forward as before."""
-    from omnigent.planes.api import PLANE_API_HEADER
-    from omnigent.planes.http_client import HttpTurnDelivery
+    from pantheon.planes.api import PLANE_API_HEADER
+    from pantheon.planes.http_client import HttpTurnDelivery
 
     env = manager
     env.app.state.factory_forwarded_caps_enabled = lambda: True
@@ -1152,8 +1152,8 @@ async def test_ticket_thread_reports_find_saved_labels_and_enforce_posting_limit
     """Saved labels and caller roles must be rechecked when reserving, not just when filed."""
     from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
-    from omnigent.factory.beta.store import SqlAlchemyBetaFactoryStore
-    from omnigent.factory.instructions import FactoryInstructionsProvider
+    from pantheon.factory.beta.store import SqlAlchemyBetaFactoryStore
+    from pantheon.factory.instructions import FactoryInstructionsProvider
     from tests.factory._beta_helpers import FakeClock
     from tests.server.test_factory_tools import _call, _with_tools
 
@@ -1340,13 +1340,13 @@ async def test_a_slack_answer_becomes_a_capped_lead_comment(
     manager: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Keep this cross-tool journey: a saved forward's cap must also constrain ticket writes."""
-    from omnigent.server.feature_flags import resolve_feature_flags
+    from pantheon.server.feature_flags import resolve_feature_flags
     from tests.server.integration.test_sessions_web_send_stable_id import _stub_runner
     from tests.server.test_factory_tools import _call, _with_tools
 
     env = manager
     env.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,factory_forwarded_turn_caps"}
+        {"PANTHEON_FEATURES": "factory,factory_forwarded_turn_caps"}
     )
     _with_tools(env.client, env.db_uri)
     ticket = await env.client.post(
@@ -1426,11 +1426,11 @@ async def test_a_forward_reaches_a_ready_lead_and_is_refused_otherwise(
     """An idle terminal Lead this server hasn't set up since restarting is set up for a forward.
     A Lead that can't take it now refuses it, audited and unsaved, so the watcher retries, and a
     runner that isn't connected is left alone, not relaunched."""
-    from omnigent.factory.beta.store import day_of
-    from omnigent.server.routes import sessions
-    from omnigent.server.routes._sessions import orchestration
-    from omnigent.server.routes.sessions import routes_events
-    from omnigent.stores.conversation_store import STARTUP_LABEL
+    from pantheon.factory.beta.store import day_of
+    from pantheon.server.routes import sessions
+    from pantheon.server.routes._sessions import orchestration
+    from pantheon.server.routes.sessions import routes_events
+    from pantheon.stores.conversation_store import STARTUP_LABEL
 
     env, sent, launched = manager, [], []
     stream = httpx.Response(200, headers={"content-type": "text/event-stream"})
@@ -1460,7 +1460,7 @@ async def test_a_forward_reaches_a_ready_lead_and_is_refused_otherwise(
     if lead == "starting":
         env.conversations.set_labels(env.router, {STARTUP_LABEL: "pending"})
     elif lead == "older-runtime":
-        from omnigent.entities import MessageData, NewConversationItem
+        from pantheon.entities import MessageData, NewConversationItem
         from tests.server.helpers import register_test_runner
 
         # The Lead kept an archive its connected runner is too old to restore.
@@ -1525,8 +1525,8 @@ async def test_a_stalled_setup_expires_and_the_next_message_starts_fresh(
 ) -> None:
     """A setup the runner never answers expires at its deadline, and a person's message after
     the runner recovers starts a fresh setup that is delivered."""
-    from omnigent.server import runner_session_init
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server import runner_session_init
+    from pantheon.server.routes._sessions import orchestration
 
     env, sent = manager, []
     ready = httpx.Response(201, json={"session_init_protocol_version": 2, "terminal_ready": True})
@@ -1588,15 +1588,15 @@ async def test_a_forward_starts_a_lead_without_a_runner_and_is_delivered_once_it
     a person's message uses, once across polls, and is delivered once it's up. A runner its
     host reports alive or signing in, or doesn't report on, is left alone; one that keeps
     exiting waits out a backoff, which a later recovery, by any route, clears."""
-    from omnigent.host.frames import (
+    from pantheon.host.frames import (
         HostLaunchRunnerFrame,
         HostRunnerStatusFrame,
         decode_host_frame,
     )
-    from omnigent.runner.identity import token_bound_runner_id
-    from omnigent.server import session_wake
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.routes import sessions
+    from pantheon.runner.identity import token_bound_runner_id
+    from pantheon.server import session_wake
+    from pantheon.server.host_registry import HostRegistry
+    from pantheon.server.routes import sessions
     from tests.server.helpers import register_test_runner
     from tests.server.integration.test_session_orchestration import _answer_workspace_and_launch
     from tests.server.integration.test_sessions_permissions import _register_online_host
@@ -1611,7 +1611,7 @@ async def test_a_forward_starts_a_lead_without_a_runner_and_is_delivered_once_it
         runner_id = env.conversations.get_conversation(session_id).runner_id
         return runner if runner_id is not None and tunnels.get(runner_id) is not None else None
 
-    monkeypatch.setattr("omnigent.server.routes.sessions._get_runner_client", runner_client)
+    monkeypatch.setattr("pantheon.server.routes.sessions._get_runner_client", runner_client)
     # A real host registry and an online host for the Lead, faked only at its frames.
     registry = HostRegistry()
     env.app.state.host_registry = registry
@@ -1664,8 +1664,8 @@ async def test_a_forward_starts_a_lead_without_a_runner_and_is_delivered_once_it
     try:
         async with asyncio.timeout(15):
             if lead.startswith("off-slice"):
-                from omnigent.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
-                from omnigent.server.routes import _host_launch
+                from pantheon.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
+                from pantheon.server.routes import _host_launch
 
                 # A sharded deployment, and a sandbox host keyed by its own id, connected
                 # elsewhere: a start must run there, so the forward is re-addressed.

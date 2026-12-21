@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.spec.skill_sources import SkillSourceContext, resolve_harness_skills
+from pantheon.spec.skill_sources import SkillSourceContext, resolve_harness_skills
 
 
 def _skill(root: Path, name: str = "review", *, hidden: bool = False) -> Path:
@@ -50,10 +50,10 @@ def _inventory(cli: Mock, *entries: dict[str, object]) -> None:
 
 @pytest.fixture(autouse=True)
 def codex_cli(monkeypatch: pytest.MonkeyPatch) -> Mock:
-    monkeypatch.setattr("omnigent.inner.codex_executor._find_codex_cli", lambda: "/test/codex")
+    monkeypatch.setattr("pantheon.inner.codex_executor._find_codex_cli", lambda: "/test/codex")
     cli = Mock()
     _inventory(cli, _entry())
-    monkeypatch.setattr("omnigent.spec.codex_plugin_skills.subprocess.run", cli)
+    monkeypatch.setattr("pantheon.spec.codex_plugin_skills.subprocess.run", cli)
     return cli
 
 
@@ -61,7 +61,7 @@ def codex_cli(monkeypatch: pytest.MonkeyPatch) -> Mock:
 def loaded_skills(monkeypatch: pytest.MonkeyPatch) -> Mock:
     query = Mock(return_value=[])
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.skill_discovery.loaded_codex_skills", query
+        "pantheon.harnesses.codex_native.skill_discovery.loaded_codex_skills", query
     )
     return query
 
@@ -251,7 +251,7 @@ def test_unavailable_plugin_inventory_keeps_standalone_and_enabled_plugin_skills
         },
     ]
     if failure is None:
-        monkeypatch.setattr("omnigent.inner.codex_executor._find_codex_cli", lambda: None)
+        monkeypatch.setattr("pantheon.inner.codex_executor._find_codex_cli", lambda: None)
     else:
         codex_cli.side_effect = failure
     warnings: list[str] = []
@@ -259,12 +259,12 @@ def test_unavailable_plugin_inventory_keeps_standalone_and_enabled_plugin_skills
     expected = {"review": standalone}
     if failure is not None:
         expected["toolkit:review"] = enabled
-    with caplog.at_level(logging.INFO, logger="omnigent.spec.codex_plugin_skills"):
+    with caplog.at_level(logging.INFO, logger="pantheon.spec.codex_plugin_skills"):
         assert _discover(tmp_path, warnings=warnings) == expected
     logged = [
         (record.levelno, record.getMessage())
         for record in caplog.records
-        if record.name == "omnigent.spec.codex_plugin_skills"
+        if record.name == "pantheon.spec.codex_plugin_skills"
     ]
     if failure is None:
         codex_cli.assert_not_called()
@@ -334,7 +334,7 @@ def test_unavailable_plugin_sources_keep_standalone_skills_and_warn(
     loaded_skills.side_effect = RuntimeError(catalog_error)
     warnings: list[str] = []
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.spec.codex_plugin_skills"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.spec.codex_plugin_skills"):
         assert _discover(tmp_path, warnings=warnings) == {"review": standalone}
 
     # The menu learns what failed without host paths; the host log keeps the output.
@@ -363,7 +363,7 @@ def test_loaded_skill_errors_keep_found_skills_and_warn(
     loaded_skills.side_effect = partial_catalog
     warnings: list[str] = []
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.spec.codex_plugin_skills"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.spec.codex_plugin_skills"):
         assert _discover(tmp_path, warnings=warnings) == {"toolkit:review": enabled}
 
     message = (
@@ -397,7 +397,7 @@ def test_failed_loaded_skill_query_keeps_standalone_skills(
 def test_missing_codex_without_a_plugin_cache_does_not_warn(
     tmp_path: Path, codex_cli: Mock, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.inner.codex_executor._find_codex_cli", lambda: None)
+    monkeypatch.setattr("pantheon.inner.codex_executor._find_codex_cli", lambda: None)
     standalone = _skill(tmp_path / ".codex" / "skills")
     warnings: list[str] = []
     # Without a plugin cache there are no plugin skills to miss.
@@ -412,7 +412,7 @@ def test_unavailable_plugin_sources_without_a_collector_only_log(
     _skill(_plugin(tmp_path / ".codex") / "skills")
     codex_cli.side_effect = subprocess.CalledProcessError(1, "codex")
     loaded_skills.side_effect = TimeoutError()
-    with caplog.at_level(logging.WARNING, logger="omnigent.spec.codex_plugin_skills"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.spec.codex_plugin_skills"):
         assert _discover(tmp_path) == {}
     assert [record.getMessage() for record in caplog.records] == [
         "Codex plugin skills unavailable: `codex plugin list` exited 1 and "

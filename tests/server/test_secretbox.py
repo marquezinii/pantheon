@@ -15,8 +15,8 @@ from typing import Any
 import pytest
 from botocore.exceptions import ClientError
 
-from omnigent.server import feature_flags
-from omnigent.stores.credential_store.secret_cipher import (
+from pantheon.server import feature_flags
+from pantheon.stores.credential_store.secret_cipher import (
     CREDENTIAL_KMS_KEY_ENV_VAR,
     KmsSecretCipher,
     SecretTooLargeError,
@@ -71,7 +71,7 @@ class _FakeKmsClient:
 def _cipher(client: Any | None = None) -> KmsSecretCipher:
     """A cipher over the fake KMS with envelope writes on."""
     return KmsSecretCipher(
-        "alias/omnigent-credentials",
+        "alias/pantheon-credentials",
         client=client or _FakeKmsClient(),
         envelope_writes_enabled=lambda: True,
     )
@@ -183,7 +183,7 @@ def test_envelope_data_key_carries_the_row_context() -> None:
         "workspace_id": "0",
         "user_id": "alice",
         "provider": "github",
-        "omnigent_kms_purpose": "envelope-data-key-v1",
+        "pantheon_kms_purpose": "envelope-data-key-v1",
     }
 
 

@@ -8,13 +8,13 @@ const { JSDOM } = require("jsdom");
 
 const FIND_PAGE = fs.readFileSync(path.join(__dirname, "../find/index.html"), "utf8");
 
-/** Load the find bar page with a fake `omnigentFind` bridge in place of its preload. */
+/** Load the find bar page with a fake `pantheonFind` bridge in place of its preload. */
 function renderFindBar(t) {
   const bar = { queries: [], listeners: {} };
   const dom = new JSDOM(FIND_PAGE, {
     runScripts: "dangerously",
     beforeParse(window) {
-      window.omnigentFind = {
+      window.pantheonFind = {
         query: (text, opts) => bar.queries.push({ text, ...opts }),
         close() {},
         onResult: (callback) => (bar.listeners.result = callback),

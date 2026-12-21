@@ -3,16 +3,16 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: database
-  namespace: omnigent-prototype
+  namespace: pantheon-prototype
 stringData:
   POSTGRES_PASSWORD: prototype-only
-  DATABASE_URL: postgresql+psycopg://omnigent:prototype-only@postgres:5432/omnigent
+  DATABASE_URL: postgresql+psycopg://pantheon:prototype-only@postgres:5432/pantheon
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: postgres
-  namespace: omnigent-prototype
+  namespace: pantheon-prototype
 spec:
   accessModes: [ReadWriteOnce]
   resources:
@@ -23,7 +23,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: postgres
-  namespace: omnigent-prototype
+  namespace: pantheon-prototype
 spec:
   replicas: 1
   strategy:
@@ -44,9 +44,9 @@ spec:
                 name: database
           env:
             - name: POSTGRES_USER
-              value: omnigent
+              value: pantheon
             - name: POSTGRES_DB
-              value: omnigent
+              value: pantheon
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           volumeMounts:
@@ -54,7 +54,7 @@ spec:
               mountPath: /var/lib/postgresql/data
           readinessProbe:
             exec:
-              command: [pg_isready, -U, omnigent]
+              command: [pg_isready, -U, pantheon]
             periodSeconds: 2
       volumes:
         - name: data
@@ -65,7 +65,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: postgres
-  namespace: omnigent-prototype
+  namespace: pantheon-prototype
 spec:
   selector:
     app: postgres
@@ -78,7 +78,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: migrate
-  namespace: omnigent-prototype
+  namespace: pantheon-prototype
 spec:
   backoffLimit: 6
   template:
@@ -86,7 +86,7 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: migrate
-          image: omnigent-server:nginx-prototype
+          image: pantheon-server:nginx-prototype
           imagePullPolicy: Never
           envFrom:
             - secretRef:

@@ -1,4 +1,4 @@
-Classify this Omnigent GitHub issue.
+Classify this Pantheon GitHub issue.
 
 Output only JSON with these fields:
 - type: Bug, Feature, or Docs
@@ -29,7 +29,7 @@ Bug and assess whether clarification is needed.
 
 A workaround, a non-blocking impact, or "how do I" wording does not turn a
 reported failure into a Feature. For example, a report that a provider's models
-appear in the underlying harness but disappear in Omnigent's model selector
+appear in the underlying harness but disappear in Pantheon's model selector
 is a Bug even if the default model still works. Explain any type override in
 reasoning separately from the impact assessment.
 
@@ -59,7 +59,7 @@ Impact rubric:
 - Feature low: unclear value or a tiny papercut.
 
 Core user journeys (CUJs):
-- install or upgrade Omnigent and authenticate;
+- install or upgrade Pantheon and authenticate;
 - connect project source and provision its sandbox;
 - create, start, or resume a session;
 - submit a request and receive agent progress and results;

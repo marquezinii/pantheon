@@ -17,9 +17,9 @@ from pathlib import Path
 import psutil
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.harnesses.claude_native import bridge, delivery_diagnostics
-from omnigent.terminals.ws_common import _check_pane_dead_definitive, _tmux_session_alive
+from pantheon.debug_logging import record_to_row
+from pantheon.harnesses.claude_native import bridge, delivery_diagnostics
+from pantheon.terminals.ws_common import _check_pane_dead_definitive, _tmux_session_alive
 
 _RULE = "─" * 40
 # Claude Code draws its composer glyph followed by a no-break space.

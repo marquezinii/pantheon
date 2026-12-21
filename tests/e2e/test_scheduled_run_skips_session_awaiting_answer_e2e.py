@@ -62,7 +62,7 @@ def _write_agent(tmp_path: Path) -> Path:
         "    type: function\n"
         "    on: [request]\n"
         "    function:\n"
-        "      path: omnigent.policies.function.make_fixed_action_callable\n"
+        "      path: pantheon.policies.function.make_fixed_action_callable\n"
         "      arguments:\n"
         "        action: ask\n"
         "        reason: Confirm this message before I process it.\n"

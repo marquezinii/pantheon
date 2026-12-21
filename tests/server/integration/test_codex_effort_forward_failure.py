@@ -14,10 +14,10 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import app_server, bridge, forwarder
-from omnigent.runner import app as runner_app
-from omnigent.runner.native_controls import NativeControls, build_native_controls
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.harnesses.codex_native import app_server, bridge, forwarder
+from pantheon.runner import app as runner_app
+from pantheon.runner.native_controls import NativeControls, build_native_controls
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.runner.conftest import _build_app_for_spec, _runner_client
 from tests.runner.native_helpers import _harness_spec
 from tests.server.helpers import create_test_agent
@@ -105,7 +105,7 @@ async def native_session(
         "/v1/sessions",
         json={
             "agent_id": agent["id"],
-            "labels": {"omnigent.wrapper": "codex-native-ui"},
+            "labels": {"pantheon.wrapper": "codex-native-ui"},
             "model_override": "gpt-5.4",
             "reasoning_effort": "xhigh",
         },
@@ -150,7 +150,7 @@ async def native_session(
         assert initialized.status_code == 201, initialized.text
         remembered_efforts[session_id] = "xhigh"
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions._get_runner_client", AsyncMock(return_value=runner)
+            "pantheon.server.routes.sessions._get_runner_client", AsyncMock(return_value=runner)
         )
         yield _NativeSession(session_id, store, bridge_dir, codex, remembered_efforts, runner)
 
@@ -559,7 +559,7 @@ async def test_refusal_after_the_runner_re_tunnelled_keeps_the_new_replicas_sele
     """A stale replica re-addresses its refusal instead of undoing a newer confirmed pick."""
     import time
 
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     session = native_session
     session.codex.failure = "update_refused"
@@ -681,8 +681,8 @@ async def test_unconfirmed_effort_update_is_kept_for_the_next_turn(
     next_turn_effort: str,
 ) -> None:
     """A timed-out native update may still apply, so it is kept rather than rolled back."""
-    from omnigent.runner import turn_routing
-    from omnigent.server.routes._sessions import helpers as session_helpers
+    from pantheon.runner import turn_routing
+    from pantheon.server.routes._sessions import helpers as session_helpers
 
     session = native_session
     session.codex.failure = None
@@ -756,7 +756,7 @@ async def test_offline_or_silent_effort_change_is_saved_for_resume(
     """No runner response is different from an explicit refusal by a live runner."""
     if not silent:
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions._get_runner_client", AsyncMock(return_value=None)
+            "pantheon.server.routes.sessions._get_runner_client", AsyncMock(return_value=None)
         )
     response = await client.patch(
         f"/v1/sessions/{native_session.session_id}",

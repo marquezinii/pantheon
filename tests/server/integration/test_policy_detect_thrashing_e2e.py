@@ -19,19 +19,19 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.native.native_policy_hook import (
+from pantheon.native.native_policy_hook import (
     TOOL_FAILED_PAYLOAD_KEY,
     evaluation_response_to_hook_output,
     hook_payload_to_evaluation_request,
 )
-from omnigent.runtime import get_caps
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef, Phase, PhaseSelector
+from pantheon.runtime import get_caps
+from pantheon.spec.types import FunctionPolicySpec, FunctionRef, Phase, PhaseSelector
 from tests.server.helpers import create_session_for_agent as _create_session
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
 
-_DETECT_THRASHING = "omnigent.policies.builtins.context.detect_thrashing"
+_DETECT_THRASHING = "pantheon.policies.builtins.context.detect_thrashing"
 
 
 def _install_thrashing_policy(
@@ -69,7 +69,7 @@ def _install_thrashing_policy(
         default_policies=[policy],
     )
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.get_caps",
+        "pantheon.server.routes.sessions.get_caps",
         lambda: patched_caps,
     )
 

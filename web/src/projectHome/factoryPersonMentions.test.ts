@@ -19,7 +19,7 @@ describe("Factory person mentions", () => {
     });
     const page: IdentityPage = {
       data: [
-        role("engineer", "Omnigent Engineer"),
+        role("engineer", "Pantheon Engineer"),
         role("old", "Engineer Lead", true),
         role("one", "Reviewer"),
         role("two", "REVIEWER"),
@@ -38,7 +38,7 @@ describe("Factory person mentions", () => {
       ).toEqual([]);
     }
     expect(identityRoleMentions(page)).toEqual([
-      { form: "Omnigent Engineer", label: "Omnigent Engineer", roleId: "engineer" },
+      { form: "Pantheon Engineer", label: "Pantheon Engineer", roleId: "engineer" },
       { form: "Engineer Lead", label: "Engineer Lead", roleId: null },
       { form: "Reviewer", label: "Reviewer", roleId: "one" },
       { form: "REVIEWER", label: "REVIEWER", roleId: "two" },

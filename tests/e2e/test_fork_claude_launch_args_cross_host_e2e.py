@@ -8,9 +8,9 @@ home directories stand in for the two machines; the fork is launched the way the
 fork dialog does it, through ``POST /v1/hosts/{id}/runners``, and the real
 ``claude`` CLI either starts or exits.
 
-Needs the ``claude`` CLI on ``PATH``; set ``OMNIGENT_E2E_CLAUDE_NATIVE=1`` to run::
+Needs the ``claude`` CLI on ``PATH``; set ``PANTHEON_E2E_CLAUDE_NATIVE=1`` to run::
 
-    OMNIGENT_E2E_CLAUDE_NATIVE=1 \\
+    PANTHEON_E2E_CLAUDE_NATIVE=1 \\
     .venv/bin/python -m pytest tests/e2e/test_fork_claude_launch_args_cross_host_e2e.py \\
         --llm-api-key "mock-key" -v
 """
@@ -29,8 +29,8 @@ from tests._helpers.host import isolated_host
 from tests.e2e.test_host_claude_native_e2e import _claude_native_agent_id
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("OMNIGENT_E2E_CLAUDE_NATIVE") != "1" or shutil.which("claude") is None,
-    reason="needs the claude CLI; set OMNIGENT_E2E_CLAUDE_NATIVE=1 to run",
+    os.environ.get("PANTHEON_E2E_CLAUDE_NATIVE") != "1" or shutil.which("claude") is None,
+    reason="needs the claude CLI; set PANTHEON_E2E_CLAUDE_NATIVE=1 to run",
 )
 
 # A startup exit tears the terminal down within seconds of launch, so a terminal

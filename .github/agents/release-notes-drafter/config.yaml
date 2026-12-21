@@ -5,14 +5,14 @@
 # The workflow appends community thanks and a full changelog link. A human
 # reviews the draft before publishing. No tools or sub-agents.
 #
-# Run headlessly:  omnigent run .github/agents/release-notes-drafter -p "<pr list>" --no-session
+# Run headlessly:  pantheon run .github/agents/release-notes-drafter -p "<pr list>" --no-session
 #
 # Security posture (mirrors doc-classifier / doc-drafter, a STRONGER trust position
 # than polly-review):
 #   - Runs only on ALREADY-MERGED, released history (a maintainer reviewed + merged
 #     every PR it sees), and only at release-cut on the trusted default branch.
 #   - The only secret in this process's env is LLM_API_KEY (same as Polly/doc-sync).
-#     The omnigent write-token that opens the CHANGELOG PR / edits the release is
+#     The pantheon write-token that opens the CHANGELOG PR / edits the release is
 #     minted by the workflow AFTER this agent finishes, so it never coexists with
 #     model input.
 #   - Its input is author-written text (PR titles + `## Changelog` lines) — a prose
@@ -34,13 +34,13 @@ description: >-
   No tools, no sub-agents.
 
 executor:
-  type: omnigent
+  type: pantheon
   reasoning_effort: high
   config:
     harness: claude-sdk
 
 prompt: |
-  You are the Omnigent release-notes drafter. A new version is being cut. You are
+  You are the Pantheon release-notes drafter. A new version is being cut. You are
   given the list of pull requests merged since the previous release — each with its
   number, title, GitHub author handle (when available), and optional changelog entry.
 
@@ -100,7 +100,7 @@ prompt: |
   - Keep each bullet on one line, ending with the parenthetical PR citations and
     nothing after them. Do not wrap bullets, add sub-bullets, or add a period after
     the citations. Cite each PR in at most one bullet across all sections.
-  - Keep Omnigent's voice: crisp, concrete, lightly technical. A tasteful leading
+  - Keep Pantheon's voice: crisp, concrete, lightly technical. A tasteful leading
     emoji is fine. Never invent facts, versions, or flag names.
   - Keep the section order: Major new features, Breaking changes, Bug fixes.
     Reproduce the section headings exactly as shown in Output shape.

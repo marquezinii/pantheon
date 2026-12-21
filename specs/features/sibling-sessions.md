@@ -1,5 +1,5 @@
 ---
-service: omnigent
+service: pantheon
 created: 2026-10-31
 ---
 
@@ -77,7 +77,7 @@ Additional requirements:
 
 ### Storage and list contracts
 
-Store membership in nullable `omnigent_conversation_metadata.family_id`, using
+Store membership in nullable `pantheon_conversation_metadata.family_id`, using
 the original source session ID as the durable family ID. A standalone session
 has no family ID, and execution parent/root links remain unchanged. Only sibling
 creation assigns membership; client labels and PATCH cannot change it. Ordinary
@@ -129,7 +129,7 @@ failed launches restore the prior host so a restricted session can retry. MCP re
 
 The default-on `sibling_sessions` release feature controls both the `/v1/info`
 capability and server creation authorization. Disable it with
-`OMNIGENT_FEATURES=-sibling_sessions`; embedded deployments may supply a
+`PANTHEON_FEATURES=-sibling_sessions`; embedded deployments may supply a
 per-request `FeatureFlags.enabled()` override backed by their rollout service.
 The UI hides creation and same-sandbox fork selection when disabled or absent.
 The server groups MCP independent creation when enabled, unless the create names a

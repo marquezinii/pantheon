@@ -15,9 +15,9 @@ import pytest
 import yaml
 
 from dev import polly_review
-from omnigent.inner.credential_proxy import CredentialRewriteRule
-from omnigent.inner.egress.certs import HostCertCache
-from omnigent.inner.egress.controller import apply_egress_env, start_egress_proxy
+from pantheon.inner.credential_proxy import CredentialRewriteRule
+from pantheon.inner.egress.certs import HostCertCache
+from pantheon.inner.egress.controller import apply_egress_env, start_egress_proxy
 from tests._helpers.egress_ca import prepare_isolated_egress_ca
 from tests._helpers.live_server import terminate_process
 from tests._helpers.polling import poll_until
@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 @pytest.fixture(autouse=True)
 def gateway_test_domains(monkeypatch):
     monkeypatch.setattr(
-        "omnigent.databricks_ai_gateway.DATABRICKS_TRUSTED_HOST_SUFFIXES", (".example.test",)
+        "pantheon.databricks_ai_gateway.DATABRICKS_TRUSTED_HOST_SUFFIXES", (".example.test",)
     )
 
 
@@ -82,17 +82,17 @@ def test_literal_model_query_guard(target, allowed):
 def test_environment_preserves_provider_models_and_ci_attribution_only(tmp_path, monkeypatch):
     monkeypatch.setenv("GH_TOKEN", "publisher-secret")
     monkeypatch.setenv("GITHUB_ENV", "/host/actions-env")
-    monkeypatch.setenv("OMNIGENT_CI_PIPELINE", "polly-review")
-    monkeypatch.delenv("OMNIGENT_CI_CONTEXT", raising=False)
+    monkeypatch.setenv("PANTHEON_CI_PIPELINE", "polly-review")
+    monkeypatch.delenv("PANTHEON_CI_CONTEXT", raising=False)
     for name in ("ANTHROPIC_MODEL", "ANTHROPIC_OPUS_MODEL", "OPENAI_MODEL"):
-        monkeypatch.setenv("OMNIGENT_" + name, name.lower())
+        monkeypatch.setenv("PANTHEON_" + name, name.lower())
     env = polly_review.sandbox_environment(
         tmp_path, "https://workspace.example.test/serving-endpoints", "oa_cred_test"
     )
     assert not {"GH_TOKEN", "GITHUB_ENV", "GITHUB_OUTPUT", "SSH_AUTH_SOCK"} & env.keys()
     assert "publisher-secret" not in json.dumps(env)
-    assert json.loads(env["OMNIGENT_CI_CONTEXT"])["pipeline"] == "polly-review"
-    provider = json.loads((tmp_path / ".omnigent/config.yaml").read_text())["providers"][
+    assert json.loads(env["PANTHEON_CI_CONTEXT"])["pipeline"] == "polly-review"
+    provider = json.loads((tmp_path / ".pantheon/config.yaml").read_text())["providers"][
         "databricks-gateway"
     ]
     assert provider["openai"]["wire_api"] == "responses"
@@ -172,7 +172,7 @@ def test_real_process_and_descendants_are_contained(tmp_path, monkeypatch):
             "127.0.0.1", server.server_port, ssl=context, server_hostname=host
         )
 
-    monkeypatch.setattr("omnigent.inner.egress.proxy._open_upstream", fake_upstream)
+    monkeypatch.setattr("pantheon.inner.egress.proxy._open_upstream", fake_upstream)
     monkeypatch.setattr(
         proxy._proxy, "_assert_destination_allowed", AsyncMock(return_value="127.0.0.1")
     )
@@ -191,7 +191,7 @@ assert 'host-only-secret' not in pathlib.Path('/proc/self/environ').read_bytes()
 assert pathlib.Path('source.txt').read_text() == 'repository exploration'
 subprocess.run(['/bin/sh', '-c', 'cat source.txt > child.txt'], check=True)
 assert pathlib.Path('child.txt').read_text() == 'repository exploration'
-cli = subprocess.run([sys.executable, '-m', 'omnigent', '--help'], capture_output=True, text=True)
+cli = subprocess.run([sys.executable, '-m', 'pantheon', '--help'], capture_output=True, text=True)
 assert cli.returncode == 0, cli.stdout + cli.stderr
 assert 'run' in cli.stdout
 for path in {list(map(str, (secret, trusted, commands, key)))!r}:
@@ -362,13 +362,13 @@ def test_native_run_preserves_command_and_requires_proxy(tmp_path, monkeypatch, 
     )
     monkeypatch.setenv("GATEWAY_BASE_URL", "https://workspace.example.test")
     monkeypatch.setenv("LLM_API_KEY", "real-key")
-    monkeypatch.setenv("OMNIGENT_POLLY_HARNESS", "claude")
-    monkeypatch.setenv("OMNIGENT_POLLY_MODEL", "review-model")
+    monkeypatch.setenv("PANTHEON_POLLY_HARNESS", "claude")
+    monkeypatch.setenv("PANTHEON_POLLY_MODEL", "review-model")
     monkeypatch.setattr(polly_review, "harness_runtime", lambda: ([], []))
     monkeypatch.setattr(
         polly_review,
         "sandbox_environment",
-        lambda *args: ((args[0] / ".omnigent").mkdir(), {"LLM_API_KEY": args[2]})[1],
+        lambda *args: ((args[0] / ".pantheon").mkdir(), {"LLM_API_KEY": args[2]})[1],
     )
     proxy = SimpleNamespace(
         relay_port=12345,
@@ -398,7 +398,7 @@ def test_native_run_preserves_command_and_requires_proxy(tmp_path, monkeypatch, 
     assert command == [
         str(launcher_file),
         "-m",
-        "omnigent",
+        "pantheon",
         "run",
         "examples/polly/",
         "--harness",
@@ -426,6 +426,6 @@ def test_workflow_mints_scoped_token_only_after_sandboxed_generation():
     assert mint["with"]["repositories"] == "${{ github.event.repository.name }}"
     assert mint["with"]["permission-pull-requests"] == "write"
     assert "review_ready == 'true'" in mint["if"]
-    assert "OMNIGENT_POLLY_HARNESS" in generate["env"]
+    assert "PANTHEON_POLLY_HARNESS" in generate["env"]
     assert "python -m dev.polly_review" in generate["run"]
     assert "frozen_diff" not in generate["run"]

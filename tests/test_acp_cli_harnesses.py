@@ -1,4 +1,4 @@
-"""The declarative builtin ACP CLI harness catalog (omnigent/acp_cli_harnesses.py).
+"""The declarative builtin ACP CLI harness catalog (pantheon/acp_cli_harnesses.py).
 
 Two halves:
 
@@ -19,10 +19,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.acp_cli_harnesses import ACP_CLI_HARNESSES, AcpCliHarness
-from omnigent.harness_aliases import canonicalize_harness
-from omnigent.harness_install_spec import HarnessInstallSpec
-from omnigent.harness_plugins import (
+from pantheon.acp_cli_harnesses import ACP_CLI_HARNESSES, AcpCliHarness
+from pantheon.harness_aliases import canonicalize_harness
+from pantheon.harness_install_spec import HarnessInstallSpec
+from pantheon.harness_plugins import (
     harness_capabilities,
     harness_install_keys,
     harness_labels,
@@ -30,10 +30,10 @@ from omnigent.harness_plugins import (
     install_specs,
     valid_harnesses,
 )
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.onboarding.harness_install import ui_setup_steps
-from omnigent.runtime.workflow import _build_acp_cli_spawn_env
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.onboarding.harness_install import ui_setup_steps
+from pantheon.runtime.workflow import _build_acp_cli_spawn_env
+from pantheon.spec.types import AgentSpec, ExecutorSpec
 
 _FAKE_ROW = AcpCliHarness(
     install=HarnessInstallSpec(
@@ -61,7 +61,7 @@ def _spec(
         spec_version=1,
         name=f"test-{harness}",
         instructions="Test agent.",
-        executor=ExecutorSpec(type="omnigent", config=config),
+        executor=ExecutorSpec(type="pantheon", config=config),
         os_env=os_env,
     )
 
@@ -81,11 +81,11 @@ def test_spawn_env_forwards_cwd_sandbox_and_quotes_command(
     runner workspace), so the catalog path must prove them.
     """
     monkeypatch.setitem(ACP_CLI_HARNESSES, "fakecli", _FAKE_ROW)
-    monkeypatch.delenv("OMNIGENT_FAKECLI_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_FAKECLI_PATH", raising=False)
     # A resolved binary path containing a space must survive the round-trip
     # through the shlex-split command string.
     monkeypatch.setattr(
-        "omnigent._platform.resolve_cli_binary",
+        "pantheon._platform.resolve_cli_binary",
         lambda name, **k: "/opt/fake cli/fakecli" if name == "fakecli" else None,
     )
     os_env = OSEnvSpec(
@@ -123,10 +123,10 @@ def test_jcode_connect_injects_gateway_env_and_passthrough(
     HARNESS_ACP_ENV_PASSTHROUGH — mandatory, since the ACP wrap forwards only
     passthrough-named vars to the jcode subprocess."""
     monkeypatch.setattr(
-        "omnigent.host.databricks_credential.api_key_auth_precludes_broker", lambda spec: False
+        "pantheon.host.databricks_credential.api_key_auth_precludes_broker", lambda spec: False
     )
     monkeypatch.setattr(
-        "omnigent.host.jcode_databricks.connect_jcode_gateway_env",
+        "pantheon.host.jcode_databricks.connect_jcode_gateway_env",
         lambda **_kw: {
             "JCODE_DBX_TOKEN": "fresh-bearer",
             "JCODE_HOME": "/tmp/jc-home",
@@ -151,10 +151,10 @@ def test_jcode_no_connect_is_a_noop(monkeypatch: pytest.MonkeyPatch) -> None:
     """Off a managed-connect host (connect_jcode_gateway_env returns None), the jcode row's
     spawn env carries no JCODE_* vars and no passthrough — laptop/non-connect untouched."""
     monkeypatch.setattr(
-        "omnigent.host.databricks_credential.api_key_auth_precludes_broker", lambda spec: False
+        "pantheon.host.databricks_credential.api_key_auth_precludes_broker", lambda spec: False
     )
     monkeypatch.setattr(
-        "omnigent.host.jcode_databricks.connect_jcode_gateway_env",
+        "pantheon.host.jcode_databricks.connect_jcode_gateway_env",
         lambda **_kw: None,
     )
     env = _build_acp_cli_spawn_env(_spec("jcode"), harness="jcode", session_id="sess-1")
@@ -175,10 +175,10 @@ def test_jcode_explicit_api_key_skips_broker(monkeypatch: pytest.MonkeyPatch) ->
         return {"JCODE_DBX_TOKEN": "x", "JCODE_HOME": "/y", "JCODE_RUNTIME_DIR": "/y/run"}
 
     monkeypatch.setattr(
-        "omnigent.host.databricks_credential.api_key_auth_precludes_broker", lambda spec: True
+        "pantheon.host.databricks_credential.api_key_auth_precludes_broker", lambda spec: True
     )
     monkeypatch.setattr(
-        "omnigent.host.jcode_databricks.connect_jcode_gateway_env", _should_not_run
+        "pantheon.host.jcode_databricks.connect_jcode_gateway_env", _should_not_run
     )
     env = _build_acp_cli_spawn_env(_spec("jcode"), harness="jcode", session_id="sess-1")
     assert called is False
@@ -188,21 +188,21 @@ def test_jcode_explicit_api_key_skips_broker(monkeypatch: pytest.MonkeyPatch) ->
 
 def test_spawn_env_honors_path_override_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(ACP_CLI_HARNESSES, "fakecli", _FAKE_ROW)
-    monkeypatch.setenv("OMNIGENT_FAKECLI_PATH", "/custom/fakecli")
+    monkeypatch.setenv("PANTHEON_FAKECLI_PATH", "/custom/fakecli")
     env = _build_acp_cli_spawn_env(_spec("fakecli"), harness="fakecli")
     assert shlex.split(env["HARNESS_ACP_COMMAND"])[0] == "/custom/fakecli"
     # No session cwd and no os_env on the spec: neither var may be emitted, so
-    # the wrap falls back to OMNIGENT_RUNNER_WORKSPACE / its own default.
+    # the wrap falls back to PANTHEON_RUNNER_WORKSPACE / its own default.
     assert "HARNESS_ACP_CWD" not in env
     assert "HARNESS_ACP_OS_ENV" not in env
 
 
 def test_runner_dispatch_routes_catalog_rows(monkeypatch: pytest.MonkeyPatch) -> None:
     """_build_spawn_env_from_spec picks up any catalog row without new wiring."""
-    from omnigent.runner.app import _build_spawn_env_from_spec
+    from pantheon.runner.app import _build_spawn_env_from_spec
 
     monkeypatch.setitem(ACP_CLI_HARNESSES, "fakecli", _FAKE_ROW)
-    monkeypatch.delenv("OMNIGENT_FAKECLI_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_FAKECLI_PATH", raising=False)
     env = _build_spawn_env_from_spec(_spec("fakecli"), "fakecli")
     assert env is not None
     assert env["HARNESS_ACP_NAME"] == "Fake CLI"
@@ -215,22 +215,22 @@ def test_fake_row_login_command() -> None:
     assert _FAKE_ROW.binary == "fakecli"
 
 
-def test_spawn_env_mirrors_row_omnigent_mcp(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_spawn_env_mirrors_row_pantheon_mcp(monkeypatch: pytest.MonkeyPatch) -> None:
     """Rows that opt out of MCP injection must propagate that to the wrap.
 
     A vendor CLI that rejects ``session/new`` mcpServers (jcode) fails every
-    session if the Omnigent MCP server is advertised, so the row flag has to
-    reach ``HARNESS_ACP_OMNIGENT_MCP`` rather than relying on the wrap's
+    session if the Pantheon MCP server is advertised, so the row flag has to
+    reach ``HARNESS_ACP_PANTHEON_MCP`` rather than relying on the wrap's
     default-on.
     """
-    no_mcp_row = dataclasses.replace(_FAKE_ROW, omnigent_mcp=False)
+    no_mcp_row = dataclasses.replace(_FAKE_ROW, pantheon_mcp=False)
     monkeypatch.setitem(ACP_CLI_HARNESSES, "fakecli", no_mcp_row)
     env = _build_acp_cli_spawn_env(_spec("fakecli"), harness="fakecli")
-    assert env["HARNESS_ACP_OMNIGENT_MCP"] == "0"
+    assert env["HARNESS_ACP_PANTHEON_MCP"] == "0"
 
     monkeypatch.setitem(ACP_CLI_HARNESSES, "fakecli", _FAKE_ROW)
     env = _build_acp_cli_spawn_env(_spec("fakecli"), harness="fakecli")
-    assert env["HARNESS_ACP_OMNIGENT_MCP"] == "1"
+    assert env["HARNESS_ACP_PANTHEON_MCP"] == "1"
 
 
 def test_spawn_env_names_a_row_auth_variable(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -263,10 +263,10 @@ def test_grok_row_passes_through_its_api_key(monkeypatch: pytest.MonkeyPatch) ->
     env = _build_acp_cli_spawn_env(_spec("grok"), harness="grok")
     assert "XAI_API_KEY" in env["HARNESS_ACP_ENV_PASSTHROUGH"].split(",")
 
-    from omnigent.inner.acp_executor import AcpExecutor
-    from omnigent.inner.acp_harness import _build_acp_executor
+    from pantheon.inner.acp_executor import AcpExecutor
+    from pantheon.inner.acp_harness import _build_acp_executor
 
-    for name in ("OMNIGENT_RUNNER_ENV_PASSTHROUGH", "HARNESS_ACP_OS_ENV", "HARNESS_ACP_ENV_UNSET"):
+    for name in ("PANTHEON_RUNNER_ENV_PASSTHROUGH", "HARNESS_ACP_OS_ENV", "HARNESS_ACP_ENV_UNSET"):
         monkeypatch.delenv(name, raising=False)
     for name, value in env.items():
         monkeypatch.setenv(name, value)
@@ -299,7 +299,7 @@ def test_catalog_row_is_fully_registered(name: str) -> None:
 
     assert name in valid_harnesses()
     assert harness_labels()[name] == row.label
-    assert harness_modules()[name] == _VENDOR_WRAPS.get(name, "omnigent.inner.acp_harness")
+    assert harness_modules()[name] == _VENDOR_WRAPS.get(name, "pantheon.inner.acp_harness")
 
     caps = harness_capabilities()
     if name in _VENDOR_WRAPS:
@@ -338,7 +338,7 @@ def test_catalog_row_spawn_env_builds(name: str) -> None:
     if row.args:
         assert argv[-len(row.args) :] == list(row.args)
     assert env["HARNESS_ACP_NAME"] == row.label
-    assert env["HARNESS_ACP_OMNIGENT_MCP"] == ("1" if row.omnigent_mcp else "0")
+    assert env["HARNESS_ACP_PANTHEON_MCP"] == ("1" if row.pantheon_mcp else "0")
 
 
 # ---------------------------------------------------------------------------
@@ -364,11 +364,11 @@ def test_setup_drill_in_names_install_and_login(
     **What breaks if this fails**: a user picks the harness in setup and is told
     nothing about how to make it work.
     """
-    from omnigent import cli_config
+    from pantheon import cli_config
 
     row = ACP_CLI_HARNESSES[name]
     # Force the "not installed" branch so the install hint has to be shown.
-    monkeypatch.setattr("omnigent._platform.resolve_cli_binary", lambda _binary: None)
+    monkeypatch.setattr("pantheon._platform.resolve_cli_binary", lambda _binary: None)
     cli_config._show_acp_cli_harness(name)
 
     out = capsys.readouterr().out
@@ -382,7 +382,7 @@ def test_setup_drill_in_names_install_and_login(
 
 def test_setup_drill_in_ignores_unknown_row() -> None:
     """A stale key (concurrent config change) must not raise."""
-    from omnigent import cli_config
+    from pantheon import cli_config
 
     cli_config._show_acp_cli_harness("definitely-not-a-row")
 
@@ -397,7 +397,7 @@ def test_spawn_env_forwards_permission_mode(monkeypatch: pytest.MonkeyPatch) -> 
     """
     monkeypatch.setitem(ACP_CLI_HARNESSES, "fakecli", _FAKE_ROW)
     monkeypatch.setattr(
-        "omnigent._platform.resolve_cli_binary", lambda _b, **k: "/usr/bin/fakecli"
+        "pantheon._platform.resolve_cli_binary", lambda _b, **k: "/usr/bin/fakecli"
     )
 
     env = _build_acp_cli_spawn_env(

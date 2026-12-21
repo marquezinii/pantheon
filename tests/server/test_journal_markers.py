@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.server.journal_markers import (
+from pantheon.server.journal_markers import (
     PLAN_EVENT_TYPE,
     TASK_EVENT_TYPE,
     plan_change,
     record_todo_markers,
     todo_transitions,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 def _step(step_id: str, name: str | None = None) -> dict[str, object]:
@@ -75,7 +75,7 @@ def test_a_to_do_marks_starting_and_completing_matched_by_id_or_position() -> No
 async def test_a_retried_to_do_update_adds_its_markers_once(
     db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.runtime import session_stream
+    from pantheon.runtime import session_stream
 
     published = []
     monkeypatch.setattr(session_stream, "publish", lambda _id, event: published.append(event))

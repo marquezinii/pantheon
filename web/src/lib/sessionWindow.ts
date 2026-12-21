@@ -24,7 +24,7 @@ export function startingSessionWindowId(): string | null {
   if (typeof window === "undefined") return null;
   const params = new URLSearchParams(window.location.search);
   if (params.get(SESSION_WINDOW_PARAM) !== SESSION_WINDOW_VALUE) return null;
-  const desktop = (window as { omnigentDesktop?: { kind?: string } }).omnigentDesktop;
+  const desktop = (window as { pantheonDesktop?: { kind?: string } }).pantheonDesktop;
   if (desktop?.kind !== "electron" && !window.opener) return null;
   const match = /\/c\/([^/]+)\/?$/.exec(window.location.pathname);
   return match ? decodeURIComponent(match[1]) : null;
@@ -68,7 +68,7 @@ function popupShows(popup: Window, target: string): boolean {
  */
 export function openBrowserSessionWindow(sessionId: string): boolean {
   const target = withBasePath(sessionWindowPath(sessionId));
-  const name = `omnigent-session-${sessionId}`;
+  const name = `pantheon-session-${sessionId}`;
   // A pop-out that moved to another session would otherwise resolve its own stale name.
   if (window.name === name && !popupShows(window, target)) window.name = "";
   const popup = window.open("", name, SESSION_WINDOW_FEATURES);

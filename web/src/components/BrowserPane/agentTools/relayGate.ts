@@ -106,13 +106,13 @@ export async function olderDesktopError(
 ): Promise<string | null> {
   const advanced = advancedTool(action, args);
   if (advanced) {
-    return `this Omnigent desktop app doesn't support ${advanced}; update the app to use it`;
+    return `this Pantheon desktop app doesn't support ${advanced}; update the app to use it`;
   }
   const tool = `browser_${action}`;
   const found = await sessionLabel(sessionId, tool, deadlineAt);
   if ("error" in found) return found.error;
   if (found.label !== "on" && found.label !== "trusted") return null;
-  return `this session was started in a newer Omnigent desktop app; update this app to use ${tool} here, or start a new session in it`;
+  return `this session was started in a newer Pantheon desktop app; update this app to use ${tool} here, or start a new session in it`;
 }
 
 /** The error to return instead of running `action`, or null when it may run.

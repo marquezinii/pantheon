@@ -26,7 +26,7 @@ comments.
 
 ## Where it runs
 
-- **Server** (`omnigent/spaces/`, routes under `/v1/spaces`, feature `spaces`): the
+- **Server** (`pantheon/spaces/`, routes under `/v1/spaces`, feature `spaces`): the
   service, record rules, action progress, comments, shelf, and sharing routes
   (`/v1/spaces/{id}/permissions`, the same shape as workflow sharing).
 - **Agents** get `sys_space_*` builtin tools from the runner, which call those routes as the
@@ -34,7 +34,7 @@ comments.
   An agent's call from a session shared with edit access is refused, reads included, so a
   collaborator cannot read the owner's spaces through the owner's agent. The tools'
   descriptions stay short; how to work as a space session, build a page and use the SDK is in
-  the `space` framework skill (`omnigent/resources/skills/space/SKILL.md`), which agents get
+  the `space` framework skill (`pantheon/resources/skills/space/SKILL.md`), which agents get
   with the tools.
 - **Web**: the Space list and New space dialog, a space tab in a session's side panel
   (docked, or full screen with only the space and an Open session button), the space beside
@@ -65,7 +65,7 @@ A deployment can replace three pieces without forking:
 
 | Piece | Default | Interface |
 | --- | --- | --- |
-| Storage | JSON files under `<data_dir>/spaces` | `SpaceStore` (`omnigent/stores/space_store`) — space metadata plus a small create-only JSON file interface the record store is built on |
+| Storage | JSON files under `<data_dir>/spaces` | `SpaceStore` (`pantheon/stores/space_store`) — space metadata plus a small create-only JSON file interface the record store is built on |
 | Access | owner plus grants in the `PermissionStore`, like sessions and workflows; the bundled SQL store keeps none yet, so spaces stay private to their owners | `SpaceAccess` — a viewer's `read` / `write_data` / `publish` / `manage` on a space, and the spaces shared with them |
 | Frame | sandboxed `srcdoc` iframe | the web host config's space frame, for hosts that serve spaces from an isolated origin |
 
@@ -229,7 +229,7 @@ call to queue. Deleting also marks the registration for good, so a create or she
 that was already on its way and lands after the cleanup queues it again.
 
 The frame's write and action controls follow these: the SDK disables controls marked
-`data-omnigent-requires="write"` or `"action"` for viewers without that access.
+`data-pantheon-requires="write"` or `"action"` for viewers without that access.
 
 ## What space code can send out
 
@@ -281,7 +281,7 @@ the SDK at any time, so the web app (`spaceGestureGate.ts`) reads only host-side
   few seconds from the moment it took focus, so a space left focused can't act later.
 - The frame is the focused element. A click or Tab into the frame focuses it, a click elsewhere
   moves focus away, and a cross-origin frame cannot take focus by script without a gesture.
-- No gesture reached Omnigent's own document since the frame took focus, because some host
+- No gesture reached Pantheon's own document since the frame took focus, because some host
   controls keep focus where it was on mousedown.
 - The call falls in a rate-limited activation window, not a single-use gesture. The host can't see
   clicks inside the frame, so after each decision it moves focus to the frame's container (Tab
@@ -301,7 +301,7 @@ the first sight of what it sends.
 the viewer to review and save. A revision can also declare an `automation` (`name`, `prompt`,
 optional RRULE `schedule`); the space's ⋯ menu offers it as **Create automation**, so a space
 needs no button of its own to schedule its routine work. Both prompts get the space's name and
-ID appended by Omnigent.
+ID appended by Pantheon.
 
 ## Shared and per-viewer data
 

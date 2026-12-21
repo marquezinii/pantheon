@@ -269,7 +269,7 @@ def test_output_token_limit_turn_is_not_a_raw_dead_end(
         problems.append(
             "the turn dead-ended on the raw CLI constant — "
             f"{where}. Setting CLAUDE_CODE_MAX_OUTPUT_TOKENS on the running CLI is "
-            "not available from the Omnigent web chat."
+            "not available from the Pantheon web chat."
         )
     elif status != "failed":
         # Claude Code fails a max_tokens turn; an idle end means the scripted stop
@@ -282,7 +282,7 @@ def test_output_token_limit_turn_is_not_a_raw_dead_end(
         problems.append(
             f"the failed turn was not attributed to {_OUTPUT_LIMIT_CODE!r} "
             f"(last_task_error={last_task_error!r}), so the "
-            "model's output cap is counted as an Omnigent turn failure instead of an "
+            "model's output cap is counted as an Pantheon turn failure instead of an "
             "upstream limit."
         )
     if _OUTPUT_LIMIT_GUIDANCE not in _assistant_bubble_text(page):

@@ -13,7 +13,7 @@ from typing import cast
 
 import pytest
 
-from omnigent.harnesses.codex_native.app_server import CodexNativeAppServer
+from pantheon.harnesses.codex_native.app_server import CodexNativeAppServer
 from tests.harnesses.codex_native.app_server._support import (
     _disable_codex_startup_rpc,
     _test_app_server,
@@ -62,7 +62,7 @@ def test_recover_orphaned_backfill_lease_expires_dead_owner_lease(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A running lease with no live app-server is aged past expiry, keeping its watermark."""
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     codex_home = tmp_path / "codex-home"
     db_path = _seed_codex_state_db(codex_home, status="running", updated_at=int(time.time()))
@@ -77,7 +77,7 @@ def test_recover_orphaned_backfill_lease_leaves_live_owner_lease(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A running lease whose app-server is still alive is left untouched."""
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     codex_home = tmp_path / "codex-home"
     lease_epoch = int(time.time())
@@ -93,7 +93,7 @@ def test_recover_orphaned_backfill_lease_skips_completed_lease_without_ps_scan(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A completed backfill row triggers neither a process scan nor a write."""
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     codex_home = tmp_path / "codex-home"
     lease_epoch = int(time.time())
@@ -115,7 +115,7 @@ def test_recover_orphaned_backfill_lease_survives_unreadable_state_db(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An unreadable state db (and a missing one) degrade to no recovery, not an error."""
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     monkeypatch.setattr(app_server, "codex_native_process_alive_for_state_dir", lambda _d: False)
     missing_home = tmp_path / "missing-home"
@@ -137,7 +137,7 @@ def test_backfill_lease_check_skips_without_sqlite(tmp_path: Path) -> None:
         import sys
         sys.modules["_sqlite3"] = None  # import _sqlite3 -> ImportError
         from pathlib import Path
-        from omnigent.harnesses.codex_native import app_server
+        from pantheon.harnesses.codex_native import app_server
         assert app_server._backfill_lease_is_running(Path({str(state_db)!r})) is False
         print("ok")
         """
@@ -153,7 +153,7 @@ async def test_start_expires_orphaned_backfill_lease_before_spawn(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Startup recovers a dead-owner backfill lease so codex can reclaim it at launch."""
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     real_codex_home = tmp_path / "real-codex-home"
     real_codex_home.mkdir()

@@ -4,7 +4,7 @@ name: Draft release notes
 # the draft), prepare everything the release coordinator needs before they hit
 # Publish:
 #
-#   1. Open a PR to omnigent/main updating the granular CHANGELOG.md (harvested
+#   1. Open a PR to pantheon/main updating the granular CHANGELOG.md (harvested
 #      from each merged PR's "## Changelog" section or title), so the draft's
 #      "Full Changelog" link resolves before the release goes public.
 #   2. Combine AI-written highlights with community thanks and a full
@@ -57,9 +57,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  OMNIGENT_CI_PIPELINE: draft-release-notes
-  SOURCE_REPO: omnigent-ai/omnigent
-  OMNIGENT_SKIP_WEB_UI: "true"
+  PANTHEON_CI_PIPELINE: draft-release-notes
+  SOURCE_REPO: marquezinii/pantheon
+  PANTHEON_SKIP_WEB_UI: "true"
   UV_INDEX_URL: https://pypi.org/simple
   PIP_INDEX_URL: https://pypi.org/simple
 
@@ -67,7 +67,7 @@ jobs:
   draft:
     name: Harvest CHANGELOG and draft release notes
     if: >-
-      github.repository == 'omnigent-ai/omnigent' &&
+      github.repository == 'marquezinii/pantheon' &&
       (github.event_name == 'workflow_dispatch' ||
        github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-24.04
@@ -132,7 +132,7 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Dry runs test the selected workflow commit; release writes use main.
-      - name: Checkout omnigent
+      - name: Checkout pantheon
         if: steps.guard.outputs.proceed == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -212,7 +212,7 @@ jobs:
           sys.path.insert(0, str(pathlib.Path(".github/scripts/changelog").resolve()))
           from generate import truncate_pr_list
           tag = os.environ["TAG"]
-          # The agent is tools-less, so its input must be inline — but `omnigent run
+          # The agent is tools-less, so its input must be inline — but `pantheon run
           # -p` passes the whole prompt as one argv string, capped at ~128 KiB on
           # Linux (MAX_ARG_STRLEN). Cap the PR list well under that; the mechanical
           # contribution list is preserved in CHANGELOG.md and is never truncated.
@@ -237,7 +237,7 @@ jobs:
       - name: Run release-notes drafter
         id: draft
         if: steps.guard.outputs.proceed == 'true' && steps.creds.outputs.available == 'true'
-        uses: ./.github/actions/run-omnigent-agent
+        uses: ./.github/actions/run-pantheon-agent
         with:
           pipeline: draft-release-notes
           agent: release-notes-drafter
@@ -246,7 +246,7 @@ jobs:
           stderr-file: /tmp/draft-stderr.log
           gateway-base-url: ${{ secrets.GATEWAY_BASE_URL }}
           llm-api-key: ${{ secrets.LLM_API_KEY }}
-          model: ${{ vars.OMNIGENT_CI_ANTHROPIC_MODEL }}
+          model: ${{ vars.PANTHEON_CI_ANTHROPIC_MODEL }}
 
       - name: Combine curated highlights and community thanks
         if: steps.guard.outputs.proceed == 'true' && steps.creds.outputs.available == 'true'
@@ -263,15 +263,15 @@ jobs:
           fi
 
       # --- 3) Mint the write-token — ONLY now, after the agent has run ---
-      - name: Mint App token (omnigent)
+      - name: Mint App token (pantheon)
         id: app-token
-        if: steps.guard.outputs.proceed == 'true' && steps.guard.outputs.dry_run != 'true' && vars.OMNIGENT_BOT_APP_ID != ''
+        if: steps.guard.outputs.proceed == 'true' && steps.guard.outputs.dry_run != 'true' && vars.PANTHEON_BOT_APP_ID != ''
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ vars.OMNIGENT_BOT_APP_ID }}
-          private-key: ${{ secrets.OMNIGENT_BOT_APP_KEY }}
+          app-id: ${{ vars.PANTHEON_BOT_APP_ID }}
+          private-key: ${{ secrets.PANTHEON_BOT_APP_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: omnigent
+          repositories: pantheon
 
       # Find the DRAFT release for this tag using the App token (push access) — a
       # read-only token can't see drafts. Match by tag_name over the release list:
@@ -321,8 +321,8 @@ jobs:
             exit 0
           fi
           BRANCH="auto/changelog/${TAG}"
-          git config user.name "omnigent-ci[bot]"
-          git config user.email "294685417+omnigent-ci[bot]@users.noreply.github.com"
+          git config user.name "pantheon-ci[bot]"
+          git config user.email "294685417+pantheon-ci[bot]@users.noreply.github.com"
           # No credentials persisted in .git/config (the unsandboxed agent ran
           # earlier); push via the token URL, which GitHub masks in logs.
           PUSH_URL="https://x-access-token:${SITE_TOKEN}@github.com/${SOURCE_REPO}.git"

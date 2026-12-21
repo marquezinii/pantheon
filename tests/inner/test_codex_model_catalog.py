@@ -2,7 +2,7 @@
 
 Codex validates ``spawn_agent``'s ``model`` against its own model catalog
 before any request leaves the CLI, and ``model_catalog_json`` REPLACES that
-catalog rather than merging into it — so the file omnigent writes has to be
+catalog rather than merging into it — so the file pantheon writes has to be
 codex's own catalog plus the gateway-only arms.
 """
 
@@ -18,8 +18,8 @@ from typing import Any
 import psutil  # type: ignore[import-untyped]
 import pytest
 
-from omnigent.inner import _proc, codex_executor
-from omnigent.inner.codex_executor import (
+from pantheon.inner import _proc, codex_executor
+from pantheon.inner.codex_executor import (
     extended_model_catalog,
     model_catalog_with_alias,
     set_codex_model_catalog_path,
@@ -27,7 +27,7 @@ from omnigent.inner.codex_executor import (
     write_launch_model_catalog,
     write_required_brokered_model_catalog,
 )
-from omnigent.models.codex_model_vocabulary import EXTENDED_CATALOG_MODELS
+from pantheon.models.codex_model_vocabulary import EXTENDED_CATALOG_MODELS
 
 _GLM_SLUG = EXTENDED_CATALOG_MODELS["glm-5-2"]
 
@@ -59,7 +59,7 @@ def test_the_added_entry_carries_the_clone_sources_fields() -> None:
 
     assert extended is not None
     glm = next(m for m in extended["models"] if m["slug"] == _GLM_SLUG)
-    # Cloned, so codex has every field it needs without omnigent pinning a
+    # Cloned, so codex has every field it needs without pantheon pinning a
     # vendor prompt or a context window of its own.
     assert glm["base_instructions"] == "You are Codex..."
     assert glm["context_window"] == 272000
@@ -458,7 +458,7 @@ def test_the_catalog_probe_runs_off_the_event_loop(
     """
     import inspect
 
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
 
     for module in (codex_executor, codex_native_app_server):
         source = inspect.getsource(module)

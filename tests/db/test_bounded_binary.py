@@ -8,7 +8,7 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.dialects import mysql, postgresql, sqlite
 
-from omnigent.db.bounded_binary import BoundedBinary
+from pantheon.db.bounded_binary import BoundedBinary
 
 
 def test_values_up_to_the_limit_round_trip_and_larger_ones_are_rejected() -> None:

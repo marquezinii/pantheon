@@ -17,9 +17,9 @@ import psutil
 import pytest
 import yaml
 
-from omnigent._platform import IS_WINDOWS, resolve_cli_binary
-from omnigent.host.daemon_lifecycle import daemon_record_path
-from omnigent.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from pantheon._platform import IS_WINDOWS, resolve_cli_binary
+from pantheon.host.daemon_lifecycle import daemon_record_path
+from pantheon.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
 from tests._helpers.host import isolated_host
 from tests._helpers.live_server import (
     isolated_local_server,
@@ -49,7 +49,7 @@ def test_background_host_preserves_explicit_harness_credentials(
         pytest.importorskip("claude_agent_sdk")
     base_env = {
         name: os.environ[name]
-        for name in ("PATH", "LANG", "TMPDIR", "OMNIGENT_HARNESS_TMP_PARENT")
+        for name in ("PATH", "LANG", "TMPDIR", "PANTHEON_HARNESS_TMP_PARENT")
         if name in os.environ
     }
     credential_env_name = (
@@ -90,7 +90,7 @@ def test_background_host_preserves_explicit_harness_credentials(
             "GEMINI_API_KEY": "unreferenced-synthetic-credential",
         }
         if credential_source == "named-passthrough":
-            env["OMNIGENT_RUNNER_ENV_PASSTHROUGH"] = credential_env_name
+            env["PANTHEON_RUNNER_ENV_PASSTHROUGH"] = credential_env_name
         return env
 
     isolation: list[str] = []
@@ -118,7 +118,7 @@ def test_background_host_preserves_explicit_harness_credentials(
                 *isolation,
                 sys.executable,
                 "-c",
-                "from omnigent.onboarding.harness_readiness import _harness_availability; "
+                "from pantheon.onboarding.harness_readiness import _harness_availability; "
                 "print(_harness_availability('claude-sdk'))",
             ],
             env=isolated_process_env(probe_home, {}, base_env),
@@ -130,7 +130,7 @@ def test_background_host_preserves_explicit_harness_credentials(
         if probe.returncode or probe.stdout.strip() != "needs-auth":
             pytest.skip("Cannot isolate machine-managed Claude authentication")
 
-    prefix = [*isolation, sys.executable, "-m", "omnigent"]
+    prefix = [*isolation, sys.executable, "-m", "pantheon"]
     with (
         isolated_local_server(tmp_path / "server", base_env=base_env) as base_url,
         httpx.Client(base_url=base_url, trust_env=False, timeout=3) as client,
@@ -138,7 +138,7 @@ def test_background_host_preserves_explicit_harness_credentials(
         command = [*prefix, "host", "--server", base_url, "--non-interactive", "--no-open"]
 
         def stop_host(home: Path, env: dict[str, str], log_path: Path) -> None:
-            record = daemon_record_path(base_url, base_dir=home / ".omnigent")
+            record = daemon_record_path(base_url, base_dir=home / ".pantheon")
             children: list[psutil.Process] = []
             if record.exists():
                 log_path.with_suffix(".json").write_bytes(record.read_bytes())
@@ -188,7 +188,7 @@ def test_background_host_preserves_explicit_harness_credentials(
                     host.home,
                     isolated_process_env(
                         host.home,
-                        {**foreground_env, "OMNIGENT_CONFIG_HOME": str(host.home / ".omnigent")},
+                        {**foreground_env, "PANTHEON_CONFIG_HOME": str(host.home / ".pantheon")},
                         base_env,
                     ),
                     tmp_path / "foreground-stop.txt",
@@ -196,14 +196,14 @@ def test_background_host_preserves_explicit_harness_credentials(
 
         home = tmp_path / "background-home"
         overrides = host_env(home)
-        config_dir = home / ".omnigent"
+        config_dir = home / ".pantheon"
         config_dir.mkdir()
         host_id = uuid.uuid4().hex
         (config_dir / "config.yaml").write_text(
             yaml.safe_dump({**config, "host": {"host_id": host_id}})
         )
         env = isolated_process_env(
-            home, {**overrides, "OMNIGENT_CONFIG_HOME": str(config_dir)}, base_env
+            home, {**overrides, "PANTHEON_CONFIG_HOME": str(config_dir)}, base_env
         )
         process = subprocess.Popen(
             [*command, "--background"],

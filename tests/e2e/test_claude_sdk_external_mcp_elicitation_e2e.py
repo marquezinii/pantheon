@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-from omnigent.inner.executor import ExecutorError, TurnComplete
-from omnigent.server.schemas import ElicitationRequestParams, ElicitationResult
+from pantheon.inner.claude_sdk_executor import ClaudeSDKExecutor
+from pantheon.inner.executor import ExecutorError, TurnComplete
+from pantheon.server.schemas import ElicitationRequestParams, ElicitationResult
 from tests.e2e.conftest import configure_mock_llm, get_mock_message_requests
 from tests.e2e.test_mcp_elicitation_user_answer import _ELICITATION_MCP_SERVER
 
@@ -52,7 +52,7 @@ async def test_external_mcp_elicitation_reaches_the_user(
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
     monkeypatch.setenv("ANTHROPIC_BASE_URL", isolated_mock_llm_server_url)
     monkeypatch.setenv("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1")
-    monkeypatch.setenv("OMNIGENT_CLAUDE_SDK_NO_SANDBOX", "1")
+    monkeypatch.setenv("PANTHEON_CLAUDE_SDK_NO_SANDBOX", "1")
     configure_mock_llm(
         isolated_mock_llm_server_url, [{"text": "Ready."}] * 3, match=f"boot-{token}"
     )

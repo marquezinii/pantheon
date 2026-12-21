@@ -12,8 +12,8 @@ export interface UnsentSend {
   authorId: string;
 }
 
-const UNSENT_SENDS_KEY = "omnigent.unsentSends";
-const QUEUED_SENDS_KEY = "omnigent.queuedSends";
+const UNSENT_SENDS_KEY = "pantheon.unsentSends";
+const QUEUED_SENDS_KEY = "pantheon.queuedSends";
 
 function parseSend(entry: unknown): UnsentSend | null {
   const draft = readComposerDraft(entry);

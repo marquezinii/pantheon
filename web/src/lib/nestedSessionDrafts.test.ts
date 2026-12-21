@@ -49,7 +49,7 @@ describe("nested draft sidebar rows", () => {
       updated_at: 5,
     });
     expect(row.family).toBeUndefined();
-    const pinnedSource = { ...row, labels: { "omnigent.pinned": "50" } };
+    const pinnedSource = { ...row, labels: { "pantheon.pinned": "50" } };
     expect(withNestedSessionDrafts([pinnedSource], drafts(client))[1].family).toMatchObject({
       pinned: true,
       pinned_at: "50",
@@ -67,7 +67,7 @@ describe("nested draft sidebar rows", () => {
     ).toBeUndefined();
     expect(
       withNestedSessionDrafts(
-        [row, { ...row, id: "announced", labels: { "omnigent.client_create_token": "nested" } }],
+        [row, { ...row, id: "announced", labels: { "pantheon.client_create_token": "nested" } }],
         drafts(client),
       ).map((item) => item.id),
     ).toEqual(["parent", "temp:nested"]);

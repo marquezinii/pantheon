@@ -243,7 +243,7 @@ import {
   type ProjectPrefillConfig,
   type ProjectPrefillState,
 } from "./projectPrefill";
-import { getCliServerUrl, getOmnigentHostConfig, getOmnigentServerIdentity } from "@/lib/host";
+import { getCliServerUrl, getPantheonHostConfig, getPantheonServerIdentity } from "@/lib/host";
 import { quoteShellArgument } from "@/lib/shell";
 import { readLastAgentId, writeLastAgentId } from "@/lib/agentPreferences";
 import {
@@ -318,7 +318,7 @@ import {
   selectableSessionAgents,
 } from "@/lib/agentGrouping";
 import { cn } from "@/lib/utils";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { usePantheonAnalytics } from "@/lib/analytics";
 import { isCurrentServerLocal } from "@/lib/serverOrigin";
 import {
   isNativeCodingAgent,
@@ -447,7 +447,7 @@ import {
   rankMentionEntries,
 } from "@/lib/composerMentions";
 import { BrandLogo } from "@/components/BrandLogo";
-import { PoweredByOmnigent } from "@/components/PoweredByOmnigent";
+import { PoweredByPantheon } from "@/components/PoweredByPantheon";
 import { SkillPills } from "@/components/SkillPills";
 import { ComposerMicButton } from "@/components/ComposerMicButton";
 import type { CostControlMode } from "@/components/CostRoutingControl";
@@ -908,7 +908,7 @@ export function sessionsSharingDirectory(
 /**
  * Best-effort human-readable message for a failed POST /v1/sessions.
  *
- * Recognizes the OmnigentError shape (``{error: {message}}``) and
+ * Recognizes the PantheonError shape (``{error: {message}}``) and
  * FastAPI's ``{detail}``; falls back to the status code otherwise.
  *
  * @param res Non-OK response from the session-create call.
@@ -963,7 +963,7 @@ export async function describeCreateError(res: Response): Promise<string> {
  * composer when the UI-driven setup feature is OFF.
  *
  * The ``needs-auth`` / ``binary-missing`` copy is Codex-specific ("run codex
- * login" / "set OMNIGENT_CODEX_PATH"), so it's gated on {@link isCodexHarness}.
+ * login" / "set PANTHEON_CODEX_PATH"), so it's gated on {@link isCodexHarness}.
  * Other harnesses that report those structured reasons (claude-native /
  * opencode-native now do) fall through to the generic "run omni setup"
  * message — matching the pre-feature behavior, where only Codex ever produced
@@ -1008,8 +1008,8 @@ function harnessWarningMessage(
     return (
       <>
         {agentName} needs tmux {MIN_TMUX_VERSION} or newer on {hostName}. Install it (macOS:{" "}
-        <code>brew install tmux</code>), then check again. If Omnigent still can&apos;t find it,
-        quit and reopen the Omnigent app.
+        <code>brew install tmux</code>), then check again. If Pantheon still can&apos;t find it,
+        quit and reopen the Pantheon app.
       </>
     );
   }
@@ -1043,7 +1043,7 @@ function harnessWarningMessage(
  * Amber "harness not ready on this host" notice under the composer, for the
  * currently-selected agent (case A: surfaced without opening the picker).
  *
- * Gated on the setup feature: when OFF, renders the original "run omnigent
+ * Gated on the setup feature: when OFF, renders the original "run pantheon
  * setup" guidance so the flag-off UI is unchanged. When ON, offers a "Set up
  * <agent>" action that repairs native agents on user hosts in place, or opens
  * the setup checklist for other agents and managed hosts. An unresponsive CLI
@@ -1064,7 +1064,7 @@ function HarnessSetupNotice({
   featureEnabled: boolean;
   onSetup: () => void;
 }) {
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = usePantheonAnalytics();
   return (
     <p
       // pl-2 lines the icon up with the chips tray directly above (which has
@@ -1252,7 +1252,7 @@ const EMPTY_HARNESS_TRIGGER_DETAILS: readonly { label: string; value: string }[]
 type ModelCatalogAvailability = "available" | "unavailable" | "unknown";
 
 // Harness icon kinds preferred for the picker's inline list, in display order.
-// A deployment that seeds none of these (OMNIGENT_SEEDED_AGENTS) backfills the
+// A deployment that seeds none of these (PANTHEON_SEEDED_AGENTS) backfills the
 // list from whatever is launchable rather than showing an empty group.
 const PRIMARY_HARNESS_ORDER: readonly string[] = ["claude", "cursor", "codex"];
 // Preferred order within the "Other..." submenu.
@@ -2248,7 +2248,7 @@ export interface LandingDraft {
   workspaceFromConfig: boolean;
 }
 
-const LANDING_IMPORT_DISMISSED_STORAGE_KEY = "omnigent:landing-import-dismissed";
+const LANDING_IMPORT_DISMISSED_STORAGE_KEY = "pantheon:landing-import-dismissed";
 export interface LandingDraftState {
   draft: LandingDraft | null;
   revision: number;
@@ -2294,10 +2294,10 @@ interface KeptLinkedPrompt {
 // without a server identity. A known viewer mismatch drops it, but identity
 // resolves after first render, so an unknown viewer is not tied to it.
 function linkedPromptStorageKey(siblingSourceId: string | null): string | null {
-  const server = getOmnigentServerIdentity();
+  const server = getPantheonServerIdentity();
   return server === null
     ? null
-    : `omnigent:linked-prompt:${JSON.stringify([server, siblingSourceId])}`;
+    : `pantheon:linked-prompt:${JSON.stringify([server, siblingSourceId])}`;
 }
 
 function keepLinkedPrompt(siblingSourceId: string | null, text: string): KeptLinkedPrompt | null {
@@ -2387,10 +2387,10 @@ function landingDraftStorageKey(
   siblingSourceId: string | null,
   viewer: string | null,
 ): string | null {
-  const server = getOmnigentServerIdentity();
+  const server = getPantheonServerIdentity();
   return server === null || viewer === null
     ? null
-    : `omnigent:new-session-draft:${JSON.stringify([server, viewer, siblingSourceId])}`;
+    : `pantheon:new-session-draft:${JSON.stringify([server, viewer, siblingSourceId])}`;
 }
 
 // A write made before the viewer is known applies once identity resolves; a later one replaces it.
@@ -2585,7 +2585,7 @@ function NewChatLandingContent({
   // Single send-telemetry point (see handleCreate). Emitting there rather than
   // via the Start button's componentId covers Enter-key sends too, which never
   // submit the form and would otherwise bypass the Button entirely.
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = usePantheonAnalytics();
   const heading = useHeading();
   const branding = useBranding();
   const poweredBy = usePoweredBy();
@@ -2759,7 +2759,7 @@ function NewChatLandingContent({
   );
 
   // Offer an import affordance on the empty landing: a brand-new user with no
-  // Omnigent sessions can pull in their existing local CLI history. Same query
+  // Pantheon sessions can pull in their existing local CLI history. Same query
   // key ChatPage already holds, so this reuses the cache. Wait for data before
   // deciding so the button doesn't flash for returning users.
   const { data: conversationsData } = useLoadedConversations();
@@ -3134,7 +3134,7 @@ function NewChatLandingContent({
   // Embed-only docs seam: when the host passes additional docs and managed
   // sandboxes are unavailable, keep the sandbox row visible but disabled and
   // attach a help tooltip with a clickable link.
-  const docsLinks = getOmnigentHostConfig().docsLinks;
+  const docsLinks = getPantheonHostConfig().docsLinks;
   const newSandboxTooltipContent = docsLinks?.newSandbox;
   // Embed-only docs seam for Databricks git auth setup. Standalone leaves this
   // undefined, so no tooltip is rendered.
@@ -4186,7 +4186,7 @@ function NewChatLandingContent({
     [availableCodexModels, sandboxSelected, sandboxCatalog],
   );
   // Devin model *families* (claude-opus-5, swe-2, …). Effort is a separate
-  // axis Omnigent carries as reasoning_effort and the runner recombines onto
+  // axis Pantheon carries as reasoning_effort and the runner recombines onto
   // the id at launch (resolve_devin_launch_model), so the list stays short
   // instead of enumerating every effort variant.
   const devinModelOptions = useMemo(
@@ -6871,8 +6871,8 @@ function NewChatLandingContent({
         expandMentionTokens(sanitizeInitialPrompt(message), taggedMentions),
         taggedMentions.some((m) => m.marker.startsWith("[Session: ")),
       );
-      // Native terminal agents open terminal-first: `omnigent.ui: terminal`
-      // tells the UI to render the terminal wrapper, and `omnigent.wrapper`
+      // Native terminal agents open terminal-first: `pantheon.ui: terminal`
+      // tells the UI to render the terminal wrapper, and `pantheon.wrapper`
       // selects which CLI bridge the runner launches — the values are the
       // registered wrapper ids the runner keys off, not the display name. The
       // DANGEROUS codex full-bypass opt-in rides along as an extra label (only
@@ -7966,7 +7966,7 @@ function NewChatLandingContent({
                         autoCorrect="off"
                         autoCapitalize="off"
                         spellCheck={false}
-                        name="omnigent-worktree-branch"
+                        name="pantheon-worktree-branch"
                         // pr-9 leaves room for the generate button overlaid at
                         // the right edge.
                         className="rounded-md border border-input bg-background py-2 pr-9 pl-3 text-sm outline-none transition-colors focus-visible:border-ring"
@@ -9155,7 +9155,7 @@ function NewChatLandingContent({
       {poweredBy ? (
         <footer className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
           <div className="pointer-events-auto">
-            <PoweredByOmnigent />
+            <PoweredByPantheon />
           </div>
         </footer>
       ) : null}

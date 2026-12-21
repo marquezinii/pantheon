@@ -26,7 +26,7 @@ class TestKiroReadinessEvidence(unittest.TestCase):
                 pending.__code__.replace(
                     co_filename=str(
                         Path(delivery.__file__).parents[3]
-                        / "omnigent/server/routes/sessions/routes_core.py"
+                        / "pantheon/server/routes/sessions/routes_core.py"
                     ),
                     co_name="get_session",
                     co_qualname=private,
@@ -57,7 +57,7 @@ class TestKiroReadinessEvidence(unittest.TestCase):
         self.assertEqual(len(evidence["phases"]), 1)
         self.assertEqual(evidence["phases"][0]["phase"], "session-snapshot-route")
         self.assertEqual(
-            evidence["phases"][0]["path"], "omnigent/server/routes/sessions/routes_core.py"
+            evidence["phases"][0]["path"], "pantheon/server/routes/sessions/routes_core.py"
         )
         self.assertGreater(evidence["phases"][0]["line"], 0)
 
@@ -70,7 +70,7 @@ class TestKiroReadinessEvidence(unittest.TestCase):
                 pending.__code__.replace(
                     co_filename=str(
                         Path(delivery.__file__).parents[3]
-                        / "omnigent/server/routes/sessions/routes_core.py"
+                        / "pantheon/server/routes/sessions/routes_core.py"
                     ),
                     co_name="get_session",
                     co_firstlineno=1000 + index,
@@ -119,7 +119,7 @@ class TestKiroReadinessTimeout(unittest.IsolatedAsyncioTestCase):
             pending.__code__.replace(
                 co_filename=str(
                     Path(delivery.__file__).parents[3]
-                    / "omnigent/server/routes/sessions/routes_core.py"
+                    / "pantheon/server/routes/sessions/routes_core.py"
                 ),
                 co_name="get_session",
             ),

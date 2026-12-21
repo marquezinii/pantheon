@@ -16,14 +16,14 @@ from collections.abc import Iterator
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.db_models import SqlProjectTicketSession, workspace_scope
-from omnigent.factory.ticket_store import (
+from pantheon.db.db_models import SqlProjectTicketSession, workspace_scope
+from pantheon.factory.ticket_store import (
     CARD_AGENTS_TOTAL_MAX,
     CARD_SESSIONS_MAX,
     EventActor,
     SqlAlchemyProjectTicketStore,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 ACTOR = EventActor(user_id="filer@example.com")
 # Links per card, cycling: none, fewer than, exactly and more than a card shows.
@@ -180,7 +180,7 @@ def test_reused_page_sizes_read_each_calls_project_and_workspace(db_uri: str) ->
 @pytest.mark.parametrize("cards", [1, 50])
 def test_reused_card_statements_bind_every_per_call_value(cards: int) -> None:
     # A value fixed into a reused statement would answer later calls with this call's cards.
-    from omnigent.factory import ticket_store
+    from pantheon.factory import ticket_store
 
     per_call = {"workspace_id", "project_id"}
     per_call |= {f"{name}_{index}" for name in ("ticket", "card") for index in range(cards)}

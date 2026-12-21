@@ -8,13 +8,13 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-import omnigent.runtime.agent_cache as agent_cache_module
-from omnigent.entities.agent import Agent
-from omnigent.errors import OmnigentError
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.auth import RESERVED_USER_LOCAL
-from omnigent.server.scheduled.harness_settings import (
+import pantheon.runtime.agent_cache as agent_cache_module
+from pantheon.entities.agent import Agent
+from pantheon.errors import PantheonError
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.auth import RESERVED_USER_LOCAL
+from pantheon.server.scheduled.harness_settings import (
     _scheduled_agent_executor,
     automation_session_launch_options,
     creator_session_launch_options,
@@ -24,8 +24,8 @@ from omnigent.server.scheduled.harness_settings import (
     validate_scheduled_permission_mode,
     validate_scheduled_permission_support,
 )
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store import CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY
 from tests._helpers.session import bundle_files
 
 _NULL_HINT = "JSON null (not the string 'null') for the agent default"
@@ -58,7 +58,7 @@ async def test_sdk_agent_without_a_spec_mode_can_be_saved(harness: str) -> None:
 
 @pytest.mark.asyncio
 async def test_sdk_agent_whose_spec_bypasses_approval_cannot_be_saved() -> None:
-    with pytest.raises(OmnigentError, match="bypassPermissions"):
+    with pytest.raises(PantheonError, match="bypassPermissions"):
         await validate_scheduled_permission_support(
             permission_mode=None,
             agent=_AGENT,
@@ -93,7 +93,7 @@ async def test_explicit_approval_skipping_mode_can_be_saved(harness: str, mode: 
 @pytest.mark.parametrize("harness", ["claude-sdk", "acp"])
 async def test_sdk_agent_rejects_any_mode_and_asks_for_null(harness: str) -> None:
     """SDK agents take their mode from the spec, so the rejection must say to send null."""
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(PantheonError) as raised:
         await validate_scheduled_permission_support(
             permission_mode="auto", agent=_AGENT, agent_cache=_AgentCache(harness, None)
         )
@@ -104,7 +104,7 @@ async def test_sdk_agent_rejects_any_mode_and_asks_for_null(harness: str) -> Non
 
 @pytest.mark.asyncio
 async def test_native_agent_rejection_lists_its_own_modes() -> None:
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(PantheonError) as raised:
         await validate_scheduled_permission_support(
             permission_mode="acceptEdits",
             agent=_AGENT,
@@ -116,7 +116,7 @@ async def test_native_agent_rejection_lists_its_own_modes() -> None:
 
 @pytest.mark.parametrize("mode", ["null", "unknown-permission-mode"])
 def test_unknown_mode_rejection_lists_every_vocabulary(mode: str) -> None:
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(PantheonError) as raised:
         validate_scheduled_permission_mode(mode)
     message = str(raised.value)
     for harness, modes in PERMISSION_LAUNCH_ARGS.items():
@@ -326,8 +326,8 @@ async def test_session_keeps_its_agent_default_without_an_applicable_mode(
     assert options is None
 
 
-_CODEX_APPROVAL_MODE = "omnigent.codex_native.approval_mode"
-_CLAUDE_PERMISSION_MODE = "omnigent.claude_native.permission_mode"
+_CODEX_APPROVAL_MODE = "pantheon.codex_native.approval_mode"
+_CLAUDE_PERMISSION_MODE = "pantheon.claude_native.permission_mode"
 _CODEX_ARGS = PERMISSION_LAUNCH_ARGS["codex-native"]
 _CODEX_FULL_ACCESS = (_CODEX_ARGS["full-access"], {})
 
@@ -582,7 +582,7 @@ _CUSTOM_HANDLER_CONFIG = yaml.dump(
     {
         "spec_version": 1,
         "name": "custom-handler-agent",
-        "executor": {"type": "omnigent", "config": {"harness": "claude-sdk"}},
+        "executor": {"type": "pantheon", "config": {"harness": "claude-sdk"}},
         "guardrails": {
             "policies": {
                 "custom_gate": {

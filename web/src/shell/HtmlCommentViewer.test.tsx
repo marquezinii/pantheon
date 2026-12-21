@@ -2,7 +2,7 @@ import { startTransition, Suspense } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EmbeddedProvider } from "@/lib/embedded";
-import { setOmnigentHostConfig, type HtmlPreviewFrameProps } from "@/lib/host";
+import { setPantheonHostConfig, type HtmlPreviewFrameProps } from "@/lib/host";
 import type { Comment } from "@/hooks/useComments";
 import { HtmlCommentViewer } from "./HtmlCommentViewer";
 import { connectHtmlPreviewBridge, requestedScrollRestore } from "@/test/htmlPreviewBridge";
@@ -15,7 +15,7 @@ vi.mock("@/hooks/usePermissions", () => ({
 }));
 
 beforeEach(() => {
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 afterEach(() => {
@@ -70,7 +70,7 @@ describe("HtmlCommentViewer", () => {
         />
       );
     }
-    setOmnigentHostConfig({ htmlPreviewFrame: HostPreviewWithoutRef });
+    setPantheonHostConfig({ htmlPreviewFrame: HostPreviewWithoutRef });
     renderViewer("<p>Host artifact</p>", false, true);
 
     fireEvent.load(screen.getByTitle("Host preview without ref"));
@@ -82,7 +82,7 @@ describe("HtmlCommentViewer", () => {
   });
 
   it("passes prepared HTML and connects the bridge through the host-supplied frame", () => {
-    setOmnigentHostConfig({ htmlPreviewFrame: HostPreviewFrame });
+    setPantheonHostConfig({ htmlPreviewFrame: HostPreviewFrame });
     const { rerender } = renderViewer(
       "<html><head></head><body><p>Host artifact</p></body></html>",
       false,

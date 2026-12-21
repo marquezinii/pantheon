@@ -15,7 +15,7 @@ export interface ComposerContextMetadataV1 {
     | { mode: "new"; branch_name: string; base_branch: string | null };
 }
 
-export const COMPOSER_CONTEXT_LABEL_KEY = "omnigent.composer_context.v1";
+export const COMPOSER_CONTEXT_LABEL_KEY = "pantheon.composer_context.v1";
 const COMPOSER_CONTEXT_LABEL_CHUNK_SIZE = 240;
 
 function workingDirectoryToMetadata(

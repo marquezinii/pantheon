@@ -16,13 +16,13 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent import debug_logging as dl
+from pantheon import debug_logging as dl
 
 _INSERT_URL = (
     "https://3272836215725701.zerobus.us-west-2.cloud.databricks.com"
-    "/zerobus/v1/tables/omnigents.omnigent_daniel.omnigent_debug_logs/insert"
+    "/zerobus/v1/tables/pantheons.pantheon_daniel.pantheon_debug_logs/insert"
 )
-_TABLE = "omnigents.omnigent_daniel.omnigent_debug_logs"
+_TABLE = "pantheons.pantheon_daniel.pantheon_debug_logs"
 
 
 @pytest.fixture
@@ -688,7 +688,7 @@ def test_uploader_delivers_held_rows_on_idle_tick(monkeypatch: pytest.MonkeyPatc
     assert config is not None
     sink = dl.ZerobusLogHandler(config, "runner")
     try:
-        record = logging.LogRecord("omnigent.test", logging.INFO, __file__, 1, "early", (), None)
+        record = logging.LogRecord("pantheon.test", logging.INFO, __file__, 1, "early", (), None)
         sink.emit(record)
 
         # No further rows arrive: the held row is retried on its own.
@@ -733,7 +733,7 @@ def test_client_secret_command_runs_on_uploader_thread(
     assert config is not None
     sink = dl.ZerobusLogHandler(config, "server")
     try:
-        record = logging.LogRecord("omnigent.test", logging.INFO, __file__, 1, "ready", (), None)
+        record = logging.LogRecord("pantheon.test", logging.INFO, __file__, 1, "ready", (), None)
         sink.emit(record)
 
         assert command_started.wait(timeout=1.0)
@@ -762,15 +762,15 @@ def test_authorization_details_splits_catalog_schema_table(_configured_env: None
         for entry in json.loads(source._authorization_details())
     }
     assert by_type == {
-        "CATALOG": "omnigents",
-        "SCHEMA": "omnigents.omnigent_daniel",
+        "CATALOG": "pantheons",
+        "SCHEMA": "pantheons.pantheon_daniel",
         "TABLE": _TABLE,
     }
 
 
 def test_record_to_row_shape_and_coercions() -> None:
     record = logging.LogRecord(
-        "omnigent.runner", logging.INFO, __file__, 10, "hello %s", ("world",), None, func="do_it"
+        "pantheon.runner", logging.INFO, __file__, 10, "hello %s", ("world",), None, func="do_it"
     )
     record.event_name = "turn_started"
     record.attributes = {"model": "claude-opus-4-8", "count": 3, "skip": None}
@@ -811,7 +811,7 @@ def test_record_to_row_makes_its_id_without_os_randomness(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``os.urandom`` gives up the interpreter lock, which stalls a busy server's event loop."""
-    record = logging.LogRecord("omnigent.server", logging.INFO, __file__, 10, "hello", (), None)
+    record = logging.LogRecord("pantheon.server", logging.INFO, __file__, 10, "hello", (), None)
 
     def refuse(size: int) -> bytes:
         raise AssertionError(f"record_to_row read {size} bytes of os randomness")
@@ -827,7 +827,7 @@ def test_record_to_row_makes_its_id_without_os_randomness(
 
 def test_record_to_row_ids_ignore_the_shared_random_state() -> None:
     """Rows are deduplicated by id, so code that reseeds ``random`` must not repeat ids."""
-    record = logging.LogRecord("omnigent.server", logging.INFO, __file__, 10, "hello", (), None)
+    record = logging.LogRecord("pantheon.server", logging.INFO, __file__, 10, "hello", (), None)
     state = random.getstate()
     try:
         random.seed(1234)
@@ -842,7 +842,7 @@ def test_record_to_row_ids_ignore_the_shared_random_state() -> None:
 
 @pytest.mark.skipif(not hasattr(os, "fork"), reason="needs os.fork")
 def test_a_forked_child_does_not_repeat_its_parents_row_ids() -> None:
-    record = logging.LogRecord("omnigent.runner", logging.INFO, __file__, 10, "hello", (), None)
+    record = logging.LogRecord("pantheon.runner", logging.INFO, __file__, 10, "hello", (), None)
     read_fd, write_fd = os.pipe()
     child = os.fork()
     if child == 0:
@@ -869,7 +869,7 @@ def test_record_to_row_redacts_token_like_text_fields(captured_stack: bool) -> N
         import sys
 
         record = logging.LogRecord(
-            "omnigent.runner",
+            "pantheon.runner",
             logging.ERROR,
             __file__,
             10,
@@ -903,7 +903,7 @@ def test_record_to_row_reads_session_id_from_extra(monkeypatch: pytest.MonkeyPat
     # explicit id also wins over the runner-primary env fallback.
     monkeypatch.setenv(dl.PRIMARY_SESSION_ID_ENV_VAR, "conv_primary")
     record = logging.LogRecord(
-        "omnigent.runner", logging.INFO, __file__, 1, "hi", (), None, func="f"
+        "pantheon.runner", logging.INFO, __file__, 1, "hi", (), None, func="f"
     )
     record.session_id = "conv_row"
     row = dl.record_to_row(record, source="runner")
@@ -917,7 +917,7 @@ def test_record_to_row_session_id_falls_back_to_primary_on_runner(
     # attributed to the primary (parent) conversation. A co-located subagent's
     # unthreaded log can be mis-attributed to the parent — an accepted trade-off.
     monkeypatch.setenv(dl.PRIMARY_SESSION_ID_ENV_VAR, "conv_primary")
-    record = logging.LogRecord("omnigent.runner", logging.INFO, __file__, 1, "hi", (), None)
+    record = logging.LogRecord("pantheon.runner", logging.INFO, __file__, 1, "hi", (), None)
     assert dl.record_to_row(record, source="runner")["session_id"] == "conv_primary"
 
 
@@ -926,14 +926,14 @@ def test_record_to_row_null_correlation_without_extra() -> None:
     # mirrors that), so an unthreaded server log stays null rather than
     # borrowing another concurrent request's id — the deliberate no-ambient-
     # fallback property.
-    record = logging.LogRecord("omnigent", logging.INFO, __file__, 1, "hi", (), None)
+    record = logging.LogRecord("pantheon", logging.INFO, __file__, 1, "hi", (), None)
     row = dl.record_to_row(record, source="server")
     assert row["session_id"] is None
     assert row["turn_id"] is None
 
 
 def test_record_to_row_without_event_or_attributes() -> None:
-    record = logging.LogRecord("omnigent", logging.DEBUG, __file__, 1, "freeform", (), None)
+    record = logging.LogRecord("pantheon", logging.DEBUG, __file__, 1, "freeform", (), None)
     row = dl.record_to_row(record, source="host")
     assert row["event_name"] is None
     assert row["attributes"] == {}
@@ -970,7 +970,7 @@ def test_record_to_row_captures_stack_trace() -> None:
         import sys
 
         record = logging.LogRecord(
-            "omnigent", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
+            "pantheon", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
         )
     row = dl.record_to_row(record, source="server")
     assert "ValueError: boom" in (row["stack_trace"] or "")
@@ -994,7 +994,7 @@ def test_record_to_row_auto_attributes_logged_exception() -> None:
             raise RuntimeError("private launch configuration") from cause
     except RuntimeError:
         record = logging.LogRecord(
-            "omnigent", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
+            "pantheon", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
         )
     attrs = dl.record_to_row(record, source="server")["attributes"]
     assert attrs == {
@@ -1005,17 +1005,17 @@ def test_record_to_row_auto_attributes_logged_exception() -> None:
     }
 
 
-def test_record_to_row_auto_attributes_omnigent_error_from_its_axes() -> None:
-    """An OmnigentError logged via exc_info carries its own code-derived axes."""
+def test_record_to_row_auto_attributes_pantheon_error_from_its_axes() -> None:
+    """An PantheonError logged via exc_info carries its own code-derived axes."""
     import sys
 
-    from omnigent.errors import ErrorCode, OmnigentError
+    from pantheon.errors import ErrorCode, PantheonError
 
     try:
-        raise OmnigentError("gone", code=ErrorCode.RUNNER_UNAVAILABLE)
-    except OmnigentError:
+        raise PantheonError("gone", code=ErrorCode.RUNNER_UNAVAILABLE)
+    except PantheonError:
         record = logging.LogRecord(
-            "omnigent", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
+            "pantheon", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
         )
     attrs = dl.record_to_row(record, source="server")["attributes"]
     # runner_unavailable is config-owned and self-healing.
@@ -1032,7 +1032,7 @@ def test_record_to_row_explicit_attributes_win_over_derived() -> None:
         raise ValueError("boom")
     except ValueError:
         record = logging.LogRecord(
-            "omnigent", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
+            "pantheon", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
         )
     record.attributes = {
         "error_category": "server",
@@ -1049,14 +1049,14 @@ def test_phase_scope_stamps_error_phase_on_logged_exception() -> None:
     the exception carries no error code."""
     import sys
 
-    from omnigent.errors import ErrorPhase
+    from pantheon.errors import ErrorPhase
 
     with dl.phase_scope(ErrorPhase.HARNESS_STARTUP):
         try:
             raise ValueError("spawn blew up")
         except ValueError:
             record = logging.LogRecord(
-                "omnigent", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
+                "pantheon", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
             )
         attrs = dl.record_to_row(record, source="runner")["attributes"]
     assert attrs["error_phase"] == "harness_startup"
@@ -1065,19 +1065,19 @@ def test_phase_scope_stamps_error_phase_on_logged_exception() -> None:
 
 
 def test_coded_error_phase_wins_over_ambient_scope() -> None:
-    """A coded OmnigentError's own (concrete) phase beats the ambient scope, so
+    """A coded PantheonError's own (concrete) phase beats the ambient scope, so
     a harness_not_configured raised during a runner-launch scope still reads
     harness_setup (the useful, semantic location)."""
     import sys
 
-    from omnigent.errors import ErrorCode, ErrorPhase, OmnigentError
+    from pantheon.errors import ErrorCode, ErrorPhase, PantheonError
 
     with dl.phase_scope(ErrorPhase.RUNNER_LAUNCH):
         try:
-            raise OmnigentError("no harness", code=ErrorCode.HARNESS_NOT_CONFIGURED)
-        except OmnigentError:
+            raise PantheonError("no harness", code=ErrorCode.HARNESS_NOT_CONFIGURED)
+        except PantheonError:
             record = logging.LogRecord(
-                "omnigent", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
+                "pantheon", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
             )
         attrs = dl.record_to_row(record, source="server")["attributes"]
     assert attrs["error_phase"] == "harness_setup"
@@ -1092,7 +1092,7 @@ def test_no_phase_when_no_code_and_no_scope() -> None:
         raise ValueError("boom")
     except ValueError:
         record = logging.LogRecord(
-            "omnigent", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
+            "pantheon", logging.ERROR, __file__, 1, "failed", (), sys.exc_info()
         )
     attrs = dl.record_to_row(record, source="server")["attributes"]
     assert "error_phase" not in attrs
@@ -1106,15 +1106,15 @@ def test_benign_row_in_phase_scope_is_not_stamped() -> None:
     the error_phase column, so only rows that are actually errors (an exception,
     or an explicit category/impact) get located.
     """
-    from omnigent.errors import ErrorPhase
+    from pantheon.errors import ErrorPhase
 
     with dl.phase_scope(ErrorPhase.TURN):
-        info = logging.LogRecord("omnigent.runtime.x", logging.INFO, __file__, 1, "hi", (), None)
+        info = logging.LogRecord("pantheon.runtime.x", logging.INFO, __file__, 1, "hi", (), None)
         info_attrs = dl.record_to_row(info, source="runner")["attributes"]
         # A bare WARNING with no exception and no explicit error attrs is not an
         # error row either; it stays clean.
         warn = logging.LogRecord(
-            "omnigent.runtime.x", logging.WARNING, __file__, 1, "hm", (), None
+            "pantheon.runtime.x", logging.WARNING, __file__, 1, "hm", (), None
         )
         warn_attrs = dl.record_to_row(warn, source="runner")["attributes"]
     assert "error_phase" not in info_attrs
@@ -1151,7 +1151,7 @@ def test_debug_event_includes_explicit_user_id() -> None:
 def test_record_to_row_prefers_explicit_user_id(monkeypatch: pytest.MonkeyPatch) -> None:
     # An explicit record.user_id wins over both ambient fallbacks.
     monkeypatch.setenv(dl.USER_ID_ENV_VAR, "env@x")
-    record = logging.LogRecord("omnigent", logging.INFO, __file__, 1, "hi", (), None)
+    record = logging.LogRecord("pantheon", logging.INFO, __file__, 1, "hi", (), None)
     record.user_id = "explicit@x"
     with dl.current_user_id_scope("ctx@x"):
         row = dl.record_to_row(record, source="server")
@@ -1161,7 +1161,7 @@ def test_record_to_row_prefers_explicit_user_id(monkeypatch: pytest.MonkeyPatch)
 def test_record_to_row_falls_back_to_context_var() -> None:
     # No explicit user_id -> the request-scoped ContextVar (server), and only
     # inside the scope.
-    record = logging.LogRecord("omnigent", logging.INFO, __file__, 1, "hi", (), None)
+    record = logging.LogRecord("pantheon", logging.INFO, __file__, 1, "hi", (), None)
     with dl.current_user_id_scope("ctx@x"):
         assert dl.record_to_row(record, source="server")["user_id"] == "ctx@x"
     assert dl.record_to_row(record, source="server")["user_id"] is None
@@ -1170,7 +1170,7 @@ def test_record_to_row_falls_back_to_context_var() -> None:
 def test_record_to_row_session_id_falls_back_to_ambient_scope() -> None:
     # The server middleware binds an ambient session id for a session-scoped
     # request; unthreaded records inherit it, and only inside the scope.
-    record = logging.LogRecord("omnigent", logging.INFO, __file__, 1, "hi", (), None)
+    record = logging.LogRecord("pantheon", logging.INFO, __file__, 1, "hi", (), None)
     with dl.current_session_id_scope("conv_ambient"):
         assert dl.record_to_row(record, source="server")["session_id"] == "conv_ambient"
     assert dl.record_to_row(record, source="server")["session_id"] is None
@@ -1178,7 +1178,7 @@ def test_record_to_row_session_id_falls_back_to_ambient_scope() -> None:
 
 def test_record_to_row_prefers_explicit_session_id_over_ambient() -> None:
     # An explicit record.session_id wins over the ambient request-scoped value.
-    record = logging.LogRecord("omnigent", logging.INFO, __file__, 1, "hi", (), None)
+    record = logging.LogRecord("pantheon", logging.INFO, __file__, 1, "hi", (), None)
     record.session_id = "conv_explicit"
     with dl.current_session_id_scope("conv_ambient"):
         assert dl.record_to_row(record, source="server")["session_id"] == "conv_explicit"
@@ -1189,7 +1189,7 @@ def test_record_to_row_session_ambient_beats_primary_but_explicit_wins(
 ) -> None:
     # Priority on a runner: explicit extra > ambient scope > primary-session env.
     monkeypatch.setenv(dl.PRIMARY_SESSION_ID_ENV_VAR, "conv_primary")
-    record = logging.LogRecord("omnigent", logging.INFO, __file__, 1, "hi", (), None)
+    record = logging.LogRecord("pantheon", logging.INFO, __file__, 1, "hi", (), None)
     with dl.current_session_id_scope("conv_ambient"):
         assert dl.record_to_row(record, source="runner")["session_id"] == "conv_ambient"
     assert dl.record_to_row(record, source="runner")["session_id"] == "conv_primary"
@@ -1236,7 +1236,7 @@ def test_current_session_id_scope_resets() -> None:
 def test_record_to_row_falls_back_to_env(monkeypatch: pytest.MonkeyPatch) -> None:
     # No explicit user_id and no ContextVar -> the process-constant env (runner/host).
     monkeypatch.setenv(dl.USER_ID_ENV_VAR, "env@x")
-    record = logging.LogRecord("omnigent.runner", logging.INFO, __file__, 1, "hi", (), None)
+    record = logging.LogRecord("pantheon.runner", logging.INFO, __file__, 1, "hi", (), None)
     assert dl.record_to_row(record, source="runner")["user_id"] == "env@x"
 
 
@@ -1282,7 +1282,7 @@ def test_emit_revives_closed_uploader(_configured_env: None) -> None:
         sink._held_rows = ({"message": "parent"},)
         sink._mint_retry_at = sink._mint_backoff_s = 60.0
         # A subsequent record revives the worker (fresh thread) and enqueues.
-        record = logging.LogRecord("omnigent.x", logging.INFO, __file__, 1, "hi", (), None)
+        record = logging.LogRecord("pantheon.x", logging.INFO, __file__, 1, "hi", (), None)
         sink.emit(record)
         assert not sink._closed
         assert sink._thread is not first_thread
@@ -1331,7 +1331,7 @@ def test_ignored_loggers_are_dropped() -> None:
     assert dl._is_ignored_logger("httpx")
     assert dl._is_ignored_logger("httpx._client")
     assert dl._is_ignored_logger("httpcore.connection")
-    assert not dl._is_ignored_logger("omnigent.server.routes.sessions")
+    assert not dl._is_ignored_logger("pantheon.server.routes.sessions")
     assert not dl._is_ignored_logger("runner.native")
 
 
@@ -1498,8 +1498,8 @@ def test_attach_suppresses_handler_init_failure(
 
 def test_parse_app_host_basic() -> None:
     assert dl._parse_databricks_app_host(
-        "https://omnigents-3272836215725701.aws.databricksapps.com/c/abc123"
-    ) == ("omnigents", "3272836215725701")
+        "https://pantheons-3272836215725701.aws.databricksapps.com/c/abc123"
+    ) == ("pantheons", "3272836215725701")
 
 
 def test_parse_app_host_hyphenated_app_name() -> None:
@@ -1514,10 +1514,10 @@ def test_parse_app_host_non_apps_urls_yield_nothing() -> None:
     # Managed service (dbc-<hash> host), localhost, a custom domain, and empty
     # input carry no parseable Databricks Apps identity.
     assert dl._parse_databricks_app_host(
-        "https://dbc-12345678-abcd.cloud.databricks.com/omnigent"
+        "https://dbc-12345678-abcd.cloud.databricks.com/pantheon"
     ) == (None, None)
     assert dl._parse_databricks_app_host("http://localhost:8000") == (None, None)
-    assert dl._parse_databricks_app_host("https://omnigent.example.com") == (None, None)
+    assert dl._parse_databricks_app_host("https://pantheon.example.com") == (None, None)
     assert dl._parse_databricks_app_host(None) == (None, None)
     assert dl._parse_databricks_app_host("") == (None, None)
 
@@ -1538,16 +1538,16 @@ def test_parse_app_host_rejects_malformed_labels() -> None:
 def test_process_identity_from_databricks_env(monkeypatch: pytest.MonkeyPatch) -> None:
     # Databricks App: the platform-injected env is authoritative.
     monkeypatch.setenv(dl.ORIGIN_WORKSPACE_ID_ENV_VAR, "111222333")
-    monkeypatch.setenv(dl.APP_NAME_ENV_VAR, "omnigents")
-    assert dl._process_identity() == ("111222333", "omnigents")
+    monkeypatch.setenv(dl.APP_NAME_ENV_VAR, "pantheons")
+    assert dl._process_identity() == ("111222333", "pantheons")
 
 
 def test_process_identity_from_server_url(monkeypatch: pytest.MonkeyPatch) -> None:
     # Runner/host connected to a Databricks App: both parsed from the server URL.
     monkeypatch.setenv(
-        dl.SERVER_URL_ENV_VAR, "https://omnigents-3272836215725701.aws.databricksapps.com"
+        dl.SERVER_URL_ENV_VAR, "https://pantheons-3272836215725701.aws.databricksapps.com"
     )
-    assert dl._process_identity() == ("3272836215725701", "omnigents")
+    assert dl._process_identity() == ("3272836215725701", "pantheons")
 
 
 def test_process_identity_env_beats_url(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1562,7 +1562,7 @@ def test_process_identity_managed_service_is_none(monkeypatch: pytest.MonkeyPatc
     # Managed service: no DATABRICKS_* env and the server URL is a dbc-<hash> host,
     # not an Apps URL. Identity arrives per-record, so the process constant is empty.
     monkeypatch.setenv(
-        dl.SERVER_URL_ENV_VAR, "https://dbc-12345678-abcd.cloud.databricks.com/omnigent"
+        dl.SERVER_URL_ENV_VAR, "https://dbc-12345678-abcd.cloud.databricks.com/pantheon"
     )
     assert dl._process_identity() == (None, None)
 
@@ -1572,12 +1572,12 @@ def test_process_identity_unset_is_none() -> None:
     assert dl._process_identity() == (None, None)
 
 
-_HOSTED_API = "https://example.databricks.com/api/2.0/omnigent"
+_HOSTED_API = "https://example.databricks.com/api/2.0/pantheon"
 
 
 @pytest.fixture
 def _data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     return tmp_path
 
 
@@ -1589,7 +1589,7 @@ def test_publish_origin_identity_probes_without_changing_auth_state(
     _data_dir: Path, origin_identity_probe: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # An unauthenticated header can attribute logs but cannot update login state.
-    from omnigent.cli_auth import load_databricks_org_id
+    from pantheon.cli_auth import load_databricks_org_id
 
     calls: list[str] = []
 
@@ -1622,7 +1622,7 @@ def test_publish_origin_identity_skips_non_workspace_servers(
 ) -> None:
     monkeypatch.setattr(httpx, "get", _fail_get)
     assert dl.publish_origin_identity("http://127.0.0.1:6767") is None
-    assert dl.publish_origin_identity("https://omnigents-1.aws.databricksapps.com") is None
+    assert dl.publish_origin_identity("https://pantheons-1.aws.databricksapps.com") is None
     assert dl._process_identity() == (None, None)
 
 
@@ -1663,7 +1663,7 @@ def test_record_to_row_prefers_record_workspace_id(monkeypatch: pytest.MonkeyPat
     # The managed service stamps record.workspace_id per request; it wins over
     # the process-constant fallback.
     monkeypatch.setenv(dl.ORIGIN_WORKSPACE_ID_ENV_VAR, "process999")
-    record = logging.LogRecord("omnigent.server", logging.INFO, __file__, 1, "hi", (), None)
+    record = logging.LogRecord("pantheon.server", logging.INFO, __file__, 1, "hi", (), None)
     record.workspace_id = "perrequest111"
     assert dl.record_to_row(record, source="server")["workspace_id"] == "perrequest111"
 
@@ -1674,7 +1674,7 @@ def test_record_to_row_blank_record_workspace_id_falls_back(
     # Outside a request the managed filter sets record.workspace_id = "" — an
     # empty value must fall through to the process constant, not win.
     monkeypatch.setenv(dl.ORIGIN_WORKSPACE_ID_ENV_VAR, "process999")
-    record = logging.LogRecord("omnigent.server", logging.INFO, __file__, 1, "hi", (), None)
+    record = logging.LogRecord("pantheon.server", logging.INFO, __file__, 1, "hi", (), None)
     record.workspace_id = ""
     assert dl.record_to_row(record, source="server")["workspace_id"] == "process999"
 
@@ -1683,17 +1683,17 @@ def test_record_to_row_origin_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     # Databricks App: both columns come from the process constant when the record
     # carries none.
     monkeypatch.setenv(dl.ORIGIN_WORKSPACE_ID_ENV_VAR, "3272836215725701")
-    monkeypatch.setenv(dl.APP_NAME_ENV_VAR, "omnigents")
-    record = logging.LogRecord("omnigent.server", logging.INFO, __file__, 1, "hi", (), None)
+    monkeypatch.setenv(dl.APP_NAME_ENV_VAR, "pantheons")
+    record = logging.LogRecord("pantheon.server", logging.INFO, __file__, 1, "hi", (), None)
     row = dl.record_to_row(record, source="server")
     assert row["workspace_id"] == "3272836215725701"
-    assert row["app_name"] == "omnigents"
+    assert row["app_name"] == "pantheons"
 
 
 def test_record_to_row_app_name_null_on_managed() -> None:
     # Managed service: workspace_id arrives per-record, but there is no per-request
     # app_name and no process constant, so app_name is null.
-    record = logging.LogRecord("omnigent.server", logging.INFO, __file__, 1, "hi", (), None)
+    record = logging.LogRecord("pantheon.server", logging.INFO, __file__, 1, "hi", (), None)
     record.workspace_id = "3272836215725701"
     row = dl.record_to_row(record, source="server")
     assert row["workspace_id"] == "3272836215725701"
@@ -1702,13 +1702,13 @@ def test_record_to_row_app_name_null_on_managed() -> None:
 
 def test_record_to_row_origin_columns_null_on_oss() -> None:
     # OSS / local: nothing set anywhere → both columns null.
-    record = logging.LogRecord("omnigent", logging.INFO, __file__, 1, "hi", (), None)
+    record = logging.LogRecord("pantheon", logging.INFO, __file__, 1, "hi", (), None)
     row = dl.record_to_row(record, source="host")
     assert row["workspace_id"] is None
     assert row["app_name"] is None
 
 
-# ── SSE-event file sink (OMNIGENT_SSE_LOG_TO_FILE) ───────────────────────────
+# ── SSE-event file sink (PANTHEON_SSE_LOG_TO_FILE) ───────────────────────────
 
 
 @pytest.fixture
@@ -1764,7 +1764,7 @@ def test_sse_file_sink_writes_per_session_safe_subset(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _reset_sse_file_sink: None
 ) -> None:
     monkeypatch.setenv(dl.SSE_LOG_TO_FILE_ENV_VAR, "1")
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     dl.attach_sse_file_sink(source="server", level=logging.INFO)
     assert dl.sse_file_sink_enabled()
 
@@ -1800,7 +1800,7 @@ def test_sse_file_sink_sanitizes_session_id_in_filename(
 ) -> None:
     # A session id with path separators must not escape the log directory.
     monkeypatch.setenv(dl.SSE_LOG_TO_FILE_ENV_VAR, "yes")
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     dl.attach_sse_file_sink(source="server", level=logging.INFO)
     _emit_sse("response.completed", session_id="a/../b")
     _flush_sse_sink()
@@ -1814,7 +1814,7 @@ def test_sse_file_sink_bounds_open_descriptors_and_reopens(
     # Over the LRU cap the least-recently-used fd is closed, but its file remains
     # and a later event for that session reopens and appends (no lines lost).
     monkeypatch.setenv(dl.SSE_LOG_TO_FILE_ENV_VAR, "1")
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(dl.SseFileHandler, "_MAX_OPEN_FILES", 2)
     dl.attach_sse_file_sink(source="server", level=logging.INFO)
     handler = dl._sse_file_handler
@@ -1842,7 +1842,7 @@ def test_sse_file_sink_preserves_per_session_order(
     # The async writer persists a session's events in emit order (however the
     # drain loop happens to batch them) and loses none under normal load.
     monkeypatch.setenv(dl.SSE_LOG_TO_FILE_ENV_VAR, "1")
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     dl.attach_sse_file_sink(source="server", level=logging.INFO)
 
     for i in range(500):
@@ -1860,7 +1860,7 @@ def test_sse_file_sink_is_independent_of_table_and_stops_propagation(
     # SSE logger must not propagate (so events never reach the on-disk/stderr logs).
     monkeypatch.setattr(dl, "_active_sink", None)
     monkeypatch.setenv(dl.SSE_LOG_TO_FILE_ENV_VAR, "1")
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     dl.attach_sse_file_sink(source="server", level=logging.INFO)
 
     assert not dl.debug_sink_enabled()
@@ -1872,7 +1872,7 @@ def test_sse_file_sink_attach_is_idempotent(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _reset_sse_file_sink: None
 ) -> None:
     monkeypatch.setenv(dl.SSE_LOG_TO_FILE_ENV_VAR, "1")
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     dl.attach_sse_file_sink(source="server", level=logging.INFO)
     dl.attach_sse_file_sink(source="server", level=logging.INFO)
     sse_logger = logging.getLogger(dl.SSE_LOGGER_NAME)
@@ -1885,7 +1885,7 @@ async def test_runner_log_scope_isolates_tasks_and_threads_and_restores_context(
     import asyncio
 
     def row() -> dict[str, object]:
-        record = logging.LogRecord("omnigent.test", logging.INFO, __file__, 1, "test", (), None)
+        record = logging.LogRecord("pantheon.test", logging.INFO, __file__, 1, "test", (), None)
         return dl.record_to_row(record, "server")
 
     async def launch(session_id: str, runner_id: str) -> dict[str, object]:
@@ -1906,7 +1906,7 @@ async def test_runner_log_scope_isolates_tasks_and_threads_and_restores_context(
 def test_runner_defaults_and_explicit_child_attribution(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(dl.RUNNER_ID_ENV_VAR, "runner_env")
     monkeypatch.setenv(dl.PRIMARY_SESSION_ID_ENV_VAR, "parent")
-    record = logging.LogRecord("omnigent.test", logging.INFO, __file__, 1, "test", (), None)
+    record = logging.LogRecord("pantheon.test", logging.INFO, __file__, 1, "test", (), None)
     with dl.runner_log_scope(None, None):
         assert dl.record_to_row(record, "runner")["attributes"]["runner_id"] == "runner_env"
         assert "runner_id" not in dl.record_to_row(record, "host")["attributes"]
@@ -1997,7 +1997,7 @@ def test_a_row_is_redacted_on_the_sender_thread_before_it_is_sent(
     finally:
         logger.removeHandler(sink)
 
-    assert redacting_threads == {"omnigent-debug-log"}
+    assert redacting_threads == {"pantheon-debug-log"}
     first, last = delivered
     assert long_mixed_string not in json.dumps(first)
     assert first["message"] != "request failed: " + long_mixed_string
@@ -2047,7 +2047,7 @@ def test_a_batch_of_unredactable_rows_still_retries_held_rows(
     assert sink._has_held_rows()
     sink._mint_retry_at = 0.0  # backoff elapsed; the next mint succeeds
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.debug_logging"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.debug_logging"):
         send([dl._capture_row(malformed, "runner")])
 
     assert [[row["message"] for row in json.loads(payload)] for payload in inserted] == [["valid"]]

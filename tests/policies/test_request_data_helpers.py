@@ -1,4 +1,4 @@
-"""Tests for the request-phase data helpers in ``omnigent.policies.schema``.
+"""Tests for the request-phase data helpers in ``pantheon.policies.schema``.
 
 ``request_user_text`` and ``request_attachments`` normalize the REQUEST-phase
 ``event["data"]`` — a ``{"user_content", "attachments"}`` dict from the server
@@ -8,7 +8,7 @@ so request-phase policies read the typed message and attachments uniformly.
 
 from __future__ import annotations
 
-from omnigent.policies.schema import request_attachments, request_user_text
+from pantheon.policies.schema import request_attachments, request_user_text
 
 
 def test_request_user_text_from_dict() -> None:

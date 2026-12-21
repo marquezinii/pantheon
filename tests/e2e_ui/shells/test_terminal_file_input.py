@@ -135,7 +135,7 @@ def _staged_words(page: Page, terminal: Locator, capture: Path, kind: str, text:
 
 # A staged path as typed: one shell word, the space in its name escaped, then a space.
 _STAGED_WORD = re.compile(
-    r"^(/\S+/omnigent-terminal-files/[^/]+/[0-9a-f]{32}/shot)\\ (one\.png) $"
+    r"^(/\S+/pantheon-terminal-files/[^/]+/[0-9a-f]{32}/shot)\\ (one\.png) $"
 )
 
 
@@ -226,7 +226,7 @@ def test_terminal_leaves_file_gestures_alone_with_the_feature_off(
 # machine; it records what the page asked. The names carry spaces, quotes and shell syntax.
 _LOCAL_PATHS_SHELL = """
 window.terminalLocalPathRequests = [];
-window.omnigentDesktop = {
+window.pantheonDesktop = {
   kind: "electron",
   setBadgeCount() {},
   notify() { return Promise.resolve(false); },

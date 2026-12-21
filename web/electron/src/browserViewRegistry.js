@@ -76,7 +76,7 @@ function agentPartition(scope, viewId) {
       // An invalid tab key keeps its own isolated partition.
     }
   }
-  return `omnigent-agent-${scope}-${conversationId}`;
+  return `pantheon-agent-${scope}-${conversationId}`;
 }
 
 // Monotonic per-process counter: each registry (shell window) gets a distinct

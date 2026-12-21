@@ -190,7 +190,7 @@ describe("useAgentCosts", () => {
 
   it.each([
     ["a route-missing body", '{"detail":"Not Found"}'],
-    ["the Omnigent error envelope", '{"error":{"code":"not_found","message":"Not found"}}'],
+    ["the Pantheon error envelope", '{"error":{"code":"not_found","message":"Not found"}}'],
   ])("treats any 404 (%s) as no breakdown and stops asking", async (_name, body) => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     routeCosts(() => new Response(body, { status: 404 }), true);

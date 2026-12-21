@@ -1,13 +1,13 @@
-"""End-to-end repro: `omnigent start` against an unreachable configured server.
+"""End-to-end repro: `pantheon start` against an unreachable configured server.
 
 With `server: http://127.0.0.1:<port>` configured and nothing listening
-there, `omnigent start --non-interactive` prints nothing at all while the
+there, `pantheon start --non-interactive` prints nothing at all while the
 host daemon retries the connection, then fails ~35s later with a generic
 "did not register within 30s" error that never names the server it tried
 or the connection refusal, followed by a stale-host HTTP 401 hint that
 cannot apply to a connection-refused failure.
 
-This drives the real user journey: the actual `omnigent start
+This drives the real user journey: the actual `pantheon start
 --non-interactive` process with the unreachable server in config, reading
 its output live with per-line timestamps.
 
@@ -75,7 +75,7 @@ def _unreachable_server_port() -> Iterator[int]:
 def unreachable_start_run(
     tmp_path_factory: pytest.TempPathFactory, _unreachable_server_port: int
 ) -> _StartRun:
-    """Run `omnigent start --non-interactive` once against a dead server."""
+    """Run `pantheon start --non-interactive` once against a dead server."""
     base = tmp_path_factory.mktemp("start-unreachable")
     home = base / "home"
     config_home = base / "config"
@@ -89,8 +89,8 @@ def unreachable_start_run(
     env = {
         **os.environ,
         "HOME": str(home),
-        "OMNIGENT_CONFIG_HOME": str(config_home),
-        "OMNIGENT_DATA_DIR": str(data_dir),
+        "PANTHEON_CONFIG_HOME": str(config_home),
+        "PANTHEON_DATA_DIR": str(data_dir),
         # Absolute SDK paths keep the in-repo workspace packages importable
         # from the child's cwd (the isolated home, not the repo root).
         "PYTHONPATH": os.pathsep.join(
@@ -109,7 +109,7 @@ def unreachable_start_run(
 
     start = time.monotonic()
     proc = subprocess.Popen(
-        [sys.executable, "-m", "omnigent", "start", "--non-interactive"],
+        [sys.executable, "-m", "pantheon", "start", "--non-interactive"],
         env=env,
         cwd=str(home),
         stdout=subprocess.PIPE,
@@ -137,7 +137,7 @@ def unreachable_start_run(
         # The failed `start` is expected to reap its own daemon; sweep any
         # leftover so a bug in that cleanup can't leak into other tests.
         subprocess.run(
-            [sys.executable, "-m", "omnigent", "stop", "--force"],
+            [sys.executable, "-m", "pantheon", "stop", "--force"],
             env=env,
             cwd=str(home),
             stdout=subprocess.DEVNULL,
@@ -159,12 +159,12 @@ def test_start_gives_feedback_before_registration_timeout(
     """
     run = unreachable_start_run
     assert run.first_output_s is not None, (
-        f"`omnigent start` produced no output at all (exit {run.returncode} "
+        f"`pantheon start` produced no output at all (exit {run.returncode} "
         f"after {run.elapsed_s:.1f}s) with an unreachable configured server"
     )
     server_specific = [elapsed for elapsed, text in run.lines if f"127.0.0.1:{run.port}" in text]
     assert server_specific, (
-        f"`omnigent start` never named the unreachable configured server "
+        f"`pantheon start` never named the unreachable configured server "
         f"http://127.0.0.1:{run.port} (exit {run.returncode} after "
         f"{run.elapsed_s:.1f}s); output:\n{run.output}"
     )
@@ -183,7 +183,7 @@ def test_start_failure_names_unreachable_server_and_omits_401_hint(
     """The failure must name the server it tried and skip the 401 hint."""
     run = unreachable_start_run
     assert run.returncode not in (0, None), (
-        f"`omnigent start` did not fail (exit {run.returncode}) although the "
+        f"`pantheon start` did not fail (exit {run.returncode}) although the "
         f"configured server http://127.0.0.1:{run.port} is unreachable; "
         f"output:\n{run.output}"
     )

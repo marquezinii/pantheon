@@ -5,7 +5,7 @@ import logging
 
 import pytest
 
-from omnigent.runner.transports.ws_tunnel import serve
+from pantheon.runner.transports.ws_tunnel import serve
 
 
 @pytest.mark.asyncio

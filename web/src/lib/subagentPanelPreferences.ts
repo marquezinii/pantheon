@@ -2,7 +2,7 @@
 // navigates to the sub-agent's own page, replacing the parent chat; on opens
 // it as a tab in the parent's Workspace panel so the parent stays visible.
 
-export const OPEN_SUBAGENTS_IN_PANEL_STORAGE_KEY = "omnigent:open-subagents-in-panel";
+export const OPEN_SUBAGENTS_IN_PANEL_STORAGE_KEY = "pantheon:open-subagents-in-panel";
 
 export const DEFAULT_OPEN_SUBAGENTS_IN_PANEL = false;
 

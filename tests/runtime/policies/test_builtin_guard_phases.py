@@ -17,17 +17,17 @@ from typing import Any
 
 import pytest
 
-from omnigent.policies.builtins.safety import SCHEDULED_TASK_APPROVAL_TOOLS
-from omnigent.policies.function import resolve_function_policy
-from omnigent.policies.types import EvaluationContext, PolicyResult
-from omnigent.runtime.policies.builder import (
+from pantheon.policies.builtins.safety import SCHEDULED_TASK_APPROVAL_TOOLS
+from pantheon.policies.function import resolve_function_policy
+from pantheon.policies.types import EvaluationContext, PolicyResult
+from pantheon.runtime.policies.builder import (
     _ASK_ON_ADD_POLICY_SPEC,
     _ASK_ON_SCHEDULED_TASK_CHANGE_SPEC,
     _CHECK_SCHEDULED_TASK_CHANGE_SPEC,
 )
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec.types import FunctionPolicySpec, Phase, PhaseSelector, PolicyAction
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.runtime.policies.engine import PolicyEngine
+from pantheon.spec.types import FunctionPolicySpec, Phase, PhaseSelector, PolicyAction
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 _GUARDS = [
     _ASK_ON_ADD_POLICY_SPEC,
@@ -50,7 +50,7 @@ _VALID_ARGUMENTS: dict[str, dict[str, Any]] = {
 # (tool name, arguments): every gated tool with a well-formed and a malformed call,
 # sys_add_policy, and calls the guards don't gate.
 _CALLS: list[tuple[str | None, dict[str, Any]]] = [
-    ("sys_add_policy", {"name": "block_exports", "handler": "omnigent.policies.x"}),
+    ("sys_add_policy", {"name": "block_exports", "handler": "pantheon.policies.x"}),
     *[
         (tool, _VALID_ARGUMENTS.get(tool, _VALID_TASK))
         for tool in sorted(SCHEDULED_TASK_APPROVAL_TOOLS)

@@ -11,7 +11,7 @@ import {
   writeWorkingCopyBaseIntent,
 } from "./workingCopyBasePreference";
 
-const STORAGE_KEY = "omnigent.changes.base";
+const STORAGE_KEY = "pantheon.changes.base";
 
 afterEach(() => {
   window.localStorage.clear();

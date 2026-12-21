@@ -22,9 +22,9 @@ from connectrpc.errors import ConnectError
 from connectrpc.protocol import ProtocolType
 from connectrpc.server import DEFAULT_READ_MAX_BYTES
 
-from omnigent.api.workspace.v1alpha1 import workspace_pb2 as pb
-from omnigent.host import workspace_service
-from omnigent.host.frames import (
+from pantheon.api.workspace.v1alpha1 import workspace_pb2 as pb
+from pantheon.host import workspace_service
+from pantheon.host.frames import (
     HostHelloFrame,
     HostWorkspaceCallFrame,
     HostWorkspaceReplyFrame,
@@ -32,23 +32,23 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.host.workspace_methods import WORKSPACE_METHODS
-from omnigent.host.workspace_payloads import payload_dict, payload_struct
-from omnigent.host.workspace_pull_request_input import (
+from pantheon.host.workspace_methods import WORKSPACE_METHODS
+from pantheon.host.workspace_payloads import payload_dict, payload_struct
+from pantheon.host.workspace_pull_request_input import (
     MAX_ATTACHMENT_BYTES,
     MAX_ATTACHMENT_NAME_CHARACTERS,
     MAX_PULL_REQUEST_URL_CHARACTERS,
 )
-from omnigent.runner import github_images, pr_resource
-from omnigent.server import session_pull_requests as server_prs
-from omnigent.server import workspace_access, workspace_api
-from omnigent.server.host_registry import HostConnection, HostRegistry, deliver_workspace_reply
-from omnigent.server.pull_request_viewers import PullRequestViewer
-from omnigent.server.read_only_code_hosts import READ_ONLY_CODE_HOST_MESSAGE
-from omnigent.server.workspace_access import METHOD_GATES, WorkspaceGate, callable_methods
-from omnigent.stores.session_pull_request_store import SessionPullRequests
-from omnigent.util.tunnel_limits import RUNNER_TUNNEL_MAX_MESSAGE_BYTES
-from omnigent.workspace_fs import WorkspaceReader
+from pantheon.runner import github_images, pr_resource
+from pantheon.server import session_pull_requests as server_prs
+from pantheon.server import workspace_access, workspace_api
+from pantheon.server.host_registry import HostConnection, HostRegistry, deliver_workspace_reply
+from pantheon.server.pull_request_viewers import PullRequestViewer
+from pantheon.server.read_only_code_hosts import READ_ONLY_CODE_HOST_MESSAGE
+from pantheon.server.workspace_access import METHOD_GATES, WorkspaceGate, callable_methods
+from pantheon.stores.session_pull_request_store import SessionPullRequests
+from pantheon.util.tunnel_limits import RUNNER_TUNNEL_MAX_MESSAGE_BYTES
+from pantheon.workspace_fs import WorkspaceReader
 from tests._helpers.polling import poll_until_async
 from tests.host import test_workspace_pull_requests as host_tests
 from tests.host import test_workspace_service as service_tests
@@ -89,7 +89,7 @@ def _linked(*urls: str, synced: bool = True) -> SessionPullRequests:
 
 @pytest.fixture(autouse=True)
 def _own_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
 
 
 @pytest.fixture
@@ -232,12 +232,12 @@ async def test_the_session_sent_to_the_host_is_the_one_in_the_url(
     async with httpx.AsyncClient(transport=transport, base_url="http://server") as http:
         response = await http.post(
             f"/v1/sessions/{_SESSION}/workspace"
-            "/omnigent.api.workspace.v1alpha1.WorkspaceService/ListPullRequestFiles",
+            "/pantheon.api.workspace.v1alpha1.WorkspaceService/ListPullRequestFiles",
             content=crafted,
             headers={
                 "Content-Type": "application/proto",
-                "X-Omnigent-Session": "conv_other",
-                "X-Omnigent-Vouch": '{"server_tracked": true}',
+                "X-Pantheon-Session": "conv_other",
+                "X-Pantheon-Vouch": '{"server_tracked": true}',
             },
         )
 
@@ -399,7 +399,7 @@ _OVER_DEFAULT_READ = 5 * 1024 * 1024
 @pytest.fixture
 def read_limits(monkeypatch: pytest.MonkeyPatch) -> list[int | None]:
     """The read limit of each Connect app the route built, one per call that passed its gates."""
-    from omnigent.api.workspace.v1alpha1 import workspace_connect
+    from pantheon.api.workspace.v1alpha1 import workspace_connect
 
     built: list[int | None] = []
     real = workspace_connect.WorkspaceServiceASGIApplication
@@ -440,7 +440,7 @@ async def test_a_non_owners_upload_is_refused_before_any_body_is_read(
     host_calls: list[HostWorkspaceCallFrame],
     read_limits: list[int | None],
 ) -> None:
-    from omnigent.server.routes.sessions import routes_resources
+    from pantheon.server.routes.sessions import routes_resources
 
     monkeypatch.setattr(routes_resources, "_is_session_owner", lambda *_args, **_kwargs: False)
     app = service_tests._server_app(tmp_path, monkeypatch)
@@ -474,7 +474,7 @@ _ADMIN_NO_GRANT = "admin-no-grant@example.com"
 
 def _access() -> dict[str, Any]:
     """Header sign-in with real grants: the owner, an editor, and admins with read or no grant."""
-    from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
+    from pantheon.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
     from tests.server.routes.test_shell_permission_gate import _StubPermissionStore
 
     permissions = _StubPermissionStore()
@@ -632,7 +632,7 @@ async def test_an_overview_answer_stores_the_reported_prs_and_answers_with_the_s
 
 
 _SERVICE_PATH = (
-    f"/v1/sessions/{_SESSION}/workspace/omnigent.api.workspace.v1alpha1.WorkspaceService"
+    f"/v1/sessions/{_SESSION}/workspace/pantheon.api.workspace.v1alpha1.WorkspaceService"
 )
 
 
@@ -1005,7 +1005,7 @@ def owner_lookups(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
     """Each owner lookup the route made, and whether it ran on the event loop's thread."""
     import threading
 
-    from omnigent.server.routes.sessions import routes_resources
+    from pantheon.server.routes.sessions import routes_resources
 
     lookups: list[bool] = []
     real = routes_resources._is_session_owner
@@ -1503,8 +1503,8 @@ async def test_a_body_over_githubs_limit_is_refused_before_the_vouch(
 async def test_a_hosts_refusal_reason_reaches_the_client(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, host_calls: list[HostWorkspaceCallFrame]
 ) -> None:
-    from omnigent.runner import github_reviews
-    from omnigent.runner.pull_request_errors import CommentChangedError
+    from pantheon.runner import github_reviews
+    from pantheon.runner.pull_request_errors import CommentChangedError
 
     def changed(_root: str, _reference: Any, **_kwargs: Any) -> dict[str, Any]:
         raise CommentChangedError()
@@ -1765,7 +1765,7 @@ async def test_a_failed_owner_lookup_reads_threads_without_the_rights(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, method: str
 ) -> None:
     """As on REST: unsure who's reading, the read still answers, with no one's rights."""
-    from omnigent.server.routes.sessions import routes_resources
+    from pantheon.server.routes.sessions import routes_resources
 
     def lookup_fails(*_args: Any, **_kwargs: Any) -> bool:
         raise RuntimeError("permission store unavailable")
@@ -1799,7 +1799,7 @@ async def test_the_routes_owner_lookup_decides_who_sees_the_thread_rights(
     monkeypatch: pytest.MonkeyPatch,
     owner: bool,
 ) -> None:
-    from omnigent.server.routes.sessions import routes_resources
+    from pantheon.server.routes.sessions import routes_resources
 
     monkeypatch.setattr(routes_resources, "_is_session_owner", lambda *_a, **_k: owner)
     monkeypatch.setattr(
@@ -2178,7 +2178,7 @@ async def test_an_image_part_after_the_metadata_waits_the_images_time_too(
 
 def test_the_first_image_reply_wait_covers_every_phase_of_the_host_read() -> None:
     """Account lookup, token read, slot wait and fetch all come before the metadata."""
-    from omnigent.runner import github_resource
+    from pantheon.runner import github_resource
 
     phases = (
         github_resource._PR_EDIT_REQUEST_SECONDS

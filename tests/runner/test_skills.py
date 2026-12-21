@@ -10,10 +10,10 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import create_runner_app
-from omnigent.runner.app import ResolvedSpec
-from omnigent.runner.journal_tools import invalidate_server_features
-from omnigent.spec.types import AgentSpec, ExecutorSpec, SkillSpec, ToolGroupsConfig
+from pantheon.runner import create_runner_app
+from pantheon.runner.app import ResolvedSpec
+from pantheon.runner.journal_tools import invalidate_server_features
+from pantheon.spec.types import AgentSpec, ExecutorSpec, SkillSpec, ToolGroupsConfig
 
 
 @pytest.fixture(autouse=True)
@@ -40,7 +40,7 @@ def _skill_md(name: str, description: str) -> str:
 
 class _ServerClient:
     """
-    Fake Omnigent server client whose session snapshot carries an agent_id and
+    Fake Pantheon server client whose session snapshot carries an agent_id and
     (optionally) the session's workspace.
 
     The runner reads ``agent_id`` from ``GET /v1/sessions/{id}`` to drive
@@ -194,7 +194,7 @@ async def test_a_session_skill_resolves_by_the_offer_its_invocation_carries(
     bundle's link to the framework skill, left from a launch that offered it, doesn't
     outlast the offer, while a skill of the same name the agent ships itself always resolves.
     """
-    from omnigent.spec.skill_sources import FRAMEWORK_SKILLS_DIR
+    from pantheon.spec.skill_sources import FRAMEWORK_SKILLS_DIR
 
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
     bundle = tmp_path / "bundle"
@@ -217,7 +217,7 @@ async def test_a_session_skill_resolves_by_the_offer_its_invocation_carries(
             response = await client.post(path, json=body)
             assert response.status_code == status
             if status == 200 and not own:
-                assert "omnigent_factory__mandate_propose" in response.json()["meta_text"]
+                assert "pantheon_factory__mandate_propose" in response.json()["meta_text"]
                 # An older server sends no offer, so the saved one stands.
                 kept = await client.post(path, json={"name": "setup-project"})
                 assert kept.status_code == 200
@@ -403,7 +403,7 @@ async def test_resolve_accepts_frontmatter_name_from_older_server(tmp_path: Path
 async def test_resolve_session_skill_unknown_returns_404_with_available(tmp_path: Path) -> None:
     """
     Resolving a skill the session does not expose returns 404 plus the
-    sorted list of available skill names (the error the Omnigent server
+    sorted list of available skill names (the error the Pantheon server
     surfaces to the user).
     """
     bundle = tmp_path / "bundle"
@@ -524,7 +524,7 @@ async def test_session_skills_cache_ttl_expiry_rediscovers(
     home = tmp_path / "home"
     (home / ".claude" / "skills").mkdir(parents=True)
     monkeypatch.setattr("pathlib.Path.home", lambda: home)
-    monkeypatch.setattr("omnigent.runner.app._SESSION_SKILLS_CACHE_TTL_SECONDS", 0.0)
+    monkeypatch.setattr("pantheon.runner.app._SESSION_SKILLS_CACHE_TTL_SECONDS", 0.0)
 
     workspace = tmp_path / "workspace"
     first_skill = workspace / ".claude" / "skills" / "first"

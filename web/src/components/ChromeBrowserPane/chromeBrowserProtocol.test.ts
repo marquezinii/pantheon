@@ -34,7 +34,7 @@ describe("chromeBrowserAttachPath", () => {
       "/v1/sessions/conv%201/resources/chrome_browser/attach",
     );
     expect(chromeBrowserAttachPath("conv_1", true, "host_9")).toBe(
-      "/v1/sessions/conv_1/resources/chrome_browser/attach?read_only=true&omnigent_slice_key=host_9",
+      "/v1/sessions/conv_1/resources/chrome_browser/attach?read_only=true&pantheon_slice_key=host_9",
     );
   });
 });

@@ -197,7 +197,7 @@ export function HostBadge({
     let tooltipRows = badge
       ? [
           { label: "Host", value: badge.label },
-          // An Arclet's host takes the Arclet's own name, e.g. "omnigent-arclet-1234",
+          // An Arclet's host takes the Arclet's own name, e.g. "pantheon-arclet-1234",
           // which the provider label hides. Other providers' managed-<hex> names don't help.
           ...(host?.sandbox_provider === "arclet" ? [{ label: "Name", value: host.name }] : []),
           { label: "Status", value: connectionWord },
@@ -323,7 +323,7 @@ export function HostBadge({
   if (!badge) return null;
 
   // An offline resumable managed host is resumed by the server on reconnect,
-  // not by handing out `omnigent host`.
+  // not by handing out `pantheon host`.
   const reconnectable = badge.status === "offline" && !!onReconnect;
   const statusWord = reconnectable ? RECONNECT_WORD : STATUS_WORD[badge.status];
   const title = `Host ${badge.label}, ${statusWord}`;

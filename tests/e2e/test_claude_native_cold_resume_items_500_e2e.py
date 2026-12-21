@@ -15,7 +15,7 @@ same history paginates fine at smaller page sizes. Observed in production
   "launching without --resume", and starts a **fresh, empty** Claude session
   that silently becomes the live conversation.
 
-This test drives the REAL user journey end to end — a real ``omnigent
+This test drives the REAL user journey end to end — a real ``pantheon
 server`` subprocess (with the deployed failure signature injected at the
 conversation-store seam so the real route + exception handler produce the
 production 500 body), a real runner subprocess, a real claude-native session
@@ -65,7 +65,7 @@ _http = httpx.Client(trust_env=False)
 # the exact signature observed on the Databricks Apps deployment (200 at
 # <=400, 500 at >=500) without needing that Postgres stack in CI.
 _SERVER_BOOTSTRAP = """
-import omnigent.stores.conversation_store.sqlalchemy_store as _s
+import pantheon.stores.conversation_store.sqlalchemy_store as _s
 
 _orig = _s.SqlAlchemyConversationStore.list_items
 
@@ -79,7 +79,7 @@ def _failing_list_items(self, conversation_id, limit=100, *args, **kwargs):
 
 _s.SqlAlchemyConversationStore.list_items = _failing_list_items
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -108,8 +108,8 @@ def _seed_large_history(database_uri: str, session_id: str) -> None:
     :param database_uri: The spawned server's SQLite URI.
     :param session_id: Conversation to append to.
     """
-    from omnigent.entities import MessageData, NewConversationItem
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.entities import MessageData, NewConversationItem
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
 

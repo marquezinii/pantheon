@@ -16,7 +16,7 @@ import pytest
 from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from pantheon.api.workspace.v1alpha1.workspace_pb2 import (
     CHANGE_STATUS_ADDED,
     CHANGE_STATUS_MODIFIED,
     COMPARISON_KIND_BRANCH_POINT,
@@ -31,16 +31,16 @@ from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
     NestedRepositoryHandling,
     ReadBaseFileRequest,
 )
-from omnigent.host.workspace_git import (
+from pantheon.host.workspace_git import (
     snapshot_capture,
     snapshot_store,
     snapshot_subscriptions,
     snapshots,
     working_copy,
 )
-from omnigent.host.workspace_git.comparison import list_branch_commits
-from omnigent.host.workspace_git.runner import Deadline, GitRepository
-from omnigent.host.workspace_git.working_copy import list_working_copy_changes, read_base_file
+from pantheon.host.workspace_git.comparison import list_branch_commits
+from pantheon.host.workspace_git.runner import Deadline, GitRepository
+from pantheon.host.workspace_git.working_copy import list_working_copy_changes, read_base_file
 from tests._helpers.polling import poll_until_async
 from tests.host.test_workspace_git_runner import _git, _repository
 from tests.host.test_workspace_git_working_copy import _add_remote
@@ -50,7 +50,7 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="stores use POSI
 
 @pytest.fixture
 async def snapshots_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[None]:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(snapshot_store, "_temporary_roots", lambda: ())
     monkeypatch.setattr(snapshots, "enabled", lambda: True)
     monkeypatch.setattr(snapshots, "_host", snapshots._Host())
@@ -545,7 +545,7 @@ async def test_with_the_flag_off_the_working_copy_is_listed_as_before(
 
 
 def test_a_capability_check_makes_no_stores(snapshots_on: None, tmp_path: Path) -> None:
-    from omnigent.host import workspace_service
+    from pantheon.host import workspace_service
 
     assert workspace_service._snapshot_features() == (snapshots.FEATURE,)
     assert snapshots._host.instance is None
@@ -583,7 +583,7 @@ async def test_closing_stops_running_captures_and_no_later_request_makes_the_sto
 async def test_a_failure_to_remove_the_stores_is_logged_and_shutdown_goes_on(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    from omnigent.host import connect
+    from pantheon.host import connect
 
     async def refuse() -> None:
         raise OSError("busy")
@@ -617,7 +617,7 @@ async def test_a_checkout_whose_store_is_refused_lists_its_working_tree_instead_
 ) -> None:
     """E.g. the workspace is the home directory, which holds the host's default data dir."""
     root = _repository(tmp_path / "repo")
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(root / ".omnigent"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(root / ".pantheon"))
     (root / "a.txt").write_text("edited\n")
     manager = snapshots.working_copy_snapshots()
     assert manager is not None
@@ -641,13 +641,13 @@ _WITHOUT_FCNTL = """
 import asyncio, os, sys
 sys.modules["fcntl"] = None
 from pathlib import Path
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from pantheon.api.workspace.v1alpha1.workspace_pb2 import (
     Comparison, ListBranchCommitsRequest, ListWorkingCopyChangesRequest, ReadBaseFileRequest,
 )
-from omnigent.host import connect, maintenance, workspace_service
-from omnigent.host.workspace_git import snapshot_store, snapshots
-from omnigent.host.workspace_git.comparison import list_branch_commits
-from omnigent.host.workspace_git.working_copy import list_working_copy_changes
+from pantheon.host import connect, maintenance, workspace_service
+from pantheon.host.workspace_git import snapshot_store, snapshots
+from pantheon.host.workspace_git.comparison import list_branch_commits
+from pantheon.host.workspace_git.working_copy import list_working_copy_changes
 
 root = Path(sys.argv[1])
 
@@ -667,7 +667,7 @@ async def main():
     await connect._close_working_copy_snapshots()
 
 asyncio.run(main())
-assert not (Path(os.environ["OMNIGENT_DATA_DIR"]) / "working-copy").exists()
+assert not (Path(os.environ["PANTHEON_DATA_DIR"]) / "working-copy").exists()
 print("ok")
 """
 
@@ -680,8 +680,8 @@ def test_without_fcntl_the_workspace_service_imports_serves_and_shuts_down(
     (root / "a.txt").write_text("edited\n")
     environment = {
         **os.environ,
-        "OMNIGENT_DATA_DIR": str(tmp_path / "data"),
-        "OMNIGENT_FEATURES": features,
+        "PANTHEON_DATA_DIR": str(tmp_path / "data"),
+        "PANTHEON_FEATURES": features,
     }
 
     finished = subprocess.run(
@@ -700,10 +700,10 @@ def test_without_fcntl_the_workspace_service_imports_serves_and_shuts_down(
 async def test_a_snapshot_module_that_cant_import_is_logged_and_shutdown_goes_on(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    from omnigent.host import connect, workspace_git
+    from pantheon.host import connect, workspace_git
 
     monkeypatch.delattr(workspace_git, "snapshots")
-    monkeypatch.setitem(sys.modules, "omnigent.host.workspace_git.snapshots", None)
+    monkeypatch.setitem(sys.modules, "pantheon.host.workspace_git.snapshots", None)
 
     await connect._close_working_copy_snapshots()
 

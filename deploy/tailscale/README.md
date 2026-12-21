@@ -1,4 +1,4 @@
-# Omnigent on Tailscale
+# Pantheon on Tailscale
 
 [Tailscale](https://tailscale.com) gives every device on your network a
 stable private hostname (`<machine>.ts.net`) and connects them peer-to-peer
@@ -17,7 +17,7 @@ other device you own.
 
 - Tailscale installed on your server machine and every client device.
   All signed in to the same Tailscale account.
-- Omnigent server running locally (e.g. `omnigent server` or
+- Pantheon server running locally (e.g. `pantheon server` or
   `docker compose up -d` from `deploy/docker/`).
 
 ## Tailnet-only access (phone / tablet / remote laptop)
@@ -37,16 +37,16 @@ Set two environment variables on the server before starting it:
 ```dotenv
 # Trust the Tailscale origin so WebSocket handshakes and multipart
 # uploads are accepted from the browser on your phone/tablet.
-OMNIGENT_WS_ALLOWED_ORIGINS=https://<machine>.ts.net
+PANTHEON_WS_ALLOWED_ORIGINS=https://<machine>.ts.net
 
 # Public base URL — used to build the correct __Host- cookie prefix
 # and any invite / magic-link URLs.
-OMNIGENT_ACCOUNTS_BASE_URL=https://<machine>.ts.net
+PANTHEON_ACCOUNTS_BASE_URL=https://<machine>.ts.net
 ```
 
-Without `OMNIGENT_WS_ALLOWED_ORIGINS` the browser will get WebSocket close
+Without `PANTHEON_WS_ALLOWED_ORIGINS` the browser will get WebSocket close
 code `4403` and an HTTP 403 *"Forbidden: this endpoint requires a trusted
-Origin header"* on chat and file uploads. Without `OMNIGENT_ACCOUNTS_BASE_URL`
+Origin header"* on chat and file uploads. Without `PANTHEON_ACCOUNTS_BASE_URL`
 session cookies won't use the `__Host-` prefix and invite links resolve to
 the wrong host.
 
@@ -58,14 +58,14 @@ public suffix across every customer's tailnet, so `https://*.ts.net`
 would trust every Tailscale user's devices, not just yours:
 
 ```dotenv
-OMNIGENT_WS_ALLOWED_ORIGINS=https://*.<tailnet>.ts.net
+PANTHEON_WS_ALLOWED_ORIGINS=https://*.<tailnet>.ts.net
 ```
 
 Find `<tailnet>` in a device's full MagicDNS name (`tailscale status`, or
 the admin console) — it's the label between the machine name and
 `ts.net`: `laptop.foo-tailnet.ts.net` → `<tailnet>` is `foo-tailnet`. See
 [`../README.md`](../README.md#browser-origin-allowlist) for the general
-`*.` wildcard syntax. `OMNIGENT_ACCOUNTS_BASE_URL` still needs one
+`*.` wildcard syntax. `PANTHEON_ACCOUNTS_BASE_URL` still needs one
 concrete host, since it is used to build actual URLs rather than to
 check one.
 
@@ -76,8 +76,8 @@ check one.
 cp deploy/docker/.env.example deploy/docker/.env
 
 # add to .env:
-OMNIGENT_WS_ALLOWED_ORIGINS=https://<machine>.ts.net
-OMNIGENT_ACCOUNTS_BASE_URL=https://<machine>.ts.net
+PANTHEON_WS_ALLOWED_ORIGINS=https://<machine>.ts.net
+PANTHEON_ACCOUNTS_BASE_URL=https://<machine>.ts.net
 ```
 
 Then restart:
@@ -90,7 +90,7 @@ Open `https://<machine>.ts.net` on any device on your tailnet.
 
 ## Cloud sandbox hosts and Tailscale Funnel
 
-Cloud sandbox providers (Modal, Daytona, E2B, …) run the Omnigent host
+Cloud sandbox providers (Modal, Daytona, E2B, …) run the Pantheon host
 process *inside* a remote container. That host dials **out** to
 `server_url` over WebSocket to receive work — so it needs to reach the
 server from the sandbox provider's cloud network, not just from your
@@ -122,8 +122,8 @@ don't include `ts.net`; see [`daytona/README.md`](../daytona/README.md#prerequis
 > auth before turning it on:
 >
 > ```dotenv
-> OMNIGENT_AUTH_ENABLED=1
-> OMNIGENT_ACCOUNTS_BASE_URL=https://<machine>.ts.net
+> PANTHEON_AUTH_ENABLED=1
+> PANTHEON_ACCOUNTS_BASE_URL=https://<machine>.ts.net
 > ```
 >
 > See [Auth](../README.md#auth) for the full setup.
@@ -139,6 +139,6 @@ don't include `ts.net`; see [`daytona/README.md`](../daytona/README.md#prerequis
 
 | Variable | Purpose |
 |---|---|
-| `OMNIGENT_WS_ALLOWED_ORIGINS` | Comma-separated origin allowlist. Set to `https://<machine>.ts.net` to trust the Tailscale origin for WebSocket and multipart routes, or `https://*.<tailnet>.ts.net` to trust every device on *your* tailnet in one entry — never the bare `https://*.ts.net`, which spans every Tailscale customer's tailnet (see [`../README.md`](../README.md#browser-origin-allowlist)). |
-| `OMNIGENT_ACCOUNTS_BASE_URL` | Public base URL. Used for session cookie security (`__Host-` prefix) and invite / magic-link URLs. |
-| `OMNIGENT_AUTH_ENABLED` | `1` to require login. Recommended when using Tailscale Funnel (public internet exposure). |
+| `PANTHEON_WS_ALLOWED_ORIGINS` | Comma-separated origin allowlist. Set to `https://<machine>.ts.net` to trust the Tailscale origin for WebSocket and multipart routes, or `https://*.<tailnet>.ts.net` to trust every device on *your* tailnet in one entry — never the bare `https://*.ts.net`, which spans every Tailscale customer's tailnet (see [`../README.md`](../README.md#browser-origin-allowlist)). |
+| `PANTHEON_ACCOUNTS_BASE_URL` | Public base URL. Used for session cookie security (`__Host-` prefix) and invite / magic-link URLs. |
+| `PANTHEON_AUTH_ENABLED` | `1` to require login. Recommended when using Tailscale Funnel (public internet exposure). |

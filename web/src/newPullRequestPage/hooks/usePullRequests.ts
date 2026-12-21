@@ -1776,7 +1776,7 @@ export const PULL_REQUEST_COMMITS_LIMIT = 250;
  */
 export class PullRequestCommitsUnsupportedError extends Error {
   constructor(
-    message = "This Omnigent server doesn't support pull request commits. Update it to browse commits.",
+    message = "This Pantheon server doesn't support pull request commits. Update it to browse commits.",
   ) {
     super(message);
   }
@@ -1889,7 +1889,7 @@ async function fetchPullRequestChangesSince(
       // A peer without the route still serves single commits, so only this view is unavailable.
       if (error instanceof PullRequestApiError && error.status === 404) {
         throw new Error(
-          "Showing changes since a commit needs an updated Omnigent server and host.",
+          "Showing changes since a commit needs an updated Pantheon server and host.",
         );
       }
       throw error;
@@ -2278,7 +2278,7 @@ export interface PullRequestMergeRequest {
 }
 
 const MERGE_AS_UNSUPPORTED =
-  "This Omnigent server or host can’t merge as a chosen account. Update them, or merge on GitHub.";
+  "This Pantheon server or host can’t merge as a chosen account. Update them, or merge on GitHub.";
 
 /** An older server or runner has no merge-as route; an older host has no such op. */
 function mergeAsUnsupported(error: unknown): boolean {
@@ -3100,7 +3100,7 @@ export interface PullRequestCommentDraft {
 
 /** The destination a new review conversation starts with, remembered on this device. */
 const reviewCommentDestination = createStoredChoicePreference(
-  "omnigent:pr-comment-destination",
+  "pantheon:pr-comment-destination",
   ["github", "local"],
   "github",
 );

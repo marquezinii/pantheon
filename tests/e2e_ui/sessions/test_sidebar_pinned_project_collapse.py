@@ -203,7 +203,7 @@ def test_collapsing_project_of_open_session_stays_collapsed(
 
     expect(folder_header).to_have_attribute("aria-expanded", "false")
     assert project not in json.loads(
-        page.evaluate("localStorage.getItem('omnigent:expanded-project-sections') ?? '[]'")
+        page.evaluate("localStorage.getItem('pantheon:expanded-project-sections') ?? '[]'")
     )
     expect(_section(page, project).locator(f'a[href="/c/{member_id}"]')).to_have_count(1)
 

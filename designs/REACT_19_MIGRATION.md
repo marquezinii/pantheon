@@ -43,7 +43,7 @@ Each decision is final unless a later PR revises this doc.
 - Embed: `web/vite.embed.config.ts` `SHARED_EXTERNALS` (`:344`) is `react`, `react-dom`, `react/jsx-runtime`, `react-router`, `react-router-dom`.
   - These are exact-match externals, so subpaths like `react-dom/client` are bundled.
   - `resolveExternalCjsRequire` (`:130`, wired at `:365`) rewrites rolldown's `__require` of externals to the statically imported ESM namespaces.
-- The SPA server rewrites `index.html` once at startup (`_rewrite_web_ui_index`, `omnigent/server/app.py:815`; served by `_SPAStaticFiles`, `:7208`). It injects `window.__OMNIGENT_BASE_PATH__` for non-root mounts. `web/index.html` already has an inline script (`:72`) before the module script (`:89`).
+- The SPA server rewrites `index.html` once at startup (`_rewrite_web_ui_index`, `pantheon/server/app.py:815`; served by `_SPAStaticFiles`, `:7208`). It injects `window.__PANTHEON_BASE_PATH__` for non-root mounts. `web/index.html` already has an inline script (`:72`) before the module script (`:89`).
 
 ## Findings
 
@@ -196,7 +196,7 @@ React swapped at the pnpm level. 8 workers, `CI=true`, Node 22.
 | React was imported before the loader, or while the 19 chunk was being fetched (a shim already pinned 18) | Stay on 18, `console.warn`; throw in dev and tests. Checked both before and after the fetch |
 | `react` version mismatch while loading 19 | Not committed → 18 |
 | React DOM, client or `react-is` mismatch (checked after `react` is committed) | Marker + reload (as below) |
-| Evaluation throws after the first 19 global is set | `sessionStorage["omnigent:react19-failed"]=1` + reload → 18 for the browser session. If writing the marker throws: `location.replace` with `?react=18`. Never reload without one of the two |
+| Evaluation throws after the first 19 global is set | `sessionStorage["pantheon:react19-failed"]=1` + reload → 18 for the browser session. If writing the marker throws: `location.replace` with `?react=18`. Never reload without one of the two |
 | App crashes on 19 | Error-boundary action or `?react=18` → 18, stored as `"18"` |
 | React 19 code leaks into an eager chunk | Build fails (PR 7 build check) |
 | App code imports `react-19*` directly | Lint fails (PR 7) |
@@ -307,14 +307,14 @@ All of PRs 1–4 must stay green on 18 (CI). Their Test Plans include a local fu
 
   | Shim | Contents |
   |---|---|
-  | `react.cjs` | `module.exports = globalThis.__OMNIGENT_REACT_OVERRIDE ??= require("react-18")` |
-  | `jsx-runtime.cjs` | `… __OMNIGENT_JSX_RUNTIME_OVERRIDE ??= require("react-18/jsx-runtime")` |
-  | `jsx-dev-runtime.cjs` | `… __OMNIGENT_JSX_DEV_RUNTIME_OVERRIDE ??= require("react-18/jsx-dev-runtime")` |
-  | `react-dom.cjs` | `… __OMNIGENT_REACT_DOM_OVERRIDE ??= require("react-dom-18")` |
-  | `react-dom-client.cjs` | `… __OMNIGENT_REACT_DOM_CLIENT_OVERRIDE ??= require("react-dom-18/client")` |
-  | `react-is.cjs` | `… __OMNIGENT_REACT_IS_OVERRIDE ??= require("react-is-18")` |
-  | `react19-internal.cjs` (D16) | `module.exports = globalThis.__OMNIGENT_REACT_OVERRIDE` |
-  | `react19-dom-internal.cjs` (D16) | `module.exports = globalThis.__OMNIGENT_REACT_DOM_OVERRIDE` |
+  | `react.cjs` | `module.exports = globalThis.__PANTHEON_REACT_OVERRIDE ??= require("react-18")` |
+  | `jsx-runtime.cjs` | `… __PANTHEON_JSX_RUNTIME_OVERRIDE ??= require("react-18/jsx-runtime")` |
+  | `jsx-dev-runtime.cjs` | `… __PANTHEON_JSX_DEV_RUNTIME_OVERRIDE ??= require("react-18/jsx-dev-runtime")` |
+  | `react-dom.cjs` | `… __PANTHEON_REACT_DOM_OVERRIDE ??= require("react-dom-18")` |
+  | `react-dom-client.cjs` | `… __PANTHEON_REACT_DOM_CLIENT_OVERRIDE ??= require("react-dom-18/client")` |
+  | `react-is.cjs` | `… __PANTHEON_REACT_IS_OVERRIDE ??= require("react-is-18")` |
+  | `react19-internal.cjs` (D16) | `module.exports = globalThis.__PANTHEON_REACT_OVERRIDE` |
+  | `react19-dom-internal.cjs` (D16) | `module.exports = globalThis.__PANTHEON_REACT_DOM_OVERRIDE` |
 
 - `web/src/reactOverride/react19.cjs`: lazy loader functions, so nothing evaluates until it's called:
   - `react: () => require("react-19")`, plus `jsx`, `jsxDev`, `dom`, `client` (`react-dom-19/client`) and `reactIs` (`react-is-19`).
@@ -330,17 +330,17 @@ All of PRs 1–4 must stay green on 18 (CI). Their Test Plans include a local fu
   - `optimizeDeps.include`: `react-19-loader`, `react`, `react/jsx-runtime`, `react/jsx-dev-runtime`, `react-dom`, `react-dom/client`, `react-is`.
   - `build.rollupOptions.input`: `{ index: "index.html", react19: "src/reactOverride/react19Entry.ts" }`, with `preserveEntrySignatures: "allow-extension"`.
 - `transformIndexHtml` (`order: "post"`, build and dev) replaces exactly one entry `<script type="module" src=…>`, and throws if it finds any other count, with:
-  - `<link id="omnigent-app-entry" rel="modulepreload" crossorigin href="<entry>">`;
-  - `<meta name="omnigent-react19-entry" content="<react19 entry>">`. It's a non-fetching carrier, and `_rewrite_web_ui_index` rewrites its `="./` URL for base paths like any other asset URL;
+  - `<link id="pantheon-app-entry" rel="modulepreload" crossorigin href="<entry>">`;
+  - `<meta name="pantheon-react19-entry" content="<react19 entry>">`. It's a non-fetching carrier, and `_rewrite_web_ui_index` rewrites its `="./` URL for base paths like any other asset URL;
   - an inline module loader:
     - read both URLs from those elements, never from string literals;
-    - if `window.__OMNIGENT_REACT_VERSION === 19`: import the 19 entry, check that its default export is a promise, and await it;
-    - on error: if 19 is committed (`__OMNIGENT_REACT_OVERRIDE.version` starts with `19.`), reload on 18 and don't start the app; otherwise warn and continue on 18;
+    - if `window.__PANTHEON_REACT_VERSION === 19`: import the 19 entry, check that its default export is a promise, and await it;
+    - on error: if 19 is committed (`__PANTHEON_REACT_OVERRIDE.version` starts with `19.`), reload on 18 and don't start the app; otherwise warn and continue on 18;
     - then `await import(entry)`; if that fails after commit, reload on 18.
-    - Reload on 18 means writing the `sessionStorage["omnigent:react19-failed"]` marker and calling `location.reload()`. If the write throws, `location.replace` with `?react=18` instead.
+    - Reload on 18 means writing the `sessionStorage["pantheon:react19-failed"]` marker and calling `location.reload()`. If the write throws, `location.replace` with `?react=18` instead.
   - In dev, the URLs are `/src/main.tsx` and `/src/reactOverride/react19Entry.ts`. The React Refresh preamble stays before the loader.
 - `web/src/reactOverride/setupReactOverride.ts(loaders)`:
-  - **Version selection:** if `window.__OMNIGENT_REACT_VERSION !== 19` → return.
+  - **Version selection:** if `window.__PANTHEON_REACT_VERSION !== 19` → return.
   - **React already imported:** any override global already set → stay on 18 (warn; throw in dev). Check both before and after awaiting the chunk.
   - **Loading `react`:** call `loaders.react()`, check `version.startsWith("19.")`, and commit its global.
   - **Loading the rest:** `jsx` must export `jsx`. `jsxDev` must export `jsxDEV` in dev; production React 19 has none.
@@ -367,16 +367,16 @@ All of PRs 1–4 must stay green on 18 (CI). Their Test Plans include a local fu
 ### PR 8: toggle (default 18)
 
 - New `web/src/reactOverride/selectReactVersion.js`, a pure function inlined into `index.html` before module scripts via `transformIndexHtml`:
-  - `?react=18` or the `sessionStorage` failure marker → 18. `?react=18` also stores `localStorage["omnigent:react-version"]="18"`.
+  - `?react=18` or the `sessionStorage` failure marker → 18. `?react=18` also stores `localStorage["pantheon:react-version"]="18"`.
   - `?react=19` → 19, and stores `"19"`.
   - Stored `"18"` → 18; stored `"19"` → 19. Both are checked before the server default.
-  - `window.__OMNIGENT_REACT19_DEFAULT === true` (server-injected) → 19.
+  - `window.__PANTHEON_REACT19_DEFAULT === true` (server-injected) → 19.
   - Storage writes are best-effort: if one throws, the URL parameter still decides that load.
   - Anything else, including exceptions → 18.
-  - It sets `window.__OMNIGENT_REACT_VERSION`.
+  - It sets `window.__PANTHEON_REACT_VERSION`.
 - Server default:
-  - a frontend-visible flag `react19` (default off) in `omnigent/server/feature_flags.py`;
-  - when on, `_SPAStaticFiles` / `_rewrite_web_ui_index` inject `window.__OMNIGENT_REACT19_DEFAULT=true`;
+  - a frontend-visible flag `react19` (default off) in `pantheon/server/feature_flags.py`;
+  - when on, `_SPAStaticFiles` / `_rewrite_web_ui_index` inject `window.__PANTHEON_REACT19_DEFAULT=true`;
   - it must follow the repo feature-flag rules: read at the point of use (per HTML request), choosing between two precomputed `index.html` variants, not cached at startup;
   - this is a small in-memory/text change, so it needs no load gate;
   - mixed fleet: a missing injection means 18.

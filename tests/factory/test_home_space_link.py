@@ -7,19 +7,19 @@ from pathlib import Path
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.utils import get_or_create_engine
-from omnigent.errors import OmnigentError
-from omnigent.factory.access import FactoryCaller
-from omnigent.factory.home_space import link_home_space
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore, factory_settings
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE
-from omnigent.spaces.access import account_space_registration
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.stores.space_store.local import LocalSpaceStore
+from pantheon.db.utils import get_or_create_engine
+from pantheon.errors import PantheonError
+from pantheon.factory.access import FactoryCaller
+from pantheon.factory.home_space import link_home_space
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore, factory_settings
+from pantheon.factory.runtime import FactoryRuntime
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.server.accounts_store import SqlAlchemyAccountStore
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE
+from pantheon.spaces.access import account_space_registration
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.space_store.local import LocalSpaceStore
 from tests._helpers.space_seed import publish_space, published_space, template_space
 
 OWNER = "owner@example.test"
@@ -96,7 +96,7 @@ def test_a_missing_template_or_unpublished_space_cannot_be_linked(
         "template": template_space(spaces, owner=OWNER),
         "unpublished": spaces.create(OWNER, "draft").id,
     }[kind]
-    with pytest.raises(OmnigentError, match=NOT_ELIGIBLE):
+    with pytest.raises(PantheonError, match=NOT_ELIGIBLE):
         _link(runtime, project_id, OWNER, spaces, space, None)
     assert _linked(runtime, project_id) == good
 
@@ -107,7 +107,7 @@ def test_a_space_of_another_owner_cannot_be_linked(
     project_id = _project(db_uri, OWNER)
     good = published_space(spaces, owner=OWNER)
     _link(runtime, project_id, OWNER, spaces, good, None)
-    with pytest.raises(OmnigentError, match=NOT_ELIGIBLE):
+    with pytest.raises(PantheonError, match=NOT_ELIGIBLE):
         _link(
             runtime,
             project_id,
@@ -134,7 +134,7 @@ def test_only_a_space_of_the_owners_current_registration_links(
         publish_space(spaces, space.id, owner)
     project_id = _project(db_uri, owner)
 
-    with pytest.raises(OmnigentError, match=NOT_ELIGIBLE):
+    with pytest.raises(PantheonError, match=NOT_ELIGIBLE):
         _link(runtime, project_id, owner, spaces, earlier.id, registration)
     assert _linked(runtime, project_id) is None
     _link(runtime, project_id, owner, spaces, current.id, registration)
@@ -175,7 +175,7 @@ def test_a_project_others_can_edit_is_refused(
     project = runtime.project(project_id)
     assert project is not None
     SqlProjectShareProvider(db_uri).grant(project, "bob@example.test", LEVEL_EDIT, actor=OWNER)
-    with pytest.raises(OmnigentError, match="others can edit"):
+    with pytest.raises(PantheonError, match="others can edit"):
         _link(runtime, project_id, OWNER, spaces, published_space(spaces, owner=OWNER), None)
     assert _linked(runtime, project_id) is None
 
@@ -194,7 +194,7 @@ def test_a_failed_grant_read_refuses(
 
     sa.event.listen(engine, "before_cursor_execute", fail_grant_reads)
     try:
-        with pytest.raises(OmnigentError, match="couldn't be checked"):
+        with pytest.raises(PantheonError, match="couldn't be checked"):
             _link(runtime, project_id, OWNER, spaces, space, None)
     finally:
         sa.event.remove(engine, "before_cursor_execute", fail_grant_reads)

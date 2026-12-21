@@ -238,7 +238,7 @@ describe("Sidebar shift-click selection", () => {
     mockConversations(sessions);
 
     // Expand the Alpha project so its sessions are visible
-    localStorage.setItem("omnigent:expanded-project-sections", JSON.stringify(["Alpha"]));
+    localStorage.setItem("pantheon:expanded-project-sections", JSON.stringify(["Alpha"]));
 
     renderSidebar();
 
@@ -273,7 +273,7 @@ describe("Sidebar shift-click selection", () => {
     mockConversations(sessions);
     // Selection mode preserves the current expansion; seed Alpha expanded so
     // its sessions are visible (the kebab no longer auto-expands folders).
-    localStorage.setItem("omnigent:expanded-project-sections", JSON.stringify(["Alpha"]));
+    localStorage.setItem("pantheon:expanded-project-sections", JSON.stringify(["Alpha"]));
     renderSidebar();
 
     // Enter selection mode via the Projects header kebab → project scope.
@@ -314,7 +314,7 @@ describe("Sidebar shift-click selection", () => {
       conv("p2", { labels: { omni_project: "Alpha" } }),
       conv("p3", { labels: { omni_project: "Alpha" } }),
     ];
-    localStorage.setItem("omnigent:expanded-project-sections", JSON.stringify(["Alpha"]));
+    localStorage.setItem("pantheon:expanded-project-sections", JSON.stringify(["Alpha"]));
     renderSidebar();
 
     fireEvent.pointerDown(screen.getByRole("button", { name: "Project list actions" }), {
@@ -461,7 +461,7 @@ describe("Sidebar shift-click selection", () => {
     "gates mixed-role bulk filing on Factory availability=%s",
     (factoryAvailable) => {
       mockConversations([
-        conv("role", { labels: { "omnigent.project_identity_id": "reviewer-role" } }),
+        conv("role", { labels: { "pantheon.project_identity_id": "reviewer-role" } }),
         conv("ordinary"),
       ]);
       renderSidebar({ info: { ...FALLBACK_SERVER_INFO, factory_available: factoryAvailable } });

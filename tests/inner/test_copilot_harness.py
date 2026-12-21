@@ -1,4 +1,4 @@
-"""Tests for ``omnigent/inner/copilot_harness.py`` — the ``harness: copilot`` wrap.
+"""Tests for ``pantheon/inner/copilot_harness.py`` — the ``harness: copilot`` wrap.
 
 The wrap reads ``HARNESS_COPILOT_*`` env vars and constructs a
 :class:`CopilotExecutor` lazily. Constructing the executor does NOT import the
@@ -15,9 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner import copilot_harness as ch
-from omnigent.inner.copilot_executor import CopilotExecutor
-from omnigent.planes.routes import iter_effective_routes
+from pantheon.inner import copilot_harness as ch
+from pantheon.inner.copilot_executor import CopilotExecutor
+from pantheon.planes.routes import iter_effective_routes
 
 
 @pytest.fixture(autouse=True)
@@ -110,7 +110,7 @@ def test_gateway_unset_keeps_github_backend() -> None:
 def test_gateway_config_derives_host_and_token_command_from_profile(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.inner import databricks_executor
+    from pantheon.inner import databricks_executor
 
     monkeypatch.setenv("HARNESS_COPILOT_GATEWAY", "true")
     monkeypatch.setenv("HARNESS_COPILOT_DATABRICKS_PROFILE", "oss")
@@ -132,7 +132,7 @@ def test_gateway_config_derives_host_and_token_command_from_profile(
 def test_gateway_without_resolvable_host_fails_with_guidance(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.inner import databricks_executor
+    from pantheon.inner import databricks_executor
 
     monkeypatch.setenv("HARNESS_COPILOT_GATEWAY", "true")
     monkeypatch.setattr(databricks_executor, "_databricks_gateway_host", lambda profile=None: None)
@@ -160,7 +160,7 @@ def test_gateway_with_malformed_databrickscfg_does_not_leak_its_contents(
 
 
 def test_build_executor_threads_gateway(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.inner import databricks_executor
+    from pantheon.inner import databricks_executor
 
     monkeypatch.setenv("HARNESS_COPILOT_GATEWAY", "true")
     monkeypatch.setenv("HARNESS_COPILOT_MODEL", "databricks-gpt-5-5")

@@ -14,9 +14,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import github_resource as github
-from omnigent.runner import github_search
-from omnigent.runner.pull_request_errors import PullRequestError
+from pantheon.runner import github_resource as github
+from pantheon.runner import github_search
+from pantheon.runner.pull_request_errors import PullRequestError
 
 REPOSITORY = "example-org/example-repo"
 GHES = "code.example.com"
@@ -121,7 +121,7 @@ def isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[None]:
     """No stored or configured gh hosts, no GH_HOST, no saved account and no sandbox."""
     monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path / "gh"))
     monkeypatch.delenv("GH_HOST", raising=False)
-    monkeypatch.delenv("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", raising=False)
+    monkeypatch.delenv("PANTHEON_GIT_PROVIDER_GITHUB_HOSTS", raising=False)
     monkeypatch.setattr(github, "_in_sandbox", lambda: False)
     monkeypatch.setattr(github._config, "github_account_preference", lambda _key: None)
     yield

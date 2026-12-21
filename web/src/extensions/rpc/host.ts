@@ -78,7 +78,7 @@ export function buildExtensionDocument(
   const serializedIdentity = JSON.stringify(identity).replaceAll("<", "\\u003c");
   const encodedStyles = encodeBase64(bundle.styles);
   const encodedScript = encodeBase64(bundle.script);
-  const bootstrap = `(()=>{const d=(s)=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));globalThis.__OMNIGENT_EXTENSION__=${serializedIdentity};const style=document.createElement('style');style.textContent=d('${encodedStyles}');document.head.append(style);const script=document.createElement('script');script.nonce='${nonce}';script.textContent=d('${encodedScript}');document.body.append(script)})();`;
+  const bootstrap = `(()=>{const d=(s)=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));globalThis.__PANTHEON_EXTENSION__=${serializedIdentity};const style=document.createElement('style');style.textContent=d('${encodedStyles}');document.head.append(style);const script=document.createElement('script');script.nonce='${nonce}';script.textContent=d('${encodedScript}');document.body.append(script)})();`;
   const csp = [
     "default-src 'none'",
     `script-src 'nonce-${nonce}'`,

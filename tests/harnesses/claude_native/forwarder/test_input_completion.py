@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge, hook
-from omnigent.harnesses.claude_native.input_completion import ClaudeInputBoundaries
-from omnigent.runner.native_input_completion import (
+from pantheon.harnesses.claude_native import bridge, hook
+from pantheon.harnesses.claude_native.input_completion import ClaudeInputBoundaries
+from pantheon.runner.native_input_completion import (
     NATIVE_INPUT_CANDIDATE,
     NATIVE_INPUT_END,
     NativeInputCompletions,
@@ -121,7 +121,7 @@ def test_only_a_new_unblocked_parent_stop_has_an_anchor(tmp_path, monkeypatch, v
         payload["decision"] = "block"
     directory = tmp_path / "bridge"
     directory.mkdir()
-    from omnigent.native.input_completion import ARMED_MARKER
+    from pantheon.native.input_completion import ARMED_MARKER
 
     (directory / ARMED_MARKER).touch()
     if variant == "old":
@@ -167,7 +167,7 @@ def test_only_an_armed_stop_adds_an_anchor_and_removal_restores_the_envelope(
 ):
     from unittest.mock import Mock
 
-    from omnigent.native.input_completion import ARMED_MARKER, disarm, observe
+    from pantheon.native.input_completion import ARMED_MARKER, disarm, observe
 
     path = tmp_path / "transcript.jsonl"
     append(path, "user", "Request")
@@ -181,7 +181,7 @@ def test_only_an_armed_stop_adds_an_anchor_and_removal_restores_the_envelope(
     )
     monkeypatch.setattr(hook, "_conversation_url_for_active_session", lambda *args: None)
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.lifecycle.record_hook_lifecycle", lambda *args: None
+        "pantheon.harnesses.claude_native.lifecycle.record_hook_lifecycle", lambda *args: None
     )
     capture = Mock(wraps=hook._offset_after_last_main_reply)
     monkeypatch.setattr(hook, "_offset_after_last_main_reply", capture)
@@ -191,7 +191,7 @@ def test_only_an_armed_stop_adds_an_anchor_and_removal_restores_the_envelope(
     marker = directory / ARMED_MARKER
     marker.touch()
     hook.record_hook_payload(directory, dict(payload))
-    assert recorded[-1] == {**payload, "omnigent_completion_anchor": path.stat().st_size}
+    assert recorded[-1] == {**payload, "pantheon_completion_anchor": path.stat().st_size}
     # A leftover marker cannot re-create a process-local observer after restart.
     disarm("restarted")
     observe("restarted", "claude_boundary", recorded[-1])
@@ -213,8 +213,8 @@ async def test_an_armed_observer_keeps_the_existing_forwarder_wire_payload(tmp_p
 
     import httpx
 
-    from omnigent.harnesses.claude_native import forwarder
-    from omnigent.native.input_completion import arm, disarm
+    from pantheon.harnesses.claude_native import forwarder
+    from pantheon.native.input_completion import arm, disarm
 
     path = tmp_path / "transcript.jsonl"
     offset = append(path, "user", "Request")

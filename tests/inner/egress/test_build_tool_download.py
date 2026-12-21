@@ -15,12 +15,12 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner.egress.ca import ensure_ca
-from omnigent.inner.egress.certs import HostCertCache
-from omnigent.inner.egress.proxy import EgressProxy
-from omnigent.inner.egress.rules import parse_rules
-from omnigent.sandbox.build_tool_download import DownloadError, FilteredReleaseSource
-from omnigent.sandbox.build_tools import CacheError, ToolFile, ToolRelease, prepare_tool_cache
+from pantheon.inner.egress.ca import ensure_ca
+from pantheon.inner.egress.certs import HostCertCache
+from pantheon.inner.egress.proxy import EgressProxy
+from pantheon.inner.egress.rules import parse_rules
+from pantheon.sandbox.build_tool_download import DownloadError, FilteredReleaseSource
+from pantheon.sandbox.build_tools import CacheError, ToolFile, ToolRelease, prepare_tool_cache
 
 pytestmark = pytest.mark.skipif(
     sys.platform != "linux", reason="Build-tool transport targets Linux"

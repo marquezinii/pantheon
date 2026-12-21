@@ -28,12 +28,12 @@ from types import SimpleNamespace
 
 import pytest
 
-import omnigent.inner.os_env as os_env_module
-import omnigent.inner.terminal as terminal_module
-from omnigent.errors import OmnigentError
-from omnigent.inner import tcp_egress_wire
-from omnigent.inner.bwrap_sandbox import _dotfile_and_symlink_mask_args
-from omnigent.inner.datamodel import (
+import pantheon.inner.os_env as os_env_module
+import pantheon.inner.terminal as terminal_module
+from pantheon.errors import PantheonError
+from pantheon.inner import tcp_egress_wire
+from pantheon.inner.bwrap_sandbox import _dotfile_and_symlink_mask_args
+from pantheon.inner.datamodel import (
     GitSshBinding,
     OSEnvSandboxSpec,
     OSEnvSpec,
@@ -41,10 +41,10 @@ from omnigent.inner.datamodel import (
     TcpEgressRoute,
     TerminalEnvSpec,
 )
-from omnigent.inner.egress.ca import ensure_ca
-from omnigent.inner.egress.certs import HostCertCache
-from omnigent.inner.os_env import create_os_environment
-from omnigent.inner.sandbox import (
+from pantheon.inner.egress.ca import ensure_ca
+from pantheon.inner.egress.certs import HostCertCache
+from pantheon.inner.os_env import create_os_environment
+from pantheon.inner.sandbox import (
     SandboxPolicy,
     _restore_broker_socket_roots,
     create_exec_launcher,
@@ -52,7 +52,7 @@ from omnigent.inner.sandbox import (
     resolve_sandbox,
     with_additional_write_roots,
 )
-from omnigent.inner.tcp_egress import (
+from pantheon.inner.tcp_egress import (
     TcpEgressBroker,
     TcpEgressDenied,
     apply_tcp_egress_env,
@@ -62,14 +62,14 @@ from omnigent.inner.tcp_egress import (
     resolve_pinned_addresses,
     start_tcp_egress_broker,
 )
-from omnigent.inner.tcp_egress_policy import parse_tcp_egress
-from omnigent.inner.tcp_egress_wire import read_frame as _read_frame
-from omnigent.inner.terminal import (
+from pantheon.inner.tcp_egress_policy import parse_tcp_egress
+from pantheon.inner.tcp_egress_wire import read_frame as _read_frame
+from pantheon.inner.terminal import (
     TerminalInstance,
     build_terminal_os_env_spec,
     create_terminal_instance,
 )
-from omnigent.spec.parser import _parse_os_env_sandbox
+from pantheon.spec.parser import _parse_os_env_sandbox
 from tests._helpers.live_server import find_free_port
 from tests._helpers.polling import poll_until
 from tests.inner.git_ssh_fixture import _nonloopback_ip
@@ -217,13 +217,13 @@ def broker_dir() -> Iterator[Path]:
 def test_tcp_route_rejects_unsafe_fields(field: str, value: object) -> None:
     entry: dict[str, object] = {"name": "database", "host": "db.example.test", "port": 5432}
     entry[field] = value
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         parse_tcp_egress([entry])
 
 
 def test_tcp_route_rejects_duplicate_names() -> None:
     entry = {"name": "db", "host": "db.example.test", "port": 5432}
-    with pytest.raises(OmnigentError, match="unique"):
+    with pytest.raises(PantheonError, match="unique"):
         parse_tcp_egress([entry, entry])
 
 
@@ -249,12 +249,12 @@ def test_tcp_route_parsers_and_runtime_reject_weak_backend(
         "type": "linux_bwrap",
         "tcp_egress": [{"name": "db", "host": "db.example.test", "port": 5432}],
     }
-    from omnigent.inner.loader import _parse_os_env_sandbox_spec
+    from pantheon.inner.loader import _parse_os_env_sandbox_spec
 
     for parser in (_parse_os_env_sandbox, _parse_os_env_sandbox_spec):
         sandbox = parser(raw)
         assert sandbox.tcp_egress == [TcpEgressRoute("db", "db.example.test", 5432)]
-        with pytest.raises((OmnigentError, ValueError), match="tcp_egress"):
+        with pytest.raises((PantheonError, ValueError), match="tcp_egress"):
             parser({**raw, "type": "none"})
     with pytest.raises(ValueError, match="tcp_egress"):
         resolve_sandbox(
@@ -320,7 +320,7 @@ def test_tcp_dns_authorizes_every_answer(
     if grant_private:
         address = ipaddress.ip_address(addresses[0])
         entry = {"name": "db", "host": str(address), "port": 5432}
-        with pytest.raises(OmnigentError, match="outside"):
+        with pytest.raises(PantheonError, match="outside"):
             parse_tcp_egress([entry])
         networks = (f"{address}/{address.max_prefixlen}",)
         assert parse_tcp_egress([{**entry, "allowed_cidrs": list(networks)}]) == [
@@ -355,7 +355,7 @@ def test_tcp_broker_rejects_mixed_public_and_private_dns_without_dial(
     apply_tcp_egress_env(env, broker)
     try:
         result = subprocess.run(
-            ["omnigent-egress-connect", route.name],
+            ["pantheon-egress-connect", route.name],
             input=b"",
             capture_output=True,
             env=env,
@@ -407,7 +407,7 @@ def test_tcp_global_resolver_limit_fails_closed(
 ) -> None:
     resolver_slot = threading.BoundedSemaphore(1)
     assert resolver_slot.acquire(blocking=False)
-    monkeypatch.setattr("omnigent.inner.tcp_egress._DNS_SLOTS", resolver_slot)
+    monkeypatch.setattr("pantheon.inner.tcp_egress._DNS_SLOTS", resolver_slot)
     try:
         with pytest.raises(TcpEgressDenied, match="resolver is busy"):
             resolve_pinned_addresses(static_tcp_route)
@@ -475,7 +475,7 @@ def test_tcp_dial_with_high_descriptor(
     high_descriptor_socket: Callable[[socket.socket], socket.socket],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import omnigent.inner.tcp_egress as tcp_module
+    import pantheon.inner.tcp_egress as tcp_module
 
     def create_high(*args: object, **kwargs: object) -> socket.socket:
         with socket.socket(*args, **kwargs) as original:
@@ -509,7 +509,7 @@ def test_tcp_relay_with_high_descriptor(
     monkeypatch: pytest.MonkeyPatch,
     selector_failure: bool,
 ) -> None:
-    import omnigent.inner.tcp_egress as tcp_module
+    import pantheon.inner.tcp_egress as tcp_module
 
     if selector_failure:
 
@@ -573,7 +573,7 @@ def test_tcp_connector_round_trip_and_revocation(
     apply_tcp_egress_env(env, broker)
     try:
         result = subprocess.run(
-            ["omnigent-egress-connect", "echo"],
+            ["pantheon-egress-connect", "echo"],
             input=b"test\x00bytes",
             capture_output=True,
             env=env,
@@ -582,7 +582,7 @@ def test_tcp_connector_round_trip_and_revocation(
         assert result.returncode == 0, result.stderr
         assert result.stdout == b"test\x00bytes"
         denied = subprocess.run(
-            ["omnigent-egress-connect", "other"],
+            ["pantheon-egress-connect", "other"],
             input=b"test",
             capture_output=True,
             env=env,
@@ -656,7 +656,7 @@ def test_tcp_connector_timeouts_release_stream(
     limit: str,
     half_close: bool,
 ) -> None:
-    import omnigent.inner.tcp_egress as tcp_module
+    import pantheon.inner.tcp_egress as tcp_module
 
     host, _ = echo_server
     clock = [time.monotonic()]
@@ -681,7 +681,7 @@ def test_tcp_connector_timeouts_release_stream(
         apply_tcp_egress_env(env, broker)
         try:
             with subprocess.Popen(
-                ["omnigent-egress-connect", "ready"],
+                ["pantheon-egress-connect", "ready"],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
@@ -729,7 +729,7 @@ def test_tcp_backpressure_releases_stream(
     direction: str,
     revoke: bool,
 ) -> None:
-    import omnigent.inner.tcp_egress as tcp_module
+    import pantheon.inner.tcp_egress as tcp_module
 
     monkeypatch.setattr(tcp_module, "_MAX_CONNECTIONS", 1)
     monkeypatch.setattr(tcp_module, "resolve_pinned_addresses", lambda _: ("1.1.1.1",))
@@ -859,7 +859,7 @@ def test_tcp_broker_pins_dns_answer_before_dialing(
     apply_tcp_egress_env(env, broker)
     try:
         result = subprocess.run(
-            ["omnigent-egress-connect", "echo"],
+            ["pantheon-egress-connect", "echo"],
             input=b"pinned",
             capture_output=True,
             env=env,
@@ -879,7 +879,7 @@ def test_tcp_broker_pins_dns_answer_before_dialing(
         dials: list[object] = []
         monkeypatch.setattr(broker, "_dial_pinned", lambda *args, **kwargs: dials.append(args))
         denied = subprocess.run(
-            ["omnigent-egress-connect", "echo"],
+            ["pantheon-egress-connect", "echo"],
             input=b"rebound",
             capture_output=True,
             env=env,
@@ -926,7 +926,7 @@ def test_tcp_connector_supports_real_ssh_proxy_command(
             "-o",
             "IdentityAgent=none",
             "-o",
-            "ProxyCommand=omnigent-egress-connect git_host",
+            "ProxyCommand=pantheon-egress-connect git_host",
             "-i",
             binding.identity_file,
         ]
@@ -992,14 +992,14 @@ def test_tcp_quota_denial_reports_frame_and_accounting(
     quota: int,
     accounted: int,
 ) -> None:
-    monkeypatch.setattr("omnigent.inner.tcp_egress._MAX_BYTES", quota)
+    monkeypatch.setattr("pantheon.inner.tcp_egress._MAX_BYTES", quota)
     broker = start_tcp_egress_broker([tcp_route], broker_dir)
     env = os.environ.copy()
     apply_tcp_egress_env(env, broker)
-    caplog.set_level(logging.INFO, logger="omnigent.inner.tcp_egress")
+    caplog.set_level(logging.INFO, logger="pantheon.inner.tcp_egress")
     try:
         result = subprocess.run(
-            ["omnigent-egress-connect", "echo"],
+            ["pantheon-egress-connect", "echo"],
             input=payload,
             capture_output=True,
             env=env,
@@ -1066,7 +1066,7 @@ def test_tcp_route_cannot_use_other_brokers_token(
     assert isinstance(environment, os_env_module.CallerProcessOSEnvironment)
     second = start_tcp_egress_broker([tcp_route], second_dir)
     try:
-        own = run_async(environment.shell("printf own | omnigent-egress-connect echo"))
+        own = run_async(environment.shell("printf own | pantheon-egress-connect echo"))
         assert own.get("exit_code") == 0 and own.get("stdout") == "own", own
         first = environment._helper._tcp_egress_broker
         assert first is not None
@@ -1080,7 +1080,7 @@ def test_tcp_route_cannot_use_other_brokers_token(
                 f"printf borrowed | {tcp_egress_wire.SOCKET_ENV}="
                 f"{shlex.quote(str(second.socket_path))} "
                 f"{tcp_egress_wire.TOKEN_ENV}={shlex.quote(second.token)} "
-                "omnigent-egress-connect echo"
+                "pantheon-egress-connect echo"
             )
         )
         assert borrowed.get("exit_code") != 0, borrowed
@@ -1111,9 +1111,9 @@ def test_tcp_broker_rejects_non_ascii_capability(
 def test_tcp_broker_busy_has_a_useful_error(
     tcp_route: TcpEgressRoute, broker_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import omnigent.inner.tcp_egress as tcp_module
+    import pantheon.inner.tcp_egress as tcp_module
 
-    monkeypatch.setattr("omnigent.inner.tcp_egress._MAX_CONNECTIONS", 1)
+    monkeypatch.setattr("pantheon.inner.tcp_egress._MAX_CONNECTIONS", 1)
     original_handler = tcp_module._TcpServer.process_request_thread
     handlers_started: list[int] = []
 
@@ -1134,7 +1134,7 @@ def test_tcp_broker_busy_has_a_useful_error(
             client.sendall(struct.pack("!I", len(request)) + request)
             assert client.recv(1) == b"\x00"
             busy = subprocess.run(
-                ["omnigent-egress-connect", "echo"],
+                ["pantheon-egress-connect", "echo"],
                 input=b"",
                 capture_output=True,
                 env=env,
@@ -1186,7 +1186,7 @@ def test_tcp_handshake_trickle_has_an_absolute_deadline(
     broker_dir: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("omnigent.inner.tcp_egress._HANDSHAKE_SECONDS", 0.15)
+    monkeypatch.setattr("pantheon.inner.tcp_egress._HANDSHAKE_SECONDS", 0.15)
     broker = start_tcp_egress_broker(
         [TcpEgressRoute("echo", "echo.example.test", 5432)], broker_dir
     )
@@ -1220,7 +1220,7 @@ def test_tcp_handshake_trickle_has_an_absolute_deadline(
 def test_tcp_revocation_during_slow_quota_denial(
     tcp_route: TcpEgressRoute, broker_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.inner.tcp_egress._MAX_CONNECTIONS", 1)
+    monkeypatch.setattr("pantheon.inner.tcp_egress._MAX_CONNECTIONS", 1)
     broker = start_tcp_egress_broker([tcp_route], broker_dir)
     stop_finished = threading.Event()
     trickling = threading.Event()
@@ -1292,7 +1292,7 @@ def test_tcp_revocation_prevents_dial_after_stalled_dns(
     started = threading.Event()
     released = threading.Event()
     dials: list[object] = []
-    import omnigent.inner.tcp_egress as tcp_module
+    import pantheon.inner.tcp_egress as tcp_module
 
     def resolve(_route: TcpEgressRoute) -> tuple[str, ...]:
         started.set()
@@ -1355,7 +1355,7 @@ def test_tcp_connector_inside_real_sandbox(
     assert isinstance(environment, os_env_module.CallerProcessOSEnvironment)
     try:
         result = run_async(
-            environment.shell("printf hello | omnigent-egress-connect echo", timeout=30)
+            environment.shell("printf hello | pantheon-egress-connect echo", timeout=30)
         )
         assert result.get("exit_code") == 0, result
         assert result.get("stdout") == "hello"
@@ -1380,13 +1380,13 @@ def test_tcp_connector_inside_real_sandbox(
 def test_tcp_route_cannot_bypass_http_egress_via_alias(tmp_path: Path) -> None:
     route = TcpEgressRoute("database", "db.example.test", 5432)
     http_rules = ["GET restricted.example.test/**"]
-    with pytest.raises(OmnigentError, match="cannot coexist"):
+    with pytest.raises(PantheonError, match="cannot coexist"):
         parse_tcp_egress(
             [{"name": route.name, "host": route.host, "port": route.port}],
             egress_rules=http_rules,
         )
     sandbox = OSEnvSandboxSpec(type="linux_bwrap", tcp_egress=[route], egress_rules=http_rules)
-    with pytest.raises(OmnigentError, match="cannot coexist"):
+    with pytest.raises(PantheonError, match="cannot coexist"):
         _parse_os_env_sandbox(
             {
                 "type": "linux_bwrap",
@@ -1394,7 +1394,7 @@ def test_tcp_route_cannot_bypass_http_egress_via_alias(tmp_path: Path) -> None:
                 "tcp_egress": [{"name": route.name, "host": route.host, "port": route.port}],
             }
         )
-    with pytest.raises(OmnigentError, match="cannot coexist"):
+    with pytest.raises(PantheonError, match="cannot coexist"):
         resolve_sandbox(OSEnvSpec(sandbox=sandbox), tmp_path)
 
 
@@ -1443,7 +1443,7 @@ def test_tcp_and_git_ssh_brokers_work_together(
     try:
         command = (
             f"git clone --quiet --branch main {shlex.quote(url)} cloned "
-            "&& printf both | omnigent-egress-connect echo"
+            "&& printf both | pantheon-egress-connect echo"
         )
         result = run_async(environment.shell(command, timeout=45))
         assert result.get("exit_code") == 0 and result.get("stdout") == "both", result
@@ -1668,7 +1668,7 @@ def test_tcp_connector_inside_sandboxed_terminal(
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     command = (
-        "( set -x; printf terminal | omnigent-egress-connect echo > result "
+        "( set -x; printf terminal | pantheon-egress-connect echo > result "
         '&& test "$(cat result)" = terminal '
         "&& python3 -c 'print(123)' "
         f"&& ! python3 -c \"import socket; socket.create_connection(('{tcp_route.host}', "
@@ -1772,12 +1772,12 @@ def test_render_sandbox_hosts_drops_redirected_names_and_keeps_the_rest() -> Non
         "192.0.2.50 db-alias # keep sibling\n"
         "192.0.2.51 plain-sibling\n"
         "192.0.2.99 untouched.example.test\n"
-        "# omnigent tcp_egress loopback redirects\n"
+        "# pantheon tcp_egress loopback redirects\n"
         "127.254.0.1 db-a.example.test\n"
         "127.254.0.2 db-b.example.test\n"
     )
     assert render_sandbox_hosts("", {"db-a.example.test": "127.254.0.1"}) == (
-        "# omnigent tcp_egress loopback redirects\n127.254.0.1 db-a.example.test\n"
+        "# pantheon tcp_egress loopback redirects\n127.254.0.1 db-a.example.test\n"
     )
 
 
@@ -1953,7 +1953,7 @@ def test_attach_tcp_egress_skips_hosts_overlay_on_macos_seatbelt(
     routes = [TcpEgressRoute("db_a", "db-a.example.test", 5432)]
     broker = start_tcp_egress_broker(routes, broker_dir)
     try:
-        # Seatbelt cannot bind-mount /etc/hosts, so macOS keeps omnigent-egress-connect only.
+        # Seatbelt cannot bind-mount /etc/hosts, so macOS keeps pantheon-egress-connect only.
         attached = attach_tcp_egress_to_policy(
             _tcp_sandbox_policy("darwin_seatbelt", broker_dir, routes),
             broker,

@@ -11,7 +11,7 @@ vi.mock("@/lib/routing", () => ({ useNavigate: () => navigate }));
 afterEach(() => {
   cleanup();
   navigate.mockReset();
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
 });
 
 function conversation(
@@ -146,7 +146,7 @@ describe("RecentSessionsSwitcher", () => {
     let forwardInput: ((input: Record<string, unknown>) => void) | undefined;
     const unsubscribe = vi.fn();
     const setSupported = vi.fn().mockResolvedValue({ ok: true });
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       onBrowserRecentSessionInput: (callback: (input: Record<string, unknown>) => void) => {
         forwardInput = callback;
@@ -199,7 +199,7 @@ describe("RecentSessionsSwitcher", () => {
   it("releases native interception when a forwarded gesture has no sessions", () => {
     let forwardInput: ((input: Record<string, unknown>) => void) | undefined;
     const cancelRecentSessionSwitch = vi.fn().mockResolvedValue({ ok: true });
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       onBrowserRecentSessionInput: (callback: (input: Record<string, unknown>) => void) => {
         forwardInput = callback;

@@ -17,10 +17,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge
-from omnigent.native.tool_observer_hook import hook_settings
-from omnigent.runner.native_file_observer import native_file_changes
-from omnigent.runtime.filesystem_registry import AgentEditFilesystemRegistry
+from pantheon.harnesses.claude_native import bridge
+from pantheon.native.tool_observer_hook import hook_settings
+from pantheon.runner.native_file_observer import native_file_changes
+from pantheon.runtime.filesystem_registry import AgentEditFilesystemRegistry
 
 _SESSION_ID = "conv_owned"
 
@@ -51,7 +51,7 @@ async def test_native_write_reaches_changes_registry(
         session_id=_SESSION_ID,
         file_change_observer=_observe,
     )
-    hook = hook_settings(bridge_dir, sys.executable, f"omnigent.harnesses.{harness}.hook")
+    hook = hook_settings(bridge_dir, sys.executable, f"pantheon.harnesses.{harness}.hook")
     command = ["/bin/sh", "-c", str(hook["command"])]
     try:
         report = workspace / "report.md"

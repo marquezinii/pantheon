@@ -1,6 +1,6 @@
 // Remembers the last picked profile id per provider for the new-session composer.
 
-const STORAGE_KEY = "omnigent:last-sandbox-profile-by-provider";
+const STORAGE_KEY = "pantheon:last-sandbox-profile-by-provider";
 
 type ProfileMap = Record<string, string>;
 

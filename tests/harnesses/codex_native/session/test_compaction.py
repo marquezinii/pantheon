@@ -14,9 +14,9 @@ import httpx
 import pytest
 from PIL import Image
 
-from omnigent.entities import CompactionData
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
-from omnigent.harnesses.codex_native import main as codex_native
+from pantheon.entities import CompactionData
+from pantheon.harnesses.codex_native import forwarder as codex_native_forwarder
+from pantheon.harnesses.codex_native import main as codex_native
 from tests.harnesses.codex_native.session._support import (
     _forwarder_context,
     _write_forwarder_bridge,

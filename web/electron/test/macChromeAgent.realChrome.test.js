@@ -1,6 +1,6 @@
 // Opt-in check of the agent's Mac Chrome guard against the Mac's real Google
 // Chrome, in a throwaway profile, with a "victim" server on this Mac's private LAN address:
-//   OMNIGENT_REAL_CHROME_TEST=1 node --test test/macChromeAgent.realChrome.test.js
+//   PANTHEON_REAL_CHROME_TEST=1 node --test test/macChromeAgent.realChrome.test.js
 // Skipped everywhere else, CI included.
 
 const { describe, it, before, after } = require("node:test");
@@ -38,10 +38,10 @@ const needsPrivateAddress = PRIVATE_ADDRESS
   : { skip: "needs a private (LAN) address on this Mac for the victim" };
 
 const enabled =
-  process.env.OMNIGENT_REAL_CHROME_TEST === "1" &&
+  process.env.PANTHEON_REAL_CHROME_TEST === "1" &&
   process.platform === "darwin" &&
   fs.existsSync(CHROME_EXECUTABLE);
-const SERVER = "https://omnigent.example.com";
+const SERVER = "https://pantheon.example.com";
 // A public-looking site, served by a local forward proxy as the Mac's proxy would.
 const BENIGN = "benign.example.com";
 const BENIGN_ADDRESS = "93.184.215.14";
@@ -141,7 +141,7 @@ function realChrome({ chromeArgs = [], publicSite = false } = {}) {
     invoke = (channel, args) => handlers.get(channel)(event, args);
     for (const sessionId of ["s1", "s2", "s3"]) {
       // oxlint-disable-next-line no-await-in-loop -- one dialog at a time
-      await invoke("omnigent:mac-chrome:consent", { sessionId, op: "ask" });
+      await invoke("pantheon:mac-chrome:consent", { sessionId, op: "ask" });
     }
   });
 
@@ -153,7 +153,7 @@ function realChrome({ chromeArgs = [], publicSite = false } = {}) {
   });
 
   rc.agent = (op, extra = {}, sessionId = "s1") =>
-    invoke("omnigent:mac-chrome:agent", {
+    invoke("pantheon:mac-chrome:agent", {
       sessionId,
       op,
       actionId: `baction_real_${nextAction++}`,
@@ -182,7 +182,7 @@ function realChrome({ chromeArgs = [], publicSite = false } = {}) {
 
 describe(
   "macChrome agent — real Google Chrome",
-  { skip: !enabled && "set OMNIGENT_REAL_CHROME_TEST=1 on a Mac with Chrome" },
+  { skip: !enabled && "set PANTHEON_REAL_CHROME_TEST=1 on a Mac with Chrome" },
   () => {
     const rc = realChrome();
     const { hits, proxied, benignPages, agent, inAgentTab } = rc;
@@ -205,7 +205,7 @@ describe(
     );
 
     it("blocks a download a page starts, and tells the agent", async () => {
-      const name = `omnigent-download-${process.pid}-${Date.now()}.bin`;
+      const name = `pantheon-download-${process.pid}-${Date.now()}.bin`;
       benignPages.set("/download", {
         type: "application/octet-stream",
         headers: { "content-disposition": `attachment; filename="${name}"` },
@@ -396,7 +396,7 @@ describe(
 
 describe(
   "macChrome agent — real Google Chrome, its Local Network Access checks off",
-  { skip: !enabled && "set OMNIGENT_REAL_CHROME_TEST=1 on a Mac with Chrome" },
+  { skip: !enabled && "set PANTHEON_REAL_CHROME_TEST=1 on a Mac with Chrome" },
   () => {
     const rc = realChrome({ chromeArgs: [LNA_OFF] });
     const { hits, benignPages, agent, inAgentTab } = rc;
@@ -475,7 +475,7 @@ describe(
 
 describe(
   "macChrome agent — real Google Chrome, a service worker the user's tab started before the agent's first action",
-  { skip: !enabled && "set OMNIGENT_REAL_CHROME_TEST=1 on a Mac with Chrome" },
+  { skip: !enabled && "set PANTHEON_REAL_CHROME_TEST=1 on a Mac with Chrome" },
   () => {
     const rc = realChrome({ chromeArgs: [LNA_OFF] });
     const { hits, benignPages, agent, inAgentTab } = rc;
@@ -566,7 +566,7 @@ describe(
 
 describe(
   "macChrome agent — real Google Chrome, the Mac's own loopback for any session",
-  { skip: !enabled && "set OMNIGENT_REAL_CHROME_TEST=1 on a Mac with Chrome" },
+  { skip: !enabled && "set PANTHEON_REAL_CHROME_TEST=1 on a Mac with Chrome" },
   () => {
     // The sign-in page is a public site's, as Okta's is: Chrome's own Local Network Access
     // checks stay on, and only the Mac's loopback is granted.

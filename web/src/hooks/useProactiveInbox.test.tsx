@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { FALLBACK_SERVER_INFO } from "@/lib/capabilities";
 import { showToast } from "@/components/ui/toast";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import {
   listSuggestions,
   markAllSuggestionsRead,
@@ -83,7 +83,7 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } });
   enabled = true;
   markAllAvailable = false;
-  setOmnigentHostConfig({ serverIdentity: "server-a" });
+  setPantheonHostConfig({ serverIdentity: "server-a" });
   vi.mocked(listSuggestions)
     .mockReset()
     .mockResolvedValue(page([item], 1));
@@ -95,7 +95,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   client.clear();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 it("stays off when the server does not offer suggestions to this caller", () => {

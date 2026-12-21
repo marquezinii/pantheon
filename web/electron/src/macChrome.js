@@ -483,7 +483,7 @@ class MacChrome {
    */
   ensure({ allowSignIn = false } = {}) {
     if (this.state === MAC_CHROME_STATES.quit) {
-      return Promise.reject(new MacChromeError("quitting", "Omnigent is quitting"));
+      return Promise.reject(new MacChromeError("quitting", "Pantheon is quitting"));
     }
     // A stopped Chrome that hasn't exited still holds the profile.
     if (this.lingering) return Promise.reject(this.lingeringError());
@@ -913,7 +913,7 @@ class MacChrome {
     this.settleWaiter(
       new MacChromeError(
         reason === "quit" ? "quitting" : "stopped",
-        reason === "quit" ? "Omnigent is quitting" : "Mac Chrome was stopped",
+        reason === "quit" ? "Pantheon is quitting" : "Mac Chrome was stopped",
       ),
     );
     const attempt = this.attempt;
@@ -998,7 +998,7 @@ function createMacChromeOwners(options) {
       let owner = owners.get(root);
       if (!owner) {
         // Closed once quitting starts, so no owner made meanwhile outlives the quit.
-        if (quitting) throw new MacChromeError("quitting", "Omnigent is quitting");
+        if (quitting) throw new MacChromeError("quitting", "Pantheon is quitting");
         owner = new MacChrome({ ...options, server, user });
         owners.set(root, owner);
       }

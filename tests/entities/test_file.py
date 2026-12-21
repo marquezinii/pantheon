@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnigent.entities.file import StoredFile
+from pantheon.entities.file import StoredFile
 
 
 def test_stored_file_minimal() -> None:

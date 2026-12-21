@@ -25,7 +25,7 @@ rather than surfacing the error and aborting.
 
 Test shape
 ----------
-No real ``omnigent host`` is needed — the host-side wire is stubbed at the
+No real ``pantheon host`` is needed — the host-side wire is stubbed at the
 network layer (same pattern as
 ``test_clone_worktree_source_prefills_repo_and_validates_directory``):
 

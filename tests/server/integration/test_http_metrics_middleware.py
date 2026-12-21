@@ -32,16 +32,16 @@ import pytest
 from fastapi import APIRouter, Request
 from starlette.responses import StreamingResponse
 
-from omnigent.debug_logging import current_session_id, set_current_session_id
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import app as app_module
-from omnigent.server import performance_metrics
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.debug_logging import current_session_id, set_current_session_id
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import app as app_module
+from pantheon.server import performance_metrics
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
 pytestmark = pytest.mark.asyncio
 

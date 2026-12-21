@@ -19,50 +19,50 @@ from opentelemetry import metrics
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 
-from omnigent.db.db_models import SqlConversation, current_workspace_id, workspace_scope
-from omnigent.entities.conversation import MessageData, NewConversationItem
-from omnigent.errors import OmnigentError
-from omnigent.factory import tickets as ticket_actions
-from omnigent.factory.access import FactoryAccess
-from omnigent.factory.intake_routes import create_intake_router
-from omnigent.factory.notifications import OPENER_PROOF_ACTOR_KEY, FactoryNotifications
-from omnigent.factory.runtime import _ROLE_LINEAGE_MAX
-from omnigent.factory.ticket_store import NOTIFICATION_PENDING, EventActor
-from omnigent.factory.tools import FactoryTools
-from omnigent.inner._subprocess_lifecycle import to_thread_joined
-from omnigent.planes.api import (
+from pantheon.db.db_models import SqlConversation, current_workspace_id, workspace_scope
+from pantheon.entities.conversation import MessageData, NewConversationItem
+from pantheon.errors import PantheonError
+from pantheon.factory import tickets as ticket_actions
+from pantheon.factory.access import FactoryAccess
+from pantheon.factory.intake_routes import create_intake_router
+from pantheon.factory.notifications import OPENER_PROOF_ACTOR_KEY, FactoryNotifications
+from pantheon.factory.runtime import _ROLE_LINEAGE_MAX
+from pantheon.factory.ticket_store import NOTIFICATION_PENDING, EventActor
+from pantheon.factory.tools import FactoryTools
+from pantheon.inner._subprocess_lifecycle import to_thread_joined
+from pantheon.planes.api import (
     PLANE_TOKEN_HEADER,
     TICKET_WRITE_HEADER,
     TICKET_WRITE_PATH,
     TicketCreateRequest,
     TicketWriteError,
 )
-from omnigent.planes.guards import CONVERSATION_READS, guard_store
-from omnigent.planes.handlers import SharedTokenAuth, create_project_plane_app
-from omnigent.planes.http_client import HttpTicketWrites
-from omnigent.planes.listeners import install_forwarding
-from omnigent.planes.supervisor import ChildTransport
-from omnigent.planes.ticket_writes import (
+from pantheon.planes.guards import CONVERSATION_READS, guard_store
+from pantheon.planes.handlers import SharedTokenAuth, create_project_plane_app
+from pantheon.planes.http_client import HttpTicketWrites
+from pantheon.planes.listeners import install_forwarding
+from pantheon.planes.supervisor import ChildTransport
+from pantheon.planes.ticket_writes import (
     TicketWriteFailure,
     TicketWriteNotSent,
     dispatch_ticket_write,
     ticket_write_actor,
 )
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.server.auth import (
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_OWNER,
     LEVEL_READ,
     RESERVED_USER_PUBLIC,
     UnifiedAuthProvider,
 )
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.permissions import session_owner_id
-from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
-from omnigent.server.sharing_settings import PublicSharingMaxLevel
-from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.permissions import session_owner_id
+from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL
+from pantheon.server.sharing_settings import PublicSharingMaxLevel
+from pantheon.session_level_cap import FORWARDED_INPUT_CAP_LABEL
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import is_write_statement, recorded_statements
 from tests.factory.test_notifications import OWNER, _Board
 
@@ -174,7 +174,7 @@ async def test_service_token_and_stored_actor(
     plane.board.factory.ticket_writes_enabled = True
     headers = {
         "user": {"Authorization": "Bearer user-token", "X-Forwarded-Email": OWNER},
-        "agent": {"X-Omnigent-Runner-Tunnel-Token": "agent-token"},
+        "agent": {"X-Pantheon-Runner-Tunnel-Token": "agent-token"},
         "plane": {PLANE_TOKEN_HEADER: TOKEN},
     }[token]
     wire = {**plane.wire, "actor": dict(plane.wire["actor"])}
@@ -256,7 +256,7 @@ async def test_service_token_and_stored_actor(
     elif claims == "workspace":
         wire["workspace_id"] += 1
     elif claims == "factory-off":
-        plane.app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+        plane.app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": ""})
     elif claims == "inactive-project":
         plane.board.factory.settings.update(
             plane.project.id, actor_user_id=OWNER, changes={"enabled": False}
@@ -433,7 +433,7 @@ async def test_single_dispatch_and_safe_fallback(
 ) -> None:
     reader = InMemoryMetricReader()
     provider = MeterProvider(metric_readers=[reader])
-    monkeypatch.setenv("OMNIGENT_TELEMETRY_ENABLED", "1")
+    monkeypatch.setenv("PANTHEON_TELEMETRY_ENABLED", "1")
     monkeypatch.setattr(metrics, "get_meter", provider.get_meter)
     attempts = []
 
@@ -528,7 +528,7 @@ async def test_single_dispatch_and_safe_fallback(
         else:
             [metric] = data.resource_metrics[0].scope_metrics[0].metrics
             [point] = metric.data.data_points
-            assert metric.name == "omnigent.planes.ticket_writes.fallback"
+            assert metric.name == "pantheon.planes.ticket_writes.fallback"
             assert point.value == 1 and point.attributes == {"op": "create", "code_class": code}
             assert f"code={code}" in caplog.text
     finally:
@@ -586,7 +586,7 @@ async def test_live_gate_preserves_local_actions(plane: Any, mode: str) -> None:
                     {
                         "type": "http",
                         "app": session_app,
-                        "headers": [(b"x-omnigent-turn-item-id", opening_id.encode())],
+                        "headers": [(b"x-pantheon-turn-item-id", opening_id.encode())],
                     }
                 ),
             )
@@ -774,7 +774,7 @@ async def test_intake_forwarded_cap_uses_project_owner(plane: Any) -> None:
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=local_app), base_url="http://local"
     ) as client:
-        with pytest.raises(OmnigentError) as local:
+        with pytest.raises(PantheonError) as local:
             await client.post(
                 f"/projects/{target.id}/tickets/intake",
                 json={"title": "Intake"},

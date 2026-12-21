@@ -129,7 +129,7 @@ export async function closeBrowserTab(
 ): Promise<"closed" | "navigated" | "failed"> {
   const navigations = record.navs[tabId] ?? 0;
   if (deadlineAt !== undefined && Date.now() >= deadlineAt) throw new BrowserTabsExpired();
-  const desktop = (window as { omnigentDesktop?: CloseBridge }).omnigentDesktop;
+  const desktop = (window as { pantheonDesktop?: CloseBridge }).pantheonDesktop;
   const result = await desktop
     ?.browserClose?.(browserViewId(conversationId, tabId), undefined, {
       deadlineAt,

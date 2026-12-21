@@ -11,9 +11,9 @@ import time
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.routes.sessions import routes_events
+from pantheon.entities import Conversation
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.routes.sessions import routes_events
 
 
 class _Store:
@@ -49,7 +49,7 @@ async def test_fresh_sibling_stamp_raises_wrong_replica(monkeypatch, host_id):
     """A fresh stamp this process never wrote is a live sibling → WRONG_REPLICA,
     naming the routing host whose key reaches the sibling when there is one."""
     conv = _conv("runner_abc", int(time.time()), host_id=host_id)
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         await _run(conv, monkeypatch, classified_runner_id="runner_abc", own_stamp=None)
     assert exc.value.code == ErrorCode.WRONG_REPLICA
     assert getattr(exc.value, "host_id", None) == host_id
@@ -70,7 +70,7 @@ async def test_sibling_stamp_newer_than_own_raises(monkeypatch):
     the runner re-registered on a sibling after we last stamped it."""
     now = int(time.time())
     conv = _conv("runner_abc", now)
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         await _run(conv, monkeypatch, classified_runner_id="runner_abc", own_stamp=now - 50)
     assert exc.value.code == ErrorCode.WRONG_REPLICA
 

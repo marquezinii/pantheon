@@ -2,10 +2,10 @@
 """Deterministic mock-LLM CUJ driver for the polly coding orchestrator.
 
 This is the *reproducible loop* half of the ``polly-e2e-dev`` skill. It boots a
-throwaway local Omnigent server from the current checkout (which carries
-``omnigent.inner.nessie.policies`` — the module polly's guardrails resolve) plus
+throwaway local Pantheon server from the current checkout (which carries
+``pantheon.inner.nessie.policies`` — the module polly's guardrails resolve) plus
 the repo's mock-LLM server, rewrites the ``examples/polly`` bundle to the
-``openai-agents`` harness wired to the mock, then drives ``omnigent run`` turns
+``openai-agents`` harness wired to the mock, then drives ``pantheon run`` turns
 where the brain is *scripted* (text or tool calls). Because the brain is mocked,
 the loop tests the **substrate / mechanics** of each critical user journey —
 tool dispatch, the three runner-side guardrails, session persistence — not
@@ -233,13 +233,13 @@ _CREDENTIAL_VARS = (
 
 
 def _run_env(mock_url: str) -> dict[str, str]:
-    """Env for the ``omnigent run`` subprocess: isolated config, mock provider."""
+    """Env for the ``pantheon run`` subprocess: isolated config, mock provider."""
     env = dict(os.environ)
-    env["OMNIGENT_SKIP_ONBOARD"] = "1"
-    env["OMNIGENT_NO_UPDATE_CHECK"] = "1"
+    env["PANTHEON_SKIP_ONBOARD"] = "1"
+    env["PANTHEON_NO_UPDATE_CHECK"] = "1"
     config_home = Path(tempfile.mkdtemp(prefix="polly-cuj-config-"))
     (config_home / "config.yaml").write_text("", encoding="utf-8")
-    env["OMNIGENT_CONFIG_HOME"] = str(config_home)
+    env["PANTHEON_CONFIG_HOME"] = str(config_home)
     for stale in _CREDENTIAL_VARS:
         env.pop(stale, None)
     env["OPENAI_BASE_URL"] = f"{mock_url}/v1"
@@ -261,13 +261,13 @@ def _runner_pids() -> set[int]:
     """PIDs of runner/harness subprocesses spawned by *this* interpreter.
 
     Scoped to ``sys.executable`` so a sweep can never touch another worktree's
-    server or a real ``omnigent`` session running under a different venv.
+    server or a real ``pantheon`` session running under a different venv.
     """
     pids: set[int] = set()
     for module in (
-        "omnigent.host._daemon_entry",
-        "omnigent.runner._entry",
-        "omnigent.runtime.harnesses._runner",
+        "pantheon.host._daemon_entry",
+        "pantheon.runner._entry",
+        "pantheon.runtime.harnesses._runner",
     ):
         try:
             out = subprocess.run(
@@ -297,7 +297,7 @@ def _kill(pids: set[int]) -> None:
 
 @dataclass
 class _Servers:
-    """Handles for the mock LLM + local Omnigent server."""
+    """Handles for the mock LLM + local Pantheon server."""
 
     mock_url: str
     server_url: str
@@ -308,7 +308,7 @@ class _Servers:
 
 @contextmanager
 def _servers(tmp: Path) -> Iterator[_Servers]:
-    """Start the mock LLM and a throwaway local Omnigent server; reap both.
+    """Start the mock LLM and a throwaway local Pantheon server; reap both.
 
     ``omni run`` turns make the server spawn per-conversation runner/harness
     subprocesses that a plain server SIGTERM does not reap. We snapshot runner
@@ -338,7 +338,7 @@ def _servers(tmp: Path) -> Iterator[_Servers]:
         [
             sys.executable,
             "-m",
-            "omnigent",
+            "pantheon",
             "server",
             "--host",
             "127.0.0.1",
@@ -350,7 +350,7 @@ def _servers(tmp: Path) -> Iterator[_Servers]:
             str(tmp / "artifacts"),
         ],
         cwd=str(repo),
-        env={**os.environ, "OMNIGENT_SKIP_ONBOARD": "1", "OMNIGENT_NO_UPDATE_CHECK": "1"},
+        env={**os.environ, "PANTHEON_SKIP_ONBOARD": "1", "PANTHEON_NO_UPDATE_CHECK": "1"},
         stdout=server_log,
         stderr=subprocess.STDOUT,
         start_new_session=True,
@@ -376,12 +376,12 @@ def _servers(tmp: Path) -> Iterator[_Servers]:
 def _run_polly(
     bundle: Path, server_url: str, prompt: str, mock_url: str
 ) -> subprocess.CompletedProcess:
-    """``omnigent run <bundle> --server <url> -p <prompt>`` against the mock."""
+    """``pantheon run <bundle> --server <url> -p <prompt>`` against the mock."""
     return subprocess.run(
         [
             sys.executable,
             "-m",
-            "omnigent",
+            "pantheon",
             "run",
             str(bundle),
             "--server",

@@ -229,7 +229,7 @@ function rowMenu(facts: SessionCommandFacts) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   onTestFinished(() => queryClient.clear());
   const labels: Record<string, string> = facts.muted ? { [MUTED_LABEL_KEY]: "1" } : {};
-  if (facts.factoryRole) labels["omnigent.project_identity_id"] = "reviewer-role";
+  if (facts.factoryRole) labels["pantheon.project_identity_id"] = "reviewer-role";
   const row: Conversation = { ...conversation, labels };
   if (facts.mutedByProject) {
     setMutedProjects([{ id: "proj_muted", name: "Muted project", muted: true }], null);

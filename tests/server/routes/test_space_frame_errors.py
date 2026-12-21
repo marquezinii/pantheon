@@ -11,7 +11,7 @@ import httpx
 import pytest
 import pytest_asyncio
 
-import omnigent.server.spaces as spaces_module
+import pantheon.server.spaces as spaces_module
 from tests.server.routes import test_spaces_routes as spaces_routes
 from tests.server.routes.test_spaces_routes import ALICE, BOB, _app, _as, _client, _published
 

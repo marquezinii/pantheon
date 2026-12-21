@@ -84,7 +84,7 @@ function createBrowserTabs({ windows, isDestroyed, send, serverOf = (state) => s
   function broadcast(origin, conversationId, record) {
     for (const [win, state] of live()) {
       if (serverOf(state) === origin) {
-        send(win, "omnigent:browser-tabs-changed", { conversationId, record });
+        send(win, "pantheon:browser-tabs-changed", { conversationId, record });
       }
     }
   }
@@ -99,7 +99,7 @@ function createBrowserTabs({ windows, isDestroyed, send, serverOf = (state) => s
         if (key.startsWith(`${origin}\u0000`)) records.delete(key);
       }
       for (const [win, state] of live()) {
-        if (serverOf(state) === origin) send(win, "omnigent:browser-tabs-changed", { reset: true });
+        if (serverOf(state) === origin) send(win, "pantheon:browser-tabs-changed", { reset: true });
       }
       return { ok: true };
     }
@@ -343,13 +343,13 @@ const viewIdOf = (conversationId, tabId) =>
 const RESERVED_TAB_ID = "agent-browser";
 
 const SESSION_ELSEWHERE_ERROR =
-  "This session's browser tabs are open in another Omnigent window. Switch to that window to open more of them.";
+  "This session's browser tabs are open in another Pantheon window. Switch to that window to open more of them.";
 const SPLIT_ERROR =
-  "this session's browser tabs are open in more than one Omnigent window; close them in all but one, then try again";
+  "this session's browser tabs are open in more than one Pantheon window; close them in all but one, then try again";
 const DUPLICATE_ERROR =
-  "this tab's page is open in more than one Omnigent window; close the tab in all but one of them, then try again";
+  "this tab's page is open in more than one Pantheon window; close the tab in all but one of them, then try again";
 const ELSEWHERE_ERROR =
-  "This tab's page is open in another Omnigent window. Switch to that window to use it.";
+  "This tab's page is open in another Pantheon window. Switch to that window to use it.";
 
 /**
  * browserIpc's registry gate with a tab's page routed to its window: the
@@ -396,7 +396,7 @@ function viewElsewhere(gate, viewId) {
  *
  * It does two things:
  *   - answers the renderer's `browserTabs` bridge on the
- *     `omnigent:browser-tabs` channel (`get`, `update`, `reset`; see
+ *     `pantheon:browser-tabs` channel (`get`, `update`, `reset`; see
  *     `handle`), but only for the connected server's own page, so a page
  *     the user browses to in a tab can't read or rewrite the records;
  *   - returns the hooks browserIpc.js uses to send each browser call to the
@@ -462,7 +462,7 @@ function registerBrowserTabsIpc({
       }
     },
   });
-  ipcMain.handle("omnigent:browser-tabs", (event, args) => {
+  ipcMain.handle("pantheon:browser-tabs", (event, args) => {
     if (!isPinnedOriginSender(event)) {
       return { ok: false, error: "browser IPC is only available to the connected server's page" };
     }

@@ -57,7 +57,7 @@ vi.mock("./WorkspacePicker", async (importActual) => ({
       <button
         type="button"
         data-testid="mock-pick-workspace"
-        onClick={() => onSelect("/Users/alice/git/omnigent")}
+        onClick={() => onSelect("/Users/alice/git/pantheon")}
       >
         pick
       </button>
@@ -304,7 +304,7 @@ describe("ResumeWithDirectoryDialog", () => {
   });
 
   it("enables the bind for a typed tilde path without opening the browser", async () => {
-    // The reported journey: type "~/git/omnigent" into the field and stop —
+    // The reported journey: type "~/git/pantheon" into the field and stop —
     // no Enter, no browsing. The dialog resolves ~ against the host's home
     // (from the home listing) so the typed path is directly submittable.
     useHostsMock.mockReturnValue({
@@ -320,7 +320,7 @@ describe("ResumeWithDirectoryDialog", () => {
 
     const bindBtn = await screen.findByTestId("resume-dir-bind-button");
     const input = screen.getByTestId("mock-workspace-input");
-    fireEvent.change(input, { target: { value: "~/git/omnigent" } });
+    fireEvent.change(input, { target: { value: "~/git/pantheon" } });
 
     // No Enter, no browser — the bind enables purely from the ~-resolve.
     expect(screen.queryByTestId("mock-workspace-picker")).not.toBeInTheDocument();
@@ -332,7 +332,7 @@ describe("ResumeWithDirectoryDialog", () => {
       expect(launchRunnerMock).toHaveBeenCalledWith(
         "host_src",
         "conv_clone",
-        "/Users/alice/git/omnigent",
+        "/Users/alice/git/pantheon",
         undefined,
       ),
     );
@@ -354,7 +354,7 @@ describe("ResumeWithDirectoryDialog", () => {
     const input = screen.getByTestId("mock-workspace-input");
     // Replace the prefilled directory with a tilde path — not submittable
     // (the server never expands ~).
-    fireEvent.change(input, { target: { value: "~/git/omnigent" } });
+    fireEvent.change(input, { target: { value: "~/git/pantheon" } });
     await waitFor(() => expect((bindBtn as HTMLButtonElement).disabled).toBe(true));
 
     // Enter commits the typed path and opens the tree browser at it.
@@ -363,7 +363,7 @@ describe("ResumeWithDirectoryDialog", () => {
 
     // "Select" commits the browser's absolute path into the form.
     fireEvent.click(screen.getByTestId("mock-pick-workspace"));
-    expect((input as HTMLInputElement).value).toBe("/Users/alice/git/omnigent");
+    expect((input as HTMLInputElement).value).toBe("/Users/alice/git/pantheon");
     await waitFor(() => expect((bindBtn as HTMLButtonElement).disabled).toBe(false));
 
     fireEvent.click(bindBtn);
@@ -371,7 +371,7 @@ describe("ResumeWithDirectoryDialog", () => {
       expect(launchRunnerMock).toHaveBeenCalledWith(
         "host_src",
         "conv_clone",
-        "/Users/alice/git/omnigent",
+        "/Users/alice/git/pantheon",
         undefined,
       ),
     );

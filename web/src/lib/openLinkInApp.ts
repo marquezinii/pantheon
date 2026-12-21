@@ -40,7 +40,7 @@ export function onInAppLinkOpen(
 }
 
 async function openInApp(conversationId: string, url: string): Promise<void> {
-  const bridge = (window as unknown as { omnigentDesktop: BrowserBridge }).omnigentDesktop;
+  const bridge = (window as unknown as { pantheonDesktop: BrowserBridge }).pantheonDesktop;
   let error: string | undefined;
   let newViewId: string | undefined;
   try {

@@ -5,7 +5,7 @@ from typing import Literal
 
 import pytest
 
-from omnigent.spec.repo_scope import repo_scope_dirs
+from pantheon.spec.repo_scope import repo_scope_dirs
 
 
 @pytest.mark.parametrize("outside_repo", ["self", "ancestors"])

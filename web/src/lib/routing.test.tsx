@@ -20,7 +20,7 @@ import {
   useNavigate as useAppNavigate,
   useReplaceSearchParams,
 } from "./routing";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 
 describe("scoped event navigation", () => {
   afterEach(cleanup);
@@ -299,7 +299,7 @@ describe("local query replacement", () => {
         initialEntries={[
           "/previous",
           {
-            pathname: "/omnigent",
+            pathname: "/pantheon",
             search: "?o=123&prompt=hello",
             hash: "#composer",
             state: { context: "retained" },
@@ -313,7 +313,7 @@ describe("local query replacement", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Consume prompt" }));
     expect(JSON.parse(view.getByRole("status").textContent!)).toEqual({
-      pathname: "/omnigent",
+      pathname: "/pantheon",
       search: "?o=123",
       hash: "#composer",
       state: { context: "retained" },
@@ -355,7 +355,7 @@ describe("rebasePath primitive", () => {
 describe("Link analytics (componentId)", () => {
   afterEach(() => {
     cleanup();
-    setOmnigentHostConfig({});
+    setPantheonHostConfig({});
   });
 
   function renderLink(props: { componentId?: string; onClick?: () => void }) {
@@ -370,7 +370,7 @@ describe("Link analytics (componentId)", () => {
 
   it("reports a click to the host sink and still calls the caller's onClick", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     const onClick = vi.fn();
     renderLink({ componentId: "sidebar.tasks", onClick });
     fireEvent.click(screen.getByRole("link", { name: "Tasks" }));
@@ -383,7 +383,7 @@ describe("Link analytics (componentId)", () => {
   });
 
   it("does not leak componentId onto the rendered <a>", () => {
-    setOmnigentHostConfig({ analytics: vi.fn() });
+    setPantheonHostConfig({ analytics: vi.fn() });
     renderLink({ componentId: "sidebar.tasks" });
     // React would warn on an unknown DOM attribute; also assert it isn't present.
     expect(screen.getByRole("link", { name: "Tasks" })).not.toHaveAttribute("componentId");
@@ -391,7 +391,7 @@ describe("Link analytics (componentId)", () => {
 
   it("emits nothing when componentId is absent", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     renderLink({});
     fireEvent.click(screen.getByRole("link", { name: "Tasks" }));
     expect(analytics).not.toHaveBeenCalled();

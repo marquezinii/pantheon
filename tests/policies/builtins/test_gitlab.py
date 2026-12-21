@@ -4,16 +4,16 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.policies.builtins._shell import SHELL_TOOLS
-from omnigent.policies.builtins.gitlab import gitlab_policy
-from omnigent.policies.function import resolve_function_policy
-from omnigent.policies.registry import get_registry, load_registry, validate_factory_params
-from omnigent.policies.schema import PolicyResponse
-from omnigent.policies.types import EvaluationContext
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
+from pantheon.policies.builtins._shell import SHELL_TOOLS
+from pantheon.policies.builtins.gitlab import gitlab_policy
+from pantheon.policies.function import resolve_function_policy
+from pantheon.policies.registry import get_registry, load_registry, validate_factory_params
+from pantheon.policies.schema import PolicyResponse
+from pantheon.policies.types import EvaluationContext
+from pantheon.spec.types import FunctionPolicySpec, FunctionRef, Phase, PolicyAction
 from tests.policies.builtins.helpers import tool_call_event
 
-_HANDLER = "omnigent.policies.builtins.gitlab.gitlab_policy"
+_HANDLER = "pantheon.policies.builtins.gitlab.gitlab_policy"
 _PROJECT = "team/sub/app"
 _URL = f"https://gitlab.com/{_PROJECT}"
 _COMMAND_PREFIXES = ("", "/usr/bin/", "./bin/", "command /usr/bin/", "env ")

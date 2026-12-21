@@ -196,7 +196,7 @@ def test_terminal_touch_swipe_scrolls_back(
     }
     # The e2e_ui recording hook patches the async API only; opt this sync
     # context into recording explicitly when a run requests it.
-    record_dir = os.environ.get("OMNIGENT_E2E_RECORD_DIR")
+    record_dir = os.environ.get("PANTHEON_E2E_RECORD_DIR")
     if record_dir:
         context_kwargs["record_video_dir"] = record_dir
     context = browser.new_context(**context_kwargs)

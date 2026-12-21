@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.runner.app import _version_supports_waiting_status
+from pantheon.runner.app import _version_supports_waiting_status
 
 
 @pytest.mark.parametrize(
@@ -51,11 +51,11 @@ async def test_background_agent_waiting_edge_names_its_agents(
 
     import httpx
 
-    from omnigent.runner.app import _session_event_queues_ref, create_runner_app
+    from pantheon.runner.app import _session_event_queues_ref, create_runner_app
 
     conv_id = "conv_waiting_on_agent"
     agents: list[dict[str, object]] = [{"id": "a1", "type": "subagent", "description": "Audit"}]
-    monkeypatch.setattr("omnigent.runner.app._server_version", server_version)
+    monkeypatch.setattr("pantheon.runner.app._server_version", server_version)
     async with httpx.AsyncClient(base_url="http://server.invalid") as server_client:
         app = create_runner_app(server_client=server_client)
     registry = app.state.session_resource_registry

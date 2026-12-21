@@ -1,5 +1,5 @@
 // Browser preference shared with managed deployments; stores service names, never credentials.
-const STORAGE_KEY = "omnigent:last-mcp-services";
+const STORAGE_KEY = "pantheon:last-mcp-services";
 
 export function readLastMcpServices(): string[] {
   if (typeof window === "undefined") return [];

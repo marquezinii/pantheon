@@ -19,7 +19,7 @@ from tests.e2e_ui.sessions.test_idle_notifications import (
 
 _TOGGLE = "hold-notifications-for-background-work-toggle"
 _PROMPT = "Reply with a one-sentence greeting. (background-work-hold)"
-_TITLES_OFF = "localStorage.setItem('omnigent:background-session-titles', 'off')"
+_TITLES_OFF = "localStorage.setItem('pantheon:background-session-titles', 'off')"
 _VIEWPORT = {"width": 1280, "height": 720}
 
 
@@ -113,4 +113,4 @@ def test_turn_end_waits_for_background_work(
     page.wait_for_timeout(3_000)  # custom-lint: disable=sleep-then-assert -- duplicate window
     notifs = page.evaluate("window.__notifs")
     assert len(notifs) == 1, notifs
-    assert notifs[0]["options"]["tag"] == f"omnigent:session:{session_id}", notifs
+    assert notifs[0]["options"]["tag"] == f"pantheon:session:{session_id}", notifs

@@ -45,7 +45,7 @@ from sqlalchemy.engine import Engine
 
 _DELAY_FILE = os.environ["E2E_INSERT_DELAY_FILE"]
 _SESSION_INSERT = re.compile(
-    r"\s*INSERT INTO (conversations|conversation_labels|omnigent_conversation_metadata)\b",
+    r"\s*INSERT INTO (conversations|conversation_labels|pantheon_conversation_metadata)\b",
     re.IGNORECASE,
 )
 
@@ -61,7 +61,7 @@ def _slow_session_inserts(conn, cursor, statement, parameters, context, executem
         pass
 
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """

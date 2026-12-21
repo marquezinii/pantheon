@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runtime.filesystem_registry import (
+from pantheon.runtime.filesystem_registry import (
     AgentEditFilesystemRegistry,
     create_filesystem_registry,
 )

@@ -18,11 +18,11 @@ function withPointer(pointer: "fine" | "coarse") {
 
 /** The bridge a native shell injects before the page loads. */
 function inShell(kind: "ios" | "android" | "electron") {
-  (window as unknown as { omnigentNative?: { kind: string } }).omnigentNative = { kind };
+  (window as unknown as { pantheonNative?: { kind: string } }).pantheonNative = { kind };
 }
 
 afterEach(() => {
-  delete (window as unknown as { omnigentNative?: unknown }).omnigentNative;
+  delete (window as unknown as { pantheonNative?: unknown }).pantheonNative;
   vi.restoreAllMocks();
 });
 

@@ -15,8 +15,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.inner import claude_sdk_executor as claude_sdk
-from omnigent.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from pantheon.inner import claude_sdk_executor as claude_sdk
+from pantheon.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
 from tests.server.integration.mock_llm_server import anthropic_sse_text_response
 
 _CLAUDE_BINARY = shutil.which("claude")

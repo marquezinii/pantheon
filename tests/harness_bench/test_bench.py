@@ -17,7 +17,7 @@ import json
 
 import pytest
 
-from omnigent.runtime.harnesses import _HARNESS_MODULES
+from pantheon.runtime.harnesses import _HARNESS_MODULES
 from tests.harness_bench.bench import BenchMatrix, run_bench, run_harness
 from tests.harness_bench.driver import SdkInprocDriver
 from tests.harness_bench.manifest import OFFICIAL_PROFILES
@@ -61,7 +61,7 @@ def test_declared_covers_every_p0_dimension(profile: BenchProfile) -> None:
 
 
 def test_streaming_capability_declares_binary_verdict() -> None:
-    from omnigent.harness_plugins import harness_capabilities
+    from pantheon.harness_plugins import harness_capabilities
     from tests.harness_bench.manifest import _declared_from_capabilities
 
     caps = harness_capabilities()
@@ -78,7 +78,7 @@ def test_streaming_capability_declares_binary_verdict() -> None:
 
 
 def test_remaining_capabilities_map_to_declared_verdicts(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.harness_capabilities import (
+    from pantheon.harness_capabilities import (
         AuthModel,
         EffortFamily,
         Elicitation,
@@ -143,7 +143,7 @@ def test_resolve_registered_harness_by_name() -> None:
     ACP_SUBPROCESS harness, so it lands on the SDK-wrap driver family
     (transport "sdk-inproc"), not native-tui.
     """
-    from omnigent.harness_plugins import harness_modules
+    from pantheon.harness_plugins import harness_modules
 
     if "acp" not in harness_modules():
         pytest.skip("acp harness not registered in this build")
@@ -162,17 +162,17 @@ def test_resolve_registered_harness_by_name() -> None:
 def test_resolve_entry_point_plugin_and_alias() -> None:
     """An entry-point community plugin resolves by name AND by alias.
 
-    ``omnigent-rovo`` registers ``rovo-cli`` (alias ``rovo``) via the
-    ``omnigent.community.harness`` entry point and declares no capabilities
+    ``pantheon-rovo`` registers ``rovo-cli`` (alias ``rovo``) via the
+    ``pantheon.community.harness`` entry point and declares no capabilities
     entry — only a harness module + install spec. The registry fallback still
     binds it (keying off harness_modules, defaulting to the SDK family) and
     skip-gates on its install-spec binary. Gated on the plugin being installed
     so a build without it still passes.
     """
-    from omnigent.harness_plugins import harness_aliases
+    from pantheon.harness_plugins import harness_aliases
 
     if harness_aliases().get("rovo") != "rovo-cli":
-        pytest.skip("omnigent-rovo plugin not installed")
+        pytest.skip("pantheon-rovo plugin not installed")
     by_alias = resolve_profile("rovo")
     by_name = resolve_profile("rovo-cli")
     assert by_alias.harness == "rovo-cli" == by_name.harness
@@ -187,12 +187,12 @@ def test_registry_profile_happy_path_no_plugin(monkeypatch: pytest.MonkeyPatch) 
     Fakes a registered CLI-subprocess harness (+ alias + install-spec binary) so
     the name/alias resolution, the integration_mode -> sdk-inproc mapping, and
     the install-spec skip-gate are exercised even in a build without
-    omnigent-rovo. Guards the coverage the plugin tests skip-gate away.
+    pantheon-rovo. Guards the coverage the plugin tests skip-gate away.
     """
     from types import SimpleNamespace
 
     import tests.harness_bench.manifest as man
-    from omnigent.harness_capabilities import AuthModel, IntegrationMode
+    from pantheon.harness_capabilities import AuthModel, IntegrationMode
 
     class _Spec:
         binary = "fakebin"
@@ -228,7 +228,7 @@ def test_registry_refuses_native_server_mode(monkeypatch: pytest.MonkeyPatch) ->
     from types import SimpleNamespace
 
     import tests.harness_bench.manifest as man
-    from omnigent.harness_capabilities import AuthModel, IntegrationMode
+    from pantheon.harness_capabilities import AuthModel, IntegrationMode
 
     caps = SimpleNamespace(
         integration_mode=IntegrationMode.NATIVE_SERVER,
@@ -425,7 +425,7 @@ async def test_run_harness_emits_structured_events_and_linesink_adapts() -> None
     assert any(isinstance(e, ProbeStarted) for e in sink.events)
     finished = [e for e in sink.events if isinstance(e, ProbeFinished)]
     assert {e.probe for e in finished} >= {"basic_turn", "streaming"}
-    mcp = next(e for e in finished if e.probe == "omnigent_mcp")
+    mcp = next(e for e in finished if e.probe == "pantheon_mcp")
     assert mcp.verdict is Verdict.NOT_APPLICABLE
 
     lines: list[str] = []
@@ -911,7 +911,7 @@ def test_native_tui_registered_and_gates(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
     monkeypatch.setattr("tests.harness_bench.runtime_env._profile_from_config", lambda: None)
-    # An omnigent-credential native (claude-native routes its model through the
+    # An pantheon-credential native (claude-native routes its model through the
     # gateway) still skips when no creds resolve.
     assert NativeTuiDriver.unavailable(claude_native, databricks_profile=None) is not None
 
@@ -1051,7 +1051,7 @@ def test_live_is_still_refused_when_a_selected_harness_needs_the_gateway(
 ) -> None:
     """The waiver is per-run, not blanket.
 
-    claude-native takes an Omnigent-supplied credential, so a selection that
+    claude-native takes an Pantheon-supplied credential, so a selection that
     names it — alone, or mixed with own_auth natives — still has to resolve the
     gateway. Same for the SDK family, and for an own_auth native forced onto
     full-server, where turns route through the server again.
@@ -1080,16 +1080,16 @@ def test_omitting_live_still_renders_declared_only_without_creds(
     assert "declared, not observed" in capsys.readouterr().out
 
 
-def test_native_profile_gates_on_the_binary_omnigent_launches() -> None:
+def test_native_profile_gates_on_the_binary_pantheon_launches() -> None:
     """Every native TUI profile skip-gates on its install-spec binary.
 
-    The availability probe must look for the CLI omnigent actually installs
+    The availability probe must look for the CLI pantheon actually installs
     and launches. A profile derived by name-mangling the harness slug reports
     a correctly set-up machine as missing the CLI (e.g. probing `antigravity`
     when the installed binary is `agy`), sending users to reinstall a tool
     they already have.
     """
-    from omnigent.onboarding.harness_install import required_cli_for_harness
+    from pantheon.onboarding.harness_install import required_cli_for_harness
     from tests.harness_bench.manifest import _native_tui_harnesses
 
     for harness in _native_tui_harnesses():
@@ -1098,7 +1098,7 @@ def test_native_profile_gates_on_the_binary_omnigent_launches() -> None:
             continue  # no declared CLI; the slug-derived fallback is all we have
         profile = resolve_profile(harness)
         assert profile.cli_binary == spec.binary, (
-            f"{harness} probes {profile.cli_binary!r} but omnigent launches {spec.binary!r}"
+            f"{harness} probes {profile.cli_binary!r} but pantheon launches {spec.binary!r}"
         )
 
 
@@ -1106,7 +1106,7 @@ def test_antigravity_native_profile_probes_agy() -> None:
     """The Antigravity native harness gates on `agy`, its real binary name.
 
     Antigravity installs no `antigravity` binary; the launcher runs `agy`
-    (see omnigent/antigravity_native_launch.py), so the bench must probe that.
+    (see pantheon/antigravity_native_launch.py), so the bench must probe that.
     """
     profile = resolve_profile("antigravity-native")
     assert profile.cli_binary == "agy"

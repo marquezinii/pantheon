@@ -12,7 +12,7 @@ reconnects. The limit outlasts the SDK's default 30 s request timeout:
 - The SDK's ``sessions.post_event``, on a client with default settings, returns the
   server's acknowledgement once the runner is back, and the message is answered. It does
   not raise a timeout while the server still holds the message.
-- The REPL (``omnigent run --resume <id>``, already in the conversation) says the send is
+- The REPL (``pantheon run --resume <id>``, already in the conversation) says the send is
   still going, then shows the reply, with no error panel.
 
 Run::
@@ -119,13 +119,13 @@ def _replied(rig: _Rig, text: str) -> bool:
 
 async def _sdk_send(server_url: str, session_id: str, text: str) -> object:
     """Post a user message the way a script does, with the SDK's default client settings."""
-    from omnigent_client import OmnigentClient
+    from pantheon_client import PantheonClient
 
     message = {
         "type": "message",
         "data": {"role": "user", "content": [{"type": "input_text", "text": text}]},
     }
-    async with OmnigentClient(server_url) as client:
+    async with PantheonClient(server_url) as client:
         try:
             return await client.sessions.post_event(session_id, message)
         except Exception as exc:  # the test reports what the script would see
@@ -160,7 +160,7 @@ def test_sdk_send_held_for_a_rate_limited_runner_returns_once_delivered(
 def test_repl_send_held_for_a_rate_limited_runner_waits_for_the_reply(
     tmp_path: Path, mock_llm_server_url: str
 ) -> None:
-    from tests.e2e.omnigent._pexpect_harness import (
+    from tests.e2e.pantheon._pexpect_harness import (
         clean_exit,
         ensure_repl_test_theme_env,
         strip_ansi,
@@ -180,7 +180,7 @@ def test_repl_send_held_for_a_rate_limited_runner_waits_for_the_reply(
             sys.executable,
             [
                 "-c",
-                "from omnigent.cli import main\n\nmain()\n",
+                "from pantheon.cli import main\n\nmain()\n",
                 *("run", "--server", rig.server_url, "--resume", rig.session_id),
             ],
             env={**env, "TERM": "xterm-256color", "LINES": "40", "COLUMNS": "120"},

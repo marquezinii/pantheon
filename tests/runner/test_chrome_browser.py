@@ -17,8 +17,8 @@ import pytest
 from filelock import FileLock
 from PIL import Image
 
-from omnigent.runner import chrome_browser, chrome_browser_state
-from omnigent.runner.chrome_browser import (
+from pantheon.runner import chrome_browser, chrome_browser_state
+from pantheon.runner.chrome_browser import (
     WS_CLOSE_CHROME_BROWSER_NOT_CONFIGURED,
     WS_CLOSE_CHROME_BROWSER_PAGE_GONE,
     WS_CLOSE_CHROME_BROWSER_UNREACHABLE,
@@ -39,8 +39,8 @@ from omnigent.runner.chrome_browser import (
     screencast_jpeg_quality,
     validate_cdp_url,
 )
-from omnigent.runner.chrome_browser_profile import ChromeBrowserProfileSetup, ProfileStateReader
-from omnigent.runner.chrome_browser_state import (
+from pantheon.runner.chrome_browser_profile import ChromeBrowserProfileSetup, ProfileStateReader
+from pantheon.runner.chrome_browser_state import (
     SETUP_RUNNING,
     ChromeBrowserSetup,
     ChromeBrowserState,
@@ -330,9 +330,9 @@ def _screencast_frame(jpeg: bytes = b"jpeg") -> dict[str, Any]:
 
 def test_configured_cdp_url_ignores_blank_values() -> None:
     assert configured_cdp_url({}) is None
-    assert configured_cdp_url({"OMNIGENT_CHROME_BROWSER_CDP_URL": "  "}) is None
+    assert configured_cdp_url({"PANTHEON_CHROME_BROWSER_CDP_URL": "  "}) is None
     assert (
-        configured_cdp_url({"OMNIGENT_CHROME_BROWSER_CDP_URL": " http://127.0.0.1:9222 "})
+        configured_cdp_url({"PANTHEON_CHROME_BROWSER_CDP_URL": " http://127.0.0.1:9222 "})
         == "http://127.0.0.1:9222"
     )
 
@@ -2273,7 +2273,7 @@ async def test_closing_the_watched_page_ends_the_session() -> None:
 async def test_bridge_closes_the_viewer_when_nothing_is_configured(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_CHROME_BROWSER_CDP_URL", raising=False)
+    monkeypatch.delenv("PANTHEON_CHROME_BROWSER_CDP_URL", raising=False)
     viewer = _FakeViewer()
 
     await bridge_chrome_browser_to_websocket(viewer, read_only=False)
@@ -2288,7 +2288,7 @@ async def test_bridge_shows_no_browser_once_the_host_turned_its_chrome_off(
     tmp_path: Path,
 ) -> None:
     """A runner keeps the address it started with, so the state file decides."""
-    from omnigent.runner.chrome_browser_state import record_host_chrome_turned_off
+    from pantheon.runner.chrome_browser_state import record_host_chrome_turned_off
 
     state_file = tmp_path / "state.json"
     record_host_chrome_turned_off(state_file, True)
@@ -2859,7 +2859,7 @@ async def test_the_profile_status_picks_up_the_host_state_file_while_attached(
 async def test_profile_logs_never_carry_the_page_url(caplog: pytest.LogCaptureFixture) -> None:
     chrome = _FakeChrome()
     chrome.history = _history_at("https://sso.example.com/signin?doc=quarterly-plan")
-    with caplog.at_level("INFO", logger="omnigent.runner.chrome_browser"):
+    with caplog.at_level("INFO", logger="pantheon.runner.chrome_browser"):
         viewer, task = await _start(chrome, profile_setup=_SIGN_IN_SETTING)
         await _finish(viewer, task)
 
@@ -2897,12 +2897,12 @@ class _DesignPage:
             return {"result": {"type": "undefined"}}
         if context in self.gone:
             return {"error": {"message": "Cannot find context with specified id"}}
-        if "globalThis.__omnigentDesignScripts =" in expression:
+        if "globalThis.__pantheonDesignScripts =" in expression:
             self.loaded.add(context)
             return {"result": {"type": "undefined"}}
-        if expression == "__omnigentDesignScripts.componentProbe":
+        if expression == "__pantheonDesignScripts.componentProbe":
             return {"result": {"type": "string", "value": "/* probe */"}}
-        if expression.startswith("__omnigentDesignScripts."):
+        if expression.startswith("__pantheonDesignScripts."):
             assert context in self.loaded, "built before the builders were loaded"
             return {"result": {"type": "string", "value": f"/* built */ {expression}"}}
         assert expression.startswith("/* built */"), expression
@@ -2942,11 +2942,11 @@ async def test_a_hit_test_runs_the_desktops_script_in_an_isolated_world_of_the_s
     ]
     # One world for the document, with the builders loaded once; every script runs in it.
     assert chrome.sent("Page.createIsolatedWorld") == [
-        {"frameId": "main-frame", "worldName": "omnigent-design-tools"}
+        {"frameId": "main-frame", "worldName": "pantheon-design-tools"}
     ]
     assert page.loaded == {101}
     built = [expression for _context, expression in _evaluations(chrome)[1:]]
-    assert built[0] == "__omnigentDesignScripts.hitTest(12.0, 34.5)"
+    assert built[0] == "__pantheonDesignScripts.hitTest(12.0, 34.5)"
     assert {context for context, _expression in _evaluations(chrome)} == {101}
     # Chrome itself stops a script still running at the deadline.
     assert {call["timeout"] for call in chrome.sent("Runtime.evaluate")} == {2000}
@@ -3074,7 +3074,7 @@ async def test_component_names_come_from_the_pages_own_world_once_it_is_asked() 
     # The listener goes into the page's own world once per document; the lookups run in the
     # tools' world, for the element the world keyed.
     assert page.main_world == ["/* probe */"]
-    assert '__omnigentDesignScripts.components("e1")' in [
+    assert '__pantheonDesignScripts.components("e1")' in [
         expression for _context, expression in _evaluations(chrome)
     ]
     await _finish(viewer, task)

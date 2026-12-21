@@ -57,11 +57,11 @@ def _patch_session_as_codex_native(
             # stream re-bind) re-derives Plan mode as off and the toggle snaps
             # back to "Enter Plan mode" mid-test.
             prior_labels = (latest_payload or {}).get("labels", {})
-            prior_mode = prior_labels.get("omnigent.codex_native.collaboration_mode")
+            prior_mode = prior_labels.get("pantheon.codex_native.collaboration_mode")
             if prior_mode is not None:
                 payload["labels"] = {
                     **payload.get("labels", {}),
-                    "omnigent.codex_native.collaboration_mode": prior_mode,
+                    "pantheon.codex_native.collaboration_mode": prior_mode,
                 }
         elif request.method == "PATCH":
             request_body = json.loads(request.post_data or "{}")
@@ -69,7 +69,7 @@ def _patch_session_as_codex_native(
             payload = dict(latest_payload or {})
             if "collaboration_mode" in request_body:
                 labels = dict(payload.get("labels", {}))
-                labels["omnigent.codex_native.collaboration_mode"] = request_body[
+                labels["pantheon.codex_native.collaboration_mode"] = request_body[
                     "collaboration_mode"
                 ]
                 payload["labels"] = labels
@@ -79,9 +79,9 @@ def _patch_session_as_codex_native(
 
         labels = dict(payload.get("labels", {}))
         if custom_agent:
-            labels.pop("omnigent.wrapper", None)
+            labels.pop("pantheon.wrapper", None)
         else:
-            labels["omnigent.wrapper"] = "codex-native-ui"
+            labels["pantheon.wrapper"] = "codex-native-ui"
         payload["labels"] = labels
         payload["harness"] = "codex-native" if custom_agent else "codex"
         payload["llm_model"] = reported_model
@@ -206,7 +206,7 @@ def test_custom_codex_native_agent_keeps_model_and_effort_controls(
 ) -> None:
     """Expose Codex controls from the resolved harness without a wrapper label.
 
-    YAML custom agents do not receive the built-in ``omnigent.wrapper``
+    YAML custom agents do not receive the built-in ``pantheon.wrapper``
     presentation label. The authoritative session snapshot still identifies
     their resolved harness as ``codex-native``, which is sufficient evidence
     that model and reasoning-effort overrides are supported.
@@ -242,7 +242,7 @@ def test_codex_native_plan_mode_toggle_uses_codex_session_patch(
 
     The browser must expose the Plan button only for the codex-native wrapper,
     send the typed ``collaboration_mode`` field, and render the persistent status
-    badge from Codex's raw ``omnigent.codex_native.collaboration_mode`` label
+    badge from Codex's raw ``pantheon.codex_native.collaboration_mode`` label
     returned by the session snapshot.
 
     :param page: Playwright page fixture.
@@ -340,7 +340,7 @@ def _patch_precatalog_codex_session_on_host(
         payload = response.json()
         payload["labels"] = {
             **payload.get("labels", {}),
-            "omnigent.wrapper": "codex-native-ui",
+            "pantheon.wrapper": "codex-native-ui",
         }
         payload["harness"] = "codex"
         payload["llm_model"] = reported_model

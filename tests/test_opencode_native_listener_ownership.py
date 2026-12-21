@@ -14,8 +14,8 @@ from collections import deque
 
 import pytest
 
-from omnigent.harnesses.opencode_native import app_server
-from omnigent.harnesses.opencode_native.app_server import OpenCodeNativeServer
+from pantheon.harnesses.opencode_native import app_server
+from pantheon.harnesses.opencode_native.app_server import OpenCodeNativeServer
 
 _HOST = "127.0.0.1"
 

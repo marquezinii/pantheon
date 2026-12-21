@@ -29,7 +29,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.server.routes.sessions import _MODEL_OPTIONS_RETRY_DELAYS_S
+from pantheon.server.routes.sessions import _MODEL_OPTIONS_RETRY_DELAYS_S
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
@@ -91,7 +91,7 @@ def _write_codex_config(tmp_path: Path, mock_llm_server_url: str) -> dict[str, s
             }
         )
     )
-    return {"OMNIGENT_CONFIG_HOME": str(config), "CODEX_HOME": str(source)}
+    return {"PANTHEON_CONFIG_HOME": str(config), "CODEX_HOME": str(source)}
 
 
 def _runner_asks(server_log: Path, session_id: str) -> list[str]:
@@ -128,7 +128,7 @@ def test_reaped_codex_pane_snapshots_hold_off_failed_model_list_fetches(
             base_url=stack.base_url,
             timeout=30,
             trust_env=False,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         server_log = stack.log_path("server")
@@ -136,9 +136,9 @@ def test_reaped_codex_pane_snapshots_hold_off_failed_model_list_fetches(
             cwd=_REPO_ROOT,
             env={
                 **native_env,
-                "OMNIGENT_NATIVE_PANE_IDLE_TIMEOUT_S": "70",
-                "OMNIGENT_PROCESS_LOG_FILE": str(runner_log),
-                "OMNIGENT_LOG_LEVEL": "INFO",
+                "PANTHEON_NATIVE_PANE_IDLE_TIMEOUT_S": "70",
+                "PANTHEON_PROCESS_LOG_FILE": str(runner_log),
+                "PANTHEON_LOG_LEVEL": "INFO",
             },
         )
         session_id = create_native_session(

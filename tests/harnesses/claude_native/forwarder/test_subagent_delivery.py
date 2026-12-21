@@ -14,8 +14,8 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
+import pantheon.harnesses.claude_native.forwarder as forwarder
+from pantheon.harnesses.claude_native.bridge import (
     ClaudeTranscriptItem,
     TranscriptReadResult,
     TranscriptRecordItems,
@@ -36,7 +36,7 @@ async def test_subagent_watcher_forwards_transcript_items_to_child_session(
     """
     After registering a sub-agent, the forwarder tails its
     ``.jsonl`` and POSTs an array of ``external_conversation_item`` events to
-    the Omnigent child session id (not the parent's).
+    the Pantheon child session id (not the parent's).
     """
     bridge_dir = tmp_path / "bridge"
     transcript_path = tmp_path / "session.jsonl"
@@ -180,7 +180,7 @@ async def test_subagent_watcher_retries_failed_batch_from_checkpoint(
         Fail the first batch and acknowledge its retry.
 
         :param request: Request issued by the forwarder.
-        :returns: Canned Omnigent response.
+        :returns: Canned Pantheon response.
         """
         nonlocal batch_attempts
         body = json.loads(request.content.decode("utf-8"))
@@ -264,7 +264,7 @@ def test_subagent_batches_obey_count_and_exact_byte_limits() -> None:
     assert len(oversized) == 1
     truncated_output = oversized[0][0].item.data["output"]
     assert isinstance(truncated_output, str)
-    assert "content truncated by omnigent" in truncated_output
+    assert "content truncated by pantheon" in truncated_output
     for batch in [*tiny_batches, *large_batches, *oversized]:
         assert (
             len(forwarder._encoded_subagent_batch(batch))
@@ -316,7 +316,7 @@ def test_oversized_subagent_terminal_text_is_truncated(
     assert fitted.item.data["kind"] == kind
     terminal_text = fitted.item.data[field_name]
     assert isinstance(terminal_text, str)
-    assert "content truncated by omnigent" in terminal_text
+    assert "content truncated by pantheon" in terminal_text
     assert len(forwarder._encoded_subagent_batch([fitted])) <= 1024
 
 
@@ -1374,7 +1374,7 @@ async def test_subagent_item_drop_writes_dead_letter(
         """Accept the start POST; permanently reject the child item POST.
 
         :param request: Request issued by the forwarder.
-        :returns: Canned Omnigent response.
+        :returns: Canned Pantheon response.
         """
         body = json.loads(request.content.decode("utf-8"))
         if isinstance(body, dict) and body.get("type") == "external_subagent_start":
@@ -1444,7 +1444,7 @@ async def test_subagent_start_drop_writes_dead_letter(tmp_path: Path) -> None:
         """Permanently reject the sub-agent start POST.
 
         :param request: Request issued by the forwarder.
-        :returns: Canned Omnigent response.
+        :returns: Canned Pantheon response.
         """
         return httpx.Response(400, json={"error": "nope"})
 

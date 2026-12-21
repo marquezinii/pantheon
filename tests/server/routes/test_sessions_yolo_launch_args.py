@@ -28,13 +28,13 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent._wrapper_labels import WRAPPER_LABEL_KEY
-from omnigent.entities import Conversation
-from omnigent.native.native_coding_agents import native_coding_agent_for_harness
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
-from omnigent.server.routes._sessions.helpers import _inherited_parent_permission_launch_args
-from omnigent.server.routes.sessions import _derive_terminal_launch_args_from_spec
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from pantheon._wrapper_labels import WRAPPER_LABEL_KEY
+from pantheon.entities import Conversation
+from pantheon.native.native_coding_agents import native_coding_agent_for_harness
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.server.routes._sessions.helpers import _inherited_parent_permission_launch_args
+from pantheon.server.routes.sessions import _derive_terminal_launch_args_from_spec
+from pantheon.spec.types import AgentSpec, ExecutorSpec
 
 
 def _spec_with_config(config: dict[str, object]) -> AgentSpec:
@@ -52,7 +52,7 @@ def _spec_with_config(config: dict[str, object]) -> AgentSpec:
     return AgentSpec(
         spec_version=1,
         name="impl",
-        executor=ExecutorSpec(type="omnigent", config=config),
+        executor=ExecutorSpec(type="pantheon", config=config),
     )
 
 
@@ -441,7 +441,7 @@ def test_codex_native_unsupported_permission_mode_keeps_existing_behavior(
     )
 
 
-_CLAUDE_MODE_LABEL = "omnigent.claude_native.permission_mode"
+_CLAUDE_MODE_LABEL = "pantheon.claude_native.permission_mode"
 
 
 @pytest.mark.parametrize(
@@ -450,7 +450,7 @@ _CLAUDE_MODE_LABEL = "omnigent.claude_native.permission_mode"
         # A Codex parent's recorded mode can go stale, so it passes nothing on.
         pytest.param(
             "codex-native",
-            {"omnigent.codex_native.approval_mode": "approve-for-me"},
+            {"pantheon.codex_native.approval_mode": "approve-for-me"},
             PERMISSION_LAUNCH_ARGS["codex-native"]["approve-for-me"],
             "claude-native",
             None,

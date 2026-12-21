@@ -120,9 +120,9 @@ it("types nothing once main's deadline passes in a focus handler, when checked l
     const events = [];
     for (const event of ["input", "change"])
       input.addEventListener(event, () => events.push(event));
-    // runActionScript puts omnigentLive in scope; here a focus handler outlives the deadline.
+    // runActionScript puts pantheonLive in scope; here a focus handler outlives the deadline.
     let expired = false;
-    window.omnigentLive = () => {
+    window.pantheonLive = () => {
       if (expired) throw new Error("expired");
     };
     input.addEventListener("focus", () => {

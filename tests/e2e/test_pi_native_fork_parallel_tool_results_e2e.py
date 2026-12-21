@@ -20,10 +20,10 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.pi_native.bridge import bridge_dir_for_session_id
-from omnigent.harnesses.pi_native.main import _SESSION_LABELS, _materialize_pi_agent_spec
-from omnigent.inner._proc import process_alive
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.harnesses.pi_native.bridge import bridge_dir_for_session_id
+from pantheon.harnesses.pi_native.main import _SESSION_LABELS, _materialize_pi_agent_spec
+from pantheon.inner._proc import process_alive
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.live_server import terminate_process
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests._helpers.session import (
@@ -97,7 +97,7 @@ def _cold_resume_pi_terminal(client: httpx.Client, stack: ServerRunner, session_
         terminal["tmux_target"],
     ]
     _wait(lambda: subprocess.run(has_session, capture_output=True, timeout=10).returncode != 0)
-    bridge = stack.runner_home / ".omnigent/pi-native" / bridge_dir_for_session_id(session_id).name
+    bridge = stack.runner_home / ".pantheon/pi-native" / bridge_dir_for_session_id(session_id).name
     session_files = list((bridge / "sessions").glob("*.jsonl"))
     assert session_files, "Pi must have written a native session before cold resume"
     for session_file in session_files:
@@ -112,7 +112,7 @@ def _cold_resume_pi_terminal(client: httpx.Client, stack: ServerRunner, session_
 def pi_fork_rig(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
 ) -> Iterator[PiForkRig]:
-    pi_binary = os.environ.get("OMNIGENT_PI_PATH") or shutil.which("pi")
+    pi_binary = os.environ.get("PANTHEON_PI_PATH") or shutil.which("pi")
     for binary in (pi_binary or "pi", "node"):
         if reason := cli_unavailable_reason(binary):
             pytest.skip(reason)
@@ -143,7 +143,7 @@ def pi_fork_rig(
             "import json,os,pathlib,sys,time\n"
             "root = pathlib.Path(__file__).parent\n"
             "with (root / 'auth-pids.jsonl').open('a') as f:\n"
-            " row = {'helper':os.getpid(),'pi':os.environ.get('OMNIGENT_PI_NATIVE_PID')}\n"
+            " row = {'helper':os.getpid(),'pi':os.environ.get('PANTHEON_PI_NATIVE_PID')}\n"
             " f.write(json.dumps(row) + '\\n')\n"
             "mode = (root / 'auth-mode').read_text()\n"
             "if mode == 'slow': time.sleep(40)\n"
@@ -246,31 +246,31 @@ def pi_fork_rig(
         )
     )
     for key in list(os.environ):
-        if key.startswith(("OMNIGENT_", "RUNNER_", "PI_", "OPENAI_", "ANTHROPIC_")):
+        if key.startswith(("PANTHEON_", "RUNNER_", "PI_", "OPENAI_", "ANTHROPIC_")):
             monkeypatch.delenv(key)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(config))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(config))
-    monkeypatch.setenv("OMNIGENT_PI_PATH", str(pi_binary))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(config))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(config))
+    monkeypatch.setenv("PANTHEON_PI_PATH", str(pi_binary))
     try:
         with (
             tempfile.TemporaryDirectory(prefix="pi-fork-", dir="/tmp") as short_tmp,
             server_runner(
                 tmp_path,
                 workspace=workspace,
-                server_env={"OMNIGENT_CONFIG_HOME": str(config)},
+                server_env={"PANTHEON_CONFIG_HOME": str(config)},
             ) as stack,
             httpx.Client(
                 base_url=stack.base_url,
                 trust_env=False,
                 timeout=30,
-                headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
             ) as client,
         ):
             stack.start_runner(
                 env={
-                    "OMNIGENT_CONFIG_HOME": str(config),
+                    "PANTHEON_CONFIG_HOME": str(config),
                     "TMPDIR": short_tmp,
-                    "OMNIGENT_PI_PATH": str(pi_binary),
+                    "PANTHEON_PI_PATH": str(pi_binary),
                 }
             )
             try:
@@ -540,7 +540,7 @@ def test_pi_native_compacted_restart_then_fork(
     session_id = created.json()["session_id"]
     session_ids = [session_id]
     terminal_url = f"/v1/sessions/{session_id}/resources/terminals"
-    bridge = stack.runner_home / ".omnigent/pi-native" / bridge_dir_for_session_id(session_id).name
+    bridge = stack.runner_home / ".pantheon/pi-native" / bridge_dir_for_session_id(session_id).name
 
     def items(target: str) -> list[dict[str, Any]]:
         response = client.get(
@@ -673,8 +673,8 @@ def test_pi_native_compacted_restart_then_fork(
             stack.runner = None
             stack.start_runner(
                 env={
-                    "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-                    "OMNIGENT_PI_PATH": os.environ.get("OMNIGENT_PI_PATH") or shutil.which("pi"),
+                    "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
+                    "PANTHEON_PI_PATH": os.environ.get("PANTHEON_PI_PATH") or shutil.which("pi"),
                     "TMPDIR": str(Path(terminal["tmux_socket"]).parents[1]),
                 }
             )

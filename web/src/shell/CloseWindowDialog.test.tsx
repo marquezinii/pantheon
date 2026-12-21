@@ -23,9 +23,9 @@ describe("CloseWindowDialog", () => {
 
   it("says closing quits when it is the last window", () => {
     render(<CloseWindowDialog prompt={{ quits: true }} onConfirm={() => {}} onCancel={() => {}} />);
-    expect(screen.getByRole("heading", { name: "Quit Omnigent?" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Quit Pantheon?" })).toBeInTheDocument();
     expect(
-      screen.getByText("This is the only open window, so closing it quits Omnigent."),
+      screen.getByText("This is the only open window, so closing it quits Pantheon."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Quit" })).toHaveFocus();
   });

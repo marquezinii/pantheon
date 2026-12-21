@@ -22,7 +22,7 @@ import textwrap
 # The init container's own output, served by ``read_namespaced_pod_log`` for
 # ``workspace-prep``: the diagnosis the launch error is expected to carry.
 CLONE_ERROR_LINE = (
-    "fatal: unable to access 'https://github.com/omnigent-ai/omnigent/': "
+    "fatal: unable to access 'https://github.com/marquezinii/pantheon/': "
     "Could not resolve host: github.com"
 )
 
@@ -48,7 +48,7 @@ _CLIENT_MODULE = string.Template(
     _BACKOFF_STEP_S = $backoff_step_s
 
     _CLONE_LOG = (
-        "Cloning into '/home/omnigent/workspace/omnigent'...\\n"
+        "Cloning into '/home/pantheon/workspace/pantheon'...\\n"
         $clone_error_line
         "\\n"
     )
@@ -84,7 +84,7 @@ _CLIENT_MODULE = string.Template(
                     reason="CrashLoopBackOff",
                     message=(
                         "back-off 20s restarting failed container=workspace-prep "
-                        "pod=" + _pod_name() + "_omnigent-sandboxes"
+                        "pod=" + _pod_name() + "_pantheon-sandboxes"
                     ),
                 ),
                 running=None,
@@ -154,7 +154,7 @@ _CLIENT_MODULE = string.Template(
                     SimpleNamespace(
                         reason="Scheduled",
                         message=(
-                            "Successfully assigned omnigent-sandboxes/"
+                            "Successfully assigned pantheon-sandboxes/"
                             + _pod_name()
                             + " to node-1"
                         ),
@@ -166,7 +166,7 @@ _CLIENT_MODULE = string.Template(
                         reason="BackOff",
                         message=(
                             "Back-off restarting failed container workspace-prep "
-                            "in pod " + _pod_name() + "_omnigent-sandboxes"
+                            "in pod " + _pod_name() + "_pantheon-sandboxes"
                         ),
                     ),
                 ]

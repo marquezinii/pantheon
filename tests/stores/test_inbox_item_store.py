@@ -9,7 +9,7 @@ from typing import TypeVar
 
 import pytest
 
-from omnigent.stores.inbox_item_store import (
+from pantheon.stores.inbox_item_store import (
     INBOX_ITEMS_PER_SESSION,
     SERVER_CARD_KEY_PREFIX,
     DuplicateInboxItemError,
@@ -17,7 +17,7 @@ from omnigent.stores.inbox_item_store import (
     InboxSessionCapError,
     NewInboxItem,
 )
-from omnigent.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
+from pantheon.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
 
 _SESSION = "4e92b5a0c0ee6db3f874f9c4a3f855a5"
 _Result = TypeVar("_Result")
@@ -134,7 +134,7 @@ def test_content_and_answer_are_stored_in_envelopes(store: SqlAlchemyInboxItemSt
     """What the agent posted and how the owner answered are plaintext envelopes in the database."""
     from sqlalchemy import text
 
-    from omnigent.db.envelope import ENVELOPE_FORMAT
+    from pantheon.db.envelope import ENVELOPE_FORMAT
 
     created = store.create(_new(title="Private title"))
     with store._engine.connect() as conn:
@@ -302,7 +302,7 @@ def _ticking_clock(monkeypatch: pytest.MonkeyPatch) -> None:
     """Give each created item its own second, so newest-first order is creation order."""
     ticks = iter(range(1_000, 2_000))
     monkeypatch.setattr(
-        "omnigent.stores.inbox_item_store.sqlalchemy_store.now_epoch", lambda: next(ticks)
+        "pantheon.stores.inbox_item_store.sqlalchemy_store.now_epoch", lambda: next(ticks)
     )
 
 
@@ -409,7 +409,7 @@ def _seed_mysql_plan_rows(store: SqlAlchemyInboxItemStore, *, per_second: int = 
     """Seed 10,000 rows for one owner, ``per_second`` to a second, alternating unread and read."""
     from sqlalchemy import insert
 
-    from omnigent.db.db_models import SqlInboxItem
+    from pantheon.db.db_models import SqlInboxItem
 
     rows = [
         {

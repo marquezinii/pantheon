@@ -102,7 +102,7 @@ def test_send_chord_right_after_prompt_appears_does_not_approve(
     # Make Ctrl+Enter the user's ordinary send chord, so the keystroke below
     # unambiguously means "send my draft", never "approve".
     page.add_init_script(
-        "window.localStorage.setItem('omnigent:composer-submit-with-mod-enter', 'true')"
+        "window.localStorage.setItem('pantheon:composer-submit-with-mod-enter', 'true')"
     )
     page.goto(f"{base_url}/c/{session_id}")
 

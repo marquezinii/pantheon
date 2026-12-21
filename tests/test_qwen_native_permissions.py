@@ -29,9 +29,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.qwen_native import permissions as qnp
-from omnigent.harnesses.qwen_native.bridge import events_file_path, input_file_path
-from omnigent.harnesses.qwen_native.permissions import (
+from pantheon.harnesses.qwen_native import permissions as qnp
+from pantheon.harnesses.qwen_native.bridge import events_file_path, input_file_path
+from pantheon.harnesses.qwen_native.permissions import (
     parse_can_use_tool,
     qwen_permission_elicitation_id,
 )
@@ -286,7 +286,7 @@ async def test_supervise_mirror_parks_then_releases_on_control_response(
     # Patch the factory, not httpx.AsyncClient: SessionRoutingTransport builds its own
     # inner AsyncClient, which would otherwise be recorded as the posting client.
     monkeypatch.setattr(
-        "omnigent.cli_auth.open_server_client", lambda *_a, **_kw: _FakeAsyncClient()
+        "pantheon.cli_auth.open_server_client", lambda *_a, **_kw: _FakeAsyncClient()
     )
 
     # Hold the park task pending so the release branch is taken (a completed task

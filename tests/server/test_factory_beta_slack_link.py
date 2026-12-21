@@ -20,14 +20,14 @@ import pytest_asyncio
 import sqlalchemy as sa
 from fastapi import FastAPI
 
-from omnigent.errors import OmnigentError
-from omnigent.factory.beta import slack_link
-from omnigent.factory.beta.slack_link import SlackLinkBody
-from omnigent.factory.beta.store import WORKSPACE_SCOPE, BetaClaimTakenError
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ, AuthProvider
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.errors import PantheonError
+from pantheon.factory.beta import slack_link
+from pantheon.factory.beta.slack_link import SlackLinkBody
+from pantheon.factory.beta.store import WORKSPACE_SCOPE, BetaClaimTakenError
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ, AuthProvider
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.server.test_factory_beta import ALICE, BOB
 from tests.server.test_factory_beta import make as _beta_make
@@ -37,7 +37,7 @@ from tests.server.test_factory_beta import make as _beta_make
 async def make(
     runtime_init: None, db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Any:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests.server.helpers import create_test_session
 
     async for base in _beta_make.__wrapped__(runtime_init, db_uri, tmp_path):
@@ -62,8 +62,8 @@ async def make(
             agent = app.state.agent_store.get(conversation.agent_id)
             app.state.agent_store.create(uuid.uuid4().hex, "slack-default", agent.bundle_location)
             if kwargs.get("opted_in"):
-                from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-                from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+                from pantheon.factory.identity_store import LEAD_IDENTITY_UUID
+                from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
                 conversations = app.state.factory.conversation_store
                 conversations.set_conversation_project(conversation.id, project)
@@ -90,8 +90,8 @@ def _connect_manager_host(
     app: FastAPI, db_uri: str, monkeypatch: pytest.MonkeyPatch, *, owner: str = ALICE
 ) -> str:
     """Use the existing host fixture and stub only its filesystem RPC."""
-    from omnigent.server.routes import _workspace_validation
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.routes import _workspace_validation
+    from pantheon.stores.host_store import HostStore
     from tests.server.integration.test_scheduled_tasks_routes import _register_host
     from tests.server.scheduled.test_fire import FakeHostRegistry
 
@@ -166,8 +166,8 @@ async def _fire(
     runtime: Any = None,
     prompts: list[str] | None = None,
 ) -> tuple[list[tuple[str, str]], Any]:
-    from omnigent.server.scheduled.fire import FireDeps, build_on_fire
-    from omnigent.server.scheduled.source_session import run_prompt_text
+    from pantheon.server.scheduled.fire import FireDeps, build_on_fire
+    from pantheon.server.scheduled.source_session import run_prompt_text
     from tests.server.scheduled.test_fire import _drain
 
     state = app.state
@@ -213,7 +213,7 @@ def _factory_tables(statements: list[str]) -> set[str]:
 
 def test_the_saved_manager_prompt_keeps_its_exact_bytes() -> None:
     """Saved watchers must match every release, so the stored prompt text must not drift."""
-    from omnigent.factory.beta.slack_manager import manager_configuration
+    from pantheon.factory.beta.slack_manager import manager_configuration
 
     prompt = manager_configuration("1" * 32, "2" * 32, "C0FORWARD")["prompt"]
     assert hashlib.sha256(prompt.encode()).hexdigest() == (
@@ -232,7 +232,7 @@ def test_a_link_s_slack_ids_are_tidied_and_checked() -> None:
         {"channel_id": "ops chat"},
         {"channel_id": CHANNEL, "team_id": "x"},
     ):
-        with pytest.raises(OmnigentError):
+        with pytest.raises(PantheonError):
             slack_link._cleaned(SlackLinkBody(**bad))
 
 
@@ -253,7 +253,7 @@ async def _manager(make: Any, **kwargs: Any) -> tuple[Any, Any, str, dict[str, A
 
 @pytest.mark.asyncio
 async def test_link_prepares_an_unfiled_manager_with_automatic_review(make: Any) -> None:
-    from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
+    from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
 
     app, _, _, _, task = await _manager(make, executor={"config": {"harness": "claude-native"}})
     assert task.project_id is None and task.host_id is not None
@@ -277,8 +277,8 @@ async def test_link_prepares_an_unfiled_manager_with_automatic_review(make: Any)
     ],
 )
 async def test_link_selects_watcher_agent(make: Any, scenario: str) -> None:
-    from omnigent.harness_plugins import CLAUDE_NATIVE_CODING_AGENT, DEVIN_NATIVE_CODING_AGENT
-    from omnigent.server.bundles import bundle_location
+    from pantheon.harness_plugins import CLAUDE_NATIVE_CODING_AGENT, DEVIN_NATIVE_CODING_AGENT
+    from pantheon.server.bundles import bundle_location
     from tests.server.helpers import build_agent_bundle
 
     app, client, project, _ = await make("factory", opted_in=True, people=True)
@@ -394,7 +394,7 @@ async def test_only_the_owner_changes_links_and_a_manager_is_refused(
         response = await client.request(method, path, json=body, headers=BOB_HEADERS)
         assert response.status_code == 404, (method, path)
     assert _claim(app) is None
-    from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
+    from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
 
     denied = await client.post(
         links,
@@ -443,7 +443,7 @@ async def test_only_the_owner_changes_links_and_a_manager_is_refused(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("concurrent", [False, True])
 async def test_one_slack_channel_per_project(make: Any, concurrent: bool) -> None:
-    from omnigent.factory.beta import slack_manager
+    from pantheon.factory.beta import slack_manager
 
     app, client, project, _ = await make("factory", opted_in=True, people=True)
     # Hold concurrent requests after both have seen an empty project.
@@ -471,7 +471,7 @@ async def test_pilot_hook_allows_viewers_but_gates_higher_shares_and_new_links(
     """Viewer grants stay available outside the pilot; higher grants and new links do not.
     Existing shares and links remain readable and revocable.
     """
-    from omnigent.server.auth import SharingMode
+    from pantheon.server.auth import SharingMode
 
     pilot = {ALICE, BOB}
     app, alice, alice_project, _ = await make("factory", opted_in=True, people=True)
@@ -542,7 +542,7 @@ async def test_pilot_hook_allows_viewers_but_gates_higher_shares_and_new_links(
 async def test_project_members_read_only_sanitized_connection_details(
     make: Any, db_uri: str, level: int
 ) -> None:
-    from omnigent.server.feature_flags import resolve_feature_flags
+    from pantheon.server.feature_flags import resolve_feature_flags
     from tests.server.helpers import create_test_session
 
     app, client, project, _ = await make("factory,automations_v2", opted_in=True, people=True)
@@ -550,7 +550,7 @@ async def test_project_members_read_only_sanitized_connection_details(
     linked = (await _link(client, project)).json()
     store = app.state.scheduled_task_store
     private_prompt = (
-        "This automation watches Jira and starts one Omnigent session per matching issue.\n"
+        "This automation watches Jira and starts one Pantheon session per matching issue.\n"
         "Private project rules"
     )
     automation = store.create(
@@ -693,7 +693,7 @@ async def test_project_members_read_only_sanitized_connection_details(
         )
     ).status_code == 404
 
-    from omnigent.server.auth import SharingMode
+    from pantheon.server.auth import SharingMode
 
     conversations = app.state.factory.conversation_store
     store.update(automation.id, session_id=session_id, workspace="/workspace/project")
@@ -714,7 +714,7 @@ async def test_project_members_read_only_sanitized_connection_details(
         app.state.factory.settings.update(project, actor_user_id=ALICE, changes={"enabled": False})
     else:
         app.state.feature_flags = resolve_feature_flags(
-            {"OMNIGENT_FEATURES": "-factory,automations_v2"}
+            {"PANTHEON_FEATURES": "-factory,automations_v2"}
         )
     assert (await client.get(path, headers=BOB_HEADERS)).status_code == 404
     assert (await client.get(path + "/runs", headers=BOB_HEADERS)).status_code == 404
@@ -733,10 +733,10 @@ async def test_accounts_readers_see_the_owners_live_watcher_state(make: Any, db_
 
     import jwt
 
-    from omnigent.db.db_models import SqlScheduledTask
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.server.auth import UnifiedAuthProvider
-    from omnigent.server.passwords import hash_password
+    from pantheon.db.db_models import SqlScheduledTask
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.server.auth import UnifiedAuthProvider
+    from pantheon.server.passwords import hash_password
     from tests.server.test_accounts import _make_accounts_config
 
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -831,8 +831,8 @@ async def test_accounts_readers_see_the_owners_live_watcher_state(make: Any, db_
 async def test_connection_summary_budgets_deleted_rows_for_a_local_owner(
     make: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.factory import module
-    from omnigent.server.auth import RESERVED_USER_LOCAL
+    from pantheon.factory import module
+    from pantheon.server.auth import RESERVED_USER_LOCAL
 
     app, client, project, _ = await make("factory", opted_in=True, local_owner=True)
     assert app.state.factory.project(project).user_id == RESERVED_USER_LOCAL
@@ -840,7 +840,7 @@ async def test_connection_summary_budgets_deleted_rows_for_a_local_owner(
         app.state.scheduled_task_store.create(
             uuid.uuid4().hex,
             "Source intake",
-            "This automation watches Jira and starts one Omnigent session per matching issue.",
+            "This automation watches Jira and starts one Pantheon session per matching issue.",
             "FREQ=MINUTELY",
             None,
             uuid.uuid4().hex,
@@ -942,9 +942,9 @@ async def test_a_claim_follows_its_link_through_unlink_and_project_delete(
 async def test_slack_link_conflict_identifies_only_accessible_holders(
     make: Any, db_uri: str, relationship: str
 ) -> None:
-    from omnigent.db.beta_factory_models import SqlBetaFactoryDoc
-    from omnigent.db.db_models import current_workspace_id
-    from omnigent.factory.beta.kinds import DOC_KINDS
+    from pantheon.db.beta_factory_models import SqlBetaFactoryDoc
+    from pantheon.db.db_models import current_workspace_id
+    from pantheon.factory.beta.kinds import DOC_KINDS
 
     app, client, holder, _ = await make("factory", opted_in=True, people=True)
     assert (await _link(client, holder)).status_code == 200
@@ -1053,8 +1053,8 @@ async def test_link_changes_are_audited_oldest_first(make: Any) -> None:
 
 
 def _mount_automations(app: FastAPI, *, auth_provider: AuthProvider | None = None) -> None:
-    from omnigent.server.auth import UnifiedAuthProvider
-    from omnigent.server.routes.scheduled_tasks import create_scheduled_tasks_router
+    from pantheon.server.auth import UnifiedAuthProvider
+    from pantheon.server.routes.scheduled_tasks import create_scheduled_tasks_router
 
     count = len(app.router.routes)
     app.include_router(
@@ -1125,19 +1125,19 @@ async def test_generated_watcher_mutations_belong_to_settings(
     make: Any, db_uri: str, mode: str, change: Any
 ) -> None:
     """Stored ownership uses one binding read, also while opted out; Factory-off reads none."""
-    from omnigent.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
-    from omnigent.server.scheduled.fire import ClaimedRunExecutor, FireDeps
+    from pantheon.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
+    from pantheon.server.scheduled.fire import ClaimedRunExecutor, FireDeps
 
     app, client, project, binding, task = await _manager(make)
     tasks, factory = app.state.scheduled_task_store, app.state.factory
     headers = {}
     if mode == "scoped-agent":
-        from omnigent.runner.identity import (
+        from pantheon.runner.identity import (
             ORCHESTRATION_SOURCE_HEADER,
             RUNNER_TUNNEL_TOKEN_HEADER,
             token_bound_runner_id,
         )
-        from omnigent.server.auth import LEVEL_OWNER
+        from pantheon.server.auth import LEVEL_OWNER
 
         token = "slack-watcher-scoped-agent"
         conversations = factory.conversation_store
@@ -1264,7 +1264,7 @@ async def test_settings_preserves_a_watcher_repurposed_while_factory_is_off(
     make: Any, action: str, target: str
 ) -> None:
     """A stale binding leaves an automation repurposed during rollback alone."""
-    from omnigent.factory.beta.slack_manager import manager_configuration
+    from pantheon.factory.beta.slack_manager import manager_configuration
 
     app, client, project, binding, task = await _manager(make)
     tasks = app.state.scheduled_task_store
@@ -1288,7 +1288,7 @@ async def test_settings_preserves_a_watcher_repurposed_while_factory_is_off(
 @pytest.mark.asyncio
 async def test_marked_fire_without_runtime_stays_inert(make: Any) -> None:
     # Missing runtime must never send a marked task through ordinary public-session creation.
-    from omnigent.server.auth import RESERVED_USER_PUBLIC
+    from pantheon.server.auth import RESERVED_USER_PUBLIC
 
     app, _client, _project_id, _binding, task = await _manager(make)
     runtime = app.state.factory
@@ -1335,7 +1335,7 @@ async def test_unknown_binding_never_authorizes_task_retirement(
     make: Any, db_uri: str, payload: str
 ) -> None:
     # Corrupt or future payloads cannot authorize deleting a task named by untrusted fields.
-    from omnigent.factory.beta.slack_manager import stop_deleted_project_managers
+    from pantheon.factory.beta.slack_manager import stop_deleted_project_managers
     from tests.factory._beta_helpers import _damage
 
     app, client, project, _ = await make("factory", opted_in=True, people=True)
@@ -1363,7 +1363,7 @@ async def test_unknown_binding_never_authorizes_task_retirement(
 @pytest.mark.asyncio
 async def test_settings_owns_the_watcher_lifecycle(make: Any) -> None:
     """Settings owns state and canonical rebuilding, while Automations exposes only reads."""
-    from omnigent.factory.beta.slack_manager import manager_configuration
+    from pantheon.factory.beta.slack_manager import manager_configuration
 
     app, client, project, binding, original = await _manager(make)
     path = f"{_links(project)}/{binding['id']}"
@@ -1373,8 +1373,8 @@ async def test_settings_owns_the_watcher_lifecycle(make: Any) -> None:
     assert paused.json()["desired_state"] == "paused"
     assert (await client.get(_links(project))).json()["data"][0]["manager_state"] == "paused"
     # A binding saved before desired_state existed must inherit its accepted paused task.
-    from omnigent.db.beta_factory_models import SqlBetaFactoryDoc
-    from omnigent.factory.beta.kinds import DOC_KINDS
+    from pantheon.db.beta_factory_models import SqlBetaFactoryDoc
+    from pantheon.factory.beta.kinds import DOC_KINDS
 
     stored = app.state.factory.beta.get_doc(project, slack_link.BINDING_KIND, binding["id"])
     legacy = dict(stored.payload)
@@ -1411,7 +1411,7 @@ async def test_pause_wins_while_repair_prepares_a_replacement(
     make: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A Pause accepted during external host preparation must govern the replacement too."""
-    from omnigent.server.routes import _workspace_validation
+    from pantheon.server.routes import _workspace_validation
 
     app, client, project, binding, original = await _manager(make)
     reached, release = asyncio.Event(), asyncio.Event()
@@ -1445,7 +1445,7 @@ async def test_resume_after_repair_convergence_is_applied_after_lease_release(ma
     """A Resume accepted after Repair's last state snapshot must not strand a paused watcher."""
     import threading
 
-    from omnigent.db.envelope import FACTORY_ENVELOPE_DOMAIN, open_envelope
+    from pantheon.db.envelope import FACTORY_ENVELOPE_DOMAIN, open_envelope
 
     app, client, project, binding, _ = await _manager(make)
     path = f"{_links(project)}/{binding['id']}"
@@ -1508,8 +1508,8 @@ async def test_provisioning_failure_and_interrupted_repair_recover(
     With a running scheduler its long history goes to the scheduler's purge, not Repair."""
     from unittest.mock import Mock
 
-    from omnigent.factory.beta.slack_manager import manager_configuration
-    from omnigent.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
+    from pantheon.factory.beta.slack_manager import manager_configuration
+    from pantheon.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
 
     app, client, project, _ = await make("factory", opted_in=True, people=True)
     _mount_automations(app)
@@ -1569,9 +1569,9 @@ async def test_link_resends_to_the_lead_replica_without_repair(
 ) -> None:
     """A Lead on another replica gets one watcher from the client's resend; a client that
     doesn't resend, and an offline Lead, still get the saved link."""
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-    from omnigent.server.routes import _host_launch
-    from omnigent.session_host import SessionRoutingTransport
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
+    from pantheon.server.routes import _host_launch
+    from pantheon.session_host import SessionRoutingTransport
     from tests.server.scheduled.test_fire import FakeHostRegistry
 
     app, local, project, _ = await make("factory", opted_in=True, people=True)
@@ -1584,7 +1584,7 @@ async def test_link_resends_to_the_lead_replica_without_repair(
 
     async def ingress(scope: dict[str, Any], receive: Any, send: Any) -> None:
         # Host-sharded ingress: only the host's key reaches replica B, which holds its tunnel.
-        keyed = (OMNIGENT_SLICE_KEY_HEADER.lower().encode(), host_id.encode()) in scope["headers"]
+        keyed = (PANTHEON_SLICE_KEY_HEADER.lower().encode(), host_id.encode()) in scope["headers"]
         if keyed and replicas == ["A"]:
             assert _claim(app) is None
         registry = holder if keyed else elsewhere
@@ -1654,7 +1654,7 @@ async def test_unlink_leaves_a_long_run_history_to_a_running_scheduler(
     """With the persistent scheduler running, its purge clears a watcher's history, not Unlink."""
     from unittest.mock import Mock
 
-    from omnigent.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
+    from pantheon.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
     from tests._helpers.statements import is_write_statement, recorded_statements
 
     app, client, project, binding, task = await _manager(make)
@@ -1700,7 +1700,7 @@ async def test_unlink_deferring_history_keeps_its_grant_cleanup_outcome(make: An
     """Leaving history to the scheduler doesn't turn a grant cleanup failure into a 409."""
     from unittest.mock import Mock
 
-    from omnigent.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
+    from pantheon.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
 
     app, client, project, binding, _task = await _manager(make)
     app.state.scheduled_task_scheduler = Mock(spec=PersistentTaskScheduler)
@@ -1715,9 +1715,9 @@ async def test_unlink_deferring_history_keeps_its_grant_cleanup_outcome(make: An
 
 
 def _features(app: FastAPI, features: str) -> None:
-    from omnigent.server.feature_flags import resolve_feature_flags
+    from pantheon.server.feature_flags import resolve_feature_flags
 
-    app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": features})
+    app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": features})
 
 
 @pytest.mark.asyncio
@@ -1770,7 +1770,7 @@ async def test_ticket_thread_labels_validate_both_writes_against_live_links(
 async def test_a_connected_repair_carries_the_checkpoint_into_the_first_prompt(
     make: Any,
 ) -> None:
-    from omnigent.entities import MessageData, NewConversationItem
+    from pantheon.entities import MessageData, NewConversationItem
 
     app, client, project, binding, original = await _manager(make)
     checked = (datetime.now(UTC) - timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%SZ")

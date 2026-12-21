@@ -16,20 +16,20 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omnigent.inner._proc import process_alive
-from omnigent.inner.egress.ca import ensure_ca
-from omnigent.inner.egress.certs import HostCertCache
-from omnigent.inner.egress.proxy import EgressProxy
-from omnigent.inner.egress.relay import start_relay
-from omnigent.inner.model_egress import FrozenModelRoute
-from omnigent.inner.model_signer import (
+from pantheon.inner._proc import process_alive
+from pantheon.inner.egress.ca import ensure_ca
+from pantheon.inner.egress.certs import HostCertCache
+from pantheon.inner.egress.proxy import EgressProxy
+from pantheon.inner.egress.relay import start_relay
+from pantheon.inner.model_egress import FrozenModelRoute
+from pantheon.inner.model_signer import (
     ProviderAuthRequired,
     SignerLaunchConfig,
     SignerStartError,
     SubprocessModelSigner,
     _parse_readiness,
 )
-from omnigent.inner.model_signer_service import _SignerRelay
+from pantheon.inner.model_signer_service import _SignerRelay
 
 
 def _config(binding_id: str) -> SignerLaunchConfig:
@@ -192,13 +192,13 @@ async def test_signer_receives_non_secret_config_and_returns_readiness(
 ) -> None:
     child = tmp_path / "signer_child.py"
     _write_child(child)
-    monkeypatch.setenv("OMNIGENT_CLIENT_SURFACE", "desktop")
+    monkeypatch.setenv("PANTHEON_CLIENT_SURFACE", "desktop")
     child.write_text(
-        "import os\nassert os.environ.get('OMNIGENT_CLIENT_SURFACE') == 'desktop'\n"
+        "import os\nassert os.environ.get('PANTHEON_CLIENT_SURFACE') == 'desktop'\n"
         + child.read_text()
     )
     monkeypatch.setattr(
-        "omnigent.inner.model_signer._signer_child_argv",
+        "pantheon.inner.model_signer._signer_child_argv",
         lambda: [sys.executable, str(child)],
     )
     signer = SubprocessModelSigner(_config("ok"))
@@ -220,7 +220,7 @@ async def test_readiness_with_secret_field_is_rejected(
     child = tmp_path / "signer_child.py"
     _write_child(child)
     monkeypatch.setattr(
-        "omnigent.inner.model_signer._signer_child_argv",
+        "pantheon.inner.model_signer._signer_child_argv",
         lambda: [sys.executable, str(child)],
     )
     signer = SubprocessModelSigner(_config("extra-field"))
@@ -239,7 +239,7 @@ async def test_helper_stderr_is_not_exposed_in_start_error(
     child = tmp_path / "signer_child.py"
     _write_child(child)
     monkeypatch.setattr(
-        "omnigent.inner.model_signer._signer_child_argv",
+        "pantheon.inner.model_signer._signer_child_argv",
         lambda: [sys.executable, str(child)],
     )
     signer = SubprocessModelSigner(_config("stderr"))
@@ -258,7 +258,7 @@ async def test_cancelled_signer_start_terminates_child(
     child = tmp_path / "signer_child.py"
     _write_child(child)
     monkeypatch.setattr(
-        "omnigent.inner.model_signer._signer_child_argv",
+        "pantheon.inner.model_signer._signer_child_argv",
         lambda: [sys.executable, str(child)],
     )
     signer = SubprocessModelSigner(_config("hang"))
@@ -419,9 +419,9 @@ async def test_sigkill_signer_during_ucode_preflight_reaps_helper_tree(
 async def test_signer_gateway_attribution_reaches_tls_upstream(
     tmp_path: Path, binding_id: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.inner.model_signer_service import _gateway_attribution
+    from pantheon.inner.model_signer_service import _gateway_attribution
 
-    monkeypatch.setenv("OMNIGENT_CLIENT_SURFACE", "desktop")
+    monkeypatch.setenv("PANTHEON_CLIENT_SURFACE", "desktop")
     route = FrozenModelRoute(
         method="POST",
         host="workspace.cloud.databricks.com",
@@ -479,7 +479,7 @@ async def test_signer_gateway_attribution_reaches_tls_upstream(
     attributed = binding_id == "databricks-ucode-v1"
     assert (b"Databricks-Custom-Coding-Agent: codex\r\n" in captured[0]) is attributed
     assert (
-        b"Databricks-Custom-Client-Surfaces: omnigent-desktop, ug\r\n" in captured[0]
+        b"Databricks-Custom-Client-Surfaces: pantheon-desktop, ug\r\n" in captured[0]
     ) is attributed
     assert b"stale-agent" not in captured[0]
     assert b"stale-app" not in captured[0]
@@ -512,7 +512,7 @@ async def test_real_signer_relays_only_placeholder_authorized_responses(
     public_ca = readiness.ca_bundle_path.read_bytes()
     private_dirs: set[Path] = set()
     temp_root = readiness.ca_bundle_path.parent.parent
-    for candidate in temp_root.glob("omnigent-model-signer-private-*"):
+    for candidate in temp_root.glob("pantheon-model-signer-private-*"):
         try:
             if (candidate / "ca.pem").read_bytes() in public_ca:
                 private_dirs.add(candidate)

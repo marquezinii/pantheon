@@ -111,7 +111,7 @@ function registerTerminalLocalPaths({
     return { requestId, sessionHostId, paths };
   }
 
-  ipcMain.handle("omnigent:terminal-local-paths", async (event, request) => {
+  ipcMain.handle("pantheon:terminal-local-paths", async (event, request) => {
     if (!trusted(event)) return { ok: false, refused: "untrusted_sender" };
     if (platform === "win32") return { ok: false, refused: "unsupported_platform" };
     const valid = validRequest(request);
@@ -139,14 +139,14 @@ function registerTerminalLocalPaths({
       return { ok: true, paths };
     } catch (error) {
       const code = error instanceof Refusal ? error.code : "failed";
-      logger.debug?.(`[omnigent] terminal local paths refused: ${code}`);
+      logger.debug?.(`[pantheon] terminal local paths refused: ${code}`);
       return { ok: false, refused: controller.signal.aborted ? "cancelled" : code };
     } finally {
       requests.delete(requestId);
     }
   });
 
-  ipcMain.on("omnigent:terminal-local-paths-cancel", (event, requestId) => {
+  ipcMain.on("pantheon:terminal-local-paths-cancel", (event, requestId) => {
     if (!trusted(event) || typeof requestId !== "string") return;
     inFlight.get(event.sender.id)?.get(requestId)?.abort();
   });

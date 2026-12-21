@@ -2,18 +2,18 @@
 
 `/mcp` shows whether each MCP server a session can use is connected. For servers the
 host owns (Claude Code, Codex and Cursor configs, including an organization's
-`managed-mcp.json`), Omnigent has no way to know that state: whatever manages those
-sign-ins does. This file is how that manager tells Omnigent.
+`managed-mcp.json`), Pantheon has no way to know that state: whatever manages those
+sign-ins does. This file is how that manager tells Pantheon.
 
 While a `managed-mcp.json` exists, Claude Code loads only the servers it lists, so the
-host reports only those for Claude. That file also needs Omnigent's relay entry for
-Claude sessions to keep Omnigent's tools; see
+host reports only those for Claude. That file also needs Pantheon's relay entry for
+Claude sessions to keep Pantheon's tools; see
 [CLAUDE_MANAGED_MCP.md](CLAUDE_MANAGED_MCP.md).
 
 ## Where it lives
 
-`~/.omnigent/mcp-auth-status.json`, or the absolute path in
-`OMNIGENT_MCP_AUTH_STATUS_FILE` when `$HOME` is read-only or sandboxed. The path is
+`~/.pantheon/mcp-auth-status.json`, or the absolute path in
+`PANTHEON_MCP_AUTH_STATUS_FILE` when `$HOME` is read-only or sandboxed. The path is
 used as given, so a relative value resolves against the host process's working
 directory; the host passes runners that resolved path.
 
@@ -54,7 +54,7 @@ without holding the turn.
 - An entry naming a server the host did not discover is ignored. Report servers under
   the name and harness the config uses.
 - A `status` outside the two values above is ignored, so a newer manager can add one
-  without breaking an older Omnigent: the row simply shows no state.
+  without breaking an older Pantheon: the row simply shows no state.
 - `sign_in_url` must be an absolute `http(s)` URL with a hostname, no embedded
   credentials, and no whitespace or control characters. Anything else is dropped and
   the row shows the state with nothing to click. The same rule is applied again where

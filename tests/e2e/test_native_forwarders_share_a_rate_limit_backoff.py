@@ -33,9 +33,9 @@ import pytest
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
-from omnigent.harnesses.claude_native.bridge import prepare_bridge_dir, record_hook_event
-from omnigent.harnesses.claude_native.forwarder import forward_claude_transcript_to_session
-from omnigent.harnesses.codex_native.forwarder import supervise_forwarder
+from pantheon.harnesses.claude_native.bridge import prepare_bridge_dir, record_hook_event
+from pantheon.harnesses.claude_native.forwarder import forward_claude_transcript_to_session
+from pantheon.harnesses.codex_native.forwarder import supervise_forwarder
 from tests._helpers.live_server import find_free_port
 from tests._helpers.native_session import create_native_session
 from tests.e2e.test_native_forwarder_rate_limit_backoff import (

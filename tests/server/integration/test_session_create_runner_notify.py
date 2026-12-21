@@ -12,7 +12,7 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy.exc import OperationalError
 
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.server.helpers import build_agent_bundle, create_test_agent, register_test_runner
 
 pytestmark = pytest.mark.asyncio
@@ -33,7 +33,7 @@ async def test_child_create_records_its_runner_notify_and_never_fails_on_it(
     notify: str,
     create: str,
 ) -> None:
-    from omnigent.server.routes import sessions as sessions_mod
+    from pantheon.server.routes import sessions as sessions_mod
 
     posts: list[dict[str, Any]] = []
     entered = asyncio.Event()
@@ -126,9 +126,9 @@ async def test_child_create_does_not_record_an_id_only_notify(
 ) -> None:
     # The envelope build fails, so the create sends the id-only body. That isn't a full
     # setup, so it must not be recorded as one: a later initialize() would reuse it.
-    from omnigent.server.routes import sessions as sessions_mod
-    from omnigent.server.routes._sessions import helpers
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes import sessions as sessions_mod
+    from pantheon.server.routes._sessions import helpers
+    from pantheon.server.routes.sessions import routes_core
 
     def no_envelope(*_args: object, **_kwargs: object) -> dict[str, object]:
         raise ValueError("envelope unavailable")

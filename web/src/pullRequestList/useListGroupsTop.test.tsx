@@ -68,7 +68,7 @@ describe("useListGroupsTop", () => {
     expect(reads).toBe(LIST_LAYOUT_MEASURES_PER_TASK + 1);
     expect(warn).toHaveBeenCalledOnce();
     expect(warn.mock.calls[0]![0]).toMatch(
-      /^\[omnigent\] pr list layout loop where=page measures=21 changed=layout:20 /,
+      /^\[pantheon\] pr list layout loop where=page measures=21 changed=layout:20 /,
     );
     // Once the task ends, a later render measures again.
     await act(async () => {

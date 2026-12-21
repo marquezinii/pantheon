@@ -14,17 +14,17 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import bridge as codex_native_bridge
-from omnigent.harnesses.kimi_native.forwarder import KimiWireItem, read_kimi_wire_items
-from omnigent.harnesses.kiro_native.session_forwarder import (
+from pantheon.harnesses.codex_native import bridge as codex_native_bridge
+from pantheon.harnesses.kimi_native.forwarder import KimiWireItem, read_kimi_wire_items
+from pantheon.harnesses.kiro_native.session_forwarder import (
     KiroConversationMessage,
     parse_kiro_jsonl_line,
 )
-from omnigent.harnesses.opencode_native.app_server import OpenCodeCliNotFoundError
-from omnigent.harnesses.opencode_native.client import OpenCodeClientError, OpenCodeSession
-from omnigent.harnesses.pi_native.resume import pi_session_records_from_session_items
-from omnigent.session_import import local as local_import
-from omnigent.session_import.local import (
+from pantheon.harnesses.opencode_native.app_server import OpenCodeCliNotFoundError
+from pantheon.harnesses.opencode_native.client import OpenCodeClientError, OpenCodeSession
+from pantheon.harnesses.pi_native.resume import pi_session_records_from_session_items
+from pantheon.session_import import local as local_import
+from pantheon.session_import.local import (
     list_recent_local_session_ids,
     load_claude_session,
     load_codex_session,
@@ -34,7 +34,7 @@ from omnigent.session_import.local import (
     load_pi_session,
     load_qwen_session,
 )
-from omnigent.session_import.models import (
+from pantheon.session_import.models import (
     LocalSessionImport,
     SessionImportEmptyError,
     SessionImportNotFoundError,
@@ -547,7 +547,7 @@ _V2_MESSAGES: list[dict[str, Any]] = [
 
 
 def test_load_opencode_session_maps_v2_messages(monkeypatch: pytest.MonkeyPatch) -> None:
-    """v2 typed messages map to ordered Omnigent items."""
+    """v2 typed messages map to ordered Pantheon items."""
     fake = _FakeImportClient(
         session=OpenCodeSession(
             id="ses_import",
@@ -672,7 +672,7 @@ def test_load_opencode_session_with_an_unrecognised_message_type_is_skipped_as_e
 
 
 def test_load_claude_session_normalizes_parent_transcript(tmp_path: Path) -> None:
-    """Claude parent messages and tools become ordinary Omnigent items."""
+    """Claude parent messages and tools become ordinary Pantheon items."""
     session_id = "a1b2c3d4-1234-5678-9abc-def012345678"
     transcript = tmp_path / "projects" / "-repo" / f"{session_id}.jsonl"
     transcript.parent.mkdir(parents=True)
@@ -812,13 +812,13 @@ def test_load_claude_session_synthesizes_title_without_native(tmp_path: Path) ->
     assert imported.title == "inspect TODO.md"
 
 
-def test_load_claude_session_rejects_an_omnigent_resume_copy(tmp_path: Path) -> None:
+def test_load_claude_session_rejects_an_pantheon_resume_copy(tmp_path: Path) -> None:
     """Copy provenance survives transcript rewrites without transient bridge state."""
     session_id = "a1b2c3d4-1234-5678-9abc-def012345678"
     _write_claude_transcript_with_titles(tmp_path, session_id, ai_title=None, custom_title=None)
     transcript = tmp_path / "projects" / "-repo" / f"{session_id}.jsonl"
     assert load_claude_session(session_id, claude_home=tmp_path).title == "inspect TODO.md"
-    transcript.with_suffix(".omnigent-resume-copy").touch()
+    transcript.with_suffix(".pantheon-resume-copy").touch()
 
     with pytest.raises(SessionImportNotFoundError, match="resume copy"):
         load_claude_session(session_id, claude_home=tmp_path)
@@ -1190,7 +1190,7 @@ def _claude_cold_resume_context(
     imported: LocalSessionImport, *, cwd: Path
 ) -> list[tuple[str, object]]:
     """Each message a cold resume sends Claude from the import, as ``(role, content)``."""
-    from omnigent.harnesses.claude_native.main import (
+    from pantheon.harnesses.claude_native.main import (
         _claude_transcript_records_from_session_items,
     )
 
@@ -1474,7 +1474,7 @@ def test_list_recent_codex_sessions_excludes_non_interactive_sources(
     """
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("CODEX_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "omnigent-data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "pantheon-data"))
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "bridge-root")
     sessions = tmp_path / "sessions" / "2026" / "07" / "16"
     sessions.mkdir(parents=True)
@@ -1557,7 +1557,7 @@ def test_list_recent_claude_sessions_orders_parents_and_applies_limit(
     resume_copy = project / "copy.jsonl"
     resume_copy.touch()
     os.utime(resume_copy, (5, 5))
-    resume_copy.with_suffix(".omnigent-resume-copy").touch()
+    resume_copy.with_suffix(".pantheon-resume-copy").touch()
 
     recent = list_recent_local_session_ids("claude", limit=2)
 
@@ -1964,7 +1964,7 @@ def _codex_cold_resume(
 
     Returns each ``compacted`` record's baseline texts and the message texts replayed after them.
     """
-    from omnigent.harnesses.codex_native.main import _codex_rollout_records_from_session_items
+    from pantheon.harnesses.codex_native.main import _codex_rollout_records_from_session_items
 
     stored_items = [
         {
@@ -3005,7 +3005,7 @@ def test_list_recent_codex_sessions_includes_archived_and_deduplicates(
     """Codex batch discovery combines active and archived rollout identities."""
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("CODEX_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "omnigent-data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "pantheon-data"))
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "bridge-root")
     first_id = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     second_id = "019f680e-3edc-7fa3-9d50-1c4be395fa27"
@@ -3038,7 +3038,7 @@ def test_list_recent_codex_sessions_lists_a_reverted_thread_once(
     """
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("CODEX_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "omnigent-data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "pantheon-data"))
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "bridge-root")
     thread_id = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     other_id = "019f680e-3edc-7fa3-9d50-1c4be395fa27"
@@ -3076,7 +3076,7 @@ def test_list_recent_codex_sessions_uses_the_id_the_loader_resolves(
     """
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("CODEX_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "omnigent-data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "pantheon-data"))
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "bridge-root")
     filename_id = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     sessions = tmp_path / "sessions" / "2026" / "10" / "02"
@@ -3113,8 +3113,8 @@ def test_codex_discovery_includes_configured_and_private_homes(
     bridge_root = tmp_path / "bridge-root"
     private_home = bridge_root / "private-bridge" / "codex-home"
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(data_root))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(config_root))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(data_root))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(config_root))
     monkeypatch.setenv("CODEX_HOME", str(configured_home))
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", bridge_root)
 
@@ -3291,7 +3291,7 @@ def test_codex_explicit_home_does_not_expand_to_private_storage(
     configured_home = tmp_path / "configured-codex"
     private_home = bridge_root / "private-bridge" / "codex-home"
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(data_root))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(data_root))
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", bridge_root)
     session_id = "019f7777-0001-7000-8000-000000000016"
     _write_codex_rollout(private_home, session_id, first_message="private")
@@ -3311,8 +3311,8 @@ def test_codex_private_discovery_uses_producer_bridge_root(
     config_root = tmp_path / "config"
     producer_root = tmp_path / "producer-root"
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(data_root))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(config_root))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(data_root))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(config_root))
     monkeypatch.delenv("CODEX_HOME", raising=False)
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", producer_root)
     producer_id = "019f7777-0001-7000-8000-000000000017"

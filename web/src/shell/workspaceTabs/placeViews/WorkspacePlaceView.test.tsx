@@ -412,7 +412,7 @@ describe("Files tab", () => {
 
   it("always shows the tree with no file open, with no toggle in the toolbar or ⌘K", () => {
     // Hidden beside a file on this device; with no file it shows anyway.
-    window.localStorage.setItem("omnigent:files-tree-visible", "false");
+    window.localStorage.setItem("pantheon:files-tree-visible", "false");
     renderView({ kind: "files" });
     expect(screen.getByTestId("file-tree")).toBeInTheDocument();
     expect(screen.getByText("Open a file")).toBeInTheDocument();
@@ -558,13 +558,13 @@ describe("Files tab", () => {
     expect(captured.tree!.showIgnored).toBe(false);
     act(() => captured.tree!.onShowIgnoredChange(true));
     expect(captured.tree!.showIgnored).toBe(true);
-    expect(window.localStorage.getItem("omnigent:files-tree-show-ignored")).toBe("true");
+    expect(window.localStorage.getItem("pantheon:files-tree-show-ignored")).toBe("true");
 
     const hide = registeredPaletteCommands().find((row) => row.id === "files-tree-ignored")!;
     expect(hide.label).toBe("Hide git-ignored files");
     act(() => hide.run());
     expect(captured.tree!.showIgnored).toBe(false);
-    expect(window.localStorage.getItem("omnigent:files-tree-show-ignored")).not.toBe("true");
+    expect(window.localStorage.getItem("pantheon:files-tree-show-ignored")).not.toBe("true");
   });
 
   it("gives the tree's ⌘K commands to the keyboard target only, while both trees stay on screen", () => {

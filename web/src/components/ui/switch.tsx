@@ -2,7 +2,7 @@ import * as React from "react";
 import * as SwitchPrimitive from "radix-ui/switch";
 
 import { cn } from "@/lib/utils";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { usePantheonAnalytics } from "@/lib/analytics";
 
 function Switch({
   className,
@@ -16,7 +16,7 @@ function Switch({
   // host sink (see `lib/analytics.ts`). A boolean carries no PII, so it's sent.
   componentId?: string;
 }) {
-  const { trackValueChange } = useOmnigentAnalytics();
+  const { trackValueChange } = usePantheonAnalytics();
   const handleCheckedChange = componentId
     ? (checked: boolean) => {
         trackValueChange(componentId, "toggle", checked, { valueHasNoPii: true });

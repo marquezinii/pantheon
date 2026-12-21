@@ -98,7 +98,7 @@ describe("settingsNavGroups", () => {
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     }
-    expect(routeHook("/ml/omnigent-embed/settings/managed-memory").section).toBe(
+    expect(routeHook("/ml/pantheon-embed/settings/managed-memory").section).toBe(
       enabled ? "managed-memory" : "general",
     );
   });
@@ -579,7 +579,7 @@ describe("useSettingsRoute", () => {
     // Basename-agnostic: the sidebar rebases links behind the app's back in the
     // embed, so detection keys off the `settings` segment wherever it lands.
     mocks.accountsEnabled = true;
-    expect(routeHook("/ml/omnigent-embed/settings/members")).toEqual({
+    expect(routeHook("/ml/pantheon-embed/settings/members")).toEqual({
       inSettings: true,
       section: "members",
     });
@@ -599,7 +599,7 @@ describe("custom agent settings availability", () => {
     (agentId) => {
       mocks.agentInstall = true;
       expect(
-        routeHook(`/ml/omnigent-embed/settings/custom-agents/${encodeURIComponent(agentId)}`),
+        routeHook(`/ml/pantheon-embed/settings/custom-agents/${encodeURIComponent(agentId)}`),
       ).toEqual({
         inSettings: true,
         section: "custom-agents",
@@ -651,7 +651,7 @@ describe("custom agent settings availability", () => {
     expect(
       groups.flatMap((group) => group.items).filter((item) => item.id === "harnesses"),
     ).toHaveLength(1);
-    expect(routeHook("/ml/omnigent-embed/settings/custom-agents/agent-1")).toEqual({
+    expect(routeHook("/ml/pantheon-embed/settings/custom-agents/agent-1")).toEqual({
       inSettings: true,
       section: "custom-agents",
       agentId: "agent-1",

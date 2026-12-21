@@ -83,7 +83,7 @@ def test_host_advertises_and_updates_acp_workspace_file_mentions(
     )
 
     # Flip the flags on the host and reconnect with the same identity.
-    initial_cfg_path = tmp_path / "initial" / "home" / ".omnigent" / "config.yaml"
+    initial_cfg_path = tmp_path / "initial" / "home" / ".pantheon" / "config.yaml"
     updated_config = yaml.safe_load(initial_cfg_path.read_text())
     updated_config.pop("host", None)
     for agent in updated_config["acp"]["agents"]:

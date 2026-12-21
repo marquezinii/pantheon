@@ -63,15 +63,15 @@ def _script_first_turn(mock_url: str, nonce: str, title: str) -> str:
 
 
 def _title_request_instructions(mock_url: str, nonce: str) -> list[str]:
-    """Return the system prompt of each Omnigent title request for ``nonce``."""
+    """Return the system prompt of each Pantheon title request for ``nonce``."""
     requests = httpx.get(f"{mock_url}/mock/requests", timeout=10.0).json()["requests"]
     systems = [
         _system_text(body) for body in requests if f"{_PROMPT_PREFIX} {nonce}" in json.dumps(body)
     ]
-    # The Claude CLI also names sessions itself; only Omnigent's title prompt
+    # The Claude CLI also names sessions itself; only Pantheon's title prompt
     # carries this data-boundary sentence.
     title_systems = [text for text in systems if _TITLE_PROMPT_MARKER in text]
-    assert title_systems, f"expected an Omnigent title request for {nonce}"
+    assert title_systems, f"expected an Pantheon title request for {nonce}"
     return title_systems
 
 
@@ -84,7 +84,7 @@ def _system_text(body: dict) -> str:
 
 def _hold_for_recording(page: Page, milliseconds: int) -> None:
     """Keep a step on screen long enough to read in a recorded run."""
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         page.wait_for_timeout(milliseconds)
 
 

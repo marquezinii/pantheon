@@ -23,7 +23,7 @@ function oidcError(code, message, extra = {}) {
 
 /**
  * A server route under the server URL's mount, e.g. `/auth/login` on
- * `https://host/omnigent/` → `https://host/omnigent/auth/login`.
+ * `https://host/pantheon/` → `https://host/pantheon/auth/login`.
  *
  * @param {string} serverUrl
  * @param {string} routePath An absolute route path.
@@ -112,19 +112,19 @@ async function signInWithBrowser(serverUrl, { signal, openExternal } = {}) {
           code_challenge_method: "S256",
         })}`,
       openExternal: openExternal ?? ((url) => shell.openExternal(url)),
-      onOpened: () => console.log("[omnigent] oidc sign-in: opened system browser"),
+      onOpened: () => console.log("[pantheon] oidc sign-in: opened system browser"),
       pages: {
         received: [
           "Sign-in received",
-          "Return to Omnigent to finish connecting, then close this tab.",
+          "Return to Pantheon to finish connecting, then close this tab.",
         ],
         failed: [
           "Sign-in was not completed",
-          "Close this tab and try connecting again in Omnigent.",
+          "Close this tab and try connecting again in Pantheon.",
         ],
         incomplete: [
           "Sign-in could not be completed",
-          "Close this tab and try connecting again in Omnigent.",
+          "Close this tab and try connecting again in Pantheon.",
         ],
       },
       signal,
@@ -171,7 +171,7 @@ async function signInWithBrowser(serverUrl, { signal, openExternal } = {}) {
     // A server without refresh grants: an older grant for this origin is stale.
     store.remove(origin);
   }
-  console.log("[omnigent] oidc sign-in: signed in", {
+  console.log("[pantheon] oidc sign-in: signed in", {
     origin,
     refreshGrant: Boolean(body.refresh_token),
   });
@@ -245,11 +245,11 @@ async function revoke(serverUrl, origin, entry) {
     });
     if (status < 200 || status >= 300) {
       console.warn(
-        `[omnigent] oidc sign-out: revoking the grant for ${origin} returned HTTP ${status}`,
+        `[pantheon] oidc sign-out: revoking the grant for ${origin} returned HTTP ${status}`,
       );
     }
   } catch (error) {
-    console.warn(`[omnigent] oidc sign-out: could not revoke the grant for ${origin}`, error.code);
+    console.warn(`[pantheon] oidc sign-out: could not revoke the grant for ${origin}`, error.code);
   }
 }
 

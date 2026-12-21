@@ -1,16 +1,16 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  name: omnigent-sandbox-warm-pool
-  namespace: omnigent-sandboxes
+  name: pantheon-sandbox-warm-pool
+  namespace: pantheon-sandboxes
   labels:
-    app.kubernetes.io/name: omnigent
+    app.kubernetes.io/name: pantheon
     app.kubernetes.io/component: server
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
-  name: omnigent-sandbox-warm-pool
+  name: pantheon-sandbox-warm-pool
 subjects:
   - kind: ServiceAccount
-    name: omnigent-server
-    namespace: omnigent
+    name: pantheon-server
+    namespace: pantheon

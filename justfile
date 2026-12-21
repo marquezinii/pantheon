@@ -4,7 +4,7 @@ default:
 export FASTLANE_SKIP_UPDATE_CHECK := "1"
 
 # iOS simulator name override (default: an available iPhone, preferring a booted one)
-DEVICE := env("OMNIGENT_IOS_SIMULATOR", "")
+DEVICE := env("PANTHEON_IOS_SIMULATOR", "")
 
 # --- uv Python env ---
 
@@ -202,7 +202,7 @@ electron-run *flags:
         esac
     done
     if [ "$reset_state" = 1 ]; then
-        echo "--reset-state will UNINSTALL the omnigent CLI and remove the desktop"
+        echo "--reset-state will UNINSTALL the pantheon CLI and remove the desktop"
         echo "app's data (session cookies, recent servers) for a fresh-user test."
         read -r -p 'Type "yes" to proceed: ' reply
         [ "$reply" = "yes" ] || { echo "Aborted."; exit 1; }
@@ -213,7 +213,7 @@ electron-run *flags:
         arm64) archdir="mac-arm64" ;;
         *) archdir="mac" ;;  # electron-builder names the x64 output "mac"
     esac
-    find_app() { ls -d "web/electron/dist-dev/$archdir/Omnigent Dev.app" 2>/dev/null | head -1 || true; }
+    find_app() { ls -d "web/electron/dist-dev/$archdir/Pantheon Dev.app" 2>/dev/null | head -1 || true; }
     app="$(find_app)"
     if [ "$rebuild" = 1 ] || [ -z "$app" ]; then
         echo "Building the packaged app (this takes a few minutes)…"
@@ -222,9 +222,9 @@ electron-run *flags:
         app="$(find_app)"
     fi
     [ -n "$app" ] || { echo "No $archdir build found after building."; exit 1; }
-    echo "Quitting any running Omnigent Dev…"
-    osascript -e 'quit app "Omnigent Dev"' 2>/dev/null || true
-    pkill -x 'Omnigent Dev' 2>/dev/null || true
+    echo "Quitting any running Pantheon Dev…"
+    osascript -e 'quit app "Pantheon Dev"' 2>/dev/null || true
+    pkill -x 'Pantheon Dev' 2>/dev/null || true
     sleep 1
     if [ "$reset_state" = 1 ]; then
         # Uninstall the CLI. The shared uninstaller exits non-zero both when no
@@ -235,21 +235,21 @@ electron-run *flags:
         # half-reset can't masquerade as a clean fresh-user state.
         sh scripts/uninstall_oss.sh cli --yes || true
         hash -r 2>/dev/null || true
-        if command -v omnigent >/dev/null 2>&1; then
-            echo "CLI uninstall did not remove 'omnigent' (still on PATH). Aborting" >&2
+        if command -v pantheon >/dev/null 2>&1; then
+            echo "CLI uninstall did not remove 'pantheon' (still on PATH). Aborting" >&2
             echo "before touching app data. Remove it manually, then retry." >&2
             exit 1
         fi
         # Wipe the desktop app data directly so a fresh-user reset works even with
         # no CLI installed (the uninstaller's global guard skips desktop-data in
         # that case). Intentional destroy — see the confirmation above.
-        rm -rf "$HOME/Library/Application Support/Omnigent Dev" \
-               "$HOME/Library/Caches/Omnigent Dev" \
-               "$HOME/Library/Logs/Omnigent Dev"
+        rm -rf "$HOME/Library/Application Support/Pantheon Dev" \
+               "$HOME/Library/Caches/Pantheon Dev" \
+               "$HOME/Library/Logs/Pantheon Dev"
     fi
     if [ "$v2" = 1 ]; then
         echo "Launching $app (v2 flow forced)"
-        open -n "$app" --env OMNIGENT_SERVER_SELECTOR_V2=1
+        open -n "$app" --env PANTHEON_SERVER_SELECTOR_V2=1
     else
         echo "Launching $app"
         open -n "$app"
@@ -259,15 +259,15 @@ electron-run *flags:
 #   import                              copy this Mac's MDM values for the release app
 #   show | clear
 # Relaunch to apply. Real MDM profiles and release builds are untouched.
-# Test managed preferences for local builds (ai.omnigent.desktop-dev).
+# Test managed preferences for local builds (ai.pantheon.desktop-dev).
 [group('electron')]
 [positional-arguments]
 electron-mdm cmd="show" *args:
     #!/usr/bin/env bash
     set -euo pipefail
     [ "$(uname)" = "Darwin" ] || { echo "electron-mdm is macOS-only."; exit 1; }
-    domain=ai.omnigent.desktop-dev
-    managed="/Library/Managed Preferences/ai.omnigent.desktop.plist"
+    domain=ai.pantheon.desktop-dev
+    managed="/Library/Managed Preferences/ai.pantheon.desktop.plist"
     usage="usage: just electron-mdm [set <url>[,<url>...] [--internal] | import | show | clear]"
     unset_all() {
         defaults delete "$domain" serverUrls 2>/dev/null || true
@@ -292,7 +292,7 @@ electron-mdm cmd="show" *args:
             [ "$internal" = 0 ] || defaults write "$domain" databricksInternalFeaturesEnabled -bool true
             ;;
         import)
-            [ -r "$managed" ] || { echo "No managed preferences for ai.omnigent.desktop on this Mac."; exit 1; }
+            [ -r "$managed" ] || { echo "No managed preferences for ai.pantheon.desktop on this Mac."; exit 1; }
             # import merges, so drop the old values first for an exact copy.
             unset_all
             defaults import "$domain" "$managed"
@@ -326,10 +326,10 @@ typecheck-python: _ensure-uv
 
 [group('lint')]
 lint-ts:
-    pnpm install --frozen-lockfile --filter web --filter omnigent-vscode
+    pnpm install --frozen-lockfile --filter web --filter pantheon-vscode
     pnpm --filter web run lint
     pnpm --filter web run type-check
-    pnpm --filter omnigent-vscode run type-check
+    pnpm --filter pantheon-vscode run type-check
 
 # --- Lockfile maintenance ---
 

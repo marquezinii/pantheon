@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner.terminal import TerminalInstance
+from pantheon.inner.terminal import TerminalInstance
 
 # Look where hosts install tmux as well.
 os.environ["PATH"] = os.pathsep.join(

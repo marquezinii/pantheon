@@ -12,7 +12,7 @@ import httpx
 import pytest
 from playwright.sync_api import expect
 
-from omnigent.db.utils import builtin_agent_id
+from pantheon.db.utils import builtin_agent_id
 from tests._helpers.codex_plugins import install_codex_plugin
 from tests._helpers.host import isolated_host
 from tests._helpers.native_session import create_native_session
@@ -25,7 +25,7 @@ def test_plugin_skill_in_both_composers_after_inventory_failure(
     tmp_path: Path,
     output_path: str,
 ) -> None:
-    codex = os.environ.get("OMNIGENT_CODEX_PATH") or shutil.which("codex")
+    codex = os.environ.get("PANTHEON_CODEX_PATH") or shutil.which("codex")
     if not codex:
         pytest.skip("Codex CLI required for real plugin discovery")
     home, workspace, marketplace = (tmp_path / name for name in ("codex", "workspace", "market"))
@@ -62,8 +62,8 @@ def test_plugin_skill_in_both_composers_after_inventory_failure(
             live_server,
             name="Plugin skill test host",
             env={
-                "OMNIGENT_RUNNER_ZYGOTE": "0",
-                "OMNIGENT_CODEX_PATH": codex,
+                "PANTHEON_RUNNER_ZYGOTE": "0",
+                "PANTHEON_CODEX_PATH": codex,
                 "CODEX_HOME": str(home),
                 "OPENAI_API_KEY": "mock-key",
                 "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
@@ -80,7 +80,7 @@ def test_plugin_skill_in_both_composers_after_inventory_failure(
         try:
             page = request.getfixturevalue("page")
             page.add_init_script(
-                f"localStorage.setItem('omnigent:imports-reviewed:{host.host_id}', 'true')"
+                f"localStorage.setItem('pantheon:imports-reviewed:{host.host_id}', 'true')"
             )
             page.goto(f"{live_server}/c/{session_id}")
             composer = page.get_by_label("Message the agent")
@@ -94,9 +94,9 @@ def test_plugin_skill_in_both_composers_after_inventory_failure(
 
             # Restore the user's previous choice; picker interaction is covered separately.
             preferences = {
-                "omnigent:recent-workspaces": json.dumps({host.host_id: [str(workspace)]}),
-                "omnigent:last-agent-id": builtin_agent_id("codex-native-ui"),
-                "omnigent:last-host-choice": host.host_id,
+                "pantheon:recent-workspaces": json.dumps({host.host_id: [str(workspace)]}),
+                "pantheon:last-agent-id": builtin_agent_id("codex-native-ui"),
+                "pantheon:last-host-choice": host.host_id,
             }
             page.add_init_script(
                 f"for (const [key, value] of Object.entries({json.dumps(preferences)})) "

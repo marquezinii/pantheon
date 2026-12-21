@@ -1,5 +1,5 @@
 ---
-service: omnigent
+service: pantheon
 created: 2026-10-21
 ---
 
@@ -9,7 +9,7 @@ created: 2026-10-21
 
 Let customers offer centrally managed sandbox profiles through their existing
 sandbox plugin. The provider decides which profiles each user may use and
-authorizes every launch without an Omnigent team directory.
+authorizes every launch without an Pantheon team directory.
 
 ## Context
 
@@ -21,7 +21,7 @@ provider-owned choices and immutable session/host references.
 
 - R1: Providers can list authorized profile metadata for a trusted user and workspace.
 - R2: Providers authorize and configure each selected revision before allocation or resume.
-- R3: Provider-managed catalogs require an explicit selection and are read-only in Omnigent.
+- R3: Provider-managed catalogs require an explicit selection and are read-only in Pantheon.
 - R4: Forks, host reuse, wake, and replacement recheck access to the saved selection.
 - R5: Keep deployment-default behavior for providers that do not opt in.
 - R6: Persist only profile references and execution identity for provider-managed sessions;
@@ -30,7 +30,7 @@ provider-owned choices and immutable session/host references.
 ## Clarifications
 
 - Q1: Where do Okta, Google Groups, and customer authorization rules live?
-  A1: Inside the customer's sandbox provider; Omnigent has no team-provider API.
+  A1: Inside the customer's sandbox provider; Pantheon has no team-provider API.
 - Q2: What happens after a provider removes or changes a profile revision?
   A2: The provider decides whether that exact revision remains usable. Denial blocks
   subsequent launches and wakes; it does not terminate an already running sandbox.
@@ -108,7 +108,7 @@ execution identity. Listing is advisory; selection is the enforcement boundary.
 - [x] T-val: Verify authorization, lifecycle, legacy regressions, and UI behavior;
   run pre-commit.
 
-This feature requires the server opt-in `OMNIGENT_FEATURES=sandbox_profiles`
+This feature requires the server opt-in `PANTHEON_FEATURES=sandbox_profiles`
 and a configured provider that declares `manages_profiles = True`. Existing
 providers and servers without the flag keep their default launch behavior.
 Flag-off clients never fetch profile catalogs or submit a restored selection.

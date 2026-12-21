@@ -11,15 +11,15 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from omnigent_client import OmnigentError, RegisteredAgent
-from omnigent_client._sessions import Session
-from omnigent_ui_sdk import TerminalHost
+from pantheon_client import PantheonError, RegisteredAgent
+from pantheon_client._sessions import Session
+from pantheon_ui_sdk import TerminalHost
 
-import omnigent.host.identity as identity
-from omnigent import session_host
-from omnigent.chat import _server_headers
-from omnigent.cli_auth import open_sdk_client
-from omnigent.repl._repl import _SessionsChatReplAdapter
+import pantheon.host.identity as identity
+from pantheon import session_host
+from pantheon.chat import _server_headers
+from pantheon.cli_auth import open_sdk_client
+from pantheon.repl._repl import _SessionsChatReplAdapter
 
 FIRST_SESSION = "a1" * 16
 NEXT_SESSION = "b2" * 16
@@ -193,7 +193,7 @@ async def test_remote_repl_runner_startup_uses_sdk_host_policy(
             assert requests == ["GET /v1/runners", "GET /v1/hosts"]
             assert adapter.session_id is None
         elif scenario == "launch-error":
-            with pytest.raises(OmnigentError, match="Host launch refused"):
+            with pytest.raises(PantheonError, match="Host launch refused"):
                 await adapter._ensure_session()
             assert adapter.session_id is None
         else:
@@ -275,8 +275,8 @@ async def test_new_session_does_not_inherit_previous_launch_routing(
     monkeypatch.setattr(
         identity, "load_host_identity_if_present", lambda: SimpleNamespace(host_id="host_local")
     )
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", "host_unrelated")
+    monkeypatch.setenv("PANTHEON_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("PANTHEON_RUNNER_SLICE_KEY", "host_unrelated")
     first = {
         "id": FIRST_SESSION,
         "agent_id": "ag_selected",
@@ -307,7 +307,7 @@ async def test_new_session_does_not_inherit_previous_launch_routing(
     def handler(request: httpx.Request) -> httpx.Response:
         method, path, host, body = next(responses)
         assert (request.method, request.url.path) == (method, path)
-        assert request.headers.get("X-Databricks-Omnigent-Slice-Key") == host
+        assert request.headers.get("X-Databricks-Pantheon-Slice-Key") == host
         if method == "POST":
             created.append(json.loads(request.content))
         if method == "PATCH":

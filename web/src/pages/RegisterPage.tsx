@@ -80,7 +80,7 @@ export function RegisterPage() {
       <div className="space-y-1 text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Create your account</h1>
         <p className="text-ui text-muted-foreground">
-          You were invited to join this Omnigent server.
+          You were invited to join this Pantheon server.
         </p>
       </div>
 
@@ -190,8 +190,8 @@ export function RegisterPage() {
       // Centered auth page (no header / native bars): just keep the card clear
       // of the notch + home indicator. 0 off the iOS shell. See index.css.
       style={{
-        paddingTop: "var(--omnigent-safe-top)",
-        paddingBottom: "var(--omnigent-safe-bottom)",
+        paddingTop: "var(--pantheon-safe-top)",
+        paddingBottom: "var(--pantheon-safe-bottom)",
       }}
     >
       <div className="w-full max-w-sm space-y-6">{body}</div>

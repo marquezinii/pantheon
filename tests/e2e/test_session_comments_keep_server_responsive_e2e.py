@@ -68,7 +68,7 @@ def _slow_comments(conn, cursor, statement, parameters, context, executemany):
     time.sleep(seconds)
 
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """

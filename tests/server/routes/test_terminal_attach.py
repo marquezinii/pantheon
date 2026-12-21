@@ -28,31 +28,31 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
-from omnigent.entities import Conversation, SessionPermission
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.runner.routing import RunnerRouter
-from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-from omnigent.runtime import (
+from pantheon.entities import Conversation, SessionPermission
+from pantheon.inner.terminal import TerminalInstance
+from pantheon.runner.routing import RunnerRouter
+from pantheon.runner.transports.ws_tunnel.registry import TunnelRegistry
+from pantheon.runtime import (
     _globals,
     set_runner_client,
     set_runner_router,
     set_runner_ws_factory,
 )
-from omnigent.server._runner_ws_tunnel import (
+from pantheon.server._runner_ws_tunnel import (
     RunnerUnavailableWSError,
     make_tunnel_ws_factory,
 )
-from omnigent.server.auth import (
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_OWNER,
     LEVEL_READ,
     RESERVED_USER_PUBLIC,
     UnifiedAuthProvider,
 )
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes.terminal_attach import create_terminal_attach_router
-from omnigent.terminals import TerminalRegistry
-from omnigent.terminals.ws_common import WS_CLOSE_INTERNAL_ERROR, WS_CLOSE_WRONG_REPLICA
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes.terminal_attach import create_terminal_attach_router
+from pantheon.terminals import TerminalRegistry
+from pantheon.terminals.ws_common import WS_CLOSE_INTERNAL_ERROR, WS_CLOSE_WRONG_REPLICA
 from tests._helpers.websocket import receive_json_before
 from tests.budgets import budget
 from tests.debug_log_helpers import capture_debug_rows
@@ -177,7 +177,7 @@ def server_registry(tmp_path: Path) -> Iterator[TerminalRegistry]:
     Install a fresh :class:`TerminalRegistry` as the server's
     runtime singleton for the duration of the test.
 
-    The route reads via :func:`omnigent.runtime.get_terminal_registry`,
+    The route reads via :func:`pantheon.runtime.get_terminal_registry`,
     which dereferences the module-level singleton. Tests install
     their own registry and restore the prior value at teardown so
     they're isolated from each other and from any leftover state
@@ -496,7 +496,7 @@ def _interactive_attach(conv_store: Any, perm_store: Any, user: str) -> None:
 @pytest.mark.parametrize("tracked", [True, False])
 async def test_an_interactive_attach_reads_its_session_once(tracked: bool) -> None:
     """The provenance check reuses the row the access check read."""
-    from omnigent.chrome_browser_desktop_binding import PROVENANCE_TRACKED_LABEL_KEY
+    from pantheon.chrome_browser_desktop_binding import PROVENANCE_TRACKED_LABEL_KEY
 
     conv_store = _CountingConversationStore()
     conv_store.add("conv_alice", labels={PROVENANCE_TRACKED_LABEL_KEY: "1"} if tracked else {})
@@ -510,11 +510,11 @@ async def test_an_interactive_attach_reads_its_session_once(tracked: bool) -> No
 
 async def test_an_ownership_change_after_an_attach_is_authorized_still_marks_it() -> None:
     """The reused row carries no ownership: the provenance check reads the grant itself."""
-    from omnigent.chrome_browser_desktop_binding import (
+    from pantheon.chrome_browser_desktop_binding import (
         FOREIGN_INPUT_LABEL_KEY,
         PROVENANCE_TRACKED_LABEL_KEY,
     )
-    from omnigent.server.routes import terminal_attach
+    from pantheon.server.routes import terminal_attach
 
     conv_store = _CountingConversationStore()
     conv_store.add("conv_alice", labels={PROVENANCE_TRACKED_LABEL_KEY: "1"})
@@ -709,13 +709,13 @@ async def test_attach_terminal_tunnel_factory_failure_close_code(
     if runtime_failure:
         from unittest.mock import Mock
 
-        from omnigent.errors import ErrorCode, OmnigentError
-        from omnigent.server.runtime_compatibility import RuntimeSupportError
+        from pantheon.errors import ErrorCode, PantheonError
+        from pantheon.server.runtime_compatibility import RuntimeSupportError
 
         failure = (
             RuntimeSupportError("Cannot load /example/agent.yaml", code=ErrorCode.CONFLICT)
             if runtime_failure == "bundle"
-            else OmnigentError("TCP egress support", code=ErrorCode.RUNNER_CAPABILITY_MISMATCH)
+            else PantheonError("TCP egress support", code=ErrorCode.RUNNER_CAPABILITY_MISMATCH)
         )
         monkeypatch.setattr(
             router,
@@ -747,7 +747,7 @@ async def test_attach_terminal_await_launch_waits_for_waking_runner(
     Without the flag the same miss closes 1013 at once and the browser re-dials
     on its backoff; with it, the relay retries until the runner's tunnel is up.
     """
-    monkeypatch.setattr("omnigent.server.routes.terminal_attach._RUNNER_WS_RETRY_S", 0.01)
+    monkeypatch.setattr("pantheon.server.routes.terminal_attach._RUNNER_WS_RETRY_S", 0.01)
     pty_bytes = b"$ "
     connected = _FakeRunnerWSFactory(_FakeRunnerWSConn(outgoing=[pty_bytes]))
     attempts: list[str] = []
@@ -772,8 +772,8 @@ async def test_attach_terminal_await_launch_gives_up_on_a_runner_that_never_conn
     app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Past the launch wait, an unavailable runner still closes 1013 for a re-dial."""
-    monkeypatch.setattr("omnigent.server.routes.terminal_attach._RUNNER_WS_RETRY_S", 0.01)
-    monkeypatch.setattr("omnigent.entities.session_resources.TERMINAL_LAUNCH_ATTACH_WAIT_S", 0.1)
+    monkeypatch.setattr("pantheon.server.routes.terminal_attach._RUNNER_WS_RETRY_S", 0.01)
+    monkeypatch.setattr("pantheon.entities.session_resources.TERMINAL_LAUNCH_ATTACH_WAIT_S", 0.1)
     attempts: list[str] = []
 
     def offline_factory(runner_path: str) -> object:
@@ -951,7 +951,7 @@ async def test_attach_terminal_local_fallback_uses_control_mode(
         calls.append((socket_path, tmux_target, read_only))
 
     monkeypatch.setattr(
-        "omnigent.server.routes.terminal_attach.bridge_tmux_control_to_websocket",
+        "pantheon.server.routes.terminal_attach.bridge_tmux_control_to_websocket",
         fake_control,
     )
 
@@ -978,10 +978,10 @@ async def test_attach_terminal_local_fallback_await_launch_waits_for_registratio
         await websocket.close()
 
     monkeypatch.setattr(
-        "omnigent.server.routes.terminal_attach.bridge_tmux_control_to_websocket",
+        "pantheon.server.routes.terminal_attach.bridge_tmux_control_to_websocket",
         fake_control,
     )
-    from omnigent.entities import session_resources
+    from pantheon.entities import session_resources
 
     real_lookup = session_resources.resolve_terminal_entry_by_resource_id
     lookups: list[str] = []

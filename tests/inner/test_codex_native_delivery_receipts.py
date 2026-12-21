@@ -12,20 +12,20 @@ from unittest.mock import AsyncMock
 import pytest
 from websockets.asyncio.server import ServerConnection, serve
 
-import omnigent.inner.codex_native_executor as native_executor
-from omnigent.harnesses.codex_native.app_server import CodexAppServerClient, CodexParams
-from omnigent.harnesses.codex_native.bridge import (
+import pantheon.inner.codex_native_executor as native_executor
+from pantheon.harnesses.codex_native.app_server import CodexAppServerClient, CodexParams
+from pantheon.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     read_bridge_startup_failure,
     read_bridge_state,
     write_bridge_state,
 )
-from omnigent.inner.codex_native_executor import CodexNativeExecutor
-from omnigent.inner.executor import InjectionDeliveryAmbiguous
-from omnigent.native.input_diagnostics import input_delivery_scope
-from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
-from omnigent.runtime.harnesses._scaffold import TurnContext
-from omnigent.server.schemas import CreateResponseRequest
+from pantheon.inner.codex_native_executor import CodexNativeExecutor
+from pantheon.inner.executor import InjectionDeliveryAmbiguous
+from pantheon.native.input_diagnostics import input_delivery_scope
+from pantheon.runtime.harnesses._executor_adapter import ExecutorAdapter
+from pantheon.runtime.harnesses._scaffold import TurnContext
+from pantheon.server.schemas import CreateResponseRequest
 from tests.budgets import budget
 
 

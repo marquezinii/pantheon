@@ -12,7 +12,7 @@ from websockets.asyncio.client import ClientConnection
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosedError
 
-from omnigent.harnesses.codex_native.app_server import CodexAppServerClient
+from pantheon.harnesses.codex_native.app_server import CodexAppServerClient
 
 
 @pytest.mark.parametrize(

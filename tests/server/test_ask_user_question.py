@@ -1,6 +1,6 @@
 """Unit tests for the shared AskUserQuestion structured-extraction helper."""
 
-from omnigent.server.ask_user_question import structured_ask_user_question
+from pantheon.server.ask_user_question import structured_ask_user_question
 
 
 def test_basic_question_with_dict_options() -> None:

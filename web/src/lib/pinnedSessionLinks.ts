@@ -39,7 +39,7 @@ const samePin = (left: PinnedSessionLink, right: PinnedSessionLink) => {
 };
 
 const list = createDeviceRecentList<PinnedSessionLink>({
-  storagePrefix: "omnigent:pinned-session-links",
+  storagePrefix: "pantheon:pinned-session-links",
   field: "pins",
   maxItems: MAX_PINNED_SESSION_LINKS,
   maxScopes: MAX_PINNED_SESSIONS,

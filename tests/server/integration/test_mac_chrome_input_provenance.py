@@ -14,18 +14,18 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.chrome_browser_desktop_binding import (
+from pantheon.chrome_browser_desktop_binding import (
     FOREIGN_INPUT_LABEL_KEY,
     PROVENANCE_TRACKED_LABEL_KEY,
     RETIRED_PROVENANCE_TRACKED_LABEL_KEY,
     new_desktop_binding,
 )
-from omnigent.errors import OmnigentError
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, RESERVED_USER_PUBLIC
-from omnigent.server.routes._sessions.common import _ALLOWED_EVENT_TYPES
-from omnigent.stores.conversation_store import CHROME_BROWSER_DESKTOP_DEVICE_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.errors import PantheonError
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, RESERVED_USER_PUBLIC
+from pantheon.server.routes._sessions.common import _ALLOWED_EVENT_TYPES
+from pantheon.stores.conversation_store import CHROME_BROWSER_DESKTOP_DEVICE_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.server.integration.test_browser_action_bridge import _drain_until_action_request
 from tests.server.integration.test_session_orchestration import (  # noqa: F401 (fixtures)
     _send,
@@ -98,7 +98,7 @@ async def test_a_peer_messages_provenance_check_reuses_the_sources_reads(
     import dataclasses
     from collections import Counter
 
-    from omnigent.server.feature_flags import Feature
+    from pantheon.server.feature_flags import Feature
     from tests._helpers.statements import is_write_statement, recorded_statements
 
     source, target, _captured = peers
@@ -492,7 +492,7 @@ async def test_writes_are_marked_under_a_mount_prefix(
     peers: tuple[dict[str, Any], dict[str, Any], dict[str, Any]],
     db_uri: str,
 ) -> None:
-    """A host app may mount this one under a prefix, e.g. ``/omnigent``."""
+    """A host app may mount this one under a prefix, e.g. ``/pantheon``."""
     from starlette.applications import Starlette
     from starlette.routing import Mount
 
@@ -500,14 +500,14 @@ async def test_writes_are_marked_under_a_mount_prefix(
     permissions = SqlAlchemyPermissionStore(db_uri)
     permissions.ensure_user("admin")
     permissions.set_admin("admin", True)
-    host = Starlette(routes=[Mount("/omnigent", app=auth_app)])
+    host = Starlette(routes=[Mount("/pantheon", app=auth_app)])
 
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=host, raise_app_exceptions=False),
         base_url="http://test",
     ) as person:
         posted = await person.post(
-            f"/omnigent/v1/sessions/{target['id']}/events",
+            f"/pantheon/v1/sessions/{target['id']}/events",
             json=_MESSAGE,
             headers={"X-Forwarded-Email": "admin"},
         )
@@ -546,7 +546,7 @@ async def test_a_session_launched_by_an_agent_others_can_steer_is_marked(
 ) -> None:
     from collections import Counter
 
-    from omnigent.server.routes._mac_chrome_input import launched_session_labels
+    from pantheon.server.routes._mac_chrome_input import launched_session_labels
     from tests._helpers.statements import is_write_statement, recorded_statements
 
     source_row, _target, _captured = peers
@@ -600,8 +600,8 @@ async def test_typing_into_a_terminal_marks_the_session_unless_the_owner_does(
     tracked: bool,
 ) -> None:
     """An untracked tree can't drive Mac Chrome, so it's never marked."""
-    from omnigent.server.auth import UnifiedAuthProvider
-    from omnigent.server.routes.terminal_attach import _mark_writable_attach_by_non_owner
+    from pantheon.server.auth import UnifiedAuthProvider
+    from pantheon.server.routes.terminal_attach import _mark_writable_attach_by_non_owner
 
     _source, target, _captured = peers
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -635,7 +635,7 @@ async def test_a_tracked_tree_is_marked_whatever_the_writers_flag_reads(
     The flag reading off for these writers stands for it being turned off, ramped per user,
     or failing closed; the session was stamped while it was on, so their input still counts.
     """
-    from omnigent.server.feature_flags import FeatureFlags
+    from pantheon.server.feature_flags import FeatureFlags
 
     _source, target, _captured = peers
     assert _tracked(db_uri, target["id"])
@@ -681,8 +681,8 @@ async def test_the_write_middleware_reads_little_and_writes_a_mark_once(
     peers: tuple[dict[str, Any], dict[str, Any], dict[str, Any]],
     db_uri: str,
 ) -> None:
-    from omnigent.server.auth import UnifiedAuthProvider
-    from omnigent.server.routes._mac_chrome_input import ForeignSessionWriteMiddleware
+    from pantheon.server.auth import UnifiedAuthProvider
+    from pantheon.server.routes._mac_chrome_input import ForeignSessionWriteMiddleware
     from tests._helpers.statements import is_write_statement, recorded_statements
 
     _source, target, _captured = peers
@@ -755,8 +755,8 @@ def _session_write_scope(app: FastAPI, path: str, user: str) -> dict[str, Any]:
 def _route_granting_edit(granted: bool = True) -> Any:
     """A session write route whose own authorization grants (or refuses) its caller edit
     access, as a real route's check reports it; it reads nothing itself."""
-    from omnigent.server.auth import LEVEL_EDIT as EDIT
-    from omnigent.server.permissions import report_authorized
+    from pantheon.server.auth import LEVEL_EDIT as EDIT
+    from pantheon.server.permissions import report_authorized
 
     async def route(scope: Any, _receive: Any, _send: Any) -> None:
         if granted:
@@ -767,8 +767,8 @@ def _route_granting_edit(granted: bool = True) -> Any:
 
 
 def _foreign_write_middleware(db_uri: str, route: Any = None) -> Any:
-    from omnigent.server.auth import UnifiedAuthProvider
-    from omnigent.server.routes._mac_chrome_input import ForeignSessionWriteMiddleware
+    from pantheon.server.auth import UnifiedAuthProvider
+    from pantheon.server.routes._mac_chrome_input import ForeignSessionWriteMiddleware
 
     return ForeignSessionWriteMiddleware(
         route or _route_granting_edit(),
@@ -800,7 +800,7 @@ async def test_an_editors_write_reads_its_grant_once(
 
     async def write() -> tuple[int, int]:
         """The session-row reads and access reads one write makes."""
-        from omnigent.server.sharing_settings import (
+        from pantheon.server.sharing_settings import (
             PublicSharingMaxLevel,
             public_sharing_policy_scope,
         )
@@ -836,7 +836,7 @@ async def test_a_project_only_editors_write_is_marked_off_the_event_loop(
     import asyncio
     import threading
 
-    from omnigent.server.permissions import check_session_access, project_session_access_scope
+    from pantheon.server.permissions import check_session_access, project_session_access_scope
 
     _source, target, _captured = peers
     SqlAlchemyPermissionStore(db_uri).ensure_user("member")
@@ -924,7 +924,7 @@ async def test_a_write_to_an_untracked_session_reads_its_row_once_and_marks_noth
     chrome_browser: bool,
 ) -> None:
     """It can never drive Mac Chrome, so there's nothing to record, flag on or off."""
-    from omnigent.server.feature_flags import FeatureFlags
+    from pantheon.server.feature_flags import FeatureFlags
     from tests._helpers.statements import is_write_statement, recorded_statements
 
     _source, target, _captured = peers
@@ -981,7 +981,7 @@ async def test_the_owner_cache_is_kept_per_workspace(
     db_uri: str,
 ) -> None:
     """Session ids repeat across workspaces, e.g. two imports of one external session."""
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     _source, target, _captured = peers
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -1011,7 +1011,7 @@ async def test_a_fork_of_an_untracked_tree_checks_no_owner_and_marks_nothing(
     db_uri: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.feature_flags import FeatureFlags
+    from pantheon.server.feature_flags import FeatureFlags
     from tests.server.integration.test_sessions_permissions import _create_session_as
 
     _source, target, _captured = peers
@@ -1088,7 +1088,7 @@ async def test_a_session_from_before_the_flag_was_on_stays_off_mac_chrome(
     db_uri: str,
 ) -> None:
     """An admin's write while the flag was off left no mark, so nothing proves it clean."""
-    from omnigent.server.feature_flags import FeatureFlags
+    from pantheon.server.feature_flags import FeatureFlags
     from tests.server.integration.test_sessions_permissions import _create_session_as
 
     _source, target, _captured = peers
@@ -1126,8 +1126,8 @@ async def test_a_client_cannot_set_or_clear_the_tracked_stamp(
 ) -> None:
     import json
 
-    from omnigent.policy_label_guard import reject_policy_label_writes
-    from omnigent.server.feature_flags import FeatureFlags
+    from pantheon.policy_label_guard import reject_policy_label_writes
+    from pantheon.server.feature_flags import FeatureFlags
     from tests.server.helpers import build_agent_bundle
 
     _source, target, _captured = peers
@@ -1164,7 +1164,7 @@ async def test_a_client_cannot_set_or_clear_the_tracked_stamp(
     assert created.status_code == 201, created.text
     assert not _tracked(db_uri, created.json()["session_id"])
 
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         reject_policy_label_writes([PROVENANCE_TRACKED_LABEL_KEY])
 
 
@@ -1231,8 +1231,8 @@ async def test_the_owners_fork_of_a_stamped_root_keeps_the_current_key_only(
         PROVENANCE_TRACKED_LABEL_KEY,
         RETIRED_PROVENANCE_TRACKED_LABEL_KEY,
         # Anything under the prefix, e.g. a later key, in any letter case.
-        "omnigent.chrome_browser.provenance_tracked.v3",
-        "Omnigent.Chrome_Browser.Provenance_Tracked.V2",
+        "pantheon.chrome_browser.provenance_tracked.v3",
+        "Pantheon.Chrome_Browser.Provenance_Tracked.V2",
     ],
 )
 async def test_a_client_can_set_or_clear_no_chrome_browser_label(
@@ -1244,8 +1244,8 @@ async def test_a_client_can_set_or_clear_no_chrome_browser_label(
 ) -> None:
     import json
 
-    from omnigent.policy_label_guard import reject_policy_label_writes
-    from omnigent.server.feature_flags import FeatureFlags
+    from pantheon.policy_label_guard import reject_policy_label_writes
+    from pantheon.server.feature_flags import FeatureFlags
     from tests.server.helpers import build_agent_bundle, create_test_agent
     from tests.server.routes.test_imports import _seed_claude_agent
 
@@ -1309,5 +1309,5 @@ async def test_a_client_can_set_or_clear_no_chrome_browser_label(
     ):
         assert store.get_labels(session, keys) == {}
 
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         reject_policy_label_writes([key])

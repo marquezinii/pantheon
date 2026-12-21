@@ -13,8 +13,8 @@ from websockets.asyncio.client import ClientConnection
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosedError, ConnectionClosedOK
 
-from omnigent.harnesses.codex_native import app_server
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.harnesses.codex_native import app_server
+from pantheon.harnesses.codex_native.app_server import (
     CodexAppServerClient,
     CodexAppServerResponseError,
 )

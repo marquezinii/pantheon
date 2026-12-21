@@ -1,4 +1,4 @@
-"""Boot a real Omnigent topology whose every network link runs through a FaultProxy.
+"""Boot a real Pantheon topology whose every network link runs through a FaultProxy.
 
 ::
 
@@ -71,7 +71,7 @@ from tests.e2e.resilience.lab.tls import TlsInterceptor
 T = TypeVar("T")
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_WEB_UI_DIST = _REPO_ROOT / "omnigent" / "server" / "static" / "web-ui"
+_WEB_UI_DIST = _REPO_ROOT / "pantheon" / "server" / "static" / "web-ui"
 _MODELS = json.loads(
     (_REPO_ROOT / "tests" / "server" / "integration" / "repro_models.json").read_text()
 )
@@ -265,7 +265,7 @@ def _status_log_tail(path: Path, root: Path) -> list[str]:
 
 # Ambient settings that would point lab processes at a developer's real
 # server, credentials or a parent Claude Code session.
-_STRIP_ENV_PREFIXES = ("OMNIGENT_", "DATABRICKS_", "ANTHROPIC_", "OPENAI_", "CLAUDE_", "CODEX_")
+_STRIP_ENV_PREFIXES = ("PANTHEON_", "DATABRICKS_", "ANTHROPIC_", "OPENAI_", "CLAUDE_", "CODEX_")
 _STRIP_ENV = frozenset(
     {
         "RUNNER_SERVER_URL",
@@ -283,8 +283,8 @@ _STRIP_ENV = frozenset(
 # Settings host-launched runners and their harnesses also need; the daemon's
 # runner allowlist drops unlisted names.
 _RUNNER_PASSTHROUGH = (
-    "OMNIGENT_LOCAL_SINGLE_USER",
-    "OMNIGENT_DISABLE_CATALOG_LOOKUP",
+    "PANTHEON_LOCAL_SINGLE_USER",
+    "PANTHEON_DISABLE_CATALOG_LOOKUP",
     "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
     "DISABLE_AUTOUPDATER",
     "HTTPS_PROXY",
@@ -307,7 +307,7 @@ LabFront = Literal["ingress", "direct"]
 class LabConfig:
     """How to build a lab.
 
-    :param mode: ``host`` runs the real ``omnigent host`` daemon, which launches
+    :param mode: ``host`` runs the real ``pantheon host`` daemon, which launches
         runners on demand; ``runner`` starts one runner directly (faster, no host link).
     :param front: How the server looks while it is down; see :data:`LabFront`.
     :param root: Directory for logs, databases and workspaces. Defaults to a new
@@ -629,7 +629,7 @@ class Lab:
     def _diagnostic_lifecycle(self) -> dict[str, Any]:
         """Limit retained file reads after complete path discovery and sorting."""
         records: list[dict[str, Any]] = []
-        paths = sorted(self._host_tmp.glob("omnigent-*/claude-native/*/lifecycle-*.json"))
+        paths = sorted(self._host_tmp.glob("pantheon-*/claude-native/*/lifecycle-*.json"))
         selected = paths[:128]
         for path in selected:
             try:
@@ -986,11 +986,11 @@ class Lab:
                 "PYTHONPATH": os.pathsep.join(pythonpath),
                 "NO_PROXY": "127.0.0.1,localhost,::1",
                 "no_proxy": "127.0.0.1,localhost,::1",
-                "OMNIGENT_AUTH_PROVIDER": "header",
-                "OMNIGENT_LOCAL_SINGLE_USER": "1",
-                "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-                "OMNIGENT_LOG_TO_STDERR": "1",
-                "OMNIGENT_DATA_DIR": str(self.root / "data"),
+                "PANTHEON_AUTH_PROVIDER": "header",
+                "PANTHEON_LOCAL_SINGLE_USER": "1",
+                "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
+                "PANTHEON_LOG_TO_STDERR": "1",
+                "PANTHEON_DATA_DIR": str(self.root / "data"),
                 "CLAUDE_CONFIG_DIR": str(self.root / "claude-config"),
                 "CODEX_HOME": str(self.root / "codex-config"),
                 "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
@@ -1072,15 +1072,15 @@ class Lab:
             },
         )
         env = self._base_env()
-        env["OMNIGENT_CONFIG_HOME"] = str(config_home)
+        env["PANTHEON_CONFIG_HOME"] = str(config_home)
         if self.config.mode == "runner":
-            env["OMNIGENT_RUNNER_TUNNEL_TOKEN"] = self._tunnel_token
+            env["PANTHEON_RUNNER_TUNNEL_TOKEN"] = self._tunnel_token
         if (_WEB_UI_DIST / "index.html").is_file():
-            env["OMNIGENT_WEB_UI_DIST"] = str(_WEB_UI_DIST)
+            env["PANTHEON_WEB_UI_DIST"] = str(_WEB_UI_DIST)
         argv = [
             sys.executable,
             "-m",
-            "omnigent.cli",
+            "pantheon.cli",
             "server",
             "--host",
             "127.0.0.1",
@@ -1143,7 +1143,7 @@ class Lab:
         env = self._base_env()
         env.update(
             {
-                "OMNIGENT_CONFIG_HOME": str(config_home),
+                "PANTHEON_CONFIG_HOME": str(config_home),
                 # Keep host inventory (skills, credentials, imports) off the
                 # developer's real home directory.
                 "HOME": str(self._host_home()),
@@ -1151,8 +1151,8 @@ class Lab:
                 # Harness HTTPS (model calls, telemetry) goes to the model proxy.
                 "HTTPS_PROXY": self.proxies.model.url,
                 "NODE_EXTRA_CA_CERTS": str(self._tls.ca_path),
-                "OMNIGENT_RUNNER_ENV_PASSTHROUGH": ",".join(_RUNNER_PASSTHROUGH),
-                "OMNIGENT_PROCESS_LOG_FILE": str(self.logs / f"{self.config.mode}-process.log"),
+                "PANTHEON_RUNNER_ENV_PASSTHROUGH": ",".join(_RUNNER_PASSTHROUGH),
+                "PANTHEON_PROCESS_LOG_FILE": str(self.logs / f"{self.config.mode}-process.log"),
             }
         )
         return env
@@ -1183,7 +1183,7 @@ class Lab:
         argv = [
             sys.executable,
             "-m",
-            "omnigent.host._daemon_entry",
+            "pantheon.host._daemon_entry",
             "--server",
             self.proxies.host.url,
         ]
@@ -1217,20 +1217,20 @@ class Lab:
         wait_for(_ready, timeout=_STARTUP_TIMEOUT_S, what="the host daemon to answer an RPC")
 
     def _start_runner(self) -> None:
-        from omnigent.runner.identity import token_bound_runner_id
+        from pantheon.runner.identity import token_bound_runner_id
 
         self.runner_id = token_bound_runner_id(self._tunnel_token)
         env = self._host_side_env()
         env.update(
             {
                 "RUNNER_SERVER_URL": self.proxies.host.url,
-                "OMNIGENT_RUNNER_ID": self.runner_id,
-                "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": self._tunnel_token,
-                "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
-                "OMNIGENT_RUNNER_WORKSPACE": str(self.workspace),
+                "PANTHEON_RUNNER_ID": self.runner_id,
+                "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": self._tunnel_token,
+                "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
+                "PANTHEON_RUNNER_WORKSPACE": str(self.workspace),
             }
         )
-        self._runner = self._spawn("runner", [sys.executable, "-m", "omnigent.runner._entry"], env)
+        self._runner = self._spawn("runner", [sys.executable, "-m", "pantheon.runner._entry"], env)
         assert self.observer is not None
         observer, runner = self.observer, self._runner
 

@@ -1,8 +1,8 @@
 # Native harnesses
 
-Omnigent runs twelve vendor coding CLIs as native harnesses. A user can start
+Pantheon runs twelve vendor coding CLIs as native harnesses. A user can start
 each one from the web new-session picker or from the command line with
-`omnigent <name>`, then chat with it in Omnigent while its own terminal runs
+`pantheon <name>`, then chat with it in Pantheon while its own terminal runs
 alongside. The harnesses share one set of user journeys (launch, sign-in state,
 model and effort choice, approvals, resume, terminal, and cleanup) but each
 implements them separately, so a fix for one harness does not reach the others.
@@ -12,7 +12,7 @@ implements them separately, so a fix for one harness does not reach the others.
 - `launch-web`: pick the harness in the new-session composer and start a session.
   For automatically created Claude agent terminals, `claude_empty_stdin_shell`
   (off by default) gives the Bash tool empty stdin through packaged shell scripts.
-  The runner reads the flag at each launch. Local `omnigent claude` commands and
+  The runner reads the flag at each launch. Local `pantheon claude` commands and
   REST-created terminals are excluded and keep their existing behavior.
 - `picker-curation`: server config `restrict_to_agent_names` limits and orders
   what New Chat offers, and `default_agent_name` pre-selects one for a user
@@ -32,9 +32,9 @@ implements them separately, so a fix for one harness does not reach the others.
   saved selections on edit. Project-settings pickers are unchanged.
 - `agent-instructions`: supported native startup paths preserve authored instructions
   and add shared guidance for showing workspace screenshots. On a fresh launch,
-  Claude Code reads Omnigent’s instructions and the caller’s final inline prompt,
+  Claude Code reads Pantheon’s instructions and the caller’s final inline prompt,
   in that order, from a private file via `--append-system-prompt-file`. On resume
-  or when the caller supplies a prompt file, Omnigent delivers its instructions
+  or when the caller supplies a prompt file, Pantheon delivers its instructions
   through `SessionStart` and Claude handles the caller’s prompt flags. Pi authors
   can keep or replace its base prompt and disable automatic context files.
 - `long-term-memory`: on a server with memory on, Claude Code, Codex, Pi and Antigravity
@@ -47,10 +47,10 @@ implements them separately, so a fix for one harness does not reach the others.
   a server without memory support, new sessions get neither the
   tools nor the note. `memory_search` is offered only when the server's memory
   backend can search; the default backend cannot.
-- `pi-host-mcp`: managed Pi sessions (pi-native with an Omnigent provider, and the
+- `pi-host-mcp`: managed Pi sessions (pi-native with an Pantheon provider, and the
   Pi gateway executor) also get the MCP servers configured for Claude Code, Codex
   and Cursor; the user's own `~/.pi/agent/mcp.json` entries win and it is not written.
-- `pi-claude-plugins`: with `OMNIGENT_FEATURES=pi_claude_plugins` in the environment of
+- `pi-claude-plugins`: with `PANTHEON_FEATURES=pi_claude_plugins` in the environment of
   the host or runner process that launches Pi, managed Pi sessions (pi-native and the
   Pi gateway executor) load the skills, `/<plugin>:<command>` (the command name is the
   path under `commands/`, or the frontmatter `name` when set, as plugin command discovery
@@ -61,15 +61,15 @@ implements them separately, so a fix for one harness does not reach the others.
   disable the plugin in Claude Code to drop it.
 - `claude-managed-mcp-relay`: on a machine with Claude Code's enterprise
   `managed-mcp.json`, Claude Code refuses `--mcp-config`, so Claude native
-  sessions (web-launched and `omnigent claude`) reach Omnigent's tools through
-  the file's `omnigent` relay entry (`docs/CLAUDE_MANAGED_MCP.md`). Without a
-  usable entry the session still launches, without Omnigent's tools, and the
+  sessions (web-launched and `pantheon claude`) reach Pantheon's tools through
+  the file's `pantheon` relay entry (`docs/CLAUDE_MANAGED_MCP.md`). Without a
+  usable entry the session still launches, without Pantheon's tools, and the
   launch logs a warning naming the missing entry. claude-sdk applies the same
   check (see [Composer](./composer.md)).
-- `claude-caller-settings`: both `omnigent claude --settings <file-or-json>` and
+- `claude-caller-settings`: both `pantheon claude --settings <file-or-json>` and
   Claude sessions with `terminal_launch_args` compose caller settings before launch.
   File paths resolve in the terminal workspace; later caller values win, then
-  Omnigent's bridge values win conflicts. Caller hooks precede bridge hooks and a
+  Pantheon's bridge values win conflicts. Caller hooks precede bridge hooks and a
   caller status line follows bridge context capture. The selected CLI must support
   the read-only `--bare doctor` check. Unsandboxed validation supports plain Claude
   and parsed `env` wrappers; opaque wrappers require a sandbox. CLI composition
@@ -81,8 +81,8 @@ implements them separately, so a fix for one harness does not reach the others.
   `tests/runner/test_comment_relay.py` (CLI route),
   `tests/runner/test_app_claude_native_launch_args.py` (automatic launch), and
   `tests/e2e/test_claude_native_deleted_runner_cwd_e2e.py` (real Claude, own environment).
-- `launch-cli`: `omnigent <name>` starts the harness in the user's terminal with
-  an Omnigent session behind it. With `OMNIGENT_SESSION_ENV_PASSTHROUGH=NAME,...`
+- `launch-cli`: `pantheon <name>` starts the harness in the user's terminal with
+  an Pantheon session behind it. With `PANTHEON_SESSION_ENV_PASSTHROUGH=NAME,...`
   the named shell variables reach only the new runner that command launches; a
   reused live runner keeps its launch values, and a later server-driven restart
   starts without them.
@@ -141,12 +141,12 @@ implements them separately, so a fix for one harness does not reach the others.
   approval waits from the five-minute execution budget. A pending approval
   stays pending past five minutes; rejection or expiry does not run the tool.
   Cancellation or a disconnected caller releases that call's pending approval.
-  Claude runs the Omnigent tools in `omnigent/native/unprompted_tools.py`, and
+  Claude runs the Pantheon tools in `pantheon/native/unprompted_tools.py`, and
   scheduled-task create and update, without its own prompt or auto-mode check:
   the journal, timer, reminder and workflow tools, reads, and changes to the
   session's own work and the user's own listings and Inbox. Its memory hook does
   the same for the session's own `memory_get`, `memory_list` and `memory_write`.
-  Omnigent's policies still apply to them, and so do explicit ask and deny rules
+  Pantheon's policies still apply to them, and so do explicit ask and deny rules
   and hooks. Plan mode still asks for them on purpose: its prompt reaches hooks
   exactly like one an explicit ask raised, so answering it could override that
   ask. Codex pre-approves the same tools in every mode unless its launch
@@ -158,7 +158,7 @@ implements them separately, so a fix for one harness does not reach the others.
   scheduled-task review allows some changes without asking (see
   `docs/AUTOMATIONS.md`).
 - `questions`: Claude's questions show an answer form in chat. An answer
-  submitted during a brief Omnigent outage still reaches Claude. If the web
+  submitted during a brief Pantheon outage still reaches Claude. If the web
   question can't be shown or its wait expires, Claude receives a request to
   ask in chat text.
 - `devin-questions`: Devin's native question picker appears in Chat and Inbox;
@@ -270,7 +270,7 @@ implements them separately, so a fix for one harness does not reach the others.
 - `plugin-inventory`: installed Claude plugins, including disabled and hook/command-only plugins, report metadata and bundled skills/MCPs in Settings → Harnesses.
 - `harness-settings-navigation`: Harnesses is available in Settings and through
   direct links. On a deployment that trims built-ins with
-  `OMNIGENT_SEEDED_AGENTS`, it lists only harnesses whose agent is kept or that
+  `PANTHEON_SEEDED_AGENTS`, it lists only harnesses whose agent is kept or that
   a pickable agent runs on; a direct link to another one shows the grid, and
   Settings drops Harnesses when none is left. The import review modal's See
   more opens Harnesses and dismisses the modal. Import sessions contains only
@@ -293,9 +293,9 @@ view appear in the session.
 desktop app, browser, iOS/Android app, and CLI. The session keeps that creating
 interface across resumes; backend children inherit it, and a fork records the
 interface creating the fork. Gateway requests carry `Databricks-Custom-Coding-Agent`
-(`claude-code` or `codex`) and `Databricks-Custom-Client-Surfaces`: `omnigent-desktop`,
-`omnigent-web`, `omnigent-mobile`, or `omnigent-cli`. Sessions with no known
-creating interface use `omnigent` as a fallback.
+(`claude-code` or `codex`) and `Databricks-Custom-Client-Surfaces`: `pantheon-desktop`,
+`pantheon-web`, `pantheon-mobile`, or `pantheon-cli`. Sessions with no known
+creating interface use `pantheon` as a fallback.
 Routes configured by ug retain the additional `ug` surface.
 
 **Reminders:** on a server with `automations_v2` and `one_time_automations`,
@@ -307,7 +307,7 @@ time and the full message first, unless the session's harness doesn't ask a
 person, as `docs/AUTOMATIONS.md` describes. See the reminder recipe under "Driving it with
 the repro environment".
 
-**Agent instructions:** supported native startup paths add Omnigent's guidance
+**Agent instructions:** supported native startup paths add Pantheon's guidance
 to embed existing workspace screenshots in replies using their real file paths.
 After upgrading, start a new session or restart/cold-resume an existing one to
 load this guidance. Reopening the Terminal view alone does not update a running
@@ -319,12 +319,12 @@ check the same authored role is present once. For a custom Pi-native agent,
 `executor.context_files: false` excludes automatic workspace/global notes, and
 `executor.system_prompt_mode: replace` replaces Pi's base prompt. Explicit agent
 instructions remain; these options do not restrict file access or extensions.
-The `omnigent pi` wrapper also appends its own startup instructions.
+The `pantheon pi` wrapper also appends its own startup instructions.
 
-**Long-term memory:** on a server started with `OMNIGENT_FEATURES=memory`, start
-a Claude Code session from New Chat or with `omnigent claude` and ask it to
+**Long-term memory:** on a server started with `PANTHEON_FEATURES=memory`, start
+a Claude Code session from New Chat or with `pantheon claude` and ask it to
 remember a preference; it calls `memory_write`. Then start a new Codex or Pi
-session, from New Chat or `omnigent codex` / `omnigent pi`, and ask about the
+session, from New Chat or `pantheon codex` / `pantheon pi`, and ask about the
 preference without mentioning memory. Its startup instructions list the saved
 path, and it reads the memory with `memory_get`. The note and the path list are
 built once per launch, so a session started before the save finds the memory
@@ -342,16 +342,16 @@ skip the offer to import local notes. You can still view notes, select them
 across pages and delete them in Settings.
 
 **Managed MCP config (Claude):** on a disposable machine whose Claude Code
-reads an enterprise `managed-mcp.json` containing the documented `omnigent`
+reads an enterprise `managed-mcp.json` containing the documented `pantheon`
 entry, start a Claude Code session from New Chat and another with
-`omnigent claude`, then ask each to use an Omnigent tool. Remove the entry and
+`pantheon claude`, then ask each to use an Pantheon tool. Remove the entry and
 start another session from each surface.
 
 **Working status:** watch the session's Chat indicator after sending from the
 new-session composer, an existing-session composer, or the agent terminal.
 Switch Terminal → Chat, close/reopen the viewer, and reload during quiet work.
 Repeat the Chat and header-menu Terminal paths at phone width. A locally
-launched `omnigent claude` session is a separate launch path; inspect its linked
+launched `pantheon claude` session is a separate launch path; inspect its linked
 Chat session as well as the local terminal.
 
 **Sidebar status rules:** keep the sidebar in view. In a Claude session, ask
@@ -388,8 +388,8 @@ and
 `tests/harnesses/pi_native/test_pi_native_extension.py::test_input_waits_for_inbox_model_change_to_settle`.
 Real-provider history compatibility requires a separate live check.
 
-**CLI:** run `omnigent <name>` from the matrix below; add `--resume` with or
-without a session ID to resume. `omnigent claude` and `omnigent codex` accept
+**CLI:** run `pantheon <name>` from the matrix below; add `--resume` with or
+without a session ID to resume. `pantheon claude` and `pantheon codex` accept
 `--project NAME` to file the new session in that project when it is created,
 creating the project if none has that name; the launch directory stays the
 workspace. It cannot be combined with `--resume` or the deprecated `--session`,
@@ -402,10 +402,10 @@ restore them. The entry drops from the New Chat, New automation and
 project-default pickers. This is the user's own per-device choice, unlike "Hide
 unconfigured harnesses" next to it, which only drops rows that cannot launch on
 the selected host. The headless `genie` harness is listed with these native
-CLIs in the pickers, but it has no terminal view and no `omnigent genie` command.
+CLIs in the pickers, but it has no terminal view and no `pantheon genie` command.
 
 **Claude sub-agents:** from a web-launched Claude session or a locally launched
-`omnigent claude` session, ask Claude to delegate through its Agent tool. Open
+`pantheon claude` session, ask Claude to delegate through its Agent tool. Open
 the linked session's Agents panel and check the child under its parent. Ask a
 child to delegate again to check nested ownership; completed children remain
 visible while the runner idles. Also invoke an installed skill configured with
@@ -421,7 +421,7 @@ without opening its session. Antigravity's Chat and Inbox cards both offer
 the advertised session and saved-rule choices. A closed sub-agent's or a
 Claude Code sub-agent's pending approval stays visible without answer
 controls in its own chat, on Cmd/Ctrl+Enter, and, with
-`OMNIGENT_FEATURES=inbox_subagent_read_only`, in Inbox.
+`PANTHEON_FEATURES=inbox_subagent_read_only`, in Inbox.
 
 **Devin questions:** start Devin from the CLI or the new-session picker and ask
 it to use `ask_user_question` with selectable options. Answer in Chat or open Inbox
@@ -449,7 +449,7 @@ then MCP servers → expand a server, or Plugins → plugin → MCPs → expand.
 Probes run only on expansion.
 
 **MCP enablement:** the switch on configured Claude/Codex servers and plugin MCP
-rows applies only to Omnigent launches, including new sessions and cold resumes.
+rows applies only to Pantheon launches, including new sessions and cold resumes.
 It does not stop a running harness or edit the harness's configuration. Off rows
 cannot expand or probe; turning a server off collapses it, and re-enabling leaves
 it collapsed. Managed server names are locked across matching rows in that
@@ -464,8 +464,8 @@ future launches ignore its saved preferences, and running sessions remain
 unchanged. Saved preferences remain available when the flags are re-enabled.
 
 **MCP inheritance:** `mcp: {inherit: false, allow: [names]}` in the user's
-`~/.omnigent/config.yaml`, optionally overridden under `harness.<id>.mcp`, makes
-Claude and Codex launches restrict inherited file-configured servers to `omnigent` plus the allowlist,
+`~/.pantheon/config.yaml`, optionally overridden under `harness.<id>.mcp`, makes
+Claude and Codex launches restrict inherited file-configured servers to `pantheon` plus the allowlist,
 apart from the plugin and unreadable-config limits below.
 It needs no server flag and has no UI. Project config cannot change it. Claude
 gets `allowedMcpServers` through `--settings`, and because Claude unions
@@ -478,7 +478,7 @@ participate in transport-conflict detection too.
 Managed-host native launches read these for the wrapper-resolved cwd and
 environment (`apply_claude_launch_mcp_policy`); SDK launches use the executor cwd
 and CLI env with the SDK's selected setting scopes (managed policy always
-applies), and `omnigent claude` its own cwd and env (a `CLAUDE_LAUNCHER`
+applies), and `pantheon claude` its own cwd and env (a `CLAUDE_LAUNCHER`
 plugin's wrapper is not modeled).
 Any inherited `serverCommand` entry, or a `serverUrl` entry when an allowlisted
 server uses HTTP or SSE, raises `McpStrictModeError`: Claude 2.1.283 admits stdio
@@ -491,7 +491,7 @@ layers and `-c` values are read with `tomlkit`) and no relaunch without them; a
 managed-layer `enabled = true` for any other server raises `McpStrictModeError`. A
 strict launch whose Claude settings or Codex config layer exists but is
 unreadable, or whose `-c mcp_servers` override is not a table, raises
-`McpStrictModeError` naming it. Malformed Omnigent fields warn once and are
+`McpStrictModeError` naming it. Malformed Pantheon fields warn once and are
 ignored per field; an unreadable or non-mapping `config.yaml` inherits. Claude 2.1.283 matches allowlisted
 names against configured servers only, so strict mode always blocks Claude
 plugin MCP servers. Codex plugin MCPs and macOS-managed preferences are not
@@ -544,7 +544,7 @@ email; the dialog presents the supported login command with a shell-quoted
 **Idle reap:** finish a turn, then leave the session alone past the idle window:
 a web session with its Terminal view open but untouched or its tabs closed, a
 sub-agent an orchestrator dispatched and never reopened, or a CLI-launched
-`omnigent <name>` whose local terminal sits without keystrokes. The Terminal
+`pantheon <name>` whose local terminal sits without keystrokes. The Terminal
 view loses the pane; the next message from Chat, the orchestrator, or the CLI
 brings it back with the conversation.
 
@@ -577,19 +577,19 @@ columns name one journey test per harness; "—" means none exists yet.
 
 | Harness | CLI | Mock | Chat render test | Other journey test | Dev skill |
 |---|---|---|---|---|---|
-| `antigravity-native` | `omnigent antigravity` or `omnigent agy` | no | — | tests/e2e/test_antigravity_native_isolated_hooks_e2e.py::test_dispatched_agy_session_loads_user_hooks | [antigravity-native-e2e-dev](../.claude/skills/antigravity-native-e2e-dev/SKILL.md) |
-| `claude-native` | `omnigent claude` | yes | tests/e2e_ui/messages/test_native_claude_render_parity.py::test_native_claude_message_render_parity | tests/e2e/test_claude_native_cli_resume_e2e.py::test_claude_native_cli_resume_restores_history | — |
-| `codex-native` | `omnigent codex` | yes | tests/e2e_ui/messages/test_native_codex_render_parity.py::test_native_codex_message_render_parity | tests/e2e/test_codex_native_cli_resume_e2e.py::test_codex_native_cli_resume_restores_history | — |
-| `cursor-native` | `omnigent cursor` | no | tests/e2e_ui/messages/test_native_cursor_render_parity.py::test_native_cursor_message_render_parity | tests/e2e/test_cursor_native_cli_e2e.py::test_cursor_native_cli_smoke | — |
-| `devin-native` | `omnigent devin` | no | — | tests/e2e_ui/chat/test_devin_native_picker.py::test_devin_picker_offers_its_own_models_and_effort | — |
-| `genie` | — (headless; no `omnigent genie` command) | no | — | — | — |
-| `goose-native` | `omnigent goose` | no | tests/e2e_ui/messages/test_native_goose_render_parity.py::test_native_goose_message_render_parity | tests/e2e/test_goose_native_cli_e2e.py::test_goose_native_cli_smoke | — |
-| `hermes-native` | `omnigent hermes` | no | tests/e2e_ui/messages/test_native_hermes_render_parity.py::test_native_hermes_message_render_parity | tests/e2e/test_hermes_native_policy_hook_path_e2e.py::test_hermes_native_policy_hook_path_lets_the_tool_run | — |
-| `kimi-native` | `omnigent kimi` | no | — | tests/e2e/test_kimi_native_steering_e2e.py::test_midturn_steer_is_applied_not_queued | — |
-| `kiro-native` | `omnigent kiro` | no | tests/e2e_ui/messages/test_native_kiro_render_parity.py::test_native_kiro_message_render_parity | tests/e2e/test_kiro_native_cli_e2e.py::test_kiro_native_cli_smoke | — |
-| `opencode-native` | `omnigent opencode` | no | — | tests/e2e/test_host_opencode_native_mock_e2e.py::test_reply_reaches_the_bound_mock_and_renders_once | — |
-| `pi-native` | `omnigent pi` | no | — | tests/e2e/test_pi_native_send_now_steer_e2e.py::test_pi_native_send_now_steers_into_active_turn | [pi-native-e2e-dev](../.claude/skills/pi-native-e2e-dev/SKILL.md) |
-| `qwen-native` | `omnigent qwen` | no | — | tests/e2e/test_qwen_native_subagent_wake_e2e.py::test_qwen_native_subagent_completion_wakes_parent | — |
+| `antigravity-native` | `pantheon antigravity` or `pantheon agy` | no | — | tests/e2e/test_antigravity_native_isolated_hooks_e2e.py::test_dispatched_agy_session_loads_user_hooks | [antigravity-native-e2e-dev](../.claude/skills/antigravity-native-e2e-dev/SKILL.md) |
+| `claude-native` | `pantheon claude` | yes | tests/e2e_ui/messages/test_native_claude_render_parity.py::test_native_claude_message_render_parity | tests/e2e/test_claude_native_cli_resume_e2e.py::test_claude_native_cli_resume_restores_history | — |
+| `codex-native` | `pantheon codex` | yes | tests/e2e_ui/messages/test_native_codex_render_parity.py::test_native_codex_message_render_parity | tests/e2e/test_codex_native_cli_resume_e2e.py::test_codex_native_cli_resume_restores_history | — |
+| `cursor-native` | `pantheon cursor` | no | tests/e2e_ui/messages/test_native_cursor_render_parity.py::test_native_cursor_message_render_parity | tests/e2e/test_cursor_native_cli_e2e.py::test_cursor_native_cli_smoke | — |
+| `devin-native` | `pantheon devin` | no | — | tests/e2e_ui/chat/test_devin_native_picker.py::test_devin_picker_offers_its_own_models_and_effort | — |
+| `genie` | — (headless; no `pantheon genie` command) | no | — | — | — |
+| `goose-native` | `pantheon goose` | no | tests/e2e_ui/messages/test_native_goose_render_parity.py::test_native_goose_message_render_parity | tests/e2e/test_goose_native_cli_e2e.py::test_goose_native_cli_smoke | — |
+| `hermes-native` | `pantheon hermes` | no | tests/e2e_ui/messages/test_native_hermes_render_parity.py::test_native_hermes_message_render_parity | tests/e2e/test_hermes_native_policy_hook_path_e2e.py::test_hermes_native_policy_hook_path_lets_the_tool_run | — |
+| `kimi-native` | `pantheon kimi` | no | — | tests/e2e/test_kimi_native_steering_e2e.py::test_midturn_steer_is_applied_not_queued | — |
+| `kiro-native` | `pantheon kiro` | no | tests/e2e_ui/messages/test_native_kiro_render_parity.py::test_native_kiro_message_render_parity | tests/e2e/test_kiro_native_cli_e2e.py::test_kiro_native_cli_smoke | — |
+| `opencode-native` | `pantheon opencode` | no | — | tests/e2e/test_host_opencode_native_mock_e2e.py::test_reply_reaches_the_bound_mock_and_renders_once | — |
+| `pi-native` | `pantheon pi` | no | — | tests/e2e/test_pi_native_send_now_steer_e2e.py::test_pi_native_send_now_steers_into_active_turn | [pi-native-e2e-dev](../.claude/skills/pi-native-e2e-dev/SKILL.md) |
+| `qwen-native` | `pantheon qwen` | no | — | tests/e2e/test_qwen_native_subagent_wake_e2e.py::test_qwen_native_subagent_completion_wakes_parent | — |
 
 ## Driving it with the repro environment
 
@@ -633,7 +633,7 @@ or machine policy that would redirect requests are explicit skips. On Linux,
 use a disposable mount namespace with empty `/etc/codex` and `/etc/claude-code`
 to test ordinary configuration without changing the host's mandatory policy.
 Claude mandatory settings can still replace its header block or destination;
-that policy case requires gateway support for `x-client-app: omnigent` or a
+that policy case requires gateway support for `x-client-app: pantheon` or a
 managed-policy update. Source persistence and launch isolation are checked by
 `tests/server/routes/test_sessions_crud.py::test_creating_client_surface_survives_create_child_and_fork`,
 `tests/runner/test_app_sessions_native_workflow_init.py::test_create_session_envelope_is_single_flight_and_skips_metadata_callbacks`,
@@ -651,7 +651,7 @@ does not cover browser clicks; scripted routing does not establish live judge
 quality. Broader Smart Routing journeys remain outside this Pi-specific recipe.
 
 **Claude subscription authentication (`launch-cli`, `launch-web`):** with a
-valid Claude login and an explicit subscription provider, start `omnigent claude`
+valid Claude login and an explicit subscription provider, start `pantheon claude`
 and a new Claude session from the web picker. Even when the host inherits
 `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`, `/status` should show the login.
 Restart existing hosts and terminals to pick up the change. Claude-configured
@@ -664,7 +664,7 @@ not prove live sign-in or artifact publishing.
 
 **Launch settings (own environment):** connect a host with Claude/Codex
 configured, and put a command and two args under
-`harness.claude-native` / `harness.codex-native` in its `~/.omnigent/config.yaml`.
+`harness.claude-native` / `harness.codex-native` in its `~/.pantheon/config.yaml`.
 Open each harness through both its gear and card → Settings. Check one Startup
 configuration block with Command, Environment, and Arguments, plus source and
 credential. Repeat with `command: /usr/bin/env`
@@ -685,7 +685,7 @@ URL/key or a local Databricks profile. The gateway must speak native Gemini;
 OpenAI Responses and Chat Completions endpoints are not supported.
 `tests/e2e_ui/shells/test_antigravity_gateway_setup.py` owns fresh daemon/host
 processes and a fake Gemini upstream. With agy and tmux installed, run
-`OMNIGENT_E2E_ANTIGRAVITY=mock uv run pytest tests/e2e_ui/shells/test_antigravity_gateway_setup.py --ui-skip-build`.
+`PANTHEON_E2E_ANTIGRAVITY=mock uv run pytest tests/e2e_ui/shells/test_antigravity_gateway_setup.py --ui-skip-build`.
 The journeys check setup, file tools, reload/recall, process resume without
 duplicate history, and browser repair guidance. They use simulated upstreams;
 live external-gateway compatibility remains unverified. See [the gateway
@@ -696,7 +696,7 @@ The reader/server replay regression is
 **`claude-managed-mcp-relay`, both Claude native launch paths:** the launch
 environment and the entry check are covered by
 `tests/harnesses/claude_native/test_claude_native.py::test_claude_terminal_request_omits_mcp_flags_under_managed_mcp_config`
-(`omnigent claude`),
+(`pantheon claude`),
 `tests/runner/test_app_sessions_native_terminals_autocreate.py::test_auto_create_claude_terminal_points_a_managed_relay_entry_at_its_bridge`
 (web launch) and
 `tests/harnesses/claude_native/test_claude_native.py::test_managed_relay_entry_must_launch_serve_mcp_for_the_session_bridge`.
@@ -704,11 +704,11 @@ No browser test drives a native session under a managed file. Manually, in a
 disposable container or VM where Claude Code's managed directory
 (`/etc/claude-code` on Linux, `/Library/Application Support/ClaudeCode` on
 macOS) is writable, deploy the documented entry, start a session from each
-surface, and expect `claude mcp list` in its terminal to report `omnigent`
-connected and an Omnigent tool call such as `sys_session_get_info` to
+surface, and expect `claude mcp list` in its terminal to report `pantheon`
+connected and an Pantheon tool call such as `sys_session_get_info` to
 succeed. With the entry removed, expect each launch to succeed without
-`mcp__omnigent__*` tools, and the launching process (the runner for web, the
-`omnigent claude` process locally) to log that the relay entry is missing.
+`mcp__pantheon__*` tools, and the launching process (the runner for web, the
+`pantheon claude` process locally) to log that the relay entry is missing.
 Remove the file afterwards.
 
 Cross-harness journeys:
@@ -728,7 +728,7 @@ Cross-harness journeys:
   tests pause real file reads; they are not elapsed-time or live-Claude canaries.
   Legacy-file and role-gating results do not prove other vendor CLIs ran.
 - **`working-status`, Claude (real CLI and browser):** requires Claude Code
-  2.1.295+ for OSC. In an isolated host/runner, leave `OMNIGENT_FEATURES` unset
+  2.1.295+ for OSC. In an isolated host/runner, leave `PANTHEON_FEATURES` unset
   to exercise the enabled default, restart and launch a fresh session. Do not set
   `CLAUDE_CODE_DISABLE_TERMINAL_TITLE`, which also suppresses program status.
   Confirm OSC negotiation and emitted Claude root state in the terminal evidence;
@@ -743,7 +743,7 @@ Cross-harness journeys:
   Separately interrupt active work and complete a follow-up; queue a follow-up
   across completion and check it runs once. Compare Chat with the session REST
   status and keep a recording plus terminal transcript. Restart the isolated
-  runner and repeat with `OMNIGENT_FEATURES=-claude_osc_status` (the kill
+  runner and repeat with `PANTHEON_FEATURES=-claude_osc_status` (the kill
   switch), and separately with a pre-2.1.295 CLI under the default. Record each version, gate, sandbox and surface separately.
   Machine-managed Claude provider settings can prevent the scripted endpoint
   from being used: report that blocker or use an isolated test container.
@@ -800,13 +800,13 @@ Cross-harness journeys:
   on both surfaces. Chat records the choice as requested, since Antigravity
   does not confirm rule persistence. This does not run a live Antigravity
   terminal or prove that a rule is saved. Saved rules belong to the current
-  Omnigent session; new sessions have separate settings.
+  Pantheon session; new sessions have separate settings.
 
 - **`launch-cli` and `launch-web`, Pi CLI compatibility (own environment):**
   `tests/e2e/test_pi_native_cli_version_floor_e2e.py::test_real_pi_cli_version_floor`
-  runs real unsupported and supported npm Pi installations through `omnigent pi`
+  runs real unsupported and supported npm Pi installations through `pantheon pi`
   and the server's native-terminal launch endpoint. Set
-  `OMNIGENT_E2E_PI_OLD_BINARY` and `OMNIGENT_E2E_PI_CURRENT_BINARY` to their
+  `PANTHEON_E2E_PI_OLD_BINARY` and `PANTHEON_E2E_PI_CURRENT_BINARY` to their
   executable paths. The old release must report its version and upgrade command
   before a terminal starts. The supported release must answer terminal and API
   input through the real Pi process; only model replies are scripted locally.
@@ -828,7 +828,7 @@ Cross-harness journeys:
   Run with the CI-pinned Pi executable:
 
   ```sh
-  OMNIGENT_PI_PATH=/path/to/pi uv run --no-sync pytest tests/e2e/test_pi_native_cold_resume_model_rewrite_e2e.py --reruns 0 -q
+  PANTHEON_PI_PATH=/path/to/pi uv run --no-sync pytest tests/e2e/test_pi_native_cold_resume_model_rewrite_e2e.py --reruns 0 -q
   ```
 
   Explicit append inputs, trust overrides, missing files and replacement
@@ -842,7 +842,7 @@ Cross-harness journeys:
   launch, OS sandbox access or live-model adherence to the instructions.
 - **`agent-instructions`, Antigravity native:** startup text is composed by the
   shared native instruction helper and written as an always-on rule under the
-  session's isolated `config/rules/omnigent_instructions.md`. Existing user rules
+  session's isolated `config/rules/pantheon_instructions.md`. Existing user rules
   remain alongside it. Automatic launch, terminal re-creation and the CLI
   fallback resolve the session's agent before composing the rule.
   If a named child is unavailable, automatic launch and terminal re-creation
@@ -863,7 +863,7 @@ Cross-harness journeys:
   legacy bundles.
   These component checks do not prove a native CLI consumed the rule.
 - **`long-term-memory`, Claude, Codex, Pi and Antigravity native:** start the instance's
-  server with `OMNIGENT_FEATURES=memory`. The shared startup composer used by
+  server with `PANTHEON_FEATURES=memory`. The shared startup composer used by
   these launches is covered by
   `tests/runner/test_app_native_startup_instructions.py::test_startup_instructions_join_stable_text_notes_and_memory_in_order`
   and, with memory off,
@@ -874,7 +874,7 @@ Cross-harness journeys:
   `tests/runner/test_memory_guidance.py::test_the_sessions_project_comes_first_then_the_user_and_feedback`
   and `tests/runner/test_memory_guidance.py::test_without_search_the_guidance_never_mentions_memory_search`
   cover the note's content.
-  `tests/runner/test_app_sessions_native_terminals_autocreate.py::test_auto_create_claude_terminal_turns_its_own_memory_off_with_omnigent_memory`
+  `tests/runner/test_app_sessions_native_terminals_autocreate.py::test_auto_create_claude_terminal_turns_its_own_memory_off_with_pantheon_memory`
   covers Claude Code launching with its own auto memory off.
   `tests/runner/test_runner_entry.py::test_runner_offers_memory_tools_only_when_the_server_says_memory_is_available`,
   `tests/runner/test_memory_tool_dispatch.py::test_without_backend_search_memory_search_is_neither_offered_nor_proxied`
@@ -925,7 +925,7 @@ Cross-harness journeys:
   `tests/e2e_ui/onboarding/test_import_review_modal.py::test_import_modal_opens_after_onboarding`.
   Start the isolated instance without release flags. Check the Harnesses sidebar
   link and direct links to the catalog and a harness detail page. Stop it, then
-  use `OMNIGENT_FEATURES=import_review verify-env start`; without that feature the
+  use `PANTHEON_FEATURES=import_review verify-env start`; without that feature the
   import review modal never opens. Finish desktop onboarding (or stub the
   shell's `takeOnboardingRunner` as the E2E does), then click See more beside
   Confirm. Check that the modal closes and Harnesses opens. Open Import
@@ -962,7 +962,7 @@ Cross-harness journeys:
   `opus[1m]` selections retain the exact launch-pinned generation and context.
   It then switches to a managed GLM picker ID and back, opens Claude's model
   picker, and confirms another switch reclaims that surface successfully.
-  Run `OMNIGENT_E2E_CLAUDE_NATIVE=1 uv run --no-sync pytest tests/e2e/test_claude_native_managed_model_switch.py --reruns 0`.
+  Run `PANTHEON_E2E_CLAUDE_NATIVE=1 uv run --no-sync pytest tests/e2e/test_claude_native_managed_model_switch.py --reruns 0`.
   Requires Claude Code and tmux; use a clean container if machine-managed
   settings override the fixture's picker. It makes no model calls and does not
   verify browser rendering or live gateway servability.
@@ -991,7 +991,7 @@ Cross-harness journeys:
 - **`model-and-effort`, Pi inference bindings (component):**
   `tests/runtime/test_inference_routing.py::test_pi_single_model_policy_preserves_literal_ids_and_stays_curated`
   checks default/literal inputs and generated picker options, including a literal
-  ID beginning with `omnigent/`; bare and picker-qualified unlisted IDs are rejected.
+  ID beginning with `pantheon/`; bare and picker-qualified unlisted IDs are rejected.
   `tests/runtime/test_inference_routing.py::test_pi_picker_preserves_models_with_colliding_ids`
   checks both picker rows when a bare ID and a prefixed literal collide. The allowed
   picker target wins; an exact literal is a fallback when that target is not allowed.
@@ -1000,7 +1000,7 @@ Cross-harness journeys:
   launch, and confirm Pi reports the model that row represents.
 - **`model-and-effort`, Pi thinking compatibility (own environment):**
   With the CI-pinned Pi on PATH, run
-  `uv run --no-sync pytest tests/e2e/omnigent/test_pi_thinking_compatibility_e2e.py --reruns 0 -q`.
+  `uv run --no-sync pytest tests/e2e/pantheon/test_pi_thinking_compatibility_e2e.py --reruns 0 -q`.
   Real SDK CLI and native provider-launch/print paths send requests to the shared
   mock provider: Opus 5.5 clamps off to adaptive/low, Sonnet honors high, and
   Haiku retains off and uses budget-based thinking at high. An inference-bound
@@ -1011,7 +1011,7 @@ Cross-harness journeys:
   for real TUI picker and effort/tool-turn regression checks with a mock provider.
   Native Pi routes `system.ai.gemini-*` through Gemini when the model-service
   listing advertises its Gemini wire, using per-model overrides under
-  `omnigent-mlflow`. If discovery is unavailable, workspace and profile providers
+  `pantheon-mlflow`. If discovery is unavailable, workspace and profile providers
   fall back to native Gemini, or MLflow chat without a native surface; inline chat
   gateways and inference-bound sessions keep their configured route.
   These prove process behavior, not browser controls or live serving compatibility.
@@ -1052,8 +1052,8 @@ Cross-harness journeys:
   real Codex TUI and REST session settings, checking the outgoing Responses
   effort, native settings, private config, and session state. Only the model
   replies are mocked; models absent from the installed CLI are skipped. Set
-  `OMNIGENT_TEST_CODEX_STANDARD_MODEL` (low..xhigh), `OMNIGENT_TEST_CODEX_EXTENDED_MODEL`
-  (max/ultra), and `OMNIGENT_TEST_CODEX_SWITCH_MODEL` (a different default) to
+  `PANTHEON_TEST_CODEX_STANDARD_MODEL` (low..xhigh), `PANTHEON_TEST_CODEX_EXTENDED_MODEL`
+  (max/ultra), and `PANTHEON_TEST_CODEX_SWITCH_MODEL` (a different default) to
   substitute models; a configured model the installed catalog lacks fails
   instead of skipping, and replies stay on the local mock server.
   Existing-session cases also require the picker to show the applied effort
@@ -1162,15 +1162,15 @@ Cross-harness journeys:
   stale retry after another attempt, and recovery after refreshing the stale tab.
   `tests/e2e_ui/messages/test_kiro_permission_retry.py::test_kiro_legacy_server_does_not_repeat_enter`
   runs the current runner with an older server checkout named by
-  `OMNIGENT_E2E_KIRO_LEGACY_SERVER_CHECKOUT`. With a nine-second input delay,
+  `PANTHEON_E2E_KIRO_LEGACY_SERVER_CHECKOUT`. With a nine-second input delay,
   one approval must send just one Enter; the next identical request stays
   unanswered. The fixture uses the current built SPA and logs the server's
   import path. Without the older checkout, this mixed-version case is skipped.
   After building the current SPA, reproduce with the pre-retry server `511135bc4`:
 
   ```sh
-  git worktree add --detach ../omnigent-kiro-legacy-511135bc4 511135bc4
-  OMNIGENT_E2E_KIRO_LEGACY_SERVER_CHECKOUT="$(cd ../omnigent-kiro-legacy-511135bc4 && pwd)" \
+  git worktree add --detach ../pantheon-kiro-legacy-511135bc4 511135bc4
+  PANTHEON_E2E_KIRO_LEGACY_SERVER_CHECKOUT="$(cd ../pantheon-kiro-legacy-511135bc4 && pwd)" \
     uv run --no-sync pytest \
     tests/e2e_ui/messages/test_kiro_permission_retry.py::test_kiro_legacy_server_does_not_repeat_enter \
     --headed --ui-skip-build
@@ -1343,7 +1343,7 @@ Cross-harness journeys:
   covers the real CLI and transcript forwarder through the repro environment.
   It requires Claude Code and tmux; machine-managed Claude settings need an
   isolated container for the scripted model endpoint.
-  Before typing, Omnigent dismisses shell mode and the prompt-history search
+  Before typing, Pantheon dismisses shell mode and the prompt-history search
   with Escape. A typed shell command keeps the box in shell mode through
   Escape, so it is cleared with Ctrl+U instead and never runs;
   `tests/harnesses/claude_native/test_claude_native_shell_mode_draft.py` covers
@@ -1384,7 +1384,7 @@ Cross-harness journeys:
   question through without resubmitting the shell command.
   `tests/e2e/test_codex_native_shell_followup_e2e.py::test_editor_bang_input_cannot_execute_through_an_older_server`
   covers editor rejection and ordinary-prompt recovery with current peers or an
-  older server selected by `OMNIGENT_COMPAT_SERVER_PYTHON`.
+  older server selected by `PANTHEON_COMPAT_SERVER_PYTHON`.
   Manually, send `!echo hi`, expand its output and check for `hi`. Then send
   `!sleep 5` followed immediately by a question; the question must receive an
   answer. Upload a text file containing `!echo file-content` with an empty
@@ -1415,7 +1415,7 @@ Cross-harness journeys:
   For enablement, also run `tests/host/test_mcp_inventory.py` and
   `tests/server/routes/test_mcp_servers.py`. The non-browser journey
   `tests/e2e/test_mcp_disabled_servers.py` checks both native CLIs, a disabled
-  fixture, an enabled control, and the Omnigent relay without building the SPA;
+  fixture, an enabled control, and the Pantheon relay without building the SPA;
   its `strict` cases do the same with `mcp: {inherit: false}` against a server
   without the MCP flags.
   Strict planning and config parsing are in `tests/test_mcp_disabled_servers*.py`
@@ -1434,19 +1434,19 @@ Cross-harness journeys:
   rows without expansion. Confirm no raw config, schemas or synthetic secrets
   appear in responses/logs and no probe processes survive cancellation/timeout.
 - **`pi-host-mcp`:** run `tests/inner/test_pi_mcp.py` and, with Pi 0.99 or newer
-  on `PATH` or in `OMNIGENT_PI_PATH`, `tests/e2e/test_pi_native_host_mcp_e2e.py`
+  on `PATH` or in `PANTHEON_PI_PATH`, `tests/e2e/test_pi_native_host_mcp_e2e.py`
   (it skips on older Pi). Manually, add a server to `~/.claude.json` only, start
-  `omnigent pi` with an Omnigent provider, and run `/mcp`: the server is listed
+  `pantheon pi` with an Pantheon provider, and run `/mcp`: the server is listed
   and connected. A same-name entry in `~/.pi/agent/mcp.json` replaces it, and
   `{"name": {"enabled": false}}` there turns it off. `~/.pi/agent` stays unchanged.
   A server whose env or headers use `${VAR}` connects only when the runner gets
-  that variable, for example through `OMNIGENT_RUNNER_ENV_PASSTHROUGH=VAR`.
+  that variable, for example through `PANTHEON_RUNNER_ENV_PASSTHROUGH=VAR`.
 - **`pi-claude-plugins`:** run `tests/inner/test_pi_claude_plugins.py` and
-  `tests/e2e/omnigent/test_pi_claude_plugins_e2e.py` (real Pi, mock model). Manually,
-  set `OMNIGENT_FEATURES=pi_claude_plugins` in the environment of the host or runner that
+  `tests/e2e/pantheon/test_pi_claude_plugins_e2e.py` (real Pi, mock model). Manually,
+  set `PANTHEON_FEATURES=pi_claude_plugins` in the environment of the host or runner that
   launches Pi (a server-only setting does not reach it), enable a marketplace
-  plugin with a skill and a command in Claude Code, then start `omnigent pi` with an
-  Omnigent provider. Run `/<plugin>:<command> focus`: the body expands with the
+  plugin with a skill and a command in Claude Code, then start `pantheon pi` with an
+  Pantheon provider. Run `/<plugin>:<command> focus`: the body expands with the
   arguments. The skill is listed for the model and `/skill:<name>` works. Disable the
   plugin in Claude Code and launch again: both are gone. `~/.pi/agent` stays unchanged.
   Repeat with `~/.claude/plugins/cache` linked to a shared cache: enabled resources
@@ -1455,10 +1455,10 @@ Cross-harness journeys:
 - **`cleanup`:** no single cross-harness test. For each harness in scope, start
   a session, stop it (and separately cancel one during startup), then confirm
   no helper process from that session is still running.
-- **`idle-reap`:** start the instance with `OMNIGENT_NATIVE_PANE_IDLE_TIMEOUT_S=60`
+- **`idle-reap`:** start the instance with `PANTHEON_NATIVE_PANE_IDLE_TIMEOUT_S=60`
   in the environment of `verify-env start`; the runner log then shows
   `native pane reaper started (idle_timeout=60.0s`. A host-launched runner also
-  needs `OMNIGENT_RUNNER_ENV_PASSTHROUGH=OMNIGENT_NATIVE_PANE_IDLE_TIMEOUT_S`.
+  needs `PANTHEON_RUNNER_ENV_PASSTHROUGH=PANTHEON_NATIVE_PANE_IDLE_TIMEOUT_S`.
   Finish one turn in each harness in scope and stop typing in its pane. A pane
   counts as busy for 120 s after its screen last changed and the reaper scans
   every 60 s, so expect the reap 3 to 5 minutes later. Record the Terminal view,
@@ -1501,11 +1501,11 @@ Cross-harness journeys:
   (Linux only) cancels a session during startup and checks its `opencode serve`
   is reaped. CI runs these, the wire-contract test and the OpenCode import e2e in
   the `E2E Harness (opencode)` job, which installs the pinned CLI and sets
-  `OMNIGENT_E2E_OPENCODE_REQUIRED=1` so a missing or unsupported CLI fails rather
+  `PANTHEON_E2E_OPENCODE_REQUIRED=1` so a missing or unsupported CLI fails rather
   than skips; the sharded E2E lane skips them. The wire-contract test,
   `tests/e2e/test_opencode_native_wire_contract_e2e.py::test_opencode_native_wire_contract_against_real_server`,
   checks the API contract without credentials. Live-model checks remain opt-in
-  (`OMNIGENT_E2E_OPENCODE_NATIVE=1`): `tests/e2e/test_host_opencode_native_e2e.py`
+  (`PANTHEON_E2E_OPENCODE_NATIVE=1`): `tests/e2e/test_host_opencode_native_e2e.py`
   on OpenCode's free model for multi-delta streaming and import from the user's
   store. The browser question form
   (`interactive-input`) is
@@ -1541,7 +1541,7 @@ Cross-harness journeys:
   and a fatal thread-start resource refusal. Its replacement must initialize
   on the same URL and the original child must be reaped. The same module checks
   the one-replacement limit, cancellation during backoff, and permanent errors.
-  This launcher is shared by `omnigent codex`, New Chat, and a cold resume on
+  This launcher is shared by `pantheon codex`, New Chat, and a cold resume on
   an existing session. Run with plain `uv run pytest`; no vendor CLI or live
   provider is used, and the test does not exhaust the host's real resources.
 - **`disconnect`, Codex startup consumers (component tests):**
@@ -1696,7 +1696,7 @@ The native client's own deadline must exceed the wait being tested. Codex 0.166.
 has a separate 300-second MCP deadline that does not extend with relay progress.
 For a bounded before/after demo, set the isolated instance's
 `harness.codex-native.app_server` command to `codex` and its args to
-`["-c", "mcp_servers.omnigent.tool_timeout_sec=600"]`, then leave approval pending
+`["-c", "mcp_servers.pantheon.tool_timeout_sec=600"]`, then leave approval pending
 for 345 seconds. A TUI-only launch argument does not configure the separate
 app-server's MCP client. This isolates the relay's unchanged 300-second execution
 budget; it does not prove the default client can wait for a full approval day.
@@ -1718,7 +1718,7 @@ and `::test_ask_on_scheduled_task_change_denies_a_reminder_without_message` cove
 the denies. `tests/e2e/test_claude_native_unprompted_tools_e2e.py` and
 `tests/e2e/test_codex_native_unprompted_tools_e2e.py` cover the native Claude Code
 and Codex calls that skip the prompt. For a human check in an isolated instance
-started with `OMNIGENT_FEATURES=one_time_automations` (one-time automations are
+started with `PANTHEON_FEATURES=one_time_automations` (one-time automations are
 off by default; the database scheduler, `automations_v2`, is on by default; without
 either the tool refuses), ask a native session of a harness that keeps the prompt,
 in a mode that asks for approval, to remind it in 15 minutes. Reject the approval and
@@ -1727,7 +1727,7 @@ approve, and confirm the list shows one while the Automations page does not, tha
 the message arrives as a new turn about 15 minutes later, and that
 `GET /v1/scheduled-tasks/{id}` then reports it `completed`.
 
-**`space-tools`:** start the instance with `OMNIGENT_FEATURES=spaces` and ask a
+**`space-tools`:** start the instance with `PANTHEON_FEATURES=spaces` and ask a
 native session to build a small space; it should call `sys_space_create`,
 `sys_space_revision_create` and `sys_space_publish`, and the space appears as a
 tab beside the session. `tests/runner/test_space_tool_dispatch.py` covers the tools
@@ -1739,8 +1739,8 @@ against the real app, including retries and independent calls that share a call 
   machine, whatever its `HOME` or `CLAUDE_CONFIG_DIR`, including other test
   runs and the developer's own sessions. Drive `claude-managed-mcp-relay` only on
   a disposable machine, and never overwrite a file an administrator deployed.
-  Outside Omnigent the relay entry's variables are unset, so a hand-started
-  `claude mcp list` reports `omnigent` as failed; that is expected.
+  Outside Pantheon the relay entry's variables are unset, so a hand-started
+  `claude mcp list` reports `pantheon` as failed; that is expected.
 
 - Relay approval waits retain one pending request slot. Vendor clients that do not
   honor MCP progress notifications can still impose their own shorter deadline;
@@ -1748,18 +1748,18 @@ against the real app, including retries and independent calls that share a call 
   after execution starts has an unknown outcome and cannot undo a committed write.
 
 - Long-term memory is separate from a harness's own memory. With managed memory
-  on, Omnigent disables Codex memory and turns off Claude Code auto memory
+  on, Pantheon disables Codex memory and turns off Claude Code auto memory
   unless the runner already sets `CLAUDE_CODE_DISABLE_AUTO_MEMORY`. After opting
   out, new sessions preserve the harness's own defaults and settings, including
   `CLAUDE_CODE_DISABLE_AUTO_MEMORY` and `features.memories`. Claude Code started
-  outside Omnigent still uses its own
+  outside Pantheon still uses its own
   memory. Its
   host-local notes can then answer a recall question by themselves and make
   `long-term-memory` look like it works when it doesn't, so recall from a
   different harness for a cross-harness check. The built-in `memory_get`,
   `memory_list`, and `memory_search` MCP tools are marked read-only;
   `memory_write` and `memory_delete` are not. In every Claude mode but plan, the
-  managed Omnigent relay allows enabled built-in `memory_get`, `memory_list` and
+  managed Pantheon relay allows enabled built-in `memory_get`, `memory_list` and
   `memory_write` automatically, and `memory_search` too in `dontAsk`; it never
   automatically allows deletes, and plan mode keeps its prompt. This applies to
   the dynamic relay and to the enterprise relay when configured, not to colliding
@@ -1788,8 +1788,8 @@ against the real app, including retries and independent calls that share a call 
 - Needing sign-in and not being installed are different states with different
   prompts. Reproduce on a host with the same credential situation as the reporter.
 - Some harnesses have a sign-in flow of their own when launched outside
-  Omnigent's managed setup; the managed and unmanaged paths behave differently.
-- The mock instance proves Omnigent's integration with Claude and Codex, not a
+  Pantheon's managed setup; the managed and unmanaged paths behave differently.
+- The mock instance proves Pantheon's integration with Claude and Codex, not a
   live vendor model. A passing mock run is not evidence for another harness.
 - Codex's background title requests can echo the user's prompt on another model.
   Identify the user thread when checking its outgoing model and effort, and

@@ -2,7 +2,7 @@
 
 This reproduces the production failure with the real native Codex harness:
 
-1. Omnigent history contains a function call, a compaction captured while the
+1. Pantheon history contains a function call, a compaction captured while the
    tool is still running, and the matching function output after compaction.
 2. The production cold-resume path rebuilds the local Codex rollout from that
    server history.

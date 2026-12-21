@@ -25,24 +25,24 @@ from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 from starlette.datastructures import Headers
 
-from omnigent.entities import Conversation, ScheduledTask
-from omnigent.entities.scheduled_task import ScheduledRunLogContext
-from omnigent.runner import create_runner_app
-from omnigent.runner._entry import _AgentSpecCache, _resolve_agent_spec_from_server
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
-from omnigent.runtime import get_agent_cache, get_artifact_store, get_file_store, pending_inputs
-from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
-from omnigent.server import session_live_state
-from omnigent.server.app import create_app
-from omnigent.server.bundles import bundle_location
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.routes import sessions
-from omnigent.server.scheduled.fire import FireDeps, _send_prompt
-from omnigent.server.scheduled.telemetry import scheduled_run_scope
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.startup_inputs import STARTUP_LABEL, deliver_turn_result
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.entities import Conversation, ScheduledTask
+from pantheon.entities.scheduled_task import ScheduledRunLogContext
+from pantheon.runner import create_runner_app
+from pantheon.runner._entry import _AgentSpecCache, _resolve_agent_spec_from_server
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
+from pantheon.runtime import get_agent_cache, get_artifact_store, get_file_store, pending_inputs
+from pantheon.runtime.harnesses.process_manager import HarnessProcessManager
+from pantheon.server import session_live_state
+from pantheon.server.app import create_app
+from pantheon.server.bundles import bundle_location
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.routes import sessions
+from pantheon.server.scheduled.fire import FireDeps, _send_prompt
+from pantheon.server.scheduled.telemetry import scheduled_run_scope
+from pantheon.server.schemas import SessionEventInput
+from pantheon.server.startup_inputs import STARTUP_LABEL, deliver_turn_result
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.session import bundle_files
 from tests._helpers.statements import recorded_statements
@@ -121,7 +121,7 @@ class _Recovery:
                 },
             ),
             user_id=None,
-            headers=Headers({"x-omnigent-background-session-titles": "off"}),
+            headers=Headers({"x-pantheon-background-session-titles": "off"}),
             first=first,
         )
         return item.id
@@ -193,10 +193,10 @@ async def _recovery_stack(
     *,
     receipt_timeout_s: float | None = None,
 ) -> AsyncIterator[_Recovery]:
-    monkeypatch.setenv("OMNIGENT_RUNNER_HOST_OWNS_GLOBAL_CLEANUP", "1")
+    monkeypatch.setenv("PANTHEON_RUNNER_HOST_OWNS_GLOBAL_CLEANUP", "1")
     if receipt_timeout_s is not None:
         # Exercise real expiry without waiting its production ten-minute timeout.
-        monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", receipt_timeout_s)
+        monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_TIMEOUT_S", receipt_timeout_s)
     model = f"saved-recovery-{uuid4().hex}"
     await asyncio.to_thread(
         configure_mock_llm,
@@ -234,7 +234,7 @@ async def _recovery_stack(
             transport=transport,
             base_url="http://server",
             headers={
-                "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
+                "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
             },
         ) as server_client,
         # Control polling must not race the mock server closing an idle socket.
@@ -354,7 +354,7 @@ async def test_patch_bind_wakes_saved_input(
     features: str,
 ) -> None:
     # Real PATCH, tunnel and harness delivery guard the gap after connect recovery ends.
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     async with _recovery_stack(
         budget_app, db_uri, tmp_path, mock_llm_server_url, monkeypatch
     ) as env:

@@ -1,7 +1,7 @@
 """Tests for the onboarding ``list_builtin_tools`` helper's optional-extra gates.
 
 The helper keeps its own hand-maintained table of builtins (it must not import
-``omnigent.tools.builtins``), so its optional-extra gates can drift from the
+``pantheon.tools.builtins``), so its optional-extra gates can drift from the
 real registry. These tests pin the gates.
 """
 
@@ -14,7 +14,7 @@ from importlib.machinery import ModuleSpec
 
 import pytest
 
-import omnigent.onboarding.agent.tools.python.list_builtin_tools as list_tools_mod
+import pantheon.onboarding.agent.tools.python.list_builtin_tools as list_tools_mod
 
 
 def _reload_with_specs(

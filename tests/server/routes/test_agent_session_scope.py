@@ -16,15 +16,15 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.planes.routes import iter_effective_routes, original_route
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.server.agent_session_scope import AgentSessionScope
-from omnigent.server.auth import LEVEL_OWNER
-from omnigent.server.feature_flags import Feature, FeatureFlags, resolve_feature_flags
-from omnigent.server.routes import _agent_origin
-from omnigent.stores.conversation_store import CREATED_BY_SESSION_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.planes.routes import iter_effective_routes, original_route
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from pantheon.server.agent_session_scope import AgentSessionScope
+from pantheon.server.auth import LEVEL_OWNER
+from pantheon.server.feature_flags import Feature, FeatureFlags, resolve_feature_flags
+from pantheon.server.routes import _agent_origin
+from pantheon.stores.conversation_store import CREATED_BY_SESSION_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import recorded_statements
 from tests.server.helpers import create_test_agent
 from tests.server.integration.test_sessions_attribution import _bind_runner
@@ -37,7 +37,7 @@ _LIST = "/v1/sessions?kind=any&limit=100"
 
 def _set_factory(app: FastAPI, enabled: bool) -> None:
     app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory" if enabled else ""}
+        {"PANTHEON_FEATURES": "factory" if enabled else ""}
     )
 
 
@@ -151,8 +151,8 @@ async def test_with_factory_on_an_agent_reaches_only_its_own_project_and_its_sta
 
     # The list hides the other project's sessions from the agent, not from Alice.
     seen_by_alice = _listed(await client.get(_LIST, headers=_as_user(ALICE)))
-    from omnigent.server.routes._sessions.common import _session_status_cache
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes._sessions.common import _session_status_cache
+    from pantheon.server.routes.sessions import routes_core
 
     conversations = SqlAlchemyConversationStore(db_uri)
     stale = (other, alice["unfiled"], alice["own_session"])
@@ -180,7 +180,7 @@ async def test_with_factory_on_an_agent_reaches_only_its_own_project_and_its_sta
     assert not {other, alice["other_child"], alice["unfiled"]} & seen_by_agent
     assert readable <= seen_by_agent
 
-    from omnigent.server.routes.sessions import routes_items
+    from pantheon.server.routes.sessions import routes_items
 
     parent = conversations.get_conversation(alice["own_session"])
     foreign = conversations.get_conversation(other)
@@ -242,8 +242,8 @@ async def test_with_factory_on_an_agent_reaches_only_its_own_project_and_its_sta
 
     from unittest.mock import AsyncMock
 
-    from omnigent.runtime import session_stream
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import session_stream
+    from pantheon.server.routes.sessions import routes_events
     from tests.server.integration.test_sessions_permissions import _end_stream_via_close
 
     with monkeypatch.context() as deletion:
@@ -303,7 +303,7 @@ async def test_with_factory_on_an_agent_reaches_only_its_own_project_and_its_sta
 async def test_stream_rechecks_an_unfiled_agents_project_after_filing(
     multi_user_app: FastAPI, multi_user_client: httpx.AsyncClient, db_uri: str
 ) -> None:
-    from omnigent.runtime import session_stream
+    from pantheon.runtime import session_stream
     from tests._helpers.polling import poll_until_async
     from tests.server.integration.test_sessions_permissions import _end_stream_via_close
 
@@ -590,7 +590,7 @@ async def test_inactive_or_unresolved_bound_sessions_do_not_widen_a_runners_scop
             raise AssertionError("the agent origin was resolved while Factory is off")
 
         monkeypatch.setattr(_agent_origin, "resolve_agent_origin", no_lookup)
-        monkeypatch.setattr("omnigent.server.agent_session_scope.resolve_agent_origin", no_lookup)
+        monkeypatch.setattr("pantheon.server.agent_session_scope.resolve_agent_origin", no_lookup)
 
     target = alice["other_session"]
     original_title = store.get_conversation(target).title
@@ -769,9 +769,9 @@ async def test_a_capped_runner_confirmation_never_rebinds_or_restarts_a_relay(
 ) -> None:
     from unittest.mock import AsyncMock
 
-    from omnigent.db.db_models import SqlSessionPermission, SqlUser
-    from omnigent.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.db.db_models import SqlSessionPermission, SqlUser
+    from pantheon.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
+    from pantheon.server.routes.sessions import routes_core
     from tests._helpers.statements import recorded_statements
     from tests.server.helpers import register_test_runner
 
@@ -845,12 +845,12 @@ async def test_a_capped_runner_confirmation_never_rebinds_or_restarts_a_relay(
                 store.replace_runner_id(source, replacement)
 
     monkeypatch.setattr(AgentSessionScope, "require", check_then_move)
-    monkeypatch.setattr("omnigent.server.routes.sessions._ensure_runner_relay_ready", relay)
+    monkeypatch.setattr("pantheon.server.routes.sessions._ensure_runner_relay_ready", relay)
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(accept), base_url="http://runner"
     ) as runner:
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions._get_runner_client", AsyncMock(return_value=runner)
+            "pantheon.server.routes.sessions._get_runner_client", AsyncMock(return_value=runner)
         )
         response = await client.patch(
             f"/v1/sessions/{source}?include_usage=false",

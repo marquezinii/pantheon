@@ -31,7 +31,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from pantheon.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
 from tests.e2e.conftest import (
     configure_mock_llm,
     create_runner_bound_session,
@@ -110,7 +110,7 @@ def cross_harness_rig(
     tmp_path: Path,
 ) -> Iterator[tuple[httpx.Client, Path, str, str]]:
     """Run an isolated server/runner with both native CLIs using the mock API."""
-    from omnigent.runner.identity import token_bound_runner_id
+    from pantheon.runner.identity import token_bound_runner_id
 
     for binary in ("codex", "claude", "tmux"):
         if shutil.which(binary) is None:
@@ -187,16 +187,16 @@ def cross_harness_rig(
         },
         "HOME": str(native_home),
         "CODEX_HOME": str(codex_home),
-        "OMNIGENT_CONFIG_HOME": str(config_dir),
-        "OMNIGENT_DATA_DIR": str(native_home / ".omnigent"),
-        "OMNIGENT_HARNESS_STDERR_ENABLED": "1",
-        "OMNIGENT_RUNNER_WORKSPACE": str(workspace),
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-        "OMNIGENT_SKIP_WEB_UI": "true",
-        "OMNIGENT_CODEX_PATH": str(shutil.which("codex")),
-        "OMNIGENT_CLAUDE_PATH": str(shutil.which("claude")),
+        "PANTHEON_CONFIG_HOME": str(config_dir),
+        "PANTHEON_DATA_DIR": str(native_home / ".pantheon"),
+        "PANTHEON_HARNESS_STDERR_ENABLED": "1",
+        "PANTHEON_RUNNER_WORKSPACE": str(workspace),
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
+        "PANTHEON_SKIP_WEB_UI": "true",
+        "PANTHEON_CODEX_PATH": str(shutil.which("codex")),
+        "PANTHEON_CLAUDE_PATH": str(shutil.which("claude")),
         "PYTHONPATH": str(_REPO),
     }
     for key in ("NO_PROXY", "no_proxy"):
@@ -209,7 +209,7 @@ def cross_harness_rig(
             base_url=base_url,
             timeout=30,
             trust_env=False,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         try:
@@ -218,7 +218,7 @@ def cross_harness_rig(
                     [
                         sys.executable,
                         "-m",
-                        "omnigent.cli",
+                        "pantheon.cli",
                         "server",
                         "--host",
                         "127.0.0.1",
@@ -230,20 +230,20 @@ def cross_harness_rig(
                         str(tmp_path / "artifacts"),
                     ],
                     cwd=_REPO,
-                    env={**env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": token},
+                    env={**env, "PANTHEON_RUNNER_TUNNEL_TOKEN": token},
                     stdout=server_log,
                     stderr=subprocess.STDOUT,
                 )
             )
             processes.append(
                 subprocess.Popen(
-                    [sys.executable, "-m", "omnigent.runner._entry"],
+                    [sys.executable, "-m", "pantheon.runner._entry"],
                     cwd=_REPO,
                     env={
                         **env,
-                        "OMNIGENT_RUNNER_ID": runner_id,
-                        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": token,
-                        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+                        "PANTHEON_RUNNER_ID": runner_id,
+                        "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": token,
+                        "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
                         "RUNNER_SERVER_URL": base_url,
                     },
                     stdout=runner_log,
@@ -381,7 +381,7 @@ def test_codex_parent_answers_real_claude_child_elicitation(
         "spec_version": 1,
         "name": name,
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "auth": {"type": "provider", "name": "test-models"},
             "config": {"harness": "codex-native", "yolo": True},
         },
@@ -399,7 +399,7 @@ def test_codex_parent_answers_real_claude_child_elicitation(
         "spec_version": 1,
         "name": "claude_code",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "auth": {"type": "provider", "name": "test-models"},
             "config": {"harness": "claude-native", "permission_mode": "default"},
         },
@@ -425,7 +425,7 @@ def test_codex_parent_answers_real_claude_child_elicitation(
                         "type": "function_call",
                         "id": "fc-dispatch-claude",
                         "call_id": "dispatch-claude",
-                        "namespace": "mcp__omnigent",
+                        "namespace": "mcp__pantheon",
                         "name": "sys_session_send",
                         "arguments": json.dumps(
                             {

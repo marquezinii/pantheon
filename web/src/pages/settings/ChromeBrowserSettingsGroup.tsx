@@ -346,10 +346,10 @@ const READ_RETRIES = 6;
 /** Why the switch can't show: an old host or server, or the read's own error. */
 function loadErrorText(result: HostChromeResult): string {
   if (result.status === "not_supported") {
-    return "This host's Omnigent is too old to turn its Chrome browser on here. Update Omnigent on the host, or start it with omnigent host --chrome-browser.";
+    return "This host's Pantheon is too old to turn its Chrome browser on here. Update Pantheon on the host, or start it with pantheon host --chrome-browser.";
   }
   if (result.status === "server_not_supported") {
-    return "This server is too old to turn a host's Chrome browser on here. Update the server, or start the host with omnigent host --chrome-browser.";
+    return "This server is too old to turn a host's Chrome browser on here. Update the server, or start the host with pantheon host --chrome-browser.";
   }
   return result.error ?? "Couldn't read whether this host runs a Chrome browser.";
 }
@@ -469,7 +469,7 @@ function HostChromeSetting({
         )}
         {state?.external && (
           <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
-            This host uses the Chrome that OMNIGENT_CHROME_BROWSER_CDP_URL names, so it doesn&apos;t
+            This host uses the Chrome that PANTHEON_CHROME_BROWSER_CDP_URL names, so it doesn&apos;t
             run its own.
           </p>
         )}
@@ -527,7 +527,7 @@ function HostProfileSetupForm({ hostId, offline }: { hostId: string; offline: bo
     return (
       <p role="alert" className="text-destructive text-sm">
         {loaded.status === "not_supported"
-          ? "This host's Omnigent is too old to save a profile setup. Update Omnigent on the host."
+          ? "This host's Pantheon is too old to save a profile setup. Update Pantheon on the host."
           : (loaded.error ?? "Couldn't read this host's profile setup.")}
       </p>
     );
@@ -587,7 +587,7 @@ function HostProfileSetupForm({ hostId, offline }: { hostId: string; offline: bo
       )}
       {fromEnvironment && (
         <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
-          From this host&apos;s environment (OMNIGENT_CHROME_BROWSER_PROFILE_SETUP). Saving stores
+          From this host&apos;s environment (PANTHEON_CHROME_BROWSER_PROFILE_SETUP). Saving stores
           it on the host, where it replaces that value.
         </p>
       )}

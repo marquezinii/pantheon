@@ -10,20 +10,20 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-import omnigent
-from omnigent.db.beta_factory_models import (
+import pantheon
+from pantheon.db.beta_factory_models import (
     SqlBetaFactoryDoc,
 )
-from omnigent.db.utils import get_or_create_engine
-from omnigent.factory.beta import slack_reply
-from omnigent.factory.beta import store as beta_store
-from omnigent.factory.beta.store import (
+from pantheon.db.utils import get_or_create_engine
+from pantheon.factory.beta import slack_reply
+from pantheon.factory.beta import store as beta_store
+from pantheon.factory.beta.store import (
     BetaStoreError,
     SqlAlchemyBetaFactoryStore,
     WorkerLease,
     day_of,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.db.test_migration_beta_factory_tables import _imported_modules
 from tests.factory._beta_helpers import FakeClock
@@ -212,14 +212,14 @@ def test_a_closed_gate_drops_every_call_without_a_query(
 
 
 def test_only_factory_code_imports_the_beta_package() -> None:
-    package_root = Path(omnigent.__file__).parent
+    package_root = Path(pantheon.__file__).parent
     factory = package_root / "factory"
     importers = {
         path.relative_to(package_root)
         for path in package_root.rglob("*.py")
         if factory not in path.parents
         and any(
-            module == "omnigent.factory.beta" or module.startswith("omnigent.factory.beta.")
+            module == "pantheon.factory.beta" or module.startswith("pantheon.factory.beta.")
             for module in _imported_modules(path, package_root)
         )
     }
@@ -228,14 +228,14 @@ def test_only_factory_code_imports_the_beta_package() -> None:
 
 def test_importing_the_server_app_does_not_load_the_beta_package() -> None:
     probe = (
-        "import sys, omnigent.server.app; "
-        "print(sorted(name for name in sys.modules if name.startswith('omnigent.factory.beta')))"
+        "import sys, pantheon.server.app; "
+        "print(sorted(name for name in sys.modules if name.startswith('pantheon.factory.beta')))"
     )
     result = subprocess.run(
         [sys.executable, "-c", probe],
         capture_output=True,
         text=True,
         check=True,
-        cwd=Path(omnigent.__file__).parent.parent,
+        cwd=Path(pantheon.__file__).parent.parent,
     )
     assert result.stdout.strip().splitlines()[-1] == "[]"

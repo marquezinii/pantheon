@@ -175,8 +175,8 @@ describe("SidebarServerPicker", () => {
       currentOrigin: "http://localhost:8000",
       recentServers: [
         "http://localhost:8000/",
-        "https://omnigents-3272836215725701.aws.databricksapps.com/",
-        "https://omnigents-9147263058412098.aws.databricksapps.com/",
+        "https://pantheons-3272836215725701.aws.databricksapps.com/",
+        "https://pantheons-9147263058412098.aws.databricksapps.com/",
       ],
     });
     renderPicker();
@@ -193,10 +193,10 @@ describe("SidebarServerPicker", () => {
     // which collapses into that entry.
     expect(screen.getAllByText("localhost:8000")).toHaveLength(2);
     expect(
-      screen.getByText("omnigents-3272836215725701.aws.databricksapps.com"),
+      screen.getByText("pantheons-3272836215725701.aws.databricksapps.com"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("omnigents-9147263058412098.aws.databricksapps.com"),
+      screen.getByText("pantheons-9147263058412098.aws.databricksapps.com"),
     ).toBeInTheDocument();
   });
 
@@ -273,7 +273,7 @@ describe("SidebarServerPicker", () => {
   it("shows managed servers before recents and switches to one", async () => {
     getServerPicker.mockResolvedValue({
       currentOrigin: "https://personal.example.com",
-      managedServers: ["https://managed.example.com/ml/omnigents"],
+      managedServers: ["https://managed.example.com/ml/pantheons"],
       recentServers: ["https://managed.example.com/old-mount", "https://recent.example.com/"],
     });
     renderPicker();
@@ -286,14 +286,14 @@ describe("SidebarServerPicker", () => {
 
     fireEvent.click(screen.getByText("managed.example.com"));
     await waitFor(() =>
-      expect(switchServer).toHaveBeenCalledWith("https://managed.example.com/ml/omnigents"),
+      expect(switchServer).toHaveBeenCalledWith("https://managed.example.com/ml/pantheons"),
     );
   });
 
   it("shows a managed current server only in the organization section", async () => {
     getServerPicker.mockResolvedValue({
       currentOrigin: "https://managed.example.com",
-      managedServers: ["https://managed.example.com/ml/omnigents"],
+      managedServers: ["https://managed.example.com/ml/pantheons"],
       recentServers: [],
     });
     renderPicker();
@@ -366,7 +366,7 @@ describe("SidebarServerPicker", () => {
     // Sign-in moved this window to workspace 1's own host; the shell names the pick.
     getServerPicker.mockResolvedValue({
       currentOrigin: "https://dbc-1.cloud.databricks.com",
-      currentServer: "https://accounts.example.com/omnigent?o=1",
+      currentServer: "https://accounts.example.com/pantheon?o=1",
       recentServers: ["https://accounts.example.com/?o=1", "https://accounts.example.com/?o=2"],
     });
     renderPicker();
@@ -390,9 +390,9 @@ describe("SidebarServerPicker", () => {
   it("names a recent by the server the user picked for it", async () => {
     getServerPicker.mockResolvedValue({
       currentOrigin: "http://localhost:8000",
-      recentServers: ["http://localhost:8000/", "https://dbc-1.cloud.databricks.com/omnigent"],
+      recentServers: ["http://localhost:8000/", "https://dbc-1.cloud.databricks.com/pantheon"],
       recentLabels: {
-        "https://dbc-1.cloud.databricks.com/omnigent": "https://accounts.example.com/omnigent?o=1",
+        "https://dbc-1.cloud.databricks.com/pantheon": "https://accounts.example.com/pantheon?o=1",
       },
     });
     renderPicker();
@@ -401,17 +401,17 @@ describe("SidebarServerPicker", () => {
     fireEvent.click(await screen.findByText("accounts.example.com"));
     // The switch still goes to the workspace host, where the sign-in is.
     await waitFor(() =>
-      expect(switchServer).toHaveBeenCalledWith("https://dbc-1.cloud.databricks.com/omnigent"),
+      expect(switchServer).toHaveBeenCalledWith("https://dbc-1.cloud.databricks.com/pantheon"),
     );
   });
 
   it("folds a recent into the managed server it was reached through", async () => {
     getServerPicker.mockResolvedValue({
       currentOrigin: "http://localhost:8000",
-      managedServers: ["https://accounts.example.com/omnigent?o=1"],
-      recentServers: ["http://localhost:8000/", "https://dbc-1.cloud.databricks.com/omnigent"],
+      managedServers: ["https://accounts.example.com/pantheon?o=1"],
+      recentServers: ["http://localhost:8000/", "https://dbc-1.cloud.databricks.com/pantheon"],
       recentLabels: {
-        "https://dbc-1.cloud.databricks.com/omnigent": "https://accounts.example.com/omnigent?o=1",
+        "https://dbc-1.cloud.databricks.com/pantheon": "https://accounts.example.com/pantheon?o=1",
       },
     });
     renderPicker();
@@ -420,7 +420,7 @@ describe("SidebarServerPicker", () => {
     expect(screen.getAllByText("accounts.example.com")).toHaveLength(1);
     fireEvent.click(screen.getByText("accounts.example.com"));
     await waitFor(() =>
-      expect(switchServer).toHaveBeenCalledWith("https://dbc-1.cloud.databricks.com/omnigent"),
+      expect(switchServer).toHaveBeenCalledWith("https://dbc-1.cloud.databricks.com/pantheon"),
     );
   });
 
@@ -553,7 +553,7 @@ describe("SidebarServerPicker", () => {
   it("doesn't offer the workspace host it moved to as another server", async () => {
     getServerPicker.mockResolvedValue({
       currentOrigin: "https://dbc-1.cloud.databricks.com",
-      currentServer: "https://accounts.example.com/omnigent?o=1",
+      currentServer: "https://accounts.example.com/pantheon?o=1",
       managedServers: ["https://dbc-1.cloud.databricks.com/"],
       recentServers: ["https://accounts.example.com/?o=1"],
     });

@@ -15,27 +15,27 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-from omnigent.entities.conversation import ResourceEventData
-from omnigent.errors import OmnigentError
-from omnigent.harness_plugins import CLAUDE_NATIVE_CODING_AGENT
-from omnigent.host.frames import HOST_CAPABILITIES, HostHelloFrame
-from omnigent.inner.native_attachments import (
+from pantheon.entities.conversation import ResourceEventData
+from pantheon.errors import PantheonError
+from pantheon.harness_plugins import CLAUDE_NATIVE_CODING_AGENT
+from pantheon.host.frames import HOST_CAPABILITIES, HostHelloFrame
+from pantheon.inner.native_attachments import (
     CAP_FILESYSTEM_ATTACHMENTS,
     MAX_FILESYSTEM_ATTACHMENT_UPLOAD_BYTES,
     FilesystemAttachmentPolicy,
 )
-from omnigent.native.native_coding_agents import native_coding_agent_for_harness
-from omnigent.runtime.content_resolver import (
+from pantheon.native.native_coding_agents import native_coding_agent_for_harness
+from pantheon.runtime.content_resolver import (
     MAX_TEXT_UPLOAD_BYTES,
 )
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes.sessions import create_sessions_router
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes.sessions import create_sessions_router
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
 
 @pytest.fixture
@@ -74,8 +74,8 @@ def upload_client(db_uri: str, tmp_path) -> Iterator[tuple[TestClient, str]]:
     app = FastAPI()
     app.state.host_registry = host_registry
 
-    @app.exception_handler(OmnigentError)
-    async def _handle_omnigent_error(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def _handle_pantheon_error(request: Request, exc: PantheonError) -> JSONResponse:
         del request
         return JSONResponse(
             status_code=exc.http_status,
@@ -184,7 +184,7 @@ def test_native_harness_uploads_files(
 def all_types_policy(monkeypatch: pytest.MonkeyPatch) -> None:
     """Configure the server to deliver every file that can't be inlined as a file."""
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_policy",
+        "pantheon.server.server_config.filesystem_attachment_policy",
         lambda: FilesystemAttachmentPolicy(all_types=True),
     )
 
@@ -259,7 +259,7 @@ def test_empty_policy_refuses_default_filesystem_types(
 ) -> None:
     """An empty extension list turns filesystem attachments off, even for a text MIME."""
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_policy",
+        "pantheon.server.server_config.filesystem_attachment_policy",
         lambda: FilesystemAttachmentPolicy(frozenset()),
     )
     client, session_id = upload_client
@@ -281,7 +281,7 @@ def test_unsupported_type_message_names_the_configured_extensions(
 ) -> None:
     """A refused upload lists the extensions this server delivers as files."""
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_policy",
+        "pantheon.server.server_config.filesystem_attachment_policy",
         lambda: FilesystemAttachmentPolicy(frozenset({".har", ".gz"})),
     )
     client, session_id = upload_client
@@ -334,7 +334,7 @@ def test_policy_refuses_inline_bytes_for_file_types(
 ) -> None:
     """A type delivered as a file must be uploaded, so the upload checks apply."""
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_policy", lambda: policy
+        "pantheon.server.server_config.filesystem_attachment_policy", lambda: policy
     )
     client, session_id = upload_client
     resp = client.post(
@@ -351,7 +351,7 @@ def test_quota_counts_files_recorded_for_filesystem_delivery(
 ) -> None:
     """Types beyond the defaults spend the same per-session quota."""
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_file_limit", lambda: 1
+        "pantheon.server.server_config.filesystem_attachment_file_limit", lambda: 1
     )
     client, session_id = upload_client
     assert _upload(client, session_id, "a.gz", content_type="application/gzip").status_code == 201
@@ -383,7 +383,7 @@ def test_upload_rejects_filesystem_types_for_an_unsupported_harness(
     """An SDK session refuses formats requiring native filesystem tools."""
     if policy is not None:
         monkeypatch.setattr(
-            "omnigent.server.server_config.filesystem_attachment_policy", lambda: policy
+            "pantheon.server.server_config.filesystem_attachment_policy", lambda: policy
         )
     client, _ = upload_client
     sdk_session = SqlAlchemyConversationStore(db_uri).create_conversation(
@@ -457,8 +457,8 @@ def test_send_rechecks_unsent_upload_after_fork_into_another_harness(
     status: int,
 ) -> None:
     """Stored filenames govern admission before policy, persistence, or runner dispatch."""
-    from omnigent.server.routes import sessions
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.routes import sessions
+    from pantheon.server.routes.sessions import routes_events
 
     client, source_id = upload_client
     uploaded = _upload(client, source_id, filename)
@@ -533,7 +533,7 @@ def test_upload_rejects_undecodable_oversized_image(
     be an image can't be compressed, so the route surfaces a 413 instead of
     storing an oversized attachment.
     """
-    from omnigent.runtime.content_resolver import IMAGE_MODEL_BUDGET_BYTES
+    from pantheon.runtime.content_resolver import IMAGE_MODEL_BUDGET_BYTES
 
     client, session_id = upload_client
     oversized = b"\x00" * (IMAGE_MODEL_BUDGET_BYTES + 1)
@@ -550,7 +550,7 @@ def test_upload_large_image_is_compressed_under_budget(
 
     from PIL import Image
 
-    from omnigent.runtime.content_resolver import IMAGE_MODEL_BUDGET_BYTES
+    from pantheon.runtime.content_resolver import IMAGE_MODEL_BUDGET_BYTES
 
     client, session_id = upload_client
     side = 1600
@@ -577,10 +577,10 @@ def test_image_delivered_as_a_file_keeps_its_bytes(
 
     from PIL import Image
 
-    from omnigent.runtime.content_resolver import IMAGE_MODEL_BUDGET_BYTES
+    from pantheon.runtime.content_resolver import IMAGE_MODEL_BUDGET_BYTES
 
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_policy",
+        "pantheon.server.server_config.filesystem_attachment_policy",
         lambda: FilesystemAttachmentPolicy(frozenset({".png"})),
     )
     client, session_id = upload_client
@@ -615,7 +615,7 @@ async def test_read_upload_capped_boundary(size: int, rejected: bool) -> None:
 
     from fastapi import HTTPException, UploadFile
 
-    from omnigent.server.routes.sessions import _read_upload_capped
+    from pantheon.server.routes.sessions import _read_upload_capped
 
     data = b"x" * size
     upload = UploadFile(file=BytesIO(data))
@@ -644,7 +644,7 @@ def test_upload_denylist_uses_filename(
 ) -> None:
     """The denylist rejects matching extensions regardless of the declared MIME."""
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_denied_extensions",
+        "pantheon.server.server_config.filesystem_attachment_denied_extensions",
         lambda: frozenset({".zip"}),
     )
     client, session_id = upload_client
@@ -669,7 +669,7 @@ def test_upload_quota_counts_only_filesystem_types(
 ) -> None:
     """Only filesystem formats spend the quota across successive uploads."""
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_file_limit", lambda: limit
+        "pantheon.server.server_config.filesystem_attachment_file_limit", lambda: limit
     )
     client, session_id = upload_client
     for filename in existing:
@@ -691,10 +691,10 @@ async def test_parallel_uploads_cannot_overspend_the_filesystem_quota(
 
     import httpx
 
-    from omnigent.server.routes.sessions import routes_resources
+    from pantheon.server.routes.sessions import routes_resources
 
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_file_limit",
+        "pantheon.server.server_config.filesystem_attachment_file_limit",
         lambda: 1,
     )
     real_read = routes_resources._read_upload_capped
@@ -731,9 +731,9 @@ def test_quota_counts_filesystem_files_past_any_page_boundary(
     """Quota accounting walks beyond 20 pages of ordinary files."""
     from fastapi import HTTPException
 
-    from omnigent.entities import StoredFile
-    from omnigent.entities.pagination import PagedList
-    from omnigent.server.routes._sessions.helpers import _enforce_filesystem_attachment_policy
+    from pantheon.entities import StoredFile
+    from pantheon.entities.pagination import PagedList
+    from pantheon.server.routes._sessions.helpers import _enforce_filesystem_attachment_policy
 
     records = [
         StoredFile(id=f"f{i:03d}", created_at=i, filename=f"n{i}.txt", bytes=2) for i in range(30)
@@ -754,7 +754,7 @@ def test_quota_counts_filesystem_files_past_any_page_boundary(
             )
 
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_file_limit",
+        "pantheon.server.server_config.filesystem_attachment_file_limit",
         lambda: 1,
     )
 
@@ -777,7 +777,7 @@ def test_old_host_refuses_new_types_without_storing(
     client.app.state.host_registry.get("d75381f2c94b4e49a3c684946d4ddbc4").hello.capabilities = []
     response = _upload(client, session_id, filename, b"data", "application/octet-stream")
     assert response.status_code == 409, response.text
-    assert "Update Omnigent" in response.text
+    assert "Update Pantheon" in response.text
     assert SqlAlchemyFileStore(db_uri).list(session_id).data == []
 
 
@@ -808,8 +808,8 @@ async def test_first_managed_upload_waits_for_host_binding(
 
     import httpx
 
-    from omnigent.server.managed_hosts import ManagedLaunchTracker
-    from omnigent.server.routes.sessions import routes_resources
+    from pantheon.server.managed_hosts import ManagedLaunchTracker
+    from pantheon.server.routes.sessions import routes_resources
 
     client, session_id = upload_client
     store = SqlAlchemyConversationStore(db_uri)
@@ -849,7 +849,7 @@ def test_recovered_host_ignores_stale_managed_launch_failure(
     upload_client: tuple[TestClient, str],
 ) -> None:
     """A retained failure does not block uploads after the session has recovered."""
-    from omnigent.server.managed_hosts import ManagedLaunchTracker
+    from pantheon.server.managed_hosts import ManagedLaunchTracker
 
     client, session_id = upload_client
     tracker = ManagedLaunchTracker()
@@ -881,7 +881,7 @@ def test_upload_wakes_a_sleeping_runtime_before_checking_support(
     """A first attachment can wake a managed sandbox without requiring a text turn."""
     from unittest.mock import AsyncMock
 
-    from omnigent.server.routes.sessions import routes_resources
+    from pantheon.server.routes.sessions import routes_resources
 
     client, session_id = upload_client
     registry = client.app.state.host_registry
@@ -911,10 +911,10 @@ def test_failed_upload_releases_quota_and_can_retry(
 ) -> None:
     """Blob failures leave no metadata, partial bytes, or resource event behind."""
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_file_limit", lambda: 1
+        "pantheon.server.server_config.filesystem_attachment_file_limit", lambda: 1
     )
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_total_bytes_limit", lambda: 4
+        "pantheon.server.server_config.filesystem_attachment_total_bytes_limit", lambda: 4
     )
     client, session_id = upload_client
     original_put = LocalArtifactStore.put
@@ -956,10 +956,10 @@ async def test_cancelled_upload_still_records_its_file_before_the_next_quota_che
     blocked_step: str,
 ) -> None:
     """A request cancelled mid-write finishes the file and its event under the quota lock."""
-    from omnigent.runtime import session_stream
+    from pantheon.runtime import session_stream
 
     monkeypatch.setattr(
-        "omnigent.server.server_config.filesystem_attachment_file_limit", lambda: 1
+        "pantheon.server.server_config.filesystem_attachment_file_limit", lambda: 1
     )
     writing, release = threading.Event(), threading.Event()
     published: list[str] = []

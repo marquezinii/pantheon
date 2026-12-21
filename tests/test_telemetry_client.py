@@ -1,4 +1,4 @@
-"""Unit tests for ``omnigent.telemetry.client``.
+"""Unit tests for ``pantheon.telemetry.client``.
 
 ``test_telemetry.py`` covers the opt-out checks and record promotion. This
 module covers remote-config parsing, the environment tag, record building
@@ -18,8 +18,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import omnigent.telemetry.client as client_mod
-from omnigent.telemetry.client import (
+import pantheon.telemetry.client as client_mod
+from pantheon.telemetry.client import (
     TelemetryClient,
     TelemetryConfig,
     _build_record,
@@ -78,7 +78,7 @@ def _serve_config(monkeypatch: pytest.MonkeyPatch, payload: object) -> None:
 
 def _valid_config(**overrides: object) -> dict[str, object]:
     config: dict[str, object] = {
-        "omnigent_version": client_mod.VERSION,
+        "pantheon_version": client_mod.VERSION,
         "ingestion_url": _INGEST,
     }
     config.update(overrides)
@@ -95,7 +95,7 @@ def _record(name: str = "Evt") -> dict[str, object]:
 def test_config_url_honors_override_and_trims_trailing_slash(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_TELEMETRY_CONFIG_URL", " http://localhost:9/cfg/ ")
+    monkeypatch.setenv("PANTHEON_TELEMETRY_CONFIG_URL", " http://localhost:9/cfg/ ")
     monkeypatch.setattr(client_mod, "VERSION", "1.2.3")
 
     assert _config_url() == "http://localhost:9/cfg/1.2.3.json"
@@ -114,7 +114,7 @@ def test_config_url_honors_override_and_trims_trailing_slash(
 def test_config_url_selects_staging_for_prereleases(
     monkeypatch: pytest.MonkeyPatch, version: str, base: str
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_TELEMETRY_CONFIG_URL", raising=False)
+    monkeypatch.delenv("PANTHEON_TELEMETRY_CONFIG_URL", raising=False)
     monkeypatch.setattr(client_mod, "VERSION", version)
 
     assert _config_url() == f"{base}/{version}.json"
@@ -137,11 +137,11 @@ def test_fetch_config_returns_ingestion_url_and_disabled_events(
     "payload",
     [
         ["not", "an", "object"],
-        _valid_config(omnigent_version="0.0.0-other"),
+        _valid_config(pantheon_version="0.0.0-other"),
         _valid_config(disable_telemetry=True),
         _valid_config(ingestion_url=""),
         _valid_config(ingestion_url=42),
-        {"omnigent_version": client_mod.VERSION},
+        {"pantheon_version": client_mod.VERSION},
         _valid_config(rollout_percentage=0),
     ],
 )
@@ -188,19 +188,19 @@ def test_fetch_config_swallows_network_errors(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_config_opt_out_reads_config_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text("theme: dark\n  Telemetry : FALSE  \n", encoding="utf-8")
 
     assert _config_telemetry_disabled() is True
 
 
-def test_config_opt_out_defaults_to_home_dot_omnigent(
+def test_config_opt_out_defaults_to_home_dot_pantheon(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_CONFIG_HOME", raising=False)
+    monkeypatch.delenv("PANTHEON_CONFIG_HOME", raising=False)
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    (tmp_path / ".omnigent").mkdir()
-    (tmp_path / ".omnigent" / "config.yaml").write_text("telemetry: false\n", encoding="utf-8")
+    (tmp_path / ".pantheon").mkdir()
+    (tmp_path / ".pantheon" / "config.yaml").write_text("telemetry: false\n", encoding="utf-8")
 
     assert _config_telemetry_disabled() is True
 
@@ -208,7 +208,7 @@ def test_config_opt_out_defaults_to_home_dot_omnigent(
 def test_config_opt_out_is_false_when_missing_or_unreadable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     assert _config_telemetry_disabled() is False  # no config.yaml
 
     # A directory where the file should be: exists() is true but reading fails.
@@ -443,8 +443,8 @@ def test_ensure_started_launches_config_and_consumer_threads_once(
     client._ensure_started()
 
     assert [t.name for t in _FakeThread.started] == [
-        "OmnigentTelemetryConfig",
-        "OmnigentTelemetryConsumer",
+        "PantheonTelemetryConfig",
+        "PantheonTelemetryConsumer",
     ]
     assert all(t.daemon for t in _FakeThread.started)
     assert registered == [client._atexit_callback]
@@ -684,7 +684,7 @@ def fake_client_class(monkeypatch: pytest.MonkeyPatch, enabled: None) -> type[_F
     _FakeClient.instances = []
     monkeypatch.setattr(client_mod, "TelemetryClient", _FakeClient)
     monkeypatch.setattr(
-        "omnigent.telemetry.installation_id.get_installation_id", lambda: "install-1"
+        "pantheon.telemetry.installation_id.get_installation_id", lambda: "install-1"
     )
     return _FakeClient
 
@@ -714,7 +714,7 @@ def test_init_client_survives_installation_id_and_constructor_failures(
     def failing_id() -> str:
         raise RuntimeError("no disk")
 
-    monkeypatch.setattr("omnigent.telemetry.installation_id.get_installation_id", failing_id)
+    monkeypatch.setattr("pantheon.telemetry.installation_id.get_installation_id", failing_id)
     init_client()
     assert get_client() is fake_client_class.instances[0]
 

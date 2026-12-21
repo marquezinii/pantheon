@@ -13,33 +13,33 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from omnigent.host.frames import CAP_LONG_SESSION_MESSAGES, HOST_CAPABILITIES
-from omnigent.runner import tool_dispatch
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.runner.session_message import (
+from pantheon.host.frames import CAP_LONG_SESSION_MESSAGES, HOST_CAPABILITIES
+from pantheon.runner import tool_dispatch
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.runner.session_message import (
     _MIN_ATTEMPT_S,
     SESSION_MESSAGE_SEND_BUDGET_S,
     execute_message_tool,
 )
-from omnigent.runner.tool_dispatch import build_native_relay_tool_schemas, execute_tool
-from omnigent.session_host import SessionRoutingTransport
-from omnigent.spec.types import AgentSpec
-from omnigent.tools.builtins.session_message import (
+from pantheon.runner.tool_dispatch import build_native_relay_tool_schemas, execute_tool
+from pantheon.session_host import SessionRoutingTransport
+from pantheon.spec.types import AgentSpec
+from pantheon.tools.builtins.session_message import (
     LAUNCH_FAILED_MESSAGE_PREFIX,
     LEGACY_SESSION_MESSAGE_MAX_CHARS,
     PEER_SEND_WAKE_WAIT_S,
     SESSION_MESSAGE_MAX_CHARS,
 )
-from omnigent.util import http_retry
+from pantheon.util import http_retry
 
 
 @pytest.mark.parametrize("spec", [AgentSpec(spec_version=1), None])
 @pytest.mark.parametrize("runner_features", [None, "peer_session_messaging"])
 def test_native_message_schema(spec, runner_features, monkeypatch):
     if runner_features is None:
-        monkeypatch.delenv("OMNIGENT_FEATURES", raising=False)
+        monkeypatch.delenv("PANTHEON_FEATURES", raising=False)
     else:
-        monkeypatch.setenv("OMNIGENT_FEATURES", runner_features)
+        monkeypatch.setenv("PANTHEON_FEATURES", runner_features)
     schemas = build_native_relay_tool_schemas(spec)
     schema = next(s for s in schemas if s["name"] == "sys_session_message")
     assert schema["parameters"]["required"] == ["session_id", "message"]
@@ -90,12 +90,12 @@ async def test_message_alias_is_resolved_by_server_and_preserves_unsupported_res
 @pytest.mark.asyncio
 @pytest.mark.parametrize("alias", ["lead", "orchestrator"])
 async def test_alias_routing_refusal_retries_without_caching_a_destination(alias):
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
 
     requests = []
 
     def respond(request):
-        requests.append((str(request.url), request.headers.get(OMNIGENT_SLICE_KEY_HEADER)))
+        requests.append((str(request.url), request.headers.get(PANTHEON_SLICE_KEY_HEADER)))
         if len(requests) % 2:
             return httpx.Response(
                 400, json={"error": {"code": "wrong_replica", "slice_key": "router-host"}}
@@ -255,7 +255,7 @@ async def test_create_sends_workflow_id_only_to_a_server_that_starts_the_run(
 
 @pytest.mark.parametrize("spec", [AgentSpec(spec_version=1), None])
 def test_runner_can_hide_native_message_tool(spec, monkeypatch):
-    monkeypatch.setenv("OMNIGENT_FEATURES", "-peer_session_messaging")
+    monkeypatch.setenv("PANTHEON_FEATURES", "-peer_session_messaging")
     names = {s["name"] for s in build_native_relay_tool_schemas(spec)}
     assert "sys_session_message" not in names
     assert "sys_session_get_info" in names
@@ -263,7 +263,7 @@ def test_runner_can_hide_native_message_tool(spec, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_runner_disabled_message_never_contacts_server(monkeypatch):
-    monkeypatch.setenv("OMNIGENT_FEATURES", "-peer_session_messaging")
+    monkeypatch.setenv("PANTHEON_FEATURES", "-peer_session_messaging")
 
     def unexpected(request):
         pytest.fail("Disabled peer messaging must not send an HTTP request")
@@ -326,7 +326,7 @@ async def test_runner_disabled_message_never_contacts_server(monkeypatch):
     ],
 )
 async def test_create_placement(placement, monkeypatch, profile, capability, numeric_id):
-    from omnigent.runner import subagent_work
+    from pantheon.runner import subagent_work
 
     session_id = "1234567890123456" if numeric_id else uuid4().hex
     register = Mock()
@@ -548,7 +548,7 @@ async def test_message_timeout_is_not_retried(failure, after_routing):
 @pytest.mark.parametrize("status", [403, 502, "policy_denied", "runner_disabled"])
 async def test_same_host_first_task_failure_returns_created_session(status, monkeypatch):
     if status == "runner_disabled":
-        monkeypatch.setenv("OMNIGENT_FEATURES", "-peer_session_messaging")
+        monkeypatch.setenv("PANTHEON_FEATURES", "-peer_session_messaging")
     session_id = uuid4().hex
     requests = []
 
@@ -892,8 +892,8 @@ async def test_message_content_validation_is_distinct_from_invalid_id(message):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("target_kind", ["root", "child", "side_chat"])
 async def test_managed_message_resolves_host_after_wrong_replica(target_kind, monkeypatch):
-    from omnigent import session_host
-    from omnigent.session_host import REQUEST_HOST_EXTENSION
+    from pantheon import session_host
+    from pantheon.session_host import REQUEST_HOST_EXTENSION
 
     monkeypatch.setattr(session_host, "_session_hosts", {})
     destination = "1234567890123456"
@@ -909,7 +909,7 @@ async def test_managed_message_resolves_host_after_wrong_replica(target_kind, mo
             if target_kind == "side_chat":
                 snapshot = {
                     "runner_id": "runner",
-                    "labels": {"omnigent.side_chat": "1", "omnigent.side_chat.source_id": parent},
+                    "labels": {"pantheon.side_chat": "1", "pantheon.side_chat.source_id": parent},
                 }
             return httpx.Response(200, json=snapshot)
         if len(requests) == 1:
@@ -1026,11 +1026,11 @@ async def test_long_first_task_needs_a_server_that_delivers_it(server_info, serv
 @pytest.mark.asyncio
 @pytest.mark.parametrize("supported", [False, True])
 async def test_managed_create_routes_to_reserved_host_through_auth_retry(monkeypatch, supported):
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER, open_server_client
-    from omnigent.runner._entry import _RunnerDatabricksAuth
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER, open_server_client
+    from pantheon.runner._entry import _RunnerDatabricksAuth
 
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", "sender-host")
+    monkeypatch.setenv("PANTHEON_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("PANTHEON_RUNNER_SLICE_KEY", "sender-host")
     requests = []
 
     def respond(request):
@@ -1056,22 +1056,22 @@ async def test_managed_create_routes_to_reserved_host_through_auth_retry(monkeyp
                 conversation_id=uuid4().hex,
             )
         )
-        assert client.headers[OMNIGENT_SLICE_KEY_HEADER] == "sender-host"
+        assert client.headers[PANTHEON_SLICE_KEY_HEADER] == "sender-host"
     assert "error" not in result, result
     assert len(requests) == 2
     assert requests[0] == requests[1]
     headers, body = requests[-1]
-    assert headers.get(OMNIGENT_SLICE_KEY_HEADER.lower()) == body.get("host_id")
+    assert headers.get(PANTHEON_SLICE_KEY_HEADER.lower()) == body.get("host_id")
     assert ("host_id" in body) is supported
 
 
 @pytest.mark.asyncio
 async def test_managed_create_caches_the_new_session_host_for_its_first_message(monkeypatch):
-    from omnigent import session_host
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER, open_server_client
+    from pantheon import session_host
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER, open_server_client
 
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", "sender-host")
+    monkeypatch.setenv("PANTHEON_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("PANTHEON_RUNNER_SLICE_KEY", "sender-host")
     monkeypatch.setattr(session_host, "_session_hosts", {})
     child = uuid4().hex
     created_hosts: list[str] = []
@@ -1086,7 +1086,7 @@ async def test_managed_create_caches_the_new_session_host_for_its_first_message(
             host_id = json.loads(request.content)["host_id"]
             created_hosts.append(host_id)
             return httpx.Response(201, json={"id": child, "host_id": host_id})
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(PANTHEON_SLICE_KEY_HEADER)
         message_keys.append((request.url.path, key))
         if key != created_hosts[0]:
             return httpx.Response(400, json={"error": {"code": "wrong_replica"}})
@@ -1534,7 +1534,7 @@ async def test_explicit_host_create_preserves_worktree_and_project(
     assert body["git"] == {"branch_name": "review", "base_branch": "main"}
     assert body["project_id"] == _PROJECT_ID
     assert "parent_session_id" not in body
-    assert posts[0].extensions["omnigent_host_id"] == destination
+    assert posts[0].extensions["pantheon_host_id"] == destination
     assert posts[0].headers[ORCHESTRATION_SOURCE_HEADER] == "manager"
     assert result["conversation_id"] == session
     assert result["initial_message"]["queued"] is True
@@ -1585,11 +1585,11 @@ async def test_invalid_host_options_do_not_create(arguments):
 async def test_pr_link_routes_to_target_and_requires_capability(
     monkeypatch, action, supported, explicit_target, host_routing
 ):
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER, open_server_client
-    from omnigent.runner._entry import _RunnerDatabricksAuth
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER, open_server_client
+    from pantheon.runner._entry import _RunnerDatabricksAuth
 
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", "source-route")
+    monkeypatch.setenv("PANTHEON_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("PANTHEON_RUNNER_SLICE_KEY", "source-route")
     requests = []
     sent_keys = []
     delivered = []
@@ -1609,7 +1609,7 @@ async def test_pr_link_routes_to_target_and_requires_capability(
             return httpx.Response(200, json={"host_id": host})
         # The owning replica serves its host's key; a legacy one serves only unkeyed requests.
         # Record the key as sent: a retry re-addresses the same request object.
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(PANTHEON_SLICE_KEY_HEADER)
         sent_keys.append(key)
         accepted = key is None if legacy_host else key == (host or "source-route")
         if not accepted:
@@ -1636,7 +1636,7 @@ async def test_pr_link_routes_to_target_and_requires_capability(
                 conversation_id=source,
             )
         )
-        assert client.headers[OMNIGENT_SLICE_KEY_HEADER] == "source-route"
+        assert client.headers[PANTHEON_SLICE_KEY_HEADER] == "source-route"
     posts = [r for r in requests if r.method == "POST"]
     if supported is not True:
         assert "unavailable" in result["error"]
@@ -1804,7 +1804,7 @@ async def _outage_server(monkeypatch, failure, persistent, hint):
         try:
             headers = (await reader.readuntil(b"\r\n\r\n")).decode().split("\r\n")
             state.hold_headers.append(
-                "x-omnigent-hold-when-host-offline: on" in [line.lower() for line in headers]
+                "x-pantheon-hold-when-host-offline: on" in [line.lower() for line in headers]
             )
             length = next(
                 (
@@ -1948,7 +1948,7 @@ _OTHER_PR = "https://github.com/example/repo/pull/2"
 )
 async def test_pr_link_tool_answers_with_a_short_summary(answer: dict[str, object]) -> None:
     """The agent gets the PR, its title and state and the count, not the whole panel."""
-    from omnigent.runner.session_link_pr import execute_link_pr_tool
+    from pantheon.runner.session_link_pr import execute_link_pr_tool
 
     def respond(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/info":

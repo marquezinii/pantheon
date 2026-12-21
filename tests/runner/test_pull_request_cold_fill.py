@@ -13,12 +13,12 @@ from typing import Any
 
 import pytest
 
-from omnigent.api.workspace.v1alpha1 import workspace_pb2 as pb
-from omnigent.runner import github_lookup
-from omnigent.runner import github_resource as github
-from omnigent.runner import pull_request_cold_fill as cold_fill
-from omnigent.runner import pull_request_metadata as metadata
-from omnigent.runner import pull_request_revalidate as revalidate
+from pantheon.api.workspace.v1alpha1 import workspace_pb2 as pb
+from pantheon.runner import github_lookup
+from pantheon.runner import github_resource as github
+from pantheon.runner import pull_request_cold_fill as cold_fill
+from pantheon.runner import pull_request_metadata as metadata
+from pantheon.runner import pull_request_revalidate as revalidate
 
 PR = "https://github.com/example-org/example-repo/pull/7"
 OTHER_PR = "https://github.com/example-org/other-repo/pull/8"

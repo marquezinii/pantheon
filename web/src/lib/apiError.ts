@@ -23,7 +23,7 @@ export interface ApiErrorExtra {
  * message for ``runner_unavailable``) instead of string-matching the
  * status line.
  *
- * The server's :class:`OmnigentError` serializes as
+ * The server's :class:`PantheonError` serializes as
  * ``{"error": {"code": "...", "message": "..."}}`` (see the FastAPI
  * exception handler in ``server/app.py``); `code` is `null` when the
  * body wasn't in that shape.

@@ -31,7 +31,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.host import isolated_host
 from tests._helpers.request_rate_limiter import (
     DoorRequest,
@@ -159,7 +159,7 @@ def _deploy_and_answer(http: httpx.Client, mock: str, model: str, session_id: st
 
 
 def _runner_log_tail(host_home: Path) -> str:
-    logs = sorted((host_home / ".omnigent" / "logs" / "runner").glob("runner-*.log"))
+    logs = sorted((host_home / ".pantheon" / "logs" / "runner").glob("runner-*.log"))
     return "\n".join(f"--- {log.name}\n{log.read_text(errors='replace')[-2000:]}" for log in logs)
 
 
@@ -192,7 +192,7 @@ def test_mcp_question_the_server_fails_is_an_error_not_a_decline(
                 http_client.post,
                 "/v1/sessions",
                 _agent_bundle(agent_name, model, f"{mock_llm_server_url}/v1"),
-                headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
             )
             assert registered.status_code in (200, 201, 409), registered.text[:500]
             agent_id = lookup_agent_id(http_client, agent_name)

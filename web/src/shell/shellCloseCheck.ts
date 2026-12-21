@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { authenticatedFetch } from "@/lib/identity";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonServerIdentity } from "@/lib/host";
 import { lastTerminalInputAt } from "@/lib/terminalInputTimes";
 
 import type { ShellCloseCallbacks } from "./WorkspacePanel";
@@ -59,7 +59,7 @@ export interface ShellCloseRecord {
 /** Log whether a shell close asked and why, so a close that skipped the question is easy to report. */
 export function recordShellCloseCheck(record: ShellCloseRecord): void {
   try {
-    console.info("[omnigent] shell close check", record);
+    console.info("[pantheon] shell close check", record);
   } catch {
     // A console that throws must not stop the close.
   }
@@ -196,7 +196,7 @@ export function useShellCloseCheck(
   dropped?: () => void,
   askedAt?: ReadonlyMap<string, number>,
 ) => void {
-  const place = JSON.stringify([getOmnigentServerIdentity(), sessionId ?? null]);
+  const place = JSON.stringify([getPantheonServerIdentity(), sessionId ?? null]);
   const current = useRef<{ place: string; running: RunningCheck | null }>({
     place,
     running: null,

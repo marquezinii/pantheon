@@ -1,5 +1,5 @@
 // With the setting on, the right sidebar widens the window instead of squeezing the chat.
-// Run under xvfb-run with OMNIGENT_PW_NO_SANDBOX=1; OMNIGENT_DESKTOP_RECORD_DIR films each journey.
+// Run under xvfb-run with PANTHEON_PW_NO_SANDBOX=1; PANTHEON_DESKTOP_RECORD_DIR films each journey.
 
 "use strict";
 
@@ -11,7 +11,7 @@ const path = require("node:path");
 const { desktopDepsAvailable, launchDesktop, startDisplayCapture } = require("./desktopHarness");
 const { eventually, startDesignBackend } = require("./desktopDesignPromptHarness");
 
-const RECORD_DIR = process.env.OMNIGENT_DESKTOP_RECORD_DIR;
+const RECORD_DIR = process.env.PANTHEON_DESKTOP_RECORD_DIR;
 const deps = desktopDepsAvailable();
 // The native shell's Toggle Right Sidebar accelerator.
 const TOGGLE_RIGHT_SIDEBAR =
@@ -140,7 +140,7 @@ it(
   "widens and narrows the window with the right sidebar once the setting is on",
   { skip: deps.ok ? false : `missing deps: ${deps.missing.join(", ")}`, timeout: 300_000 },
   async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-sidebar-window-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-sidebar-window-"));
     let backend;
     let app;
     try {
@@ -200,7 +200,7 @@ it(
         step("reloaded, setting still on");
         await pause(3_000);
       });
-      const settingsFile = path.join(userDataDir, "Omnigent Dev", "settings.json");
+      const settingsFile = path.join(userDataDir, "Pantheon Dev", "settings.json");
       const saved = JSON.parse(fs.readFileSync(settingsFile, "utf8"));
       assert.equal(saved.widen_window_for_right_sidebar, true);
 

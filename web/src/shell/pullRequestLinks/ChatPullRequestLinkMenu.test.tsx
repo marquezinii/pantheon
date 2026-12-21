@@ -724,7 +724,7 @@ describe("a chat PR link's menu", () => {
   });
 
   it.each([
-    ["Omnigent", "Open on GitHub", "Open in workspace sidebar", "omnigent"],
+    ["Pantheon", "Open on GitHub", "Open in workspace sidebar", "pantheon"],
     ["GitHub", "Open in workspace sidebar", "Open on GitHub", "github"],
     ["GitHub by Automatic", "Open in workspace sidebar", "Open on GitHub", "automatic"],
   ] as const)(
@@ -748,7 +748,7 @@ describe("a chat PR link's menu", () => {
     pullRequestOpenIntentPreference.write("github");
     renderChat("conv_tabs");
     await openMenu(githubLink());
-    act(() => void pullRequestOpenIntentPreference.write("omnigent"));
+    act(() => void pullRequestOpenIntentPreference.write("pantheon"));
     expect(screen.getAllByRole("menuitem")[0]).toHaveTextContent("Open on GitHub");
     expect(screen.queryByRole("menuitem", { name: /Open in workspace sidebar/ })).toBeNull();
   });
@@ -765,7 +765,7 @@ describe("a chat PR link's menu", () => {
   });
 
   it("offers no other place where the sidebar doesn't show pull request tabs", async () => {
-    pullRequestOpenIntentPreference.write("omnigent");
+    pullRequestOpenIntentPreference.write("pantheon");
     renderChat();
     await openMenu(githubLink());
     expect(screen.queryByRole("menuitem", { name: /Open in workspace sidebar/ })).toBeNull();

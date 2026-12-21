@@ -4,15 +4,15 @@ import { getApiBasePath, getBasePath, stripBasePath, withBasePath } from "./base
 
 function setBase(value: string | undefined): void {
   if (value === undefined) {
-    delete window.__OMNIGENT_BASE_PATH__;
+    delete window.__PANTHEON_BASE_PATH__;
   } else {
-    window.__OMNIGENT_BASE_PATH__ = value;
+    window.__PANTHEON_BASE_PATH__ = value;
   }
 }
 
 afterEach(() => {
-  delete window.__OMNIGENT_BASE_PATH__;
-  delete window.__OMNIGENT_API_BASE_PATH__;
+  delete window.__PANTHEON_BASE_PATH__;
+  delete window.__PANTHEON_API_BASE_PATH__;
 });
 
 describe("getBasePath", () => {
@@ -57,9 +57,9 @@ describe("getApiBasePath", () => {
 
   it("normalizes an injected API base the same way, even under another base path", () => {
     setBase("/proxy/6767");
-    window.__OMNIGENT_API_BASE_PATH__ = "api/v2/";
+    window.__PANTHEON_API_BASE_PATH__ = "api/v2/";
     expect(getApiBasePath()).toBe("/api/v2");
-    window.__OMNIGENT_API_BASE_PATH__ = "/";
+    window.__PANTHEON_API_BASE_PATH__ = "/";
     expect(getApiBasePath()).toBe("");
   });
 });

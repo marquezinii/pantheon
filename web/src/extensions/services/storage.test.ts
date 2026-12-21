@@ -31,12 +31,12 @@ describe("ExtensionStorageWriteLimiter", () => {
 
 describe("ExtensionUserStorage", () => {
   it("stores JSON values without touching core localStorage", async () => {
-    localStorage.setItem("omnigent:theme", "dark");
+    localStorage.setItem("pantheon:theme", "dark");
     const storage = new ExtensionUserStorage("server-a", "user-a", "acme.one");
 
     await storage.set("layout.v1", { x: 1, y: 2 });
     expect(await storage.get("layout.v1")).toEqual({ x: 1, y: 2 });
-    expect(localStorage.getItem("omnigent:theme")).toBe("dark");
+    expect(localStorage.getItem("pantheon:theme")).toBe("dark");
 
     await storage.delete("layout.v1");
     expect(await storage.get("layout.v1")).toBeNull();
@@ -75,8 +75,8 @@ describe("ExtensionUserStorage", () => {
     expect(error).toMatchObject({ code: "QuotaExceeded" });
     await expect(storage.get("value-0")).resolves.toBe("x".repeat(32_000));
     await expect(storage.get("overflow")).resolves.toBeNull();
-    localStorage.setItem("omnigent:after-extension-quota", "still-works");
-    expect(localStorage.getItem("omnigent:after-extension-quota")).toBe("still-works");
+    localStorage.setItem("pantheon:after-extension-quota", "still-works");
+    expect(localStorage.getItem("pantheon:after-extension-quota")).toBe("still-works");
   });
 
   it("enforces the key-count cap independently of the byte cap", async () => {

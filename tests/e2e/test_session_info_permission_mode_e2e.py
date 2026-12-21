@@ -18,7 +18,7 @@ import pytest
 import yaml
 
 from dev.repro_env.runtime import write_model_config
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
@@ -26,7 +26,7 @@ from tests._helpers.session import bundle_files, post_session_bundle, send_user_
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests, set_fallback_mock_llm
 
 _REPO = Path(__file__).resolve().parents[2]
-_CLAUDE_MODE_LABEL_KEY = "omnigent.claude_native.permission_mode"
+_CLAUDE_MODE_LABEL_KEY = "pantheon.claude_native.permission_mode"
 # The second marker extends the first, so the mock routes the resent
 # conversation to the newer turn.
 _READ_TASK = "READ_PERMISSION_MODES"
@@ -46,12 +46,12 @@ def test_session_info_reports_the_mode_each_session_is_in(tmp_path, isolated_moc
     base_env = {k: v for k, v in os.environ.items() if k in {"PATH", "LANG", "TMPDIR"}}
     with tempfile.TemporaryDirectory(prefix="info-mode-", dir="/tmp") as native_state:
         env = {
-            "OMNIGENT_CONFIG_HOME": str(config),
-            "OMNIGENT_CODEX_NATIVE_STATE_DIR": native_state,
-            "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-            "OMNIGENT_NO_UPDATE_CHECK": "1",
-            "OMNIGENT_AUTH_PROVIDER": "header",
-            "OMNIGENT_LOCAL_SINGLE_USER": "1",
+            "PANTHEON_CONFIG_HOME": str(config),
+            "PANTHEON_CODEX_NATIVE_STATE_DIR": native_state,
+            "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
+            "PANTHEON_NO_UPDATE_CHECK": "1",
+            "PANTHEON_AUTH_PROVIDER": "header",
+            "PANTHEON_LOCAL_SINGLE_USER": "1",
             "CLAUDE_CONFIG_DIR": str(claude_config),
             "ANTHROPIC_BASE_URL": mock,
             "ANTHROPIC_API_KEY": "local-test-key",

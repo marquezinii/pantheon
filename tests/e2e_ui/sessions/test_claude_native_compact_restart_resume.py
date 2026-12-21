@@ -1,10 +1,10 @@
-"""E2E: a claude-native ``/compact`` must survive an Omnigent restart on cold resume.
+"""E2E: a claude-native ``/compact`` must survive an Pantheon restart on cold resume.
 
 Journey: a terminal-first Claude Code session accumulates a few turns, the user
 runs ``/compact`` from the web composer (the runner injects it into the Claude
-TUI), chat keeps working, then the Omnigent server and runner restart. Reopening
+TUI), chat keeps working, then the Pantheon server and runner restart. Reopening
 the session and sending a message makes the runner cold-resume Claude with a
-transcript rebuilt from the persisted Omnigent items. The resumed context must
+transcript rebuilt from the persisted Pantheon items. The resumed context must
 start at the compaction summary, not carry the whole pre-compaction history back
 (which, against a real model near its window, surfaces as "Context limit
 reached").
@@ -31,13 +31,13 @@ import httpx
 import pytest
 from playwright.sync_api import Browser, Page, expect
 
-from omnigent.harnesses.claude_native.bridge import (
+from pantheon.harnesses.claude_native.bridge import (
     BRIDGE_ID_LABEL_KEY,
     bridge_dir_for_bridge_id,
 )
-from omnigent.harnesses.claude_native.main import _sanitize_claude_project_name
-from omnigent.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
-from omnigent.testing.process_reaper import reap_leaked_omnigent_processes
+from pantheon.harnesses.claude_native.main import _sanitize_claude_project_name
+from pantheon.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from pantheon.testing.process_reaper import reap_leaked_pantheon_processes
 from tests._helpers.live_server import terminate_process
 from tests._helpers.native_session import create_native_session
 from tests._helpers.server_runner import ServerRunner, server_runner
@@ -68,7 +68,7 @@ def _runner_env(stack: ServerRunner, mock_url: str) -> dict[str, str | None]:
     ``CLAUDE_CONFIG_DIR`` stays unset, as on a local install, so Claude Code
     and the cold-resume transcript rewrite agree on ``~/.claude/projects``.
     """
-    config_home = stack.runner_home / ".omnigent-config"
+    config_home = stack.runner_home / ".pantheon-config"
     config_home.mkdir(parents=True, exist_ok=True)
     (config_home / "config.yaml").write_text(
         textwrap.dedent(
@@ -94,7 +94,7 @@ def _runner_env(stack: ServerRunner, mock_url: str) -> dict[str, str | None]:
         )
     )
     return {
-        "OMNIGENT_CONFIG_HOME": str(config_home),
+        "PANTHEON_CONFIG_HOME": str(config_home),
         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
         "CLAUDE_CONFIG_DIR": None,
         "ANTHROPIC_API_KEY": None,
@@ -240,7 +240,7 @@ def _restart_stack(
     terminate_process(stack.runner)
     stack.runner = None
     _kill_claude_pane(bridge_dir)
-    reap_leaked_omnigent_processes(stack.runner_home / ".omnigent")
+    reap_leaked_pantheon_processes(stack.runner_home / ".pantheon")
     stack.restart_server()
     stack.start_runner(env=runner_env)
 
@@ -365,7 +365,7 @@ def test_compacted_history_stays_compacted_after_restart(
             _wait_terminal_connected(page)
             mark("terminal view connected")
             pane = _wait_pane_contains(bridge_dir, f"ack-{resume_marker}")
-            if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+            if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
                 # Hold the resumed pane on screen so the recording shows it.
                 page.wait_for_timeout(6_000)
             (stack.root / "pane-after-resume.txt").write_text(pane)

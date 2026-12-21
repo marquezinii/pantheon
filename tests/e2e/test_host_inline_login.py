@@ -46,7 +46,7 @@ def test_login_rejects_truncated_workspace_selector(tmp_path: Path) -> None:
     ):
         home = tmp_path / "cli-home"
         workspace.seed_login(home)
-        data = home / ".omnigent"
+        data = home / ".pantheon"
         auth_file = data / "auth_tokens.json"
         original_auth = auth_file.read_bytes()
         config_file = data / "config.yaml"
@@ -56,8 +56,8 @@ def test_login_rejects_truncated_workspace_selector(tmp_path: Path) -> None:
         env = isolated_process_env(
             home,
             {
-                "OMNIGENT_CONFIG_HOME": str(data),
-                "OMNIGENT_NO_UPDATE_CHECK": "1",
+                "PANTHEON_CONFIG_HOME": str(data),
+                "PANTHEON_NO_UPDATE_CHECK": "1",
                 "DATABRICKS_CONFIG_FILE": str(profile_file),
                 "DATABRICKS_CONFIG_PROFILE": "local-test",
                 "SSL_CERT_FILE": str(workspace.cert),
@@ -72,7 +72,7 @@ def test_login_rejects_truncated_workspace_selector(tmp_path: Path) -> None:
             "-c",
             "import os, certifi\n"
             "certifi.where = lambda: os.environ['SSL_CERT_FILE']\n"
-            "from omnigent.cli import main\n"
+            "from pantheon.cli import main\n"
             "main()\n",
             "login",
         ]
@@ -91,7 +91,7 @@ def test_login_rejects_truncated_workspace_selector(tmp_path: Path) -> None:
         assert "Requested workspace 123," in output
         assert f"reports workspace {WORKSPACE_ID}." in output
         assert "truncated" in output
-        assert "omnigent stop" not in output
+        assert "pantheon stop" not in output
         assert auth_file.read_bytes() == original_auth
         assert config_file.read_bytes() == original_config
 
@@ -132,8 +132,8 @@ def test_first_host_login_registers_and_reuses_credentials(tmp_path: Path) -> No
             env = isolated_process_env(
                 home,
                 {
-                    "OMNIGENT_CONFIG_HOME": str(home / ".omnigent"),
-                    "OMNIGENT_NO_UPDATE_CHECK": "1",
+                    "PANTHEON_CONFIG_HOME": str(home / ".pantheon"),
+                    "PANTHEON_NO_UPDATE_CHECK": "1",
                     "DATABRICKS_CONFIG_FILE": str(home / ".databrickscfg"),
                     "SSL_CERT_FILE": str(workspace.cert),
                     "REQUESTS_CA_BUNDLE": str(workspace.cert),
@@ -152,7 +152,7 @@ def test_first_host_login_registers_and_reuses_credentials(tmp_path: Path) -> No
                 with (tmp_path / f"{attempt}.txt").open("w") as transcript:
                     child = pexpect.spawn(
                         sys.executable,
-                        ["-m", "omnigent", "host", workspace.server_url, "--no-open"],
+                        ["-m", "pantheon", "host", workspace.server_url, "--no-open"],
                         env={**env, "PATH": str(browser_bin)} if attempt == "missing-cli" else env,
                         cwd=str(home),
                         encoding="utf-8",
@@ -168,10 +168,10 @@ def test_first_host_login_registers_and_reuses_credentials(tmp_path: Path) -> No
                             child.expect(pexpect.EOF)
                             assert child.wait() != 0
                             transcript.flush()
-                            assert "omnigent stop" not in Path(transcript.name).read_text()
+                            assert "pantheon stop" not in Path(transcript.name).read_text()
                             assert not browser_url.exists()
                             assert workspace.authorizations == 0
-                            assert not (home / ".omnigent/auth_tokens.json").exists()
+                            assert not (home / ".pantheon/auth_tokens.json").exists()
                             assert client.get("/v1/hosts").json()["hosts"] == []
                             continue
                         if attempt == "first-login":
@@ -205,7 +205,7 @@ def test_first_host_login_registers_and_reuses_credentials(tmp_path: Path) -> No
                             )
 
                         poll_until(registered_online, timeout_s=15, interval_s=0.1)
-                        auth = json.loads((home / ".omnigent/auth_tokens.json").read_text())
+                        auth = json.loads((home / ".pantheon/auth_tokens.json").read_text())
                         assert auth[workspace.server_url]["auth_type"] == "databricks"
                         assert auth[workspace.server_url]["user_id"] == USER_EMAIL
                         assert workspace.authorizations == 1

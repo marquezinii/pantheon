@@ -31,7 +31,7 @@ export interface AvailableAgent {
   // omitted on session-derived agents and on older servers without the field
   // (where a missing value is treated as protected, preserving prior
   // shadow-everything behavior). The picker protects seeded built-ins from a
-  // same-named `omnigent run` upload, but lets a newer upload supersede a
+  // same-named `pantheon run` upload, but lets a newer upload supersede a
   // user-registered template (builtin === false).
   builtin?: boolean;
   // True when the server declares this agent's harness generic-ACP (harness
@@ -144,7 +144,7 @@ interface BuiltinAgentsListWire {
   data: BuiltinAgentWire[];
   has_more?: boolean;
   last_id?: string | null;
-  // Packaged built-ins the deployment trimmed via OMNIGENT_SEEDED_AGENTS.
+  // Packaged built-ins the deployment trimmed via PANTHEON_SEEDED_AGENTS.
   // Absent on older servers.
   suppressed_agent_names?: string[];
 }
@@ -214,7 +214,7 @@ export interface UserAgentList {
 
 /**
  * Fetch the caller's own agents, `GET /v1/agents?scope=user` (installed with
- * `omnigent agent add` or uploaded). Follows the cursor until 50 agent names,
+ * `pantheon agent add` or uploaded). Follows the cursor until 50 agent names,
  * since a page can come back empty when the server skipped only copies, or
  * repeat one name (servers before shared uploads kept a row per run).
  * Past 5 pages, or 50 names, older agents go unread and the list says so.

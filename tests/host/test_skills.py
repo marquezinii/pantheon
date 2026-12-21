@@ -18,15 +18,15 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.host.frames import HostSkillsFrame
-from omnigent.host.skills import (
+from pantheon.host.frames import HostSkillsFrame
+from pantheon.host.skills import (
     INCOMPLETE_CATALOG_TTL_SECONDS,
     SKILLS_CACHE_TTL_SECONDS,
     HostSkillDiscovery,
 )
-from omnigent.memory_availability import MEMORY_HEADER, without_memory_tools
-from omnigent.spec import load
-from omnigent.spec.skill_sources import resolve_session_skills
+from pantheon.memory_availability import MEMORY_HEADER, without_memory_tools
+from pantheon.spec import load
+from pantheon.spec.skill_sources import resolve_session_skills
 
 
 def _skill(name: str, *, hidden: bool = False) -> str:
@@ -107,7 +107,7 @@ def test_a_failed_bundle_read_reports_without_waiting_for_other_discoveries(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A read that fails while another discovery holds the lock reports at once."""
-    from omnigent.host import skills as skill_sources
+    from pantheon.host import skills as skill_sources
 
     reading = threading.Event()
     scanning = threading.Event()
@@ -247,7 +247,7 @@ def test_session_catalog_offers_the_memory_skill_only_when_the_server_has_memory
 def test_session_catalog_gates_orchestrator_skill_on_session_triggers_and_automations(
     tmp_path: Path, triggers_on: bool, automations_header: str | None, expected: list[str]
 ) -> None:
-    from omnigent.automations_availability import AUTOMATIONS_HEADER
+    from pantheon.automations_availability import AUTOMATIONS_HEADER
 
     bundle = _bundle(
         {"skills/bundled/SKILL.md": _skill("bundled")}, tool_groups={"journal": False}
@@ -377,7 +377,7 @@ def test_host_and_runner_discover_the_same_custom_config_directory(
     variable: str,
     subdir: str,
 ) -> None:
-    from omnigent.host.connect import _build_runner_env
+    from pantheon.host.connect import _build_runner_env
 
     config_dir = tmp_path / "custom-config"
     directory = config_dir / subdir / "custom"
@@ -428,7 +428,7 @@ def test_host_cache_expires_and_keys_by_directory_and_agent_version(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     now = [0.0]
-    monkeypatch.setattr("omnigent.host.skills.time", SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr("pantheon.host.skills.time", SimpleNamespace(monotonic=lambda: now[0]))
     fetch = Mock(side_effect=lambda frame: _response(_bundle({}), frame.agent_version))
     discovery = HostSkillDiscovery(fetch)
     frame = HostSkillsFrame("request", "session", str(tmp_path), "session", "agent", "1")
@@ -482,7 +482,7 @@ def test_incomplete_codex_catalog_reports_warnings_and_is_cached_only_briefly(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     now = [0.0]
-    monkeypatch.setattr("omnigent.host.skills.time", SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr("pantheon.host.skills.time", SimpleNamespace(monotonic=lambda: now[0]))
     codex_home = tmp_path / "home" / ".codex"
     for directory in (codex_home / "skills" / "local", codex_home / "skills" / "later"):
         directory.mkdir(parents=True)
@@ -492,11 +492,11 @@ def test_incomplete_codex_catalog_reports_warnings_and_is_cached_only_briefly(
     (plugin / ".codex-plugin" / "plugin.json").write_text(json.dumps({"name": "toolkit"}))
     (plugin / "skills" / "review").mkdir(parents=True)
     (plugin / "skills" / "review" / "SKILL.md").write_text(_skill("review"))
-    monkeypatch.setattr("omnigent.inner.codex_executor._find_codex_cli", lambda: "/test/codex")
+    monkeypatch.setattr("pantheon.inner.codex_executor._find_codex_cli", lambda: "/test/codex")
     cli = Mock(side_effect=subprocess.CalledProcessError(1, "codex", stderr="Error: broken"))
-    monkeypatch.setattr("omnigent.spec.codex_plugin_skills.subprocess.run", cli)
+    monkeypatch.setattr("pantheon.spec.codex_plugin_skills.subprocess.run", cli)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.skill_discovery.loaded_codex_skills",
+        "pantheon.harnesses.codex_native.skill_discovery.loaded_codex_skills",
         Mock(side_effect=RuntimeError("Codex skills/list connection failed")),
     )
     discovery = HostSkillDiscovery(lambda _: pytest.fail("No bundle expected"))
@@ -550,10 +550,10 @@ def test_pi_host_catalog_discovers_skills_and_caches_failures_briefly(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Host discovery surfaces Pi host skills with ``skill:`` names and short-caches failures."""
-    from omnigent.spec import pi_skill_sources
+    from pantheon.spec import pi_skill_sources
 
     now = [0.0]
-    monkeypatch.setattr("omnigent.host.skills.time", SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr("pantheon.host.skills.time", SimpleNamespace(monotonic=lambda: now[0]))
     dist = tmp_path / "pi-pkg" / "dist"
     cli = dist / "bundle" / "cli.js"
     cli.parent.mkdir(parents=True)

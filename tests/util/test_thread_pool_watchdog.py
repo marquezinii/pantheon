@@ -17,8 +17,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.util import thread_pool_watchdog as watchdog
+from pantheon.debug_logging import record_to_row
+from pantheon.util import thread_pool_watchdog as watchdog
 from tests._helpers.polling import poll_until
 from tests.budgets import budget
 
@@ -163,7 +163,7 @@ def test_watchdog_that_cannot_start_is_logged_not_raised(pool_records, monkeypat
     start = threading.Thread.start
 
     def refuse_watchdog(thread: threading.Thread) -> None:
-        if thread.name == "omnigent-runner-pool-watchdog":
+        if thread.name == "pantheon-runner-pool-watchdog":
             raise RuntimeError("can't start new thread")
         start(thread)
 
@@ -234,18 +234,18 @@ def _location_through(*layers: tuple[str, str]) -> str:
     return str(callee(locate))
 
 
-def test_worker_location_prefers_the_innermost_omnigent_frame() -> None:
+def test_worker_location_prefers_the_innermost_pantheon_frame() -> None:
     package = watchdog._PACKAGE_ROOT
     external = "/opt/venv/site-packages/somelib/client.py"
 
     location = _location_through(
-        (package + "runner/outer.py", "outer_omnigent"),
+        (package + "runner/outer.py", "outer_pantheon"),
         (external, "external_call"),
-        (package + "runtime/inner.py", "inner_omnigent"),
+        (package + "runtime/inner.py", "inner_pantheon"),
     )
-    assert location == "omnigent/runtime/inner.py:2 in inner_omnigent"
+    assert location == "pantheon/runtime/inner.py:2 in inner_pantheon"
 
-    # No Omnigent frame: fall back to the innermost frame outside the standard library.
+    # No Pantheon frame: fall back to the innermost frame outside the standard library.
     assert _location_through((external, "external_call")) == "client.py:2 in external_call"
 
 

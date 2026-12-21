@@ -1209,7 +1209,7 @@ describe("useStopAndDeleteConversation cache eviction", () => {
     // when it was spliced out), so the toast is the only signal the user
     // gets that the delete didn't land.
     const toasts: string[] = [];
-    window.addEventListener("omnigent:toast", (e) => {
+    window.addEventListener("pantheon:toast", (e) => {
       toasts.push(String((e as CustomEvent<{ content: unknown }>).detail.content));
     });
 
@@ -1252,7 +1252,7 @@ describe("useStopAndDeleteConversation cache eviction", () => {
       ),
     );
     const toasts: string[] = [];
-    window.addEventListener("omnigent:toast", (e) => {
+    window.addEventListener("pantheon:toast", (e) => {
       toasts.push(String((e as CustomEvent<{ content: unknown }>).detail.content));
     });
 
@@ -1596,8 +1596,8 @@ describe("useRenameConversation cache patching", () => {
     const toasts: string[] = [];
     const onToast = (e: Event) =>
       toasts.push(String((e as CustomEvent<{ content: unknown }>).detail.content));
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("pantheon:toast", onToast);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
 
     rendered.result.current.mutate({ id: "conv_x", title: "First" });
     await waitFor(() => expect(titles).toEqual(["First"]));
@@ -1806,8 +1806,8 @@ describe("useRenameConversation cache patching", () => {
     });
     const toasts: unknown[] = [];
     const onToast = (e: Event) => toasts.push((e as CustomEvent<{ content: unknown }>).detail);
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("pantheon:toast", onToast);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
 
     rendered.result.current.mutate({ id: "conv_x", title: "First" });
     await waitFor(() => expect(titles).toEqual(["First"]));
@@ -2219,7 +2219,7 @@ describe("useRenameConversation cache patching", () => {
       createElement(QueryClientProvider, { client: queryClient }, children);
     const rendered = renderHook(() => useRenameConversation(), { wrapper });
     const toasts: string[] = [];
-    window.addEventListener("omnigent:toast", (e) => {
+    window.addEventListener("pantheon:toast", (e) => {
       toasts.push(String((e as CustomEvent<{ content: unknown }>).detail.content));
     });
     return { rendered, toasts };
@@ -2697,7 +2697,7 @@ describe("overlapping pin writes", () => {
       const onToast = (e: Event) => {
         toasts.push(String((e as CustomEvent<{ content: unknown }>).detail.content));
       };
-      window.addEventListener("omnigent:toast", onToast);
+      window.addEventListener("pantheon:toast", onToast);
 
       act(() => result.current.reorder.mutate([{ id: "conv_c", pinnedAt: 999 }]));
       act(() => result.current.toggle.mutate({ id: "conv_c", pinned: false }));
@@ -2710,7 +2710,7 @@ describe("overlapping pin writes", () => {
       // The refusal explains itself once; it isn't also reported as a failed unpin.
       expect(toasts).toContain("Still saving your pins. Try again in a moment.");
       expect(toasts).not.toContain("Couldn't unpin the session.");
-      window.removeEventListener("omnigent:toast", onToast);
+      window.removeEventListener("pantheon:toast", onToast);
     },
   );
 
@@ -2780,7 +2780,7 @@ describe("useTogglePinnedConversation failure rollback", () => {
       const onToast = (e: Event) => {
         toasts.push(String((e as CustomEvent<{ content: unknown }>).detail.content));
       };
-      window.addEventListener("omnigent:toast", onToast);
+      window.addEventListener("pantheon:toast", onToast);
       let rejectPatch!: (r: Response) => void;
       fetchMock.mockImplementationOnce(
         () =>
@@ -2859,7 +2859,7 @@ describe("useTogglePinnedConversation failure rollback", () => {
       ).toBe("1");
       // The row snapped back, so the user is told the write didn't save.
       expect(toasts).toEqual([message]);
-      window.removeEventListener("omnigent:toast", onToast);
+      window.removeEventListener("pantheon:toast", onToast);
     },
   );
 });
@@ -2867,7 +2867,7 @@ describe("useTogglePinnedConversation failure rollback", () => {
 describe("useTogglePinnedConversation old-server fallback", () => {
   // When the server can't store pins (`filterHonored` is false — a pre-upgrade
   // server that ignores `?pinned=true`), a PATCH would persist a bare
-  // `omnigent.pinned` key the upgraded server discards on read. So the toggle
+  // `pantheon.pinned` key the upgraded server discards on read. So the toggle
   // must write localStorage instead, so the pin survives to migrate later.
   function seedOldServer(existingPinnedListItems: Conversation[] = []) {
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -2976,7 +2976,7 @@ describe("fetchPinnedConversations filter-honored detection", () => {
   // A pre-upgrade server ignores the unknown `?pinned=true` param and returns
   // an ordinary session page. Detecting that (filterHonored=false) is what
   // stops the sidebar's one-time migration from wiping local pins against an
-  // old server. The new server returns only rows carrying `omnigent.pinned`.
+  // old server. The new server returns only rows carrying `pantheon.pinned`.
   function pinnedRow(id: string): unknown {
     return {
       id,
@@ -3011,7 +3011,7 @@ describe("fetchPinnedConversations filter-honored detection", () => {
         title: id,
         created_at: 0,
         updated_at: 1,
-        labels: id === "a" ? { "omnigent.pinned": "1" } : {},
+        labels: id === "a" ? { "pantheon.pinned": "1" } : {},
         family,
       }));
       fetchMock
@@ -3362,8 +3362,8 @@ describe("useBulkArchiveConversations", () => {
     const toasts: string[] = [];
     const onToast = (e: Event) =>
       toasts.push(String((e as CustomEvent<{ content: unknown }>).detail.content));
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("pantheon:toast", onToast);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     const row = {
       id: "conv_a",
@@ -4152,8 +4152,8 @@ describe("useMoveToProject", () => {
     const toasts: string[] = [];
     const onToast = (e: Event) =>
       toasts.push(String((e as CustomEvent<{ content: unknown }>).detail.content));
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("pantheon:toast", onToast);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client: queryClient }, children);
@@ -4624,8 +4624,8 @@ describe("useMoveToProject", () => {
     const toasts: string[] = [];
     const onToast = (e: Event) =>
       toasts.push(String((e as CustomEvent<{ content: unknown }>).detail.content));
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("pantheon:toast", onToast);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client: queryClient }, children);
@@ -5039,8 +5039,8 @@ describe("useArchiveConversation", () => {
     const toasts: string[] = [];
     const onToast = (e: Event) =>
       toasts.push(String((e as CustomEvent<{ content: unknown }>).detail.content));
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("pantheon:toast", onToast);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
     const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client: queryClient }, children);

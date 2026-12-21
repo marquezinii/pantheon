@@ -6,7 +6,7 @@ Drives the real ``agy`` CLI through the server, runner and tmux. The runner's
 answers in its own TUI. The reply must still be mirrored into the chat. Run
 without credentials using the local mock Gemini server::
 
-    OMNIGENT_E2E_ANTIGRAVITY=mock uv run --no-sync pytest --ui-skip-build -v \
+    PANTHEON_E2E_ANTIGRAVITY=mock uv run --no-sync pytest --ui-skip-build -v \
         tests/e2e_ui/shells/test_antigravity_native_cold_start_mirror.py
 """
 
@@ -27,7 +27,7 @@ import httpx
 import pytest
 from playwright.sync_api import Page, Playwright, expect
 
-from omnigent.harnesses.antigravity_native.bridge import (
+from pantheon.harnesses.antigravity_native.bridge import (
     _AGY_IDLE_MARKER,
     is_placeholder_conversation_id,
     read_bridge_state,
@@ -44,8 +44,8 @@ from tests.e2e_ui.shells.test_terminal_direct_attach import _BLOCK_LOOPBACK_DIAL
 pytestmark = [
     pytest.mark.posix_only,
     pytest.mark.skipif(
-        os.environ.get("OMNIGENT_E2E_ANTIGRAVITY") not in {"1", "mock"},
-        reason="set OMNIGENT_E2E_ANTIGRAVITY=mock (no credentials) or 1 (live model)",
+        os.environ.get("PANTHEON_E2E_ANTIGRAVITY") not in {"1", "mock"},
+        reason="set PANTHEON_E2E_ANTIGRAVITY=mock (no credentials) or 1 (live model)",
     ),
     pytest.mark.timeout(600),
 ]
@@ -53,7 +53,7 @@ pytestmark = [
 _COLD_START_GAVE_UP = "did not expose a ready model catalog"
 _COLD_START_SUCCEEDED = "Antigravity cold-start: created conversation"
 _READER_BOUND = "agy RPC reader bound"
-_AGY_START_DELAY_S = float(os.environ.get("OMNIGENT_E2E_AGY_START_DELAY_S", "30"))
+_AGY_START_DELAY_S = float(os.environ.get("PANTHEON_E2E_AGY_START_DELAY_S", "30"))
 
 
 @pytest.fixture(autouse=True)
@@ -89,9 +89,9 @@ def stack_data_dir(
     """Give the spawned server and runner a data dir whose logs stay with the test."""
     data_dir = tmp_path / "data"
     data_dir.mkdir()
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(data_dir))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(data_dir))
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.bridge._BRIDGE_ROOT",
+        "pantheon.harnesses.antigravity_native.bridge._BRIDGE_ROOT",
         data_dir / "antigravity-native",
     )
     return data_dir

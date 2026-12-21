@@ -14,9 +14,9 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
-from omnigent.runner import gitlab_client as module
-from omnigent.runner.gitlab_client import GitLabClient, GitLabError, GitLabTimeoutError
-from omnigent.util.tls import client_ssl_context
+from pantheon.runner import gitlab_client as module
+from pantheon.runner.gitlab_client import GitLabClient, GitLabError, GitLabTimeoutError
+from pantheon.util.tls import client_ssl_context
 from tests.budgets import budget
 
 
@@ -236,7 +236,7 @@ def test_token_pagination_keeps_prior_page_on_timeout(token_api: tuple[Mock, Moc
 def test_api_command_preserves_host_port_and_escapes_query(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_GIT_PROVIDER_GITLAB_HOSTS", "git.example.test:8443")
+    monkeypatch.setenv("PANTHEON_GIT_PROVIDER_GITLAB_HOSTS", "git.example.test:8443")
     run = Mock(return_value=subprocess.CompletedProcess([], 0, b'{"iid": 7}', b""))
     monkeypatch.setattr(module.subprocess, "run", run)
     client = GitLabClient("/checkout", "git.example.test:8443", deadline=time.monotonic() + 3)

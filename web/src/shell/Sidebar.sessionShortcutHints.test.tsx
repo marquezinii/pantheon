@@ -177,7 +177,7 @@ describe("Sidebar numbered-row shortcut hints", () => {
   });
 
   it("labels the desktop app's chord without Alt", async () => {
-    vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+    vi.stubGlobal("pantheonDesktop", { kind: "electron" });
     renderSidebar();
 
     pressCommand();

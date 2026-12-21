@@ -14,7 +14,7 @@ import { clientRoutingKey, SLICE_KEY_HEADER, SLICE_KEY_PARAM } from "./routingKe
  * those calls are rebased onto the host's API surface and auth.
  *
  * Default (no config set) preserves the standalone behavior, so importing
- * this module is a no-op until `setOmnigentHostConfig` is called by the
+ * this module is a no-op until `setPantheonHostConfig` is called by the
  * embed entry (`embed.tsx`).
  */
 
@@ -33,7 +33,7 @@ export interface UserSuggestion {
  * intentionally host-agnostic — the host maps each value onto whatever its own
  * telemetry taxonomy uses. Omitted when the element doesn't fit any of these.
  */
-export type OmnigentComponentKind =
+export type PantheonComponentKind =
   "button" | "link" | "input" | "textarea" | "checkbox" | "toggle" | "select" | "tabs";
 
 /**
@@ -49,7 +49,7 @@ export type OmnigentComponentKind =
  *     sandbox vs the user's computer host); host kind is baked into the kind so
  *     the host can name/segment the two without a queryable sub-dimension.
  */
-export type OmnigentInteractionKind =
+export type PantheonInteractionKind =
   | "agent_run"
   | "tool_call"
   | "approval"
@@ -60,39 +60,39 @@ export type OmnigentInteractionKind =
   | "create_scheduled_task";
 
 /** Terminal outcome of an interaction, set on the `complete` phase. */
-export type OmnigentInteractionStatus = "success" | "failure" | "cancelled" | "timed_out";
+export type PantheonInteractionStatus = "success" | "failure" | "cancelled" | "timed_out";
 
 /**
  * A product-analytics event forwarded to the host. Each carries a stable,
  * caller-chosen `componentId` / `pageId` so the host can attribute the action.
  *
  * PII: `value` on a value-change is only ever set when the emitting call site
- * explicitly declares the value PII-free (see `useOmnigentAnalytics` in
+ * explicitly declares the value PII-free (see `usePantheonAnalytics` in
  * `lib/analytics.ts`). Free-form field text is never forwarded. Likewise
  * `interaction_phase.name` must be a bounded, non-PII label (e.g. a tool name
  * from a fixed set), never user content.
  */
-export type OmnigentAnalyticsEvent =
-  | { type: "click"; componentId: string; componentKind?: OmnigentComponentKind }
+export type PantheonAnalyticsEvent =
+  | { type: "click"; componentId: string; componentKind?: PantheonComponentKind }
   | {
       type: "value_change";
       componentId: string;
-      componentKind?: OmnigentComponentKind;
+      componentKind?: PantheonComponentKind;
       value?: string | number | boolean;
     }
   | { type: "page_view"; pageId: string }
   | {
       /**
        * Start or end of a timed interaction whose outcome or latency matters
-       * (see `OmnigentInteractionKind`). `interactionId` correlates the `start`
+       * (see `PantheonInteractionKind`). `interactionId` correlates the `start`
        * and `complete` of one interaction; `status` and `durationMs` are set on
        * `complete`.
        */
       type: "interaction_phase";
       interactionId: string;
-      interactionKind: OmnigentInteractionKind;
+      interactionKind: PantheonInteractionKind;
       phase: "start" | "complete";
-      status?: OmnigentInteractionStatus;
+      status?: PantheonInteractionStatus;
       name?: string;
       durationMs?: number;
     };
@@ -109,7 +109,7 @@ export interface HtmlPreviewFrameProps {
   onLoad: () => void;
 }
 
-/** Props of a host-provided space frame (see `OmnigentHostConfig.spaceFrame`). */
+/** Props of a host-provided space frame (see `PantheonHostConfig.spaceFrame`). */
 export interface SpaceFrameHostProps {
   /** The space's document: a CSP meta tag, the SDK bootstrap script, then the space's HTML. */
   htmlContent: string;
@@ -134,7 +134,7 @@ export interface SpaceFrameHostProps {
   onLoad: (frameWindow: Window) => void;
 }
 
-export interface OmnigentHostConfig {
+export interface PantheonHostConfig {
   /**
    * Install before the app mounts and keep the component identity stable for that
    * mount. Omitted by older hosts, which retain the sandboxed srcdoc preview.
@@ -164,7 +164,7 @@ export interface OmnigentHostConfig {
    * Maps an web API path (always starting with `/v1`, `/health`, or
    * `/api/...`) to a `Response`. The host implementation is responsible for
    * prefixing the real API base and attaching auth (e.g. the monolith's
-   * `workspaceFetch` against `/ajax-api/2.0/omnigent`). When omitted, the
+   * `workspaceFetch` against `/ajax-api/2.0/pantheon`). When omitted, the
    * native `fetch` is used with the path unchanged.
    */
   fetcher?: (path: string, init?: RequestInit) => Promise<Response>;
@@ -184,7 +184,7 @@ export interface OmnigentHostConfig {
    * host owns transport, batching, and any PII policy beyond the app's default
    * value redaction.
    */
-  analytics?: (event: OmnigentAnalyticsEvent) => void;
+  analytics?: (event: PantheonAnalyticsEvent) => void;
   /**
    * Maps an web WS path (e.g.
    * `/v1/sessions/{id}/resources/terminals/{tid}/attach`) to a fully
@@ -209,9 +209,9 @@ export interface OmnigentHostConfig {
   transformShareLink?: (relativePath: string) => string;
   /**
    * Path suffix appended to the origin in CLI `--server` instructions shown
-   * in the UI (e.g. `"/api/2.0/omnigent"`). When the host proxies the
-   * Omnigent API behind a path prefix, CLI users need the full URL
-   * (`https://host/api/2.0/omnigent`) — this suffix supplies the
+   * in the UI (e.g. `"/api/2.0/pantheon"`). When the host proxies the
+   * Pantheon API behind a path prefix, CLI users need the full URL
+   * (`https://host/api/2.0/pantheon`) — this suffix supplies the
    * non-origin part.
    */
   cliServerUrlSuffix?: string;
@@ -219,10 +219,10 @@ export interface OmnigentHostConfig {
    * Optional embed-only command prefix for the "connect a host" snippet (e.g.
    * `"mycli omni"`). Some deployments hand users a wrapper CLI that already
    * targets their server and runs first-use login itself, so the generic
-   * `omnigent host --server <url>` snippet would point them at an entry point
+   * `pantheon host --server <url>` snippet would point them at an entry point
    * they don't have. The UI appends `--server <url>` to this prefix. When
    * omitted (standalone/OSS, or a workspace with no wrapper), the UI builds
-   * `omnigent host --server <url>` from {@link getCliServerUrl} itself.
+   * `pantheon host --server <url>` from {@link getCliServerUrl} itself.
    */
   connectHostCommand?: string;
   /**
@@ -271,20 +271,20 @@ export interface OmnigentHostConfig {
   };
 }
 
-let hostConfig: OmnigentHostConfig = {};
+let hostConfig: PantheonHostConfig = {};
 let hostConfigGeneration = 0;
 let embedRoot: HTMLElement | null = null;
 let embedScopeRoot: HTMLElement | null = null;
 
-export function getOmnigentHtmlPreviewFrame(): OmnigentHostConfig["htmlPreviewFrame"] {
+export function getPantheonHtmlPreviewFrame(): PantheonHostConfig["htmlPreviewFrame"] {
   return hostConfig.htmlPreviewFrame;
 }
 
-export function getOmnigentSpaceFrame(): OmnigentHostConfig["spaceFrame"] {
+export function getPantheonSpaceFrame(): PantheonHostConfig["spaceFrame"] {
   return hostConfig.spaceFrame;
 }
 
-export function getOmnigentServerIdentity(): string | null {
+export function getPantheonServerIdentity(): string | null {
   if (hostConfig.serverIdentity?.trim()) return hostConfig.serverIdentity.trim();
   // Standalone has one same-origin server. Embedded hosts can proxy many
   // backends behind one origin and must provide an explicit stable identity.
@@ -293,13 +293,13 @@ export function getOmnigentServerIdentity(): string | null {
 }
 
 /** Whether the session list may be saved in browser storage (see `persistSessionList`). */
-export function getOmnigentPersistSessionList(): boolean {
+export function getPantheonPersistSessionList(): boolean {
   return hostConfig.persistSessionList !== false;
 }
 
-export function setOmnigentHostConfig(config: OmnigentHostConfig): void {
+export function setPantheonHostConfig(config: PantheonHostConfig): void {
   // Guard: never clobber an already-installed fetcher with an empty config.
-  // `OmnigentApp` installs config during render and React may re-invoke it with
+  // `PantheonApp` installs config during render and React may re-invoke it with
   // default/empty props on concurrent or Suspense renders; without this guard
   // such a render would wipe the host transport and API calls would fall back
   // to bare same-origin paths.
@@ -308,11 +308,11 @@ export function setOmnigentHostConfig(config: OmnigentHostConfig): void {
   hostConfigGeneration += 1;
 }
 
-export function getOmnigentHostConfig(): OmnigentHostConfig {
+export function getPantheonHostConfig(): PantheonHostConfig {
   return hostConfig;
 }
 
-export function getOmnigentHostGeneration(): number {
+export function getPantheonHostGeneration(): number {
   return hostConfigGeneration;
 }
 
@@ -330,14 +330,14 @@ export function isDatabricksWorkspace(): boolean {
 
 /** Whether the deployment routes host and runner traffic by host ID. */
 export function isHostRoutingEnabled(): boolean {
-  return isDatabricksWorkspace() || import.meta.env.VITE_OMNIGENT_HOST_ROUTING === "true";
+  return isDatabricksWorkspace() || import.meta.env.VITE_PANTHEON_HOST_ROUTING === "true";
 }
 
 /**
  * The host-provided user search function, or `undefined` when none is
  * configured. Consumers use the absence to stay inert (plain text input).
  */
-export function getOmnigentUserSearch(): OmnigentHostConfig["searchUsers"] {
+export function getPantheonUserSearch(): PantheonHostConfig["searchUsers"] {
   return hostConfig.searchUsers;
 }
 
@@ -346,15 +346,15 @@ export function getOmnigentUserSearch(): OmnigentHostConfig["searchUsers"] {
  * are configured (standalone). Consumers apply an individual value only
  * when it's a positive number, else keep their built-in default.
  */
-export function getOmnigentPollIntervals(): OmnigentHostConfig["pollIntervals"] {
+export function getPantheonPollIntervals(): PantheonHostConfig["pollIntervals"] {
   return hostConfig.pollIntervals;
 }
 
 /**
  * The host-provided connect-a-host command, or `undefined` when none is
- * configured. Absence means the UI builds `omnigent host --server <url>` itself.
+ * configured. Absence means the UI builds `pantheon host --server <url>` itself.
  */
-export function getOmnigentConnectHostCommand(): OmnigentHostConfig["connectHostCommand"] {
+export function getPantheonConnectHostCommand(): PantheonHostConfig["connectHostCommand"] {
   return hostConfig.connectHostCommand;
 }
 
@@ -362,7 +362,7 @@ export function getOmnigentConnectHostCommand(): OmnigentHostConfig["connectHost
  * The host-provided analytics sink, or `undefined` when none is configured.
  * Consumers use the absence to stay inert (emit nothing).
  */
-export function getOmnigentAnalytics(): OmnigentHostConfig["analytics"] {
+export function getPantheonAnalytics(): PantheonHostConfig["analytics"] {
   return hostConfig.analytics;
 }
 
@@ -370,7 +370,7 @@ export function getOmnigentAnalytics(): OmnigentHostConfig["analytics"] {
  * The host-provided share-link transform, or `undefined` when none is
  * configured. Absence means the relative URL is used unchanged.
  */
-export function getOmnigentTransformShareLink(): OmnigentHostConfig["transformShareLink"] {
+export function getPantheonTransformShareLink(): PantheonHostConfig["transformShareLink"] {
   return hostConfig.transformShareLink;
 }
 
@@ -378,14 +378,14 @@ export function getOmnigentTransformShareLink(): OmnigentHostConfig["transformSh
  * The host-provided URL to its own theme/appearance settings, or `undefined`
  * standalone. The settings screen links here when the host owns light/dark.
  */
-export function getOmnigentThemeSettingsUrl(): OmnigentHostConfig["themeSettingsUrl"] {
+export function getPantheonThemeSettingsUrl(): PantheonHostConfig["themeSettingsUrl"] {
   return hostConfig.themeSettingsUrl;
 }
 
 /**
  * The DOM node the embed is mounted into. Used as the portal container for
  * Radix overlays so portaled content (dialogs, popovers, tooltips, menus)
- * lands inside the scoped `.omnigent-app` subtree and inherits its styles.
+ * lands inside the scoped `.pantheon-app` subtree and inherits its styles.
  * Returns null in standalone mode, where Radix falls back to `document.body`.
  */
 export function setEmbedRoot(el: HTMLElement | null): void {
@@ -397,11 +397,11 @@ export function getEmbedRoot(): HTMLElement | null {
 }
 
 /**
- * The embed's scope element (`.omnigent-app`) — the outer wrapper the scoped
+ * The embed's scope element (`.pantheon-app`) — the outer wrapper the scoped
  * stylesheet collapses `:root` / `html` / `body` onto. Per-device preference DOM
  * mutations (UI font size, `--custom-*` theme variables, the `data-theme`
  * palette attribute) must land here (or a descendant) rather than on
- * `document.documentElement`: the scoped `.omnigent-app` tokens shadow anything
+ * `document.documentElement`: the scoped `.pantheon-app` tokens shadow anything
  * set on the real document root. Null standalone (falls back to the document
  * root), where the scoped stylesheet isn't in play.
  */
@@ -437,7 +437,7 @@ export function getThemeRoots(): HTMLElement[] {
   return typeof document !== "undefined" ? [document.documentElement] : [];
 }
 
-/** Routing options for a request to the Omnigent server. */
+/** Routing options for a request to the Pantheon server. */
 export interface RoutingOptions {
   /** Send no slice key, to reach a host whose tunnels connected without one. */
   unkeyed?: boolean;
@@ -591,7 +591,7 @@ export function resolveMediaUrl(path: string): string | null {
 /**
  * Full server URL for CLI `--server` flags shown in in-product docs.
  * Returns `window.location.origin` plus the configured base path plus the
- * optional {@link OmnigentHostConfig.cliServerUrlSuffix}.
+ * optional {@link PantheonHostConfig.cliServerUrlSuffix}.
  */
 export function getCliServerUrl(): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";

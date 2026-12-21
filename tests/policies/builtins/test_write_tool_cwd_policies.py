@@ -4,12 +4,12 @@ import json
 
 import pytest
 
-from omnigent.native.native_policy_hook import hook_payload_to_evaluation_request
-from omnigent.policies.builtins.orchestration import read_only_os, worktree_guard
-from omnigent.policies.builtins.safety import apply_patch_targets, ask_on_os_tools
-from omnigent.policies.function import _build_event
-from omnigent.policies.types import Phase
-from omnigent.server.routes._sessions.helpers import _build_evaluation_context
+from pantheon.native.native_policy_hook import hook_payload_to_evaluation_request
+from pantheon.policies.builtins.orchestration import read_only_os, worktree_guard
+from pantheon.policies.builtins.safety import apply_patch_targets, ask_on_os_tools
+from pantheon.policies.function import _build_event
+from pantheon.policies.types import Phase
+from pantheon.server.routes._sessions.helpers import _build_evaluation_context
 
 _PATCH = (
     "*** Begin Patch\n"
@@ -300,7 +300,7 @@ def test_acp_write_cwd_survives_the_policy_route() -> None:
 
 
 def test_a_tool_call_without_a_cwd_falls_back_to_the_session_workspace() -> None:
-    from omnigent.server.routes.sessions.routes_hooks import default_tool_call_cwd
+    from pantheon.server.routes.sessions.routes_hooks import default_tool_call_cwd
 
     # What an older runner wheel posts for an ACP write: no cwd.
     request = {
@@ -343,7 +343,7 @@ def test_windows_paths_are_placed_against_a_windows_cwd(
 
 
 def test_the_workspace_fallback_touches_only_apply_patch_and_acp_writes() -> None:
-    from omnigent.server.routes.sessions.routes_hooks import (
+    from pantheon.server.routes.sessions.routes_hooks import (
         default_tool_call_cwd,
         needs_default_cwd,
     )
@@ -380,8 +380,8 @@ def test_an_acp_write_is_gated_with_the_session_cwd_and_a_read_without(harness: 
     from types import SimpleNamespace
     from typing import Any, cast
 
-    from omnigent.inner.goose_executor import GooseExecutor
-    from omnigent.inner.qwen_executor import QwenExecutor
+    from pantheon.inner.goose_executor import GooseExecutor
+    from pantheon.inner.qwen_executor import QwenExecutor
 
     os_env = cast(Any, SimpleNamespace(sandbox=SimpleNamespace(type="none")))
     executor: Any = (

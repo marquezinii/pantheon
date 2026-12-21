@@ -1,6 +1,6 @@
 """Tests for the recurring-task scheduler's FastAPI lifespan wiring.
 
-Verifies that :func:`omnigent.server.app.create_app`, when given a
+Verifies that :func:`pantheon.server.app.create_app`, when given a
 ``scheduled_task_store``, starts an :class:`ScheduledTaskScheduler` on lifespan
 entry (arming a timer per active task) and stops it on exit. When no store is
 supplied the scheduler is absent entirely.
@@ -17,25 +17,25 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from fastapi import FastAPI
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.managed_hosts import ManagedSandboxDeployment
-from omnigent.server.scheduled.config import ScheduledTaskSchedulerConfig
-from omnigent.server.scheduled.dispatch_scheduler import (
+from pantheon.db.db_models import workspace_scope
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.managed_hosts import ManagedSandboxDeployment
+from pantheon.server.scheduled.config import ScheduledTaskSchedulerConfig
+from pantheon.server.scheduled.dispatch_scheduler import (
     PersistentTaskScheduler,
     ScheduledTaskDispatchHooks,
 )
-from omnigent.server.scheduled.scheduler import ScheduledTaskScheduler
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.server.scheduled.scheduler import ScheduledTaskScheduler
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.scheduled_task_store import ScheduledTaskStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.scheduled_task_store import ScheduledTaskStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
     SqlAlchemyScheduledTaskStore,
 )
 from tests._helpers.polling import poll_until_async
@@ -81,7 +81,7 @@ def _build_app(
 @pytest.fixture
 def legacy_timers(monkeypatch: pytest.MonkeyPatch) -> None:
     """Opts out of the database scheduler, the default, to test the per-task timers."""
-    monkeypatch.setenv("OMNIGENT_FEATURES", "-automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "-automations_v2")
 
 
 async def test_lifespan_starts_and_stops_scheduler(
@@ -213,11 +213,11 @@ async def test_lifespan_database_switch_dispatches_claim_and_drains(
     # Create a task whose persisted occurrence is already due at server startup.
     import time
 
-    from omnigent.entities import ScheduledTask
-    from omnigent.server.scheduled.dispatch_scheduler import StartupLease
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.entities import ScheduledTask
+    from pantheon.server.scheduled.dispatch_scheduler import StartupLease
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
-    monkeypatch.setenv("OMNIGENT_FEATURES", "automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "automations_v2")
     monkeypatch.setattr(sqlalchemy_store, "now_epoch", lambda: int(time.time()) - 3600)
     store = SqlAlchemyScheduledTaskStore(db_uri)
     store.configure_dispatch(True)
@@ -230,7 +230,7 @@ async def test_lifespan_database_switch_dispatches_claim_and_drains(
     if config_source == "empty_yaml":
         config_path = tmp_path / "server.yaml"
         config_path.write_text("scheduled_task_scheduler:\n")
-        monkeypatch.setenv("OMNIGENT_CONFIG", str(config_path))
+        monkeypatch.setenv("PANTHEON_CONFIG", str(config_path))
     elif config_source != "defaults":
         config_path = tmp_path / "server.yaml"
         config_path.write_text(
@@ -242,7 +242,7 @@ async def test_lifespan_database_switch_dispatches_claim_and_drains(
             "  max_startups: 3\n"
             "  recovery_seconds: 15\n"
         )
-        monkeypatch.setenv("OMNIGENT_CONFIG", str(config_path))
+        monkeypatch.setenv("PANTHEON_CONFIG", str(config_path))
         settings = ScheduledTaskSchedulerConfig(
             poll_seconds=5,
             renewal_seconds=10,
@@ -301,7 +301,7 @@ async def test_dispatch_hooks_pass_the_live_switch_and_interval_to_the_scheduler
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_FEATURES", "automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "automations_v2")
     store = SqlAlchemyScheduledTaskStore(db_uri)
 
     def dispatch_enabled() -> bool:
@@ -337,10 +337,10 @@ async def test_the_trigger_poll_policy_sets_a_saved_trigger_s_first_check(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.entities import ScheduledTask
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.entities import ScheduledTask
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
-    monkeypatch.setenv("OMNIGENT_FEATURES", "automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "automations_v2")
     # Half past the hour, so the hourly schedule's next occurrence is not sooner.
     monkeypatch.setattr(sqlalchemy_store, "now_epoch", lambda: 1_800_000_000 + 30 * 60)
     store = SqlAlchemyScheduledTaskStore(db_uri)
@@ -359,7 +359,7 @@ async def test_the_trigger_poll_policy_sets_a_saved_trigger_s_first_check(
         task = store.create(
             scheduled_task_id=_uid("trigger"),
             name="trigger",
-            prompt="This automation watches Jira and starts one Omnigent session per new item.",
+            prompt="This automation watches Jira and starts one Pantheon session per new item.",
             rrule="FREQ=HOURLY",
             user_id=None,
             agent_id=_uid("agent-1"),
@@ -378,7 +378,7 @@ async def test_automations_v2_flag_off_keeps_timers_even_with_hooks(
     monkeypatch: pytest.MonkeyPatch,
     features: str,
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_FEATURES", features)
+    monkeypatch.setenv("PANTHEON_FEATURES", features)
     fire, recover = AsyncMock(), AsyncMock()
     store = SqlAlchemyScheduledTaskStore(db_uri)
     store.configure_dispatch(True)
@@ -431,7 +431,7 @@ async def test_the_database_scheduler_is_the_default(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_FEATURES", raising=False)
+    monkeypatch.delenv("PANTHEON_FEATURES", raising=False)
     app = _build_app(db_uri, tmp_path, scheduled_task_store=SqlAlchemyScheduledTaskStore(db_uri))
     async with app.router.lifespan_context(app):
         assert isinstance(app.state.scheduled_task_scheduler, PersistentTaskScheduler)
@@ -446,7 +446,7 @@ async def test_automations_v2_without_a_scheduled_task_store_starts_no_scheduler
     has_hooks: bool,
 ) -> None:
     """With no store there are no automations, so the app starts without a scheduler."""
-    monkeypatch.setenv("OMNIGENT_FEATURES", "automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "automations_v2")
     app = _build_app(
         db_uri,
         tmp_path,
@@ -466,9 +466,9 @@ async def test_automations_v2_records_claims_with_the_built_in_executor(
     """Without hooks, the built-in executor records each outcome on the run it claimed."""
     import time
 
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
-    monkeypatch.setenv("OMNIGENT_FEATURES", "automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "automations_v2")
     monkeypatch.setattr(sqlalchemy_store, "now_epoch", lambda: int(time.time()) - 3600)
     store = SqlAlchemyScheduledTaskStore(db_uri)
     store.configure_dispatch(True)
@@ -498,7 +498,7 @@ async def test_automations_v2_run_now_records_a_manual_run_that_the_poll_starts(
 ) -> None:
     import httpx
 
-    monkeypatch.setenv("OMNIGENT_FEATURES", "automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "automations_v2")
     store = SqlAlchemyScheduledTaskStore(db_uri)
     task = store.create(
         _uid("run-now"), "run now", "prompt", "FREQ=DAILY", None, _uid("agent"), "UTC"
@@ -534,7 +534,7 @@ async def test_automations_v2_run_now_records_a_manual_run_that_the_poll_starts(
 async def test_automations_v2_rejects_store_without_dispatch_operations(
     runtime_init: None, db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_FEATURES", "automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "automations_v2")
     with pytest.raises(TypeError, match="does not implement the operations"):
         _build_app(
             db_uri,
@@ -562,7 +562,7 @@ async def test_automations_v2_rejects_invalid_scheduler_config_at_app_creation(
     settings,
     message: str,
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_FEATURES", "automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "automations_v2")
     with pytest.raises(ValueError, match=message):
         _build_app(
             db_uri,
@@ -580,7 +580,7 @@ async def test_legacy_startup_retries_without_skipping_cursor_reset(
 ):
     from tests._helpers.polling import poll_until_async
 
-    monkeypatch.setenv("OMNIGENT_FEATURES", "-automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "-automations_v2")
     store = SqlAlchemyScheduledTaskStore(db_uri)
     store.configure_dispatch(True)
     task = store.create(
@@ -635,7 +635,7 @@ async def test_persistent_startup_uses_configured_retry(
 ):
     from tests._helpers.polling import poll_until_async
 
-    monkeypatch.setenv("OMNIGENT_FEATURES", "automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "automations_v2")
     start = PersistentTaskScheduler.start
     attempts = 0
 
@@ -668,7 +668,7 @@ async def test_persistent_startup_uses_configured_retry(
 
 
 async def test_legacy_rejects_invalid_retry_interval(runtime_init, db_uri, tmp_path, monkeypatch):
-    monkeypatch.setenv("OMNIGENT_FEATURES", "-automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "-automations_v2")
     with pytest.raises(ValueError, match="startup_retry_seconds"):
         _build_app(
             db_uri,
@@ -695,7 +695,7 @@ async def test_legacy_startup_database_work_leaves_event_loop_responsive(
         assert release.wait(10), "Database read blocked the event loop"
         return original()
 
-    monkeypatch.setenv("OMNIGENT_FEATURES", "-automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "-automations_v2")
     monkeypatch.setattr(store, operation, blocked)
     app = _build_app(db_uri, tmp_path, scheduled_task_store=store)
     lifespan = app.router.lifespan_context(app)
@@ -739,7 +739,7 @@ async def test_shutdown_waits_for_cursor_reset_without_starting_timers(
         finally:
             finished.set()
 
-    monkeypatch.setenv("OMNIGENT_FEATURES", "-automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "-automations_v2")
     monkeypatch.setattr(store, "reset_dispatch_cursors", blocked_reset)
     load_tasks = Mock(wraps=store.list_active_all_workspaces)
     monkeypatch.setattr(store, "list_active_all_workspaces", load_tasks)
@@ -777,11 +777,11 @@ async def test_shutdown_waits_for_cursor_reset_without_starting_timers(
 async def test_shutdown_stops_scheduling_before_sandbox_reaper(
     runtime_init, db_uri, tmp_path, monkeypatch, mode
 ):
-    from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxReaperConfig
-    from omnigent.server.managed_sandbox_reaper import ManagedSandboxReaper
+    from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxReaperConfig
+    from pantheon.server.managed_sandbox_reaper import ManagedSandboxReaper
 
     monkeypatch.setenv(
-        "OMNIGENT_FEATURES", "automations_v2" if mode == "persistent" else "-automations_v2"
+        "PANTHEON_FEATURES", "automations_v2" if mode == "persistent" else "-automations_v2"
     )
     store = SqlAlchemyScheduledTaskStore(db_uri)
     if mode == "retrying":
@@ -864,7 +864,7 @@ async def test_shutdown_during_legacy_read_does_not_wait_or_arm_late_timers(
         finally:
             loop.call_soon_threadsafe(finished.set)
 
-    monkeypatch.setenv("OMNIGENT_FEATURES", "-automations_v2")
+    monkeypatch.setenv("PANTHEON_FEATURES", "-automations_v2")
     monkeypatch.setattr(store, "list_active_all_workspaces", fail_then_block)
     app = _build_app(
         db_uri,

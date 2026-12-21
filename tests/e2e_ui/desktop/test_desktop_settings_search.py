@@ -19,7 +19,7 @@ from tests.e2e_ui.desktop.test_desktop_update import _DEFAULT_CONFIG, _install_u
 _DESKTOP_SHELL = """
 (() => {
   const cli = %s;
-  window.omnigentDesktop = {
+  window.pantheonDesktop = {
     kind: "electron",
     setBadgeCount: function () {},
     notify: function () { return Promise.resolve(false); },
@@ -35,7 +35,7 @@ _DESKTOP_SHELL = """
 
 _CUSTOM_PATH_CLI = {
     "installed": True,
-    "path": "/opt/tools/omnigent",
+    "path": "/opt/tools/pantheon",
     "version": "0.22.0",
     "source": "configured",
 }
@@ -53,7 +53,7 @@ def test_a_link_to_the_cli_row_opens_local_cli_at_its_reset_button(
     page.goto(f"{live_server}/settings/cli#{fragment}")
 
     row = page.locator('[data-settings-item="local-cli"]')
-    expect(row.get_by_text("/opt/tools/omnigent")).to_be_visible(timeout=30_000)
+    expect(row.get_by_text("/opt/tools/pantheon")).to_be_visible(timeout=30_000)
     expect(row.get_by_role("button", name="Reset to auto-detected")).to_be_focused(timeout=10_000)
 
 

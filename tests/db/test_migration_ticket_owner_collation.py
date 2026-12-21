@@ -12,8 +12,8 @@ import sqlalchemy as sa
 from alembic.runtime.migration import HeadMaintainer
 from sqlalchemy.engine import Engine
 
-from omnigent.db.db_models import SqlProjectTicket
-from omnigent.db.utils import _get_current_db_revision, get_or_create_engine
+from pantheon.db.db_models import SqlProjectTicket
+from pantheon.db.utils import _get_current_db_revision, get_or_create_engine
 from tests._helpers.statements import recorded_statements
 from tests.db.test_migration_scheduled_tasks import _migrate_on_one_connection
 

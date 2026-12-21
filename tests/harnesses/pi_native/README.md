@@ -1,6 +1,6 @@
 # Pi-native adapter tests
 
-Tests here mirror `omnigent/harnesses/pi_native/`. Runner, runtime and full
+Tests here mirror `pantheon/harnesses/pi_native/`. Runner, runtime and full
 CLI/browser journeys stay in their owning suites. See [the placement guide](../../README.md).
 
 Provider configuration, resume state, bridge files and the Node extension. The

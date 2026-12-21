@@ -9,11 +9,11 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from omnigent.factory.beta import kinds, pr_metrics
-from omnigent.factory.beta.pr_metrics import (
+from pantheon.factory.beta import kinds, pr_metrics
+from pantheon.factory.beta.pr_metrics import (
     RecordLineStats,
 )
-from omnigent.factory.beta.store import (
+from pantheon.factory.beta.store import (
     BetaCapError,
     SqlAlchemyBetaFactoryStore,
 )
@@ -59,8 +59,8 @@ def test_merged_pr_cursor_slots_reuse_expire_and_enforce_caps(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Cursor slots remain bounded, rotate by age and retain their physical expiry."""
-    from omnigent.factory.beta import store as beta_store
-    from omnigent.server.auth import RESERVED_USER_LOCAL
+    from pantheon.factory.beta import store as beta_store
+    from pantheon.server.auth import RESERVED_USER_LOCAL
 
     generation = "a" * 32
     position = (generation + ":" + "b" * 32).encode().hex()

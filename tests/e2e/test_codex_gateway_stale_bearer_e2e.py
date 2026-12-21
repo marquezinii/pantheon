@@ -35,9 +35,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.inner.codex_executor import CodexExecutor
-from omnigent.inner.executor import ExecutorError, TurnComplete
-from omnigent.spec.types import RetryPolicy
+from pantheon.inner.codex_executor import CodexExecutor
+from pantheon.inner.executor import ExecutorError, TurnComplete
+from pantheon.spec.types import RetryPolicy
 from tests.e2e._harness_probes import cli_unavailable_reason
 
 STALE_BEARER = "stale-shell-bearer-token"

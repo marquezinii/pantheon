@@ -12,8 +12,8 @@ from types import SimpleNamespace
 import psutil
 import pytest
 
-from omnigent.harnesses.claude_native import main as claude_native
-from omnigent.harnesses.codex_native import main as codex_native
+from pantheon.harnesses.claude_native import main as claude_native
+from pantheon.harnesses.codex_native import main as codex_native
 
 _NATIVE_WRAPPERS = [claude_native, codex_native]
 
@@ -207,7 +207,7 @@ async def test_codex_start_event_failure_after_spawn_reaps_attach_client(
 async def test_failed_claude_watcher_does_not_replace_caller_cancellation(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    from omnigent.terminals import ws_common
+    from pantheon.terminals import ws_common
 
     process = _BlockingAttachProcess()
     _patch_fake_attach_process(claude_native, monkeypatch, process)

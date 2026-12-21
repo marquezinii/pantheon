@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 import yaml
 
-from omnigent import mcp_disabled_servers
-from omnigent.config import global_config_path
-from omnigent.host.connect import _build_runner_env
-from omnigent.host.frames import HostLaunchRunnerFrame, decode_host_frame, encode_host_frame
-from omnigent.runner.identity import runner_mcp_disabled_servers_active_harnesses
+from pantheon import mcp_disabled_servers
+from pantheon.config import global_config_path
+from pantheon.host.connect import _build_runner_env
+from pantheon.host.frames import HostLaunchRunnerFrame, decode_host_frame, encode_host_frame
+from pantheon.runner.identity import runner_mcp_disabled_servers_active_harnesses
 
 
 def launch_activation(harnesses: list[str] | None) -> list[str] | None:
@@ -60,7 +60,7 @@ def isolate_claude_settings(monkeypatch: pytest.MonkeyPatch, root: Path) -> Path
     The returned directory is also the working directory, so launches without an
     explicit cwd read project settings from it rather than from this checkout.
     """
-    from omnigent.onboarding import ambient
+    from pantheon.onboarding import ambient
 
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(root / "claude-config"))
     monkeypatch.setattr(

@@ -4,7 +4,7 @@
 // long-lived connection: the client tells the server which session ids it's
 // displaying (the "watch-set"), and the server pushes a snapshot followed by
 // diffs whenever those sessions change. See the server endpoint docstring in
-// `omnigent/server/routes/sessions.py` for the wire protocol.
+// `pantheon/server/routes/sessions.py` for the wire protocol.
 //
 // This module owns only the transport (connect, reconnect, send watch-set,
 // dispatch frames). SessionUpdatesProvider wires the parsed frames into the
@@ -22,7 +22,7 @@ import {
   resolveServerInfo,
   refreshServerInfoIfStale,
 } from "@/lib/capabilities";
-import { getOmnigentServerIdentity, isHostRoutingEnabled, resolveWebSocketUrl } from "@/lib/host";
+import { getPantheonServerIdentity, isHostRoutingEnabled, resolveWebSocketUrl } from "@/lib/host";
 import { getCurrentUserId, resolveIdentity } from "@/lib/identity";
 import { randomUUID } from "@/lib/randomUUID";
 import { isPageHidden, nextReconnectDelay, RECONNECT_MAX_MS } from "@/lib/reconnectBackoff";
@@ -93,10 +93,10 @@ export const HEALTHY_CONNECTION_MS = 5_000;
  *
  * Delegates to the host seam (`resolveWebSocketUrl`), exactly like the
  * terminal-attach socket: standalone builds the URL from the page origin
- * (whether served by the Omnigent server directly or through the Vite dev proxy),
+ * (whether served by the Pantheon server directly or through the Vite dev proxy),
  * and an embedding host rebases it onto its proxied WS surface.
  *
- * When host routing is enabled, append `?omnigent_slice_key=` (a browser
+ * When host routing is enabled, append `?pantheon_slice_key=` (a browser
  * WebSocket handshake can't set request headers). The key is
  * {@link updatesRoutingKey}: the modal host (the one backing most of the user's
  * sessions), or the client's stored key when there is none. Discovery events
@@ -570,7 +570,7 @@ function sharedUpdatesEnvironment(path = "/v1/sessions/updates"): SharedUpdatesE
   // An embedding host can proxy several servers behind one origin, and one
   // browser can hold several users' tabs. Only tabs that would open the same
   // socket as the same user may share one.
-  const server = getOmnigentServerIdentity();
+  const server = getPantheonServerIdentity();
   const user = getCurrentUserId();
   const socket = sharingScopeUrl(buildUpdatesUrl(path));
   if (server === null || user === null || socket === null) return null;

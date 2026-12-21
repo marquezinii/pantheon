@@ -8,21 +8,21 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
-from omnigent.inference_config import inference_config_scope
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.os_env_serialization import encode_os_env_spec
-from omnigent.policies import FunctionPolicy
-from omnigent.runner import app as runner_app_module
-from omnigent.runner import create_runner_app
-from omnigent.runner.mcp_manager import McpSchemasResult
-from omnigent.runner.policy import (
+from pantheon.inference_config import inference_config_scope
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.os_env_serialization import encode_os_env_spec
+from pantheon.policies import FunctionPolicy
+from pantheon.runner import app as runner_app_module
+from pantheon.runner import create_runner_app
+from pantheon.runner.mcp_manager import McpSchemasResult
+from pantheon.runner.policy import (
     AGENT_START_TOOL,
     AgentStartPolicyError,
     RunnerToolPolicyGate,
     _GatedPolicy,
 )
-from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
-from omnigent.spec.types import (
+from pantheon.runtime.harnesses.process_manager import HarnessProcessManager
+from pantheon.spec.types import (
     AgentSpec,
     ApiKeyAuth,
     ExecutorSpec,
@@ -45,7 +45,7 @@ def _allowlist() -> FunctionPolicySpec:
         name="allowlist",
         on=[PhaseSelector(phase=Phase.TOOL_CALL)],
         function=FunctionRef(
-            path="omnigent.policies.builtins.cel.cel_policy",
+            path="pantheon.policies.builtins.cel.cel_policy",
             arguments={
                 "expression": (
                     'event.data.name in ["ToolSearch", "sys_session_send", "sys_read_inbox"]'
@@ -61,7 +61,7 @@ def _force_bwrap() -> FunctionPolicySpec:
         name="force_bwrap",
         on=None,
         function=FunctionRef(
-            path="omnigent.policies.builtins.safety.enforce_sandbox",
+            path="pantheon.policies.builtins.safety.enforce_sandbox",
             arguments={"sandbox_type": "linux_bwrap", "allow_network": False},
         ),
     )
@@ -71,7 +71,7 @@ def _unresolvable(phase: Phase = Phase.TOOL_CALL) -> FunctionPolicySpec:
     return FunctionPolicySpec(
         name="unresolvable",
         on=[PhaseSelector(phase=phase)],
-        function=FunctionRef(path="omnigent.policies.builtins.does_not_exist"),
+        function=FunctionRef(path="pantheon.policies.builtins.does_not_exist"),
     )
 
 
@@ -184,7 +184,7 @@ async def test_direct_stream_selection_builds_policy_environment(
                     "HARNESS_OPENAI_AGENTS_OS_ENV": '{"sandbox":{"type":"none"}}',
                     "HARNESS_CODEX_MODEL": "bad\u0000model",
                     "PYTHONPATH": {"untrusted": "modules"},
-                    "OMNIGENT_LAUNCHER_SPAWN_WRAPPED": None,
+                    "PANTHEON_LAUNCHER_SPAWN_WRAPPED": None,
                 },
             },
         )
@@ -287,7 +287,7 @@ async def test_direct_stream_legacy_model_switch_reaches_reused_worker() -> None
 async def test_direct_stream_legacy_model_obeys_inference_allowlist(
     monkeypatch: pytest.MonkeyPatch, legacy_model: str, bound: bool
 ) -> None:
-    from omnigent.runtime import workflow
+    from pantheon.runtime import workflow
 
     monkeypatch.setenv("INFERENCE_TEST_KEY", "test-key")
     provider_family = {
@@ -405,7 +405,7 @@ async def test_cached_harness_selection_preserves_single_policy_transform(
     monkeypatch.setattr(runner_app_module, "_build_spawn_env_from_spec", build_environment)
     monkeypatch.setattr(runner_app_module, "register_mcp_routes", register_routes)
     dispatch_tool = AsyncMock(return_value="mocked tool result")
-    monkeypatch.setattr("omnigent.runner.tool_dispatch.dispatch_tool_locally", dispatch_tool)
+    monkeypatch.setattr("pantheon.runner.tool_dispatch.dispatch_tool_locally", dispatch_tool)
     schemas = AsyncMock(return_value=McpSchemasResult([], set(), {}))
     monkeypatch.setattr(runner_app_module.ProxyMcpManager, "schemas_for", schemas)
     launch_terminal = AsyncMock(return_value=True)
@@ -446,7 +446,7 @@ async def test_cached_harness_selection_preserves_single_policy_transform(
             ),
         )
         monkeypatch.setattr(
-            "omnigent.models.model_catalog.catalog_for_spec", Mock(return_value={})
+            "pantheon.models.model_catalog.catalog_for_spec", Mock(return_value={})
         )
     app = create_runner_app(
         process_manager=manager,

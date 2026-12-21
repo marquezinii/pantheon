@@ -30,7 +30,7 @@ import { isAdminViewEnabled } from "./adminView";
 import { WRONG_REPLICA_CODE } from "./apiError";
 import { getCachedServerInfo } from "./capabilities";
 import {
-  getOmnigentHostConfig,
+  getPantheonHostConfig,
   hostFetch,
   isDatabricksWorkspace,
   isHostRoutingEnabled,
@@ -210,7 +210,7 @@ export function resolveSessionHost(
   options: SessionHostResolveOptions = {},
 ): Promise<void> | null {
   const canResolve =
-    getOmnigentHostConfig().fetcher != null ||
+    getPantheonHostConfig().fetcher != null ||
     (isDatabricksWorkspace() ? options.force === true : isHostRoutingEnabled());
   if (_sessionHostResolver === null || !canResolve) return null;
   if (getSessionHost(sessionId) !== null) return null;
@@ -483,7 +483,7 @@ async function probeIdentity(): Promise<boolean> {
         };
         if (data.login_url) {
           serverLoginUrl = data.login_url;
-          if (!getOmnigentHostConfig().fetcher && !isOnLoginPath()) {
+          if (!getPantheonHostConfig().fetcher && !isOnLoginPath()) {
             redirectToLogin(data.login_url);
           }
         }
@@ -1151,7 +1151,7 @@ async function fetchWithIdentity(
     // When embedded, the host owns auth (e.g. cookie/session via
     // workspaceFetch) and a 401 should surface to the caller, not
     // trigger web's standalone OIDC redirect.
-    !getOmnigentHostConfig().fetcher &&
+    !getPantheonHostConfig().fetcher &&
     res.status === 401 &&
     !input.toString().includes("/v1/me") &&
     !input.toString().includes("/auth/") &&

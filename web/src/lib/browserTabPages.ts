@@ -63,7 +63,7 @@ export function saveBrowserPage(viewId: string, url: string | undefined, title?:
 /** Save every view's navigations, background tabs and agent navigations included; returns the unsubscribe. */
 export function startSavingBrowserPages(): () => void {
   if (typeof window === "undefined") return () => {};
-  const bridge = (window as unknown as { omnigentDesktop?: BrowserPagesBridge }).omnigentDesktop;
+  const bridge = (window as unknown as { pantheonDesktop?: BrowserPagesBridge }).pantheonDesktop;
   if (!bridge?.onBrowserUrlChanged) return () => {};
   let active = true;
   // Keep unowned events in memory only, until this app's identity resolves.

@@ -201,7 +201,7 @@ describe("NewTabPage", () => {
     ).toBeNull();
   });
 
-  it("opens straight into the chooser for omnigent://new?app=terminal and follows outside place changes", async () => {
+  it("opens straight into the chooser for pantheon://new?app=terminal and follows outside place changes", async () => {
     const { setPlace } = renderPage({ initialPlace: { kind: "new", app: "terminal" } });
     expect(shellList()).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /zsh \(default\)/ })).toBeInTheDocument();

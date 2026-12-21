@@ -6,11 +6,11 @@ import os
 
 import pytest
 
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.goose_executor import GooseExecutor
-from omnigent.runner.app import _build_spawn_env_from_spec
-from omnigent.runtime.harnesses.process_manager import _build_harness_spawn_env
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.goose_executor import GooseExecutor
+from pantheon.runner.app import _build_spawn_env_from_spec
+from pantheon.runtime.harnesses.process_manager import _build_harness_spawn_env
+from pantheon.spec.types import AgentSpec, ExecutorSpec
 
 
 @pytest.mark.parametrize("sandbox_type", [None, "none", "auto", "linux_bwrap", "darwin_seatbelt"])
@@ -34,7 +34,7 @@ def test_goose_desktop_grant_requires_unsandboxed_spec(
     spec = AgentSpec(
         spec_version=1,
         name="desktop-test",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "goose"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "goose"}),
         os_env=os_env,
     )
 

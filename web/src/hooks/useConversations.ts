@@ -2085,7 +2085,7 @@ export interface PinnedConversationsResult {
   /**
    * False when the server ignored the `pinned` query param — i.e. a
    * pre-upgrade server that predates server-side pins. Such a server returns
-   * an ordinary (unfiltered) session page whose rows carry no `omnigent.pinned`
+   * an ordinary (unfiltered) session page whose rows carry no `pantheon.pinned`
    * label. The sidebar reads this to keep the one-time localStorage→server pin
    * migration inert until the server can actually store pins, so a
    * UI-before-server upgrade can't wipe local pins.
@@ -2106,7 +2106,7 @@ export interface PinnedConversationsResult {
 }
 
 /**
- * Fetch every pinned session (the `omnigent.pinned` label) via
+ * Fetch every pinned session (the `pantheon.pinned` label) via
  * `GET /v1/sessions?pinned=true`, independent of the sidebar's paginated
  * window. Pins now live on the server (a session label) so they follow the
  * user across devices; this query is the source of truth for which sessions
@@ -2116,7 +2116,7 @@ export interface PinnedConversationsResult {
  * A pre-upgrade server doesn't know the `pinned` param and silently ignores
  * it (FastAPI drops unknown query params), returning an ordinary session page.
  * We defend against that by keeping only rows that actually carry the
- * `omnigent.pinned` label and reporting `filterHonored: false` whenever the
+ * `pantheon.pinned` label and reporting `filterHonored: false` whenever the
  * server handed back rows that aren't pinned — the signal the sidebar uses to
  * skip the destructive localStorage migration against an old server.
  */
@@ -2397,7 +2397,7 @@ function patchPinnedCaches(
 }
 
 /**
- * Pin / unpin a session via `PATCH /v1/sessions/{id}` (the `omnigent.pinned`
+ * Pin / unpin a session via `PATCH /v1/sessions/{id}` (the `pantheon.pinned`
  * label). Overlays only the `labels` field onto cached rows and patches the
  * pinned-list query directly (adding the row on pin, removing it on unpin)
  * rather than invalidating it. `GET /v1/sessions?pinned=true` is served from a
@@ -2417,8 +2417,8 @@ function patchPinnedCaches(
  *
  * Old-server fallback: when the server can't store pins (`filterHonored` is
  * false — a pre-upgrade server that ignores `?pinned=true`), a PATCH would
- * persist a bare `omnigent.pinned` key that the upgraded server discards on
- * read (it only surfaces the caller's per-user `omnigent.pinned.<user>` key),
+ * persist a bare `pantheon.pinned` key that the upgraded server discards on
+ * read (it only surfaces the caller's per-user `pantheon.pinned.<user>` key),
  * so the pin would silently vanish on the server upgrade. Instead we write the
  * pin to localStorage — the same store the pre-upgrade UI used — so it survives
  * and later migrates through `useMigrateLocalPinsToServer` like any other
@@ -2680,7 +2680,7 @@ function overlayLabelIntoCaches(
 
 /**
  * Mute / unmute a session for the viewer via `PATCH /v1/sessions/{id}` (the
- * `omnigent.muted` label; an empty value deletes it). The preference is
+ * `pantheon.muted` label; an empty value deletes it). The preference is
  * recorded in the mute store (see `@/lib/sessionMute`) and painted into the
  * cached rows; a failed save restores the previous preference. Like a pin, the
  * write leaves `updated_at` alone, so it never changes the row's read state.

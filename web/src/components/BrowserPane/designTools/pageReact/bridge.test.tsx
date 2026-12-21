@@ -40,7 +40,7 @@ function App() {
 }
 
 let container: HTMLElement;
-const bridge = () => window.omnigentReact!;
+const bridge = () => window.pantheonReact!;
 const byTestId = (id: string) => container.querySelector(`[data-testid="${id}"]`)!;
 
 beforeEach(() => {
@@ -100,13 +100,13 @@ describe("the page's React bridge", () => {
 
 describe("what the page says about an element itself", () => {
   const offer = (fn: unknown) =>
-    Object.defineProperty(window, "omnigentPageDetails", {
+    Object.defineProperty(window, "pantheonPageDetails", {
       value: fn,
       configurable: true,
       writable: true,
     });
   afterEach(() => {
-    Reflect.deleteProperty(window, "omnigentPageDetails");
+    Reflect.deleteProperty(window, "pantheonPageDetails");
     vi.useRealTimers();
   });
 
@@ -199,7 +199,7 @@ describe("what the page says about an element itself", () => {
 
   it("ignores an element with that id, which isn't the page's offer", async () => {
     const decoy = document.createElement("div");
-    decoy.id = "omnigentPageDetails";
+    decoy.id = "pantheonPageDetails";
     document.body.append(decoy);
     try {
       expect(await bridge().describe(byTestId("title"))).not.toHaveProperty("page");
@@ -222,8 +222,8 @@ describe("what the page says about an element itself", () => {
 });
 
 describe("the bridge on trickier trees", () => {
-  const describeEl = (el: Element) => window.omnigentReact!.describe(el);
-  const stepOut = (el: Element) => window.omnigentReact!.enclosingComponentElement(el);
+  const describeEl = (el: Element) => window.pantheonReact!.describe(el);
+  const stepOut = (el: Element) => window.pantheonReact!.enclosingComponentElement(el);
 
   it("gives markup React didn't render its container's source, not a source of its own", async () => {
     function Html() {

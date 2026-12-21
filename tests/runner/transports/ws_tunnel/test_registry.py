@@ -20,16 +20,16 @@ from collections.abc import Callable
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.debug_logging import current_user_id_scope
-from omnigent.runner.transports.ws_tunnel import registry as registry_module
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.db.db_models import workspace_scope
+from pantheon.debug_logging import current_user_id_scope
+from pantheon.runner.transports.ws_tunnel import registry as registry_module
+from pantheon.runner.transports.ws_tunnel.frames import (
     HelloFrame,
     ResponseBodyFrame,
     ResponseEndFrame,
     ResponseHeadFrame,
 )
-from omnigent.runner.transports.ws_tunnel.registry import (
+from pantheon.runner.transports.ws_tunnel.registry import (
     FOREIGN_WORKSPACE_OWNER,
     TunnelRegistry,
     warn_unenforced_workspace_mismatch,
@@ -603,12 +603,12 @@ def _workspace_registry(workspace_id: int | None) -> TunnelRegistry:
 
 @pytest.fixture
 def workspace_scope_enforced(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE_SCOPE", "1")
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE_SCOPE", "1")
 
 
 @pytest.fixture
 def workspace_scope_not_enforced(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("OMNIGENT_RUNNER_WORKSPACE_SCOPE", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_WORKSPACE_SCOPE", raising=False)
 
 
 @pytest.fixture(autouse=True)

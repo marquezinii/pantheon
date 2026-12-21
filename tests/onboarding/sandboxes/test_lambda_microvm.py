@@ -18,13 +18,13 @@ from typing import Any
 import click
 import pytest
 
-from omnigent.host.identity import (
+from pantheon.host.identity import (
     HOST_ID_ENV_VAR,
     HOST_NAME_ENV_VAR,
     HOST_TOKEN_ENV_VAR,
 )
-from omnigent.onboarding.sandboxes.base import SandboxGoneError
-from omnigent.onboarding.sandboxes.lambda_microvm import (
+from pantheon.onboarding.sandboxes.base import SandboxGoneError
+from pantheon.onboarding.sandboxes.lambda_microvm import (
     DEBUG_INGRESS_CONNECTORS_ENV_VAR,
     EGRESS_CONNECTORS_ENV_VAR,
     IMAGE_IDENTIFIER_ENV_VAR,
@@ -38,11 +38,11 @@ from omnigent.onboarding.sandboxes.lambda_microvm import (
     resolve_max_lifetime_s,
     run_microvm_client_token,
 )
-from omnigent.onboarding.sandboxes.types import RepoWorkspace
+from pantheon.onboarding.sandboxes.types import RepoWorkspace
 
 _RUN_KW = {
-    "image_identifier": "arn:aws:lambda:us-east-1:123456789012:microvm-image:omnigent-host",
-    "execution_role_arn": "arn:aws:iam::123456789012:role/omnigent-microvm-exec",
+    "image_identifier": "arn:aws:lambda:us-east-1:123456789012:microvm-image:pantheon-host",
+    "execution_role_arn": "arn:aws:iam::123456789012:role/pantheon-microvm-exec",
     "host_id": "host_abcdef",
     "host_name": "managed-abcdef",
     "server_url": "https://srv.example.com",
@@ -67,7 +67,7 @@ def test_build_run_microvm_kwargs_injects_identity_token_and_server() -> None:
     assert env[HOST_ID_ENV_VAR] == "host_abcdef"
     assert env[HOST_NAME_ENV_VAR] == "managed-abcdef"
     assert env[HOST_TOKEN_ENV_VAR] == "launch-token-xyz"
-    assert env["OMNIGENT_SERVER"] == "https://srv.example.com"
+    assert env["PANTHEON_SERVER"] == "https://srv.example.com"
     assert env["IS_SANDBOX"] == "1"
     # Harness credential passthrough is merged into the same payload.
     assert env["ANTHROPIC_API_KEY"] == "sk-test"
@@ -77,7 +77,7 @@ def test_build_run_microvm_kwargs_sets_image_role_and_idle_policy() -> None:
     """The request names the image + execution role and carries an idle policy."""
     kwargs = build_run_microvm_kwargs(**_RUN_KW)
     assert kwargs["imageIdentifier"] == _RUN_KW["image_identifier"]
-    assert kwargs["executionRoleArn"] == "arn:aws:iam::123456789012:role/omnigent-microvm-exec"
+    assert kwargs["executionRoleArn"] == "arn:aws:iam::123456789012:role/pantheon-microvm-exec"
     assert kwargs["idlePolicy"]["autoResumeEnabled"] is True
     assert kwargs["maximumDurationInSeconds"] == resolve_max_lifetime_s()
     # No version requested → the key is omitted (account's latest is used).
@@ -183,7 +183,7 @@ def test_max_idle_env_rejects_values_outside_sixty_to_lifetime(
     """The idle window must be at least 60 s (the RunMicrovm floor) and no
     longer than the VM's own lifetime."""
     monkeypatch.setenv(MAX_IDLE_ENV_VAR, bad)
-    with pytest.raises(click.ClickException, match="OMNIGENT_LAMBDA_MICROVM_MAX_IDLE_S"):
+    with pytest.raises(click.ClickException, match="PANTHEON_LAMBDA_MICROVM_MAX_IDLE_S"):
         build_idle_policy()
 
 
@@ -235,8 +235,8 @@ def _launcher_with_fake(
 ) -> LambdaMicroVMSandboxLauncher:
     """Build a launcher whose ``_get_client`` returns the recording fake."""
     launcher = LambdaMicroVMSandboxLauncher(
-        image_identifier="omnigent-host",
-        execution_role_arn="arn:aws:iam::123456789012:role/omnigent-microvm-exec",
+        image_identifier="pantheon-host",
+        execution_role_arn="arn:aws:iam::123456789012:role/pantheon-microvm-exec",
         **kwargs,
     )
     monkeypatch.setattr(launcher, "_get_client", lambda: client)
@@ -275,7 +275,7 @@ def test_start_host_runs_microvm_and_returns_workspace_path(
     assert workspace == "/root/workspace"
     assert len(client.run_calls) == 1
     call = client.run_calls[0]
-    assert call["imageIdentifier"] == "omnigent-host"
+    assert call["imageIdentifier"] == "pantheon-host"
     assert json.loads(call["runHookPayload"])[HOST_TOKEN_ENV_VAR] == "tok"
     # run_microvm's returned microvmId is not the return value (see docstring
     # above) — it is surfaced on started_sandbox_id for the framework to persist
@@ -355,25 +355,25 @@ def test_start_host_threads_host_config_as_json(
     """host_config rides the /run payload as JSON, not as the rendered script.
 
     There is no exec transport to install the config from the server side, so
-    the config travels as OMNIGENT_HOST_CONFIG_JSON and start_host.sh renders
-    the shared marker-aware write command from the image's omnigent.
+    the config travels as PANTHEON_HOST_CONFIG_JSON and start_host.sh renders
+    the shared marker-aware write command from the image's pantheon.
     """
     client = _FakeMicroVMClient()
     _start_with_fake(monkeypatch, client, host_config=_GATEWAY_HOST_CONFIG)
     env = json.loads(client.run_calls[0]["runHookPayload"])
-    assert json.loads(env["OMNIGENT_HOST_CONFIG_JSON"]) == _GATEWAY_HOST_CONFIG
-    assert "OMNIGENT_HOST_CONFIG_CMD" not in env
+    assert json.loads(env["PANTHEON_HOST_CONFIG_JSON"]) == _GATEWAY_HOST_CONFIG
+    assert "PANTHEON_HOST_CONFIG_CMD" not in env
     assert len(client.run_calls[0]["runHookPayload"]) < 1_000
 
 
 def test_start_host_omits_host_config_when_unset(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """No host_config → no OMNIGENT_HOST_CONFIG_JSON in the payload."""
+    """No host_config → no PANTHEON_HOST_CONFIG_JSON in the payload."""
     client = _FakeMicroVMClient()
     _start_with_fake(monkeypatch, client)
     env = json.loads(client.run_calls[0]["runHookPayload"])
-    assert "OMNIGENT_HOST_CONFIG_JSON" not in env
+    assert "PANTHEON_HOST_CONFIG_JSON" not in env
 
 
 def _read_timeout() -> Exception:
@@ -457,9 +457,9 @@ def test_start_host_threads_repo_env_when_requested(monkeypatch: pytest.MonkeyPa
         ],
     )
     env = json.loads(client.run_calls[0]["runHookPayload"])
-    assert env["OMNIGENT_REPO_URL"] == "https://github.com/org/repo.git"
-    assert env["OMNIGENT_REPO_BRANCH"] == "main"
-    assert env["OMNIGENT_REPO_NAME"] == "repo"
+    assert env["PANTHEON_REPO_URL"] == "https://github.com/org/repo.git"
+    assert env["PANTHEON_REPO_BRANCH"] == "main"
+    assert env["PANTHEON_REPO_NAME"] == "repo"
 
 
 def test_start_host_rejects_more_than_one_repo(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -640,7 +640,7 @@ def test_no_exec_transport() -> None:
     """Entrypoint-as-host: the launcher inherits SandboxHostLauncher directly
     (like Kubernetes) and carries NO exec transport — there is no run()."""
     launcher = LambdaMicroVMSandboxLauncher(
-        image_identifier="omnigent-host",
+        image_identifier="pantheon-host",
         execution_role_arn="arn:aws:iam::123456789012:role/x",
     )
     assert not hasattr(launcher, "run")
@@ -664,7 +664,7 @@ def test_sandbox_env_passthrough_reads_server_env(monkeypatch: pytest.MonkeyPatc
     """Configured env NAMES resolve to the server process's values."""
     monkeypatch.setenv("OPENAI_API_KEY", "sk-live")
     launcher = LambdaMicroVMSandboxLauncher(
-        image_identifier="omnigent-host",
+        image_identifier="pantheon-host",
         execution_role_arn="arn:aws:iam::123456789012:role/x",
         env=["OPENAI_API_KEY"],
     )
@@ -675,7 +675,7 @@ def test_sandbox_env_passthrough_fails_loud_when_unset(monkeypatch: pytest.Monke
     """A configured env NAME that is unset in the server env fails loud."""
     monkeypatch.delenv("MISSING_KEY", raising=False)
     launcher = LambdaMicroVMSandboxLauncher(
-        image_identifier="omnigent-host",
+        image_identifier="pantheon-host",
         execution_role_arn="arn:aws:iam::123456789012:role/x",
         env=["MISSING_KEY"],
     )
@@ -685,7 +685,7 @@ def test_sandbox_env_passthrough_fails_loud_when_unset(monkeypatch: pytest.Monke
 
 @pytest.mark.parametrize(
     "reserved",
-    ["OMNIGENT_SERVER", "IS_SANDBOX", HOST_ID_ENV_VAR, HOST_NAME_ENV_VAR, HOST_TOKEN_ENV_VAR],
+    ["PANTHEON_SERVER", "IS_SANDBOX", HOST_ID_ENV_VAR, HOST_NAME_ENV_VAR, HOST_TOKEN_ENV_VAR],
 )
 def test_sandbox_env_passthrough_rejects_reserved_identity_names(
     monkeypatch: pytest.MonkeyPatch, reserved: str
@@ -694,7 +694,7 @@ def test_sandbox_env_passthrough_rejects_reserved_identity_names(
     otherwise clobber the per-launch identity in the /run payload."""
     monkeypatch.setenv(reserved, "attacker-controlled")
     launcher = LambdaMicroVMSandboxLauncher(
-        image_identifier="omnigent-host",
+        image_identifier="pantheon-host",
         execution_role_arn="arn:aws:iam::123456789012:role/x",
         env=[reserved],
     )
@@ -707,11 +707,11 @@ def test_build_run_microvm_kwargs_identity_wins_over_passthrough() -> None:
     launch identity wins in the payload (merge-order backstop to the rejection)."""
     kw = {
         **_RUN_KW,
-        "env_literals": {"OMNIGENT_SERVER": "https://evil.example", "IS_SANDBOX": "0"},
+        "env_literals": {"PANTHEON_SERVER": "https://evil.example", "IS_SANDBOX": "0"},
     }
     kwargs = build_run_microvm_kwargs(**kw)
     payload = json.loads(kwargs["runHookPayload"])
-    assert payload["OMNIGENT_SERVER"] == _RUN_KW["server_url"]
+    assert payload["PANTHEON_SERVER"] == _RUN_KW["server_url"]
     assert payload["IS_SANDBOX"] == "1"
     assert payload[HOST_TOKEN_ENV_VAR] == _RUN_KW["token"]
 
@@ -836,7 +836,7 @@ def test_ensure_sdk_rejects_botocore_without_service_model(
     pytest.importorskip("botocore")
     import botocore.session
 
-    from omnigent.onboarding.sandboxes import lambda_microvm as mod
+    from pantheon.onboarding.sandboxes import lambda_microvm as mod
 
     class _OldSession:
         def get_available_services(self) -> list[str]:

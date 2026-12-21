@@ -4,7 +4,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { z } from "zod";
 
-const STORAGE_KEY = "omnigent:pull-requests-collapsed-stacks";
+const STORAGE_KEY = "pantheon:pull-requests-collapsed-stacks";
 /** The most folds kept across accounts; past it, the oldest is forgotten and shows expanded. */
 export const COLLAPSED_STACK_LIMIT = 200;
 

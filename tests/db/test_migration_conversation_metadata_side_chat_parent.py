@@ -14,12 +14,12 @@ import pytest
 import sqlalchemy as sa
 from alembic import command
 
-from omnigent.db.db_models import SqlConversationMetadata, Uuid16
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache
+from pantheon.db.db_models import SqlConversationMetadata, Uuid16
+from pantheon.db.utils import _build_alembic_config, clear_engine_cache
 
 _PREVIOUS = "d0a1f879a01d"
 _REVISION = "e5b2c8d4f1a7"
-_TABLE = "omnigent_conversation_metadata"
+_TABLE = "pantheon_conversation_metadata"
 _INDEX = "ix_conversation_metadata_side_chat_parent_id"
 _SESSION_ID = bytes.fromhex("0123456789abcdef0123456789abcdef")
 

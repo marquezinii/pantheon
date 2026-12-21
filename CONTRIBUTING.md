@@ -1,6 +1,6 @@
-# Contributing to Omnigent
+# Contributing to Pantheon
 
-Thanks for your interest in improving Omnigent. Issues and pull requests are
+Thanks for your interest in improving Pantheon. Issues and pull requests are
 welcome. For larger changes, open an issue first so we can discuss the approach.
 
 Please don't include secrets, internal URLs, customer data, or private
@@ -49,7 +49,7 @@ missing from the model. Automation preserves those overrides and does not
 replace a maintainer-set priority with its own proposal. The queue is rerun as
 issues change, while unchanged LLM classifications are reused.
 
-For bugs, include the observed impact, reproduction evidence, Omnigent version,
+For bugs, include the observed impact, reproduction evidence, Pantheon version,
 platform, and affected harness or authentication mode. Direct steps are best,
 but a clear intermittent observation, controlled test, diagnostics, or concrete
 analysis of the failing code path can also give maintainers enough to
@@ -122,8 +122,8 @@ Install local prerequisites first:
 - A Rust toolchain for the recommended `omnidev` local development supervisor.
 
 ```bash
-git clone https://github.com/omnigent-ai/omnigent.git
-cd omnigent
+git clone https://github.com/marquezinii/pantheon.git
+cd pantheon
 
 uv python install
 uv venv --python "$(cat .python-version)"
@@ -136,7 +136,7 @@ code generation, `test` for pytest, and `dev` for both. Product capabilities
 remain installable extras. Plain `uv sync` installs neither group by default.
 
 Package mirrors that embargo new releases, such as the Databricks PyPI proxy
-used for internal builds, install omnigent from the requirements declared in
+used for internal builds, install pantheon from the requirements declared in
 `pyproject.toml`, not from `uv.lock`. When you raise a dependency floor or add a
 dependency, keep the floor at a release those mirrors already serve and let
 `uv.lock` pin anything newer. With access to the mirror, run
@@ -185,9 +185,9 @@ line), after verifying that its query builder sends visibility.
 
 The `server-call-retry` custom rule checks the runner, host, CLI and native harness
 code for calls to the server's `/v1` routes that don't go through the shared
-transient-error retry: `omnigent/util/http_retry.py` (e.g. `wait_out_rate_limits`),
-`omnigent/sdk_rate_limit.py` (`RateLimitRetryTransport`) or, for sync CLI code,
-`omnigent/server_rejection.py` (`send_waiting_out_rate_limits`). Existing calls are
+transient-error retry: `pantheon/util/http_retry.py` (e.g. `wait_out_rate_limits`),
+`pantheon/sdk_rate_limit.py` (`RateLimitRetryTransport`) or, for sync CLI code,
+`pantheon/server_rejection.py` (`send_waiting_out_rate_limits`). Existing calls are
 grandfathered per file in `dev/lint/server_call_retry_baseline.json`; lower a file's
 count when you migrate its calls. A call that must fail fast, such as a liveness
 probe, needs a `custom-lint: disable=server-call-retry -- <reason>` comment on its
@@ -215,7 +215,7 @@ For full-stack manual testing, use `omnidev`.
 `omnidev` runs the current checkout's server, host, and Vite frontend in one
 terminal. Each checkout path, including each worktree, gets isolated state,
 configuration, database, artifacts, logs, and automatically allocated ports,
-so it can run alongside your normal Omnigent installation and other worktrees.
+so it can run alongside your normal Pantheon installation and other worktrees.
 
 Install the supervisor once from an up-to-date checkout:
 
@@ -227,26 +227,26 @@ Then run it from anywhere inside the branch checkout or worktree you want to
 test. A fresh worktree needs its own Python environment first:
 
 ```bash
-cd /path/to/omnigent-worktree
+cd /path/to/pantheon-worktree
 uv sync --extra all --group dev
 omnidev
 ```
 
 Open the exact `ui` URL displayed in the header; do not assume the Vite port is
-`5173`. Python changes under `omnigent/` reload the server and host, while
+`5173`. Python changes under `pantheon/` reload the server and host, while
 frontend changes use Vite HMR.
 
 Run CLI commands against the development pod through the passthrough so they
 use that checkout and its isolated state instead of a globally installed
-`omnigent`:
+`pantheon`:
 
 ```bash
-omnidev omnigent config show
-omnidev omnigent agent list
+omnidev pantheon config show
+omnidev pantheon agent list
 ```
 
 Keep `omnidev` in the foreground and quit with `q` or `Ctrl-C` so it tears down
-all three processes. An interactive terminal inside an existing Omnigent
+all three processes. An interactive terminal inside an existing Pantheon
 session also works; use `git rev-parse --show-toplevel` to confirm that its
 current checkout is the one you intend to test.
 
@@ -264,7 +264,7 @@ HTTP/2. See [Remote UI](dev/omnidev/README.md#remote-ui).
 ### Trying a flag-gated UI feature
 
 Flags listed in the UI flag picker can be turned on or off for one browser and
-UI address without changing the server's `OMNIGENT_FEATURES`: press ⌘K (Ctrl+K),
+UI address without changing the server's `PANTHEON_FEATURES`: press ⌘K (Ctrl+K),
 run **Override UI feature flag…**, and choose On, Off or Automatic. The page
 reloads, and an amber flag in the chat header shows while an override is in
 effect. If the command is missing, search ⌘K for **Enable feature preview: new
@@ -304,10 +304,10 @@ assume the default ports are free:
 
 ```bash
 # Terminal 1: local server on :6767
-uv run omnigent server
+uv run pantheon server
 
 # Terminal 2: register your machine as a host
-uv run omnigent host --server http://localhost:6767
+uv run pantheon host --server http://localhost:6767
 
 # Terminal 3: frontend dev server
 cd web
@@ -319,8 +319,8 @@ Open the Vite URL from the frontend dev server, usually
 your filesystem and start new sessions on your machine — without it, the web UI
 is read/continue-only.
 
-`omni` is an alias for `omnigent`, so `omni host --server ...` works too.
-The host URL can also be passed positionally (`omnigent host
+`omni` is an alias for `pantheon`, so `omni host --server ...` works too.
+The host URL can also be passed positionally (`pantheon host
 http://localhost:6767`). See the [README](README.md) for more on hosts,
 harnesses, and credentials.
 
@@ -339,7 +339,7 @@ PORT=18090 scripts/backend-smoke.sh   # override the port if 18080 is busy
 ```
 
 It installs `uv` into a throwaway toolchain venv, runs `uv sync --frozen`,
-starts the server in API-only mode (`OMNIGENT_SKIP_WEB_UI=true`), waits for
+starts the server in API-only mode (`PANTHEON_SKIP_WEB_UI=true`), waits for
 `/health`, and smoke-tests `/`, `/health`, `/docs`, `/v1/agents`, and
 `/v1/sessions` -- expecting HTTP `200` from all five. It exits non-zero if any
 check fails.
@@ -353,10 +353,10 @@ Notes:
 - **Fully isolated, disposable:** every artifact -- the toolchain and project
   venvs, config, data, the SQLite database, artifacts, logs, and `pip`/`uv`
   caches -- lives under one `mktemp -d` runtime directory removed on exit, so
-  the run never touches your real `~/.omnigent`, `~/.config` / `~/Library`, or
+  the run never touches your real `~/.pantheon`, `~/.config` / `~/Library`, or
   package caches. `HOME` is the primary isolation lever (it redirects
   `~/.config` on Linux and `~/Library` on macOS); the explicit `UV_*` / `PIP_*`
-  / `OMNIGENT_*` overrides pin the toolchain and app state regardless of OS,
+  / `PANTHEON_*` overrides pin the toolchain and app state regardless of OS,
   and `XDG_*` are set so an `XDG_*` already exported in your shell cannot
   redirect state back to your real home.
 - **What it does not cover:** the web UI, mobile access, human-in-the-loop
@@ -365,7 +365,7 @@ Notes:
 
 ## Tests
 
-A change that alters behaviour under `omnigent/` should ship with a test, and a
+A change that alters behaviour under `pantheon/` should ship with a test, and a
 bug fix should add a test that fails before the fix. Pure refactors, renames,
 type-only changes, dependency bumps, and edits with no observable behaviour
 change don't need a new test.
@@ -380,7 +380,7 @@ would do.
 Put the test in the suite that matches the area you changed — most backend
 areas mirror their source directory under `tests/`:
 
-| Area changed (`omnigent/…`) | Test suite (`tests/…`) |
+| Area changed (`pantheon/…`) | Test suite (`tests/…`) |
 | --- | --- |
 | `server/` | `server/` |
 | `runner/` | `runner/` |
@@ -506,7 +506,7 @@ changing schemas, queries, transactions, or storage code. Polly uses this
 reference in its reviews and treats violations of mandatory requirements as
 blocking findings.
 
-Changes under `omnigent/db/migrations/`, to `omnigent/db/alembic.ini`, or to
+Changes under `pantheon/db/migrations/`, to `pantheon/db/alembic.ini`, or to
 [`.github/CODEOWNERS`](.github/CODEOWNERS) require a GitHub approval from at
 least one of Edwin He (`@Edwinhe03`), Aravind Segu (`@aravind-segu`), Corey
 Zumar (`@dbczumar`), Bryan Qiu (`@bbqiu`), or Aaron Davidson (`@aarondav`). The

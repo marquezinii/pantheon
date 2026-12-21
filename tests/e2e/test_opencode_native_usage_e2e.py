@@ -8,8 +8,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.opencode_native.client import OpenCodeClient
-from omnigent.harnesses.opencode_native.forwarder import OpenCodeNativeForwarder
+from pantheon.harnesses.opencode_native.client import OpenCodeClient
+from pantheon.harnesses.opencode_native.forwarder import OpenCodeNativeForwarder
 from tests._helpers.live_server import isolated_local_server
 from tests.e2e._opencode_native_helpers import opencode_agent_id
 
@@ -71,7 +71,7 @@ async def test_authoritative_usage_after_history_reaches_server(tmp_path: Path) 
     stream = "".join(f"data: {json.dumps(frame)}\n\n" for frame in frames)
 
     def scripted_opencode(request: httpx.Request) -> httpx.Response:
-        # Only the upstream harness is scripted; Omnigent uses a real HTTP server.
+        # Only the upstream harness is scripted; Pantheon uses a real HTTP server.
         assert request.method == "GET"
         if request.url.path == "/api/event":
             return httpx.Response(200, text=stream, headers={"Content-Type": "text/event-stream"})
@@ -83,7 +83,7 @@ async def test_authoritative_usage_after_history_reaches_server(tmp_path: Path) 
         }
         return httpx.Response(200, json={"data": []})
 
-    with isolated_local_server(tmp_path, env={"OMNIGENT_SKIP_WEB_UI": "true"}) as base_url:
+    with isolated_local_server(tmp_path, env={"PANTHEON_SKIP_WEB_UI": "true"}) as base_url:
         with httpx.Client(base_url=base_url, trust_env=False) as setup:
             created = setup.post("/v1/sessions", json={"agent_id": opencode_agent_id(setup)})
             created.raise_for_status()
@@ -106,7 +106,7 @@ async def test_authoritative_usage_after_history_reaches_server(tmp_path: Path) 
             snapshot.raise_for_status()
             session = snapshot.json()
             assert session["total_cost_usd"] == 10.5
-            assert session["labels"]["omnigent.last_context_tokens"] == "111"
+            assert session["labels"]["pantheon.last_context_tokens"] == "111"
             assert (
                 sum(usage["output_tokens"] for usage in session["usage_by_model"].values()) == 5002
             )

@@ -1,5 +1,5 @@
 """
-Tests for ``omnigent.server.routes._host_worktree``.
+Tests for ``pantheon.server.routes._host_worktree``.
 
 Drives the create/remove worktree proxies with a fake host that
 auto-replies to the outbound frames — verifies the request_id/future
@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.host.frames import (
+from pantheon.host.frames import (
     CAP_WORKTREE_CREATE_BUDGET,
     HostCreateWorktreeFrame,
     HostHelloFrame,
@@ -23,9 +23,9 @@ from omnigent.host.frames import (
     HostRemoveWorktreeFrame,
     decode_host_frame,
 )
-from omnigent.host.git_worktree import WORKTREE_CREATE_BUDGET_S
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes._host_worktree import (
+from pantheon.host.git_worktree import WORKTREE_CREATE_BUDGET_S
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes._host_worktree import (
     WorktreeHostUnavailableError,
     WorktreeProxyError,
     create_worktree_on_host,
@@ -301,7 +301,7 @@ async def test_create_worktree_timeout_raises_unavailable(
     long enough that choosing it trips the outer guard. Only a host that
     does not advertise the create budget is told it may be outdated.
     """
-    import omnigent.server.routes._host_worktree as hw_mod
+    import pantheon.server.routes._host_worktree as hw_mod
 
     legacy = capabilities is None
     monkeypatch.setattr(hw_mod, "_WORKTREE_TIMEOUT_S", 0.05 if legacy else 30.0)
@@ -339,7 +339,7 @@ async def test_create_worktree_outwaits_a_checkout_longer_than_the_short_bound(
     The fake host answers every frame only after the short bound has
     elapsed: the create still succeeds while the list times out.
     """
-    import omnigent.server.routes._host_worktree as hw_mod
+    import pantheon.server.routes._host_worktree as hw_mod
 
     # The server outwaits the host's whole budget by exactly its normal 150 s margin.
     assert hw_mod._WORKTREE_TIMEOUT_S == 150.0

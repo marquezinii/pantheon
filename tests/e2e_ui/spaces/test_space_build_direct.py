@@ -38,7 +38,7 @@ def stub_one_online_host(page: Page) -> None:
     """Answers the host list with one online host the viewer last used ``_WORKSPACE`` on."""
     recent = json.dumps({_HOST_ID: [_WORKSPACE]})
     page.add_init_script(
-        f"localStorage.setItem('omnigent:recent-workspaces', {json.dumps(recent)});"
+        f"localStorage.setItem('pantheon:recent-workspaces', {json.dumps(recent)});"
     )
     page.route(
         lambda url: urlparse(url).path == "/v1/hosts",

@@ -2,7 +2,7 @@
 """
 End-to-end happy-path test: the ``lambda_microvm`` managed sandbox provider.
 
-Runs against an EXISTING omnigent server already configured with
+Runs against an EXISTING pantheon server already configured with
 ``sandbox.provider: lambda_microvm`` (and a built MicroVM image — see
 ``deploy/aws-lambda-microvm/README.md``). The AWS-side infrastructure a real
 MicroVM launch needs — a built image, an execution role, VPC egress connectors
@@ -11,7 +11,7 @@ talks to a server that already has them, mirroring the kubernetes and cwsandbox
 managed drivers in this directory.
 
     python tests/e2e/integrations/deploy/lambda_microvm/e2e_managed.py \
-        --server http://my-omnigent:6767
+        --server http://my-pantheon:6767
 
 The flow (each step asserts, exits non-zero on failure):
 
@@ -37,11 +37,11 @@ the server launches into (the same account the operator configured). Pass
 ``--skip-aws-check`` to drop back to the HTTP-only flow when the driver runs
 without AWS access — the teardown-leak check is skipped and says so.
 
-Set ``OMNIGENT_E2E_TOKEN`` when the server runs in accounts mode — binding to a
+Set ``PANTHEON_E2E_TOKEN`` when the server runs in accounts mode — binding to a
 non-local interface forces it on, and a MicroVM dialing back over a VPC egress
 connector needs a non-loopback bind:
 
-    OMNIGENT_E2E_TOKEN=$(curl -sX POST $SRV/auth/login -H 'Content-Type: application/json' \
+    PANTHEON_E2E_TOKEN=$(curl -sX POST $SRV/auth/login -H 'Content-Type: application/json' \
       -d '{"username":"...","password":"..."}' | jq -r .token) \
       python tests/e2e/integrations/deploy/lambda_microvm/e2e_managed.py --server $SRV
 
@@ -65,10 +65,10 @@ import httpx
 # Bearer token for a server running in accounts mode (any bind to a non-local
 # interface forces it on). Empty for a loopback single-user server, where the
 # API needs no credential.
-_TOKEN = os.environ.get("OMNIGENT_E2E_TOKEN", "")
+_TOKEN = os.environ.get("PANTHEON_E2E_TOKEN", "")
 _HEADERS: dict[str, str] = {"Authorization": f"Bearer {_TOKEN}"} if _TOKEN else {}
 
-# Fixed by the lambda_microvm launcher (omnigent/onboarding/sandboxes/lambda_microvm.py).
+# Fixed by the lambda_microvm launcher (pantheon/onboarding/sandboxes/lambda_microvm.py).
 PROVIDER = "lambda_microvm"
 PROMPT = "What is 2+2? Reply with ONLY the number, nothing else."
 
@@ -344,7 +344,7 @@ def assert_microvm_state(client, microvm_id: str, expected: str, timeout_s: floa
 
 
 def assert_same_microvm(client, microvm_id: str, before_ids: set[str], timeout_s: float) -> None:  # type: ignore[no-untyped-def]
-    """Reject a replacement even if it reused the Omnigent host id."""
+    """Reject a replacement even if it reused the Pantheon host id."""
     assert_microvm_state(client, microvm_id, "RUNNING", timeout_s)
     appeared = _live_microvm_ids(client) - before_ids
     if appeared != {microvm_id}:
@@ -381,7 +381,7 @@ def assert_workspace_marker(base: str, host_id: str, path: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--server", required=True, help="Omnigent server base URL")
+    parser.add_argument("--server", required=True, help="Pantheon server base URL")
     parser.add_argument("--agent-id", default=None, help="Agent to bind (default: first)")
     parser.add_argument(
         "--timeout",

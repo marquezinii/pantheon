@@ -121,7 +121,7 @@ def test_open_folder_and_file_in_app(
     state = [{"id": sid, "state": {"open": True, "widthPx": width, "rightRailTab": "files"}}]
     encoded_state = json.dumps(json.dumps(state))
     page.add_init_script(
-        f"localStorage.setItem('omnigent:session-workspace-state', {encoded_state});"
+        f"localStorage.setItem('pantheon:session-workspace-state', {encoded_state});"
     )
     page.add_init_script("""
       window.__openInCalls = [];
@@ -142,7 +142,7 @@ def test_open_folder_and_file_in_app(
     """)
     if desktop:
         page.add_init_script("""
-          window.omnigentDesktop = {
+          window.pantheonDesktop = {
             kind: "electron",
             getHostIdentity: async () => ({ cliInstalled: true, hostId: "local" }),
             revealFile: async () => true,

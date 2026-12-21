@@ -16,14 +16,14 @@ it(
     timeout: 120_000,
   },
   async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-titlebar-zoom-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-titlebar-zoom-"));
     let server;
     let app;
     try {
       server = await spawnServer(tmpDir);
       app = await launchDesktop({
         serverUrl: server.serverUrl,
-        recordDir: process.env.OMNIGENT_DESKTOP_RECORD_DIR || path.join(tmpDir, "recordings"),
+        recordDir: process.env.PANTHEON_DESKTOP_RECORD_DIR || path.join(tmpDir, "recordings"),
       });
       const { window: page, electronApp } = app;
       const toolbar = page.locator(".electron-sidebar-header-actions");

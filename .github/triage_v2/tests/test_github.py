@@ -504,8 +504,8 @@ def test_client_creates_and_updates_one_marker_comment(author_type: str) -> None
         raise AssertionError(method)
 
     client = GitHubClient("token", "org/repo", transport)
-    first = "<!-- omnigent-issue-prioritization-v2 {} -->\nFirst"
-    second = "<!-- omnigent-issue-prioritization-v2 {} -->\nSecond"
+    first = "<!-- pantheon-issue-prioritization-v2 {} -->\nFirst"
+    second = "<!-- pantheon-issue-prioritization-v2 {} -->\nSecond"
 
     assert client.upsert_issue_comment(7, first) == 42
     assert client.upsert_issue_comment(7, first) == 42

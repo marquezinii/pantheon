@@ -10,11 +10,11 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-import omnigent.git_providers.github as github_provider
-from omnigent.runner import create_runner_app, pr_resource
-from omnigent.runner import github_resource as github
-from omnigent.runner.git_providers import ReviewerRef
-from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+import pantheon.git_providers.github as github_provider
+from pantheon.runner import create_runner_app, pr_resource
+from pantheon.runner import github_resource as github
+from pantheon.runner.git_providers import ReviewerRef
+from pantheon.runner.session_prs import PullRequestRef, SessionPrRegistry
 from tests.runner.helpers import NullServerClient
 
 PR_URL = "https://github.com/acme/widgets/pull/17"
@@ -145,7 +145,7 @@ def test_enterprise_reviewers_refuse_a_host_never_set_up_without_gh(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.delenv("GH_HOST", raising=False)
-    monkeypatch.delenv("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", raising=False)
+    monkeypatch.delenv("PANTHEON_GIT_PROVIDER_GITHUB_HOSTS", raising=False)
     monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path))
     monkeypatch.setattr(github_provider, "_hosts_cache", None)
     calls: list[GhCall] = []
@@ -317,7 +317,7 @@ def test_a_reviewer_edit_past_its_deadline_reports_an_unknown_outcome(
 
 @pytest.fixture
 def tracked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github, "_pr_token", lambda _root, _reference: None)
     SessionPrRegistry("session").record(
         [PullRequestRef.from_url(PR_URL), PullRequestRef.from_url(GITLAB_MR_URL)],

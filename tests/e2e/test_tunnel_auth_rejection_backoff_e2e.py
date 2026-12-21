@@ -15,7 +15,7 @@ that kind's live tunnels and answers each new upgrade on its route with the
 platform-shaped 401 or 403. Everything else, REST included, passes through, and
 disarming it lets upgrades through again.
 
-``OMNIGENT_TUNNEL_AUTH_RETRY_BASE_S`` shortens the backoff so it reaches its cap
+``PANTHEON_TUNNEL_AUTH_RETRY_BASE_S`` shortens the backoff so it reaches its cap
 within the test: 0.3 s doubling to 18 s, for the production 5 s to 5 minutes.
 
 Run with::
@@ -251,7 +251,7 @@ def _wait_for(condition: Callable[[], bool], budget_s: float) -> bool:
 
 def _runner_logs(host_home: Path) -> str:
     """Return the host-launched runners' logs."""
-    logs = sorted((host_home / ".omnigent" / "logs" / "runner").glob("runner-*.log"))
+    logs = sorted((host_home / ".pantheon" / "logs" / "runner").glob("runner-*.log"))
     return "\n".join(log.read_text(errors="replace") for log in logs)
 
 
@@ -272,7 +272,7 @@ def test_host_with_a_refused_tunnel_credential_backs_off_and_recovers(
         with isolated_host(
             tmp_path / "host",
             f"http://127.0.0.1:{proxy.port}",
-            env={"OMNIGENT_TUNNEL_AUTH_RETRY_BASE_S": str(_RETRY_BASE_S)},
+            env={"PANTHEON_TUNNEL_AUTH_RETRY_BASE_S": str(_RETRY_BASE_S)},
             ready=lambda host: host.wait_online(http_client, timeout=60),
         ) as host:
             host_id = host.host_id
@@ -336,7 +336,7 @@ def test_runner_with_a_refused_tunnel_credential_backs_off_and_recovers(
             tmp_path / "host",
             f"http://127.0.0.1:{proxy.port}",
             env={
-                "OMNIGENT_TUNNEL_AUTH_RETRY_BASE_S": str(_RETRY_BASE_S),
+                "PANTHEON_TUNNEL_AUTH_RETRY_BASE_S": str(_RETRY_BASE_S),
                 "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
                 "OPENAI_API_KEY": "mock-key",
             },

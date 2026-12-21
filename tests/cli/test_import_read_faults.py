@@ -1,4 +1,4 @@
-"""``omnigent import --harness all`` warns about a harness it couldn't list.
+"""``pantheon import --harness all`` warns about a harness it couldn't list.
 
 The other harnesses' sessions still import.
 """
@@ -16,8 +16,8 @@ from unittest import mock
 import httpx
 from click.testing import CliRunner
 
-from omnigent.cli import cli
-from omnigent.session_import import local as local_module
+from pantheon.cli import cli
+from pantheon.session_import import local as local_module
 
 _BASE = "http://localhost:6767"
 
@@ -96,19 +96,19 @@ class HomeTestCase(unittest.TestCase):
 
 
 class CliReadFaultTest(HomeTestCase):
-    """What ``omnigent import`` says when one harness can't be listed."""
+    """What ``pantheon import`` says when one harness can't be listed."""
 
     def _run(self, args: list[str]) -> Any:
         def _post(url: str, *, json: dict[str, Any], **_kwargs: Any) -> httpx.Response:
             body = {"session_id": "conv_1", "status": "imported", "item_count": len(json["items"])}
             return httpx.Response(201, json=body, request=httpx.Request("POST", url))
 
-        self.enterContext(mock.patch("omnigent.cli._resolve_attach_server", return_value=_BASE))
+        self.enterContext(mock.patch("pantheon.cli._resolve_attach_server", return_value=_BASE))
         self.enterContext(mock.patch("httpx.post", side_effect=_post))
         return CliRunner().invoke(
             cli,
             ["import", *args],
-            env={"HOME": str(self.home), "OMNIGENT_CONFIG_HOME": str(self.home / ".omnigent")},
+            env={"HOME": str(self.home), "PANTHEON_CONFIG_HOME": str(self.home / ".pantheon")},
         )
 
     def _assert_clean_exit(self, result: Any) -> None:

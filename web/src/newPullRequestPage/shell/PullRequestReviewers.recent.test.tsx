@@ -30,7 +30,7 @@ vi.mock("@/lib/identity", async (importOriginal) => ({
 }));
 vi.mock("@/lib/host", async (importOriginal) => ({
   ...(await importOriginal<typeof HostModule>()),
-  getOmnigentServerIdentity: () => "https://server-a.example.com",
+  getPantheonServerIdentity: () => "https://server-a.example.com",
 }));
 
 const PR_URL = "https://github.com/acme/app/pull/7";

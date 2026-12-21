@@ -14,16 +14,16 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge
-from omnigent.harnesses.codex_native import mcp_bridge
-from omnigent.harnesses.codex_native.bridge import codex_mcp_config_overrides
-from omnigent.native.mcp_startup_trace import McpStartupTrace
-from omnigent.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR
+from pantheon.harnesses.claude_native import bridge
+from pantheon.harnesses.codex_native import mcp_bridge
+from pantheon.harnesses.codex_native.bridge import codex_mcp_config_overrides
+from pantheon.native.mcp_startup_trace import McpStartupTrace
+from pantheon.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR
 
 
 @pytest.fixture
 def startup_trace(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> McpStartupTrace:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     tracer = McpStartupTrace()
     monkeypatch.setattr(mcp_bridge, "trace", tracer)
     monkeypatch.setattr(bridge, "_startup_trace", tracer)
@@ -83,7 +83,7 @@ def test_entry_point_traces_only_enabled_phases_without_payloads(
     monkeypatch.setattr(bridge, "_stdio_jsonrpc_loop", serve_requests)
     mcp_bridge.main(["serve-mcp", "--bridge-dir", str(bridge_dir)])
     assert responses[1]["result"]["tools"][0]["name"] == "private-tool"
-    prefix = f"mcp_servers.omnigent.env.{HARNESS_STDERR_ENABLED_ENV_VAR}="
+    prefix = f"mcp_servers.pantheon.env.{HARNESS_STDERR_ENABLED_ENV_VAR}="
     configured = next(
         value.removeprefix(prefix)
         for value in codex_mcp_config_overrides(bridge_dir)
@@ -127,7 +127,7 @@ def test_entry_point_records_import_failure_without_error_text(
     original_import = builtins.__import__
 
     def fail_bridge_import(name: str, *args: object, **kwargs: object) -> object:
-        if name == "omnigent.harnesses.claude_native.bridge":
+        if name == "pantheon.harnesses.claude_native.bridge":
             raise ImportError("private-import-error")
         return original_import(name, *args, **kwargs)
 

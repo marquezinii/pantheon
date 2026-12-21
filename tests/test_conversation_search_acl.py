@@ -12,16 +12,16 @@ import httpx
 import pytest
 from sqlalchemy import event, text
 
-from omnigent.db.db_models import SqlSessionPermission, workspace_scope
-from omnigent.entities import NewConversationItem
-from omnigent.entities.conversation import MessageData
-from omnigent.runner.tool_dispatch import dispatch_tool_locally
-from omnigent.server.routes._sessions.orchestration import _forward_event_to_runner
-from omnigent.server.schemas import SessionEventInput
-from omnigent.spec.types import AgentSpec, LocalToolInfo
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.tools.base import ToolContext
-from omnigent.tools.builtins.search_conversations import SearchConversationsTool
+from pantheon.db.db_models import SqlSessionPermission, workspace_scope
+from pantheon.entities import NewConversationItem
+from pantheon.entities.conversation import MessageData
+from pantheon.runner.tool_dispatch import dispatch_tool_locally
+from pantheon.server.routes._sessions.orchestration import _forward_event_to_runner
+from pantheon.server.schemas import SessionEventInput
+from pantheon.spec.types import AgentSpec, LocalToolInfo
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.tools.base import ToolContext
+from pantheon.tools.builtins.search_conversations import SearchConversationsTool
 
 
 def _message(text: str) -> NewConversationItem:
@@ -59,7 +59,7 @@ def test_search_filters_permissions_before_limit(tmp_path: Path) -> None:
         == []
     )
 
-    with patch("omnigent.runtime.get_conversation_store", return_value=store):
+    with patch("pantheon.runtime.get_conversation_store", return_value=store):
         allowed = SearchConversationsTool().invoke(
             json.dumps({"query": "sapphire", "limit": 1}),
             ToolContext(task_id="task", agent_id="agent", caller_user_id="caller@example.com"),
@@ -127,7 +127,7 @@ def test_search_prefetches_permissions_from_separate_database(tmp_path: Path) ->
         session.commit()
 
     expected = [_message("sapphire authorized").data]
-    with patch("omnigent.stores.conversation_store.sqlalchemy_store._SEARCH_CANDIDATE_WINDOW", 2):
+    with patch("pantheon.stores.conversation_store.sqlalchemy_store._SEARCH_CANDIDATE_WINDOW", 2):
         one = store.search("sapphire", limit=1, accessible_by="caller@example.com")
         two = store.search("sapphire", limit=2, accessible_by="caller@example.com")
         every = store.search("sapphire", limit=10, accessible_by="caller@example.com")
@@ -136,7 +136,7 @@ def test_search_prefetches_permissions_from_separate_database(tmp_path: Path) ->
         )
         # The two top-ranked candidates are denied, so a search capped there finds nothing.
         with patch(
-            "omnigent.stores.conversation_store.sqlalchemy_store._SEARCH_MAX_CANDIDATES", 2
+            "pantheon.stores.conversation_store.sqlalchemy_store._SEARCH_MAX_CANDIDATES", 2
         ):
             capped = store.search("sapphire", limit=1, accessible_by="caller@example.com")
             # A scoped search ranks only its own conversation, so the cap is not reached.
@@ -261,7 +261,7 @@ def test_search_non_fts_branch_filters_before_limit(tmp_path: Path) -> None:
         session.commit()
 
     with patch(
-        "omnigent.stores.conversation_store.sqlalchemy_store._supports_fts5", return_value=False
+        "pantheon.stores.conversation_store.sqlalchemy_store._supports_fts5", return_value=False
     ):
         matches = store.search("sapphire", limit=1, accessible_by="caller@example.com")
     assert [item.data for item in matches] == [_message("sapphire authorized").data]
@@ -298,7 +298,7 @@ def test_runner_local_dispatch_preserves_authenticated_caller(tmp_path: Path) ->
                 local_tool_workdir=tmp_path,
             )
 
-    with patch("omnigent.runner.tool_dispatch.ToolManager") as manager_type:
+    with patch("pantheon.runner.tool_dispatch.ToolManager") as manager_type:
         manager_type.return_value.call_tool.side_effect = capture_tool
         assert asyncio.run(dispatch()) == "ok"
 
@@ -333,11 +333,11 @@ def test_forward_event_sends_only_authenticated_caller_to_runner(
             )
 
     # A multi-user server forwards no caller for a turn without an actor.
-    monkeypatch.delenv("OMNIGENT_LOCAL_SINGLE_USER", raising=False)
+    monkeypatch.delenv("PANTHEON_LOCAL_SINGLE_USER", raising=False)
     asyncio.run(forward("caller@example.com"))
     asyncio.run(forward(None))
     # A single-user server's attribution has no actor, yet its user is the caller.
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
+    monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "1")
     asyncio.run(forward(None))
 
     assert posted_bodies[0]["caller_user_id"] == "caller@example.com"

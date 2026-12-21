@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.harnesses.opencode_native.permissions import (
+from pantheon.harnesses.opencode_native.permissions import (
     OPENCODE_NATIVE_HARNESS,
     decision_to_reply,
     map_verdict_to_decision,
@@ -100,7 +100,7 @@ def test_decision_to_reply() -> None:
 
 def test_v1_reply_body_is_gone() -> None:
     """The v2 client owns the reply body (``{decision, message}``)."""
-    import omnigent.harnesses.opencode_native.permissions as permissions
+    import pantheon.harnesses.opencode_native.permissions as permissions
 
     assert not hasattr(permissions, "reply_body")
 
@@ -123,7 +123,7 @@ def test_v1_reply_body_is_gone() -> None:
         ("websearch", ["opencode v2"], {}, {"query": "opencode v2"}),
         ("skill", ["deploy"], {}, {"skill": "deploy"}),
         ("subagent", ["explore"], {}, {"agent": "explore"}),
-        ("omnigent_sys_session_list", ["*"], {}, {}),
+        ("pantheon_sys_session_list", ["*"], {}, {}),
         ("opencode_read_mcp_resource", ["srv:file://x"], {}, {"resources": ["srv:file://x"]}),
     ],
 )
@@ -141,14 +141,14 @@ def test_normalize_for_policy_builds_action_arguments(
         }
     )
     assert req is not None
-    normalized = normalize_for_policy(req, omnigent_session_id="conv_1", workspace="/repo")
+    normalized = normalize_for_policy(req, pantheon_session_id="conv_1", workspace="/repo")
     assert normalized["arguments"] == expected
     assert normalized["action"] == action
     assert normalized["resources"] == resources
     assert normalized["tool_call_id"] == "call_9"
     assert normalized["harness"] == OPENCODE_NATIVE_HARNESS
     assert normalized["working_directory"] == "/repo"
-    assert normalized["omnigent_session_id"] == "conv_1"
+    assert normalized["pantheon_session_id"] == "conv_1"
     assert normalized["opencode_session_id"] == "ses_1"
 
 
@@ -158,8 +158,8 @@ def test_normalize_for_policy_keeps_flat_command_path_url() -> None:
     read = parse_permission_request({"id": "p", "action": "read", "resources": ["a.py"]})
     fetch = parse_permission_request({"id": "p", "action": "webfetch", "resources": ["https://u"]})
     assert shell and read and fetch
-    assert normalize_for_policy(shell, omnigent_session_id="c", workspace=None)["command"] == "ls"
-    assert normalize_for_policy(read, omnigent_session_id="c", workspace=None)["path"] == "a.py"
+    assert normalize_for_policy(shell, pantheon_session_id="c", workspace=None)["command"] == "ls"
+    assert normalize_for_policy(read, pantheon_session_id="c", workspace=None)["path"] == "a.py"
     assert (
-        normalize_for_policy(fetch, omnigent_session_id="c", workspace=None)["url"] == "https://u"
+        normalize_for_policy(fetch, pantheon_session_id="c", workspace=None)["url"] == "https://u"
     )

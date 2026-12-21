@@ -13,10 +13,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.runner._entry import _RUNNER_VERSION, _on_tunnel_reconnect, create_app
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
-from omnigent.runner.transports.ws_tunnel.serve import serve_tunnel
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.runner._entry import _RUNNER_VERSION, _on_tunnel_reconnect, create_app
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
+from pantheon.runner.transports.ws_tunnel.serve import serve_tunnel
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.live_server import isolated_process_env
 from tests._helpers.polling import poll_until, poll_until_async
 from tests._helpers.server_runner import server_runner
@@ -84,7 +84,7 @@ async def test_reconnect_logs_but_still_replays_an_accepted_input(
             ).encode()
         }
     )
-    cleanup = {"OMNIGENT_RUNNER_HOST_OWNS_GLOBAL_CLEANUP": "1"}
+    cleanup = {"PANTHEON_RUNNER_HOST_OWNS_GLOBAL_CLEANUP": "1"}
     token = secrets.token_urlsafe(24)
     with server_runner(tmp_path / "stack", server_env=cleanup, binding_token=token) as stack:
         loop = LoopThread("catchup-fault")
@@ -99,23 +99,23 @@ async def test_reconnect_logs_but_still_replays_an_accepted_input(
                 {
                     **cleanup,
                     "RUNNER_SERVER_URL": proxy.url,
-                    "OMNIGENT_RUNNER_ID": stack.runner_id,
-                    "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": token,
-                    "OMNIGENT_RUNNER_WORKSPACE": str(stack.workspace),
+                    "PANTHEON_RUNNER_ID": stack.runner_id,
+                    "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": token,
+                    "PANTHEON_RUNNER_WORKSPACE": str(stack.workspace),
                 },
                 None,
             )
             for key in list(os.environ):
-                if key.startswith("OMNIGENT") or key == "RUNNER_SERVER_URL":
+                if key.startswith("PANTHEON") or key == "RUNNER_SERVER_URL":
                     monkeypatch.delenv(key, raising=False)
             for key, value in env.items():
                 monkeypatch.setenv(key, value)
             app = create_app(auth_resolved=True)
-            runner_logger = logging.getLogger("omnigent.runner.app")
+            runner_logger = logging.getLogger("pantheon.runner.app")
             propagate = runner_logger.propagate
             runner_logger.propagate = False
             runner_logger.addHandler(caplog.handler)
-            caplog.set_level(logging.INFO, logger="omnigent.runner.app")
+            caplog.set_level(logging.INFO, logger="pantheon.runner.app")
             relay = _HeldRelay(app)
             reconnected = asyncio.Event()
             reconnect = _on_tunnel_reconnect(app.state.catch_up_scan)
@@ -146,7 +146,7 @@ async def test_reconnect_logs_but_still_replays_an_accepted_input(
                     await asyncio.to_thread(stack._wait_ready, runner=True)
                     with httpx.Client(
                         base_url=stack.base_url,
-                        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
                         timeout=60,
                     ) as client:
                         created = await asyncio.to_thread(

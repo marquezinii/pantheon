@@ -15,7 +15,7 @@
 - `icon.ico` / `icon.png` — Windows installer icon, and the PNG used at
   runtime for Electron windows/dialogs.
 - `icon.svg` — Linux launcher icon (`linux.icon` in `package.json`), a
-  copy of the square `docs/images/omnigent-logo.svg`. electron-builder
+  copy of the square `docs/images/pantheon-logo.svg`. electron-builder
   installs it as
   `/usr/share/icons/hicolor/scalable/apps/<executableName>.svg` so
   desktop environments that ignore a lone 1024×1024 PNG still resolve
@@ -40,7 +40,7 @@ rm -rf "$TMP"
 
 `dev/icon.png` is an amber variant that dev builds (`just electron-dev`,
 `just electron-run`) set as their Dock icon at runtime, so they stand apart
-from an installed Omnigent. Its source, `dev/AppIcon.icon`, is `AppIcon.icon`
+from an installed Pantheon. Its source, `dev/AppIcon.icon`, is `AppIcon.icon`
 with only the background fill changed. To re-render it with the same margins
 as `icon.png` (Xcode 26+):
 

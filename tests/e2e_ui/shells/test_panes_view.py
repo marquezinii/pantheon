@@ -9,7 +9,7 @@ off, the same session keeps the classic Terminal view. A divider drag saves its 
 release, also when the macOS app drops the divider's pointer capture just before it. In a split,
 a pane's title shows as its grip on hover and lifts the pane as it's dragged.
 
-The session is terminal-first (``omnigent.ui = terminal``), so the runner starts the agent's
+The session is terminal-first (``pantheon.ui = terminal``), so the runner starts the agent's
 own terminal, and its agent declares a ``zsh`` shell, running ``bash``, for splits. The flag is
 turned on by answering ``/v1/info`` with it added, as ``sessions/test_workspace_sidebar_v2.py``
 does, and the page reports a Mac, where the pane keys are bound. Input matrices and edge cases
@@ -85,7 +85,7 @@ def _terminal_first_session(live_server: str) -> Iterator[str]:
         )
         httpx.patch(
             f"{live_server}/v1/sessions/{session_id}",
-            json={"labels": {"omnigent.ui": "terminal"}},
+            json={"labels": {"pantheon.ui": "terminal"}},
             timeout=10.0,
         ).raise_for_status()
         yield session_id
@@ -222,7 +222,7 @@ def test_split_move_between_list_and_close_panes_in_the_terminal_view(
 # A desktop shell that hands the page its menu commands, so the journey can press Close as the
 # Mac app's ⌘W and File > Close do.
 _DESKTOP_COMMANDS = """
-window.omnigentDesktop = {
+window.pantheonDesktop = {
   kind: "electron",
   setBadgeCount: function () {},
   notify: function () { return Promise.resolve(false); },
@@ -758,7 +758,7 @@ def test_a_split_resizes_through_a_whole_drag(
     # holds the ratio the divider shows.
     saved = page.wait_for_function(
         """id => {
-            const stored = JSON.parse(localStorage.getItem("omnigent:pane-splits") ?? "{}");
+            const stored = JSON.parse(localStorage.getItem("pantheon:pane-splits") ?? "{}");
             const ratio = stored.sessions?.[id]?.layout?.ratio;
             return typeof ratio === "number" && ratio !== 0.5 ? ratio : null;
         }""",
@@ -774,8 +774,8 @@ _WIDE_DESKTOP = {"width": 2200, "height": 900}
 
 
 def _capture(page: Page, name: str) -> None:
-    """Save what the page shows as `name`.png under OMNIGENT_E2E_CAPTURES, when it's set."""
-    if target := os.environ.get("OMNIGENT_E2E_CAPTURES"):
+    """Save what the page shows as `name`.png under PANTHEON_E2E_CAPTURES, when it's set."""
+    if target := os.environ.get("PANTHEON_E2E_CAPTURES"):
         page.screenshot(path=str(Path(target, f"{name}.png")))
 
 

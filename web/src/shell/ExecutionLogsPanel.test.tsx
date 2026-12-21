@@ -53,7 +53,7 @@ vi.mock("@/store/chatStore", () => ({
 
 import { AskUserQuestionForm } from "@/components/blocks/AskUserQuestionForm";
 import { executionLogTabKey } from "@/hooks/useChildSessions";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { ExecutionLogsPanel } from "./ExecutionLogsPanel";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -104,7 +104,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 describe("ExecutionLogsPanel open/close gating", () => {
@@ -215,7 +215,7 @@ describe("ExecutionLogsPanel items poll", () => {
     { source: "a zero host value", pollIntervals: { items: 0 }, expected: 3_000 },
   ])("polls an active session's items every $expected ms with $source", (testCase) => {
     // WHY: a positive host value replaces the 3 s default; anything else keeps it.
-    setOmnigentHostConfig({ pollIntervals: testCase.pollIntervals });
+    setPantheonHostConfig({ pollIntervals: testCase.pollIntervals });
     h.sessionStatus = "running";
     renderPanel({ open: true });
     expect(h.itemsPollMs.at(-1)).toBe(testCase.expected);

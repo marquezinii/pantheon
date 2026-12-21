@@ -12,7 +12,7 @@ from typing import Any
 
 import sqlalchemy as sa
 
-from omnigent.db.utils import get_or_create_engine
+from pantheon.db.utils import get_or_create_engine
 
 # Set inside a recording block; to_thread and tasks started there inherit it.
 _RECORDING_BLOCK: contextvars.ContextVar[object | None] = contextvars.ContextVar(

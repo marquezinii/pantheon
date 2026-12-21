@@ -1,3 +1,3 @@
 provider: generic
-url: https://omnigent.ai/_desktop/updates/
-updaterCacheDirName: omnigent-desktop-electron-updater-dev
+url: https://pantheon.invalid/_desktop/updates/
+updaterCacheDirName: pantheon-desktop-electron-updater-dev

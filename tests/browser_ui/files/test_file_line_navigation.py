@@ -196,7 +196,7 @@ def _open_viewer(
     page.set_viewport_size({"width": 3200 if wide else 1600, "height": 1000})
     encoded_preferences = json.dumps(json.dumps(preferences))
     page.add_init_script(
-        f"localStorage.setItem('omnigent:file-view-preferences', {encoded_preferences});"
+        f"localStorage.setItem('pantheon:file-view-preferences', {encoded_preferences});"
     )
     page.goto(f"{base_url}/c/{session_id}?file={path}")
     return page.locator('[data-testid="file-viewer"]:visible')

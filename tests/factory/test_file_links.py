@@ -2,8 +2,8 @@
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.factory.files import validated_link_url
+from pantheon.errors import PantheonError
+from pantheon.factory.files import validated_link_url
 
 
 @pytest.mark.parametrize(
@@ -27,7 +27,7 @@ from omnigent.factory.files import validated_link_url
 )
 def test_saved_link_refuses_unsafe_or_oversized_destinations(url: str) -> None:
     """Critical safety: only bounded HTTP(S) destinations without browser escapes pass."""
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         validated_link_url(url)
 
 

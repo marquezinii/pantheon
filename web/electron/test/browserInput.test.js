@@ -1110,14 +1110,14 @@ describe("runActionScript", () => {
     );
   });
 
-  it("won't start late, stops at omnigentLive() past the deadline, and times out a stalled page", async () => {
+  it("won't start late, stops at pantheonLive() past the deadline, and times out a stalled page", async () => {
     await assert.rejects(
       runActionScript(page, "(() => 1)()", { deadlineAt: Date.now() - 1 }),
       /expired before the page ran it/,
     );
     // A step that outlives the deadline (a paused handler) stops at its next check.
     const slow =
-      "(() => { const t = Date.now(); while (Date.now() < t + 30); omnigentLive(); return 'late'; })()";
+      "(() => { const t = Date.now(); while (Date.now() < t + 30); pantheonLive(); return 'late'; })()";
     await assert.rejects(
       runActionScript(page, slow, { deadlineAt: Date.now() + 10 }),
       /expired before the page ran it/,

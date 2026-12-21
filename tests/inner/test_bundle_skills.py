@@ -1,5 +1,5 @@
 """
-Tests for ``omnigent.inner.bundle_skills`` — the shared helpers that
+Tests for ``pantheon.inner.bundle_skills`` — the shared helpers that
 expose an agent bundle's skills to a Claude harness (the SDK executor and
 the ``claude-native`` CLI launch path both use these so they stay in
 lockstep).
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner.bundle_skills import (
+from pantheon.inner.bundle_skills import (
     claude_agents_skill_args,
     claude_native_skill_args,
     ensure_bundle_plugin_manifest,
@@ -29,7 +29,7 @@ def test_ensure_bundle_plugin_manifest_writes_when_missing(tmp_path: Path) -> No
 
     A regression that wrote the wrong name (or the bundle's basename)
     would mis-namespace every bundled skill in the model's listing
-    (e.g. ``omnigent-ap-chat-x9p606iz/bundle:researcher``).
+    (e.g. ``pantheon-ap-chat-x9p606iz/bundle:researcher``).
     """
     ensure_bundle_plugin_manifest(tmp_path, "coding-supervisor")
     manifest = tmp_path / ".claude-plugin" / "plugin.json"
@@ -279,7 +279,7 @@ def test_claude_native_skill_args_with_bundle(
 
 def test_claude_native_skill_args_no_bundle_is_empty() -> None:
     """
-    With no bundle (the ``omnigent claude`` CLI path), no plugin args are
+    With no bundle (the ``pantheon claude`` CLI path), no plugin args are
     produced under the default ``"all"`` filter — Claude launches with its
     own host config untouched.
     """
@@ -417,7 +417,7 @@ def test_claude_agents_skill_args_copy_fallback_isolates_failures(
 def test_claude_agents_skill_args_case_collisions_match_menu(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, skills_filter: str | list[str]
 ) -> None:
-    from omnigent.spec.skill_sources import resolve_harness_skills, skill_source_context_from_env
+    from pantheon.spec.skill_sources import resolve_harness_skills, skill_source_context_from_env
 
     home, workspace = tmp_path / "home", tmp_path / "workspace"
     monkeypatch.setattr(Path, "home", lambda: home)
@@ -477,7 +477,7 @@ def test_claude_agents_skill_args_ignores_unloaded_bundle_claude_skills(
 def test_claude_agents_skill_args_keeps_bundle_discovery_local(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workspace_is_bundle: bool
 ) -> None:
-    from omnigent.spec.skill_sources import resolve_harness_skills, skill_source_context_from_env
+    from pantheon.spec.skill_sources import resolve_harness_skills, skill_source_context_from_env
 
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)

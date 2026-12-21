@@ -121,7 +121,7 @@ def _expect_dispatch_tool_call_rendered(page: Page) -> None:
     "Called N tools" for unrecognized sys_* names). Expand groups when
     present. The trigger shows toolTitle.ts's "Start child session:" title,
     built from the named spawn schema's `agent`/`title` args
-    (omnigent/tools/builtins/spawn.py).
+    (pantheon/tools/builtins/spawn.py).
 
     :param page: The Playwright page, on the parent session.
     """

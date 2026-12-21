@@ -11,7 +11,7 @@
 
 import { createStoredChoicePreference } from "./storedChoicePreference";
 
-const STORAGE_KEY = "omnigent:always-steer";
+const STORAGE_KEY = "pantheon:always-steer";
 
 export const DEFAULT_ALWAYS_STEER = true;
 

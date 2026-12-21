@@ -11,8 +11,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
-from omnigent.harnesses.codex_native.elicitation import codex_elicitation_id
+from pantheon.harnesses.codex_native import forwarder as codex_native_forwarder
+from pantheon.harnesses.codex_native.elicitation import codex_elicitation_id
 from tests.harnesses.codex_native.session._support import (
     _agent_message_event,
     _completed_event,
@@ -30,7 +30,7 @@ def test_forwarder_sends_codex_mcp_elicitation_response_to_app_server(
     tmp_path: Path,
 ) -> None:
     """
-    Codex MCP elicitation requests are forwarded to Omnigent and the Omnigent hook
+    Codex MCP elicitation requests are forwarded to Pantheon and the Pantheon hook
     result is sent back to the app-server with the original JSON-RPC id.
     """
     fake_client = _FakeCodexAppServerClient()
@@ -50,10 +50,10 @@ def test_forwarder_sends_codex_mcp_elicitation_response_to_app_server(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture the Omnigent hook request and return an accepted MCP result.
+        Capture the Pantheon hook request and return an accepted MCP result.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent hook response.
+        :returns: Pantheon hook response.
         """
         requests.append(request)
         return httpx.Response(
@@ -109,12 +109,12 @@ def test_forwarder_keeps_streaming_when_native_tui_answers_codex_elicitation(
     tmp_path: Path,
 ) -> None:
     """
-    Native TUI approval must not park the Omnigent web mirror.
+    Native TUI approval must not park the Pantheon web mirror.
 
-    The Omnigent hook remains pending when a separate native Codex client
+    The Pantheon hook remains pending when a separate native Codex client
     answers the prompt first. Codex app-server emits
     ``serverRequest/resolved`` with the original request id; the
-    forwarder must mirror that exact resolution to Omnigent and still mirror
+    forwarder must mirror that exact resolution to Pantheon and still mirror
     later transcript events.
     """
     fake_client = _FakeCodexAppServerClient()
@@ -136,10 +136,10 @@ def test_forwarder_keeps_streaming_when_native_tui_answers_codex_elicitation(
 
     async def handler(request: httpx.Request) -> httpx.Response:
         """
-        Hold the hook open and capture subsequent Omnigent event posts.
+        Hold the hook open and capture subsequent Pantheon event posts.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent event response for non-hook posts.
+        :returns: Pantheon event response for non-hook posts.
         """
         if request.url.path.endswith("/hooks/codex-elicitation-request"):
             hook_started.set()
@@ -263,10 +263,10 @@ def test_forwarder_ignores_resolution_for_different_codex_request_id(
 
     async def handler(request: httpx.Request) -> httpx.Response:
         """
-        Hold the hook open and capture subsequent Omnigent event posts.
+        Hold the hook open and capture subsequent Pantheon event posts.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent event response for non-hook posts.
+        :returns: Pantheon event response for non-hook posts.
         """
         if request.url.path.endswith("/hooks/codex-elicitation-request"):
             hook_started.set()
@@ -360,10 +360,10 @@ def test_forwarder_falls_back_to_terminal_turn_for_missed_resolution(
 
     async def handler(request: httpx.Request) -> httpx.Response:
         """
-        Hold the hook open and capture subsequent Omnigent event posts.
+        Hold the hook open and capture subsequent Pantheon event posts.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent event response for non-hook posts.
+        :returns: Pantheon event response for non-hook posts.
         """
         if request.url.path.endswith("/hooks/codex-elicitation-request"):
             hook_started.set()
@@ -463,10 +463,10 @@ def test_forwarder_does_not_clear_pending_elicitation_for_stale_terminal_turn(
 
     async def handler(request: httpx.Request) -> httpx.Response:
         """
-        Hold the hook open and capture subsequent Omnigent event posts.
+        Hold the hook open and capture subsequent Pantheon event posts.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent event response for non-hook posts.
+        :returns: Pantheon event response for non-hook posts.
         """
         if request.url.path.endswith("/hooks/codex-elicitation-request"):
             hook_started.set()
@@ -527,7 +527,7 @@ def test_forwarder_sends_codex_request_user_input_response_to_app_server(
     tmp_path: Path,
 ) -> None:
     """
-    Codex requestUserInput frames use the same Omnigent hook path and relay
+    Codex requestUserInput frames use the same Pantheon hook path and relay
     its ``answers`` result back to app-server.
     """
     fake_client = _FakeCodexAppServerClient()
@@ -544,10 +544,10 @@ def test_forwarder_sends_codex_request_user_input_response_to_app_server(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Return a requestUserInput result from the Omnigent hook.
+        Return a requestUserInput result from the Pantheon hook.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent hook response.
+        :returns: Pantheon hook response.
         """
         assert request.url.path == "/v1/sessions/conv_123/hooks/codex-elicitation-request"
         assert json.loads(request.content) == codex_event
@@ -587,7 +587,7 @@ def test_forwarder_flushes_plan_text_before_codex_request_user_input(
     tmp_path: Path,
 ) -> None:
     """
-    Buffered plan deltas reach Omnigent before the final plan prompt.
+    Buffered plan deltas reach Pantheon before the final plan prompt.
 
     Codex can emit ``item/plan/delta`` and immediately send
     ``item/tool/requestUserInput`` for "Implement this plan?". The
@@ -622,10 +622,10 @@ def test_forwarder_flushes_plan_text_before_codex_request_user_input(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent posts in arrival order.
+        Capture Pantheon posts in arrival order.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent response appropriate to the endpoint.
+        :returns: Pantheon response appropriate to the endpoint.
         """
         request_paths.append(request.url.path)
         request_bodies.append(json.loads(request.content))
@@ -704,7 +704,7 @@ def test_forwarder_leaves_codex_elicitation_pending_on_empty_hook_body(
     tmp_path: Path,
 ) -> None:
     """
-    Empty Omnigent hook responses represent timeout/disconnect fallback, not
+    Empty Pantheon hook responses represent timeout/disconnect fallback, not
     an approval. The forwarder must not synthesize an accept/decline
     result back to Codex.
     """
@@ -712,7 +712,7 @@ def test_forwarder_leaves_codex_elicitation_pending_on_empty_hook_body(
 
     def handler(_request: httpx.Request) -> httpx.Response:
         """
-        Return the Omnigent hook's fail-ask shape.
+        Return the Pantheon hook's fail-ask shape.
 
         :param _request: HTTP request sent by the forwarder.
         :returns: Empty successful response.
@@ -756,7 +756,7 @@ def test_forwarder_leaves_codex_elicitation_pending_on_empty_hook_body(
 
 def _async_question_elicitation_id(index: int) -> str:
     """
-    Return the Omnigent elicitation id of one async question card.
+    Return the Pantheon elicitation id of one async question card.
 
     :param index: Position of the question in the call, e.g. ``0``.
     :returns: Elicitation id for the session ``conv_123``.
@@ -796,7 +796,7 @@ def _serve_with_server_info(
     """
     Answer ``GET /v1/info`` with ``server_info`` and other requests with ``handler``.
 
-    :param handler: Mock handler for the forwarder's other Omnigent requests.
+    :param handler: Mock handler for the forwarder's other Pantheon requests.
     :param server_info: ``GET /v1/info`` response body.
     :returns: Mock transport for the forwarder's HTTP client.
     """
@@ -873,7 +873,7 @@ def _answer_async_question(
     Drive one async question call whose card hooks all return ``hook_response``.
 
     :param bridge_dir: Native Codex bridge directory.
-    :param hook_response: Omnigent hook response, or ``None`` when no card
+    :param hook_response: Pantheon hook response, or ``None`` when no card
         may be shown.
     :param message_status: Status for the forwarder's ``message`` event posts.
     :param server_info: ``GET /v1/info`` response body.
@@ -889,7 +889,7 @@ def _answer_async_question(
         Answer the question cards and capture session event posts.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent hook or event response.
+        :returns: Pantheon hook or event response.
         """
         body = json.loads(request.content)
         if request.url.path.endswith("/hooks/codex-elicitation-request"):
@@ -1004,7 +1004,7 @@ def test_forwarder_sends_nothing_for_unanswered_codex_async_question(
     """
     A skipped or closed async question card sends nothing, like the TUI's skip.
 
-    :param hook_response: Omnigent hook response with no answers.
+    :param hook_response: Pantheon hook response with no answers.
     """
     _write_forwarder_bridge(tmp_path, active_turn_id="turn_123")
 
@@ -1138,10 +1138,10 @@ def test_forwarder_closes_codex_async_questions_the_tui_queue_clears(
 
     async def handler(request: httpx.Request) -> httpx.Response:
         """
-        Hold the question cards open and capture other Omnigent posts.
+        Hold the question cards open and capture other Pantheon posts.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent event response for non-hook posts.
+        :returns: Pantheon event response for non-hook posts.
         """
         body = json.loads(request.content)
         if request.url.path.endswith("/hooks/codex-elicitation-request"):

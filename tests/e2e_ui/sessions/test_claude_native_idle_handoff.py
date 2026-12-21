@@ -20,11 +20,11 @@ import httpx
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from omnigent.entities import ResourceEventData
-from omnigent.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
-from omnigent.server.routes.sessions import RUNNER_DISCONNECT_GRACE_S
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.entities import ResourceEventData
+from pantheon.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
+from pantheon.server.routes.sessions import RUNNER_DISCONNECT_GRACE_S
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.native_session import create_native_session
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner
@@ -137,11 +137,11 @@ def test_completed_claude_child_survives_stale_status_handoff(
         if key in {"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     }
     env = {
-        "OMNIGENT_CONFIG_HOME": str(config),
+        "PANTHEON_CONFIG_HOME": str(config),
         "CLAUDE_CONFIG_DIR": str(tmp_path / "claude-config"),
         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
     }
     token = secrets.token_urlsafe(32)
     with ExitStack() as resources:
@@ -166,8 +166,8 @@ def test_completed_claude_child_survives_stale_status_handoff(
                 trust_env=False,
                 timeout=30,
                 headers={
-                    "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                    "x-omnigent-background-session-titles": "off",
+                    "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
+                    "x-pantheon-background-session-titles": "off",
                 },
             )
         )
@@ -199,7 +199,7 @@ def test_completed_claude_child_survives_stale_status_handoff(
         children = _get(client, f"/v1/sessions/{parent_id}/child_sessions")["data"]
         assert len(children) == 1, children
         child_id = children[0]["id"]
-        assert children[0]["labels"]["omnigent.wrapper"] == "claude-code-native-ui-subagent"
+        assert children[0]["labels"]["pantheon.wrapper"] == "claude-code-native-ui-subagent"
         _poll_until(
             lambda: all(
                 _get(client, f"/v1/sessions/{session_id}")["status"] == "idle"
@@ -231,7 +231,7 @@ def test_completed_claude_child_survives_stale_status_handoff(
                 tmp_path / "replica-b",
                 server_cwd=_REPO,
                 base_env=base_env,
-                server_env={**env, "OMNIGENT_PROCESS_LOG_FILE": str(replica_log)},
+                server_env={**env, "PANTHEON_PROCESS_LOG_FILE": str(replica_log)},
                 database_uri=original.database_uri,
                 artifact_location=original.artifact_location,
                 binding_token=token,
@@ -281,7 +281,7 @@ def test_completed_claude_child_survives_stale_status_handoff(
         assert not any(
             value
             for key, value in child.labels.items()
-            if key.startswith("omnigent.last_task_error")
+            if key.startswith("pantheon.last_task_error")
         )
         activities = store.list_items(parent_id, type="resource_event").data
         assert not any(

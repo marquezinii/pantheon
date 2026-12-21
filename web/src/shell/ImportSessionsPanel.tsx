@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangleIcon, ChevronRightIcon } from "lucide-react";
 import { useHosts } from "@/hooks/useHosts";
-import { getCliServerUrl, getOmnigentConnectHostCommand } from "@/lib/host";
+import { getCliServerUrl, getPantheonConnectHostCommand } from "@/lib/host";
 import { Link } from "@/lib/routing";
 import { quoteShellArgument } from "@/lib/shell";
 import { HostLabel } from "./HostLabel";
@@ -247,7 +247,7 @@ function ImportErrorBanner({ error }: { error: ImportErrorInfo }) {
  * The command that brings a machine online so its sessions can be imported.
  * A host-configured wrapper CLI (e.g. `mycli omni`) gets an explicit
  * `--server` so the machine registers with this deployment rather than the
- * wrapper's default; absence keeps the generic `omnigent host --server <url>`.
+ * wrapper's default; absence keeps the generic `pantheon host --server <url>`.
  */
 export function buildImportConnectHostCommand({
   serverUrl,
@@ -260,7 +260,7 @@ export function buildImportConnectHostCommand({
   if (connectHostCommand && connectHostCommand.trim() !== "") {
     return `${connectHostCommand.trim()} --server ${quotedServerUrl}`;
   }
-  return `omnigent host --server ${quotedServerUrl}`;
+  return `pantheon host --server ${quotedServerUrl}`;
 }
 
 /**
@@ -340,7 +340,7 @@ export function ImportSessionsPanel() {
       <CliCommandBlock
         command={buildImportConnectHostCommand({
           serverUrl: getCliServerUrl(),
-          connectHostCommand: getOmnigentConnectHostCommand(),
+          connectHostCommand: getPantheonConnectHostCommand(),
         })}
         testIdPrefix="import-connect-host"
       />

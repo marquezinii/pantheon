@@ -16,8 +16,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.harnesses.claude_native.bridge import (
+from pantheon.harnesses.claude_native import bridge as claude_native_bridge
+from pantheon.harnesses.claude_native.bridge import (
     inject_slash_command,
     inject_user_message,
     write_tmux_target,

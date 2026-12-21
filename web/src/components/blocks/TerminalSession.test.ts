@@ -90,7 +90,7 @@ describe("openTerminalLink", () => {
   });
 
   it("rebases session links under the configured base path", () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__PANTHEON_BASE_PATH__ = "/proxy/6767";
     window.history.replaceState(null, "", "/proxy/6767/");
     try {
       const pushSpy = vi.spyOn(window.history, "pushState");
@@ -102,7 +102,7 @@ describe("openTerminalLink", () => {
       openTerminalLink(event, `${window.location.origin}/proxy/6767/c/conv_y`);
       expect(pushSpy).toHaveBeenCalledWith(null, "", "/proxy/6767/c/conv_y");
     } finally {
-      delete window.__OMNIGENT_BASE_PATH__;
+      delete window.__PANTHEON_BASE_PATH__;
     }
   });
 

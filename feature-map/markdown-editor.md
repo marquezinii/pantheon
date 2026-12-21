@@ -79,7 +79,7 @@ and the recording protocol for comparing revisions.
 
 ## Driving it with the repro environment
 
-Preconditions: follow the [Verify Omnigent skill](skills/verify-omnigent/SKILL.md).
+Preconditions: follow the [Verify Pantheon skill](skills/verify-pantheon/SKILL.md).
 Build the exact checkout and use its frozen dependency lock. The browser-contract
 journeys below need no server: they run the production SPA with a sealed mock
 backend, a fresh browser context, and a fixed Markdown fixture. Server-backed
@@ -253,7 +253,7 @@ These runs do not cover every Markdown shape or establish the limits for every m
   widths. Create an unsent comment, resize in both directions, and verify its
   text, focus, and selection. Repeat with an offline edit and the mobile Back
   dirty guard. These are separate from the saved-content resize above; the
-  automated regressions are in https://github.com/omnigent-ai/omnigent/pull/10715.
+  automated regressions are in https://github.com/marquezinii/pantheon/pull/10715.
 
 Record the server-backed tests through `verify-env run`, using `--ui-skip-build`,
 `--video=on`, `--slowmo=250`, `--screenshot=on`, and `--reruns=0`. Keep each test's

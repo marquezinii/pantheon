@@ -13,28 +13,28 @@ from typing import Any, cast
 import httpx
 import pytest
 
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from pantheon.api.workspace.v1alpha1.workspace_pb2 import (
     CapturePhase,
     CaptureProblem,
     CaptureWorkingCopyRequest,
     CaptureWorkingCopyResponse,
     GetCapabilitiesRequest,
 )
-from omnigent.host import workspace_service
-from omnigent.host.frames import HostWorkspaceCallFrame, HostWorkspaceCancelFrame
-from omnigent.host.workspace_git import (
+from pantheon.host import workspace_service
+from pantheon.host.frames import HostWorkspaceCallFrame, HostWorkspaceCancelFrame
+from pantheon.host.workspace_git import (
     snapshot_capture,
     snapshot_subscriptions,
     working_copy_capture,
 )
-from omnigent.host.workspace_service import (
+from pantheon.host.workspace_service import (
     WorkspaceService,
     serve_tunnel_call,
     start_workspace_socket,
 )
-from omnigent.host.workspace_tokens import mint_token
-from omnigent.server.workspace_api import HostTarget, HostWorkspaceService, PullRequestRoute
-from omnigent.workspace_fs import WorkspaceReader
+from pantheon.host.workspace_tokens import mint_token
+from pantheon.server.workspace_api import HostTarget, HostWorkspaceService, PullRequestRoute
+from pantheon.workspace_fs import WorkspaceReader
 from tests._helpers.connect_stream import connect_frame
 from tests._helpers.polling import poll_until_async
 from tests.host.test_workspace_git_runner import _repository
@@ -250,7 +250,7 @@ async def test_the_direct_socket_counts_capture_streams_by_the_session_its_token
         }
 
     transport = httpx.AsyncHTTPTransport(uds=str(listener.path))
-    path = "/omnigent.api.workspace.v1alpha1.WorkspaceService/CaptureWorkingCopy"
+    path = "/pantheon.api.workspace.v1alpha1.WorkspaceService/CaptureWorkingCopy"
     try:
         held, refused, other = await _first_messages(transport, path, bearer)
     finally:

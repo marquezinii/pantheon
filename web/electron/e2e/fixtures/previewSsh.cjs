@@ -5,11 +5,11 @@
 const fs = require("node:fs");
 
 const args = process.argv.slice(2);
-fs.appendFileSync(process.env.OMNIGENT_TEST_SSH_LOG, `${JSON.stringify(args)}\n`);
-if (args.at(-2) !== "preview-host" || !args.at(-1).includes("omnigent host status --server")) {
+fs.appendFileSync(process.env.PANTHEON_TEST_SSH_LOG, `${JSON.stringify(args)}\n`);
+if (args.at(-2) !== "preview-host" || !args.at(-1).includes("pantheon host status --server")) {
   process.exit(1);
 }
-const target = process.env.OMNIGENT_TEST_SSH_SERVER;
+const target = process.env.PANTHEON_TEST_SSH_SERVER;
 process.stdout.write(
   JSON.stringify({
     daemons: [
@@ -18,7 +18,7 @@ process.stdout.write(
         process: "online",
         host_status: "online",
         error: null,
-        host_id: process.env.OMNIGENT_TEST_SSH_HOST,
+        host_id: process.env.PANTHEON_TEST_SSH_HOST,
         target,
         server_url: target,
       },

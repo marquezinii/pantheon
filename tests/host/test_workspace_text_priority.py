@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.host import workspace_text_priority
-from omnigent.host.workspace_text_priority import (
+from pantheon.host import workspace_text_priority
+from pantheon.host.workspace_text_priority import (
     MAX_CHANGED_DIRECTORIES,
     ordered_directories,
     weighted_change_directories,

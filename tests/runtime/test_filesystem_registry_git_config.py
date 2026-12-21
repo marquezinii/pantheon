@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runtime import filesystem_registry
-from omnigent.runtime.filesystem_registry import GitFilesystemRegistry, create_filesystem_registry
+from pantheon.runtime import filesystem_registry
+from pantheon.runtime.filesystem_registry import GitFilesystemRegistry, create_filesystem_registry
 
 
 def _start_and_settle(registry: GitFilesystemRegistry) -> None:

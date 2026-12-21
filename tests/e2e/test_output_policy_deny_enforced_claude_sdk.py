@@ -19,7 +19,7 @@ server + runner topology the e2e suite stands up):
    *after* the content was already delivered.
 
 The policy uses the registered built-in factory
-``omnigent.policies.function.make_fixed_action_callable`` with
+``pantheon.policies.function.make_fixed_action_callable`` with
 ``on_phases: [response, llm_response]`` so it abstains on every other
 phase and returns DENY for the assistant's output — the same shape as
 the reporter's ``tripwire_policy.deny_on_output`` callable, without
@@ -120,7 +120,7 @@ def test_output_policy_deny_is_enforced_on_claude_sdk(
                 "deny_all_output": {
                     "type": "function",
                     "function": {
-                        "path": "omnigent.policies.function.make_fixed_action_callable",
+                        "path": "pantheon.policies.function.make_fixed_action_callable",
                         "arguments": {
                             "action": "deny",
                             "reason": "output denied by policy (marker tripwire)",

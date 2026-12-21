@@ -89,7 +89,7 @@ def test_embedded_terminal_reconnects_after_transport_close(
     if surface == "agent-terminal":
         response = httpx.patch(
             f"{base_url}/v1/sessions/{session_id}",
-            json={"labels": {"omnigent.ui": "terminal"}},
+            json={"labels": {"pantheon.ui": "terminal"}},
             timeout=10,
         )
         response.raise_for_status()

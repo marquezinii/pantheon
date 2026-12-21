@@ -25,7 +25,7 @@ import {
 import {
   MAX_INSTRUCTIONS_CHARS,
   MAX_SESSIONS_PER_RUN,
-  OMNIGENT_ATTRIBUTION,
+  PANTHEON_ATTRIBUTION,
   singleValueScope,
   stripScopePrefix,
   TRIGGER_SCOPE_OPERATOR_LABELS,
@@ -283,7 +283,7 @@ export function TriggerTemplateFields({
                         <p data-testid="task-trigger-attribution-note">
                           Up to {MAX_SESSIONS_PER_RUN} matches per run; remaining matches wait for
                           the next run · Posts include &quot;
-                          {OMNIGENT_ATTRIBUTION}&quot;.
+                          {PANTHEON_ATTRIBUTION}&quot;.
                         </p>
                       </TooltipContent>
                     </Tooltip>

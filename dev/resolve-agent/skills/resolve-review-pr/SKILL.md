@@ -34,7 +34,7 @@ of the test. A passing repro alone does not prove the PR fixes the bug.
    Burn timed step-by-step captions into each new clip and inspect the render
    using `dev/caption_recording.py`; the attachment description alone is not
    an on-screen caption. Use the same lanes as 2B.5 — see [`dev/recording-lanes.md`](../../../recording-lanes.md)
-   (build the SPA first, record via `OMNIGENT_E2E_RECORD_DIR`, per-surface `web` /
+   (build the SPA first, record via `PANTHEON_E2E_RECORD_DIR`, per-surface `web` /
    `mobile` / `terminal` / `cli` / `desktop` mechanics). Save the raw capture to
    `recordings/<slug>/raw/after-<facet>.<ext>`, render to
    `recordings/<slug>/after-<facet>.mp4`, and declare only the inspected final
@@ -48,7 +48,7 @@ of the test. A passing repro alone does not prove the PR fixes the bug.
    genuinely unobtainable (recorder tooling missing, or the fixture can't come
    online after the SPA build **and** the leaked runner env is stripped) — say so
    explicitly in your review comment and in `evidence`, naming the blocker. An
-   `online: false` seen while `OMNIGENT_RUNNER_ID` is still set is your own
+   `online: false` seen while `PANTHEON_RUNNER_ID` is still set is your own
    un-stripped env, not a blocker: re-run with the `env -u` prefix from
    `dev/recording-lanes.md` first. A missing upstream before-clip is never that
    blocker. Never drop it silently.

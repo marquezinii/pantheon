@@ -21,21 +21,21 @@ import pytest
 import yaml
 from PIL import Image
 
-from omnigent._runner_startup import RunnerStartupProgress
-from omnigent.entities import CompactionData
-from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
-from omnigent.harnesses.codex_native import main as codex_native
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon._runner_startup import RunnerStartupProgress
+from pantheon.entities import CompactionData
+from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+from pantheon.harnesses.codex_native import forwarder as codex_native_forwarder
+from pantheon.harnesses.codex_native import main as codex_native
+from pantheon.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     clear_bridge_state,
     read_bridge_state,
     write_bridge_state,
 )
-from omnigent.harnesses.codex_native.elicitation import codex_elicitation_id
-from omnigent.inner.native_attachments import attachment_cache_dir
-from omnigent.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
-from omnigent.spec import load
+from pantheon.harnesses.codex_native.elicitation import codex_elicitation_id
+from pantheon.inner.native_attachments import attachment_cache_dir
+from pantheon.runtime.prompt import WORKSPACE_IMAGE_INSTRUCTION
+from pantheon.spec import load
 
 # The default-stance auto-review override normalize_codex_permission_launch_args
 # adds when no explicit approval/sandbox/reviewer/profile choice is present.
@@ -44,7 +44,7 @@ from omnigent.spec import load
 @pytest.fixture(autouse=True)
 def _stub_catalog_default(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "omnigent.models.model_catalog.resolve_catalog_model",
+        "pantheon.models.model_catalog.resolve_catalog_model",
         lambda provider_name, *, family, **kwargs: SimpleNamespace(
             model_id=f"catalog-{provider_name}-{family}-default"
         ),
@@ -103,7 +103,7 @@ def _point_codex_auth_check_at(
         # present binary as satisfying the version check so the tests focus
         # on the auth-path decision.
         monkeypatch.setattr(
-            "omnigent.onboarding.harness_install.harness_cli_installed",
+            "pantheon.onboarding.harness_install.harness_cli_installed",
             lambda _key, **_kw: True,
         )
 
@@ -220,7 +220,7 @@ def test_codex_auth_unavailable_reason_provider_override_available(
     """A launch pinning a non-openai model_provider is available sans auth.json."""
     auth_path = tmp_path / "codex-home" / "auth.json"  # never created
     launch = codex_native_app_server.NativeCodexLaunch(
-        config_overrides=['model_provider="omnigent_databricks"'], model=None, profile=None
+        config_overrides=['model_provider="pantheon_databricks"'], model=None, profile=None
     )
     _point_codex_auth_check_at(monkeypatch, auth_path, binary_present=True, launch=launch)
 
@@ -232,7 +232,7 @@ def test_codex_auth_unavailable_reason_config_default_provider_available(
 ) -> None:
     """An empty-override launch routed by the config.toml provider default is ready.
 
-    omnigent pins no provider (empty overrides, profile None, meta "openai") but
+    pantheon pins no provider (empty overrides, profile None, meta "openai") but
     defers to Codex's own config.toml top-level ``model_provider`` default — a
     Databricks AIGW provider. auth.json is deliberately absent; availability must
     come from the resolvable launch base URL.
@@ -240,7 +240,7 @@ def test_codex_auth_unavailable_reason_config_default_provider_available(
     codex_home = tmp_path / "codex-home"
     auth_path = codex_home / "auth.json"  # never created
     _point_codex_auth_check_at(monkeypatch, auth_path, binary_present=True)
-    from omnigent.onboarding import detected
+    from pantheon.onboarding import detected
 
     monkeypatch.setattr(detected, "codex_config_provider_dismissed", lambda _config: False)
     codex_home.mkdir(parents=True, exist_ok=True)
@@ -268,7 +268,7 @@ def test_codex_auth_unavailable_reason_explicit_openai_needs_auth(
         config_overrides=['model_provider="openai"'], model=None, profile=None
     )
     _point_codex_auth_check_at(monkeypatch, auth_path, binary_present=True, launch=launch)
-    from omnigent.onboarding import detected
+    from pantheon.onboarding import detected
 
     monkeypatch.setattr(detected, "codex_config_provider_dismissed", lambda _config: False)
     codex_home.mkdir(parents=True, exist_ok=True)
@@ -521,7 +521,7 @@ def test_codex_auth_unavailable_reason_local_auth_failure_needs_auth(
         raise RuntimeError("broken local auth check")
 
     monkeypatch.setattr(
-        "omnigent.onboarding.codex_auth_readiness.codex_config_effective_auth",
+        "pantheon.onboarding.codex_auth_readiness.codex_config_effective_auth",
         _boom,
     )
 
@@ -781,7 +781,7 @@ def test_preload_codex_thread_for_resume_manages_subscription(
         return fake_client
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.CodexAppServerClient",
+        "pantheon.harnesses.codex_native.app_server.CodexAppServerClient",
         fake_client_factory,
     )
 
@@ -851,7 +851,7 @@ _PROVIDER_MISMATCH = {
     "message": "provider mismatch",
     "data": {
         "type": "modelProviderMismatch",
-        "modelProvider": "omnigent_databricks",
+        "modelProvider": "pantheon_databricks",
         "currentModelProvider": "Databricks",
     },
 }
@@ -859,11 +859,11 @@ _PROVIDER_MISMATCH = {
 
 _PROVIDER_POLICY_CONFLICT = {
     "code": -32600,
-    "message": "This chat uses model provider 'omnigent_databricks', but your organization "
+    "message": "This chat uses model provider 'pantheon_databricks', but your organization "
     "requires 'Databricks'.",
     "data": {
         "type": "modelProviderPolicyConflict",
-        "modelProvider": "omnigent_databricks",
+        "modelProvider": "pantheon_databricks",
         "requiredModelProvider": "Databricks",
     },
 }
@@ -881,7 +881,7 @@ _PROVIDER_POLICY_CONFLICT = {
                 **_PROVIDER_POLICY_CONFLICT,
                 "data": {
                     "type": "modelProviderPolicyConflict",
-                    "modelProvider": "omnigent_databricks",
+                    "modelProvider": "pantheon_databricks",
                 },
             },
             True,
@@ -903,7 +903,7 @@ def test_preload_codex_thread_surfaces_refusals_it_cannot_restamp(
 ) -> None:
     """Only a provider mismatch naming Codex's provider restamps a known rollout."""
     rollout = tmp_path / "rollout-thread_test.jsonl"
-    original = b'{"type":"session_meta","payload":{"model_provider":"omnigent_databricks"}}\n'
+    original = b'{"type":"session_meta","payload":{"model_provider":"pantheon_databricks"}}\n'
     rollout.write_bytes(original)
     fake_client = _FakeCodexAppServerClient(
         error=codex_native_app_server.CodexAppServerResponseError(error)
@@ -917,7 +917,7 @@ def test_preload_codex_thread_surfaces_refusals_it_cannot_restamp(
             codex_native_app_server.preload_codex_thread_for_resume(
                 "ws://127.0.0.1:9876",
                 "thread_test",
-                model_provider="omnigent_databricks",
+                model_provider="pantheon_databricks",
                 rollout_path=rollout if has_rollout else None,
             )
         )
@@ -965,7 +965,7 @@ def test_preload_codex_thread_keeps_rollout_when_restamp_fails(
             codex_native_app_server.preload_codex_thread_for_resume(
                 "ws://127.0.0.1:9876",
                 "thread_test",
-                model_provider="omnigent_databricks",
+                model_provider="pantheon_databricks",
                 rollout_path=rollout,
             )
         )
@@ -1008,7 +1008,7 @@ def test_preload_codex_thread_retries_provider_refusal_once(
     """A restamped resume retries once under Codex's required provider and keeps the client."""
     rollout = tmp_path / "rollout-thread_test.jsonl"
     rollout.write_bytes(
-        b'{"type":"session_meta","payload":{"model_provider":"omnigent_databricks"}}\n'
+        b'{"type":"session_meta","payload":{"model_provider":"pantheon_databricks"}}\n'
     )
     refusals = [
         codex_native_app_server.CodexAppServerResponseError(refusal)
@@ -1021,7 +1021,7 @@ def test_preload_codex_thread_retries_provider_refusal_once(
     preload = codex_native_app_server.preload_codex_thread_for_resume(
         "ws://127.0.0.1:9876",
         "thread_test",
-        model_provider="omnigent_databricks",
+        model_provider="pantheon_databricks",
         retain_client=retain_client,
         rollout_path=rollout,
     )
@@ -1064,8 +1064,8 @@ class _ConfiguredProviderResumeClient(_ScriptedResumeClient):
 @pytest.mark.parametrize(
     ("launch_provider", "effective_provider", "restamped_to"),
     [
-        ("omnigent_databricks", None, "omnigent_databricks"),
-        (None, "omnigent_databricks", "omnigent_databricks"),
+        ("pantheon_databricks", None, "pantheon_databricks"),
+        (None, "pantheon_databricks", "pantheon_databricks"),
         (None, None, None),
         (None, "Databricks", None),
     ],
@@ -1770,7 +1770,7 @@ def _expected_delta_data(
     item_type: str = "agentMessage",
 ) -> dict[str, Any]:
     """
-    Build the Omnigent event data expected for one Codex native text delta.
+    Build the Pantheon event data expected for one Codex native text delta.
 
     :param delta: Coalesced text fragment, e.g. ``"hello"``.
     :param turn_id: Codex turn id, e.g. ``"turn_123"``.
@@ -1788,9 +1788,9 @@ def _expected_delta_data(
 
 def _expected_status_data(status: str, turn_id: str) -> dict[str, Any]:
     """
-    Build the Omnigent event data expected for one Codex native status edge.
+    Build the Pantheon event data expected for one Codex native status edge.
 
-    :param status: Omnigent session status, e.g. ``"running"``.
+    :param status: Pantheon session status, e.g. ``"running"``.
     :param turn_id: Codex turn id, e.g. ``"turn_123"``.
     :returns: Expected ``external_session_status`` data payload.
     """
@@ -1828,7 +1828,7 @@ def _usage_coalescer(
     Build the required Codex usage coalescer for direct handler tests.
 
     :param client: HTTP client used by the coalescer.
-    :param session_id: Omnigent session id, e.g. ``"conv_123"``.
+    :param session_id: Pantheon session id, e.g. ``"conv_123"``.
     :returns: Usage coalescer bound to ``session_id``.
     """
     return codex_native_forwarder._SessionUsageCoalescer(client, session_id)
@@ -1872,11 +1872,11 @@ def test_materialize_codex_agent_spec_uses_codex_native_harness(
     }
 
 
-def test_materialized_codex_agent_spec_loads_as_valid_omnigent_yaml(
+def test_materialized_codex_agent_spec_loads_as_valid_pantheon_yaml(
     tmp_path: Path,
 ) -> None:
     """
-    The generated wrapper spec passes Omnigent YAML validation.
+    The generated wrapper spec passes Pantheon YAML validation.
 
     This guards the session-create path, which registers the generated
     spec bundle and fails before Codex starts if ``codex-native`` is not
@@ -1907,7 +1907,7 @@ def test_materialized_codex_agent_spec_loads_as_valid_omnigent_yaml(
 @pytest.mark.parametrize(
     ("codex_args", "thread_id", "remote_url", "expected"),
     [
-        # Fresh thread over a Unix socket (local ``omnigent codex``
+        # Fresh thread over a Unix socket (local ``pantheon codex``
         # cold start): no ``resume``/thread id, transport passed verbatim.
         (
             (),
@@ -1998,7 +1998,7 @@ def test_build_codex_remote_args_passes_transport_verbatim(
                 "-c",
                 'model="catalog-databricks-openai-default"',
                 "-c",
-                'model_provider="omnigent_databricks"',
+                'model_provider="pantheon_databricks"',
                 "--remote",
                 "ws://127.0.0.1:9876",
             ],
@@ -2011,7 +2011,7 @@ def test_build_codex_remote_args_passes_transport_verbatim(
                 "-c",
                 'model="catalog-databricks-openai-default"',
                 "-c",
-                'model_provider="omnigent_databricks"',
+                'model_provider="pantheon_databricks"',
                 "resume",
                 "--remote",
                 "ws://127.0.0.1:9876",
@@ -2046,7 +2046,7 @@ def test_build_codex_remote_args_emits_config_overrides_before_subcommand(
             remote_url="ws://127.0.0.1:9876",
             config_overrides=(
                 'model="catalog-databricks-openai-default"',
-                'model_provider="omnigent_databricks"',
+                'model_provider="pantheon_databricks"',
             ),
         )
         == expected
@@ -2343,7 +2343,7 @@ def test_codex_app_server_client_responds_to_server_requests(
     The Codex websocket client can answer server-to-client requests.
 
     Native Codex elicitations arrive as JSON-RPC requests from the
-    app-server to the Omnigent client. After AP/web resolves the
+    app-server to the Pantheon client. After AP/web resolves the
     prompt, the forwarder must send a result envelope with the same
     request id; otherwise Codex never observes the answer.
     """
@@ -2433,7 +2433,7 @@ def test_wait_for_thread_started_uses_tui_created_thread() -> None:
 def test_wait_for_thread_started_fails_when_stream_ends() -> None:
     """
     A Codex TUI that exits before creating a thread fails loudly instead
-    of leaving the Omnigent session without a bridge state.
+    of leaving the Pantheon session without a bridge state.
     """
     fake_client = _FakeCodexAppServerClient(events=[])
 
@@ -2548,7 +2548,7 @@ def test_supervise_forwarder_resumes_when_it_opens_client(
     # Patch at the source: the forwarder builds its fallback client via
     # client_for_transport, which constructs the app_server module's class.
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.CodexAppServerClient", fake_client_factory
+        "pantheon.harnesses.codex_native.app_server.CodexAppServerClient", fake_client_factory
     )
 
     async def run() -> None:
@@ -2597,14 +2597,14 @@ class _BlockingEventsCodexAppServerClient(_FakeCodexAppServerClient):
 
 def _seed_pending_mcp_startup(bridge_dir: Path) -> None:
     """Record a startup round with one server still starting."""
-    from omnigent.harnesses.codex_native.bridge import update_mcp_server_startup
+    from pantheon.harnesses.codex_native.bridge import update_mcp_server_startup
 
-    update_mcp_server_startup(bridge_dir, "omnigent", "ready")
+    update_mcp_server_startup(bridge_dir, "pantheon", "ready")
     update_mcp_server_startup(bridge_dir, "jira", "starting")
 
 
 def _accept_every_post(_request: httpx.Request) -> httpx.Response:
-    """Answer every Omnigent post with success."""
+    """Answer every Pantheon post with success."""
     return httpx.Response(200)
 
 
@@ -2614,7 +2614,7 @@ async def _supervise_test_forwarder(
     *,
     handler: Callable[[httpx.Request], httpx.Response] = _accept_every_post,
 ) -> None:
-    """Run the forwarder against *client*, answering Omnigent posts with *handler*."""
+    """Run the forwarder against *client*, answering Pantheon posts with *handler*."""
     await codex_native_forwarder.supervise_forwarder(
         base_url="http://127.0.0.1:1",
         headers={},
@@ -2647,19 +2647,19 @@ def test_supervise_forwarder_fails_pending_mcp_startup_when_stream_ends(
 
     Nothing else resolves the startup round once the forwarder exits.
     """
-    from omnigent.harnesses.codex_native.bridge import read_mcp_startup
+    from pantheon.harnesses.codex_native.bridge import read_mcp_startup
 
     _seed_pending_mcp_startup(tmp_path)
     posted: list[tuple[str, dict[str, Any]]] = []
 
     asyncio.run(
         _supervise_test_forwarder(
-            tmp_path, _FakeCodexAppServerClient(), handler=_make_omnigent_handler(posted)
+            tmp_path, _FakeCodexAppServerClient(), handler=_make_pantheon_handler(posted)
         )
     )
 
     expected = {
-        "omnigent": {"status": "ready", "error": None},
+        "pantheon": {"status": "ready", "error": None},
         "jira": {
             "status": "failed",
             "error": "Codex app-server connection ended before MCP startup finished",
@@ -2677,7 +2677,7 @@ def test_supervise_forwarder_cleans_up_when_the_mcp_failure_post_fails(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A failing MCP-startup post is logged; the forwarder still closes and returns."""
-    from omnigent.harnesses.codex_native.bridge import read_mcp_startup
+    from pantheon.harnesses.codex_native.bridge import read_mcp_startup
 
     _seed_pending_mcp_startup(tmp_path)
     attempted: list[tuple[dict[str, Any], dict[str, Any]]] = []
@@ -2743,7 +2743,7 @@ def test_supervise_forwarder_cancelled_stream_leaves_mcp_startup_pending(
     tmp_path: Path,
 ) -> None:
     """Session teardown is not a stranded startup: the round is left as it was."""
-    from omnigent.harnesses.codex_native.bridge import read_mcp_startup
+    from pantheon.harnesses.codex_native.bridge import read_mcp_startup
 
     _seed_pending_mcp_startup(tmp_path)
     client = _BlockingEventsCodexAppServerClient()
@@ -2890,7 +2890,7 @@ def test_subscribe_until_ready_replays_completed_turn_status(
     Host-spawned codex-native suppresses the runner's injection-task ``idle``
     edge, so a reconnect that misses both ``turn/started`` and
     ``turn/completed`` must recover the terminal status from explicit resume
-    turn state instead of leaving the Omnigent session running forever.
+    turn state instead of leaving the Pantheon session running forever.
 
     :param tmp_path: Temporary bridge directory.
     :returns: None.
@@ -2952,7 +2952,7 @@ def test_subscribe_until_ready_replays_completed_turn_status(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -3107,7 +3107,7 @@ def test_subscribe_until_ready_parks_until_signal_then_resumes(
 
 def test_forwarder_ignores_thread_started_for_current_codex_thread(tmp_path: Path) -> None:
     """
-    A duplicate ``thread/started`` notification does not rotate Omnigent sessions.
+    A duplicate ``thread/started`` notification does not rotate Pantheon sessions.
 
     Codex can broadcast the current thread after the forwarder has
     already bound it. This fails if the rotation detector treats every
@@ -3162,7 +3162,7 @@ def test_forwarder_rotates_session_on_new_codex_thread_and_posts_to_new_session(
     tmp_path: Path,
 ) -> None:
     """
-    Native Codex thread switches create a replacement Omnigent session.
+    Native Codex thread switches create a replacement Pantheon session.
 
     This is the ``/clear`` regression shape: Codex keeps the terminal
     alive but starts a new app-server thread. The forwarder must move
@@ -3185,10 +3185,10 @@ def test_forwarder_rotates_session_on_new_codex_thread_and_posts_to_new_session(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Serve Omnigent calls made during Codex session rotation.
+        Serve Pantheon calls made during Codex session rotation.
 
         :param request: HTTP request from the forwarder.
-        :returns: Fake Omnigent response.
+        :returns: Fake Pantheon response.
         """
         body = json.loads(request.content) if request.content else None
         requests.append((request.method, request.url.path, body))
@@ -3200,8 +3200,8 @@ def test_forwarder_rotates_session_on_new_codex_thread_and_posts_to_new_session(
                     "agent_id": "ag_codex",
                     "runner_id": "runner_123",
                     "labels": {
-                        "omnigent.wrapper": "codex-native-ui",
-                        "omnigent.codex_native.bridge_id": "bridge_shared",
+                        "pantheon.wrapper": "codex-native-ui",
+                        "pantheon.codex_native.bridge_id": "bridge_shared",
                     },
                 },
             )
@@ -3321,8 +3321,8 @@ def test_forwarder_rotates_session_on_new_codex_thread_and_posts_to_new_session(
         {
             "agent_id": "ag_codex",
             "labels": {
-                "omnigent.wrapper": "codex-native-ui",
-                "omnigent.codex_native.bridge_id": "bridge_shared",
+                "pantheon.wrapper": "codex-native-ui",
+                "pantheon.codex_native.bridge_id": "bridge_shared",
             },
         },
     ) in requests
@@ -3366,10 +3366,10 @@ def test_forwarder_rotation_redirects_viewers_of_the_cleared_session(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Serve Omnigent calls made during Codex session rotation.
+        Serve Pantheon calls made during Codex session rotation.
 
         :param request: HTTP request from the forwarder.
-        :returns: Fake Omnigent response.
+        :returns: Fake Pantheon response.
         """
         path = request.url.path
         if request.method == "GET" and path == "/v1/sessions/conv_old":
@@ -3379,7 +3379,7 @@ def test_forwarder_rotation_redirects_viewers_of_the_cleared_session(
                     "id": "conv_old",
                     "agent_id": "ag_codex",
                     "runner_id": "runner_123",
-                    "labels": {"omnigent.wrapper": "codex-native-ui"},
+                    "labels": {"pantheon.wrapper": "codex-native-ui"},
                 },
             )
         if request.method == "POST" and path == "/v1/sessions":
@@ -3445,9 +3445,9 @@ def test_forwarder_rotation_failure_preserves_old_target(
     """
     Failed Codex thread rotation leaves the old forwarding target usable.
 
-    If Omnigent rejects replacement-session creation, the forwarder logs the
+    If Pantheon rejects replacement-session creation, the forwarder logs the
     event-handler failure and continues. The old target must remain
-    intact; closing its coalescer before the Omnigent move succeeds would
+    intact; closing its coalescer before the Pantheon move succeeds would
     leave later old-thread streaming in a half-rotated state.
 
     :param monkeypatch: Pytest monkeypatch fixture.
@@ -3459,7 +3459,7 @@ def test_forwarder_rotation_failure_preserves_old_target(
         """
         Test coalescer that records lifecycle calls.
 
-        :param session_id: Omnigent session id represented by this fake,
+        :param session_id: Pantheon session id represented by this fake,
             e.g. ``"conv_old"``.
         """
 
@@ -3467,7 +3467,7 @@ def test_forwarder_rotation_failure_preserves_old_target(
             """
             Initialize the fake coalescer.
 
-            :param session_id: Omnigent session id represented by this fake,
+            :param session_id: Pantheon session id represented by this fake,
                 e.g. ``"conv_old"``.
             :returns: None.
             """
@@ -3493,10 +3493,10 @@ def test_forwarder_rotation_failure_preserves_old_target(
 
     async def fail_create_thread_replacement_session(**_kwargs: object) -> str:
         """
-        Simulate Omnigent rejecting the replacement-session operation.
+        Simulate Pantheon rejecting the replacement-session operation.
 
         :returns: Never returns successfully.
-        :raises RuntimeError: Always raised to model Omnigent failure.
+        :raises RuntimeError: Always raised to model Pantheon failure.
         """
         raise RuntimeError("replacement failed")
 
@@ -3648,7 +3648,7 @@ def test_forwarder_tracks_active_turn_across_terminal_event_sequences(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -3777,7 +3777,7 @@ def test_forwarder_posts_agent_item_after_stale_terminal_event(tmp_path: Path) -
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -3829,11 +3829,11 @@ def test_forwarder_posts_agent_item_after_stale_terminal_event(tmp_path: Path) -
 
 def test_forwarder_posts_active_codex_agent_message_delta(tmp_path: Path) -> None:
     """
-    Codex assistant deltas are forwarded as transient Omnigent text deltas.
+    Codex assistant deltas are forwarded as transient Pantheon text deltas.
 
     Breaking the ``item/agentMessage/delta`` branch would leave the
     web stream silent until Codex posts its completed ``agentMessage``
-    item, so this asserts on the exact Omnigent event envelope.
+    item, so this asserts on the exact Pantheon event envelope.
     """
     write_bridge_state(
         tmp_path,
@@ -3849,7 +3849,7 @@ def test_forwarder_posts_active_codex_agent_message_delta(tmp_path: Path) -> Non
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -3901,7 +3901,7 @@ def test_forwarder_persists_interrupted_codex_partial_agent_message(tmp_path: Pa
 
     Codex interruption terminates the turn with ``turn/completed`` status
     ``interrupted`` and may never emit a completed ``agentMessage`` item.
-    Without this fallback, Omnigent Web shows the streamed text live but loses it
+    Without this fallback, Pantheon Web shows the streamed text live but loses it
     from durable history as soon as the turn ends.
     """
     write_bridge_state(
@@ -3919,7 +3919,7 @@ def test_forwarder_persists_interrupted_codex_partial_agent_message(tmp_path: Pa
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -4004,10 +4004,10 @@ def test_forwarder_persists_interrupted_codex_partial_agent_message(tmp_path: Pa
 
 def test_forwarder_posts_active_codex_plan_delta(tmp_path: Path) -> None:
     """
-    Codex plan deltas are forwarded as transient Omnigent text deltas.
+    Codex plan deltas are forwarded as transient Pantheon text deltas.
 
     Plan mode uses ``item/plan/delta`` while rendering the visible
-    plan. If this branch is missing, Omnigent web stays blank even though the
+    plan. If this branch is missing, Pantheon web stays blank even though the
     Codex TUI is already showing the plan.
     """
     write_bridge_state(
@@ -4024,7 +4024,7 @@ def test_forwarder_posts_active_codex_plan_delta(tmp_path: Path) -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -4100,7 +4100,7 @@ def test_forwarder_recovers_active_turn_from_codex_plan_delta(tmp_path: Path) ->
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -4186,7 +4186,7 @@ def test_forwarder_recovers_active_turn_from_codex_agent_message_delta(tmp_path:
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -4290,7 +4290,7 @@ def test_forwarder_recovers_user_before_recovered_agent_message_delta(tmp_path: 
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -4367,7 +4367,7 @@ def test_forwarder_drops_stale_and_malformed_codex_agent_message_deltas(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -4420,10 +4420,10 @@ def test_forwarder_drops_stale_and_malformed_codex_agent_message_deltas(
 
 def test_forwarder_coalesces_codex_agent_message_deltas(tmp_path: Path) -> None:
     """
-    Native Codex streaming does not post one Omnigent event per tiny delta.
+    Native Codex streaming does not post one Pantheon event per tiny delta.
 
     Breaking the coalescer would recreate the slow-drain failure where
-    Codex finishes locally while the Omnigent SSE stream is still serialized
+    Codex finishes locally while the Pantheon SSE stream is still serialized
     behind many per-token HTTP POSTs. Stale and malformed deltas must
     still be filtered before text enters the coalesced buffer.
     """
@@ -4441,7 +4441,7 @@ def test_forwarder_coalesces_codex_agent_message_deltas(tmp_path: Path) -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -4523,7 +4523,7 @@ def test_forwarder_posts_codex_usage_live_per_frame(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from both coalescers.
+        Capture Pantheon event posts from both coalescers.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -4639,7 +4639,7 @@ def test_output_text_delta_coalescer_auto_flushes(
 
     Each parametrized case isolates one automatic trigger: timer
     expiry, character threshold, and newline. The test waits for the
-    Omnigent post directly instead of calling ``flush()``, so removing any
+    Pantheon post directly instead of calling ``flush()``, so removing any
     trigger leaves that case stuck until ``wait_for`` fails.
 
     :param deltas: Text fragments appended to the coalescer, e.g.
@@ -4648,14 +4648,14 @@ def test_output_text_delta_coalescer_auto_flushes(
         delta, e.g. ``0.001``.
     :param flush_char_threshold: Buffered character threshold that
         triggers a flush, e.g. ``5``.
-    :param expected_delta: Coalesced Omnigent delta payload.
+    :param expected_delta: Coalesced Pantheon delta payload.
     :returns: None.
     """
     posted: list[dict[str, Any]] = []
 
     async def run() -> None:
         """
-        Append deltas and wait for the automatic Omnigent post.
+        Append deltas and wait for the automatic Pantheon post.
 
         :returns: None.
         """
@@ -4663,7 +4663,7 @@ def test_output_text_delta_coalescer_auto_flushes(
 
         def handler(request: httpx.Request) -> httpx.Response:
             """
-            Capture Omnigent event posts from the coalescer.
+            Capture Pantheon event posts from the coalescer.
 
             :param request: HTTP request sent by the coalescer.
             :returns: Accepted response.
@@ -4720,7 +4720,7 @@ def test_forwarder_flushes_coalesced_deltas_before_completed_agent_item(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -4806,8 +4806,8 @@ def test_supervise_forwarder_continues_after_event_handler_failure(
         """
         Fail the first event and record subsequent events.
 
-        :param _client: Omnigent HTTP client.
-        :param session_id: Omnigent session id, e.g. ``"conv_123"``.
+        :param _client: Pantheon HTTP client.
+        :param session_id: Pantheon session id, e.g. ``"conv_123"``.
         :param bridge_dir: Native Codex bridge directory.
         :param event: Codex event payload.
         :param delta_coalescer: Optional text-delta coalescer.
@@ -4861,7 +4861,7 @@ def test_forwarder_sends_codex_mcp_elicitation_response_to_app_server(
     tmp_path: Path,
 ) -> None:
     """
-    Codex MCP elicitation requests are forwarded to Omnigent and the Omnigent hook
+    Codex MCP elicitation requests are forwarded to Pantheon and the Pantheon hook
     result is sent back to the app-server with the original JSON-RPC id.
     """
     fake_client = _FakeCodexAppServerClient()
@@ -4881,10 +4881,10 @@ def test_forwarder_sends_codex_mcp_elicitation_response_to_app_server(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture the Omnigent hook request and return an accepted MCP result.
+        Capture the Pantheon hook request and return an accepted MCP result.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent hook response.
+        :returns: Pantheon hook response.
         """
         requests.append(request)
         return httpx.Response(
@@ -4940,12 +4940,12 @@ def test_forwarder_keeps_streaming_when_native_tui_answers_codex_elicitation(
     tmp_path: Path,
 ) -> None:
     """
-    Native TUI approval must not park the Omnigent web mirror.
+    Native TUI approval must not park the Pantheon web mirror.
 
-    The Omnigent hook remains pending when a separate native Codex client
+    The Pantheon hook remains pending when a separate native Codex client
     answers the prompt first. Codex app-server emits
     ``serverRequest/resolved`` with the original request id; the
-    forwarder must mirror that exact resolution to Omnigent and still mirror
+    forwarder must mirror that exact resolution to Pantheon and still mirror
     later transcript events.
     """
     fake_client = _FakeCodexAppServerClient()
@@ -4967,10 +4967,10 @@ def test_forwarder_keeps_streaming_when_native_tui_answers_codex_elicitation(
 
     async def handler(request: httpx.Request) -> httpx.Response:
         """
-        Hold the hook open and capture subsequent Omnigent event posts.
+        Hold the hook open and capture subsequent Pantheon event posts.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent event response for non-hook posts.
+        :returns: Pantheon event response for non-hook posts.
         """
         if request.url.path.endswith("/hooks/codex-elicitation-request"):
             hook_started.set()
@@ -5094,10 +5094,10 @@ def test_forwarder_ignores_resolution_for_different_codex_request_id(
 
     async def handler(request: httpx.Request) -> httpx.Response:
         """
-        Hold the hook open and capture subsequent Omnigent event posts.
+        Hold the hook open and capture subsequent Pantheon event posts.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent event response for non-hook posts.
+        :returns: Pantheon event response for non-hook posts.
         """
         if request.url.path.endswith("/hooks/codex-elicitation-request"):
             hook_started.set()
@@ -5200,10 +5200,10 @@ def test_forwarder_falls_back_to_terminal_turn_for_missed_resolution(
 
     async def handler(request: httpx.Request) -> httpx.Response:
         """
-        Hold the hook open and capture subsequent Omnigent event posts.
+        Hold the hook open and capture subsequent Pantheon event posts.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent event response for non-hook posts.
+        :returns: Pantheon event response for non-hook posts.
         """
         if request.url.path.endswith("/hooks/codex-elicitation-request"):
             hook_started.set()
@@ -5312,10 +5312,10 @@ def test_forwarder_does_not_clear_pending_elicitation_for_stale_terminal_turn(
 
     async def handler(request: httpx.Request) -> httpx.Response:
         """
-        Hold the hook open and capture subsequent Omnigent event posts.
+        Hold the hook open and capture subsequent Pantheon event posts.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent event response for non-hook posts.
+        :returns: Pantheon event response for non-hook posts.
         """
         if request.url.path.endswith("/hooks/codex-elicitation-request"):
             hook_started.set()
@@ -5376,7 +5376,7 @@ def test_forwarder_sends_codex_request_user_input_response_to_app_server(
     tmp_path: Path,
 ) -> None:
     """
-    Codex requestUserInput frames use the same Omnigent hook path and relay
+    Codex requestUserInput frames use the same Pantheon hook path and relay
     its ``answers`` result back to app-server.
     """
     fake_client = _FakeCodexAppServerClient()
@@ -5393,10 +5393,10 @@ def test_forwarder_sends_codex_request_user_input_response_to_app_server(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Return a requestUserInput result from the Omnigent hook.
+        Return a requestUserInput result from the Pantheon hook.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent hook response.
+        :returns: Pantheon hook response.
         """
         assert request.url.path == "/v1/sessions/conv_123/hooks/codex-elicitation-request"
         assert json.loads(request.content) == codex_event
@@ -5436,7 +5436,7 @@ def test_forwarder_flushes_plan_text_before_codex_request_user_input(
     tmp_path: Path,
 ) -> None:
     """
-    Buffered plan deltas reach Omnigent before the final plan prompt.
+    Buffered plan deltas reach Pantheon before the final plan prompt.
 
     Codex can emit ``item/plan/delta`` and immediately send
     ``item/tool/requestUserInput`` for "Implement this plan?". The
@@ -5480,10 +5480,10 @@ def test_forwarder_flushes_plan_text_before_codex_request_user_input(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent posts in arrival order.
+        Capture Pantheon posts in arrival order.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent response appropriate to the endpoint.
+        :returns: Pantheon response appropriate to the endpoint.
         """
         request_paths.append(request.url.path)
         request_bodies.append(json.loads(request.content))
@@ -5562,7 +5562,7 @@ def test_forwarder_synthesizes_plan_implementation_prompt_after_completed_plan_t
     tmp_path: Path,
 ) -> None:
     """
-    Completed Plan-mode turns surface the final implementation prompt in Omnigent Web.
+    Completed Plan-mode turns surface the final implementation prompt in Pantheon Web.
 
     Codex's terminal TUI owns the ``Implement this plan?`` picker
     locally, so the app-server does not emit a native
@@ -5587,10 +5587,10 @@ def test_forwarder_synthesizes_plan_implementation_prompt_after_completed_plan_t
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent posts and decline the synthesized prompt.
+        Capture Pantheon posts and decline the synthesized prompt.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent response appropriate to the endpoint.
+        :returns: Pantheon response appropriate to the endpoint.
         """
         request_paths.append(request.url.path)
         request_bodies.append(json.loads(request.content))
@@ -5705,7 +5705,7 @@ def test_forwarder_starts_default_turn_from_plan_implementation_prompt(
     Accepting the synthesized Plan prompt starts a Default-mode Codex turn.
 
     If the forwarder only displayed the web prompt without translating
-    the answer back into Codex app-server actions, Omnigent Web would look
+    the answer back into Codex app-server actions, Pantheon Web would look
     interactive but selecting ``Yes, implement this plan`` would do
     nothing.
     """
@@ -5748,7 +5748,7 @@ def test_forwarder_starts_default_turn_from_plan_implementation_prompt(
         Accept the synthesized Plan implementation prompt.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent hook or event response.
+        :returns: Pantheon hook or event response.
         """
         if request.url.path.endswith("/events"):
             return httpx.Response(202, json={"queued": False})
@@ -5823,7 +5823,7 @@ def test_forwarder_starts_fresh_thread_from_clear_context_plan_prompt(
     """
     The clear-context Plan prompt choice creates a fresh Codex thread.
 
-    This mirrors the terminal TUI action closely enough for Omnigent Web:
+    This mirrors the terminal TUI action closely enough for Pantheon Web:
     the bridge switches to the new thread, sends the clear-context
     implementation prompt, and records the new active turn.
     """
@@ -5865,7 +5865,7 @@ def test_forwarder_starts_fresh_thread_from_clear_context_plan_prompt(
         Select the clear-context implementation option.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent hook or event response.
+        :returns: Pantheon hook or event response.
         """
         if request.url.path.endswith("/events"):
             return httpx.Response(202, json={"queued": False})
@@ -6040,7 +6040,7 @@ def test_forwarder_sends_codex_command_approval_response_to_app_server(
     tmp_path: Path,
 ) -> None:
     """
-    Codex command-approval request frames use the Omnigent hook path and
+    Codex command-approval request frames use the Pantheon hook path and
     relay its decision result back to app-server.
     """
     fake_client = _FakeCodexAppServerClient()
@@ -6059,10 +6059,10 @@ def test_forwarder_sends_codex_command_approval_response_to_app_server(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Return a command approval result from the Omnigent hook.
+        Return a command approval result from the Pantheon hook.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent hook response.
+        :returns: Pantheon hook response.
         """
         assert request.url.path == "/v1/sessions/conv_123/hooks/codex-elicitation-request"
         assert json.loads(request.content) == codex_event
@@ -6098,7 +6098,7 @@ def test_forwarder_sends_codex_command_approval_response_to_app_server(
 def test_forwarder_declines_codex_command_when_approval_hook_rejects_request(
     tmp_path: Path,
 ) -> None:
-    """A rejected Omnigent hook must not leave Codex waiting forever."""
+    """A rejected Pantheon hook must not leave Codex waiting forever."""
     fake_client = _FakeCodexAppServerClient()
     codex_event = {
         "id": 14,
@@ -6552,7 +6552,7 @@ def test_forwarder_sends_codex_permissions_response_to_app_server(
     tmp_path: Path,
 ) -> None:
     """
-    Codex permission-profile request frames are relayed through Omnigent and
+    Codex permission-profile request frames are relayed through Pantheon and
     answered with the hook's permission-grant result.
     """
     fake_client = _FakeCodexAppServerClient()
@@ -6572,10 +6572,10 @@ def test_forwarder_sends_codex_permissions_response_to_app_server(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Return a permissions approval result from the Omnigent hook.
+        Return a permissions approval result from the Pantheon hook.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent hook response.
+        :returns: Pantheon hook response.
         """
         assert request.url.path == "/v1/sessions/conv_123/hooks/codex-elicitation-request"
         assert json.loads(request.content) == codex_event
@@ -6633,7 +6633,7 @@ def test_forwarder_logs_unsupported_codex_server_request(
         :param request: HTTP request sent by the forwarder.
         :returns: Never returns.
         """
-        raise AssertionError(f"unexpected Omnigent request: {request.method} {request.url}")
+        raise AssertionError(f"unexpected Pantheon request: {request.method} {request.url}")
 
     async def run() -> None:
         """
@@ -6671,7 +6671,7 @@ def test_forwarder_leaves_codex_elicitation_pending_on_empty_hook_body(
     tmp_path: Path,
 ) -> None:
     """
-    Empty Omnigent hook responses represent timeout/disconnect fallback, not
+    Empty Pantheon hook responses represent timeout/disconnect fallback, not
     an approval. The forwarder must not synthesize an accept/decline
     result back to Codex.
     """
@@ -6679,7 +6679,7 @@ def test_forwarder_leaves_codex_elicitation_pending_on_empty_hook_body(
 
     def handler(_request: httpx.Request) -> httpx.Response:
         """
-        Return the Omnigent hook's fail-ask shape.
+        Return the Pantheon hook's fail-ask shape.
 
         :param _request: HTTP request sent by the forwarder.
         :returns: Empty successful response.
@@ -6736,7 +6736,7 @@ def test_forwarder_posts_user_message_on_assistant_item_started(tmp_path: Path) 
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -6813,7 +6813,7 @@ def test_forwarder_posts_user_message_on_assistant_item_started(tmp_path: Path) 
 def test_forwarder_posts_codex_user_and_agent_messages(tmp_path: Path) -> None:
     """
     Codex app-server completed message items are translated into
-    external conversation items for the Omnigent session stream.
+    external conversation items for the Pantheon session stream.
     """
     posted: list[dict[str, Any]] = []
 
@@ -6911,13 +6911,13 @@ def test_forwarder_recovers_missed_user_message_before_assistant(tmp_path: Path)
     assistant reply would be posted first and the resume backfill would
     add the user message after it, inverting the web bubbles. The
     forwarder must resume to recover the turn's user message and post it
-    BEFORE the reply so Omnigent assigns it the earlier position.
+    BEFORE the reply so Pantheon assigns it the earlier position.
     """
     posted: list[dict[str, Any]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -6999,7 +6999,7 @@ def test_forwarder_skips_user_recovery_when_user_seen_live(tmp_path: Path) -> No
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -7071,7 +7071,7 @@ def test_forwarder_posts_codex_turn_plan_update_only_to_tasks(tmp_path: Path) ->
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -7164,7 +7164,7 @@ def test_plan_todos_from_update_skips_malformed_and_empty() -> None:
 
 def test_forwarder_posts_completed_codex_plan_item() -> None:
     """
-    Completed Codex ``plan`` thread items are mirrored into Omnigent history.
+    Completed Codex ``plan`` thread items are mirrored into Pantheon history.
 
     This covers resume/replay and final transcript state, where the
     plan arrives as a completed thread item rather than a live
@@ -7215,7 +7215,7 @@ def _capture_handler(posted: list[dict[str, Any]]) -> Callable[[httpx.Request], 
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture one Omnigent event post from the forwarder.
+        Capture one Pantheon event post from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -7236,7 +7236,7 @@ async def _replay_completed_item(
     Drive one Codex ``item/completed`` notification through the forwarder.
 
     :param item: Codex item payload, e.g. a ``commandExecution`` item.
-    :param handler: MockTransport handler capturing the Omnigent posts.
+    :param handler: MockTransport handler capturing the Pantheon posts.
     :returns: None.
     """
     async with httpx.AsyncClient(
@@ -7266,7 +7266,7 @@ def test_forwarder_posts_codex_command_execution_tool_call() -> None:
 
     Native Codex sessions run Codex's own shell tool, so the single
     ``item/completed`` (which carries both the command and its
-    aggregated output) must be mirrored as the Omnigent ``function_call`` /
+    aggregated output) must be mirrored as the Pantheon ``function_call`` /
     ``function_call_output`` pair the web UI renders. The item shape
     here matches a real app-server capture.
     """
@@ -8322,7 +8322,7 @@ def test_forwarder_retries_transient_external_item_rejection(
     tmp_path: Path,
 ) -> None:
     """
-    Transient Omnigent failures do not drop the mirrored Codex item.
+    Transient Pantheon failures do not drop the mirrored Codex item.
 
     This test fails if ``_post_external_item`` gives up after the first
     retryable HTTP status instead of retrying the same item post.
@@ -8330,7 +8330,7 @@ def test_forwarder_retries_transient_external_item_rejection(
     posted: list[dict[str, Any]] = []
     sleep_delays: list[float] = []
     # The top of the retry jitter is the unjittered first delay.
-    monkeypatch.setattr("omnigent.util.http_retry.random.random", lambda: 1.0)
+    monkeypatch.setattr("pantheon.util.http_retry.random.random", lambda: 1.0)
 
     async def fake_sleep(seconds: float) -> None:
         """
@@ -8401,7 +8401,7 @@ def test_forwarder_logs_rejected_external_item(
     tmp_path: Path,
 ) -> None:
     """
-    Omnigent 4xx responses are logged so mirror failures are diagnosable.
+    Pantheon 4xx responses are logged so mirror failures are diagnosable.
     """
 
     def handler(_request: httpx.Request) -> httpx.Response:
@@ -8443,14 +8443,14 @@ def test_forwarder_marks_codex_skill_user_message_as_meta(tmp_path: Path) -> Non
 
     Codex persists skill bodies as user messages wrapped in
     ``<skill>...</skill>``. The forwarder must preserve that message
-    for Omnigent resume/history replay while tagging it ``is_meta`` so UI
+    for Pantheon resume/history replay while tagging it ``is_meta`` so UI
     clients can hide it.
     """
     posted: list[dict[str, Any]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent event posts from the forwarder.
+        Capture Pantheon event posts from the forwarder.
 
         :param request: HTTP request sent by the forwarder.
         :returns: Accepted response.
@@ -8530,7 +8530,7 @@ def test_local_run_prints_resume_hint_after_attach(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """
-    Local ``omnigent codex`` prints a copyable resume hint on exit.
+    Local ``pantheon codex`` prints a copyable resume hint on exit.
 
     This exercises the run-level call site, not just the formatter:
     a regression that prepares and attaches successfully but forgets
@@ -8591,11 +8591,11 @@ def test_local_run_prints_resume_hint_after_attach(
         """
         del kwargs
 
-    monkeypatch.setattr("omnigent.chat._find_free_port", lambda: 23456)
-    monkeypatch.setattr("omnigent.chat._start_local_server", fake_start_server)
-    monkeypatch.setattr("omnigent.chat._stop_local_server", lambda server: None)
-    monkeypatch.setattr("omnigent.chat._wait_for_server", lambda *a, **k: None)
-    monkeypatch.setattr("omnigent.chat._bundle_agent", lambda path: b"bundle")
+    monkeypatch.setattr("pantheon.chat._find_free_port", lambda: 23456)
+    monkeypatch.setattr("pantheon.chat._start_local_server", fake_start_server)
+    monkeypatch.setattr("pantheon.chat._stop_local_server", lambda server: None)
+    monkeypatch.setattr("pantheon.chat._wait_for_server", lambda *a, **k: None)
+    monkeypatch.setattr("pantheon.chat._bundle_agent", lambda path: b"bundle")
     monkeypatch.setattr(codex_native, "_prepare_codex_terminal", fake_prepare)
     monkeypatch.setattr(codex_native, "_attach_with_forwarder", fake_attach_with_forwarder)
     monkeypatch.setattr(
@@ -8623,7 +8623,7 @@ def test_local_run_prints_resume_hint_after_attach(
 
     captured = capsys.readouterr()
     web_ui = "Web UI: http://127.0.0.1:23456/c/conv_codex_fresh"
-    resume_hint = "Resume with: omnigent codex --resume conv_codex_fresh"
+    resume_hint = "Resume with: pantheon codex --resume conv_codex_fresh"
     assert web_ui in captured.err
     assert resume_hint in captured.err
     assert captured.err.index(web_ui) < captured.err.index(resume_hint)
@@ -8639,7 +8639,7 @@ def test_local_run_resume_hint_follows_native_new_rotation(
     The resume hint names the session a native ``/new`` rotated into.
 
     Codex ``/new`` starts a fresh thread and the forwarder rotates
-    Omnigent ownership to a new conversation, recording it in bridge
+    Pantheon ownership to a new conversation, recording it in bridge
     state. A regression that echoes the launch-time ``prepared`` id
     instead hands the user a command that resumes the session they
     already cleared away from.
@@ -8708,11 +8708,11 @@ def test_local_run_resume_hint_follows_native_new_rotation(
             ),
         )
 
-    monkeypatch.setattr("omnigent.chat._find_free_port", lambda: 23456)
-    monkeypatch.setattr("omnigent.chat._start_local_server", fake_start_server)
-    monkeypatch.setattr("omnigent.chat._stop_local_server", lambda server: None)
-    monkeypatch.setattr("omnigent.chat._wait_for_server", lambda *a, **k: None)
-    monkeypatch.setattr("omnigent.chat._bundle_agent", lambda path: b"bundle")
+    monkeypatch.setattr("pantheon.chat._find_free_port", lambda: 23456)
+    monkeypatch.setattr("pantheon.chat._start_local_server", fake_start_server)
+    monkeypatch.setattr("pantheon.chat._stop_local_server", lambda server: None)
+    monkeypatch.setattr("pantheon.chat._wait_for_server", lambda *a, **k: None)
+    monkeypatch.setattr("pantheon.chat._bundle_agent", lambda path: b"bundle")
     monkeypatch.setattr(codex_native, "_prepare_codex_terminal", fake_prepare)
     monkeypatch.setattr(codex_native, "_attach_with_forwarder", fake_attach_with_forwarder)
     monkeypatch.setattr(
@@ -8733,7 +8733,7 @@ def test_local_run_resume_hint_follows_native_new_rotation(
     )
 
     captured = capsys.readouterr()
-    assert "Resume with: omnigent codex --resume conv_codex_rotated" in captured.err
+    assert "Resume with: pantheon codex --resume conv_codex_rotated" in captured.err
     assert "--resume conv_codex_first" not in captured.err
 
 
@@ -8743,7 +8743,7 @@ def test_local_resume_does_not_print_redundant_resume_hint(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """
-    ``omnigent codex --resume`` does not echo another resume prompt.
+    ``pantheon codex --resume`` does not echo another resume prompt.
 
     This prevents the hint from becoming always-on noise after a user
     has already chosen the conversation id to resume.
@@ -8802,10 +8802,10 @@ def test_local_resume_does_not_print_redundant_resume_hint(
         """
         del kwargs
 
-    monkeypatch.setattr("omnigent.chat._find_free_port", lambda: 23457)
-    monkeypatch.setattr("omnigent.chat._start_local_server", fake_start_server)
-    monkeypatch.setattr("omnigent.chat._stop_local_server", lambda server: None)
-    monkeypatch.setattr("omnigent.chat._wait_for_server", lambda *a, **k: None)
+    monkeypatch.setattr("pantheon.chat._find_free_port", lambda: 23457)
+    monkeypatch.setattr("pantheon.chat._start_local_server", fake_start_server)
+    monkeypatch.setattr("pantheon.chat._stop_local_server", lambda server: None)
+    monkeypatch.setattr("pantheon.chat._wait_for_server", lambda *a, **k: None)
     monkeypatch.setattr(codex_native, "_prepare_codex_terminal", fake_prepare)
     monkeypatch.setattr(codex_native, "_attach_with_forwarder", fake_attach_with_forwarder)
 
@@ -8906,12 +8906,12 @@ def test_record_launch_for_fresh_session_persists_current_cwd(
     :param tmp_path: Temporary workspace and state root.
     :returns: None.
     """
-    from omnigent.harnesses.codex_native.state import read_launch_state
+    from pantheon.harnesses.codex_native.state import read_launch_state
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     monkeypatch.chdir(workspace)
-    monkeypatch.setenv("OMNIGENT_CODEX_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_CODEX_NATIVE_STATE_DIR", str(tmp_path / "state"))
 
     codex_native._record_launch_for_fresh_session("conv_abc")
 
@@ -8931,10 +8931,10 @@ def test_align_working_directory_with_session_matching_cwd_is_noop(
     :param tmp_path: Temporary workspace and state root.
     :returns: None.
     """
-    from omnigent.harnesses.codex_native.state import write_launch_state
+    from pantheon.harnesses.codex_native.state import write_launch_state
 
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("OMNIGENT_CODEX_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_CODEX_NATIVE_STATE_DIR", str(tmp_path / "state"))
     write_launch_state("conv_abc", str(tmp_path.resolve()))
 
     def fail_prompt(**_kwargs: object) -> str:
@@ -8963,14 +8963,14 @@ def test_align_working_directory_with_session_switches_to_recorded_cwd(
     :param tmp_path: Temporary workspace and state root.
     :returns: None.
     """
-    from omnigent.harnesses.codex_native.state import write_launch_state
+    from pantheon.harnesses.codex_native.state import write_launch_state
 
     recorded = tmp_path / "recorded"
     current = tmp_path / "current"
     recorded.mkdir()
     current.mkdir()
     monkeypatch.chdir(current)
-    monkeypatch.setenv("OMNIGENT_CODEX_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_CODEX_NATIVE_STATE_DIR", str(tmp_path / "state"))
     write_launch_state("conv_abc", str(recorded.resolve()))
     monkeypatch.setattr(
         codex_native,
@@ -8994,13 +8994,13 @@ def test_align_working_directory_with_session_missing_recorded_cwd_raises(
     :param tmp_path: Temporary workspace and state root.
     :returns: None.
     """
-    from omnigent.harnesses.codex_native.state import write_launch_state
+    from pantheon.harnesses.codex_native.state import write_launch_state
 
     current = tmp_path / "current"
     missing = tmp_path / "missing"
     current.mkdir()
     monkeypatch.chdir(current)
-    monkeypatch.setenv("OMNIGENT_CODEX_NATIVE_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("PANTHEON_CODEX_NATIVE_STATE_DIR", str(tmp_path / "state"))
     write_launch_state("conv_abc", str(missing))
 
     with pytest.raises(click.ClickException) as excinfo:
@@ -9041,9 +9041,9 @@ def test_run_with_remote_server_aligns_cwd_before_daemon_prepare(
     :param tmp_path: Temporary paths for prepared Codex details.
     :returns: None.
     """
-    import omnigent.chat as chat_mod
-    import omnigent.cli as cli_mod
-    import omnigent.host.identity as identity_mod
+    import pantheon.chat as chat_mod
+    import pantheon.cli as cli_mod
+    import pantheon.host.identity as identity_mod
 
     order: list[str] = []
 
@@ -9156,7 +9156,7 @@ def test_run_with_local_server_records_fresh_session_before_attach(
     :param tmp_path: Temporary paths for fake server and Codex details.
     :returns: None.
     """
-    import omnigent.chat as chat_mod
+    import pantheon.chat as chat_mod
 
     order: list[str] = []
 
@@ -9227,7 +9227,7 @@ def test_run_with_local_server_records_fresh_session_before_attach(
 
 
 def test_wrapper_spec_startup_instructions_resolves_prompt(tmp_path: Path) -> None:
-    """The ``omnigent codex`` wrapper's own materialized spec is resolvable.
+    """The ``pantheon codex`` wrapper's own materialized spec is resolvable.
 
     Its ``prompt`` field is real ``AgentSpec.instructions`` content, not
     framework-composed text, so it must reach ``developer_instructions``
@@ -9257,7 +9257,7 @@ async def test_create_codex_session_retries_429(monkeypatch: pytest.MonkeyPatch)
     async def _fake_sleep(_delay: float) -> None:
         return None
 
-    monkeypatch.setattr("omnigent.native.native_terminal._sleep", _fake_sleep)
+    monkeypatch.setattr("pantheon.native.native_terminal._sleep", _fake_sleep)
     async with httpx.AsyncClient(
         base_url="https://example.databricks.com",
         transport=httpx.MockTransport(_handler),
@@ -9296,7 +9296,7 @@ async def test_prepare_codex_terminal_fresh_session_passes_developer_instruction
     while the managed-host path still receives it.
     """
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "codex-bridge"
+        "pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "codex-bridge"
     )
 
     async def _fake_create_session(_client: object, _bundle: bytes, *, bridge_id: str) -> str:
@@ -9374,7 +9374,7 @@ async def test_prepare_codex_terminal_closes_resources_when_cleanup_is_interrupt
         codex_home=tmp_path / "codex-home",
     )
     preload = AsyncMock(return_value=client)
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path)
     monkeypatch.setattr(
         codex_native,
         "_fetch_codex_session",
@@ -9452,11 +9452,11 @@ def test_run_with_local_server_threads_raw_instructions_to_prepare_terminal_fres
         captured.update(kwargs)
         raise _Sentinel
 
-    monkeypatch.setattr("omnigent.chat._find_free_port", lambda: 12401)
-    monkeypatch.setattr("omnigent.chat._start_local_server", fake_start_server)
-    monkeypatch.setattr("omnigent.chat._stop_local_server", lambda server: None)
-    monkeypatch.setattr("omnigent.chat._wait_for_server", lambda *a, **k: None)
-    monkeypatch.setattr("omnigent.chat._bundle_agent", lambda path: b"bundle")
+    monkeypatch.setattr("pantheon.chat._find_free_port", lambda: 12401)
+    monkeypatch.setattr("pantheon.chat._start_local_server", fake_start_server)
+    monkeypatch.setattr("pantheon.chat._stop_local_server", lambda server: None)
+    monkeypatch.setattr("pantheon.chat._wait_for_server", lambda *a, **k: None)
+    monkeypatch.setattr("pantheon.chat._bundle_agent", lambda path: b"bundle")
     monkeypatch.setattr(codex_native, "_resolve_session_id_for_resume", lambda **kwargs: None)
     monkeypatch.setattr(codex_native, "_create_codex_session", _fake_create_session)
     monkeypatch.setattr(codex_native, "build_codex_native_server", _fake_build_codex_native_server)
@@ -9520,10 +9520,10 @@ def test_run_with_local_server_threads_raw_instructions_to_prepare_terminal_resu
         captured.update(kwargs)
         raise _Sentinel
 
-    monkeypatch.setattr("omnigent.chat._find_free_port", lambda: 12402)
-    monkeypatch.setattr("omnigent.chat._start_local_server", fake_start_server)
-    monkeypatch.setattr("omnigent.chat._stop_local_server", lambda server: None)
-    monkeypatch.setattr("omnigent.chat._wait_for_server", lambda *a, **k: None)
+    monkeypatch.setattr("pantheon.chat._find_free_port", lambda: 12402)
+    monkeypatch.setattr("pantheon.chat._start_local_server", fake_start_server)
+    monkeypatch.setattr("pantheon.chat._stop_local_server", lambda server: None)
+    monkeypatch.setattr("pantheon.chat._wait_for_server", lambda *a, **k: None)
     monkeypatch.setattr(
         codex_native,
         "_resolve_session_id_for_resume",
@@ -9570,26 +9570,26 @@ async def test_prepare_codex_terminal_via_daemon_creates_runner_and_ensures_term
     Daemon preparation owns session create, runner launch, and terminal ensure.
 
     This exercises the real ``_prepare_codex_terminal_via_daemon`` orchestration
-    against an ``httpx.MockTransport`` Omnigent server. Removing terminal launch arg
+    against an ``httpx.MockTransport`` Pantheon server. Removing terminal launch arg
     persistence, daemon runner launch, the runner re-bind (which clears
-    ``omnigent.stopped`` on resume), the ``ensure_native_terminal``
+    ``pantheon.stopped`` on resume), the ``ensure_native_terminal``
     request, or terminal metadata decoding turns this test red.
 
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent import _startup_events as startup
+    from pantheon import _startup_events as startup
 
-    caplog.set_level("INFO", logger="omnigent.startup")
+    caplog.set_level("INFO", logger="pantheon.startup")
     original_async_client = httpx.AsyncClient
     calls: list[tuple[str, str, object]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Route Omnigent requests issued by daemon preparation.
+        Route Pantheon requests issued by daemon preparation.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Pantheon response.
         """
         path = request.url.path
         body: object = None
@@ -9632,7 +9632,7 @@ async def test_prepare_codex_terminal_via_daemon_creates_runner_and_ensures_term
 
     def client_factory(*args: object, **kwargs: object) -> httpx.AsyncClient:
         """
-        Inject the mock Omnigent transport into clients created by the helper.
+        Inject the mock Pantheon transport into clients created by the helper.
 
         :param args: Positional ``httpx.AsyncClient`` args.
         :param kwargs: Keyword ``httpx.AsyncClient`` args.
@@ -9661,7 +9661,7 @@ async def test_prepare_codex_terminal_via_daemon_creates_runner_and_ensures_term
                 startup_progress=RunnerStartupProgress(update=progress_updates.append),
             )
     if ensure_status != 200:
-        events = [r.attributes["event"] for r in caplog.records if r.name == "omnigent.startup"]
+        events = [r.attributes["event"] for r in caplog.records if r.name == "pantheon.startup"]
         assert events[-1] == "launch_failed"
         assert "terminal_available" not in events
         return
@@ -9685,7 +9685,7 @@ async def test_prepare_codex_terminal_via_daemon_creates_runner_and_ensures_term
         "/v1/hosts/host_local/runners",
         {"session_id": "conv_new", "workspace": "/repo"},
     ) in calls
-    # Runner re-bind clears omnigent.stopped on resume.
+    # Runner re-bind clears pantheon.stopped on resume.
     assert ("PATCH", "/v1/sessions/conv_new", {"runner_id": "runner_new"}) in calls
     assert (
         "POST",
@@ -9700,7 +9700,7 @@ async def test_prepare_codex_terminal_via_daemon_creates_runner_and_ensures_term
         "Codex terminal ready.",
     ]
 
-    events = [r.attributes for r in caplog.records if r.name == "omnigent.startup"]
+    events = [r.attributes for r in caplog.records if r.name == "pantheon.startup"]
     assert [e["event"] for e in events] == [
         "launch_started",
         "session_resolved",
@@ -9714,7 +9714,7 @@ async def test_prepare_codex_terminal_via_daemon_creates_runner_and_ensures_term
     assert all(
         r.session_id == "conv_new"
         for r in caplog.records
-        if r.name == "omnigent.startup" and r.attributes["event"] != "launch_started"
+        if r.name == "pantheon.startup" and r.attributes["event"] != "launch_started"
     )
 
 
@@ -9832,7 +9832,7 @@ async def test_prepare_codex_terminal_via_daemon_live_resume_skips_config_patch(
     ``model_override`` would only change the database for a later cold start and
     silently mislead the user. The helper must return the live terminal and warn
     instead of PATCHing the session. It also must not rewrite the live Codex
-    rollout from Omnigent history while the app-server may be appending to it.
+    rollout from Pantheon history while the app-server may be appending to it.
 
     :param monkeypatch: Pytest monkeypatch fixture.
     :param capsys: Pytest capture fixture.
@@ -9842,9 +9842,9 @@ async def test_prepare_codex_terminal_via_daemon_live_resume_skips_config_patch(
     calls: list[tuple[str, str, object]] = []
     thread_id = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
@@ -9858,10 +9858,10 @@ async def test_prepare_codex_terminal_via_daemon_live_resume_skips_config_patch(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Route Omnigent requests for a live resume.
+        Route Pantheon requests for a live resume.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Pantheon response.
         """
         path = request.url.path
         body: object = json.loads(request.content) if request.content else None
@@ -9870,7 +9870,7 @@ async def test_prepare_codex_terminal_via_daemon_live_resume_skips_config_patch(
             return httpx.Response(
                 200,
                 json={
-                    "labels": {"omnigent.wrapper": "codex-native-ui"},
+                    "labels": {"pantheon.wrapper": "codex-native-ui"},
                     "external_session_id": thread_id,
                 },
             )
@@ -9895,7 +9895,7 @@ async def test_prepare_codex_terminal_via_daemon_live_resume_skips_config_patch(
 
     def client_factory(*args: object, **kwargs: object) -> httpx.AsyncClient:
         """
-        Inject the mock Omnigent transport into clients created by the helper.
+        Inject the mock Pantheon transport into clients created by the helper.
 
         :param args: Positional ``httpx.AsyncClient`` args.
         :param kwargs: Keyword ``httpx.AsyncClient`` args.
@@ -9940,7 +9940,7 @@ async def test_prepare_codex_terminal_hot_resume_does_not_rewrite_rollout(
 
     ``_prepare_codex_terminal`` has an early return when the terminal
     resource is already running. That hot path must not synthesize or
-    rewrite rollout files from Omnigent history because Codex may be appending
+    rewrite rollout files from Pantheon history because Codex may be appending
     to the same JSONL file concurrently.
 
     :param monkeypatch: Pytest monkeypatch fixture.
@@ -9955,9 +9955,9 @@ async def test_prepare_codex_terminal_hot_resume_does_not_rewrite_rollout(
     workspace.mkdir()
     monkeypatch.chdir(workspace)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
@@ -9972,10 +9972,10 @@ async def test_prepare_codex_terminal_hot_resume_does_not_rewrite_rollout(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Serve a codex-native session, live terminal, and Omnigent item history.
+        Serve a codex-native session, live terminal, and Pantheon item history.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Pantheon response.
         """
         path = request.url.path
         calls.append((request.method, path))
@@ -9984,8 +9984,8 @@ async def test_prepare_codex_terminal_hot_resume_does_not_rewrite_rollout(
                 200,
                 json={
                     "labels": {
-                        "omnigent.wrapper": "codex-native-ui",
-                        "omnigent.codex_native.bridge_id": bridge_id,
+                        "pantheon.wrapper": "codex-native-ui",
+                        "pantheon.codex_native.bridge_id": bridge_id,
                     },
                     "external_session_id": thread_id,
                 },
@@ -10012,7 +10012,7 @@ async def test_prepare_codex_terminal_hot_resume_does_not_rewrite_rollout(
 
     def client_factory(*args: object, **kwargs: object) -> httpx.AsyncClient:
         """
-        Inject the mock Omnigent transport into clients created by the helper.
+        Inject the mock Pantheon transport into clients created by the helper.
 
         :param args: Positional ``httpx.AsyncClient`` args.
         :param kwargs: Keyword ``httpx.AsyncClient`` args.
@@ -10084,8 +10084,8 @@ async def test_find_running_codex_terminal_known_misses_relaunch(
     unbound conversation, and stale runner. They let resume bind the
     current runner and launch ``codex resume``.
 
-    :param status_code: HTTP status returned by the Omnigent resource lookup.
-    :param body: Structured Omnigent error body for the lookup.
+    :param status_code: HTTP status returned by the Pantheon resource lookup.
+    :param body: Structured Pantheon error body for the lookup.
     :returns: None.
     """
 
@@ -10094,7 +10094,7 @@ async def test_find_running_codex_terminal_known_misses_relaunch(
         Return a reattach miss response.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Pantheon response.
         """
         assert request.url.path.endswith("/resources/terminals/terminal_codex_main")
         return httpx.Response(status_code, json=body)
@@ -10119,7 +10119,7 @@ async def test_find_running_codex_terminal_unexpected_error_still_raises() -> No
         Return an unexpected server error.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Pantheon response.
         """
         del request
         return httpx.Response(500, text="database unavailable")
@@ -10141,7 +10141,7 @@ async def test_find_running_codex_terminal_generic_errors_still_raise(
     """
     Generic infra failures are not treated as "no terminal".
 
-    :param status_code: HTTP status returned by the Omnigent resource lookup.
+    :param status_code: HTTP status returned by the Pantheon resource lookup.
     :returns: None.
     """
 
@@ -10150,7 +10150,7 @@ async def test_find_running_codex_terminal_generic_errors_still_raise(
         Return a non-reattach failure response.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Pantheon response.
         """
         del request
         return httpx.Response(
@@ -10398,7 +10398,7 @@ def test_attach_with_forwarder_uses_direct_tmux_when_socket_is_local(
         raise AssertionError("WebSocket attach path should not be used")
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main.shutil.which", lambda _name: "/usr/bin/tmux"
+        "pantheon.harnesses.codex_native.main.shutil.which", lambda _name: "/usr/bin/tmux"
     )
     monkeypatch.setattr(codex_native, "_attach_direct_tmux", fake_attach_direct_tmux)
     monkeypatch.setattr(codex_native, "_attach_with_reconnect", fail_attach_with_reconnect)
@@ -10533,7 +10533,7 @@ def test_attach_with_forwarder_closes_active_rotated_session_terminal(
     tmp_path: Path,
 ) -> None:
     """
-    Wrapper exit closes the terminal on the active rotated Omnigent session.
+    Wrapper exit closes the terminal on the active rotated Pantheon session.
 
     Codex ``/clear`` transfers the terminal resource to a replacement
     session. Shutdown must follow the bridge state written by the
@@ -10562,7 +10562,7 @@ def test_attach_with_forwarder_closes_active_rotated_session_terminal(
 
     async def fake_attach_terminal_resource(**_kwargs: object) -> None:
         """
-        Simulate ``/clear`` rotating Omnigent ownership during attach.
+        Simulate ``/clear`` rotating Pantheon ownership during attach.
 
         :returns: None.
         """
@@ -10635,7 +10635,7 @@ def test_attach_terminal_resource_runner_owned_missing_socket_fails_loud(
 
     The CLI should only attach to the runner's tmux socket for this
     shape; if the socket metadata is stale or non-local, falling back to
-    the Omnigent terminal WebSocket would reintroduce CLI-owned terminal IO.
+    the Pantheon terminal WebSocket would reintroduce CLI-owned terminal IO.
 
     :param monkeypatch: Pytest monkeypatch fixture.
     :param tmp_path: Temporary directory used for fake socket paths.
@@ -10651,7 +10651,7 @@ def test_attach_terminal_resource_runner_owned_missing_socket_fails_loud(
         raise AssertionError("Runner-owned Codex attach must not use WebSocket")
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main.shutil.which", lambda _name: "/usr/bin/tmux"
+        "pantheon.harnesses.codex_native.main.shutil.which", lambda _name: "/usr/bin/tmux"
     )
     monkeypatch.setattr(codex_native, "_attach_with_reconnect", fail_attach_with_reconnect)
 
@@ -10687,7 +10687,7 @@ def test_attach_with_forwarder_falls_back_when_tmux_socket_is_not_local(
     tmp_path: Path,
 ) -> None:
     """
-    Non-local runner sockets keep using the Omnigent terminal attach bridge.
+    Non-local runner sockets keep using the Pantheon terminal attach bridge.
 
     This is the remote-runner case: the resource may advertise a socket
     path from another host, but the CLI can only direct-attach when that
@@ -10733,7 +10733,7 @@ def test_attach_with_forwarder_falls_back_when_tmux_socket_is_not_local(
         websocket_attaches.append(attach_url)
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main.shutil.which", lambda _name: "/usr/bin/tmux"
+        "pantheon.harnesses.codex_native.main.shutil.which", lambda _name: "/usr/bin/tmux"
     )
     monkeypatch.setattr(codex_native, "_attach_direct_tmux", fail_attach_direct_tmux)
     monkeypatch.setattr(codex_native, "_attach_with_reconnect", fake_attach_with_reconnect)
@@ -10770,7 +10770,7 @@ def test_session_usage_data_extracts_cumulative_tokens() -> None:
 
     Codex's ``tokenUsage.total`` is cumulative across the thread, so these are
     the session totals; without them codex-native ``session_usage.total_cost_usd``
-    stays 0 (codex produces no ``response.completed`` for the Omnigent relay).
+    stays 0 (codex produces no ``response.completed`` for the Pantheon relay).
     """
     params = {
         "threadId": "thread_123",
@@ -10982,7 +10982,7 @@ def test_usage_coalescer_flush_attaches_model_to_every_post() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent usage posts from the coalescer.
+        Capture Pantheon usage posts from the coalescer.
 
         :param request: HTTP request sent by the coalescer.
         :returns: Accepted response.
@@ -11037,7 +11037,7 @@ def test_usage_coalescer_flush_keeps_unchanged_cached_tokens_with_token_counts()
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent usage posts from the coalescer.
+        Capture Pantheon usage posts from the coalescer.
 
         :param request: HTTP request sent by the coalescer.
         :returns: Accepted response.
@@ -11107,7 +11107,7 @@ def test_usage_coalescer_flush_reattaches_cached_count_when_a_frame_omits_it() -
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Capture Omnigent usage posts from the coalescer.
+        Capture Pantheon usage posts from the coalescer.
 
         :param request: HTTP request sent by the coalescer.
         :returns: Accepted response.
@@ -11376,10 +11376,10 @@ def _transcript_posts(
     session_id: str,
 ) -> list[dict[str, Any]]:
     """
-    Filter Omnigent posts to the ``external_conversation_item`` events for one session.
+    Filter Pantheon posts to the ``external_conversation_item`` events for one session.
 
-    :param posted: All captured Omnigent posts as ``(path, body)`` tuples.
-    :param session_id: Omnigent session id to filter for.
+    :param posted: All captured Pantheon posts as ``(path, body)`` tuples.
+    :param session_id: Pantheon session id to filter for.
     :returns: List of ``external_conversation_item`` body dicts.
     """
     return [
@@ -11395,10 +11395,10 @@ def _registration_posts(
     parent_session_id: str,
 ) -> list[dict[str, Any]]:
     """
-    Filter Omnigent posts to the ``external_codex_subagent_start`` events for a parent.
+    Filter Pantheon posts to the ``external_codex_subagent_start`` events for a parent.
 
-    :param posted: All captured Omnigent posts as ``(path, body)`` tuples.
-    :param parent_session_id: Parent Omnigent session id to filter for.
+    :param posted: All captured Pantheon posts as ``(path, body)`` tuples.
+    :param parent_session_id: Parent Pantheon session id to filter for.
     :returns: List of ``external_codex_subagent_start`` body dicts.
     """
     return [
@@ -11409,15 +11409,15 @@ def _registration_posts(
     ]
 
 
-def _make_omnigent_handler(
+def _make_pantheon_handler(
     posted: list[tuple[str, dict[str, Any]]],
     child_session_id: str = "conv_child",
 ) -> Callable[[httpx.Request], httpx.Response]:
     """
-    Build an Omnigent ``MockTransport`` handler that registers a child session on demand.
+    Build an Pantheon ``MockTransport`` handler that registers a child session on demand.
 
-    :param posted: Mutable list collecting all captured Omnigent requests.
-    :param child_session_id: Omnigent child session id to return for
+    :param posted: Mutable list collecting all captured Pantheon requests.
+    :param child_session_id: Pantheon child session id to return for
         ``external_codex_subagent_start`` events.
     :returns: Request handler for ``httpx.MockTransport``.
     """
@@ -11427,7 +11427,7 @@ def _make_omnigent_handler(
         Capture the request and return the appropriate mock response.
 
         :param request: Incoming HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Pantheon response.
         """
         body = json.loads(request.content)
         posted.append((request.url.path, body))
@@ -11488,7 +11488,7 @@ def test_forwarder_dedupes_replay_and_live_child_item(
             app_server_url=str(tmp_path / "app-server.sock"),
             thread_id="thread_parent",
             client=codex_client,  # type: ignore[arg-type]
-            ap_transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            ap_transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         )
 
     asyncio.run(run())
@@ -11527,13 +11527,13 @@ def test_forwarder_registers_subagent_activity_before_child_events(
             app_server_url=str(tmp_path / "app-server.sock"),
             thread_id="thread_parent",
             client=codex_client,  # type: ignore[arg-type]
-            ap_transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            ap_transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         )
 
     asyncio.run(run())
 
     registrations = _registration_posts(posted, "conv_parent")
-    assert registrations, "subAgentActivity(kind=started) must create an Omnigent child session"
+    assert registrations, "subAgentActivity(kind=started) must create an Pantheon child session"
     assert registrations[0]["data"]["thread_id"] == "thread_child"
     child_posts = _transcript_posts(posted, "conv_child")
     assert [post["data"]["item_data"]["content"][0]["text"] for post in child_posts] == [
@@ -11547,7 +11547,7 @@ def test_forwarder_does_not_double_write_stable_id_item_delivered_twice(
 ) -> None:
     """
     A child item with a stable ``id`` posted twice in the same turn is
-    written to Omnigent only once.
+    written to Pantheon only once.
 
     This is the primary stable-id dedup case: the same ``item/completed``
     event may arrive once from the backfill replay and once live. The
@@ -11582,7 +11582,7 @@ def test_forwarder_does_not_double_write_stable_id_item_delivered_twice(
         """
         async with httpx.AsyncClient(
             base_url="http://127.0.0.1:8000",
-            transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         ) as client:
             uc = codex_native_forwarder._SessionUsageCoalescer(client, "conv_parent")
             for _ in range(2):
@@ -11614,12 +11614,12 @@ def test_forwarder_child_thread_started_does_not_rotate_parent_session(
 ) -> None:
     """
     A ``thread/started`` event from a Codex AgentControl child does not
-    rotate the parent Omnigent session.
+    rotate the parent Pantheon session.
 
     Native ``/clear`` starts a new top-level thread and must rotate.
     Child threads also emit ``thread/started`` when they begin — those
     events carry ``source.subAgent.thread_spawn`` and must be ignored
-    by the rotation check, otherwise the parent's Omnigent session would be
+    by the rotation check, otherwise the parent's Pantheon session would be
     replaced every time a child starts.
 
     The test fails if ``_maybe_rotate_session_on_thread_started`` returns
@@ -11655,7 +11655,7 @@ def test_forwarder_child_thread_started_does_not_rotate_parent_session(
         """
         async with httpx.AsyncClient(
             base_url="http://127.0.0.1:8000",
-            transport=httpx.MockTransport(_make_omnigent_handler(ap_posts)),
+            transport=httpx.MockTransport(_make_pantheon_handler(ap_posts)),
         ) as ap_client:
             target = codex_native_forwarder._ForwarderTarget(
                 session_id="conv_parent",
@@ -11681,7 +11681,7 @@ def test_forwarder_child_thread_started_does_not_rotate_parent_session(
         "Expected child thread/started to NOT rotate the parent session; "
         "it rotated. _thread_started_is_subagent guard is missing or broken."
     )
-    # No Omnigent calls should have been made during rotation detection.
+    # No Pantheon calls should have been made during rotation detection.
     assert ap_posts == []
 
 
@@ -11690,7 +11690,7 @@ def test_forwarder_routes_live_child_items_to_child_session(
 ) -> None:
     """
     Live ``item/completed`` events for a known child thread are routed
-    to the child Omnigent session, not the parent.
+    to the child Pantheon session, not the parent.
 
     Once a child thread is registered in ``forwarder_state.subagents_by_thread``,
     the routing layer must direct any event carrying the child's ``threadId``
@@ -11713,7 +11713,7 @@ def test_forwarder_routes_live_child_items_to_child_session(
         """
         async with httpx.AsyncClient(
             base_url="http://127.0.0.1:8000",
-            transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         ) as client:
             await codex_native_forwarder._handle_event(
                 client,
@@ -11772,7 +11772,7 @@ def test_forwarder_collab_item_started_registers_child_before_completed(
         """
         async with httpx.AsyncClient(
             base_url="http://127.0.0.1:8000",
-            transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         ) as client:
             await codex_native_forwarder._handle_event(
                 client,
@@ -11912,7 +11912,7 @@ def test_forwarder_resolves_child_thread_elicitation_on_child_session(
     A child-thread elicitation resolves on the child session, not the parent.
 
     When a collab child thread raises an elicitation, the approval card is
-    published on the child Omnigent session (``route_session_id``). Codex's
+    published on the child Pantheon session (``route_session_id``). Codex's
     ``serverRequest/resolved`` must clear it on that same child session;
     resolving on the parent leaves the child's card stuck for any web user
     watching the child.
@@ -11940,7 +11940,7 @@ def test_forwarder_resolves_child_thread_elicitation_on_child_session(
         Hold the child hook open; record the session path other events post to.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent event response for non-hook posts.
+        :returns: Pantheon event response for non-hook posts.
         """
         if request.url.path.endswith("/hooks/codex-elicitation-request"):
             hook_started.set()
@@ -12072,13 +12072,13 @@ def test_clone_codex_rollout_rewrites_id_and_structural_cwd_into_clone_home(
     workspace, the rollout lands in the CLONE's CODEX_HOME under the
     target id, and record order is preserved.
     """
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     source_thread = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     target_thread = "019eaa11-1111-7222-8333-444455556666"
@@ -12131,13 +12131,13 @@ def test_clone_codex_rollout_leaves_historical_cwd_untouched(
     workspace; rewriting them would fabricate history. Only the two
     structural fields move.
     """
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     source_thread = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     target_thread = "019eaa11-1111-7222-8333-444455556666"
@@ -12183,13 +12183,13 @@ def test_clone_codex_rollout_leaves_source_untouched(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The source rollout is read-only — cloning never mutates it."""
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     source_thread = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     source_cwd = "/repo/worktree-source"
@@ -12224,13 +12224,13 @@ def test_clone_codex_rollout_returns_none_when_source_missing(
     the source rollout must not strand the clone pointing at a missing
     thread.
     """
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     clone_home = codex_home_for_bridge_dir(bridge_dir_for_bridge_id("conv_clone"))
 
@@ -12254,13 +12254,13 @@ def test_clone_codex_rollout_returns_none_for_unsafe_target_id(
     Guards against path traversal via the minted id being interpolated
     into the rollout filename.
     """
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     source_thread = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     source_home = codex_home_for_bridge_dir(bridge_dir_for_bridge_id("conv_source"))
@@ -12298,13 +12298,13 @@ def test_clone_codex_rollout_declines_source_whose_last_turn_used_another_model(
     cloned: bool,
 ) -> None:
     """A fork launching on a model other than the source's last turn is not cloned."""
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native.bridge import (
         bridge_dir_for_bridge_id,
         codex_home_for_bridge_dir,
     )
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
+        "pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "bridges"
     )
     source_thread = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     source_home = codex_home_for_bridge_dir(bridge_dir_for_bridge_id("conv_source"))
@@ -12389,7 +12389,7 @@ async def test_ensure_local_codex_resume_rollout_replays_before_history_fetch(
             external_session_id=thread_id,
             codex_home=codex_home,
             workspace=tmp_path.resolve(),
-            model_provider="omnigent_databricks",
+            model_provider="pantheon_databricks",
             codex_path=None,
         )
 
@@ -12444,7 +12444,7 @@ async def test_ensure_local_codex_resume_rollout_restores_a_zip_outside_the_work
                 external_session_id="019e96aa-0be2-7343-8d3b-6f914d60936b",
                 codex_home=codex_home,
                 workspace=workspace,
-                model_provider="omnigent_databricks",
+                model_provider="pantheon_databricks",
                 codex_path=None,
             )
             assert expected.read_bytes() == zip_bytes
@@ -12463,15 +12463,15 @@ async def test_ensure_local_codex_resume_rollout_restores_a_zip_outside_the_work
 
 
 @pytest.mark.asyncio
-async def test_ensure_local_codex_resume_rollout_synthesizes_omnigent_history(
+async def test_ensure_local_codex_resume_rollout_synthesizes_pantheon_history(
     tmp_path: Path,
 ) -> None:
     """
-    Cross-machine Codex resume rebuilds a local rollout from Omnigent history.
+    Cross-machine Codex resume rebuilds a local rollout from Pantheon history.
 
-    The server can know the Omnigent conversation and Codex thread id while the
+    The server can know the Pantheon conversation and Codex thread id while the
     current host has no ``$CODEX_HOME/sessions/.../rollout-*-<thread>.jsonl``.
-    This helper must fetch committed Omnigent items, follow pagination, and write
+    This helper must fetch committed Pantheon items, follow pagination, and write
     the response items before ``codex resume <thread>`` launches. If it only
     checked for local rollout state, this test would leave no file to read.
 
@@ -12536,7 +12536,7 @@ async def test_ensure_local_codex_resume_rollout_synthesizes_omnigent_history(
         Serve two chronological item pages.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Pantheon response.
         """
         requested_urls.append(str(request.url))
         assert request.url.path == "/v1/sessions/conv_codex/items"
@@ -12557,7 +12557,7 @@ async def test_ensure_local_codex_resume_rollout_synthesizes_omnigent_history(
             external_session_id=thread_id,
             codex_home=codex_home,
             workspace=workspace.resolve(),
-            model_provider="omnigent_databricks",
+            model_provider="pantheon_databricks",
             codex_path=None,
         )
 
@@ -12587,7 +12587,7 @@ async def test_ensure_local_codex_resume_rollout_synthesizes_omnigent_history(
     # when model_provider is absent (verified against codex 0.136.0).
     assert records[0]["payload"]["timestamp"] == records[0]["timestamp"]
     assert records[0]["payload"]["cli_version"] == "0.0.0"
-    assert records[0]["payload"]["model_provider"] == "omnigent_databricks"
+    assert records[0]["payload"]["model_provider"] == "pantheon_databricks"
     assert records[1]["payload"]["turn_id"] == "turn_1"
     assert records[1]["payload"]["cwd"] == str(workspace.resolve())
     assert records[2]["payload"] == {
@@ -12651,7 +12651,7 @@ async def test_ensure_local_codex_resume_rollout_refreshes_existing_from_server(
     Codex cold resume refreshes an existing rollout from server history.
 
     The server transcript is authoritative on cold resume. A stale local
-    rollout must be atomically replaced with the committed Omnigent items
+    rollout must be atomically replaced with the committed Pantheon items
     instead of silently preserving divergent history.
 
     :param tmp_path: Temporary directory for isolated ``CODEX_HOME``.
@@ -12669,10 +12669,10 @@ async def test_ensure_local_codex_resume_rollout_refreshes_existing_from_server(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Serve the authoritative Omnigent history.
+        Serve the authoritative Pantheon history.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent item page.
+        :returns: Mock Pantheon item page.
         """
         nonlocal requested
         requested = True
@@ -12703,7 +12703,7 @@ async def test_ensure_local_codex_resume_rollout_refreshes_existing_from_server(
             external_session_id=thread_id,
             codex_home=codex_home,
             workspace=workspace,
-            model_provider="omnigent_databricks",
+            model_provider="pantheon_databricks",
             codex_path=None,
         )
 
@@ -12741,7 +12741,7 @@ async def test_ensure_local_codex_resume_rollout_empty_server_history_wins(
             external_session_id=thread_id,
             codex_home=codex_home,
             workspace=(tmp_path / "workspace").resolve(),
-            model_provider="omnigent_databricks",
+            model_provider="pantheon_databricks",
             codex_path=None,
         )
 
@@ -12795,7 +12795,7 @@ async def test_ensure_local_codex_resume_rollout_uses_unique_atomic_temp_files(
                 external_session_id=thread_id,
                 codex_home=codex_home,
                 workspace=(tmp_path / "workspace").resolve(),
-                model_provider="omnigent_databricks",
+                model_provider="pantheon_databricks",
                 codex_path=None,
             )
 
@@ -12833,7 +12833,7 @@ async def test_ensure_local_codex_resume_rollout_falls_back_when_server_unavaila
             external_session_id=thread_id,
             codex_home=codex_home,
             workspace=(tmp_path / "workspace").resolve(),
-            model_provider="omnigent_databricks",
+            model_provider="pantheon_databricks",
             codex_path=None,
         )
 
@@ -12868,7 +12868,7 @@ async def test_ensure_local_codex_resume_rollout_does_not_fallback_on_4xx(
                 external_session_id=thread_id,
                 codex_home=codex_home,
                 workspace=(tmp_path / "workspace").resolve(),
-                model_provider="omnigent_databricks",
+                model_provider="pantheon_databricks",
                 codex_path=None,
             )
 
@@ -12906,7 +12906,7 @@ async def test_ensure_local_codex_resume_rollout_rejects_invalid_local_fallback(
                 external_session_id=thread_id,
                 codex_home=codex_home,
                 workspace=(tmp_path / "workspace").resolve(),
-                model_provider="omnigent_databricks",
+                model_provider="pantheon_databricks",
                 codex_path=None,
             )
 
@@ -12940,7 +12940,7 @@ async def test_ensure_local_codex_resume_rollout_rejects_non_object_server_item(
                 external_session_id=thread_id,
                 codex_home=codex_home,
                 workspace=(tmp_path / "workspace").resolve(),
-                model_provider="omnigent_databricks",
+                model_provider="pantheon_databricks",
                 codex_path=None,
             )
 
@@ -13010,23 +13010,23 @@ async def test_ensure_local_codex_resume_rollout_rejects_malformed_tool_history(
     message: str,
 ) -> None:
     """
-    Codex rollout synthesis fails loudly for corrupt Omnigent tool history.
+    Codex rollout synthesis fails loudly for corrupt Pantheon tool history.
 
-    Tool call ``arguments`` and tool ``output`` are required Omnigent string
+    Tool call ``arguments`` and tool ``output`` are required Pantheon string
     fields. Missing values must not be invented as ``{}`` or ``""``,
     because Codex would then resume a tool history that never happened.
 
     :param tmp_path: Temporary directory for isolated ``CODEX_HOME``.
-    :param bad_item: Malformed Omnigent item to serve.
+    :param bad_item: Malformed Pantheon item to serve.
     :param message: Expected diagnostic substring.
     """
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Serve malformed Omnigent history.
+        Serve malformed Pantheon history.
 
         :param request: Incoming mock HTTP request.
-        :returns: Mock Omnigent item page.
+        :returns: Mock Pantheon item page.
         """
         assert request.url.path == "/v1/sessions/conv_codex/items"
         return httpx.Response(200, json={"data": [bad_item], "has_more": False})
@@ -13040,7 +13040,7 @@ async def test_ensure_local_codex_resume_rollout_rejects_malformed_tool_history(
                 external_session_id="019e96aa-0be2-7343-8d3b-6f914d60936b",
                 codex_home=tmp_path / "codex-home",
                 workspace=(tmp_path / "workspace").resolve(),
-                model_provider="omnigent_databricks",
+                model_provider="pantheon_databricks",
                 codex_path=None,
             )
 
@@ -13061,13 +13061,13 @@ async def test_ensure_local_codex_resume_rollout_rejects_unsafe_thread_id(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Fail if Omnigent history is fetched for an unsafe thread id.
+        Fail if Pantheon history is fetched for an unsafe thread id.
 
         :param request: Incoming mock HTTP request.
         :returns: Never returns.
         """
         del request
-        raise AssertionError("unsafe thread id should be rejected before Omnigent fetch")
+        raise AssertionError("unsafe thread id should be rejected before Pantheon fetch")
 
     transport = httpx.MockTransport(handler)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -13078,7 +13078,7 @@ async def test_ensure_local_codex_resume_rollout_rejects_unsafe_thread_id(
                 external_session_id="../../etc/passwd",
                 codex_home=tmp_path / "codex-home",
                 workspace=(tmp_path / "workspace").resolve(),
-                model_provider="omnigent_databricks",
+                model_provider="pantheon_databricks",
                 codex_path=None,
             )
 
@@ -13690,8 +13690,8 @@ def test_resolve_native_codex_launch_no_provider_sets_login_fallback_summary(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """No configured provider -> summary names the login fallback (#2745)."""
-    from omnigent.onboarding import ambient, detected, provider_config
-    from omnigent.runtime import workflow
+    from pantheon.onboarding import ambient, detected, provider_config
+    from pantheon.runtime import workflow
 
     monkeypatch.setattr(provider_config, "load_config", dict)
     monkeypatch.setattr(ambient, "codex_config_detection", lambda: None)
@@ -13711,7 +13711,7 @@ def test_resolve_native_codex_launch_databricks_provider_sets_summary(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A Databricks provider default -> summary names the ucode profile (#2745)."""
-    from omnigent.onboarding import ambient, detected, provider_config
+    from pantheon.onboarding import ambient, detected, provider_config
 
     entry = SimpleNamespace(kind=provider_config.DATABRICKS_KIND, profile="my-profile")
     monkeypatch.setattr(provider_config, "load_config", dict)
@@ -13730,11 +13730,11 @@ def test_resolve_native_codex_launch_databricks_provider_sets_summary(
 def test_resolve_native_codex_launch_connect_broker_managed_host(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """No configured provider, but a managed connect host (host-only [omnigent]
+    """No configured provider, but a managed connect host (host-only [pantheon]
     profile + broker sidecar) routes Codex through the gateway with broker auth."""
-    from omnigent.inner import databricks_executor
-    from omnigent.onboarding import ambient, detected, provider_config
-    from omnigent.runtime import workflow
+    from pantheon.inner import databricks_executor
+    from pantheon.onboarding import ambient, detected, provider_config
+    from pantheon.runtime import workflow
 
     # Everything unconfigured, so resolution reaches the last-resort branch.
     monkeypatch.setattr(provider_config, "load_config", dict)
@@ -13743,13 +13743,13 @@ def test_resolve_native_codex_launch_connect_broker_managed_host(
     monkeypatch.setattr(detected, "effective_config_with_detected", lambda cfg: {})
     monkeypatch.setattr(provider_config, "default_provider_for_harness", lambda cfg, harness: None)
     monkeypatch.setattr(workflow, "_load_global_auth", lambda: None)
-    # Managed connect signal: [omnigent] profile host + broker sidecar present.
+    # Managed connect signal: [pantheon] profile host + broker sidecar present.
     monkeypatch.setattr(
         databricks_executor, "_read_databrickscfg_host", lambda profile: "https://ws.example"
     )
     monkeypatch.setattr(
-        "omnigent.host.databricks_credential.broker_token_command",
-        lambda host, *a, **k: "python3 -m omnigent.host.databricks_credential token --coords /x",
+        "pantheon.host.databricks_credential.broker_token_command",
+        lambda host, *a, **k: "python3 -m pantheon.host.databricks_credential token --coords /x",
     )
     monkeypatch.setattr(
         codex_native_app_server,
@@ -13770,9 +13770,9 @@ def test_resolve_native_codex_launch_no_broker_sidecar_falls_back_to_login(
 ) -> None:
     """No broker sidecar (e.g. a laptop) → connect-broker branch is skipped and
     Codex falls back to CLI login, so non-sandbox auth is untouched."""
-    from omnigent.inner import databricks_executor
-    from omnigent.onboarding import ambient, detected, provider_config
-    from omnigent.runtime import workflow
+    from pantheon.inner import databricks_executor
+    from pantheon.onboarding import ambient, detected, provider_config
+    from pantheon.runtime import workflow
 
     monkeypatch.setattr(provider_config, "load_config", dict)
     monkeypatch.setattr(ambient, "codex_config_detection", lambda: None)
@@ -13784,7 +13784,7 @@ def test_resolve_native_codex_launch_no_broker_sidecar_falls_back_to_login(
         databricks_executor, "_read_databrickscfg_host", lambda profile: "https://ws.example"
     )
     monkeypatch.setattr(
-        "omnigent.host.databricks_credential.broker_token_command", lambda host, *a, **k: None
+        "pantheon.host.databricks_credential.broker_token_command", lambda host, *a, **k: None
     )
 
     launch = codex_native_app_server.resolve_native_codex_launch(model=None)
@@ -13796,9 +13796,9 @@ def test_codex_discover_thread_and_forward_writes_routing_summary_on_timeout(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A startup timeout records the launch routing summary in the bridge error (#2745)."""
-    from omnigent.harnesses.codex_native import forwarder as _fwd
-    from omnigent.harnesses.codex_native.bridge import read_bridge_startup_error
-    from omnigent.runner.native import orchestration as native_orch
+    from pantheon.harnesses.codex_native import forwarder as _fwd
+    from pantheon.harnesses.codex_native.bridge import read_bridge_startup_error
+    from pantheon.runner.native import orchestration as native_orch
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
@@ -13844,9 +13844,9 @@ def test_codex_discover_thread_login_required_records_error_before_waiting(
     immediately with an actionable message instead of burning the 30s
     thread-start timeout (the "Codex TUI never started a thread" hang).
     """
-    from omnigent.harnesses.codex_native import forwarder as _fwd
-    from omnigent.harnesses.codex_native.bridge import read_bridge_startup_error
-    from omnigent.runner.native import orchestration as native_orch
+    from pantheon.harnesses.codex_native import forwarder as _fwd
+    from pantheon.harnesses.codex_native.bridge import read_bridge_startup_error
+    from pantheon.runner.native import orchestration as native_orch
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
@@ -13898,12 +13898,12 @@ def test_codex_discover_thread_login_required_clears_error_on_thread_start(
     attached terminal starts the thread, and the stale fail-fast cause must
     not shadow the now-working bridge state.
     """
-    from omnigent.harnesses.codex_native import forwarder as _fwd
-    from omnigent.harnesses.codex_native.bridge import (
+    from pantheon.harnesses.codex_native import forwarder as _fwd
+    from pantheon.harnesses.codex_native.bridge import (
         read_bridge_startup_error,
         read_bridge_state,
     )
-    from omnigent.runner.native import orchestration as native_orch
+    from pantheon.runner.native import orchestration as native_orch
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()

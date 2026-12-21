@@ -10,10 +10,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.git_providers import reset_for_tests
-from omnigent.runner.git_providers import gitlab as module
-from omnigent.runner.gitlab_client import GitLabClient, GitLabError, GitLabTimeoutError
-from omnigent.runner.session_prs import PullRequestRef
+from pantheon.git_providers import reset_for_tests
+from pantheon.runner.git_providers import gitlab as module
+from pantheon.runner.gitlab_client import GitLabClient, GitLabError, GitLabTimeoutError
+from pantheon.runner.session_prs import PullRequestRef
 
 URL = "https://gitlab.com/team/sub/project/-/merge_requests/7"
 HEAD, BASE = "a" * 40, "b" * 40
@@ -225,7 +225,7 @@ def test_deleted_fork_hides_head_repository_with_warning(root: str, api: Mock, m
 def test_discovery_accepts_project_path_case(
     root: str, api: Mock, mr: dict, remote_project: str
 ) -> None:
-    from omnigent.runner import pr_resource
+    from pantheon.runner import pr_resource
 
     subprocess.run(
         [
@@ -255,10 +255,10 @@ def test_attached_mr_and_title_accept_project_path_case(
     tmp_path: Path,
     stored_mixed_case: bool,
 ) -> None:
-    from omnigent.runner import pr_resource
-    from omnigent.runner.session_prs import SessionPrRegistry
+    from pantheon.runner import pr_resource
+    from pantheon.runner.session_prs import SessionPrRegistry
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     mixed_url = URL.replace("team/sub/project", "Team/Sub/Project")
     reference = ref()
     if stored_mixed_case:
@@ -296,7 +296,7 @@ def test_fork_mr_discovery_follows_push_remote_precedence(
     token_host: str | None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.runner import pr_resource
+    from pantheon.runner import pr_resource
 
     if token_host:
         monkeypatch.setenv("GITLAB_HOST", token_host)
@@ -331,7 +331,7 @@ def test_fork_mr_discovery_follows_push_remote_precedence(
 
 
 def test_https_username_remote_resolves_through_generic_panel(root: str, api: Mock) -> None:
-    from omnigent.runner import pr_resource
+    from pantheon.runner import pr_resource
 
     subprocess.run(
         [
@@ -409,9 +409,9 @@ def test_no_current_mr_is_an_authenticated_empty_state(root: str, api: Mock) -> 
 def test_discovery_failure_preserves_successful_project_access(
     root: str, api: Mock, mr: dict, monkeypatch: pytest.MonkeyPatch, problem: str, message: str
 ) -> None:
-    from omnigent.runner import pr_resource
+    from pantheon.runner import pr_resource
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(Path(root) / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(Path(root) / "data"))
 
     def list_response(path: str, **_query):
         if "fork%2Fsub%2Fproject" in path:
@@ -676,9 +676,9 @@ def test_incomplete_pinned_diff_echoes_the_verified_revisions(
 def test_panel_pinned_reads_route_to_the_gitlab_revisions(
     root: str, api: Mock, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from omnigent.runner import pr_resource
+    from pantheon.runner import pr_resource
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     session = "gitlab-pinned"
     pr_resource.update_session_pr(root, session, URL, "attach")
     pinned = {"session_id": session, "pr_url": URL, "head_sha": HEAD, "base_sha": BASE}
@@ -775,7 +775,7 @@ def test_title_timeout_contract(root: str, api: Mock, lookup: str) -> None:
 def test_public_timeouts_are_actionable_and_titles_keep_timeout_signal(
     root: str, monkeypatch: pytest.MonkeyPatch, operation: str, expired: bool
 ) -> None:
-    from omnigent.runner import gitlab_client
+    from pantheon.runner import gitlab_client
 
     monkeypatch.setattr(gitlab_client, "REQUEST_BUDGET_SECONDS", -1 if expired else 8)
     run = Mock(side_effect=subprocess.TimeoutExpired(["glab"], 8))
@@ -798,10 +798,10 @@ def test_outside_checkout_still_serves_manually_linked_mr(tmp_path: Path, api: M
 def test_commit_history_is_refused_for_merge_requests(
     root: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from omnigent.runner import pr_resource
-    from omnigent.runner.session_prs import SessionPrRegistry
+    from pantheon.runner import pr_resource
+    from pantheon.runner.session_prs import SessionPrRegistry
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     SessionPrRegistry("gitlab-commits").record([ref()], relationship="attached", source="test")
     assert module.PULL_REQUESTS.capabilities.commit_history is False
     message = "Listing commits is not supported for GitLab merge request"
@@ -848,10 +848,10 @@ def test_binary_or_metadata_only_file_is_listed_without_text_patch(
 def test_generic_panel_inference_attach_selection_files_and_removal(
     root: str, api: Mock, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from omnigent.runner import pr_resource
-    from omnigent.runner.session_prs import SessionPrRegistry
+    from pantheon.runner import pr_resource
+    from pantheon.runner.session_prs import SessionPrRegistry
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     session = "gitlab-panel"
     info = pr_resource.pr_info(root, session_id=session)
     assert info["pr"]["url"] == URL and info["provider"] == "gitlab"
@@ -887,10 +887,10 @@ def test_generic_panel_inference_attach_selection_files_and_removal(
 def test_generic_attach_failure_does_not_persist(
     root: str, api: Mock, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from omnigent.runner import pr_resource
-    from omnigent.runner.session_prs import SessionPrRegistry
+    from pantheon.runner import pr_resource
+    from pantheon.runner.session_prs import SessionPrRegistry
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     api.object.side_effect = GitLabError("Access denied")
     with pytest.raises(ValueError, match="Access denied"):
         pr_resource.update_session_pr(root, "gitlab-panel", URL, "attach")
@@ -902,11 +902,11 @@ def test_generic_attach_failure_does_not_persist(
 def test_private_port_remote_resolves_through_generic_panel(
     root: str, api: Mock, mr: dict, monkeypatch: pytest.MonkeyPatch, auth_source: str, ssh: bool
 ) -> None:
-    from omnigent.runner import pr_resource
+    from pantheon.runner import pr_resource
 
     host = "git.example.test:8443"
     if auth_source == "glab":
-        monkeypatch.setenv("OMNIGENT_GIT_PROVIDER_GITLAB_HOSTS", host)
+        monkeypatch.setenv("PANTHEON_GIT_PROVIDER_GITLAB_HOSTS", host)
     else:
         monkeypatch.setenv(auth_source, host)
         monkeypatch.setenv("GITLAB_TOKEN", "test-token")
@@ -942,7 +942,7 @@ def test_invalid_identity_or_state_is_not_served(
     root: str, api: Mock, mr: dict, fields: dict, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv(
-        "OMNIGENT_GIT_PROVIDER_GITLAB_HOSTS", "git.example.test:8443,gitlab.com:8443"
+        "PANTHEON_GIT_PROVIDER_GITLAB_HOSTS", "git.example.test:8443,gitlab.com:8443"
     )
     mr.update(fields)
     info = module.PULL_REQUESTS.reference_info(root, ref())

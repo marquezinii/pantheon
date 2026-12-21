@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.server.session_sharing import LEVEL_SPACE_TEMPLATE
-from omnigent.spaces.access import (
+from pantheon.db.db_models import workspace_scope
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from pantheon.server.session_sharing import LEVEL_SPACE_TEMPLATE
+from pantheon.spaces.access import (
     FULL_ACCESS,
     NO_ACCESS,
     PermissionStoreSpaceAccess,
@@ -18,10 +18,10 @@ from omnigent.spaces.access import (
     SpacePermissions,
     workspace_registrations,
 )
-from omnigent.spaces.accounts import DeletedAccountSpaces
-from omnigent.spaces.service import SpaceService, SpaceViewer
-from omnigent.stores.space_store import NotFound
-from omnigent.stores.space_store.local import LocalSpaceStore
+from pantheon.spaces.accounts import DeletedAccountSpaces
+from pantheon.spaces.service import SpaceService, SpaceViewer
+from pantheon.stores.space_store import NotFound
+from pantheon.stores.space_store.local import LocalSpaceStore
 from tests.spaces.grant_store import SpaceGrantStore
 
 ALICE, BOB, CAROL = "alice@example.com", "bob@example.com", "carol@example.com"
@@ -230,7 +230,7 @@ def test_a_space_belongs_to_its_owner_only_in_the_workspace_it_was_made_in(
         # registration in both, so only the workspace tells the spaces apart.
         from sqlalchemy import update
 
-        from omnigent.db.db_models import SqlUser
+        from pantheon.db.db_models import SqlUser
 
         for workspace in (1, 2):
             with workspace_scope(workspace):
@@ -287,10 +287,10 @@ def test_registrations_are_read_a_bounded_number_to_a_statement_and_once_per_blo
     # The SQL store reads each account as a column of its own, so many accounts are read a
     # bounded number to a statement; within one block each account is read at most once, and an
     # account found missing is remembered as missing, not read again.
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.spaces import access as access_module
-    from omnigent.spaces.access import account_registrations, one_registration_read
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.spaces import access as access_module
+    from pantheon.spaces.access import account_registrations, one_registration_read
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
     from tests._helpers.statements import recorded_statements
 
     store = SqlAlchemyPermissionStore(db_uri)

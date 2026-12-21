@@ -18,19 +18,19 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_EDIT
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
 
 pytestmark = pytest.mark.asyncio
 
-_HANDLER = "omnigent.policies.builtins.safety.ask_on_os_tools"
+_HANDLER = "pantheon.policies.builtins.safety.ask_on_os_tools"
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -88,8 +88,8 @@ def auth_app(
     :param monkeypatch: Isolate the app's policy registry from other tests.
     :returns: A :class:`FastAPI` instance with auth and policy routes.
     """
-    from omnigent.policies import registry as policy_registry
-    from omnigent.server.auth import UnifiedAuthProvider
+    from pantheon.policies import registry as policy_registry
+    from pantheon.server.auth import UnifiedAuthProvider
 
     # ASGITransport skips lifespan, which normally initializes the registry.
     monkeypatch.setattr(policy_registry, "_registry", [])

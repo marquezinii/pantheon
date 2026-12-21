@@ -18,20 +18,20 @@ from pathlib import Path
 import psutil
 import pytest
 
-from omnigent.inner import _posix_shell_request as shell_request
-from omnigent.inner._posix_shell_request import StandaloneShellRequest
-from omnigent.inner._proc import process_alive
-from omnigent.inner.async_utils import run_sync_cleanup
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.os_env import (
+from pantheon.inner import _posix_shell_request as shell_request
+from pantheon.inner._posix_shell_request import StandaloneShellRequest
+from pantheon.inner._proc import process_alive
+from pantheon.inner.async_utils import run_sync_cleanup
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.os_env import (
     CallerProcessOSEnvironment,
     _HelperProcessClient,
     create_os_environment,
 )
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.runner.tool_dispatch import _execute_os_env_tool
-from omnigent.runtime.filesystem_registry import AgentEditFilesystemRegistry
-from omnigent.spec.types import AgentSpec
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.runner.tool_dispatch import _execute_os_env_tool
+from pantheon.runtime.filesystem_registry import AgentEditFilesystemRegistry
+from pantheon.spec.types import AgentSpec
 from tests._helpers.polling import poll_until_async
 from tests._helpers.shell_lifecycle import detached_output_command
 
@@ -362,7 +362,7 @@ async def test_real_standalone_shells_refresh_cwd_environment_and_masks(
     other.mkdir()
     spec = _spec(workspace, backend)
     assert spec.os_env is not None and spec.os_env.sandbox is not None
-    spec.os_env.sandbox.env_passthrough = ["OMNIGENT_TEST_SHELL_VALUE", "SHLVL"]
+    spec.os_env.sandbox.env_passthrough = ["PANTHEON_TEST_SHELL_VALUE", "SHLVL"]
     monkeypatch.setenv("SHLVL", "7")
     registry = SessionResourceRegistry()
     execute = partial(
@@ -370,8 +370,8 @@ async def test_real_standalone_shells_refresh_cwd_environment_and_masks(
     )
     try:
         for value in ("first", "second"):
-            monkeypatch.setenv("OMNIGENT_TEST_SHELL_VALUE", value)
-            command = 'printf "%s|%s" "$OMNIGENT_TEST_SHELL_VALUE" "$SHLVL"'
+            monkeypatch.setenv("PANTHEON_TEST_SHELL_VALUE", value)
+            command = 'printf "%s|%s" "$PANTHEON_TEST_SHELL_VALUE" "$SHLVL"'
             legacy = create_os_environment(spec.os_env)
             assert legacy is not None
             try:

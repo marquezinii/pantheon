@@ -18,37 +18,37 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.db.account_authority import account_authority_scope, current_account_user
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.entities import Conversation
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.beta import tools as beta_tools
-from omnigent.factory.notifications import FactoryNotifications, TurnActor
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.mcp_selection import FACTORY_MCP_SELECTION, FACTORY_MCP_SERVICE, MCP_SELECTION_HEADER
-from omnigent.planes.api import TurnDeliveryRequest
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import session_hooks
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, UnifiedAuthProvider
-from omnigent.server.feature_flags import (
+from pantheon.db.account_authority import account_authority_scope, current_account_user
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.entities import Conversation
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory.beta import tools as beta_tools
+from pantheon.factory.notifications import FactoryNotifications, TurnActor
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.mcp_selection import FACTORY_MCP_SELECTION, FACTORY_MCP_SERVICE, MCP_SELECTION_HEADER
+from pantheon.planes.api import TurnDeliveryRequest
+from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import session_hooks
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_EDIT, UnifiedAuthProvider
+from pantheon.server.feature_flags import (
     Feature,
     FeatureFlags,
     factory_enabled,
     resolve_feature_flags,
 )
-from omnigent.server.mcp_registry import McpRegistryConfig, McpService
-from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
-from omnigent.server.routes._sessions.helpers import _record_daily_cost
-from omnigent.server.session_mcp_selection import RegistryMcpSelection
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.server.mcp_registry import McpRegistryConfig, McpService
+from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL
+from pantheon.server.routes._sessions.helpers import _record_daily_cost
+from pantheon.server.session_mcp_selection import RegistryMcpSelection
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.budgets import budget
 from tests.server.helpers import create_test_agent, create_test_session
@@ -127,7 +127,7 @@ async def _rpc(
     return await client.post(
         f"/v1/mcp/{FACTORY_MCP_SERVICE}",
         headers={
-            "X-Omnigent-Session-Id": session_id,
+            "X-Pantheon-Session-Id": session_id,
             RUNNER_TUNNEL_TOKEN_HEADER: TOKEN,
             **headers,
         },
@@ -144,7 +144,7 @@ async def test_sessions_get_factory_tools_only_when_both_gates_are_open(
     app, client, session_id = await make(features, opted_in=opted_in)
     if registered:
         app.state.factory.register_tool_provider(_Tools())
-    external_selection = {"omnigent.mcp_service.omnigent_factory": "1"}
+    external_selection = {"pantheon.mcp_service.pantheon_factory": "1"}
     SqlAlchemyConversationStore(db_uri).set_labels(session_id, external_selection)
     expected = dict(external_selection)
     if open_gate and registered:
@@ -191,10 +191,10 @@ async def test_a_stored_factory_selection_is_never_honored(make: Any, db_uri: st
 async def test_the_gateway_serves_factory_tools_and_asks_the_gate_on_every_call(
     make: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, needs_approval: bool
 ) -> None:
-    from omnigent.policies.types import PolicyResult
-    from omnigent.server.routes._sessions import orchestration
-    from omnigent.server.routes._sessions.common import _pending_policy_ask_writes
-    from omnigent.spec.types import Phase, PolicyAction
+    from pantheon.policies.types import PolicyResult
+    from pantheon.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions.common import _pending_policy_ask_writes
+    from pantheon.spec.types import Phase, PolicyAction
 
     app, client, session_id = await make("factory", opted_in=True)
     assert (await _rpc(client, session_id, "tools/list")).status_code == 404
@@ -267,7 +267,7 @@ def test_no_catalog_entry_or_session_selection_can_claim_the_factory_service() -
             ]
         )
     external = McpService(
-        id="omnigent_factory",
+        id="pantheon_factory",
         title="External tools",
         url="https://example.com/mcp",
         auth="none",
@@ -277,8 +277,8 @@ def test_no_catalog_entry_or_session_selection_can_claim_the_factory_service() -
     selection = RegistryMcpSelection()
     with pytest.raises(Exception, match="Invalid MCP service id"):
         selection.validate(cast(Any, None), [FACTORY_MCP_SERVICE], spec=None, user_id=None)
-    labels = {FACTORY_MCP_SELECTION: "1", "omnigent.mcp_service.omnigent_factory": "1"}
-    assert selection.selected_services(labels) == ("omnigent_factory",)
+    labels = {FACTORY_MCP_SELECTION: "1", "pantheon.mcp_service.pantheon_factory": "1"}
+    assert selection.selected_services(labels) == ("pantheon_factory",)
 
 
 def _hook_events(app: FastAPI) -> list[Any]:
@@ -328,7 +328,7 @@ async def test_hook_callbacks_run_off_the_path_only_in_factory_sessions(
 async def test_native_cost_report_notifies_only_once_its_write_commits(
     make: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.routes._sessions.orchestration import _persist_native_cumulative_usage
+    from pantheon.server.routes._sessions.orchestration import _persist_native_cumulative_usage
 
     app, _, session_id = await make("factory", opted_in=True)
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -402,7 +402,7 @@ async def test_with_permissions_and_the_flag_off_nothing_adds_a_statement(
         permission_store=SqlAlchemyPermissionStore(db_uri),
         project_store=SqlAlchemyProjectStore(db_uri),
         auth_provider=UnifiedAuthProvider(source="header"),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": ""}),
+        feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": ""}),
     )
     alice = {"X-Forwarded-Email": ALICE}
     transport = httpx.ASGITransport(app=app)
@@ -440,7 +440,7 @@ async def test_with_permissions_and_the_flag_off_nothing_adds_a_statement(
             assert await download_cost_and_turn_end() == baseline
             assert events == []
 
-            app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+            app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
             app.state.factory.on_turn_end(events.append, enabled=deployment)
             await session_hooks.notify_stored_turn_end(
                 session_id, "completed", conversations, owner_id=ALICE
@@ -448,7 +448,7 @@ async def test_with_permissions_and_the_flag_off_nothing_adds_a_statement(
             assert session_hooks.flush_session_hooks(timeout=budget(5.0))
             assert len(events) == 1
             events.clear()
-            app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+            app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": ""})
             with recorded_statements(db_uri) as statements:
                 await session_hooks.notify_stored_turn_end(
                     session_id, "completed", conversations, owner_id=ALICE
@@ -543,7 +543,7 @@ async def test_a_hook_event_from_a_shared_read_scope_opens_its_own_session(
     make: Any, db_uri: str
 ) -> None:
     """The worker never reuses the submitting request's shared read sessions."""
-    from omnigent.db import utils as db_utils
+    from pantheon.db import utils as db_utils
 
     app, _, session_id = await make("factory", opted_in=True)
     seen: list[Any] = []
@@ -635,8 +635,8 @@ async def test_a_turn_end_wakes_the_ticket_delivery_worker_only_in_factory_sessi
 async def test_notification_worker_delivers_for_a_scoped_owner_and_obeys_background_gate(
     runtime_init: None, db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-    from omnigent.factory.ticket_store import (
+    from pantheon.factory.identity_store import LEAD_IDENTITY_UUID
+    from pantheon.factory.ticket_store import (
         NOTIFICATION_BATCH_PENDING,
         NOTIFICATION_PENDING,
         NOTIFICATION_QUEUED,
@@ -644,7 +644,7 @@ async def test_notification_worker_delivers_for_a_scoped_owner_and_obeys_backgro
         EventActor,
         notification_batch,
     )
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
     class OwnerFlags(FeatureFlags):
         def enabled(self, feature: Feature) -> bool:
@@ -801,7 +801,7 @@ async def test_notification_worker_delivers_for_a_scoped_owner_and_obeys_backgro
         enqueue = inputs.enqueue
 
         async def refuse(*_args, **_kwargs):
-            raise OmnigentError("Input was not saved", code=ErrorCode.CONFLICT)
+            raise PantheonError("Input was not saved", code=ErrorCode.CONFLICT)
 
         monkeypatch.setattr(inputs, "enqueue", refuse)
         waiting = factory.tickets.create_ticket(
@@ -831,7 +831,7 @@ async def test_notification_worker_delivers_for_a_scoped_owner_and_obeys_backgro
         assert saved is not None and saved.data.startup_options.automatic == "ticket_update"
 
         # A lost HTTP acknowledgement must not settle the real outbox event.
-        from omnigent.planes.http_client import HttpTurnDelivery
+        from pantheon.planes.http_client import HttpTurnDelivery
 
         def timeout(request: httpx.Request) -> httpx.Response:
             raise httpx.ReadTimeout("Reply lost", request=request)
@@ -853,7 +853,7 @@ async def test_notification_worker_delivers_for_a_scoped_owner_and_obeys_backgro
             assert pending.notification_state == NOTIFICATION_BATCH_PENDING
 
         # Owner eligibility must survive the real HTTP boundary, not just a timeout fake.
-        from omnigent.planes.handlers import SharedTokenAuth, create_session_plane_app
+        from pantheon.planes.handlers import SharedTokenAuth, create_session_plane_app
 
         internal = create_session_plane_app(app, auth=SharedTokenAuth("test-plane-token"))
         async with HttpTurnDelivery(
@@ -877,7 +877,7 @@ async def test_notification_worker_delivers_for_a_scoped_owner_and_obeys_backgro
             ) as raw:
                 response = await raw.post(
                     f"/internal/v1/sessions/{session.id}/turns",
-                    headers={"X-Omnigent-Plane-Token": "test-plane-token"},
+                    headers={"X-Pantheon-Plane-Token": "test-plane-token"},
                     json=refused.model_dump(),
                 )
                 assert response.status_code == 404 and response.json()["code"] == "gone"

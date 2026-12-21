@@ -3,10 +3,10 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "omnigent"
-# Keep in sync with omnigent/version.py's VERSION constant.
+name = "pantheon"
+# Keep in sync with pantheon/version.py's VERSION constant.
 version = "0.27.0.dev0"
-description = "Omnigent: declarative agent authoring and runtime framework"
+description = "Pantheon: declarative agent authoring and runtime framework"
 readme = "README.md"
 requires-python = ">=3.12"
 authors = [
@@ -23,12 +23,12 @@ classifiers = [
 ]
 dependencies = [
     # SDK path-deps, version-locked: the three packages release together at
-    # one version, so a published `omnigent==X` must resolve the SDK wheels
-    # built alongside it (release-omnigent.yml verifies these pins match the
+    # one version, so a published `pantheon==X` must resolve the SDK wheels
+    # built alongside it (release-pantheon.yml verifies these pins match the
     # release tag). Local/editable installs still resolve via tool.uv.sources.
-    "omnigent-client==0.27.0.dev0",
-    "omnigent-ui-sdk==0.27.0.dev0",
-    # Merged from omnigent + omnigent.
+    "pantheon-client==0.27.0.dev0",
+    "pantheon-ui-sdk==0.27.0.dev0",
+    # Merged from pantheon + pantheon.
     "pyyaml>=6.0,<7",
     # OpenClaw stores its wrapped acpx registry as JSON5.
     "json5>=0.10,<1",
@@ -43,7 +43,7 @@ dependencies = [
     "idna>=3.7",
     "prompt_toolkit>=3.0,<4",
     "mcp>=1.0,<2",
-    # Space collection schemas and action params (omnigent/spaces/); mcp already needs >=4.20.
+    # Space collection schemas and action params (pantheon/spaces/); mcp already needs >=4.20.
     "jsonschema>=4.20,<5",
     "starlette>=1.0.1,<2",
     "uvicorn[standard]>=0.30,<1",
@@ -53,10 +53,10 @@ dependencies = [
     "httpx>=0.27,<1",
     "ftfy>=6.0",
     # Portable zombie-aware PID liveness checks for the host daemon
-    # lifecycle (omnigent/host/local_server.py).
+    # lifecycle (pantheon/host/local_server.py).
     "psutil>=5.9,<8",
     # Ranks file paths for the workspace API's fuzzy file search
-    # (omnigent/host/workspace_fuzzy.py). Prebuilt abi3 wheels for macOS,
+    # (pantheon/host/workspace_fuzzy.py). Prebuilt abi3 wheels for macOS,
     # Linux (glibc and musl) and Windows.
     "frizbee>=0.13,<1",
     # CEL (Common Expression Language) for inline policy evaluation.
@@ -67,7 +67,7 @@ dependencies = [
     # .github/scripts/homebrew/generate_formula.py.
     "cel-python>=0.5",
     # OS keychain for storing model-provider API keys (OSS model
-    # selection). Used by omnigent/onboarding/secrets.py; falls back to
+    # selection). Used by pantheon/onboarding/secrets.py; falls back to
     # a 0600 file when no keyring backend is available (e.g. headless).
     "keyring>=24,<26",
     # Decode and validate public branding assets before serving them.
@@ -76,14 +76,14 @@ dependencies = [
     "pillow>=12.2,<14",
     # Round-trip (comment/format-preserving) TOML editing of the user's
     # ~/.codex/config.toml when removing a Databricks provider
-    # (omnigent/onboarding/ucode_cleanup.py). stdlib tomllib is read-only.
+    # (pantheon/onboarding/ucode_cleanup.py). stdlib tomllib is read-only.
     "tomlkit>=0.12,<1",
-    # omnigent deps (runtime, spec, server, persistent terminal, etc.).
+    # pantheon deps (runtime, spec, server, persistent terminal, etc.).
     "alembic>=1.0,<2",
     "anyio>=4.0,<5",
     "cachetools>=5.0,<8",
     "filelock>=3.0",
-    # _HostGroup (omnigent/cli.py) rewrites a leading positional server URL
+    # _HostGroup (pantheon/cli.py) rewrites a leading positional server URL
     # into `--server` before Click parses it, so it no longer depends on
     # Click's internal `protected_args` (made read-only in click 8.2, slated
     # for removal in click 9). Upper bound `<10` only guards against an
@@ -91,13 +91,13 @@ dependencies = [
     "click>=8.0,<10",
     "fastapi>=0.100,<1",
     # pexpect/pyte back the POSIX tmux/PTY terminal stack, which is disabled
-    # on Windows (no usable PTY); omnigent never imports them on the core
+    # on Windows (no usable PTY); pantheon never imports them on the core
     # path, so skip them there to avoid shipping an unusable dependency.
     "pexpect>=4.9,<5; platform_system != 'Windows'",
     "pyte>=0.8,<1; platform_system != 'Windows'",
     "pydantic>=2.0,<3",
     "sqlalchemy>=2.0,<3",
-    # Client-side compression for opaque text columns (omnigent/db/compression.py),
+    # Client-side compression for opaque text columns (pantheon/db/compression.py),
     # so per-conversation JSON/text is stored uniformly compressed across SQLite,
     # PostgreSQL, and MySQL rather than depending on each backend's storage engine.
     "zstandard>=0.22,<1",
@@ -115,19 +115,19 @@ dependencies = [
     "PyJWT[crypto]>=2.8,<3",
     "argon2-cffi>=23.1,<26",
     # PEP 440 version comparison for the update check / `omni upgrade`
-    # (omnigent/update_check.py, omnigent/cli.py): compares the installed
+    # (pantheon/update_check.py, pantheon/cli.py): compares the installed
     # version against the latest PyPI release. Previously only a
     # transitive dep; pinned here now that we import it directly.
     "packaging>=23,<27",
-    # CA root bundle for client TLS verification (omnigent/tls.py,
-    # omnigent/inner/egress/ca.py). Required as a real fallback on uv /
+    # CA root bundle for client TLS verification (pantheon/tls.py,
+    # pantheon/inner/egress/ca.py). Required as a real fallback on uv /
     # python-build-standalone interpreters whose OpenSSL has no default cert
     # path; previously only transitive, pinned here now that we import it.
     # 2026.10.19 drops the roots behind the compromised eMudhra intermediates.
     # custom-lint: disable-next=young-dependency-floor -- CA security fix; proxy serves it
     "certifi>=2026.10.19",
     # Protobuf schema for the AI-gateway routing API
-    # (omnigent/api/routing/v1/routing.proto).
+    # (pantheon/api/routing/v1/routing.proto).
     # Previously only a transitive dep; declared directly now that we ship a proto.
     # Upper bound widened to <8 so the google-antigravity extra can pull in
     # protobuf 7.x without conflicting with this core floor.  Our own
@@ -136,16 +136,16 @@ dependencies = [
     # a plain install stays on 6.x and an antigravity install upgrades to 7.x.
     "protobuf>=6,<8",
     # RFC 5545 recurrence rules for the scheduled-task scheduler
-    # (omnigent/server/scheduled/rrule.py). Imported at module top and pulled
+    # (pantheon/server/scheduled/rrule.py). Imported at module top and pulled
     # onto the core server boot path via app.py; previously only a transitive
     # dep, declared directly now that we import it.
     "python-dateutil>=2.8,<3",
     # IANA time-zone database for `zoneinfo`. Windows ships no system tz
     # database, so `ZoneInfo("UTC")` raises ZoneInfoNotFoundError there
     # unless this package is installed. Evaluated at module top in
-    # omnigent/server/scheduled/rrule.py and scheduler.py, both pulled onto
+    # pantheon/server/scheduled/rrule.py and scheduler.py, both pulled onto
     # the core server boot path via app.py, so a Windows install crashes on
-    # `omnigent server start` without it. POSIX platforms use the system
+    # `pantheon server start` without it. POSIX platforms use the system
     # database and don't need the wheel.
     "tzdata>=2024.1; platform_system == 'Windows'",
 ]
@@ -172,33 +172,33 @@ all = [
     "opentelemetry-instrumentation-logging>=0.61b0,<1",
     "opentelemetry-instrumentation-sqlalchemy>=0,<1",
 ]
-# From omnigent.
+# From pantheon.
 bedrock = ["boto3>=1.30,<2", "botocore>=1.30,<2"]
-# The credential store's AWS KMS backend (omnigent/stores/credential_store/secret_cipher.py)
-# imports boto3 lazily, only when OMNIGENT_CREDENTIAL_KMS_KEY_ID is set. Its own extra, so a
-# KMS deployment installs `omnigent[kms]`; the Vault backend uses `vault` (hvac) instead, and
+# The credential store's AWS KMS backend (pantheon/stores/credential_store/secret_cipher.py)
+# imports boto3 lazily, only when PANTHEON_CREDENTIAL_KMS_KEY_ID is set. Its own extra, so a
+# KMS deployment installs `pantheon[kms]`; the Vault backend uses `vault` (hvac) instead, and
 # the backend-agnostic base store needs neither.
 kms = ["boto3>=1.30,<2", "botocore>=1.30,<2"]
 # S3-compatible artifact store (AWS S3, Cloudflare R2, MinIO, …). Selected
-# with ``OMNIGENT_ARTIFACT_URI=s3://bucket/prefix``; the store imports boto3
+# with ``PANTHEON_ARTIFACT_URI=s3://bucket/prefix``; the store imports boto3
 # lazily, so only users of this backend need the extra.
 s3 = ["boto3>=1.30,<2", "botocore>=1.30,<2"]
 vertex = ["google-auth>=2.0,<3"]
 # The local linux_bwrap and darwin_seatbelt sandboxes. h2 lets their egress proxy
-# inspect HTTP/2, including gRPC rules (omnigent/inner/egress/http2.py); without it the
+# inspect HTTP/2, including gRPC rules (pantheon/inner/egress/http2.py); without it the
 # proxy offers HTTP/1.1 and refuses HTTP/2.
 linux-bwrap = ["h2>=4.0,<5"]
 darwin-seatbelt = ["h2>=4.0,<5"]
-# Modal sandbox launcher (`omnigent sandbox --provider modal`). The
+# Modal sandbox launcher (`pantheon sandbox --provider modal`). The
 # launcher module ships in the base package and imports the SDK lazily,
 # so only users of the provider need this extra.
 modal = ["modal>=1.0,<2"]
-# Daytona sandbox launcher (`omnigent sandbox --provider daytona` and
+# Daytona sandbox launcher (`pantheon sandbox --provider daytona` and
 # server-managed `sandbox.provider: daytona`).
 # Same lazy-import posture as the modal extra. The launcher uses SDK 2.x's
 # v0 namespace, which needs the v0-sdk extra.
 daytona = ["daytona[v0-sdk]>=2,<3"]
-# Blaxel sandbox launcher (`omnigent sandbox --provider blaxel` and
+# Blaxel sandbox launcher (`pantheon sandbox --provider blaxel` and
 # server-managed `sandbox.provider: blaxel`).
 blaxel = ["blaxel>=0.4.1,<0.5"]
 # Boxlite sandbox launcher: server-managed `sandbox.provider: boxlite`, either
@@ -209,25 +209,25 @@ boxlite = ["boxlite>=0.9.5,<1"]
 # Microsandbox launcher: local libkrun microVMs with an optional embedded SDK.
 # Require 0.6.9 for upstream bug fixes and pin the beta SDK's minor version.
 microsandbox = ["microsandbox>=0.6.9,<0.7"]
-# CoreWeave Sandbox launcher (`omnigent sandbox --provider cwsandbox` and
+# CoreWeave Sandbox launcher (`pantheon sandbox --provider cwsandbox` and
 # server-managed `sandbox.provider: cwsandbox`).
 # Same lazy-import posture as above. Pre-1.0 SDK: pin minor.
 cwsandbox = ["cwsandbox>=0.24,<1"]
-# E2B sandbox launcher (`omnigent sandbox --provider e2b` and
+# E2B sandbox launcher (`pantheon sandbox --provider e2b` and
 # server-managed `sandbox.provider: e2b`).
 # Same lazy-import posture as above.
 e2b = ["e2b>=2.26,<3"]
-# Islo sandbox launcher (`omnigent sandbox --provider islo` and
+# Islo sandbox launcher (`pantheon sandbox --provider islo` and
 # server-managed `sandbox.provider: islo`). The launcher module ships in
 # the base package and imports the SDK lazily, so only users of the
 # provider need this extra.
 islo = ["islo>=0.3.5,<0.4"]
-# NVIDIA OpenShell launcher (`omnigent sandbox --provider openshell`).
+# NVIDIA OpenShell launcher (`pantheon sandbox --provider openshell`).
 # Self-hosted gRPC gateway; the SDK pulls grpcio + protobuf. Same
 # lazy-import posture as above. Pre-1.0 SDK: pin minor. 0.1 addresses
 # exec by sandbox name within a workspace.
 openshell = ["openshell>=0.1.0,<1"]
-# Workspace API server and client (omnigent/api/workspace/v1alpha1/workspace.proto)
+# Workspace API server and client (pantheon/api/workspace/v1alpha1/workspace.proto)
 # for the desktop fast track. `databricks` includes it; other installs opt in,
 # since pyqwest builds from source with Rust where it has no wheel. Pre-1.0: pin minor.
 workspace-api = ["connectrpc>=0.13,<0.14"]
@@ -246,7 +246,7 @@ kubernetes = ["kubernetes>=36,<38"]
 lambda-microvm = ["boto3>=1.43.35,<2", "botocore>=1.43.35,<2"]
 # Vault Transit backend for the credential store's SecretCipher — the
 # non-AWS alternative to the built-in KMS cipher (selected by
-# OMNIGENT_CREDENTIAL_VAULT_KEY). hvac is imported lazily, like boto3, so
+# PANTHEON_CREDENTIAL_VAULT_KEY). hvac is imported lazily, like boto3, so
 # only deployments that pick the Vault backend need this extra.
 vault = ["hvac>=2,<3"]
 # OpenTelemetry tracing is opt-in so the exporters and automatic
@@ -295,7 +295,7 @@ dictation = [
 ]
 # Cursor SDK harness (`harness: cursor`). Optional like antigravity: the
 # harness imports the cursor-sdk lazily on first turn, so only `--harness
-# cursor` users need this extra (`omnigent[cursor]`). Was a baseline dependency;
+# cursor` users need this extra (`pantheon[cursor]`). Was a baseline dependency;
 # now opt-in to keep the default install lean.
 cursor = ["cursor-sdk>=0.1.7"]
 # Hindsight long-term memory built-in tools (hindsight_retain / _recall /
@@ -311,27 +311,27 @@ nimble = ["nimble-python>=1.2.0,<2"]
 # imports the library lazily, so only users who select it need this extra.
 # Pre-1.0 library: pin below 1.
 webrouter = ["webrouter>=0.17,<1"]
-# Slack integration (`omni integration slack`). The @omnigent socket-mode bot
-# lives in the separate `omnigent-slack` package (heavy deps — slack_bolt /
+# Slack integration (`omni integration slack`). The @pantheon socket-mode bot
+# lives in the separate `pantheon-slack` package (heavy deps — slack_bolt /
 # aiohttp — kept out of the baseline install). The CLI launches it as a
-# subprocess (`python -m omnigent_slack`), so it must be importable in the same
-# environment; installing `omnigent[slack]` puts it there. Local/editable
+# subprocess (`python -m pantheon_slack`), so it must be importable in the same
+# environment; installing `pantheon[slack]` puts it there. Local/editable
 # installs resolve it from `integrations/slack` via [tool.uv.sources] below;
-# publishing `omnigent[slack]` to an index additionally requires publishing
-# `omnigent-slack` there (not yet wired into the release pipeline).
+# publishing `pantheon[slack]` to an index additionally requires publishing
+# `pantheon-slack` there (not yet wired into the release pipeline).
 # Version-locked (==) with the lockstep cycle — `scripts/update_versions.py`
 # keeps this pin in sync with the other sibling `==` pins
-# (`omnigent-client`, `omnigent-ui-sdk`) and the sub-package's own
+# (`pantheon-client`, `pantheon-ui-sdk`) and the sub-package's own
 # `[project].version` in `integrations/slack/pyproject.toml`.
 slack = [
-    "omnigent-slack==0.27.0.dev0",
+    "pantheon-slack==0.27.0.dev0",
 ]
 # PostgreSQL storage backend. The server builds a psycopg engine whenever
-# the database URI is Postgres (``OMNIGENT_DATABASE_URI=postgresql+psycopg://…``
+# the database URI is Postgres (``PANTHEON_DATABASE_URI=postgresql+psycopg://…``
 # / ``--database-uri``). That is a general-purpose escape hatch — any
 # standalone Postgres deployment needs the driver, not only Databricks — so it
 # gets its own extra rather than being reachable only via `databricks`.
-# ``_create_engine`` raises an actionable "install omnigent[postgres]" error
+# ``_create_engine`` raises an actionable "install pantheon[postgres]" error
 # when the URI is Postgres but this driver is absent.
 postgres = ["psycopg[binary]>=3.1,<4"]
 databricks = [
@@ -341,11 +341,11 @@ databricks = [
     "opentelemetry-distro>=0,<1",
     # Databricks uses a Postgres control plane (Lakebase); reuse the single
     # psycopg pin from the `postgres` extra so the two never drift.
-    "omnigent[postgres]",
+    "pantheon[postgres]",
     # The desktop fast track's workspace API, with its pin kept in `workspace-api`.
-    "omnigent[workspace-api]",
+    "pantheon[workspace-api]",
     "pymysql>=1.1,<2",
-    # Databricks-specific MCP servers. Not imported by core Omnigent
+    # Databricks-specific MCP servers. Not imported by core Pantheon
     # code, so it is opt-in here rather than a default dependency. Floored
     # at 0.9.0 (the release the lock already resolves): with the old >=0.1.0
     # floor, a fresh install could satisfy the ai-bridge floor below by
@@ -366,7 +366,7 @@ loadtest = [
 ]
 
 # Repository-only workflows use PEP 735 dependency groups so development
-# tooling is not published as an installable Omnigent capability.
+# tooling is not published as an installable Pantheon capability.
 [dependency-groups]
 lint = [
     "ruff>=0.6",
@@ -375,7 +375,7 @@ lint = [
     # Bundled protoc for scripts/gen_protobuf.py. Capped <=1.81.1 so gencode stays
     # protobuf 6.x: cwsandbox/modal pin a 6.x runtime, and a 7.x runtime still loads it.
     "grpcio-tools>=1.68,<=1.81.1",
-    # protoc plugin for the Connect RPC stubs (omnigent/api/**/*_connect.py).
+    # protoc plugin for the Connect RPC stubs (pantheon/api/**/*_connect.py).
     # Keep in step with the connectrpc runtime pin.
     "protoc-gen-connectrpc>=0.13,<0.14",
 ]
@@ -448,14 +448,14 @@ dev = [
 ]
 
 [project.scripts]
-# Unified entry point. `omnigent` is the click-based CLI that absorbs
-# the legacy argparse commands from `omnigent/inner/cli.py` plus the
-# omnigent `ap` subcommands. See designs/UNIFICATION.md § CLI
+# Unified entry point. `pantheon` is the click-based CLI that absorbs
+# the legacy argparse commands from `pantheon/inner/cli.py` plus the
+# pantheon `ap` subcommands. See designs/UNIFICATION.md § CLI
 # absorption. `omni` is installed as a short alias — both resolve to
-# the same entry point. (No former-name aliases: only `omnigent` and
+# the same entry point. (No former-name aliases: only `pantheon` and
 # `omni` ship, internal and OSS alike.)
-omnigent = "omnigent.cli:main"
-omni = "omnigent.cli:main"
+pantheon = "pantheon.cli:main"
+omni = "pantheon.cli:main"
 
 [tool.uv]
 # Keep plain `uv sync` aligned with the published base package. Repository
@@ -483,7 +483,7 @@ conflicts = [
 # 2.26 caps wcmatch below 11, and every e2b release that lifts the cap needs
 # connectrpc<0.13, which the `databricks` and `workspace-api` extras and the
 # test group cannot use. e2b only calls wcmatch's glob when building a
-# template, which omnigent never does, and that path behaves the same on 11.2.
+# template, which pantheon never does, and that path behaves the same on 11.2.
 # Drop this once an e2b release accepts connectrpc 0.13.
 override-dependencies = ["wcmatch>=11.2,<12"]
 
@@ -493,40 +493,40 @@ members = [".github/triage_v2"]
 
 # uv path-deps for the sibling SDK packages (renamed in Stage 3).
 [tool.uv.sources]
-omnigent-client = { path = "sdks/python-client", editable = true }
-omnigent-ui-sdk = { path = "sdks/ui", editable = true }
-# Local resolution for the `slack` extra. Only pulled in when `omnigent[slack]`
+pantheon-client = { path = "sdks/python-client", editable = true }
+pantheon-ui-sdk = { path = "sdks/ui", editable = true }
+# Local resolution for the `slack` extra. Only pulled in when `pantheon[slack]`
 # is requested (the extra is opt-in), so a default install never builds it.
-omnigent-slack = { path = "integrations/slack", editable = true }
+pantheon-slack = { path = "integrations/slack", editable = true }
 
 [tool.setuptools]
 include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["."]
-# Discovers the `omnigent` package (including `omnigent.inner.*` and
-# all omnigent subpackages absorbed during unification).
-include = ["omnigent*"]
+# Discovers the `pantheon` package (including `pantheon.inner.*` and
+# all pantheon subpackages absorbed during unification).
+include = ["pantheon*"]
 
 [tool.setuptools.package-data]
-"omnigent.harnesses.claude_native" = ["shells/bash", "shells/zsh"]
-"omnigent.db" = ["alembic.ini"]
-"omnigent.db.migrations" = ["script.py.mako"]
-"omnigent.resources.examples" = ["*.yaml", "*.sh", "debby/**/*", "polly/**/*"]
-"omnigent.resources.proactive" = ["bundle/*"]
-"omnigent.resources.pi" = ["*.cjs"]
-"omnigent.resources.pi_native" = ["*.js", "*.cjs"]
-"omnigent.resources.pi_gateway" = ["*.js"]
-"omnigent.resources.chrome_browser" = ["*.mjs"]
-"omnigent.resources.scripts" = ["*.sh"]
-"omnigent.resources.skills" = ["*/SKILL.md", "*/references/*", "*/scripts/*"]
+"pantheon.harnesses.claude_native" = ["shells/bash", "shells/zsh"]
+"pantheon.db" = ["alembic.ini"]
+"pantheon.db.migrations" = ["script.py.mako"]
+"pantheon.resources.examples" = ["*.yaml", "*.sh", "debby/**/*", "polly/**/*"]
+"pantheon.resources.proactive" = ["bundle/*"]
+"pantheon.resources.pi" = ["*.cjs"]
+"pantheon.resources.pi_native" = ["*.js", "*.cjs"]
+"pantheon.resources.pi_gateway" = ["*.js"]
+"pantheon.resources.chrome_browser" = ["*.mjs"]
+"pantheon.resources.scripts" = ["*.sh"]
+"pantheon.resources.skills" = ["*/SKILL.md", "*/references/*", "*/scripts/*"]
 # include UI assets in build, plus the static API-only landing page served
 # at "/" when no web UI bundle is present
-"omnigent.server" = ["static/web-ui/**/*", "static/api_only_landing.html"]
+"pantheon.server" = ["static/web-ui/**/*", "static/api_only_landing.html"]
 
 [tool.pytest.ini_options]
 # auto mode: async tests without @pytest.mark.asyncio() are auto-
-# collected as asyncio. Inner (omnigent-legacy) tests rely on
+# collected as asyncio. Inner (pantheon-legacy) tests rely on
 # this. SDK tests (tests/frontends/sdk/) use explicit markers;
 # both work under auto.
 asyncio_mode = "auto"
@@ -552,10 +552,10 @@ addopts = "-p no:structlog_config --ignore=tests/e2e --ignore=tests/e2e_ui --ign
 timeout = 300
 timeout_method = "thread"
 # SDK tests under ``tests/frontends/sdk/`` import the
-# ``omnigent_client`` and ``omnigent_ui_sdk`` packages that
+# ``pantheon_client`` and ``pantheon_ui_sdk`` packages that
 # live in ``sdks/python-client/`` and ``sdks/ui/`` respectively.
 # Without this pythonpath the imports fail at collection time
-# with ``ModuleNotFoundError: No module named 'omnigent_client'``
+# with ``ModuleNotFoundError: No module named 'pantheon_client'``
 # unless the SDKs are installed editable into the venv. Listing
 # both relative paths here keeps the test suite self-contained.
 pythonpath = [".", "sdks/python-client", "sdks/ui"]
@@ -572,12 +572,12 @@ markers = [
     "nightly: runs only in the scheduled/dispatch pass of its suite; PR and push runs exclude it via -m 'not nightly'. Remove the marker to promote a burned-in test to the PR gate.",
     "compat_smoke: core server↔runner and UI↔server protocol boundary test. Must use mock LLM and exercise a cross-component interaction. Selected by the backwards-compat PR gate (-m compat_smoke) for a fast multi-test signal before the full overnight matrix.",
     "min_server_version(version): skip this test when the live server under test is older than `version` (PEP 440 release-tuple comparison, so a `.devN` of X satisfies X). Used by the server-version backwards-compat CI (docs/SERVER_VERSION_COMPAT_CI.md); inert in normal runs where the server is current.",
-    "min_runner_version(version): skip this test when the pinned runner/host under test is older than `version` (PEP 440 release-tuple comparison, so a `.devN` of X satisfies X). Used by the runner/host backwards-compat CI (Config 2); inert in normal runs (no OMNIGENT_COMPAT_RUNNER_VERSION set).",
+    "min_runner_version(version): skip this test when the pinned runner/host under test is older than `version` (PEP 440 release-tuple comparison, so a `.devN` of X satisfies X). Used by the runner/host backwards-compat CI (Config 2); inert in normal runs (no PANTHEON_COMPAT_RUNNER_VERSION set).",
     "mock_only: tests/integration test that only works in mock-LLM mode (no --llm-api-key). Skipped by tests/integration/conftest.py when a real --llm-api-key is supplied (the real-LLM Integration jobs). Use for tests whose mock LLM is scripted with a fixed tool-call sequence — a real LLM cannot reproduce the scripted markers.",
     "visual: UI diff visual-regression snapshot (pytest-playwright-visual-snapshot). Runs only in the pinned-runner gate (.github/workflows/ui-snapshot.yml); the main e2e_ui suite excludes it via -m 'not visual' since it runs on the standard runner image.",
     "workspace_panel_product_default: UI test that must exercise the real collapsed-by-default Workspace panel state instead of the open-panel E2E baseline.",
-    "smart_routing: end-to-end Smart Routing CUJ (tests/e2e/routing). Opt-in via OMNIGENT_E2E_SMART_ROUTING=1: launches a real omnigent host plus real claude/codex TUIs against a gateway. The routing service itself is an in-test mock, so no AI-Gateway task_v1 deployment is needed.",
-    "live_model_flows: end-to-end model-flow CUJs (tests/e2e/omnigent/test_model_flows_live.py). Opt-in via OMNIGENT_E2E_MODEL_FLOWS=1: boots a real omnigent server + host from a checkout (OMNIGENT_E2E_MODEL_FLOWS_REPO overrides which one, enabling the red-on-main matrix) with real claude/codex logins, drives the real SPA in a browser, and asserts pane truth via tmux. Never runs in CI by accident; each landing PR runs it locally per docs/model-flows test plan.",
+    "smart_routing: end-to-end Smart Routing CUJ (tests/e2e/routing). Opt-in via PANTHEON_E2E_SMART_ROUTING=1: launches a real pantheon host plus real claude/codex TUIs against a gateway. The routing service itself is an in-test mock, so no AI-Gateway task_v1 deployment is needed.",
+    "live_model_flows: end-to-end model-flow CUJs (tests/e2e/pantheon/test_model_flows_live.py). Opt-in via PANTHEON_E2E_MODEL_FLOWS=1: boots a real pantheon server + host from a checkout (PANTHEON_E2E_MODEL_FLOWS_REPO overrides which one, enabling the red-on-main matrix) with real claude/codex logins, drives the real SPA in a browser, and asserts pane truth via tmux. Never runs in CI by accident; each landing PR runs it locally per docs/model-flows test plan.",
     "posix_only: test relies on POSIX-only behaviour (fork, PTY, tmux, Unix sockets, signals); auto-skipped on Windows by tests/conftest.py.",
     "windows_only: test relies on Windows-only behaviour (Job Objects, cmd.exe); auto-skipped on POSIX by tests/conftest.py.",
 ]
@@ -590,7 +590,7 @@ playwright_visual_snapshot_failures_path = "tests/e2e_ui/visual/snapshot_failure
 
 [tool.coverage.run]
 # Measure the shipped package only; tests live under tests/.
-source = ["omnigent"]
+source = ["pantheon"]
 # Each CI shard sets COVERAGE_FILE=artifacts/.coverage.<group> and writes
 # one data file (pytest-cov already combines the xdist workers within a
 # shard). `relative_files` stores paths relative to the repo root so the
@@ -602,7 +602,7 @@ relative_files = true
 show_missing = true
 # Report-only for now: no `fail_under`, so coverage never fails a build.
 # The code-coverage workflow reports against a plain `git checkout` that
-# has no generated files (e.g. omnigent/_build_info.py, written during
+# has no generated files (e.g. pantheon/_build_info.py, written during
 # `uv sync` in the CI shards). Without this, `coverage report`/`xml` exit
 # 1 on "No source for code" and fail the step under `set -e`; ignore those
 # unreadable-source files instead.
@@ -612,16 +612,16 @@ ignore_errors = true
 line-length = 99
 target-version = "py312"
 # Vendored upstream code — not ours to restyle.
-#  - ``omnigent/inner/databricks_mcps/google``: Google MCP server source.
+#  - ``pantheon/inner/databricks_mcps/google``: Google MCP server source.
 #  - ``assistant-ui/``: assistant-ui.com React/Python suite imported as a
 #    vendored snapshot; tracked upstream, no in-tree edits.
 extend-exclude = [
-    "omnigent/inner/databricks_mcps/google",
+    "pantheon/inner/databricks_mcps/google",
     "assistant-ui",
     # Protobuf-generated code (DO NOT EDIT); not ours to restyle.
-    "omnigent/api/**/*_pb2.py",
-    "omnigent/api/**/*_pb2.pyi",
-    "omnigent/api/**/*_connect.py",
+    "pantheon/api/**/*_pb2.py",
+    "pantheon/api/**/*_pb2.pyi",
+    "pantheon/api/**/*_connect.py",
 ]
 
 [tool.ruff.format]
@@ -674,10 +674,10 @@ ignore = [
 # Classify first-party imports by NAME, not by file existence. Ruff's
 # default detection resolves each module against the filesystem, so an
 # import of an optional submodule absent from a given checkout (e.g.
-# omnigent.onboarding.internal_beta) would be reclassified as third-party
+# pantheon.onboarding.internal_beta) would be reclassified as third-party
 # there, demanding a different import order per checkout. Pinning the
 # package name keeps one canonical order everywhere.
-known-first-party = ["omnigent"]
+known-first-party = ["pantheon"]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests legitimately accept parameters they don't use (pytest fixtures,
@@ -705,22 +705,22 @@ known-first-party = ["omnigent"]
     "ARG001", "ARG002", "ARG004", "ARG005", "BLE001",
     "RUF012", "B007", "B008", "SIM117",
 ]
-# Graduation backlog for code migrated from omnigent during the
-# unification. Pre-unification Omnigent' ruff config only selected
+# Graduation backlog for code migrated from pantheon during the
+# unification. Pre-unification Pantheon' ruff config only selected
 # ``E, F, I, UP`` — none of the ARG/BLE/B/SIM/... rules — so these
 # files have a backlog of unused-arg, blind-except, and bugbear issues
 # that were invisible before. Graduate each subpath out of this list
 # as it's cleaned up.
-"omnigent/llms/**/*.py" = [
+"pantheon/llms/**/*.py" = [
     "ARG001", "ARG002", "BLE001", "B008", "RUF012",
 ]
-"omnigent/onboarding/**/*.py" = [
+"pantheon/onboarding/**/*.py" = [
     "ARG001", "ARG002", "BLE001", "B008", "RUF012",
 ]
-"omnigent/runtime/**/*.py" = [
+"pantheon/runtime/**/*.py" = [
     "ARG001", "ARG002", "BLE001", "B008", "RUF012",
 ]
-"omnigent/tools/**/*.py" = [
+"pantheon/tools/**/*.py" = [
     "ARG001", "ARG002", "BLE001", "B008", "RUF012",
 ]
 # The native Antigravity (agy) transcript forwarder / supervisor is a
@@ -729,10 +729,10 @@ known-first-party = ["omnigent"]
 # top-level catch is a deliberate, documented boundary catch — BLE001 is
 # waived for these top-level antigravity_native modules (see the inline
 # comments at each catch site).
-"omnigent/harnesses/antigravity_native/*.py" = ["BLE001"]
+"pantheon/harnesses/antigravity_native/*.py" = ["BLE001"]
 # Telemetry modules intentionally catch all exceptions at every boundary —
 # telemetry must never disrupt the application under any circumstances.
-"omnigent/telemetry/*.py" = ["BLE001", "SIM105"]
+"pantheon/telemetry/*.py" = ["BLE001", "SIM105"]
 "sdks/**/*.py" = [
     "ARG001", "ARG002", "BLE001", "B008", "RUF012",
 ]
@@ -747,5 +747,5 @@ known-first-party = ["omnigent"]
 # The sessions route is a facade over an implementation package. Its explicit
 # imports intentionally re-export implementation names and load route modules
 # for registration, so F401 remains expected in this package.
-"omnigent/server/routes/sessions/__init__.py" = ["ARG001", "ARG002", "BLE001", "E501", "F401"]
-"omnigent/server/routes/sessions/*.py" = ["ARG001", "ARG002", "BLE001", "E501", "F401"]
+"pantheon/server/routes/sessions/__init__.py" = ["ARG001", "ARG002", "BLE001", "E501", "F401"]
+"pantheon/server/routes/sessions/*.py" = ["ARG001", "ARG002", "BLE001", "E501", "F401"]

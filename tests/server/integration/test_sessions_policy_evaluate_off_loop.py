@@ -19,10 +19,10 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runtime import get_caps
-from omnigent.runtime.caps import RuntimeCaps
-from omnigent.server.routes.sessions import routes_hooks
-from omnigent.spec.types import FunctionPolicySpec, FunctionRef
+from pantheon.runtime import get_caps
+from pantheon.runtime.caps import RuntimeCaps
+from pantheon.server.routes.sessions import routes_hooks
+from pantheon.spec.types import FunctionPolicySpec, FunctionRef
 from tests._helpers.polling import poll_until_async
 from tests.server.helpers import create_test_agent, policy_tool_call_request
 
@@ -65,7 +65,7 @@ async def test_policy_engine_builds_run_off_the_event_loop(
         execution_timeout=original_caps.execution_timeout,
         default_policies=[policy],
     )
-    monkeypatch.setattr("omnigent.server.routes.sessions.get_caps", lambda: patched_caps)
+    monkeypatch.setattr("pantheon.server.routes.sessions.get_caps", lambda: patched_caps)
 
     agent = await create_test_agent(auth_client, user=OWNER)
     resp = await auth_client.post(
@@ -233,7 +233,7 @@ async def _setup_sessions(
         execution_timeout=original_caps.execution_timeout,
         default_policies=[policy],
     )
-    monkeypatch.setattr("omnigent.server.routes.sessions.get_caps", lambda: patched_caps)
+    monkeypatch.setattr("pantheon.server.routes.sessions.get_caps", lambda: patched_caps)
     agent = await create_test_agent(auth_client, user=OWNER)
     session_ids = []
     for _ in range(count):

@@ -17,12 +17,12 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from omnigent.entities import CompactionData, MessageData, NewConversationItem
-from omnigent.harnesses.codex_native import bridge as codex_bridge
-from omnigent.harnesses.codex_native.main import _codex_rollout_records_from_session_items
-from omnigent.session_import import local as local_module
-from omnigent.session_import.local import load_codex_session
-from omnigent.session_import.models import SessionImportNotFoundError
+from pantheon.entities import CompactionData, MessageData, NewConversationItem
+from pantheon.harnesses.codex_native import bridge as codex_bridge
+from pantheon.harnesses.codex_native.main import _codex_rollout_records_from_session_items
+from pantheon.session_import import local as local_module
+from pantheon.session_import.local import load_codex_session
+from pantheon.session_import.models import SessionImportNotFoundError
 
 THREAD = "019f0001-0000-7000-8000-000000000001"
 
@@ -359,7 +359,7 @@ class CodexHistoryTest(unittest.TestCase):
         self._thread_row(FORK, moved)
         self.assertTrue(load_codex_session(FORK, codex_home=self.home).archived)
 
-    def test_omnigent_session_id_resolves_through_the_native_bridge(self) -> None:
+    def test_pantheon_session_id_resolves_through_the_native_bridge(self) -> None:
         rollout = self._rollout(THREAD, [_meta(THREAD), _message("user", "native", 1)])
         self._thread_row(THREAD, rollout)
         bridges = Path(tempfile.mkdtemp())

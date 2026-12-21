@@ -68,7 +68,7 @@ const SERVED = [
   "pull_request_metadata.v1",
   "pull_request_metadata.revalidate.v1",
 ];
-const SCOPE = JSON.stringify(["https://omnigent.example.com", "/api"]);
+const SCOPE = JSON.stringify(["https://pantheon.example.com", "/api"]);
 const NAMESPACE: Namespace = {
   id: JSON.stringify(["v1", SCOPE, "user-1"]),
   scope: SCOPE,

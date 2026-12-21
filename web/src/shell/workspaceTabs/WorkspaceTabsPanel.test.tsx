@@ -669,7 +669,7 @@ describe("a pull request chosen in the Pull requests tab", () => {
     });
     expect(session.store.findTab(tabId)?.place).toEqual({ kind: "pull", url, view: "summary" });
     expect(screen.getByRole("tab", { name: /#1/ })).toBeInTheDocument();
-    expect(window.localStorage.getItem("omnigent:workspace-tabs")).toContain(url);
+    expect(window.localStorage.getItem("pantheon:workspace-tabs")).toContain(url);
     await act(async () => {
       await session.store.go("back");
     });
@@ -981,7 +981,7 @@ describe("a browser view's tab", () => {
     const main = fakeMainTabs();
     main.otherWindow("s-web", (record) => ({ ...record, tabs: ["v1"], selected: "v1" }));
     Object.assign(window, {
-      omnigentDesktop: {
+      pantheonDesktop: {
         browserClose: vi.fn().mockResolvedValue({ ok: true }),
         onBrowserTabsChanged: main.onBrowserTabsChanged,
         browserTabs: async (args: Record<string, unknown>) =>
@@ -1010,7 +1010,7 @@ describe("a browser view's tab", () => {
       );
       expect(browserTabCount("s-web")).toBe(0);
     } finally {
-      Reflect.deleteProperty(window, "omnigentDesktop");
+      Reflect.deleteProperty(window, "pantheonDesktop");
       localStorage.clear();
     }
   });
@@ -1024,7 +1024,7 @@ describe("the desktop app's Close (⌘W)", () => {
 
   beforeEach(() => {
     Object.assign(window, {
-      omnigentDesktop: {
+      pantheonDesktop: {
         kind: "electron",
         onDesktopCommand: (callback: CommandListener) => {
           sendCommand = callback;
@@ -1038,7 +1038,7 @@ describe("the desktop app's Close (⌘W)", () => {
 
   afterEach(() => {
     resetDesktopCommandsForTests();
-    Reflect.deleteProperty(window, "omnigentDesktop");
+    Reflect.deleteProperty(window, "pantheonDesktop");
   });
 
   /** Two tabs open, Files then Diffs, which the strip selects; and the session's own Close. */
@@ -2240,13 +2240,13 @@ describe("a pull request tab's label", () => {
 
 describe("a browser tab's label", () => {
   afterEach(() => {
-    delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
+    delete (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop;
   });
 
   it("follows its page's live title", async () => {
     let urlChanged:
       ((page: { conversationId: string; url: string; title: string }) => void) | null = null;
-    (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = {
+    (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = {
       onBrowserUrlChanged: (callback: typeof urlChanged) => {
         urlChanged = callback;
         return () => {};

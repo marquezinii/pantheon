@@ -823,7 +823,7 @@ describe("CommandPalette — mobile full-screen sheet", () => {
 
   it("pins the mobile sheet to the top of the visible viewport in the iOS app", () => {
     // The iOS app's dialogs center on the keyboard-aware viewport inline; the sheet must not.
-    vi.stubGlobal("omnigentNative", { kind: "ios" });
+    vi.stubGlobal("pantheonNative", { kind: "ios" });
     onTestFinished(() => {
       vi.unstubAllGlobals();
     });
@@ -832,8 +832,8 @@ describe("CommandPalette — mobile full-screen sheet", () => {
 
     const style = (dialogContent() as HTMLElement | null)?.style;
     expect(style?.top).toBe("0px");
-    expect(style?.height).toBe("var(--omnigent-viewport-height, 100dvh)");
-    expect(style?.maxHeight).toBe("var(--omnigent-viewport-height, 100dvh)");
+    expect(style?.height).toBe("var(--pantheon-viewport-height, 100dvh)");
+    expect(style?.maxHeight).toBe("var(--pantheon-viewport-height, 100dvh)");
   });
 
   it("keeps the centered dialog and shows no close button on desktop", () => {
@@ -1382,7 +1382,7 @@ describe("CommandPalette — actions", () => {
 describe("CommandPalette — QuickPick preview bootstrap", () => {
   const label = "Enable feature preview: new QuickPick command palette";
   const origin = window.location.origin;
-  const key = `omnigent:ui-feature-overrides:v1:${JSON.stringify(origin)}`;
+  const key = `pantheon:ui-feature-overrides:v1:${JSON.stringify(origin)}`;
   const isQuickPick = "QUICK_PICK_PALETTE" in commandPaletteModule;
 
   function searchPreview() {
@@ -1456,7 +1456,7 @@ describe("CommandPalette — QuickPick preview bootstrap", () => {
     (scenario) => {
       if (scenario === "override-on") localStorage.setItem(key, '{"quick_pick_palette":true}');
       if (scenario === "no-identity") {
-        const identity = vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue(null);
+        const identity = vi.spyOn(host, "getPantheonServerIdentity").mockReturnValue(null);
         onTestFinished(() => identity.mockRestore());
       }
       const features =

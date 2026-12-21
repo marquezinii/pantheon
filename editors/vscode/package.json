@@ -1,14 +1,14 @@
 {
-  "name": "omnigent-vscode",
-  "displayName": "Omnigent",
-  "description": "Open your running local Omnigent server inside VS Code, in an editor-beside iframe.",
+  "name": "pantheon-vscode",
+  "displayName": "Pantheon",
+  "description": "Open your running local Pantheon server inside VS Code, in an editor-beside iframe.",
   "version": "0.1.0",
   "publisher": "databricks",
   "license": "Apache-2.0",
-  "icon": "media/omnigent-icon.png",
+  "icon": "media/pantheon-icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/omnigent-ai/omnigent.git",
+    "url": "https://github.com/marquezinii/pantheon.git",
     "directory": "editors/vscode"
   },
   "engines": {
@@ -18,56 +18,56 @@
   "activationEvents": [],
   "contributes": {
     "configuration": {
-      "title": "Omnigent",
+      "title": "Pantheon",
       "properties": {
-        "omnigent.serverUrl": {
+        "pantheon.serverUrl": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Manual Omnigent server URL override for a **localhost** server (e.g. `http://127.0.0.1:6767`). Leave empty to auto-discover a locally running Omnigent server. Non-localhost URLs are not supported in this build."
+          "markdownDescription": "Manual Pantheon server URL override for a **localhost** server (e.g. `http://127.0.0.1:6767`). Leave empty to auto-discover a locally running Pantheon server. Non-localhost URLs are not supported in this build."
         }
       }
     },
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "omnigent-container",
-          "title": "Omnigent",
-          "icon": "media/omnigent-icon.svg"
+          "id": "pantheon-container",
+          "title": "Pantheon",
+          "icon": "media/pantheon-icon.svg"
         }
       ]
     },
     "views": {
-      "omnigent-container": [
+      "pantheon-container": [
         {
           "type": "tree",
-          "id": "omnigent.home",
-          "name": "Omnigent"
+          "id": "pantheon.home",
+          "name": "Pantheon"
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "omnigent.home",
-        "contents": "Open the running Omnigent server UI in an editor tab.\n[Open Omnigent](command:omnigent.open)\nStart a local server with `omnigent server`, or set `omnigent.serverUrl` to a localhost URL."
+        "view": "pantheon.home",
+        "contents": "Open the running Pantheon server UI in an editor tab.\n[Open Pantheon](command:pantheon.open)\nStart a local server with `pantheon server`, or set `pantheon.serverUrl` to a localhost URL."
       }
     ],
     "commands": [
       {
-        "command": "omnigent.open",
-        "title": "Omnigent: Open",
-        "icon": "media/omnigent-icon.svg"
+        "command": "pantheon.open",
+        "title": "Pantheon: Open",
+        "icon": "media/pantheon-icon.svg"
       }
     ],
     "menus": {
       "editor/title": [
         {
-          "command": "omnigent.open",
+          "command": "pantheon.open",
           "group": "navigation@99"
         }
       ],
       "commandPalette": [
         {
-          "command": "omnigent.open"
+          "command": "pantheon.open"
         }
       ]
     }

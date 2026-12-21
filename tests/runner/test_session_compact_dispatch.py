@@ -8,13 +8,13 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.runner.tool_dispatch import (
+from pantheon.runner.tool_dispatch import (
     build_native_relay_tool_schemas,
     execute_tool,
 )
-from omnigent.spec.types import AgentSpec
-from omnigent.tools.builtins.session_compact import SysSessionCompactTool
-from omnigent.tools.manager import ToolManager
+from pantheon.spec.types import AgentSpec
+from pantheon.tools.builtins.session_compact import SysSessionCompactTool
+from pantheon.tools.manager import ToolManager
 
 
 @pytest.mark.parametrize("spec", [AgentSpec(spec_version=1), None])

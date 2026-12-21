@@ -53,7 +53,7 @@ def is_scannable_path(path: Path) -> bool:
     if path.suffix not in SOURCE_EXTENSIONS or _EXCLUDED_PARTS.intersection(path.parts):
         return False
     name = path.as_posix()
-    if name.startswith(("omnigent/server/static/", "dev/lint/")):
+    if name.startswith(("pantheon/server/static/", "dev/lint/")):
         return False
     if name.startswith(_LIVE_TEST_ROOTS):
         return True

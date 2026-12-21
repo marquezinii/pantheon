@@ -2,10 +2,10 @@
 
 import pytest
 
-from omnigent.factory.assignees import Roles
-from omnigent.factory.mentions import mentioned_people, mentioned_roles, resolved_person_mentions
-from omnigent.factory.ticket_store import EventActor, TicketEvent
-from omnigent.factory.tickets import event_view
+from pantheon.factory.assignees import Roles
+from pantheon.factory.mentions import mentioned_people, mentioned_roles, resolved_person_mentions
+from pantheon.factory.ticket_store import EventActor, TicketEvent
+from pantheon.factory.tickets import event_view
 
 
 def test_resolved_person_mentions_keep_ambiguous_roles_unknown_and_code_plain() -> None:

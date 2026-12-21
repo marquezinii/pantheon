@@ -29,7 +29,7 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.host.frames import (
+from pantheon.host.frames import (
     HostCreateWorktreeFrame,
     HostHelloFrame,
     HostLaunchRunnerFrame,
@@ -37,21 +37,21 @@ from omnigent.host.frames import (
     HostStatFrame,
     decode_host_frame,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import RESERVED_USER_LOCAL
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.host_registry import HostConnection
-from omnigent.server.routes import hosts as hosts_routes
-from omnigent.server.sharing_settings import SiblingSessionDestinations
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import RESERVED_USER_LOCAL
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.host_registry import HostConnection
+from pantheon.server.routes import hosts as hosts_routes
+from pantheon.server.sharing_settings import SiblingSessionDestinations
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
 from tests.budgets import budget
 from tests.server.helpers import create_test_agent
 
@@ -87,7 +87,7 @@ def app(runtime_init: None, db_uri: str, tmp_path: Path) -> FastAPI:
         ),
         comment_store=SqlAlchemyCommentStore(db_uri),
         host_store=HostStore(db_uri),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": "sibling_sessions"}),
+        feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": "sibling_sessions"}),
     )
 
 
@@ -445,7 +445,7 @@ async def test_waiting_nested_launch_restores_the_latest_binding(
     db_uri: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.routes._host_worktree import (
+    from pantheon.server.routes._host_worktree import (
         WORKTREE_ROOT_LABEL_KEY,
         worktree_root_fingerprint,
     )
@@ -736,7 +736,7 @@ async def test_launch_runner_preserves_subdirectory_and_rolls_back_root(
     workspace = f"{root}/packages/app"
     cap = register_host(workspace=workspace, launch_status=launch_status)
     session_id = await _bare_session(client, "subdirectory-launch-agent")
-    from omnigent.server.routes._host_worktree import (
+    from pantheon.server.routes._host_worktree import (
         WORKTREE_ROOT_LABEL_KEY,
         worktree_root_fingerprint,
     )
@@ -779,7 +779,7 @@ async def test_bind_existing_subdirectory_preserves_inherited_cleanup_root(
     launch_status: str,
 ) -> None:
     """Binding a fork in the same directory keeps its source's cleanup identity."""
-    from omnigent.server.routes._host_worktree import (
+    from pantheon.server.routes._host_worktree import (
         WORKTREE_ROOT_LABEL_KEY,
         worktree_root_fingerprint,
     )

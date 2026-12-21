@@ -226,7 +226,7 @@ export function useTerminalTabConnections(
     localReconnectCommand: buildReconnectCommand({
       conversationId: sessionId,
       serverUrl: getCliServerUrl(),
-      wrapper: session?.labels?.["omnigent.wrapper"],
+      wrapper: session?.labels?.["pantheon.wrapper"],
       harness: session?.harness,
       state: "local_stranded",
     }),

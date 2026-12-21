@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { JSDOM } = require("jsdom");
 
-const SERVER = "https://workspace.cloud.databricks.com/omnigent?o=123";
+const SERVER = "https://workspace.cloud.databricks.com/pantheon?o=123";
 const tick = () =>
   new Promise((resolve) => {
     setImmediate(resolve);
@@ -24,7 +24,7 @@ async function harness(
   const requests = [];
   const cancellations = [];
   let progress;
-  dom.window.omnigentSetup = {
+  dom.window.pantheonSetup = {
     getServerUrl: async () => SERVER,
     getManagedServers: async () => [],
     getRecentServers: async () => recents,

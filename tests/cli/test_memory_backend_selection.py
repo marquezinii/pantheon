@@ -1,15 +1,15 @@
-"""``omnigent server`` picks the memory backend from the flag or the config file."""
+"""``pantheon server`` picks the memory backend from the flag or the config file."""
 
 from __future__ import annotations
 
 import click
 import pytest
 
-from omnigent.cli import _create_memory_store
-from omnigent.errors import OmnigentError
-from omnigent.stores.memory_store import create_memory_store
-from omnigent.stores.memory_store.hindsight_store import HindsightMemoryStore
-from omnigent.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
+from pantheon.cli import _create_memory_store
+from pantheon.errors import PantheonError
+from pantheon.stores.memory_store import create_memory_store
+from pantheon.stores.memory_store.hindsight_store import HindsightMemoryStore
+from pantheon.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
 
 
 def test_default_is_sqlalchemy_on_the_server_database(db_uri: str) -> None:
@@ -22,7 +22,7 @@ def test_config_file_can_select_hindsight_and_the_flag_overrides_it(
     created: list[tuple[str | None, str]] = []
     monkeypatch.setenv("HINDSIGHT_API_KEY", "key-from-env")
     monkeypatch.setattr(
-        "omnigent.stores.memory_store.hindsight_store.create_hindsight_client",
+        "pantheon.stores.memory_store.hindsight_store.create_hindsight_client",
         lambda api_url, api_key: created.append((api_url, api_key)) or object(),
     )
     config = {
@@ -79,7 +79,7 @@ def test_shared_factory_raises_domain_errors_without_click(
         create_memory_store(None, db_uri, "hindsight")
     with pytest.raises(ValueError, match=r"Invalid 'memory\.hindsight' section"):
         create_memory_store(None, db_uri, {"backend": "hindsight", "hindsight": "bad"})
-    with pytest.raises(OmnigentError, match="HINDSIGHT_API_KEY"):
+    with pytest.raises(PantheonError, match="HINDSIGHT_API_KEY"):
         create_memory_store(
             None,
             db_uri,

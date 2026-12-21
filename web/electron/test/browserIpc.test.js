@@ -68,7 +68,7 @@ describe("browser IPC pending navigation lifecycle", () => {
       getRegistryForEvent: () => registry,
     });
     const result = await ipcMain.invoke(
-      "omnigent:browser-open-or-navigate",
+      "pantheon:browser-open-or-navigate",
       {},
       {
         conversationId: "conv",
@@ -117,7 +117,7 @@ describe("browser IPC pending navigation lifecycle", () => {
       });
       const navigate = (url) =>
         ipcMain.invoke(
-          "omnigent:browser-open-or-navigate",
+          "pantheon:browser-open-or-navigate",
           {},
           {
             conversationId: "conv",
@@ -167,7 +167,7 @@ describe("browser IPC Arca context", () => {
     });
     const invoke = (agent) =>
       ipcMain.invoke(
-        "omnigent:browser-open-or-navigate",
+        "pantheon:browser-open-or-navigate",
         {},
         { conversationId: "source", url: "http://localhost", opts: { agent } },
       );
@@ -222,7 +222,7 @@ describe("browser IPC Arca context", () => {
       },
     });
     const result = await ipcMain.invoke(
-      "omnigent:browser-open-or-navigate",
+      "pantheon:browser-open-or-navigate",
       {},
       {
         conversationId: "source",
@@ -259,7 +259,7 @@ describe("browser IPC Arca context", () => {
     });
 
     const result = await ipcMain.invoke(
-      "omnigent:browser-open-or-navigate",
+      "pantheon:browser-open-or-navigate",
       {},
       {
         conversationId: "source",
@@ -291,7 +291,7 @@ describe("browser IPC Arca context", () => {
     });
 
     const result = await ipcMain.invoke(
-      "omnigent:browser-open-or-navigate",
+      "pantheon:browser-open-or-navigate",
       {},
       {
         conversationId: "source",
@@ -323,7 +323,7 @@ describe("browser IPC Arca context", () => {
     });
 
     const result = await ipcMain.invoke(
-      "omnigent:browser-open-or-navigate",
+      "pantheon:browser-open-or-navigate",
       {},
       {
         conversationId: "source",
@@ -361,7 +361,7 @@ describe("browser IPC Arca context", () => {
       },
     });
     await ipcMain.invoke(
-      "omnigent:browser-open-or-navigate",
+      "pantheon:browser-open-or-navigate",
       {},
       {
         conversationId: "source",
@@ -402,7 +402,7 @@ describe("browser IPC Arca context", () => {
       }),
     });
     const invoke = (url, opts) =>
-      ipcMain.invoke("omnigent:browser-open-or-navigate", {}, { conversationId: "c", url, opts });
+      ipcMain.invoke("pantheon:browser-open-or-navigate", {}, { conversationId: "c", url, opts });
 
     assert.deepEqual(await invoke("http://lvh.me:8899/", { agent: true }), {
       ok: false,
@@ -627,7 +627,7 @@ it("restores URL, title and history state for the requested browser tab only", (
     conversationId: viewId,
     webContents: makeWebContents({ canBack: true, title: "Restored page" }),
   });
-  assert.deepEqual(ipcMain.invoke("omnigent:browser-has-view", event, { conversationId: viewId }), {
+  assert.deepEqual(ipcMain.invoke("pantheon:browser-has-view", event, { conversationId: viewId }), {
     exists: true,
     hostIsThisMachine: false,
     url: "https://example.com/restored",
@@ -636,7 +636,7 @@ it("restores URL, title and history state for the requested browser tab only", (
     canGoForward: false,
   });
   assert.deepEqual(
-    ipcMain.invoke("omnigent:browser-has-view", event, { conversationId: "conv_1" }),
+    ipcMain.invoke("pantheon:browser-has-view", event, { conversationId: "conv_1" }),
     { exists: false },
   );
 });
@@ -653,7 +653,7 @@ for (const initialUrl of ["", "about:blank"]) {
       const { ipcMain, event, registry } = setup({ webContents });
       registry.get("conv_1").lastRequestedUrl = requestedUrl;
       const probe = () =>
-        ipcMain.invoke("omnigent:browser-has-view", event, { conversationId: "conv_1" });
+        ipcMain.invoke("pantheon:browser-has-view", event, { conversationId: "conv_1" });
 
       assert.equal(probe().pendingUrl, requestedUrl);
       currentUrl = "https://example.com/redirected";
@@ -673,7 +673,7 @@ it("does not mistake subframe loading for an initial main-frame navigation", () 
   webContents.isLoading = () => true;
   const { ipcMain, event, registry } = setup({ webContents });
   registry.get("conv_1").lastRequestedUrl = "https://example.com/previous";
-  const result = ipcMain.invoke("omnigent:browser-has-view", event, {
+  const result = ipcMain.invoke("pantheon:browser-has-view", event, {
     conversationId: "conv_1",
   });
   assert.equal("pendingUrl" in result, false);
@@ -712,7 +712,7 @@ describe("browser IPC localhost previews from hosts reached over SSH", () => {
     });
     const navigate = (opts, url = "http://127.0.0.1:8787/") =>
       ipcMain.invoke(
-        "omnigent:browser-open-or-navigate",
+        "pantheon:browser-open-or-navigate",
         {},
         {
           conversationId: "source",
@@ -769,7 +769,7 @@ describe("browser IPC localhost previews from hosts reached over SSH", () => {
         const webContents = makeWebContents({ canBack: true, canForward: true });
         registry.get = () => ({ view: { webContents } });
         const result = await ipcMain.invoke(
-          `omnigent:browser-${action}`,
+          `pantheon:browser-${action}`,
           {},
           {
             conversationId: "source",
@@ -943,7 +943,7 @@ describe("browser IPC localhost previews from trusted remote hosts", () => {
     });
     const navigate = (opts, url = "http://127.0.0.1:8787/") =>
       ipcMain.invoke(
-        "omnigent:browser-open-or-navigate",
+        "pantheon:browser-open-or-navigate",
         {},
         {
           conversationId: "source",
@@ -1035,9 +1035,9 @@ describe("browser IPC localhost previews from trusted remote hosts", () => {
 describe("browserIpc — set active", () => {
   it("focuses the attached page only when asked", () => {
     const { ipcMain, event, wc } = setup();
-    ipcMain.invoke("omnigent:browser-set-active", event, { conversationId: "conv_1" });
+    ipcMain.invoke("pantheon:browser-set-active", event, { conversationId: "conv_1" });
     assert.deepEqual(wc.calls, []);
-    ipcMain.invoke("omnigent:browser-set-active", event, { conversationId: "conv_1", focus: true });
+    ipcMain.invoke("pantheon:browser-set-active", event, { conversationId: "conv_1", focus: true });
     assert.deepEqual(wc.calls, ["focus"]);
   });
 });
@@ -1050,18 +1050,18 @@ describe("browserIpc — focused view", () => {
     const { ipcMain, event, registry } = setup({ webContents });
     let active = "conv_1";
     registry.activeConversationId = () => active;
-    assert.equal(ipcMain.invoke("omnigent:browser-focused-view", event), "conv_1");
+    assert.equal(ipcMain.invoke("pantheon:browser-focused-view", event), "conv_1");
     focused = false;
-    assert.equal(ipcMain.invoke("omnigent:browser-focused-view", event), null);
+    assert.equal(ipcMain.invoke("pantheon:browser-focused-view", event), null);
     focused = true;
     active = null;
-    assert.equal(ipcMain.invoke("omnigent:browser-focused-view", event), null);
+    assert.equal(ipcMain.invoke("pantheon:browser-focused-view", event), null);
   });
 
   it("answers nothing to a page off the pinned server", () => {
     const { ipcMain, event, registry } = setup({ pinned: false });
     registry.activeConversationId = () => "conv_1";
-    assert.equal(ipcMain.invoke("omnigent:browser-focused-view", event), null);
+    assert.equal(ipcMain.invoke("pantheon:browser-focused-view", event), null);
   });
 });
 
@@ -1070,28 +1070,28 @@ describe("browserIpc — trust gate", () => {
     const { ipcMain } = setup();
     const channels = ipcMain.channels();
     for (const ch of [
-      "omnigent:browser-open-or-navigate",
-      "omnigent:browser-set-active",
-      "omnigent:browser-focused-view",
-      "omnigent:browser-set-suppressed",
-      "omnigent:browser-set-recent-session-switch-supported",
-      "omnigent:browser-set-open-tab-supported",
-      "omnigent:browser-set-forwarded-chords",
-      "omnigent:browser-cancel-recent-session-switch",
-      "omnigent:browser-resize",
-      "omnigent:browser-screenshot",
-      "omnigent:browser-perform-action",
-      "omnigent:browser-has-view",
-      "omnigent:browser-close",
-      "omnigent:browser-go-back",
-      "omnigent:browser-go-forward",
-      "omnigent:browser-reload",
-      "omnigent:open-browser-devtools",
-      "omnigent:browser-enable-design-mode",
-      "omnigent:browser-disable-design-mode",
-      "omnigent:browser-signal-design-result",
-      "omnigent:browser-chrome-cookie-preview",
-      "omnigent:browser-chrome-cookie-import",
+      "pantheon:browser-open-or-navigate",
+      "pantheon:browser-set-active",
+      "pantheon:browser-focused-view",
+      "pantheon:browser-set-suppressed",
+      "pantheon:browser-set-recent-session-switch-supported",
+      "pantheon:browser-set-open-tab-supported",
+      "pantheon:browser-set-forwarded-chords",
+      "pantheon:browser-cancel-recent-session-switch",
+      "pantheon:browser-resize",
+      "pantheon:browser-screenshot",
+      "pantheon:browser-perform-action",
+      "pantheon:browser-has-view",
+      "pantheon:browser-close",
+      "pantheon:browser-go-back",
+      "pantheon:browser-go-forward",
+      "pantheon:browser-reload",
+      "pantheon:open-browser-devtools",
+      "pantheon:browser-enable-design-mode",
+      "pantheon:browser-disable-design-mode",
+      "pantheon:browser-signal-design-result",
+      "pantheon:browser-chrome-cookie-preview",
+      "pantheon:browser-chrome-cookie-import",
     ]) {
       assert.ok(channels.includes(ch), `missing handler: ${ch}`);
     }
@@ -1100,14 +1100,14 @@ describe("browserIpc — trust gate", () => {
   it("rejects an unpinned sender on the new toolbar handlers", async () => {
     const { ipcMain, event, wc } = setup({ pinned: false });
     const channels = [
-      "omnigent:browser-go-back",
-      "omnigent:browser-go-forward",
-      "omnigent:browser-reload",
-      "omnigent:open-browser-devtools",
-      "omnigent:browser-perform-action",
-      "omnigent:browser-execute",
-      "omnigent:browser-chrome-cookie-preview",
-      "omnigent:browser-chrome-cookie-import",
+      "pantheon:browser-go-back",
+      "pantheon:browser-go-forward",
+      "pantheon:browser-reload",
+      "pantheon:open-browser-devtools",
+      "pantheon:browser-perform-action",
+      "pantheon:browser-execute",
+      "pantheon:browser-chrome-cookie-preview",
+      "pantheon:browser-chrome-cookie-import",
     ];
     const results = await Promise.all(
       channels.map((ch) =>
@@ -1129,16 +1129,16 @@ describe("browserIpc — trust gate", () => {
 describe("browserIpc — overlay suppression (#3980)", () => {
   it("delegates set-suppressed to the registry with the boolean flag", async () => {
     const { ipcMain, registry, event } = setup();
-    let r = await ipcMain.invoke("omnigent:browser-set-suppressed", event, { suppressed: true });
+    let r = await ipcMain.invoke("pantheon:browser-set-suppressed", event, { suppressed: true });
     assert.equal(r.ok, true);
-    r = await ipcMain.invoke("omnigent:browser-set-suppressed", event, { suppressed: false });
+    r = await ipcMain.invoke("pantheon:browser-set-suppressed", event, { suppressed: false });
     assert.equal(r.ok, true);
     assert.deepEqual(registry.suppressedCalls, [true, false]);
   });
 
   it("rejects an unpinned sender", async () => {
     const { ipcMain, event } = setup({ pinned: false });
-    const r = await ipcMain.invoke("omnigent:browser-set-suppressed", event, { suppressed: true });
+    const r = await ipcMain.invoke("pantheon:browser-set-suppressed", event, { suppressed: true });
     assert.equal(r.ok, false);
     assert.match(r.error, /connected server's page/);
   });
@@ -1147,10 +1147,10 @@ describe("browserIpc — overlay suppression (#3980)", () => {
 describe("browserIpc — recent-session cancellation", () => {
   it("tracks whether the trusted renderer supports native forwarding", async () => {
     const { ipcMain, registry, event } = setup();
-    await ipcMain.invoke("omnigent:browser-set-recent-session-switch-supported", event, {
+    await ipcMain.invoke("pantheon:browser-set-recent-session-switch-supported", event, {
       supported: true,
     });
-    await ipcMain.invoke("omnigent:browser-set-recent-session-switch-supported", event, {
+    await ipcMain.invoke("pantheon:browser-set-recent-session-switch-supported", event, {
       supported: false,
     });
 
@@ -1159,7 +1159,7 @@ describe("browserIpc — recent-session cancellation", () => {
 
   it("clears the registry latch for a trusted renderer", async () => {
     const { ipcMain, registry, event } = setup();
-    const result = await ipcMain.invoke("omnigent:browser-cancel-recent-session-switch", event);
+    const result = await ipcMain.invoke("pantheon:browser-cancel-recent-session-switch", event);
 
     assert.equal(result.ok, true);
     assert.equal(registry.recentSessionCancelCount(), 1);
@@ -1168,11 +1168,11 @@ describe("browserIpc — recent-session cancellation", () => {
   it("rejects an unpinned sender", async () => {
     const { ipcMain, registry, event } = setup({ pinned: false });
     const cancelResult = await ipcMain.invoke(
-      "omnigent:browser-cancel-recent-session-switch",
+      "pantheon:browser-cancel-recent-session-switch",
       event,
     );
     const supportResult = await ipcMain.invoke(
-      "omnigent:browser-set-recent-session-switch-supported",
+      "pantheon:browser-set-recent-session-switch-supported",
       event,
       { supported: true },
     );
@@ -1187,15 +1187,15 @@ describe("browserIpc — recent-session cancellation", () => {
 describe("browserIpc — modifier-click new tabs", () => {
   it("tracks whether the trusted renderer opens requested tabs", async () => {
     const { ipcMain, registry, event } = setup();
-    await ipcMain.invoke("omnigent:browser-set-open-tab-supported", event, { supported: true });
-    await ipcMain.invoke("omnigent:browser-set-open-tab-supported", event, {});
+    await ipcMain.invoke("pantheon:browser-set-open-tab-supported", event, { supported: true });
+    await ipcMain.invoke("pantheon:browser-set-open-tab-supported", event, {});
 
     assert.deepEqual(registry.openTabSupportCalls, [true, false]);
   });
 
   it("rejects an unpinned sender", async () => {
     const { ipcMain, registry, event } = setup({ pinned: false });
-    const result = await ipcMain.invoke("omnigent:browser-set-open-tab-supported", event, {
+    const result = await ipcMain.invoke("pantheon:browser-set-open-tab-supported", event, {
       supported: true,
     });
 
@@ -1209,15 +1209,15 @@ describe("browserIpc — forwarded app chords", () => {
 
   it("hands the trusted renderer's chords to the registry", async () => {
     const { ipcMain, registry, event } = setup();
-    await ipcMain.invoke("omnigent:browser-set-forwarded-chords", event, { chords: [COMMAND_K] });
-    await ipcMain.invoke("omnigent:browser-set-forwarded-chords", event, {});
+    await ipcMain.invoke("pantheon:browser-set-forwarded-chords", event, { chords: [COMMAND_K] });
+    await ipcMain.invoke("pantheon:browser-set-forwarded-chords", event, {});
 
     assert.deepEqual(registry.forwardedChordCalls, [[COMMAND_K], undefined]);
   });
 
   it("rejects an unpinned sender, so it can't take a page's keys", async () => {
     const { ipcMain, registry, event } = setup({ pinned: false });
-    const result = await ipcMain.invoke("omnigent:browser-set-forwarded-chords", event, {
+    const result = await ipcMain.invoke("pantheon:browser-set-forwarded-chords", event, {
       chords: [COMMAND_K],
     });
 
@@ -1230,7 +1230,7 @@ describe("browserIpc — history navigation", () => {
   it("go-back issues goBack only when canGoBack is true", async () => {
     const wc = makeWebContents({ canBack: true });
     const { ipcMain, event } = setup({ webContents: wc });
-    const r = await ipcMain.invoke("omnigent:browser-go-back", event, { conversationId: "conv_1" });
+    const r = await ipcMain.invoke("pantheon:browser-go-back", event, { conversationId: "conv_1" });
     assert.equal(r.ok, true);
     assert.ok(wc.calls.includes("goBack"));
   });
@@ -1238,7 +1238,7 @@ describe("browserIpc — history navigation", () => {
   it("go-back is a no-op when canGoBack is false", async () => {
     const wc = makeWebContents({ canBack: false });
     const { ipcMain, event } = setup({ webContents: wc });
-    const r = await ipcMain.invoke("omnigent:browser-go-back", event, { conversationId: "conv_1" });
+    const r = await ipcMain.invoke("pantheon:browser-go-back", event, { conversationId: "conv_1" });
     assert.equal(r.ok, true);
     assert.ok(!wc.calls.includes("goBack"));
   });
@@ -1246,20 +1246,20 @@ describe("browserIpc — history navigation", () => {
   it("go-forward issues goForward when canGoForward is true", async () => {
     const wc = makeWebContents({ canForward: true });
     const { ipcMain, event } = setup({ webContents: wc });
-    await ipcMain.invoke("omnigent:browser-go-forward", event, { conversationId: "conv_1" });
+    await ipcMain.invoke("pantheon:browser-go-forward", event, { conversationId: "conv_1" });
     assert.ok(wc.calls.includes("goForward"));
   });
 
   it("reload calls webContents.reload", async () => {
     const wc = makeWebContents();
     const { ipcMain, event } = setup({ webContents: wc });
-    await ipcMain.invoke("omnigent:browser-reload", event, { conversationId: "conv_1" });
+    await ipcMain.invoke("pantheon:browser-reload", event, { conversationId: "conv_1" });
     assert.ok(wc.calls.includes("reload"));
   });
 
   it("returns {ok:false} for a missing view", async () => {
     const { ipcMain, event } = setup({ conversationId: null });
-    const r = await ipcMain.invoke("omnigent:browser-go-back", event, { conversationId: "nope" });
+    const r = await ipcMain.invoke("pantheon:browser-go-back", event, { conversationId: "nope" });
     assert.equal(r.ok, false);
     assert.equal(r.error, "No browser view");
   });
@@ -1305,7 +1305,7 @@ describe("browserIpc — Chrome cookie import", () => {
   it("previews using the site derived from the view's URL", async () => {
     const store = stubStore();
     const { ipcMain, event } = setup({ chromeCookieStore: store });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-preview", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-preview", event, {
       conversationId: "conv_1",
     });
     assert.equal(r.ok, true);
@@ -1316,7 +1316,7 @@ describe("browserIpc — Chrome cookie import", () => {
   it("imports into this conversation's own session jar", async () => {
     const store = stubStore();
     const { ipcMain, event, wc } = setup({ chromeCookieStore: store });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "EXAMPLE.com",
@@ -1343,7 +1343,7 @@ describe("browserIpc — Chrome cookie import", () => {
         return true;
       },
     });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "example.com",
@@ -1375,7 +1375,7 @@ describe("browserIpc — Chrome cookie import", () => {
       },
       getWindowForEvent: () => parentWindow,
     });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "example.com",
@@ -1396,7 +1396,7 @@ describe("browserIpc — Chrome cookie import", () => {
         return true;
       },
     });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "example.com",
@@ -1427,7 +1427,7 @@ describe("browserIpc — Chrome cookie import", () => {
         return true;
       },
     });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "example.com",
@@ -1452,7 +1452,7 @@ describe("browserIpc — Chrome cookie import", () => {
         return true;
       },
     });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Profile 9",
       expectedHost: "example.com",
@@ -1478,7 +1478,7 @@ describe("browserIpc — Chrome cookie import", () => {
         return true;
       },
     });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "example.com",
@@ -1498,7 +1498,7 @@ describe("browserIpc — Chrome cookie import", () => {
       chromeCookieStore: store,
       confirmCookieImport: async () => false,
     });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "example.com",
@@ -1524,7 +1524,7 @@ describe("browserIpc — Chrome cookie import", () => {
       };
     };
     const { ipcMain, event } = setup({ chromeCookieStore: store, webContents: wc });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "example.com",
@@ -1539,7 +1539,7 @@ describe("browserIpc — Chrome cookie import", () => {
       chromeCookieStore: store,
       webContents: makeWebContents({ url: "https://files.example.com/docs" }),
     });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "files.example.com",
@@ -1556,7 +1556,7 @@ describe("browserIpc — Chrome cookie import", () => {
   it("refuses when the tab moved to another site behind the dialog", async () => {
     const store = stubStore();
     const { ipcMain, event } = setup({ chromeCookieStore: store });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "mail.google.com",
@@ -1595,7 +1595,7 @@ describe("browserIpc — Chrome cookie import", () => {
 
   it("previews every website's profiles beside the site's own", async () => {
     const { ipcMain, event } = setup({ chromeCookieStore: stubAllSitesStore() });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-preview", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-preview", event, {
       conversationId: "conv_1",
     });
     assert.equal(r.host, "example.com");
@@ -1611,7 +1611,7 @@ describe("browserIpc — Chrome cookie import", () => {
 
   it("leaves every website out of the preview when the store can't read it", async () => {
     const { ipcMain, event } = setup({ chromeCookieStore: stubStore() });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-preview", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-preview", event, {
       conversationId: "conv_1",
     });
     assert.equal(r.ok, true);
@@ -1640,7 +1640,7 @@ describe("browserIpc — Chrome cookie import", () => {
           });
         }
         const { ipcMain, event } = setup({ chromeCookieStore: store });
-        const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-preview", event, {
+        const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-preview", event, {
           conversationId: "conv_1",
         });
         assert.equal(r.ok, true);
@@ -1668,7 +1668,7 @@ describe("browserIpc — Chrome cookie import", () => {
         return true;
       },
     });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Profile 2",
       expectedHost: "example.com",
@@ -1697,7 +1697,7 @@ describe("browserIpc — Chrome cookie import", () => {
       chromeCookieStore: store,
       confirmCookieImport: async () => false,
     });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "example.com",
@@ -1720,7 +1720,7 @@ describe("browserIpc — Chrome cookie import", () => {
         return true;
       },
     });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Profile 9",
       expectedHost: "example.com",
@@ -1734,7 +1734,7 @@ describe("browserIpc — Chrome cookie import", () => {
   it("refuses every website when the store only reads one site", async () => {
     const store = stubStore();
     const { ipcMain, event } = setup({ chromeCookieStore: store });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "example.com",
@@ -1750,8 +1750,8 @@ describe("browserIpc — Chrome cookie import", () => {
     const wc = makeWebContents({ url: "about:blank" });
     const { ipcMain, event } = setup({ chromeCookieStore: store, webContents: wc });
     for (const channel of [
-      "omnigent:browser-chrome-cookie-preview",
-      "omnigent:browser-chrome-cookie-import",
+      "pantheon:browser-chrome-cookie-preview",
+      "pantheon:browser-chrome-cookie-import",
     ]) {
       // oxlint-disable-next-line no-await-in-loop -- both channels must refuse independently
       const r = await ipcMain.invoke(channel, event, {
@@ -1768,7 +1768,7 @@ describe("browserIpc — Chrome cookie import", () => {
   it("reports unsupported platforms without touching Chrome", async () => {
     const store = stubStore();
     const { ipcMain, event } = setup({ chromeCookieStore: store, platform: "linux" });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-preview", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-preview", event, {
       conversationId: "conv_1",
     });
     assert.equal(r.ok, false);
@@ -1778,7 +1778,7 @@ describe("browserIpc — Chrome cookie import", () => {
 
   it("returns 'No browser view' when the conversation has no view", async () => {
     const { ipcMain, event } = setup({ conversationId: null, chromeCookieStore: stubStore() });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-preview", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-preview", event, {
       conversationId: "nope",
     });
     assert.deepEqual(r, { ok: false, error: "No browser view" });
@@ -1790,7 +1790,7 @@ describe("browserIpc — Chrome cookie import", () => {
       throw new Error("Object has been destroyed");
     };
     const { ipcMain, event } = setup({ chromeCookieStore: store });
-    const r = await ipcMain.invoke("omnigent:browser-chrome-cookie-import", event, {
+    const r = await ipcMain.invoke("pantheon:browser-chrome-cookie-import", event, {
       conversationId: "conv_1",
       profileId: "Default",
       expectedHost: "example.com",
@@ -1803,9 +1803,9 @@ describe("browserIpc — devtools toggle", () => {
   it("opens devtools docked bottom when closed, closes when open", async () => {
     const wc = makeWebContents();
     const { ipcMain, event } = setup({ webContents: wc });
-    await ipcMain.invoke("omnigent:open-browser-devtools", event, { conversationId: "conv_1" });
+    await ipcMain.invoke("pantheon:open-browser-devtools", event, { conversationId: "conv_1" });
     assert.ok(wc.calls.includes("openDevTools:bottom"));
-    await ipcMain.invoke("omnigent:open-browser-devtools", event, { conversationId: "conv_1" });
+    await ipcMain.invoke("pantheon:open-browser-devtools", event, { conversationId: "conv_1" });
     assert.ok(wc.calls.includes("closeDevTools"));
   });
 });
@@ -1814,7 +1814,7 @@ describe("browserIpc — url live-tracking", () => {
   it("tracks navigation and title changes for a detached browser tab", async () => {
     const { ipcMain, registry, sent, event } = setup({ conversationId: null });
     const viewId = "browser-tab:conv_1:background-tab";
-    await ipcMain.invoke("omnigent:browser-open-or-navigate", event, {
+    await ipcMain.invoke("pantheon:browser-open-or-navigate", event, {
       conversationId: viewId,
       url: "https://example.com",
     });
@@ -1851,7 +1851,7 @@ describe("browserIpc — url live-tracking", () => {
 
   it("did-navigate-in-page only emits for the main frame", async () => {
     const { ipcMain, registry, sent, event } = setup({ conversationId: null });
-    await ipcMain.invoke("omnigent:browser-open-or-navigate", event, {
+    await ipcMain.invoke("pantheon:browser-open-or-navigate", event, {
       conversationId: "conv_1",
       url: "https://example.com",
     });
@@ -1870,7 +1870,7 @@ describe("browserIpc — foreign window", () => {
       conversationId: null,
       showsServerForEvent: () => shows,
     });
-    await ipcMain.invoke("omnigent:browser-open-or-navigate", event, {
+    await ipcMain.invoke("pantheon:browser-open-or-navigate", event, {
       conversationId: "conv_1",
       url: "https://example.com",
     });
@@ -1889,9 +1889,9 @@ describe("browserIpc — design mode", () => {
   it("rejects an unpinned sender on all three design-mode channels", async () => {
     const { ipcMain, event } = setup({ pinned: false });
     const channels = [
-      "omnigent:browser-enable-design-mode",
-      "omnigent:browser-disable-design-mode",
-      "omnigent:browser-signal-design-result",
+      "pantheon:browser-enable-design-mode",
+      "pantheon:browser-disable-design-mode",
+      "pantheon:browser-signal-design-result",
     ];
     const results = await Promise.all(
       channels.map((ch) => ipcMain.invoke(ch, event, { conversationId: "conv_1" })),
@@ -1905,7 +1905,7 @@ describe("browserIpc — design mode", () => {
   it("enable injects the picker script and attaches a console-message listener", async () => {
     const wc = makeWebContents();
     const { ipcMain, event } = setup({ webContents: wc });
-    const r = await ipcMain.invoke("omnigent:browser-enable-design-mode", event, {
+    const r = await ipcMain.invoke("pantheon:browser-enable-design-mode", event, {
       conversationId: "conv_1",
     });
     assert.equal(r.ok, true);
@@ -1916,7 +1916,7 @@ describe("browserIpc — design mode", () => {
   it("a valid nonced submit marker following a native gesture is forwarded", async () => {
     const wc = makeWebContents();
     const { ipcMain, sent, event } = setup({ webContents: wc });
-    await ipcMain.invoke("omnigent:browser-enable-design-mode", event, {
+    await ipcMain.invoke("pantheon:browser-enable-design-mode", event, {
       conversationId: "conv_1",
     });
     const nonce = nonceFromScripts(wc.scripts);
@@ -1940,7 +1940,7 @@ describe("browserIpc — design mode", () => {
   it("a submit marker WITHOUT the valid nonce is ignored (no send fired)", async () => {
     const wc = makeWebContents();
     const { ipcMain, sent, event } = setup({ webContents: wc });
-    await ipcMain.invoke("omnigent:browser-enable-design-mode", event, {
+    await ipcMain.invoke("pantheon:browser-enable-design-mode", event, {
       conversationId: "conv_1",
     });
     // Even with a real native gesture, a marker forged WITHOUT the nonce (the
@@ -1959,10 +1959,10 @@ describe("browserIpc — design mode", () => {
   it("enable is idempotent — toggling on twice leaves a single listener", async () => {
     const wc = makeWebContents();
     const { ipcMain, event } = setup({ webContents: wc });
-    await ipcMain.invoke("omnigent:browser-enable-design-mode", event, {
+    await ipcMain.invoke("pantheon:browser-enable-design-mode", event, {
       conversationId: "conv_1",
     });
-    await ipcMain.invoke("omnigent:browser-enable-design-mode", event, {
+    await ipcMain.invoke("pantheon:browser-enable-design-mode", event, {
       conversationId: "conv_1",
     });
     assert.equal(wc.listenerCount("console-message"), 1);
@@ -1971,11 +1971,11 @@ describe("browserIpc — design mode", () => {
   it("disable detaches the console-message listener", async () => {
     const wc = makeWebContents();
     const { ipcMain, event } = setup({ webContents: wc });
-    await ipcMain.invoke("omnigent:browser-enable-design-mode", event, {
+    await ipcMain.invoke("pantheon:browser-enable-design-mode", event, {
       conversationId: "conv_1",
     });
     assert.equal(wc.listenerCount("console-message"), 1);
-    const r = await ipcMain.invoke("omnigent:browser-disable-design-mode", event, {
+    const r = await ipcMain.invoke("pantheon:browser-disable-design-mode", event, {
       conversationId: "conv_1",
     });
     assert.equal(r.ok, true);
@@ -1985,7 +1985,7 @@ describe("browserIpc — design mode", () => {
   it("signal-design-result forwards the coerced envelope into the page", async () => {
     const wc = makeWebContents();
     const { ipcMain, event } = setup({ webContents: wc });
-    const r = await ipcMain.invoke("omnigent:browser-signal-design-result", event, {
+    const r = await ipcMain.invoke("pantheon:browser-signal-design-result", event, {
       conversationId: "conv_1",
       id: 7,
       ok: true,
@@ -2153,7 +2153,7 @@ describe("browserIpc — typed actions", () => {
     const { requests } = require("./fixtures/browserActions-v0.18.json");
     for (const { script } of requests) {
       // oxlint-disable-next-line no-await-in-loop -- Exercise each legacy request against the same view.
-      const result = await ipcMain.invoke("omnigent:browser-execute", event, {
+      const result = await ipcMain.invoke("pantheon:browser-execute", event, {
         conversationId: "conv_1",
         js: script,
       });
@@ -2196,7 +2196,7 @@ describe("browserIpc — typed actions", () => {
     // The page runs the script the in-app browser sends it.
     wc.executeJavaScript = async (js) => dom.window.eval(js);
     const { ipcMain, event } = setup({ webContents: wc });
-    const result = await ipcMain.invoke("omnigent:browser-perform-action", event, {
+    const result = await ipcMain.invoke("pantheon:browser-perform-action", event, {
       conversationId: "conv_1",
       action: "snapshot",
       params: {},
@@ -2213,7 +2213,7 @@ describe("browserIpc — typed actions", () => {
     const { buildBrowserActionScript } = await import("../src/browserActionScript.mjs");
     const params = { selector: "input", text: "hi" };
     const type = (provenance) =>
-      ipcMain.invoke("omnigent:browser-perform-action", event, {
+      ipcMain.invoke("pantheon:browser-perform-action", event, {
         conversationId: "conv_1",
         action: "type",
         params: { ...params, provenance },
@@ -2233,7 +2233,7 @@ describe("browserIpc — typed actions", () => {
   it("rejects raw scripts and malformed action arguments before execution", async () => {
     const wc = makeWebContents();
     const { ipcMain, event } = setup({ webContents: wc });
-    const legacy = await ipcMain.invoke("omnigent:browser-execute", event, {
+    const legacy = await ipcMain.invoke("pantheon:browser-execute", event, {
       conversationId: "conv_1",
       js: "1 + 1",
     });
@@ -2245,7 +2245,7 @@ describe("browserIpc — typed actions", () => {
       { action: "type", params: { selector: "input", text: {} } },
     ]) {
       // oxlint-disable-next-line no-await-in-loop -- Assert each rejected request leaves the view untouched.
-      const result = await ipcMain.invoke("omnigent:browser-perform-action", event, {
+      const result = await ipcMain.invoke("pantheon:browser-perform-action", event, {
         conversationId: "conv_1",
         ...input,
       });
@@ -2262,7 +2262,7 @@ describe("browserIpc — typed actions", () => {
       return JSON.stringify({ selected: ["b"] });
     };
     const { ipcMain, event } = setup({ webContents: wc });
-    const result = await ipcMain.invoke("omnigent:browser-perform-action", event, {
+    const result = await ipcMain.invoke("pantheon:browser-perform-action", event, {
       conversationId: "conv_1",
       action: "select_option",
       params: { selector: "select", values: ["b"] },
@@ -2277,7 +2277,7 @@ describe("browserIpc — typed actions", () => {
     const commands = withFakeDebugger(wc);
     const { ipcMain, event } = setup({ webContents: wc });
     const perform = (params) =>
-      ipcMain.invoke("omnigent:browser-perform-action", event, {
+      ipcMain.invoke("pantheon:browser-perform-action", event, {
         conversationId: "conv_1",
         action: "click",
         params,
@@ -2319,7 +2319,7 @@ describe("browserIpc — typed actions", () => {
       entry.navigationPolicyEnforced = false;
       entry.agentContext = { agentRequested: false };
       // oxlint-disable-next-line no-await-in-loop -- One action at a time.
-      const result = await ipcMain.invoke("omnigent:browser-perform-action", event, {
+      const result = await ipcMain.invoke("pantheon:browser-perform-action", event, {
         conversationId: "conv_1",
         action,
         params: { ...params, provenance: { sourceHostId: "remote-host" } },
@@ -2343,7 +2343,7 @@ describe("browserIpc — typed actions", () => {
     });
     const entry = registry.get("conv_1");
     const click = (params) =>
-      ipcMain.invoke("omnigent:browser-perform-action", event, {
+      ipcMain.invoke("pantheon:browser-perform-action", event, {
         conversationId: "conv_1",
         action: "click",
         params,
@@ -2384,7 +2384,7 @@ describe("browserIpc — typed actions", () => {
         : { ok: true, url: "https://example.com/a", title: "A" };
     };
     const perform = (action, params) =>
-      ipcMain.invoke("omnigent:browser-perform-action", event, {
+      ipcMain.invoke("pantheon:browser-perform-action", event, {
         conversationId: "conv_1",
         action,
         params,
@@ -2434,7 +2434,7 @@ it("applies navigation policy even when renderer options claim user intent", asy
     });
     // oxlint-disable-next-line no-await-in-loop -- Each request checks a distinct renderer option.
     const result = await ipcMain.invoke(
-      "omnigent:browser-open-or-navigate",
+      "pantheon:browser-open-or-navigate",
       {},
       {
         conversationId: "conv_1",
@@ -2515,7 +2515,7 @@ describe("browser IPC sessions on this machine", () => {
       },
     ) =>
       ipcMain.invoke(
-        "omnigent:browser-open-or-navigate",
+        "pantheon:browser-open-or-navigate",
         {},
         { conversationId: "conv", url, opts },
       );
@@ -2581,10 +2581,10 @@ describe("browser IPC sessions on this machine", () => {
           };
           const channel =
             transport === "screenshot"
-              ? "omnigent:browser-screenshot"
+              ? "pantheon:browser-screenshot"
               : transport === "legacy"
-                ? "omnigent:browser-execute"
-                : "omnigent:browser-perform-action";
+                ? "pantheon:browser-execute"
+                : "pantheon:browser-perform-action";
           const result = await ipcMain.invoke(
             channel,
             {},
@@ -2636,7 +2636,7 @@ describe("browser IPC sessions on this machine", () => {
       sshPreviewHost: true,
       error: undefined,
     });
-    const view = ipcMain.invoke("omnigent:browser-has-view", {}, { conversationId: "conv" });
+    const view = ipcMain.invoke("pantheon:browser-has-view", {}, { conversationId: "conv" });
     assert.equal(view.hostIsThisMachine, false);
     assert.equal(view.sshPreviewHost, true);
   });
@@ -2720,7 +2720,7 @@ describe("browser IPC sessions on this machine", () => {
       loads.push(url);
     };
     const result = await ipcMain.invoke(
-      "omnigent:browser-perform-action",
+      "pantheon:browser-perform-action",
       {},
       {
         conversationId: "conv",
@@ -2736,7 +2736,7 @@ describe("browser IPC sessions on this machine", () => {
 
   function readView(ipcMain, action, sourceHostId = "local") {
     return ipcMain.invoke(
-      action === "screenshot" ? "omnigent:browser-screenshot" : "omnigent:browser-perform-action",
+      action === "screenshot" ? "pantheon:browser-screenshot" : "pantheon:browser-perform-action",
       {},
       {
         conversationId: "conv",
@@ -2769,7 +2769,7 @@ describe("browser IPC sessions on this machine", () => {
       const pending = navigate(destination, { sourceHostId: "remote", sessionHostProtocol: 1 });
       assert.equal(registry.get("conv").agentContext.revoked, true);
       const probe = () =>
-        ipcMain.invoke("omnigent:browser-has-view", {}, { conversationId: "conv" });
+        ipcMain.invoke("pantheon:browser-has-view", {}, { conversationId: "conv" });
       assert.equal(probe().hostIsThisMachine, true, "the local document is still committed");
       assert.deepEqual(loads, ["about:blank"]);
       const reads = await Promise.all(
@@ -2871,7 +2871,7 @@ describe("browser IPC sessions on this machine", () => {
       assert.equal((await navigate("http://spog.dev.localhost:5173")).ok, false);
       assert.equal(registry.get("conv"), entry);
       assert.equal(
-        (await ipcMain.invoke("omnigent:browser-screenshot", {}, { conversationId: "conv" })).ok,
+        (await ipcMain.invoke("pantheon:browser-screenshot", {}, { conversationId: "conv" })).ok,
         true,
       );
     });

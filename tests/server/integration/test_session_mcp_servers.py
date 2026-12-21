@@ -12,10 +12,10 @@ import pytest
 import yaml
 from fastapi import FastAPI
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.bundles import bundle_location
-from omnigent.server.routes import session_mcp_servers as mcp_routes
-from omnigent.stores.artifact_store.local import LocalArtifactStore
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.bundles import bundle_location
+from pantheon.server.routes import session_mcp_servers as mcp_routes
+from pantheon.stores.artifact_store.local import LocalArtifactStore
 from tests.server.helpers import build_agent_bundle, create_test_session
 
 pytestmark = pytest.mark.asyncio
@@ -224,7 +224,7 @@ async def test_create_mcp_server_rejects_duplicate_name(client: httpx.AsyncClien
 
 
 async def test_create_mcp_server_supports_single_yaml_bundle(client: httpx.AsyncClient) -> None:
-    """Single-file omnigent YAML bundles are updated inline."""
+    """Single-file pantheon YAML bundles are updated inline."""
     create_session = await client.post(
         "/v1/sessions",
         data={"metadata": "{}"},
@@ -351,7 +351,7 @@ def _mcp_file_from_bundle(bundle: bytes, filename: str) -> dict[str, Any]:
 
 
 def _single_yaml_bundle(yaml_text: str) -> bytes:
-    """Build a tar.gz bundle containing one omnigent YAML file."""
+    """Build a tar.gz bundle containing one pantheon YAML file."""
     buf = io.BytesIO()
     data = yaml_text.encode()
     with tarfile.open(fileobj=buf, mode="w:gz") as tf:
@@ -366,7 +366,7 @@ async def test_mcp_mutation_rejects_legacy_source_tool_bundle(
     client: httpx.AsyncClient,
     method: str,
 ) -> None:
-    from omnigent.runtime import get_agent_store, get_artifact_store
+    from pantheon.runtime import get_agent_store, get_artifact_store
     from tests.server.test_bundles import _MIN_CONFIG, _make_bundle_bytes
 
     session = await create_test_session(client, name="legacy-source-agent")
@@ -416,7 +416,7 @@ async def test_live_mcp_status_maps_each_runner_answer(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The panel's status read never fails; each runner answer becomes a ``reason``."""
-    from omnigent.errors import ErrorCode, OmnigentError
+    from pantheon.errors import ErrorCode, PantheonError
 
     answers: list[Any] = []
     requests: list[tuple[str, str, Any]] = []
@@ -451,7 +451,7 @@ async def test_live_mcp_status_maps_each_runner_answer(
         httpx.ReadTimeout("slow"),
         httpx.ConnectError("refused"),
         ConnectionError("host tunnel closed"),
-        OmnigentError("The session's host is offline.", code=ErrorCode.RUNNER_UNAVAILABLE),
+        PantheonError("The session's host is offline.", code=ErrorCode.RUNNER_UNAVAILABLE),
     ]
     results = []
     for _ in range(len(answers)):
@@ -485,7 +485,7 @@ async def test_live_mcp_status_maps_each_runner_answer(
     assert {request[:2] for request in requests} == {("GET", "live-mcp-servers")}
 
     # A runner on another replica keeps its routing error so the client re-addresses.
-    answers.append(OmnigentError("Session is on another replica.", code=ErrorCode.WRONG_REPLICA))
+    answers.append(PantheonError("Session is on another replica.", code=ErrorCode.WRONG_REPLICA))
     misrouted = await client.get(url)
     assert misrouted.status_code == 400, misrouted.text
     assert misrouted.json()["error"]["code"] == ErrorCode.WRONG_REPLICA
@@ -496,7 +496,7 @@ async def test_live_mcp_reconnect_maps_each_runner_answer(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A refused reconnect answers 200 with its reason; a missing harness or server does not."""
-    from omnigent.errors import ErrorCode, OmnigentError
+    from pantheon.errors import ErrorCode, PantheonError
 
     answers: list[Any] = []
     requests: list[tuple[str, str, Any]] = []
@@ -567,7 +567,7 @@ async def test_live_mcp_reconnect_maps_each_runner_answer(
         (httpx.ReadTimeout("slow"), 503, "did not answer in time"),
         (httpx.ConnectError("refused"), 503, "Could not reach"),
         (ConnectionError("host tunnel closed"), 503, "Could not reach"),
-        (OmnigentError("on another replica", code=ErrorCode.WRONG_REPLICA), 400, "replica"),
+        (PantheonError("on another replica", code=ErrorCode.WRONG_REPLICA), 400, "replica"),
     ]
     for answer, status_code, message in cases:
         answers.append(answer)
@@ -733,9 +733,9 @@ async def test_live_mcp_runner_request_forwards_to_the_sessions_runner() -> None
             is None
         )
     offline: Any = _LiveMcpRouter(
-        OmnigentError("runner offline", code=ErrorCode.RUNNER_UNAVAILABLE)
+        PantheonError("runner offline", code=ErrorCode.RUNNER_UNAVAILABLE)
     )
-    with pytest.raises(OmnigentError, match="runner offline"):
+    with pytest.raises(PantheonError, match="runner offline"):
         await mcp_routes._live_mcp_runner_request(
             offline, "conv_a", "GET", "live-mcp-servers", timeout=5
         )

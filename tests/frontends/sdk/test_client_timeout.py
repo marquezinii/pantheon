@@ -1,11 +1,11 @@
-"""Timeout configuration tests for :class:`OmnigentClient`."""
+"""Timeout configuration tests for :class:`PantheonClient`."""
 
 from __future__ import annotations
 
 import httpx
 import pytest
-from omnigent_client._client import OmnigentClient
-from omnigent_client._timeouts import _SSE_TIMEOUT
+from pantheon_client._client import PantheonClient
+from pantheon_client._timeouts import _SSE_TIMEOUT
 
 
 @pytest.mark.asyncio
@@ -19,7 +19,7 @@ async def test_client_timeout_applies_to_regular_requests_and_preserves_sse_time
         return httpx.Response(200, content=b"data: [DONE]\n\n")
 
     # A caller's transport carries both regular requests and the stream.
-    client = OmnigentClient(
+    client = PantheonClient(
         "http://example.invalid", timeout=0.1, transport=httpx.MockTransport(handler)
     )
     try:
@@ -44,7 +44,7 @@ async def test_client_timeout_applies_to_regular_requests_and_preserves_sse_time
 
 @pytest.mark.asyncio
 async def test_client_timeout_defaults_to_thirty_seconds() -> None:
-    client = OmnigentClient("http://example.invalid")
+    client = PantheonClient("http://example.invalid")
     try:
         assert client._http.timeout == httpx.Timeout(30.0)
     finally:

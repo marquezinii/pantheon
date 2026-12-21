@@ -5,14 +5,14 @@ from types import MappingProxyType
 
 from click.testing import CliRunner
 
-from omnigent.cli import cli
-from omnigent.extensions import (
+from pantheon.cli import cli
+from pantheon.extensions import (
     EXTENSION_API_VERSION,
     ExtensionEntrypoints,
     ExtensionManifest,
     ExtensionPluginState,
 )
-from omnigent.extensions.assets import ResolvedBundle
+from pantheon.extensions.assets import ResolvedBundle
 
 
 def _manifest() -> ExtensionManifest:
@@ -21,14 +21,14 @@ def _manifest() -> ExtensionManifest:
         display_name="Review",
         distribution="acme-review",
         version="1.0.0",
-        requires_omnigent=">=0.11,<1",
+        requires_pantheon=">=0.11,<1",
         extension_api=EXTENSION_API_VERSION,
     )
 
 
 def test_extensions_list(monkeypatch) -> None:
     monkeypatch.setattr(
-        "omnigent.extensions.plugin_state",
+        "pantheon.extensions.plugin_state",
         lambda: ExtensionPluginState(manifests=(_manifest(),)),
     )
 
@@ -49,9 +49,9 @@ def test_extensions_doctor_reports_resolved_bundle(monkeypatch) -> None:
         digest="a" * 64,
         assets=MappingProxyType({}),
     )
-    monkeypatch.setattr("omnigent.extensions.plugin_state", lambda: state)
+    monkeypatch.setattr("pantheon.extensions.plugin_state", lambda: state)
     monkeypatch.setattr(
-        "omnigent.extensions.assets.resolve_bundle",
+        "pantheon.extensions.assets.resolve_bundle",
         lambda _manifest, **_kwargs: bundle,
     )
 
@@ -70,11 +70,11 @@ def test_extensions_doctor_honors_development_override(monkeypatch, tmp_path) ->
     (package_root / "dist").mkdir(parents=True)
     (package_root / "dist" / "extension.js").write_text("hello", encoding="utf-8")
     monkeypatch.setattr(
-        "omnigent.extensions.plugin_state",
+        "pantheon.extensions.plugin_state",
         lambda: ExtensionPluginState(manifests=(manifest,)),
     )
     monkeypatch.setenv(
-        "OMNIGENT_EXTENSION_DEV_BUNDLES",
+        "PANTHEON_EXTENSION_DEV_BUNDLES",
         f'{{"{manifest.id}": "{package_root}"}}',
     )
 
@@ -90,10 +90,10 @@ def test_extensions_doctor_reports_invalid_development_override(monkeypatch) -> 
         entrypoints=ExtensionEntrypoints(browser="dist/extension.js"),
     )
     monkeypatch.setattr(
-        "omnigent.extensions.plugin_state",
+        "pantheon.extensions.plugin_state",
         lambda: ExtensionPluginState(manifests=(manifest,)),
     )
-    monkeypatch.setenv("OMNIGENT_EXTENSION_DEV_BUNDLES", "not-json")
+    monkeypatch.setenv("PANTHEON_EXTENSION_DEV_BUNDLES", "not-json")
 
     result = CliRunner().invoke(cli, ["extensions", "doctor", manifest.id])
 
@@ -103,7 +103,7 @@ def test_extensions_doctor_reports_invalid_development_override(monkeypatch) -> 
 
 def test_extensions_doctor_rejects_unknown_extension(monkeypatch) -> None:
     monkeypatch.setattr(
-        "omnigent.extensions.plugin_state",
+        "pantheon.extensions.plugin_state",
         lambda: ExtensionPluginState(manifests=()),
     )
 
@@ -115,7 +115,7 @@ def test_extensions_doctor_rejects_unknown_extension(monkeypatch) -> None:
 
 def test_extensions_doctor_surfaces_load_error_for_rejected_extension(monkeypatch) -> None:
     monkeypatch.setattr(
-        "omnigent.extensions.plugin_state",
+        "pantheon.extensions.plugin_state",
         lambda: ExtensionPluginState(
             manifests=(),
             load_errors={"acme-review:review": "manifest version does not match distribution"},

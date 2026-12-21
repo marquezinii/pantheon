@@ -31,7 +31,7 @@ pytestmark = [
     pytest.mark.min_runner_version("0.6.0"),
 ]
 
-_TRIGGER_PROMPT = "This automation watches Slack and starts one Omnigent session per message."
+_TRIGGER_PROMPT = "This automation watches Slack and starts one Pantheon session per message."
 # A weekday rule an agent might save for a trigger; the server polls it regardless.
 _TRIGGER_RULE = "FREQ=MINUTELY;INTERVAL=10;BYDAY=MO,TU,WE,TH,FR"
 _SCHEDULE_RULE = "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9;BYMINUTE=0"

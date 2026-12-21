@@ -51,7 +51,7 @@ describe("continuePlanMessage", () => {
   it("restores stopped workers and their descendants without duplicating existing work", () => {
     const message = continuePlanMessage(null);
     expect(message).toContain("Resume or restart");
-    expect(message).toContain("background tasks, subagents, and other Omnigent sessions");
+    expect(message).toContain("background tasks, subagents, and other Pantheon sessions");
     expect(message).toContain("recursively");
     expect(message).toContain("reuse work that is still running");
     expect(message).toContain("preserve completed results");
@@ -66,10 +66,10 @@ describe("stopPlanMessage", () => {
     (name) => {
       const message = stopPlanMessage(name);
       expect(message).toContain(name ? `Stop the plan "${name}" now.` : "Stop the plan now.");
-      expect(message).toContain("background tasks, subagents, and other Omnigent sessions");
+      expect(message).toContain("background tasks, subagents, and other Pantheon sessions");
       expect(message).toContain("this workflow run");
       expect(message).toContain(
-        "its own background tasks, agents, and Omnigent sessions recursively",
+        "its own background tasks, agents, and Pantheon sessions recursively",
       );
       expect(message).toContain("verify that the work has stopped");
       expect(message).toContain("original task/terminal handles");
@@ -115,7 +115,7 @@ describe("taskActionMessage", () => {
     (action) => {
       const message = taskActionMessage(action, "Review changes");
       expect(message).toContain("Resume or restart");
-      expect(message).toContain("Omnigent sessions");
+      expect(message).toContain("Pantheon sessions");
       expect(message).toContain("recursively");
       expect(message).toContain("do not duplicate work");
     },

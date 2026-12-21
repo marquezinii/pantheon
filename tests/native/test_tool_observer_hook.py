@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.codex_native.app_server import _POLICY_HOOK_MODULE, _our_hooks_from_list
-from omnigent.native.tool_observer_hook import hook_settings, main
+from pantheon.harnesses.codex_native.app_server import _POLICY_HOOK_MODULE, _our_hooks_from_list
+from pantheon.native.tool_observer_hook import hook_settings, main
 
 _TOKEN = "relay-token"
 _PAYLOAD = json.dumps(
@@ -92,7 +92,7 @@ def _proxy_env(url: str) -> dict[str, str]:
 def _write_relay_env(bridge_dir: Path, url: str) -> None:
     """Write ``tool_relay.env`` in the format the relay writes it."""
     (bridge_dir / "tool_relay.env").write_text(
-        f"OMNIGENT_RELAY_URL='{url}'\nOMNIGENT_RELAY_TOKEN='{_TOKEN}'\n", encoding="utf-8"
+        f"PANTHEON_RELAY_URL='{url}'\nPANTHEON_RELAY_TOKEN='{_TOKEN}'\n", encoding="utf-8"
     )
 
 
@@ -103,7 +103,7 @@ def _fake_python(directory: Path) -> Path:
         "#!/bin/sh\n"
         f'printf "%s\\n" "$@" > {shlex.quote(str(directory / "argv"))}\n'
         f"/bin/cat > {shlex.quote(str(directory / 'stdin'))}\n"
-        f'printf "%s" "$OMNIGENT_TEST_WRAPPED" > {shlex.quote(str(directory / "wrapped"))}\n',
+        f'printf "%s" "$PANTHEON_TEST_WRAPPED" > {shlex.quote(str(directory / "wrapped"))}\n',
         encoding="utf-8",
     )
     script.chmod(0o755)
@@ -119,7 +119,7 @@ def _recording_curl(directory: Path) -> str:
     script.write_text(
         "#!/bin/sh\n"
         f'printf "%s\\n" "$@" > {shlex.quote(str(directory / "curl-argv"))}\n'
-        f'printf "%s" "${{OMNIGENT_TEST_WRAPPED-unset}}" > {wrapped}\n'
+        f'printf "%s" "${{PANTHEON_TEST_WRAPPED-unset}}" > {wrapped}\n'
         f'exec {shlex.quote(str(shutil.which("curl")))} "$@"\n',
         encoding="utf-8",
     )
@@ -128,7 +128,7 @@ def _recording_curl(directory: Path) -> str:
 
 
 def _wrapped(command: str) -> str:
-    return f"env OMNIGENT_TEST_WRAPPED=1 {command}"
+    return f"env PANTHEON_TEST_WRAPPED=1 {command}"
 
 
 def _run(

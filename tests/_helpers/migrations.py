@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import command
 from sqlalchemy.engine import Engine
 
-from omnigent.db.utils import _build_alembic_config
+from pantheon.db.utils import _build_alembic_config
 
 
 @contextmanager

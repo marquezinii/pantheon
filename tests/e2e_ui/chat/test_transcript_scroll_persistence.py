@@ -12,8 +12,8 @@ _TARGET_PROMPT = "alpha prompt 60"
 
 
 def _seed_turns(session_id: str, prefix: str) -> None:
-    from omnigent.entities import MessageData, NewConversationItem
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.entities import MessageData, NewConversationItem
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
 

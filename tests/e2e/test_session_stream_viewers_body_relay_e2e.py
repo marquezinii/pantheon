@@ -15,12 +15,12 @@ GETs ``/health``. The relay count is deterministic, so it needs no timing
 threshold: a body chunk may cross a memory stream for a handful of requests, not
 once per delivered event. Every overlapping ``/health`` call must answer within
 the limit. The loop CPU per delivered event is printed, and asserted against a
-budget only in the CPU lane (``OMNIGENT_CPU_BUDGETS=1``), since CPU time depends
+budget only in the CPU lane (``PANTHEON_CPU_BUDGETS=1``), since CPU time depends
 on the machine.
 
 Run:
     uv run --no-sync pytest tests/e2e/test_session_stream_viewers_body_relay_e2e.py -v -s
-    OMNIGENT_CPU_BUDGETS=1 uv run --no-sync pytest \
+    PANTHEON_CPU_BUDGETS=1 uv run --no-sync pytest \
         tests/e2e/test_session_stream_viewers_body_relay_e2e.py -v -s
 """
 
@@ -38,7 +38,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.cpu_budget import cpu_budgets_enabled
 from tests._helpers.loop_responsiveness import ResponsivenessProbe, assert_responsive, rest_probe
 from tests._helpers.server_runner import server_runner
@@ -102,7 +102,7 @@ def _report():
 
 threading.Thread(target=_report, name="relay-stats", daemon=True).start()
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -126,7 +126,7 @@ def _streaming_session(client: httpx.Client, *, runner_id: str, mock_url: str, m
         "name": model,
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": model,
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "mock-key", "base_url": f"{mock_url}/v1"},
@@ -136,7 +136,7 @@ def _streaming_session(client: httpx.Client, *, runner_id: str, mock_url: str, m
         client.post,
         "/v1/sessions",
         bundle_files({"config.yaml": yaml.safe_dump(config).encode()}),
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     created.raise_for_status()
     session_id = created.json()["session_id"]

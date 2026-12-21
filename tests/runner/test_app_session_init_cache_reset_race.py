@@ -29,10 +29,10 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.runner import create_runner_app
-from omnigent.runner.app import get_session_agent_id
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.spec.types import AgentSpec, SkillSpec, ToolGroupsConfig
+from pantheon.runner import create_runner_app
+from pantheon.runner.app import get_session_agent_id
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.spec.types import AgentSpec, SkillSpec, ToolGroupsConfig
 from tests.runner.conftest import (
     _FakeProcessManager,
     _runner_client,
@@ -80,7 +80,7 @@ def _spec(version: str) -> AgentSpec:
     """Build an agent spec carrying a version-marked, user-invocable skill.
 
     ``skills_filter="none"`` suppresses host-skill discovery and the journal and
-    memory groups are off, which drops Omnigent's own skills, so the skills read is
+    memory groups are off, which drops Pantheon's own skills, so the skills read is
     exactly the bundled set — hermetic, independent of the dev's real
     ``~/.claude/skills/``.
 
@@ -151,9 +151,9 @@ async def test_session_init_memoizes_spec_when_no_reset_intervenes() -> None:
 async def test_lazy_metadata_policy_failure_is_structured_and_recovers(
     metadata: str, monkeypatch: pytest.MonkeyPatch, pinned_runner_log: Path
 ) -> None:
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.mcp_manager import McpSchemasResult
-    from omnigent.runner.policy import AgentStartPolicyError
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.mcp_manager import McpSchemasResult
+    from pantheon.runner.policy import AgentStartPolicyError
 
     broken = False
 
@@ -311,7 +311,7 @@ async def test_session_init_does_not_reinstate_spec_superseded_by_reset(
     setup. Both versions declare the same harness so provenance checks cannot
     hide a stale cache write.
     """
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
     lookup_entered = asyncio.Event()
     release_lookup = asyncio.Event()
@@ -702,7 +702,7 @@ async def test_session_init_fences_reset_during_legacy_context_load(
     server_client = _BlockingVersionServerClient(session_id, _AGENT_ID)
     # The version probe is module-memoized once it succeeds; force the miss so
     # the legacy context load genuinely awaits the (blocked) network probe.
-    monkeypatch.setattr("omnigent.runner.app._server_version", None)
+    monkeypatch.setattr("pantheon.runner.app._server_version", None)
 
     process_manager = _FakeProcessManager(_ScriptedHarnessClient([]))
     app = create_runner_app(

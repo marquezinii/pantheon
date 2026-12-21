@@ -16,18 +16,18 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from omnigent.errors import OmnigentError
-from omnigent.runner.native.orchestration import (
+from pantheon.errors import PantheonError
+from pantheon.runner.native.orchestration import (
     _codex_native_launch_config,
     _load_legacy_claude_launch_metadata,
     _pi_native_launch_config,
 )
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.routes.sessions import create_sessions_router
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
+from pantheon.server.routes._sessions import orchestration
+from pantheon.server.routes.sessions import create_sessions_router
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.budgets import budget
 
 _OWNER = "owner@example.com"
@@ -57,8 +57,8 @@ def _make_app(
 ) -> FastAPI:
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def handle_error(request: Request, exc: PantheonError) -> JSONResponse:
         del request
         return JSONResponse(
             status_code=exc.http_status,
@@ -117,8 +117,8 @@ def usage_app(db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _
     conversations.update_conversation(grandchild.id, archived=True)
     permissions.ensure_user(_OWNER)
     permissions.grant(_OWNER, parent.id, LEVEL_OWNER)
-    monkeypatch.setattr("omnigent.runtime.get_runner_client", lambda: None)
-    monkeypatch.setattr("omnigent.runtime.get_runner_router", lambda: None)
+    monkeypatch.setattr("pantheon.runtime.get_runner_client", lambda: None)
+    monkeypatch.setattr("pantheon.runtime.get_runner_router", lambda: None)
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://test")
     app = _make_app(conversations, agents, permissions)
     return _UsageApp(app, conversations, permissions, parent.id, child.id, tmp_path)
@@ -254,8 +254,8 @@ async def test_codex_side_chat_restores_own_usage_without_loading_display_usage(
     usage_app.conversations.set_labels(
         usage_app.child_id,
         {
-            "omnigent.wrapper": "codex-native-ui-subagent",
-            "omnigent.codex_native.agent_nickname": "Side chat" if side_chat else "Worker",
+            "pantheon.wrapper": "codex-native-ui-subagent",
+            "pantheon.codex_native.agent_nickname": "Side chat" if side_chat else "Worker",
         },
     )
     usage_app.conversations.set_session_usage(
@@ -268,7 +268,7 @@ async def test_codex_side_chat_restores_own_usage_without_loading_display_usage(
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    resume_label = "omnigent.codex_native.side_chat_resume"
+    resume_label = "pantheon.codex_native.side_chat_resume"
     assert body["labels"].get(resume_label) == ("false" if side_chat else None)
     assert resume_label not in usage_app.conversations.get_conversation(usage_app.child_id).labels
     if side_chat:
@@ -420,7 +420,7 @@ async def test_session_get_info_tool_reports_the_cost_badge_totals(
     expected_input_tokens: int,
 ) -> None:
     """The agent tool reads the same subtree totals the session's cost badge shows."""
-    from omnigent.runner.tool_dispatch import execute_tool
+    from pantheon.runner.tool_dispatch import execute_tool
 
     session_id = getattr(usage_app, node)
     info = json.loads(
@@ -447,9 +447,9 @@ async def test_session_get_info_tool_keeps_tokens_when_the_operator_hides_cost(
     usage_client: httpx.AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.runner.tool_dispatch import execute_tool
+    from pantheon.runner.tool_dispatch import execute_tool
 
-    monkeypatch.setenv("OMNIGENT_HIDE_COST", "1")
+    monkeypatch.setenv("PANTHEON_HIDE_COST", "1")
     info = json.loads(
         await execute_tool(
             tool_name="sys_session_get_info",
@@ -469,7 +469,7 @@ async def test_session_get_info_tool_reveals_no_usage_without_session_access(
     usage_client: httpx.AsyncClient,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.runner.tool_dispatch import execute_tool
+    from pantheon.runner.tool_dispatch import execute_tool
 
     load_usage = Mock(side_effect=AssertionError("must authorize before loading usage"))
     monkeypatch.setattr(orchestration, "load_session_usage", load_usage)

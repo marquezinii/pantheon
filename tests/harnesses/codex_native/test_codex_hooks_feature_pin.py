@@ -1,10 +1,10 @@
-"""Codex native sessions keep the hooks feature on while the Omnigent policy hook is registered."""
+"""Codex native sessions keep the hooks feature on while the Pantheon policy hook is registered."""
 
 from __future__ import annotations
 
 import inspect
 
-from omnigent.harnesses.codex_native import app_server
+from pantheon.harnesses.codex_native import app_server
 
 
 def test_pin_appends_hooks_on_last() -> None:

@@ -5,7 +5,7 @@ enables. If that read is rate limited, the app renders with every feature off.
 Once the limit lifts, the features (here, Workflows in the sidebar and the
 ``/workflows`` route) must come back without a reload.
 
-The 429s a client sees are covered: Omnigent's own (``Retry-After`` plus an
+The 429s a client sees are covered: Pantheon's own (``Retry-After`` plus an
 ``error`` body), and a platform proxy's small JSON body with no ``Retry-After``
 or with ``Retry-After: 1`` on every answer, where the waits must still grow.
 """
@@ -38,7 +38,7 @@ class _Throttle:
 
 
 _THROTTLES = {
-    "omnigent-retry-after": _Throttle(
+    "pantheon-retry-after": _Throttle(
         {"Retry-After": "2"},
         {
             "error": {

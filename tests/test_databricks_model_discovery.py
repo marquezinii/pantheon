@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from omnigent.models.databricks_model_discovery import discover_databricks_claude_catalog
+from pantheon.models.databricks_model_discovery import discover_databricks_claude_catalog
 
 # One-shot stubs for the two discovery endpoints: ``(status, json_payload)``,
 # with a ``None`` payload meaning "no body" (a bare error response).
@@ -235,7 +235,7 @@ def test_truncated_pagination_warns(caplog: pytest.LogCaptureFixture) -> None:
             },
         )
 
-    with caplog.at_level("WARNING", logger="omnigent.models.databricks_model_discovery"):
+    with caplog.at_level("WARNING", logger="pantheon.models.databricks_model_discovery"):
         families = discover_databricks_claude_catalog(
             "https://workspace.example.com",
             "token",
@@ -293,7 +293,7 @@ def test_a_model_only_unity_catalog_serves_keeps_its_own_spelling() -> None:
 
 
 def test_family_shim_warns_and_delegates_to_the_catalog() -> None:
-    from omnigent.models.databricks_model_discovery import discover_databricks_claude_models
+    from pantheon.models.databricks_model_discovery import discover_databricks_claude_models
 
     def _handler(request: httpx.Request) -> httpx.Response:
         payload = (
@@ -324,7 +324,7 @@ def _uc_models_transport(model_services: list[dict[str, object]]) -> httpx.MockT
 
 def _discover_codex(model_services: list[dict[str, object]]) -> tuple[str, ...]:
     """Run codex discovery against a canned ``system.ai`` model-services page."""
-    from omnigent.models.databricks_model_discovery import discover_databricks_codex_models
+    from pantheon.models.databricks_model_discovery import discover_databricks_codex_models
 
     return discover_databricks_codex_models(
         "https://workspace.example.com",
@@ -447,7 +447,7 @@ def test_order_by_codex_catalog_follows_codex_priority(
     catalog: list[dict[str, object]], expected: tuple[str, ...]
 ) -> None:
     """Servable ids follow Codex's visible catalog priority; the rest keep their order."""
-    from omnigent.models.databricks_model_discovery import order_by_codex_catalog
+    from pantheon.models.databricks_model_discovery import order_by_codex_catalog
 
     servable = (
         "system.ai.gpt-6-1-terra",
@@ -467,7 +467,7 @@ def test_discover_codex_models_empty_listing_is_authoritative() -> None:
 
 def test_select_servable_model_matches_legacy_spelling() -> None:
     """A legacy ``databricks-`` or codex-slug request resolves to the served ``system.ai.`` id."""
-    from omnigent.models.databricks_model_discovery import select_servable_model
+    from pantheon.models.databricks_model_discovery import select_servable_model
 
     servable = ("system.ai.gpt-5-6-luna", "system.ai.gpt-5-5")
     assert select_servable_model("databricks-gpt-5-6-luna", servable) == "system.ai.gpt-5-6-luna"
@@ -478,7 +478,7 @@ def test_select_servable_model_matches_legacy_spelling() -> None:
 
 def test_discover_gemini_models_uses_supported_api_types_with_prefix_fallback() -> None:
     """Gemini discovery honors declared Gemini wire types and falls back on legacy listings."""
-    from omnigent.models.databricks_model_discovery import discover_databricks_gemini_models
+    from pantheon.models.databricks_model_discovery import discover_databricks_gemini_models
 
     model_services: list[dict[str, object]] = [
         # Non-gemini-* Google models advertising native Gemini wire routes.
@@ -529,7 +529,7 @@ def test_discover_gemini_models_uses_supported_api_types_with_prefix_fallback() 
 
 def test_discovery_sends_workspace_selector_only_when_known() -> None:
     """Listings against a unified host carry the org id; single-workspace ones do not."""
-    from omnigent.models.databricks_model_discovery import (
+    from pantheon.models.databricks_model_discovery import (
         discover_databricks_claude_catalog,
         discover_databricks_codex_models,
         discover_databricks_gemini_models,

@@ -1,7 +1,7 @@
 """Tests for SqlAlchemyConversationStore in split-DB mode.
 
 Exercises the same operations as test_conversation_store.py but with the
-Omnigent DB and AP DB backed by two separate SQLite files, verifying that
+Pantheon DB and AP DB backed by two separate SQLite files, verifying that
 rows land in the right database.
 """
 
@@ -14,14 +14,14 @@ from typing import Any
 
 import pytest
 
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 
 
 @pytest.fixture()
-def omnigent_db(tmp_path: Path) -> Path:
-    return tmp_path / "omnigent.db"
+def pantheon_db(tmp_path: Path) -> Path:
+    return tmp_path / "pantheon.db"
 
 
 @pytest.fixture()
@@ -30,9 +30,9 @@ def conv_db(tmp_path: Path) -> Path:
 
 
 @pytest.fixture()
-def store(omnigent_db: Path, conv_db: Path) -> SqlAlchemyConversationStore:
+def store(pantheon_db: Path, conv_db: Path) -> SqlAlchemyConversationStore:
     return SqlAlchemyConversationStore(
-        f"sqlite:///{omnigent_db}",
+        f"sqlite:///{pantheon_db}",
         f"sqlite:///{conv_db}",
     )
 
@@ -59,31 +59,31 @@ def _col(db: Path, table: str, col: str, where: str = "") -> list:
 
 
 def test_tables_live_in_correct_db(
-    omnigent_db: Path,
+    pantheon_db: Path,
     conv_db: Path,
     store: SqlAlchemyConversationStore,  # triggers DB init
 ) -> None:
     del store  # only used to initialise both databases
-    omnigent_tables = _tables(omnigent_db)
+    pantheon_tables = _tables(pantheon_db)
     conv_tables = _tables(conv_db)
 
     # AP tables in conv_db only
     for t in ("conversations", "conversation_items", "conversation_labels"):
         assert t in conv_tables, f"{t} missing from 9b7e62bfe9e16274877fe2868bffae5e"
 
-    # Omnigent tables in omnigent_db
-    for t in ("omnigent_conversation_metadata", "agents", "hosts", "policies", "comments"):
-        assert t in omnigent_tables, f"{t} missing from omnigent_db"
+    # Pantheon tables in pantheon_db
+    for t in ("pantheon_conversation_metadata", "agents", "hosts", "policies", "comments"):
+        assert t in pantheon_tables, f"{t} missing from pantheon_db"
 
-    # AP tables must NOT appear in omnigent_db (no schema migration runs there)
-    assert "omnigent_conversation_metadata" not in conv_tables
+    # AP tables must NOT appear in pantheon_db (no schema migration runs there)
+    assert "pantheon_conversation_metadata" not in conv_tables
 
 
 # ── create_conversation ────────────────────────────────
 
 
 def test_create_conversation_rows_land_in_correct_db(
-    omnigent_db: Path, conv_db: Path, store: SqlAlchemyConversationStore
+    pantheon_db: Path, conv_db: Path, store: SqlAlchemyConversationStore
 ) -> None:
     store.create_conversation(
         kind="default",
@@ -96,14 +96,14 @@ def test_create_conversation_rows_land_in_correct_db(
     assert _count(conv_db, "conversations") == 1
     assert _col(conv_db, "conversations", "title") == ["hello"]
 
-    # Omnigent DB: operational fields
-    assert _count(omnigent_db, "omnigent_conversation_metadata") == 1
-    assert _col(omnigent_db, "omnigent_conversation_metadata", "runner_id") == ["runner_abc"]
-    assert _col(omnigent_db, "omnigent_conversation_metadata", "workspace") == ["/tmp/proj"]
+    # Pantheon DB: operational fields
+    assert _count(pantheon_db, "pantheon_conversation_metadata") == 1
+    assert _col(pantheon_db, "pantheon_conversation_metadata", "runner_id") == ["runner_abc"]
+    assert _col(pantheon_db, "pantheon_conversation_metadata", "workspace") == ["/tmp/proj"]
 
 
 def test_create_sub_agent_conversation(
-    omnigent_db: Path, conv_db: Path, store: SqlAlchemyConversationStore
+    pantheon_db: Path, conv_db: Path, store: SqlAlchemyConversationStore
 ) -> None:
     parent = store.create_conversation(kind="default", title="parent")
     child = store.create_conversation(
@@ -116,7 +116,7 @@ def test_create_sub_agent_conversation(
     assert child.kind == "sub_agent"
     assert child.parent_conversation_id == parent.id
     # kind lives in metadata
-    kind_code = _col(omnigent_db, "omnigent_conversation_metadata", "kind", f"id=X'{child.id}'")
+    kind_code = _col(pantheon_db, "pantheon_conversation_metadata", "kind", f"id=X'{child.id}'")
     assert kind_code == [2]
     # title and parent link live in AP
     parent_id_col = _col(conv_db, "conversations", "parent_conversation_id", f"id=X'{child.id}'")
@@ -162,7 +162,7 @@ def test_list_conversations_archived_filter(
     # Both archive paths preserve visibility and clear the same monitor labels.
     store.stuck_tool_call_cleanup_enabled = lambda: True
     conv = store.create_conversation(
-        title="to-archive", labels={"omnigent.stuck": "waiting", "omnigent.stuck.notified": "sent"}
+        title="to-archive", labels={"pantheon.stuck": "waiting", "pantheon.stuck.notified": "sent"}
     )
     if conditional:
         assert store.archive_conversation_if_runner(conv.id, expected_runner=conv) is not None
@@ -174,20 +174,20 @@ def test_list_conversations_archived_filter(
     assert all(not c.archived for c in active.data)
     assert any(c.archived for c in all_.data)
     assert (
-        not {"omnigent.stuck", "omnigent.stuck.notified"}
+        not {"pantheon.stuck", "pantheon.stuck.notified"}
         & store.get_conversation(conv.id).labels.keys()
     )
 
 
 def test_kind_derived_from_parent_nullness_not_metadata(
-    omnigent_db: Path,
+    pantheon_db: Path,
     store: SqlAlchemyConversationStore,
 ) -> None:
     """``kind`` is read from parent-nullness, so it stays correct even when the
     metadata row (the old source of the ``kind`` column) is missing.
 
     Simulates a create that crashed after the AP conversation row landed but
-    before the Omnigent metadata row: deleting the metadata row must not flip a
+    before the Pantheon metadata row: deleting the metadata row must not flip a
     child's kind back to ``"default"``.
     """
     parent = store.create_conversation(title="parent")
@@ -196,8 +196,8 @@ def test_kind_derived_from_parent_nullness_not_metadata(
     )
 
     # Drop the child's metadata row to mimic a crashed create (orphaned AP row).
-    with sqlite3.connect(str(omnigent_db)) as conn:
-        conn.execute("DELETE FROM omnigent_conversation_metadata WHERE id = ?", (child.id,))
+    with sqlite3.connect(str(pantheon_db)) as conn:
+        conn.execute("DELETE FROM pantheon_conversation_metadata WHERE id = ?", (child.id,))
 
     fetched = store.get_conversation(child.id)
     assert fetched is not None
@@ -211,15 +211,15 @@ def test_child_listing_does_not_prefetch_workspace_wide(
     monkeypatch: pytest.MonkeyPatch,
     store: SqlAlchemyConversationStore,
 ) -> None:
-    """The parent-scoped child listing must not open an Omnigent-pool session to
+    """The parent-scoped child listing must not open an Pantheon-pool session to
     prefetch a workspace-wide id set — the post-split slowdown this fixes.
 
     Fails the test if ``list_conversations(parent_conversation_id=...)`` touches
-    ``self._session`` (the Omnigent pool) for a kind/archived prefetch. It may
+    ``self._session`` (the Pantheon pool) for a kind/archived prefetch. It may
     still use ``self._conv_session`` (the AP pool) freely, and it reads metadata
     for the returned page via a separate, bounded ``self._session`` call — which
     is why we only assert the *prefetch* path is gone by counting sessions: a
-    parent-scoped page fetch opens the Omnigent pool at most once (page-metadata
+    parent-scoped page fetch opens the Pantheon pool at most once (page-metadata
     merge), never twice (prefetch + merge).
     """
     parent = store.create_conversation(title="parent")
@@ -228,20 +228,20 @@ def test_child_listing_does_not_prefetch_workspace_wide(
             kind="sub_agent", title=f"coder:c{i}", parent_conversation_id=parent.id
         )
 
-    calls = {"omnigent_sessions": 0}
+    calls = {"pantheon_sessions": 0}
     real_session = store._session
 
     def counting_session(*args: object, **kwargs: object) -> object:
-        calls["omnigent_sessions"] += 1
+        calls["pantheon_sessions"] += 1
         return real_session(*args, **kwargs)
 
     monkeypatch.setattr(store, "_session", counting_session)
     page = store.list_conversations(kind="sub_agent", parent_conversation_id=parent.id)
 
     assert len(page.data) == 3
-    # One Omnigent-pool session for the page-metadata merge; the workspace-wide
+    # One Pantheon-pool session for the page-metadata merge; the workspace-wide
     # prefetch (a second, unbounded one) must be gone.
-    assert calls["omnigent_sessions"] <= 1
+    assert calls["pantheon_sessions"] <= 1
 
 
 # ── labels ─────────────────────────────────────────────
@@ -267,19 +267,19 @@ def test_delete_label(store: SqlAlchemyConversationStore) -> None:
 # ── metadata writes ────────────────────────────────────
 
 
-def test_set_runner_id_lands_in_omnigent_db(
-    omnigent_db: Path, store: SqlAlchemyConversationStore
+def test_set_runner_id_lands_in_pantheon_db(
+    pantheon_db: Path, store: SqlAlchemyConversationStore
 ) -> None:
     conv = store.create_conversation(title="runner")
     store.set_runner_id(conv.id, "runner_xyz")
     runner_ids = _col(
-        omnigent_db, "omnigent_conversation_metadata", "runner_id", f"id=X'{conv.id}'"
+        pantheon_db, "pantheon_conversation_metadata", "runner_id", f"id=X'{conv.id}'"
     )
     assert runner_ids == ["runner_xyz"]
 
 
-def test_set_session_state_lands_in_omnigent_db(
-    omnigent_db: Path, store: SqlAlchemyConversationStore
+def test_set_session_state_lands_in_pantheon_db(
+    pantheon_db: Path, store: SqlAlchemyConversationStore
 ) -> None:
     conv = store.create_conversation(title="state")
     store.set_session_state(conv.id, {"counter": 1})
@@ -304,7 +304,7 @@ def test_apply_session_usage_delta_drops_negative_and_non_finite_increments() ->
     ``by_model`` — are dropped rather than applied; well-formed non-negative
     increments still merge.
     """
-    from omnigent.stores.conversation_store import apply_session_usage_delta
+    from pantheon.stores.conversation_store import apply_session_usage_delta
 
     current: dict[str, Any] = {
         "input_tokens": 100,
@@ -341,16 +341,16 @@ def test_set_external_session_id(store: SqlAlchemyConversationStore) -> None:
 # ── project membership ─────────────────────────────────
 
 
-def test_set_conversation_project_lands_in_omnigent_db(
-    omnigent_db: Path, store: SqlAlchemyConversationStore
+def test_set_conversation_project_lands_in_pantheon_db(
+    pantheon_db: Path, store: SqlAlchemyConversationStore
 ) -> None:
-    """``project_id`` is written to the metadata row in the Omnigent DB."""
+    """``project_id`` is written to the metadata row in the Pantheon DB."""
     project_id = "b" * 32
     conv = store.create_conversation(title="filed")
     filed = store.set_conversation_project(conv.id, project_id)
     assert filed is True
 
-    stored = _col(omnigent_db, "omnigent_conversation_metadata", "project_id", f"id=X'{conv.id}'")
+    stored = _col(pantheon_db, "pantheon_conversation_metadata", "project_id", f"id=X'{conv.id}'")
     assert stored == [project_id]
     # Reads back through the entity (which merges both DBs).
     assert store.get_conversation(conv.id).project_id == project_id
@@ -358,17 +358,17 @@ def test_set_conversation_project_lands_in_omnigent_db(
 
 def test_list_conversations_project_name_filter_crosses_dbs(
     store: SqlAlchemyConversationStore,
-    omnigent_db: Path,
+    pantheon_db: Path,
 ) -> None:
     """The dual-read ``project`` (by name) filter resolves the first-class
-    member ids from the Omnigent DB (``projects`` JOIN ``conversation_metadata``,
+    member ids from the Pantheon DB (``projects`` JOIN ``conversation_metadata``,
     both colocated there) and ORs them with the ``omni_project`` label on the AP
     DB — the cross-DB path a single-DB test can't exercise.
     """
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
-    # projects lives on the Omnigent DB, so create it against that URI.
-    project_store = SqlAlchemyProjectStore(f"sqlite:///{omnigent_db}")
+    # projects lives on the Pantheon DB, so create it against that URI.
+    project_store = SqlAlchemyProjectStore(f"sqlite:///{pantheon_db}")
     project = project_store.create("c" * 32, "Work", None)
 
     first_class = store.create_conversation(title="first-class")
@@ -394,8 +394,8 @@ def test_list_conversations_project_name_filter_crosses_dbs(
 def test_append_and_list_items_land_in_conv_db(
     conv_db: Path, store: SqlAlchemyConversationStore
 ) -> None:
-    from omnigent.entities import NewConversationItem
-    from omnigent.entities.conversation import MessageData
+    from pantheon.entities import NewConversationItem
+    from pantheon.entities.conversation import MessageData
 
     conv = store.create_conversation(title="items")
     items = store.append(
@@ -419,10 +419,10 @@ def test_append_and_list_items_land_in_conv_db(
 
 
 def test_delete_conversation_cleans_both_dbs(
-    omnigent_db: Path, conv_db: Path, store: SqlAlchemyConversationStore
+    pantheon_db: Path, conv_db: Path, store: SqlAlchemyConversationStore
 ) -> None:
-    from omnigent.entities import NewConversationItem
-    from omnigent.entities.conversation import MessageData
+    from pantheon.entities import NewConversationItem
+    from pantheon.entities.conversation import MessageData
 
     conv = store.create_conversation(title="to-delete", runner_id="r1")
     store.set_labels(conv.id, {"k": "v"})
@@ -437,31 +437,31 @@ def test_delete_conversation_cleans_both_dbs(
         ],
     )
     assert _count(conv_db, "conversations") == 1
-    assert _count(omnigent_db, "omnigent_conversation_metadata") == 1
+    assert _count(pantheon_db, "pantheon_conversation_metadata") == 1
 
     deleted = asyncio.run(store.delete_conversation(conv.id))
     assert deleted is True
     assert _count(conv_db, "conversations") == 0
     assert _count(conv_db, "conversation_items") == 0
     assert _count(conv_db, "conversation_labels") == 0
-    assert _count(omnigent_db, "omnigent_conversation_metadata") == 0
+    assert _count(pantheon_db, "pantheon_conversation_metadata") == 0
 
 
 def test_delete_conversation_subtree_cleans_both_dbs(
-    omnigent_db: Path, conv_db: Path, store: SqlAlchemyConversationStore
+    pantheon_db: Path, conv_db: Path, store: SqlAlchemyConversationStore
 ) -> None:
     parent = store.create_conversation(title="parent")
     store.create_conversation(kind="sub_agent", title="child", parent_conversation_id=parent.id)
     assert _count(conv_db, "conversations") == 2
-    assert _count(omnigent_db, "omnigent_conversation_metadata") == 2
+    assert _count(pantheon_db, "pantheon_conversation_metadata") == 2
 
     asyncio.run(store.delete_conversation(parent.id))
     assert _count(conv_db, "conversations") == 0
-    assert _count(omnigent_db, "omnigent_conversation_metadata") == 0
+    assert _count(pantheon_db, "pantheon_conversation_metadata") == 0
 
 
 def test_delete_conversation_error_leaves_everything_for_a_retry(
-    omnigent_db: Path, conv_db: Path, store: SqlAlchemyConversationStore
+    pantheon_db: Path, conv_db: Path, store: SqlAlchemyConversationStore
 ) -> None:
     from sqlalchemy.exc import OperationalError
 
@@ -472,17 +472,17 @@ def test_delete_conversation_error_leaves_everything_for_a_retry(
     with pytest.raises(OperationalError):
         asyncio.run(store.delete_conversation(conv.id))
     assert _count(conv_db, "conversations") == 1
-    assert _count(omnigent_db, "omnigent_conversation_metadata") == 1
+    assert _count(pantheon_db, "pantheon_conversation_metadata") == 1
 
     with sqlite3.connect(str(conv_db)) as conn:
         conn.execute("ALTER TABLE conversation_labels_unavailable RENAME TO conversation_labels")
     assert asyncio.run(store.delete_conversation(conv.id)) is True
     assert _count(conv_db, "conversations") == 0
-    assert _count(omnigent_db, "omnigent_conversation_metadata") == 0
+    assert _count(pantheon_db, "pantheon_conversation_metadata") == 0
 
 
 def test_delete_conversation_logs_cleanup_failure_after_its_rows_are_gone(
-    omnigent_db: Path,
+    pantheon_db: Path,
     conv_db: Path,
     store: SqlAlchemyConversationStore,
     monkeypatch: pytest.MonkeyPatch,
@@ -491,7 +491,7 @@ def test_delete_conversation_logs_cleanup_failure_after_its_rows_are_gone(
     from sqlalchemy import event
     from sqlalchemy.exc import OperationalError
 
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY, sqlalchemy_store
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY, sqlalchemy_store
 
     monkeypatch.setattr(sqlalchemy_store, "_DELETE_METADATA_BATCH_SIZE", 1)
     parent = store.create_conversation(
@@ -516,7 +516,7 @@ def test_delete_conversation_logs_cleanup_failure_after_its_rows_are_gone(
     finally:
         event.remove(store._engine, "before_cursor_execute", fail_second_cleanup_batch)
     assert _count(conv_db, "conversations") == 0
-    assert _col(omnigent_db, "omnigent_conversation_metadata", "id") == [child.id]
+    assert _col(pantheon_db, "pantheon_conversation_metadata", "id") == [child.id]
     assert [deleted.id for deleted in notified] == [parent.id]
     assert f"Deleted conversation {parent.id} but failed to clean up" in caplog.text
 
@@ -524,7 +524,7 @@ def test_delete_conversation_logs_cleanup_failure_after_its_rows_are_gone(
 # ── get_runner_ids / get_session_connectivity ──────────
 
 
-def test_get_runner_ids_reads_from_omnigent_db(store: SqlAlchemyConversationStore) -> None:
+def test_get_runner_ids_reads_from_pantheon_db(store: SqlAlchemyConversationStore) -> None:
     a = store.create_conversation(title="a", runner_id="runner_a")
     b = store.create_conversation(title="b")
     ids = store.get_runner_ids([a.id, b.id])
@@ -541,7 +541,7 @@ def test_get_runner_liveness_reads_only_metadata(
     """Liveness survives an AP database outage and stays scoped to the workspace."""
     from sqlalchemy import event
 
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     conversation = store.create_conversation(runner_id=runner_id)
     if runner_id is not None and stamp is not None:
@@ -641,13 +641,13 @@ def test_factory_off_stop_paths_skip_monitor_cleanup(
 
 @pytest.mark.parametrize("cleanup_fails", [False, True])
 def test_intentional_stop_commits_before_bounded_label_cleanup(
-    store: SqlAlchemyConversationStore, omnigent_db: Path, cleanup_fails: bool
+    store: SqlAlchemyConversationStore, pantheon_db: Path, cleanup_fails: bool
 ) -> None:
     # AP cleanup must neither hold the metadata transaction nor undo a settled stop.
     from sqlalchemy import event
     from sqlalchemy.exc import OperationalError
 
-    from omnigent.db.enum_codecs import encode_session_live_status
+    from pantheon.db.enum_codecs import encode_session_live_status
     from tests._helpers.statements import recorded_statements
 
     store.stuck_tool_call_cleanup_enabled = lambda: True
@@ -656,9 +656,9 @@ def test_intentional_stop_commits_before_bounded_label_cleanup(
     store.set_labels(
         conv.id,
         {
-            "omnigent.stuck": "waiting on cat",
-            "omnigent.stuck.notified": "receipt",
-            "omnigent.last_task_error_code": "preserved",
+            "pantheon.stuck": "waiting on cat",
+            "pantheon.stuck.notified": "receipt",
+            "pantheon.last_task_error_code": "preserved",
         },
     )
 
@@ -669,16 +669,16 @@ def test_intentional_stop_commits_before_bounded_label_cleanup(
         assert "workspace_id" in statement and "conversation_id" in statement
         assert " IN (" in statement
         assert len(parameters) == 4
-        assert "omnigent.stuck" in parameters and "omnigent.stuck.notified" in parameters
+        assert "pantheon.stuck" in parameters and "pantheon.stuck.notified" in parameters
         # An independent connection must see idle and be able to write immediately.
-        with sqlite3.connect(str(omnigent_db), timeout=0) as metadata:
+        with sqlite3.connect(str(pantheon_db), timeout=0) as metadata:
             status = metadata.execute(
-                "SELECT live_status FROM omnigent_conversation_metadata WHERE id = ?",
+                "SELECT live_status FROM pantheon_conversation_metadata WHERE id = ?",
                 (bytes.fromhex(conv.id),),
             ).fetchone()[0]
             assert status == encode_session_live_status("idle")
             metadata.execute(
-                "UPDATE omnigent_conversation_metadata SET sub_agent_name = 'cleanup-observed' "
+                "UPDATE pantheon_conversation_metadata SET sub_agent_name = 'cleanup-observed' "
                 "WHERE id = ?",
                 (bytes.fromhex(conv.id),),
             )
@@ -696,19 +696,19 @@ def test_intentional_stop_commits_before_bounded_label_cleanup(
     after = store.get_conversation(conv.id)
     assert after.live_status == "idle"
     assert after.sub_agent_name == "cleanup-observed"
-    assert after.labels["omnigent.last_task_error_code"] == "preserved"
-    assert ("omnigent.stuck" in after.labels) is cleanup_fails
-    assert ("omnigent.stuck.notified" in after.labels) is cleanup_fails
+    assert after.labels["pantheon.last_task_error_code"] == "preserved"
+    assert ("pantheon.stuck" in after.labels) is cleanup_fails
+    assert ("pantheon.stuck.notified" in after.labels) is cleanup_fails
 
 
 # ── fork_conversation ──────────────────────────────────
 
 
 def test_fork_conversation_copies_to_both_dbs(
-    omnigent_db: Path, conv_db: Path, store: SqlAlchemyConversationStore
+    pantheon_db: Path, conv_db: Path, store: SqlAlchemyConversationStore
 ) -> None:
-    from omnigent.entities import NewConversationItem
-    from omnigent.entities.conversation import MessageData
+    from pantheon.entities import NewConversationItem
+    from pantheon.entities.conversation import MessageData
 
     source = store.create_conversation(title="source", workspace="/src")
     store.append(
@@ -729,7 +729,7 @@ def test_fork_conversation_copies_to_both_dbs(
     assert fork.title == "fork"
 
     assert _count(conv_db, "conversations") == 2
-    assert _count(omnigent_db, "omnigent_conversation_metadata") == 2
+    assert _count(pantheon_db, "pantheon_conversation_metadata") == 2
     assert _count(conv_db, "conversation_items") == 2  # original + copy
 
 
@@ -737,17 +737,17 @@ def test_fork_conversation_copies_to_both_dbs(
 
 
 def test_agent_store_resolves_session_id_across_dbs(
-    omnigent_db: Path,
+    pantheon_db: Path,
     conv_db: Path,
     store: SqlAlchemyConversationStore,
 ) -> None:
     """
     ``agent.session_id`` requires a reverse lookup on
     ``conversations.agent_id``, which lives in the AP DB. An AgentStore
-    wired only to the Omnigent DB would query the wrong database and
+    wired only to the Pantheon DB would query the wrong database and
     silently return ``session_id=None`` for every session-scoped agent.
     """
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
 
     created = store.create_session_with_agent(
         agent_id="112c4ebea353b873df12de9d02f539ab",
@@ -757,13 +757,13 @@ def test_agent_store_resolves_session_id_across_dbs(
         title="split session",
         inference_snapshot={"runtime_config": {}},
     )
-    # Agent row lands in the Omnigent DB; the binding on the AP DB's
+    # Agent row lands in the Pantheon DB; the binding on the AP DB's
     # conversations.agent_id column.
-    assert _count(omnigent_db, "agents") == 1
+    assert _count(pantheon_db, "agents") == 1
     assert _col(conv_db, "conversations", "agent_id") == ["112c4ebea353b873df12de9d02f539ab"]
 
     agent_store = SqlAlchemyAgentStore(
-        f"sqlite:///{omnigent_db}",
+        f"sqlite:///{pantheon_db}",
         f"sqlite:///{conv_db}",
     )
     agent = agent_store.get("112c4ebea353b873df12de9d02f539ab")
@@ -785,7 +785,7 @@ def test_agent_store_resolves_session_id_across_dbs(
 
 
 def test_update_conversation_archives_without_metadata_row(
-    omnigent_db: Path,
+    pantheon_db: Path,
     conv_db: Path,
     store: SqlAlchemyConversationStore,
 ) -> None:
@@ -803,13 +803,13 @@ def test_update_conversation_archives_without_metadata_row(
         parent_conversation_id=parent.id,
     )
     # Simulate the creation crash: drop both metadata rows directly.
-    with sqlite3.connect(str(omnigent_db)) as conn:
+    with sqlite3.connect(str(pantheon_db)) as conn:
         conn.execute(
-            "DELETE FROM omnigent_conversation_metadata WHERE id IN (?, ?)",
+            "DELETE FROM pantheon_conversation_metadata WHERE id IN (?, ?)",
             (bytes.fromhex(parent.id), bytes.fromhex(child.id)),
         )
         conn.commit()
-    assert _count(omnigent_db, "omnigent_conversation_metadata") == 0
+    assert _count(pantheon_db, "pantheon_conversation_metadata") == 0
 
     updated = store.update_conversation(parent.id, archived=True)
     assert updated is not None
@@ -827,14 +827,14 @@ def test_update_conversation_archives_without_metadata_row(
         [parent.id, child.id]
     )
     # The archive path does not resurrect metadata rows (archived is AP-side now).
-    assert _count(omnigent_db, "omnigent_conversation_metadata") == 0
+    assert _count(pantheon_db, "pantheon_conversation_metadata") == 0
 
 
 # ── Session-scoped agent cleanup on conversation delete ───────────────
 
 
 def test_delete_conversation_keeps_its_user_agent(
-    omnigent_db: Path,
+    pantheon_db: Path,
     conv_db: Path,
     store: SqlAlchemyConversationStore,
 ) -> None:
@@ -847,23 +847,23 @@ def test_delete_conversation_keeps_its_user_agent(
         agent_description=None,
         title="del session",
     )
-    assert _count(omnigent_db, "agents") == 1
+    assert _count(pantheon_db, "agents") == 1
 
     asyncio.run(store.delete_conversation(created.conversation.id))
-    assert _col(omnigent_db, "agents", "id") == ["d6f21846ee961735d477aae06247b99c"]
+    assert _col(pantheon_db, "agents", "id") == ["d6f21846ee961735d477aae06247b99c"]
     assert _count(conv_db, "conversations") == 0
 
 
 def test_delete_conversation_keeps_template_agent(
-    omnigent_db: Path,
+    pantheon_db: Path,
     conv_db: Path,
     store: SqlAlchemyConversationStore,
 ) -> None:
     """Template agents are shared; deleting a bound session must not delete them."""
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
 
     agent_store = SqlAlchemyAgentStore(
-        f"sqlite:///{omnigent_db}",
+        f"sqlite:///{pantheon_db}",
         f"sqlite:///{conv_db}",
     )
     template = agent_store.create(
@@ -874,7 +874,7 @@ def test_delete_conversation_keeps_template_agent(
     conv = store.create_conversation(title="uses template", agent_id=template.id)
 
     asyncio.run(store.delete_conversation(conv.id))
-    assert _col(omnigent_db, "agents", "id") == ["191cbf904e3223e9e00ac9a1abfe79a5"]
+    assert _col(pantheon_db, "agents", "id") == ["191cbf904e3223e9e00ac9a1abfe79a5"]
 
 
 # ── ACL filters (split-DB prefetch fallback) ───────────
@@ -884,19 +884,19 @@ def test_delete_conversation_keeps_template_agent(
 # id-prefetch fallback keeps ACL semantics identical.
 
 
-def _perms(omnigent_db: Path):
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+def _perms(pantheon_db: Path):
+    from pantheon.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
-    perms = SqlAlchemyPermissionStore(f"sqlite:///{omnigent_db}")
+    perms = SqlAlchemyPermissionStore(f"sqlite:///{pantheon_db}")
     for user in ("alice@example.com", "bob@example.com"):
         perms.ensure_user(user)
     return perms
 
 
 def test_split_db_acl_filters_over_one_grant_graph(
-    omnigent_db: Path, store: SqlAlchemyConversationStore
+    pantheon_db: Path, store: SqlAlchemyConversationStore
 ) -> None:
     """
     Split binds: every ACL filter, plus the statement shape, on one graph.
@@ -916,7 +916,7 @@ def test_split_db_acl_filters_over_one_grant_graph(
     # Alice can read it, Bob owns it — the only row in the intersection below.
     alice_reads_bob_owns = store.create_conversation(title="alice-reads-bob-owns")
 
-    perms = _perms(omnigent_db)
+    perms = _perms(pantheon_db)
     perms.grant("alice@example.com", owned_by_alice.id, 4)
     perms.grant("alice@example.com", shared_with_alice.id, 1)
     perms.grant("bob@example.com", owned_by_bob.id, 4)
@@ -941,9 +941,9 @@ def test_split_db_acl_filters_over_one_grant_graph(
     assert not _ids(accessible_by="nobody@example.com")
 
     # Statement shape: split binds take the prefetch path, so a standalone
-    # session_permissions SELECT runs on the Omnigent engine and the AP
+    # session_permissions SELECT runs on the Pantheon engine and the AP
     # conversations query carries no cross-bind EXISTS.
-    captured: dict[str, list[str]] = {"omnigent": [], "conv": []}
+    captured: dict[str, list[str]] = {"pantheon": [], "conv": []}
 
     def _capture(key: str):
         def _on_execute(conn, cursor, statement, parameters, context, executemany):
@@ -951,7 +951,7 @@ def test_split_db_acl_filters_over_one_grant_graph(
 
         return _on_execute
 
-    omni_listener = _capture("omnigent")
+    omni_listener = _capture("pantheon")
     conv_listener = _capture("conv")
     event.listen(store._engine, "before_cursor_execute", omni_listener)
     event.listen(store._conv_engine, "before_cursor_execute", conv_listener)
@@ -964,7 +964,7 @@ def test_split_db_acl_filters_over_one_grant_graph(
     assert len(result.data) == 3
     prefetch = [
         s
-        for s in captured["omnigent"]
+        for s in captured["pantheon"]
         if "session_permissions" in s and "FROM conversations" not in s
     ]
     assert prefetch, "expected a standalone session_permissions prefetch"
@@ -972,7 +972,7 @@ def test_split_db_acl_filters_over_one_grant_graph(
 
 
 def test_list_projects_acl_split_db_prefetch_fallback(
-    omnigent_db: Path, store: SqlAlchemyConversationStore
+    pantheon_db: Path, store: SqlAlchemyConversationStore
 ) -> None:
     """Split binds: list_projects keeps the id-prefetch ACL and scopes
     projects to the caller's grants."""
@@ -982,7 +982,7 @@ def test_list_projects_acl_split_db_prefetch_fallback(
     store.set_labels(mine.id, {"omni_project": "Mine"})
     store.set_labels(other.id, {"omni_project": "Other"})
     store.set_labels(read_only.id, {"omni_project": "ReadOnly"})
-    perms = _perms(omnigent_db)
+    perms = _perms(pantheon_db)
     perms.grant("alice@example.com", mine.id, 4)
     perms.grant("bob@example.com", other.id, 4)
     # Alice can read this project's session but does not own it.
@@ -1007,7 +1007,7 @@ def test_get_conversation_takes_one_checkout_per_engine(
     The single-DB collapse comes from ``shared_read_scope``, which keys its
     shared session by engine. Here the metadata table genuinely lives on another
     engine, so its checkout cannot be shared away; what must not regress is the
-    routing (metadata still read from the Omnigent DB) or the per-engine budget.
+    routing (metadata still read from the Pantheon DB) or the per-engine budget.
     """
     from sqlalchemy import event
 
@@ -1018,7 +1018,7 @@ def test_get_conversation_takes_one_checkout_per_engine(
         workspace="/tmp/ws",
     )
 
-    per_engine: dict[str, int] = {"conv": 0, "omnigent": 0}
+    per_engine: dict[str, int] = {"conv": 0, "pantheon": 0}
 
     def _mk(tag: str) -> Any:
         def _on_checkout(_dbapi: object, _record: object, _proxy: object) -> None:
@@ -1026,7 +1026,7 @@ def test_get_conversation_takes_one_checkout_per_engine(
 
         return _on_checkout
 
-    conv_hook, omni_hook = _mk("conv"), _mk("omnigent")
+    conv_hook, omni_hook = _mk("conv"), _mk("pantheon")
     assert store._conv_engine is not store._engine, "fixture must be split-DB"
     event.listen(store._conv_engine, "checkout", conv_hook)
     event.listen(store._engine, "checkout", omni_hook)
@@ -1036,7 +1036,7 @@ def test_get_conversation_takes_one_checkout_per_engine(
         event.remove(store._conv_engine, "checkout", conv_hook)
         event.remove(store._engine, "checkout", omni_hook)
 
-    assert per_engine == {"conv": 1, "omnigent": 1}, per_engine
+    assert per_engine == {"conv": 1, "pantheon": 1}, per_engine
     assert conv is not None
     assert conv.title == "split-budget"
     assert (conv.runner_id, conv.host_id) == (
@@ -1064,18 +1064,18 @@ def test_get_conversation_takes_one_checkout_per_engine(
 )
 def test_recovery_admission_checks_input_and_binding(
     store: SqlAlchemyConversationStore,
-    omnigent_db: Path,
+    pantheon_db: Path,
     single_database: bool,
     superseded: str | None,
 ) -> None:
     from dataclasses import replace
 
-    from omnigent.db.db_models import workspace_scope
-    from omnigent.entities import MessageData, NewConversationItem, SlashCommandData
-    from omnigent.session_recovery import SessionRecovery
+    from pantheon.db.db_models import workspace_scope
+    from pantheon.entities import MessageData, NewConversationItem, SlashCommandData
+    from pantheon.session_recovery import SessionRecovery
 
     if single_database:
-        store = SqlAlchemyConversationStore(f"sqlite:///{omnigent_db}")
+        store = SqlAlchemyConversationStore(f"sqlite:///{pantheon_db}")
     conv = store.create_conversation(host_id="a" * 32, runner_id="runner", workspace="/restored")
     intent = SessionRecovery(
         conv.host_id,
@@ -1140,9 +1140,9 @@ def test_recovery_state_shares_input_transaction_and_workspace_scope(
 
     from sqlalchemy import event
 
-    from omnigent.db.db_models import workspace_scope
-    from omnigent.entities import MessageData, NewConversationItem
-    from omnigent.session_recovery import SessionRecovery
+    from pantheon.db.db_models import workspace_scope
+    from pantheon.entities import MessageData, NewConversationItem
+    from pantheon.session_recovery import SessionRecovery
 
     conv = store.create_conversation(
         host_id="a" * 32,
@@ -1152,7 +1152,7 @@ def test_recovery_state_shares_input_transaction_and_workspace_scope(
     )
     intent = SessionRecovery("a" * 32, "old", 100)
     if legacy_counter:
-        from omnigent.db.db_models import SqlConversation
+        from pantheon.db.db_models import SqlConversation
 
         with store._conv_session("seed_legacy_counter") as session:
             session.get(SqlConversation, (0, conv.id)).next_position = None
@@ -1216,11 +1216,11 @@ def test_session_interruption_time_uses_error_label_timestamp_and_workspace_scop
 ) -> None:
     from sqlalchemy import event
 
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     conv = store.create_conversation()
     if code is not None:
-        store.set_labels(conv.id, {"omnigent.last_task_error_code": code}, updated_at=100)
+        store.set_labels(conv.id, {"pantheon.last_task_error_code": code}, updated_at=100)
     store.set_labels(conv.id, {"unrelated": "newer"}, updated_at=200)
     statements: list[tuple[str, Any]] = []
 
@@ -1248,7 +1248,7 @@ def test_session_interruption_time_uses_error_label_timestamp_and_workspace_scop
         assert store.get_session_interruption_time(conv.id) is None
         other = store.create_conversation(conversation_id=conv.id)
         store.set_labels(
-            other.id, {"omnigent.last_task_error_code": "runner_interrupted"}, updated_at=300
+            other.id, {"pantheon.last_task_error_code": "runner_interrupted"}, updated_at=300
         )
         assert store.get_session_interruption_time(conv.id) == 300
     assert store.get_session_interruption_time(conv.id) == (
@@ -1268,12 +1268,12 @@ async def test_recovery_labels_are_private_and_cannot_be_overwritten_or_forked(
 
     from sqlalchemy import event
 
-    from omnigent.errors import OmnigentError
-    from omnigent.server.feature_flags import Feature, FeatureFlags
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.startup_inputs import ManagedStartupInputs, deliver_turn
-    from omnigent.session_recovery import RECOVERY_LABEL_PREFIX, SessionRecovery
-    from omnigent.stores.factory_delivery import RECEIPT_LABEL_PREFIX, receipt_bucket
+    from pantheon.errors import PantheonError
+    from pantheon.server.feature_flags import Feature, FeatureFlags
+    from pantheon.server.host_registry import HostRegistry
+    from pantheon.server.startup_inputs import ManagedStartupInputs, deliver_turn
+    from pantheon.session_recovery import RECOVERY_LABEL_PREFIX, SessionRecovery
+    from pantheon.stores.factory_delivery import RECEIPT_LABEL_PREFIX, receipt_bucket
 
     conv = store.create_conversation(
         agent_id=uuid.uuid4().hex, runner_id="receipt-runner", labels={"team": "platform"}
@@ -1334,7 +1334,7 @@ async def test_recovery_labels_are_private_and_cannot_be_overwritten_or_forked(
     finally:
         await inputs.shutdown()
     for destination in (conv, other):
-        store.delete_label(destination.id, "omnigent.startup")
+        store.delete_label(destination.id, "pantheon.startup")
     assert store.replace_session_recovery(conv.id, None, intent)
     assert store.get_session_recovery(conv.id) == intent
     with sqlite3.connect(conv_db) as connection:
@@ -1401,11 +1401,11 @@ async def test_recovery_labels_are_private_and_cannot_be_overwritten_or_forked(
     assert store.get_session_recovery(fork.id) is None
 
     for key in (RECOVERY_LABEL_PREFIX + "attempts", (RECOVERY_LABEL_PREFIX + "attempts").upper()):
-        with pytest.raises(OmnigentError, match="server-internal"):
+        with pytest.raises(PantheonError, match="server-internal"):
             store.create_conversation(labels={key: "0"})
-        with pytest.raises(OmnigentError, match="server-internal"):
+        with pytest.raises(PantheonError, match="server-internal"):
             store.set_labels(conv.id, {"team": "forged", key: "0"})
-        with pytest.raises(OmnigentError, match="server-internal"):
+        with pytest.raises(PantheonError, match="server-internal"):
             store.delete_label(conv.id, key)
     with pytest.raises(ValueError, match="storage limit"):
         store.replace_session_recovery(conv.id, intent, replace(intent, runner_id="x" * 256))
@@ -1441,8 +1441,8 @@ def test_recovery_notice_requires_a_dispatched_attempt(
     expected_meta: bool,
     custom_prompt: bool,
 ) -> None:
-    from omnigent.entities import MessageData, NewConversationItem
-    from omnigent.session_recovery import RECOVERY_NOTICE, RECOVERY_PROMPT, SessionRecovery
+    from pantheon.entities import MessageData, NewConversationItem
+    from pantheon.session_recovery import RECOVERY_NOTICE, RECOVERY_PROMPT, SessionRecovery
 
     conv = store.create_conversation()
     state = (
@@ -1475,8 +1475,8 @@ def test_recovery_notice_requires_a_dispatched_attempt(
 def test_input_in_the_same_batch_supersedes_later_native_recovery_echoes(
     store: SqlAlchemyConversationStore, input_first: bool
 ) -> None:
-    from omnigent.entities import MessageData, NewConversationItem
-    from omnigent.session_recovery import RECOVERY_PROMPT, SessionRecovery
+    from pantheon.entities import MessageData, NewConversationItem
+    from pantheon.session_recovery import RECOVERY_PROMPT, SessionRecovery
 
     conv = store.create_conversation()
     state = SessionRecovery(
@@ -1505,14 +1505,14 @@ def test_input_in_the_same_batch_supersedes_later_native_recovery_echoes(
 def test_legacy_recovery_labels_do_not_block_new_input(
     store: SqlAlchemyConversationStore, conv_db: Path, value: str
 ) -> None:
-    from omnigent.entities import MessageData, NewConversationItem
+    from pantheon.entities import MessageData, NewConversationItem
 
     conv = store.create_conversation()
     with sqlite3.connect(conv_db) as connection:
         connection.execute(
             "INSERT INTO conversation_labels "
             "(workspace_id, conversation_id, key, value, updated_at) VALUES (0, ?, ?, ?, 100)",
-            (bytes.fromhex(conv.id), "omnigent.recovery.phase", value),
+            (bytes.fromhex(conv.id), "pantheon.recovery.phase", value),
         )
     assert store.get_session_recovery(conv.id) is None
     [item] = store.append(
@@ -1535,8 +1535,8 @@ def test_failed_input_does_not_cancel_recovery(
 ) -> None:
     from sqlalchemy.exc import IntegrityError
 
-    from omnigent.entities import MessageData, NewConversationItem
-    from omnigent.session_recovery import SessionRecovery
+    from pantheon.entities import MessageData, NewConversationItem
+    from pantheon.session_recovery import SessionRecovery
 
     conv = store.create_conversation()
     intent = SessionRecovery("a" * 32, "old", 100)
@@ -1565,8 +1565,8 @@ def test_failed_input_does_not_cancel_recovery(
 def test_turn_completion_fences_recovery_in_the_input_database(
     store: SqlAlchemyConversationStore,
 ) -> None:
-    from omnigent.entities import MessageData, NewConversationItem
-    from omnigent.server.host_session_recovery import _record_interruption, record_turn
+    from pantheon.entities import MessageData, NewConversationItem
+    from pantheon.server.host_session_recovery import _record_interruption, record_turn
 
     conv = store.create_conversation(host_id="a" * 32, workspace="/workspace", runner_id="runner")
     store.set_session_live_status(conv.id, "running")
@@ -1597,9 +1597,9 @@ def test_turn_completion_fences_recovery_in_the_input_database(
 def test_interruption_notice_preserves_stop_fence(
     store: SqlAlchemyConversationStore, user_authored: bool
 ) -> None:
-    from omnigent.entities import MessageData, NewConversationItem
-    from omnigent.inner.executor import INTERRUPTION_MARKER_TEXT
-    from omnigent.session_recovery import SessionRecovery
+    from pantheon.entities import MessageData, NewConversationItem
+    from pantheon.inner.executor import INTERRUPTION_MARKER_TEXT
+    from pantheon.session_recovery import SessionRecovery
 
     conv = store.create_conversation(host_id="a" * 32, workspace="/workspace", runner_id="runner")
     state = SessionRecovery("a" * 32, "runner", 100, phase="stopped", response_id="turn")
@@ -1633,8 +1633,8 @@ def _project_session(
     archived: bool = False,
     persona: str | None = None,
 ) -> str:
-    from omnigent.db.utils import generate_agent_id
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.db.utils import generate_agent_id
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
     conv = store.create_conversation(
         title="session",

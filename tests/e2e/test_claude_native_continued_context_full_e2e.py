@@ -30,8 +30,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
@@ -157,7 +157,7 @@ def test_automation_stops_sending_into_a_full_context(
             base_url=stack.base_url,
             trust_env=False,
             timeout=60,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         stack.start_runner(env=runner_env)

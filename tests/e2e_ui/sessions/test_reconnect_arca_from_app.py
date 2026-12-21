@@ -18,7 +18,7 @@ _OLD_CREATED_AT = 1_700_000_000
 _DESKTOP_BRIDGE_INIT_SCRIPT = """
 window.__connectArcaCalls = 0;
 window.__hostStatusListeners = [];
-window.omnigentDesktop = {
+window.pantheonDesktop = {
   kind: "electron",
   setBadgeCount: function () {},
   notify: function () { return Promise.resolve(false); },
@@ -167,9 +167,9 @@ def _open_offline_arca_chat(
     base_url, session_id = seeded_session
     page.add_init_script(_DESKTOP_BRIDGE_INIT_SCRIPT)
     page.add_init_script(
-        f"window.localStorage.setItem('omnigent:arca-host-id', {_ARCA_HOST_ID!r});"
+        f"window.localStorage.setItem('pantheon:arca-host-id', {_ARCA_HOST_ID!r});"
         if remembered
-        else "window.localStorage.removeItem('omnigent:arca-host-id');"
+        else "window.localStorage.removeItem('pantheon:arca-host-id');"
     )
     host_state = _patch_offline_arca_host(page, session_id, host_name)
 

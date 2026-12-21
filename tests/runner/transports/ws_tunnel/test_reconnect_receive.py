@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 from websockets.asyncio.server import ServerConnection, serve
 
-from omnigent.runner.transports.ws_tunnel.event_delivery import RunnerEventDispatcher
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.runner.transports.ws_tunnel.event_delivery import RunnerEventDispatcher
+from pantheon.runner.transports.ws_tunnel.frames import (
     HelloFrame,
     PingFrame,
     PongFrame,
@@ -20,7 +20,7 @@ from omnigent.runner.transports.ws_tunnel.frames import (
     decode_frame,
     encode_frame,
 )
-from omnigent.runner.transports.ws_tunnel.serve import _serve_tunnel_once
+from pantheon.runner.transports.ws_tunnel.serve import _serve_tunnel_once
 
 
 @pytest.mark.parametrize("tunnel_events", [False, True])

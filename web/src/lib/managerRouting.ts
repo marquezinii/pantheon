@@ -19,7 +19,7 @@ async function routingRefusal(
 }
 
 /** Tells Link this layer resends a routing refusal; other clients get the saved link. */
-const MANAGER_SETUP_REPLAY_HEADER = "X-Omnigent-Manager-Setup-Replay";
+const MANAGER_SETUP_REPLAY_HEADER = "X-Pantheon-Manager-Setup-Replay";
 
 /** Retry only an explicit refusal made before manager setup wrote anything. */
 export async function managerSetupFetch(path: string, init: RequestInit): Promise<Response> {

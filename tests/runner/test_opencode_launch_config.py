@@ -8,13 +8,13 @@ from typing import Any
 
 import pytest
 
-import omnigent.harnesses.opencode_native.app_server as app_server
-import omnigent.harnesses.opencode_native.bridge as bridge
-import omnigent.harnesses.opencode_native.provider as provider
-import omnigent.runner._entry as runner_entry
-import omnigent.runner.native.orchestration as orchestration
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.spec import AgentSpec, MCPServerConfig
+import pantheon.harnesses.opencode_native.app_server as app_server
+import pantheon.harnesses.opencode_native.bridge as bridge
+import pantheon.harnesses.opencode_native.provider as provider
+import pantheon.runner._entry as runner_entry
+import pantheon.runner.native.orchestration as orchestration
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.spec import AgentSpec, MCPServerConfig
 
 
 class _StopBeforeBoot(Exception):
@@ -63,10 +63,10 @@ class _FakeStartedServer:
 def launch_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any]:
     monkeypatch.setattr(bridge, "_BRIDGE_ROOT", tmp_path / "bridges")
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "no-user-config"))
-    monkeypatch.setenv("RUNNER_SERVER_URL", "http://omnigent.test")
+    monkeypatch.setenv("RUNNER_SERVER_URL", "http://pantheon.test")
     seeded: list[Path] = []
     monkeypatch.setattr(bridge, "seed_opencode_auth", lambda d: seeded.append(d))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "omnigent-config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "pantheon-config"))
     monkeypatch.setattr(provider, "resolve_bound_opencode_gateway", lambda **k: None)
     monkeypatch.setattr(provider, "resolve_databricks_gateway", lambda *a, **k: None)
     monkeypatch.setattr(provider, "managed_connect_opencode_config", lambda *a: None)
@@ -76,7 +76,7 @@ def launch_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any
     async def _launch_config(**kwargs: Any) -> Any:
         return orchestration._OpenCodeNativeLaunchConfig(
             workspace=tmp_path,
-            policy_server_url="http://omnigent.test",
+            policy_server_url="http://pantheon.test",
             terminal_launch_args=[],
             model_override="anthropic/claude-sonnet-4-5",
             external_session_id=None,
@@ -111,8 +111,8 @@ async def test_launch_writes_v2_config_with_ask_all_permissions(
     xdg = bridge_dir / "xdg-config"
     written = json.loads((xdg / "opencode" / "opencode.json").read_text(encoding="utf-8"))
     assert written["permissions"] == [{"action": "*", "resource": "*", "effect": "ask"}]
-    assert written["mcp"]["servers"]["omnigent"]["codemode"] is False
-    assert written["plugins"] == [str(bridge_dir / "omnigent-policy")]
+    assert written["mcp"]["servers"]["pantheon"]["codemode"] is False
+    assert written["plugins"] == [str(bridge_dir / "pantheon-policy")]
     assert written["instructions"] == [str(xdg / "opencode" / "AGENTS.md")]
     agents_md = (xdg / "opencode" / "AGENTS.md").read_text(encoding="utf-8")
     # Author text first, then the framework-owned instructions.
@@ -124,7 +124,7 @@ async def test_launch_writes_v2_config_with_ask_all_permissions(
 
 
 @pytest.mark.parametrize("declared_server", [False, True], ids=["minimal", "declared-tool"])
-async def test_launch_scopes_mcp_to_agent_and_omnigent_relay(
+async def test_launch_scopes_mcp_to_agent_and_pantheon_relay(
     launch_env: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -180,7 +180,7 @@ async def test_launch_scopes_mcp_to_agent_and_omnigent_relay(
     written = json.loads(
         (bridge_dir / "xdg-config" / "opencode" / "opencode.json").read_text(encoding="utf-8")
     )
-    expected_servers = {"omnigent", "task-tool"} if declared_server else {"omnigent"}
+    expected_servers = {"pantheon", "task-tool"} if declared_server else {"pantheon"}
     assert set(written["mcp"]["servers"]) == expected_servers
     if declared_server:
         assert written["mcp"]["servers"]["task-tool"] == {
@@ -205,9 +205,9 @@ async def test_launch_without_server_still_writes_ask_all_config(
 async def test_launch_adopts_managed_connect_providers_plugins_and_model(
     launch_env: dict[str, Any], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    import omnigent.host.databricks_credential as databricks_credential
+    import pantheon.host.databricks_credential as databricks_credential
 
-    ucode_plugin = str(tmp_path / "bridges" / "omnigent-ucode-auth")
+    ucode_plugin = str(tmp_path / "bridges" / "pantheon-ucode-auth")
     managed = {
         "providers": {
             "databricks-ws": {
@@ -234,9 +234,9 @@ async def test_launch_adopts_managed_connect_providers_plugins_and_model(
     )
     assert written["providers"]["databricks-ws"]["models"]["served-model"]["headers"] == {
         "Databricks-Custom-Coding-Agent": "opencode",
-        "Databricks-Custom-Client-Surfaces": "omnigent-desktop",
+        "Databricks-Custom-Client-Surfaces": "pantheon-desktop",
     }
-    assert written["plugins"] == [ucode_plugin, str(bridge_dir / "omnigent-policy")]
+    assert written["plugins"] == [ucode_plugin, str(bridge_dir / "pantheon-policy")]
     assert written["model"] == "databricks-ws/served-model"
     assert written["permissions"] == [{"action": "*", "resource": "*", "effect": "ask"}]
 
@@ -307,7 +307,7 @@ async def test_cold_boot_agents_md_ends_with_the_session_instructions(
     instructions: str | None,
 ) -> None:
     """A turn that launches opencode writes the session's latest text into AGENTS.md."""
-    from omnigent.runner.native import NativeLaunchContext, _launch_native_terminal
+    from pantheon.runner.native import NativeLaunchContext, _launch_native_terminal
 
     async def _ensure_relay(*args: Any, **kwargs: Any) -> None:
         return None

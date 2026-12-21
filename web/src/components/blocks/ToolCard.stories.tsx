@@ -12,7 +12,7 @@ const longOutput = Array.from(
 
 const longCommand =
   '/bin/zsh -lc \'PATH="$HOME/.nvm/versions/node/v22.22.3/bin:$PATH" pnpm install ' +
-  "--lockfile-only --ignore-scripts --filter @omnigent/web --filter @omnigent/desktop " +
+  "--lockfile-only --ignore-scripts --filter @pantheon/web --filter @pantheon/desktop " +
   "--reporter=append-only > /tmp/install.log 2>&1'";
 
 const longLineOutput = [
@@ -124,12 +124,12 @@ export const McpJsonResultExpanded: Story = {
           id: "OMNI-12243",
           title: "Claude mod replaces tmux paste for native turns",
           description:
-            "Follow-up to [#11607](<https://github.com/omnigent-ai/omnigent/pull/11607>).\n\n" +
+            "Follow-up to [#11607](<https://github.com/marquezinii/pantheon/pull/11607>).\n\n" +
             "1. Send turns through the **mod** channel.\n2. Keep tmux paste as the fallback.",
           state: "In Review",
           priority: "P1",
           labels: ["claude-native", "harness"],
-          url: "https://linear.app/omnigent/issue/OMNI-12243",
+          url: "https://linear.app/pantheon/issue/OMNI-12243",
         }),
       },
     ]),
@@ -153,15 +153,15 @@ export const McpFailureCollapsed: Story = {
   args: {
     name: "mcp__github__create_pull_request",
     arguments: {
-      owner: "omnigent-ai",
-      repo: "omnigent",
+      owner: "marquezinii",
+      repo: "pantheon",
       head: "shell-card-pinned-selection",
       base: "main",
       draft: true,
     },
     output:
       "Error: 422 Validation Failed: A pull request already exists for " +
-      "omnigent-ai:shell-card-pinned-selection.",
+      "marquezinii:shell-card-pinned-selection.",
     state: "output-available",
     startedAt: null,
     duration: 1.2,
@@ -288,7 +288,7 @@ export const FailedExpanded: Story = {
 export const ShellCompleted: Story = {
   args: {
     name: "shell",
-    arguments: { command: "/bin/zsh -lc 'git status --short'", cwd: "/home/dev/omnigent" },
+    arguments: { command: "/bin/zsh -lc 'git status --short'", cwd: "/home/dev/pantheon" },
     output: " M web/package.json\n M pnpm-workspace.yaml\n?? web/src/lib/newFile.ts",
     state: "output-available",
     startedAt: null,
@@ -316,7 +316,7 @@ export const ShellLongLinesWrapped: Story = {
     name: "shell",
     arguments: {
       command: longCommand,
-      cwd: "/home/dev/omnigent",
+      cwd: "/home/dev/pantheon",
     },
     output: longLineOutput,
     state: "output-available",
@@ -378,7 +378,7 @@ export const ShellSysOsShellResultCwd: Story = {
       stderr: "",
       exit_code: 0,
       timed_out: false,
-      cwd: "/home/dev/omnigent",
+      cwd: "/home/dev/pantheon",
     }),
     state: "output-available",
     startedAt: null,
@@ -449,7 +449,7 @@ export const ShellDarkTerminalInLightApp: Story = {
     name: "shell",
     arguments: {
       command: "/bin/zsh -lc 'git diff --stat --color=always origin/main'",
-      cwd: "/home/dev/omnigent",
+      cwd: "/home/dev/pantheon",
     },
     output: ShellAnsiColors.args.output,
     state: "output-available",
@@ -491,7 +491,7 @@ export const ShellNarrowWithCwd: Story = {
     name: "shell",
     arguments: {
       command: "/bin/zsh -lc 'git status --short'",
-      cwd: "/home/dev/omnigent/web/src/components",
+      cwd: "/home/dev/pantheon/web/src/components",
     },
     output: " M blocks/ToolCard.tsx\n?? blocks/NewCard.tsx",
     state: "output-available",

@@ -7,7 +7,7 @@ const { EventEmitter } = require("node:events");
 const { registerTerminalLocalPaths, MAXIMUM_ITEMS } = require("../src/terminalLocalPaths");
 const { isHostThisMachine } = require("../src/hostIdentity");
 
-const SERVER = "https://omnigent.example.com";
+const SERVER = "https://pantheon.example.com";
 const LOCAL_HOST = "host_local";
 
 /** A page's webContents: its main frame, and the navigation and teardown events main watches. */
@@ -66,9 +66,9 @@ function harness({
   });
   return {
     state,
-    ask: (event, body) => handlers.get("omnigent:terminal-local-paths")(event, body),
+    ask: (event, body) => handlers.get("pantheon:terminal-local-paths")(event, body),
     cancel: (event, requestId) =>
-      listeners.get("omnigent:terminal-local-paths-cancel")(event, requestId),
+      listeners.get("pantheon:terminal-local-paths-cancel")(event, requestId),
     fireTimers: () => timers.splice(0).forEach((callback) => callback()),
   };
 }

@@ -6,7 +6,7 @@ import type { SpaceWatchCacheContext } from "./spaceWatchCache";
 import { createSpaceWatchCache } from "./spaceWatchCache";
 
 const CONTEXT: SpaceWatchCacheContext = {
-  origin: "https://omnigent.example.com",
+  origin: "https://pantheon.example.com",
   viewerId: "1001",
   appId: "app-1",
   revisionId: "rev-1",

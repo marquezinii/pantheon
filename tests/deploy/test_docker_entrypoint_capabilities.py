@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -42,7 +42,7 @@ def _deployment(*, launch_supported: bool) -> ManagedSandboxDeployment:
     """A single-provider deployment, as ``parse_sandbox_config`` builds one."""
     return ManagedSandboxDeployment.single(
         ManagedSandboxConfig(
-            server_url="http://omnigent.example.svc.cluster.local",
+            server_url="http://pantheon.example.svc.cluster.local",
             launcher_factory=lambda: None,  # never called: nothing launches here
             token_ttl_s=600,
             managed_launch_supported=launch_supported,
@@ -60,7 +60,7 @@ def test_capabilities_logs_the_provider_for_a_launch_capable_deployment(
     exposes no ``provider`` of its own, so a bare ``sandbox_config.provider``
     raises ``AttributeError`` and kills the server at boot.
     """
-    with caplog.at_level(logging.INFO, logger="omnigent-docker"):
+    with caplog.at_level(logging.INFO, logger="pantheon-docker"):
         entrypoint.log_capabilities(_deployment(launch_supported=True), None, None)
 
     assert "managed_sandboxes=True" in caplog.text
@@ -71,7 +71,7 @@ def test_capabilities_reports_no_provider_when_launch_is_unsupported(
     entrypoint, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A staged-only provider reports the flag false and no provider."""
-    with caplog.at_level(logging.INFO, logger="omnigent-docker"):
+    with caplog.at_level(logging.INFO, logger="pantheon-docker"):
         entrypoint.log_capabilities(_deployment(launch_supported=False), None, None)
 
     assert "managed_sandboxes=False" in caplog.text
@@ -82,7 +82,7 @@ def test_capabilities_handles_no_sandbox_block(
     entrypoint, caplog: pytest.LogCaptureFixture
 ) -> None:
     """No ``sandbox:`` block at all is the common deployment, and must be safe."""
-    with caplog.at_level(logging.INFO, logger="omnigent-docker"):
+    with caplog.at_level(logging.INFO, logger="pantheon-docker"):
         entrypoint.log_capabilities(None, None, None)
 
     assert "managed_sandboxes=False" in caplog.text

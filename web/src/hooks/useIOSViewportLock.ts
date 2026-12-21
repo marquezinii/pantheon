@@ -30,7 +30,7 @@ export function useIOSViewportLock(): void {
     const apply = () => {
       frame = 0;
       root.style.setProperty(
-        "--omnigent-viewport-height",
+        "--pantheon-viewport-height",
         `${Math.round(getIOSKeyboardViewportHeight() ?? viewport.height)}px`,
       );
       resetPan();
@@ -59,7 +59,7 @@ export function useIOSViewportLock(): void {
       window.removeEventListener("scroll", resetPan);
       window.removeEventListener("orientationchange", schedule);
       window.removeEventListener("resize", schedule);
-      root.style.removeProperty("--omnigent-viewport-height");
+      root.style.removeProperty("--pantheon-viewport-height");
     };
   }, []);
 }

@@ -21,13 +21,13 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native import bridge as claude_bridge
-from omnigent.harnesses.claude_native import hook as claude_hook
-from omnigent.harnesses.codex_native import bridge as codex_bridge
-from omnigent.harnesses.codex_native import hook as codex_hook
-from omnigent.native import native_policy_hook
-from omnigent.runner import _entry
-from omnigent.runner import app as runner_app
+from pantheon.harnesses.claude_native import bridge as claude_bridge
+from pantheon.harnesses.claude_native import hook as claude_hook
+from pantheon.harnesses.codex_native import bridge as codex_bridge
+from pantheon.harnesses.codex_native import hook as codex_hook
+from pantheon.native import native_policy_hook
+from pantheon.runner import _entry
+from pantheon.runner import app as runner_app
 
 CURRENT = "sess_current"
 PREVIOUS = "sess_previous"

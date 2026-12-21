@@ -1,4 +1,4 @@
-"""Unit tests for ``omnigent session import``."""
+"""Unit tests for ``pantheon session import``."""
 
 from __future__ import annotations
 
@@ -12,16 +12,16 @@ import pytest
 import respx
 from click.testing import CliRunner
 
-from omnigent.cli import _import_item_payload, cli
-from omnigent.session_import.models import IMPORT_SOURCE_LABEL_KEY
-from omnigent.stores.conversation_store import FORK_CARRY_HISTORY_LABEL_KEY
+from pantheon.cli import _import_item_payload, cli
+from pantheon.session_import.models import IMPORT_SOURCE_LABEL_KEY
+from pantheon.stores.conversation_store import FORK_CARRY_HISTORY_LABEL_KEY
 
 _BASE = "http://localhost:6767"
 
 
 def _patch_server(base_url: str = _BASE) -> Any:
     """Patch the CLI so it uses *base_url* without spawning a real server."""
-    return patch("omnigent.cli._resolve_attach_server", return_value=base_url)
+    return patch("pantheon.cli._resolve_attach_server", return_value=base_url)
 
 
 def _import_labels(source: str, *, carry_history: bool = True) -> dict[str, str]:
@@ -170,8 +170,8 @@ def test_session_import_creates_session(tmp_path: Path) -> None:
 @respx.mock
 def test_session_import_falls_back_to_native_agent(tmp_path: Path) -> None:
     """When the exported agent_id 404s, import retries with the native agent."""
-    from omnigent.db.utils import builtin_agent_id
-    from omnigent.native.native_coding_agents import native_coding_agent_for_harness
+    from pantheon.db.utils import builtin_agent_id
+    from pantheon.native.native_coding_agents import native_coding_agent_for_harness
 
     native = native_coding_agent_for_harness("claude-native")
     assert native is not None
@@ -320,7 +320,7 @@ def test_session_import_reports_a_server_rejection(
 
     The rejection carries its own exit code, which ``main()`` exits with.
     """
-    from omnigent.server_rejection import ServerRejectionError
+    from pantheon.server_rejection import ServerRejectionError
 
     src = tmp_path / "s.jsonl"
     _write_export(

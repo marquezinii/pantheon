@@ -1,8 +1,8 @@
 from pathlib import Path
 
 import aiosqlite
-from omnigent_slack.models import ThreadKey, UserConfig
-from omnigent_slack.store import SQLiteStore
+from pantheon_slack.models import ThreadKey, UserConfig
+from pantheon_slack.store import SQLiteStore
 
 
 async def test_store_persists_thread_session(tmp_path: Path) -> None:
@@ -181,7 +181,7 @@ async def test_store_adds_turn_inflight_to_a_pre_existing_database(tmp_path: Pat
                 team_id TEXT NOT NULL,
                 channel_id TEXT NOT NULL,
                 thread_ts TEXT NOT NULL,
-                omnigent_session_id TEXT NOT NULL,
+                pantheon_session_id TEXT NOT NULL,
                 title TEXT NOT NULL,
                 owner_user_id TEXT,
                 host_id TEXT,

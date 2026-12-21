@@ -1,4 +1,4 @@
-"""Unit tests for ``omnigent.runner.codex.goal``."""
+"""Unit tests for ``pantheon.runner.codex.goal``."""
 
 from __future__ import annotations
 
@@ -14,14 +14,14 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi.responses import JSONResponse
 
-from omnigent.harness_plugins import CODEX_NATIVE_CODING_AGENT
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harness_plugins import CODEX_NATIVE_CODING_AGENT
+from pantheon.harnesses.codex_native.bridge import (
     CODEX_STARTUP_PENDING_CODE,
     CodexNativeBridgeState,
     write_bridge_startup_error,
     write_bridge_state,
 )
-from omnigent.runner.codex.goal import CodexGoalRunner, codex_bridge_not_loaded
+from pantheon.runner.codex.goal import CodexGoalRunner, codex_bridge_not_loaded
 
 
 class _FakeCodexClient:
@@ -208,7 +208,7 @@ async def test_request_connects_and_forwards_thread_id(monkeypatch: pytest.Monke
     fake_client = _FakeCodexClient(response={"result": {"goal": {"threadId": "thread_1"}}})
     monkeypatch.setitem(
         sys.modules,
-        "omnigent.harnesses.codex_native.app_server",
+        "pantheon.harnesses.codex_native.app_server",
         SimpleNamespace(client_for_transport=lambda *_args, **_kwargs: fake_client),
     )
     runner = _make_runner()
@@ -235,7 +235,7 @@ async def test_request_maps_malformed_upstream_result_to_503(
     fake_client = _FakeCodexClient(response={"oops": "missing result"})
     monkeypatch.setitem(
         sys.modules,
-        "omnigent.harnesses.codex_native.app_server",
+        "pantheon.harnesses.codex_native.app_server",
         SimpleNamespace(client_for_transport=lambda *_args, **_kwargs: fake_client),
     )
     runner = _make_runner()
@@ -263,7 +263,7 @@ async def test_request_maps_generic_exception_to_safe_detail(
     fake_client = _FakeCodexClient(exc=RuntimeError("boom"))
     monkeypatch.setitem(
         sys.modules,
-        "omnigent.harnesses.codex_native.app_server",
+        "pantheon.harnesses.codex_native.app_server",
         SimpleNamespace(client_for_transport=lambda *_args, **_kwargs: fake_client),
     )
     runner = _make_runner(safe_detail="safe")
@@ -310,7 +310,7 @@ async def test_inactive_bridge_only_changes_read_connection_refusal(
     )
     monkeypatch.setitem(
         sys.modules,
-        "omnigent.harnesses.codex_native.app_server",
+        "pantheon.harnesses.codex_native.app_server",
         SimpleNamespace(client_for_transport=lambda *_args, **_kwargs: fake_client),
     )
     runner = _make_runner(bridge_is_inactive=lambda _conv_id, _state: True)
@@ -333,7 +333,7 @@ async def test_cancelling_goal_connect_closes_client(monkeypatch: pytest.MonkeyP
     fake_client = _FakeCodexClient(connect_exc=asyncio.CancelledError())
     monkeypatch.setitem(
         sys.modules,
-        "omnigent.harnesses.codex_native.app_server",
+        "pantheon.harnesses.codex_native.app_server",
         SimpleNamespace(client_for_transport=lambda *_args, **_kwargs: fake_client),
     )
 
@@ -361,7 +361,7 @@ async def test_get_preserves_unavailable_reads(
     fake_client = _FakeCodexClient(response={"result": {"goal": None, "available": False}})
     monkeypatch.setitem(
         sys.modules,
-        "omnigent.harnesses.codex_native.app_server",
+        "pantheon.harnesses.codex_native.app_server",
         SimpleNamespace(client_for_transport=lambda *_args, **_kwargs: fake_client),
     )
     runner = _make_runner()

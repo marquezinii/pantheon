@@ -31,7 +31,7 @@ interface TimeInterval {
 }
 
 // Marks what this module patches inside Vega, so reloading it doesn't patch twice.
-const LIMITED = Symbol.for("omnigent.chartExpressionLimit");
+const LIMITED = Symbol.for("pantheon.chartExpressionLimit");
 
 /** Wrap expression function *name* so a call *check* refuses throws instead of running. */
 function limitExpressionFunction(
@@ -376,7 +376,7 @@ function isSafePaint(paint: unknown): boolean {
 }
 
 // Marks a scene root whose remote values were cleared; a symbol survives a module reload.
-const REMOTE_VALUES_CLEARED = Symbol.for("omnigent.chartRemoteValuesCleared");
+const REMOTE_VALUES_CLEARED = Symbol.for("pantheon.chartRemoteValuesCleared");
 
 /**
  * Clear evaluated paints, cursors and blend modes that would load a file, such

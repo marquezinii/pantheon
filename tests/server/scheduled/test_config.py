@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from omnigent.server.scheduled.config import ScheduledTaskSchedulerConfig
+from pantheon.server.scheduled.config import ScheduledTaskSchedulerConfig
 
 
 @pytest.mark.parametrize("field", list(ScheduledTaskSchedulerConfig.model_fields))

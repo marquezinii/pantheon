@@ -26,18 +26,18 @@ def command_environment(output: Path):
     ):
         env = dict(os.environ)
         env.update(
-            OMNIGENT_REPRO_SERVER_URL=f"http://127.0.0.1:{server.port}",
-            OMNIGENT_REPRO_MODEL_URL=f"http://127.0.0.1:{model.port}",
-            OMNIGENT_REPRO_RUNNER_ID=state["runner_id"],
+            PANTHEON_REPRO_SERVER_URL=f"http://127.0.0.1:{server.port}",
+            PANTHEON_REPRO_MODEL_URL=f"http://127.0.0.1:{model.port}",
+            PANTHEON_REPRO_RUNNER_ID=state["runner_id"],
             # Tests read Claude Code's files where the prepared runner's Claude writes them.
             CLAUDE_CONFIG_DIR=str(output / "claude-config"),
         )
         for key in ("NO_PROXY", "no_proxy"):
             env[key] = ",".join(filter(None, (env.get(key), "localhost,127.0.0.1,::1")))
         with httpx.Client(trust_env=False, timeout=5) as client:
-            client.get(f"{env['OMNIGENT_REPRO_MODEL_URL']}/stats").raise_for_status()
+            client.get(f"{env['PANTHEON_REPRO_MODEL_URL']}/stats").raise_for_status()
             status = client.get(
-                f"{env['OMNIGENT_REPRO_SERVER_URL']}/v1/runners/{state['runner_id']}/status"
+                f"{env['PANTHEON_REPRO_SERVER_URL']}/v1/runners/{state['runner_id']}/status"
             )
             status.raise_for_status()
             if not status.json().get("online"):
@@ -56,7 +56,7 @@ def execute(output: Path, command: list[str]) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path(".omnigent/repro-env"))
+    parser.add_argument("--output", type=Path, default=Path(".pantheon/repro-env"))
     commands = parser.add_subparsers(dest="action", required=True)
     start = commands.add_parser("serve")
     start.add_argument("--lease-seconds", type=int, default=21600)

@@ -285,7 +285,7 @@ def test_hosts_honor_retry_after_and_spread_reconnects_when_rate_limited(
             "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
             "OPENAI_API_KEY": "mock-key",
             # No runner launches here; skip each host's prewarmed runner zygote.
-            "OMNIGENT_RUNNER_ZYGOTE": "0",
+            "PANTHEON_RUNNER_ZYGOTE": "0",
         }
         with contextlib.ExitStack() as stack:
             hosts = [

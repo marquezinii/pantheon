@@ -111,10 +111,10 @@ export interface QuickPickDialogProps<Value> extends Omit<
 // The iOS app's dialogs center on the keyboard-aware viewport inline; a picker hangs from near its
 // top instead, below the safe area, and stops short of the keyboard.
 const IOS_PICKER_TOP =
-  "max(calc(var(--omnigent-viewport-height, 100lvh) * 0.12), calc(var(--omnigent-safe-top, 0px) + 0.5rem))";
+  "max(calc(var(--pantheon-viewport-height, 100lvh) * 0.12), calc(var(--pantheon-safe-top, 0px) + 0.5rem))";
 const IOS_PICKER_ANCHOR: CSSProperties = {
   top: IOS_PICKER_TOP,
-  maxHeight: `calc(var(--omnigent-viewport-height, 100lvh) - ${IOS_PICKER_TOP} - var(--omnigent-safe-bottom, 0px) - 0.5rem)`,
+  maxHeight: `calc(var(--pantheon-viewport-height, 100lvh) - ${IOS_PICKER_TOP} - var(--pantheon-safe-bottom, 0px) - 0.5rem)`,
 };
 
 /**

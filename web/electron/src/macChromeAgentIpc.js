@@ -104,17 +104,17 @@ function registerMacChromeAgentIpc(
     return { deadlineAt: fixed };
   }
 
-  ipcMain.handle("omnigent:mac-chrome:device-id", (event) => {
+  ipcMain.handle("pantheon:mac-chrome:device-id", (event) => {
     host.serverOf(event);
     return host.deviceId();
   });
 
-  ipcMain.handle("omnigent:mac-chrome:available", (event) => {
+  ipcMain.handle("pantheon:mac-chrome:available", (event) => {
     host.serverOf(event);
     return host.available();
   });
 
-  ipcMain.handle("omnigent:mac-chrome:consent", async (event, args) => {
+  ipcMain.handle("pantheon:mac-chrome:consent", async (event, args) => {
     const server = host.serverOf(event);
     const sessionId = sessionIdOf(args);
     switch (args?.op) {
@@ -135,7 +135,7 @@ function registerMacChromeAgentIpc(
     }
   });
 
-  ipcMain.handle("omnigent:mac-chrome:agent", async (event, args) => {
+  ipcMain.handle("pantheon:mac-chrome:agent", async (event, args) => {
     try {
       const server = host.serverOf(event);
       const sessionId = sessionIdOf(args);

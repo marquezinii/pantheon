@@ -10,11 +10,11 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import event
 
-from omnigent.host.frames import CAP_MCP_REGISTRY, CAP_TCP_EGRESS
-from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-from omnigent.server.routes import sessions as sessions_module
-from omnigent.server.routes._sessions.helpers import _get_runner_client_impl
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.host.frames import CAP_MCP_REGISTRY, CAP_TCP_EGRESS
+from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
+from pantheon.server.routes import sessions as sessions_module
+from pantheon.server.routes._sessions.helpers import _get_runner_client_impl
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.server.helpers import create_test_agent
 from tests.server.integration.test_session_host_launch import _NoopRunnerWS
 

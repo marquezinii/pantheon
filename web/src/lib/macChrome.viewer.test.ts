@@ -50,7 +50,7 @@ describe("macChromeViewerBridge", () => {
       [undefined, null],
     ];
     for (const [desktop, bridge] of shells) {
-      vi.stubGlobal("omnigentDesktop", desktop);
+      vi.stubGlobal("pantheonDesktop", desktop);
       expect(macChromeViewerBridge()).toBe(bridge);
     }
   });

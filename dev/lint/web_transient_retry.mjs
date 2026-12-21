@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Flag web code that talks to the Omnigent server without the shared
+ * Flag web code that talks to the Pantheon server without the shared
  * transient-error retry, the canonical web helpers of the retry standard.
  *
  * Helpers are recognized by the module they come from, not by their names:

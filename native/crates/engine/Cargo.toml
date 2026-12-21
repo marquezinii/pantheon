@@ -1,6 +1,6 @@
 [package]
-name = "omnigent-engine"
-description = "Omnigent engine: AI providers, tools and the multi-agent engineering team orchestrator"
+name = "pantheon-engine"
+description = "Pantheon engine: AI providers, tools and the multi-agent engineering team orchestrator"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

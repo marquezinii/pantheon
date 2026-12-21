@@ -8,10 +8,10 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from omnigent import session_host
-from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER, UNKEYED_REQUEST_EXTENSION
-from omnigent.runner.session_requests import post_on_host, remember_session_host
-from omnigent.session_host import (
+from pantheon import session_host
+from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER, UNKEYED_REQUEST_EXTENSION
+from pantheon.runner.session_requests import post_on_host, remember_session_host
+from pantheon.session_host import (
     REQUEST_HOST_EXTENSION,
     SessionRoutingTransport,
     get_session_host,
@@ -29,7 +29,7 @@ PAYLOAD = {"type": "session_message", "data": {"message": "Work"}}
 
 @pytest.fixture(autouse=True)
 def isolated_host_store(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("PANTHEON_HOST_SLICE_KEY_ENABLED", "1")
     monkeypatch.setattr(session_host, "_session_hosts", {})
 
 
@@ -38,7 +38,7 @@ def make_client(respond) -> httpx.AsyncClient:
     return httpx.AsyncClient(
         transport=SessionRoutingTransport(transport=httpx.MockTransport(respond)),
         base_url="http://server",
-        headers={OMNIGENT_SLICE_KEY_HEADER: RUNNER_HOST},
+        headers={PANTHEON_SLICE_KEY_HEADER: RUNNER_HOST},
     )
 
 
@@ -67,8 +67,8 @@ class Replicas:
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         # Like ingress: the header wins, then the query parameter.
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER) or request.url.params.get(
-            "omnigent_slice_key"
+        key = request.headers.get(PANTHEON_SLICE_KEY_HEADER) or request.url.params.get(
+            "pantheon_slice_key"
         )
         if is_lookup(request):
             self.lookups.append(request)
@@ -155,7 +155,7 @@ async def test_refusal_naming_the_host_retries_on_it_without_a_lookup():
 @pytest.mark.asyncio
 async def test_refusal_naming_no_key_resends_keyless_without_a_lookup():
     replicas = Replicas(None, named=None)
-    params = {"omnigent_slice_key": TARGET_HOST, "keep": "1"}
+    params = {"pantheon_slice_key": TARGET_HOST, "keep": "1"}
     async with make_client(replicas) as client:
         response = await client.post(EVENTS, params=params, json=PAYLOAD)
     assert response.status_code == 202
@@ -213,7 +213,7 @@ async def test_opted_out_runner_still_reaches_a_keyed_host_on_another_replica(
     monkeypatch: pytest.MonkeyPatch, refusal_names_the_key: bool
 ):
     """The opt-out keeps the runner's own key off, not the key of the host a refusal points to."""
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "0")
+    monkeypatch.setenv("PANTHEON_HOST_SLICE_KEY_ENABLED", "0")
     if refusal_names_the_key:
         replicas = Replicas(TARGET_HOST, named=TARGET_HOST)
     else:
@@ -231,7 +231,7 @@ async def test_opted_out_runner_still_reaches_a_keyed_host_on_another_replica(
 async def test_opted_out_runner_sends_requests_no_refusal_redirected_unkeyed(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "0")
+    monkeypatch.setenv("PANTHEON_HOST_SLICE_KEY_ENABLED", "0")
     set_session_host(CHILD, RUNNER_HOST)
     replicas = Replicas(None)
     async with make_unkeyed_client(replicas) as client:
@@ -248,7 +248,7 @@ async def test_unchanged_host_retries_keyless_once_for_hosts_that_predate_keying
     def legacy(request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
             return httpx.Response(200, json=snapshot(TARGET_HOST))
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(PANTHEON_SLICE_KEY_HEADER)
         sends.append(key)
         return httpx.Response(202, json={"queued": True}) if key is None else wrong_replica()
 
@@ -266,7 +266,7 @@ async def test_failed_lookup_sends_keyless_once_and_keeps_the_cache():
     def flaky(request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
             return httpx.Response(500)
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(PANTHEON_SLICE_KEY_HEADER)
         sends.append(key)
         return httpx.Response(202, json={"queued": True}) if key is None else wrong_replica()
 
@@ -295,7 +295,7 @@ async def test_timed_out_lookup_sends_keyless_once_with_a_bounded_wait(monkeypat
                 cancelled = True
                 raise
             return httpx.Response(200, json=snapshot(parent_session_id=PARENT))
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(PANTHEON_SLICE_KEY_HEADER)
         sends.append(key)
         return httpx.Response(202, json={"queued": True}) if key is None else wrong_replica()
 
@@ -355,7 +355,7 @@ async def test_other_failures_are_returned_not_retried(status: int):
     sends = []
 
     def failing(request: httpx.Request) -> httpx.Response:
-        sends.append(request.headers.get(OMNIGENT_SLICE_KEY_HEADER))
+        sends.append(request.headers.get(PANTHEON_SLICE_KEY_HEADER))
         return httpx.Response(status, json={"error": {"code": "boom"}})
 
     async with make_client(failing) as client:
@@ -372,7 +372,7 @@ async def test_timeouts_are_never_retried():
     def uncertain(request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
             raise AssertionError("a timed-out delivery must not trigger a lookup")
-        sends.append(request.headers.get(OMNIGENT_SLICE_KEY_HEADER))
+        sends.append(request.headers.get(PANTHEON_SLICE_KEY_HEADER))
         raise httpx.ReadTimeout("delivery uncertain")
 
     async with make_client(uncertain) as client:
@@ -389,7 +389,7 @@ async def test_established_streams_are_keyed_but_never_inspected():
     def stream(request: httpx.Request) -> httpx.Response:
         if is_lookup(request):
             raise AssertionError("a stream must not trigger a lookup")
-        sends.append(request.headers.get(OMNIGENT_SLICE_KEY_HEADER))
+        sends.append(request.headers.get(PANTHEON_SLICE_KEY_HEADER))
         return httpx.Response(
             400,
             headers={"content-type": "text/event-stream"},
@@ -417,7 +417,7 @@ async def test_collection_routes_are_untouched(method: str, path: str):
     def refuse(request: httpx.Request) -> httpx.Response:
         if request.method == "GET" and request.url.path.startswith(f"/v1/sessions/{CHILD}"):
             raise AssertionError("collection routes are not session lookups")
-        sends.append(request.headers.get(OMNIGENT_SLICE_KEY_HEADER))
+        sends.append(request.headers.get(PANTHEON_SLICE_KEY_HEADER))
         return wrong_replica()
 
     async with make_client(refuse) as client:
@@ -525,7 +525,7 @@ async def test_json_refusal_before_stream_establishment_can_recover():
     sends = []
 
     def stream(request: httpx.Request) -> httpx.Response:
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(PANTHEON_SLICE_KEY_HEADER)
         sends.append(key)
         if len(sends) == 1:
             return httpx.Response(
@@ -579,7 +579,7 @@ async def test_refused_upload_reaches_the_host_with_the_whole_file(
         """Reads each body as a socket send does; MockTransport would buffer it first."""
 
         async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
-            key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+            key = request.headers.get(PANTHEON_SLICE_KEY_HEADER)
             assert isinstance(request.stream, httpx.AsyncByteStream)
             body = b"".join([chunk async for chunk in request.stream])
             bodies.append((key, data in body))
@@ -590,7 +590,7 @@ async def test_refused_upload_reaches_the_host_with_the_whole_file(
     async with httpx.AsyncClient(
         transport=SessionRoutingTransport(transport=Network()),
         base_url="http://server",
-        headers={OMNIGENT_SLICE_KEY_HEADER: RUNNER_HOST},
+        headers={PANTHEON_SLICE_KEY_HEADER: RUNNER_HOST},
     ) as client:
         response = await client.post(
             f"/v1/sessions/{CHILD}/resources/files", files={"file": ("a.bin", source)}

@@ -4,7 +4,7 @@
 
 const http = require("node:http");
 
-const { parseOmnigentDeepLink } = require("./deepLink");
+const { parsePantheonDeepLink } = require("./deepLink");
 
 /**
  * Ports tried in order; the web page probes the same list. More than one so a
@@ -19,7 +19,7 @@ const MAX_BODY_BYTES = 1024;
 const MIN_OPEN_INTERVAL_MS = 1000;
 const CONVERSATION_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 /** Marks an answer as this listener's, so the page can tell it from another program on the port. */
-const LISTENER_HEADER = "X-Omnigent-Desktop";
+const LISTENER_HEADER = "X-Pantheon-Desktop";
 /** The header's value when the app reaches the page's server under another host; says not which. */
 const OTHER_HOST = "other-host";
 
@@ -29,9 +29,9 @@ const OTHER_HOST = "other-host";
  * The server comes from the browser-set `Origin`, never from the request body,
  * so a page can only name conversations on its own server.
  *
- * @param {unknown} origin e.g. ``"https://omnigent.example.com"``.
+ * @param {unknown} origin e.g. ``"https://pantheon.example.com"``.
  * @param {unknown} conversationId e.g. ``"e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9"``.
- * @returns {string | null} e.g. ``"omnigent://omnigent.example.com/c/e4f5…"``;
+ * @returns {string | null} e.g. ``"pantheon://pantheon.example.com/c/e4f5…"``;
  *   null for a malformed id, or an origin a deep link can't express (a remote
  *   server over plain http).
  */
@@ -44,8 +44,8 @@ function conversationDeepLink(origin, conversationId) {
   } catch {
     return null;
   }
-  const link = `omnigent://${host}/c/${conversationId}`;
-  return parseOmnigentDeepLink(link)?.origin === origin ? link : null;
+  const link = `pantheon://${host}/c/${conversationId}`;
+  return parsePantheonDeepLink(link)?.origin === origin ? link : null;
 }
 
 /**
@@ -106,7 +106,7 @@ function requestFields(body) {
  *   user has connected the app to; every other origin is refused.
  *   `serverOriginFor` names that server, which a host shared by several can
  *   only do from the page's address; null when it names none. `openLink`
- *   receives the `omnigent://` link and says whether the app ended up showing it.
+ *   receives the `pantheon://` link and says whether the app ended up showing it.
  * @returns {Promise<{ port: number, close: () => Promise<void> } | null>} null
  *   when every port is taken.
  */
@@ -167,7 +167,7 @@ async function startDesktopOpenServer({
     lastOpenAt = now();
     // Accepted only once the app shows the conversation; otherwise the page keeps it.
     const shown = await openLink(link);
-    // The page's own `omnigent://` link names its host, which isn't the server the app opened.
+    // The page's own `pantheon://` link names its host, which isn't the server the app opened.
     const answer = serverOrigin === origin ? cors : { ...cors, [LISTENER_HEADER]: OTHER_HOST };
     return reply(shown ? 204 : 504, answer);
   };

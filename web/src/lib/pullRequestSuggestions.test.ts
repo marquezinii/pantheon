@@ -8,7 +8,7 @@ import {
 const ACCOUNT = { host: "github.com", login: "octo" };
 
 function installShell(githubQuery: (...args: unknown[]) => unknown) {
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).pantheonDesktop = {
     kind: "electron",
     githubQuery,
     getDesktopFeatures: async () => ({
@@ -19,7 +19,7 @@ function installShell(githubQuery: (...args: unknown[]) => unknown) {
 }
 
 afterEach(() => {
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
 });
 
 describe("fetchPullRequestSuggestions", () => {
@@ -46,7 +46,7 @@ describe("fetchPullRequestSuggestions", () => {
       code: "query_failed",
       message: "GitHub couldn't answer. Try again in a moment.",
     });
-    delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+    delete (window as unknown as Record<string, unknown>).pantheonDesktop;
     await expect(fetchPullRequestSuggestions(ACCOUNT, null)).rejects.toMatchObject({
       code: "unsupported",
     });

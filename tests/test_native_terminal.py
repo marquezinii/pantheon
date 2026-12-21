@@ -9,7 +9,7 @@ import click
 import httpx
 import pytest
 
-from omnigent.native import native_terminal
+from pantheon.native import native_terminal
 
 
 @pytest.mark.asyncio
@@ -29,7 +29,7 @@ async def test_post_initial_prompt_sends_one_message(
         return httpx.Response(status_code, json={"detail": "try later"})
 
     monkeypatch.setattr(
-        "omnigent.cli_auth.open_server_client",
+        "pantheon.cli_auth.open_server_client",
         lambda base_url, **kwargs: httpx.AsyncClient(
             base_url=base_url, transport=httpx.MockTransport(handler), **kwargs
         ),
@@ -106,7 +106,7 @@ async def test_post_initial_prompt_reports_transport_failure_once(
         raise error
 
     monkeypatch.setattr(
-        "omnigent.cli_auth.open_server_client",
+        "pantheon.cli_auth.open_server_client",
         lambda base_url, **kwargs: httpx.AsyncClient(
             base_url=base_url, transport=httpx.MockTransport(handler), **kwargs
         ),
@@ -132,7 +132,7 @@ async def test_bind_session_runner_patches_encoded_session_path() -> None:
 
     A regression here would either bind the wrong session when ids
     contain path separators, or drop the ``runner_id`` body that the
-    Omnigent server expects before launching a native terminal.
+    Pantheon server expects before launching a native terminal.
     """
     seen: dict[str, object] = {}
 
@@ -314,7 +314,7 @@ async def test_bind_session_runner_raises_click_exception_on_connect_error() -> 
         base_url="https://example.databricks.com",
         transport=httpx.MockTransport(_handler),
     ) as client:
-        with pytest.raises(click.ClickException, match="Couldn't reach the Omnigent server"):
+        with pytest.raises(click.ClickException, match="Couldn't reach the Pantheon server"):
             await native_terminal.bind_session_runner(client, "conv_abc", "runner_abc")
 
 
@@ -342,7 +342,7 @@ async def test_bind_session_runner_treats_connect_timeout_as_unreachable() -> No
         base_url="https://example.databricks.com",
         transport=httpx.MockTransport(_handler),
     ) as client:
-        with pytest.raises(click.ClickException, match="Couldn't reach the Omnigent server"):
+        with pytest.raises(click.ClickException, match="Couldn't reach the Pantheon server"):
             await native_terminal.bind_session_runner(client, "conv_abc", "runner_abc")
 
 

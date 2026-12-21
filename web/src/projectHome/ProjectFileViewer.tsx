@@ -98,7 +98,7 @@ interface ProjectFileViewerProps {
   onDeleted: (fileId: string) => void;
   initialAction?: ProjectFileAction;
 }
-const OPEN_PROJECT_FILE = "omnigent:open-project-file-viewer";
+const OPEN_PROJECT_FILE = "pantheon:open-project-file-viewer";
 const deletionListeners = new Set<(projectId: string, fileId: string) => void>();
 
 export function notifyProjectFileDeleted(projectId: string, fileId: string) {
@@ -479,7 +479,7 @@ function ProjectFileDialog({
                 top: fullScreen
                   ? 0
                   : isIOSShell()
-                    ? "calc(var(--omnigent-safe-top, 0px) + 0.5rem)"
+                    ? "calc(var(--pantheon-safe-top, 0px) + 0.5rem)"
                     : "7.5vh",
               }
             : undefined

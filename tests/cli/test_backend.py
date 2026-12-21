@@ -2,7 +2,7 @@
 
 Under the daemon model every ``run`` / ``claude`` invocation
 ensures the host daemon and targets either the given ``--server`` URL or
-a daemon-started local Omnigent server. Covers ``_ensure_host_daemon`` (local vs
+a daemon-started local Pantheon server. Covers ``_ensure_host_daemon`` (local vs
 remote spawn + reuse), ``_ensure_backend`` (the single resolver), and
 ``_discover_local_server_url`` (the CLI-side handshake), plus the command
 wiring that routes ``--server`` through them.
@@ -32,13 +32,13 @@ from click.testing import CliRunner
 from rich.console import Console
 
 # Import the daemon's module chain eagerly: ``_ensure_host_daemon`` imports
-# ``omnigent.host.connect`` lazily, and the daemon-spawn tests below patch
+# ``pantheon.host.connect`` lazily, and the daemon-spawn tests below patch
 # the process-wide ``subprocess.Popen``. Running that import for the first
 # time *while* Popen is patched would evaluate ``subprocess.Popen[...]``
 # generic aliases in the import chain against the stub (not subscriptable).
-import omnigent.host.connect
-from omnigent import cli
-from omnigent.cli import (
+import pantheon.host.connect
+from pantheon import cli
+from pantheon.cli import (
     _build_host_daemon_env,
     _discover_local_server_url,
     _ensure_backend,
@@ -46,12 +46,12 @@ from omnigent.cli import (
     _resolve_attach_server,
     _resolve_host_server,
 )
-from omnigent.cli import (
+from pantheon.cli import (
     cli as cli_group,
 )
-from omnigent.host.local_server import LocalServerStartup
-from omnigent.server_rejection import BAN_DETAIL, rejection_of
-from omnigent.telemetry.request_headers import client_user_agent
+from pantheon.host.local_server import LocalServerStartup
+from pantheon.server_rejection import BAN_DETAIL, rejection_of
+from pantheon.telemetry.request_headers import client_user_agent
 
 
 @pytest.fixture(autouse=True)
@@ -223,14 +223,14 @@ def test_daemon_startup_preserves_runtime_identity_and_workspace(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, server_url: str | None
 ) -> None:
     """Daemon interpreter options isolate imports without changing the workspace."""
-    from omnigent.host.identity import load_or_create_host_identity
+    from pantheon.host.identity import load_or_create_host_identity
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     monkeypatch.chdir(workspace)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
-    for name in ("PYTHONSAFEPATH", "PYTHONPATH", "OMNIGENT_HOST_ID", "OMNIGENT_HOST_NAME"):
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
+    for name in ("PYTHONSAFEPATH", "PYTHONPATH", "PANTHEON_HOST_ID", "PANTHEON_HOST_NAME"):
         monkeypatch.delenv(name, raising=False)
     expected_identity = load_or_create_host_identity()
 
@@ -248,21 +248,21 @@ def test_daemon_startup_preserves_runtime_identity_and_workspace(
     probe_env = {
         name: value
         for name, value in env.items()
-        if name in {"PATH", "SYSTEMROOT", "WINDIR", "OMNIGENT_CONFIG_HOME", "OMNIGENT_DATA_DIR"}
+        if name in {"PATH", "SYSTEMROOT", "WINDIR", "PANTHEON_CONFIG_HOME", "PANTHEON_DATA_DIR"}
     }
     probe_env.update(HOME=str(tmp_path), USERPROFILE=str(tmp_path))
     probe = textwrap.dedent("""\
         import json, os, sys
 
         startup_path = list(sys.path)
-        import omnigent
-        from omnigent.host.identity import load_or_create_host_identity
+        import pantheon
+        from pantheon.host.identity import load_or_create_host_identity
 
         print(json.dumps(dict(
             safe_path=sys.flags.safe_path,
             startup_path=startup_path,
             cwd=os.getcwd(),
-            runtime=omnigent.__file__,
+            runtime=pantheon.__file__,
             host_id=load_or_create_host_identity().host_id,
         )))
     """)
@@ -279,7 +279,7 @@ def test_daemon_startup_preserves_runtime_identity_and_workspace(
     assert workspace.resolve() not in {Path(entry).resolve() for entry in observed["startup_path"]}
     assert observed["safe_path"] is True
     assert Path(observed["cwd"]) == workspace.resolve()
-    assert Path(observed["runtime"]).resolve() == Path(omnigent.__file__).resolve()
+    assert Path(observed["runtime"]).resolve() == Path(pantheon.__file__).resolve()
     assert observed["host_id"] == expected_identity.host_id
 
 
@@ -288,38 +288,38 @@ def test_ensure_host_daemon_local_inherits_data_dir_and_db_uri(
 ) -> None:
     """The local daemon inherits the runtime data-dir + DB URI vars.
 
-    In local mode the daemon owns the local Omnigent server, so it must resolve the
+    In local mode the daemon owns the local Pantheon server, so it must resolve the
     same config home, data dir, and DB URI the CLI assumes — otherwise the CLI
     reads the local-server pidfile from one dir while the daemon writes it to
     another and discovery times out.
     """
     captured: dict[str, object] = {}
     _patch_daemon_spawn(monkeypatch, tmp_path, captured)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "iso"))
-    monkeypatch.setenv("OMNIGENT_DATABASE_URI", "postgresql://u:pw@h/db")
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "iso"))
+    monkeypatch.setenv("PANTHEON_DATABASE_URI", "postgresql://u:pw@h/db")
 
     _ensure_host_daemon(None)
 
     env = captured["env"]
     assert isinstance(env, dict)
-    assert env["OMNIGENT_CONFIG_HOME"] == str(tmp_path / "iso")
-    assert env["OMNIGENT_DATABASE_URI"] == "postgresql://u:pw@h/db"
+    assert env["PANTHEON_CONFIG_HOME"] == str(tmp_path / "iso")
+    assert env["PANTHEON_DATABASE_URI"] == "postgresql://u:pw@h/db"
 
 
 def test_build_host_daemon_env_local_preserves_server_credentials(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Local daemon env carries credentials needed by its Omnigent server.
+    """Local daemon env carries credentials needed by its Pantheon server.
 
     The daemon's local server is the process that performs LLM calls, so
-    stripping ``OPENAI_*`` here makes default persistent ``omnigent run``
+    stripping ``OPENAI_*`` here makes default persistent ``pantheon run``
     invocations hang or fail after booting a credential-less server.
     """
     monkeypatch.setenv("PATH", "/usr/bin")
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setenv("OPENAI_BASE_URL", "https://example.databricks.com/serving-endpoints")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test-anthropic-key")
-    monkeypatch.setenv("OMNIGENT_DATABASE_URI", "postgresql://u:pw@h/db")
+    monkeypatch.setenv("PANTHEON_DATABASE_URI", "postgresql://u:pw@h/db")
     monkeypatch.setenv("GITHUB_TOKEN", "unrelated-github-secret")
     monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "unrelated-aws-secret")
 
@@ -329,7 +329,7 @@ def test_build_host_daemon_env_local_preserves_server_credentials(
     assert env["OPENAI_API_KEY"] == "test-key"
     assert env["OPENAI_BASE_URL"] == "https://example.databricks.com/serving-endpoints"
     assert env["ANTHROPIC_API_KEY"] == "test-anthropic-key"
-    assert env["OMNIGENT_DATABASE_URI"] == "postgresql://u:pw@h/db"
+    assert env["PANTHEON_DATABASE_URI"] == "postgresql://u:pw@h/db"
     assert "GITHUB_TOKEN" not in env
     assert "AWS_SECRET_ACCESS_KEY" not in env
     assert empty_string_env["OPENAI_API_KEY"] == "test-key"
@@ -359,8 +359,8 @@ def test_build_host_daemon_env_remote_strips_provider_credentials(
     tmp_path: Path,
 ) -> None:
     """Remote daemon env remains allowlisted and does not carry LLM keys."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.delenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", raising=False)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("PANTHEON_RUNNER_ENV_PASSTHROUGH", raising=False)
     monkeypatch.setenv("PATH", "/usr/bin")
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setenv("OPENAI_BASE_URL", "https://example.databricks.com/serving-endpoints")
@@ -381,15 +381,15 @@ def test_build_host_daemon_env_remote_preserves_host_identity(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Remote daemon spawns must retain the requested host identity."""
-    monkeypatch.setenv("OMNIGENT_HOST_ID", "d6d0ccebce7b4b706d21e23696bb462a")
-    monkeypatch.setenv("OMNIGENT_HOST_NAME", "isolated-host")
-    monkeypatch.setenv("OMNIGENT_HOST_TOKEN", "managed-token")
+    monkeypatch.setenv("PANTHEON_HOST_ID", "d6d0ccebce7b4b706d21e23696bb462a")
+    monkeypatch.setenv("PANTHEON_HOST_NAME", "isolated-host")
+    monkeypatch.setenv("PANTHEON_HOST_TOKEN", "managed-token")
 
     env = _build_host_daemon_env(server_url="https://example.databricksapps.com")
 
-    assert env["OMNIGENT_HOST_ID"] == "d6d0ccebce7b4b706d21e23696bb462a"
-    assert env["OMNIGENT_HOST_NAME"] == "isolated-host"
-    assert env["OMNIGENT_HOST_TOKEN"] == "managed-token"
+    assert env["PANTHEON_HOST_ID"] == "d6d0ccebce7b4b706d21e23696bb462a"
+    assert env["PANTHEON_HOST_NAME"] == "isolated-host"
+    assert env["PANTHEON_HOST_TOKEN"] == "managed-token"
 
 
 def test_build_host_daemon_env_remote_keeps_runner_env_passthrough(
@@ -397,19 +397,19 @@ def test_build_host_daemon_env_remote_keeps_runner_env_passthrough(
 ) -> None:
     """The operator env-forwarding control var survives the remote daemon hop.
 
-    ``OMNIGENT_RUNNER_ENV_PASSTHROUGH`` names extra env vars for the daemon to
+    ``PANTHEON_RUNNER_ENV_PASSTHROUGH`` names extra env vars for the daemon to
     forward on to runners. In ``--server`` mode the daemon env is allowlisted by
-    a prefix set that includes ``DATABRICKS_`` but *not* plain ``OMNIGENT_``, so
+    a prefix set that includes ``DATABRICKS_`` but *not* plain ``PANTHEON_``, so
     without an explicit allowlist entry the control var itself is stripped here —
     and ``_build_runner_env`` never sees the names it lists, making the whole
     passthrough a silent no-op remotely. It carries only var names, not secrets.
     """
     monkeypatch.setenv("PATH", "/usr/bin")
-    monkeypatch.setenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", "MY_GATEWAY_TOKEN")
+    monkeypatch.setenv("PANTHEON_RUNNER_ENV_PASSTHROUGH", "MY_GATEWAY_TOKEN")
 
     env = _build_host_daemon_env(server_url="https://example.databricksapps.com")
 
-    assert env["OMNIGENT_RUNNER_ENV_PASSTHROUGH"] == "MY_GATEWAY_TOKEN"
+    assert env["PANTHEON_RUNNER_ENV_PASSTHROUGH"] == "MY_GATEWAY_TOKEN"
 
 
 @pytest.mark.parametrize("server_url", [None, "https://server.example.com"])
@@ -421,10 +421,10 @@ def test_host_daemon_preserves_explicit_credential_environment(
     source: str,
 ) -> None:
     """A configured credential must survive both daemon and runner boundaries."""
-    from omnigent.host.connect import _build_runner_env
+    from pantheon.host.connect import _build_runner_env
 
-    monkeypatch.delenv("OMNIGENT_INFERENCE_CONFIG", raising=False)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("PANTHEON_INFERENCE_CONFIG", raising=False)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     monkeypatch.setenv("MY_GATEWAY_TOKEN", "synthetic-provider-key")
     monkeypatch.setenv("UNRELATED_SHELL_SECRET", "unrelated-secret")
     if source == "provider-config":
@@ -433,9 +433,9 @@ def test_host_daemon_preserves_explicit_credential_environment(
             "      base_url: https://gateway.example.com/v1\n"
             "      api_key_ref: env:MY_GATEWAY_TOKEN\n"
         )
-        monkeypatch.delenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", raising=False)
+        monkeypatch.delenv("PANTHEON_RUNNER_ENV_PASSTHROUGH", raising=False)
     else:
-        monkeypatch.setenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", " MY_GATEWAY_TOKEN, ,MISSING ")
+        monkeypatch.setenv("PANTHEON_RUNNER_ENV_PASSTHROUGH", " MY_GATEWAY_TOKEN, ,MISSING ")
         if source == "malformed-config":
             (tmp_path / "config.yaml").write_text("providers: [")
 
@@ -460,10 +460,10 @@ def test_host_daemon_does_not_forward_session_profile_credentials(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A transient session profile must not change a reusable host's credentials."""
-    from omnigent.inference_config import inference_config_scope
+    from pantheon.inference_config import inference_config_scope
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.delenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", raising=False)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("PANTHEON_RUNNER_ENV_PASSTHROUGH", raising=False)
     monkeypatch.setenv("SESSION_TOKEN", "session-only-credential")
     profile = {
         "providers": {
@@ -670,7 +670,7 @@ def test_ensure_host_daemon_respawns_on_config_drift(
 
     The auth-drift fix at the daemon layer: when the running daemon's
     stamped config signature differs from this invocation's (e.g. the user
-    flipped ``OMNIGENT_AUTH_ENABLED``), the unit is torn down and a
+    flipped ``PANTHEON_AUTH_ENABLED``), the unit is torn down and a
     fresh daemon spawned so the new auth mode takes effect.
     """
     captured: dict[str, object] = {}
@@ -1031,7 +1031,7 @@ def test_registration_wait_names_server_while_waiting(
     )
 
     with pytest.raises(click.ClickException):
-        cli._confirm_background_host_registered(_server_record(), stop_command="omnigent stop")
+        cli._confirm_background_host_registered(_server_record(), stop_command="pantheon stop")
 
     captured = capsys.readouterr()
     assert "Waiting for the host daemon to register with http://127.0.0.1:59999" in captured.err
@@ -1048,7 +1048,7 @@ def test_registration_wait_prints_nothing_when_immediately_online(
         monkeypatch, cli._HostHttpResult(status_code=200, body={"status": "online"})
     )
 
-    cli._confirm_background_host_registered(_server_record(), stop_command="omnigent stop")
+    cli._confirm_background_host_registered(_server_record(), stop_command="pantheon stop")
 
     captured = capsys.readouterr()
     assert captured.out == ""
@@ -1063,7 +1063,7 @@ def test_registration_timeout_names_unreachable_server_and_skips_stale_host_hint
     The stale-host recovery hint targets HTTP 401 tunnel rejections; a
     connection-refused failure cannot be one, so the hint is suppressed.
     """
-    from omnigent.cli_diagnostics import suppresses_recovery_hint
+    from pantheon.cli_diagnostics import suppresses_recovery_hint
 
     _patch_registration_wait(
         monkeypatch,
@@ -1075,7 +1075,7 @@ def test_registration_timeout_names_unreachable_server_and_skips_stale_host_hint
     )
 
     with pytest.raises(click.ClickException) as excinfo:
-        cli._confirm_background_host_registered(_server_record(), stop_command="omnigent stop")
+        cli._confirm_background_host_registered(_server_record(), stop_command="pantheon stop")
 
     message = str(excinfo.value)
     assert "127.0.0.1:59999" in message
@@ -1113,7 +1113,7 @@ def test_registration_diagnostics_never_expose_url_credentials(
 
     with pytest.raises(click.ClickException) as excinfo:
         cli._confirm_background_host_registered(
-            record, stop_command=f"omnigent host stop --server {server}"
+            record, stop_command=f"pantheon host stop --server {server}"
         )
 
     message = str(excinfo.value)
@@ -1151,7 +1151,7 @@ def test_registration_timeout_keeps_hint_when_server_answered_then_dropped(
     the generic registration timeout — with its recovery hint — applies,
     not the unreachable-server wording.
     """
-    from omnigent.cli_diagnostics import suppresses_recovery_hint
+    from pantheon.cli_diagnostics import suppresses_recovery_hint
 
     responses = iter([cli._HostHttpResult(status_code=200, body={"status": "offline"})])
     refused = cli._HostHttpResult(
@@ -1166,7 +1166,7 @@ def test_registration_timeout_keeps_hint_when_server_answered_then_dropped(
     )
 
     with pytest.raises(click.ClickException) as excinfo:
-        cli._confirm_background_host_registered(_server_record(), stop_command="omnigent stop")
+        cli._confirm_background_host_registered(_server_record(), stop_command="pantheon stop")
 
     message = str(excinfo.value)
     assert "did not register with the server at http://127.0.0.1:59999" in message
@@ -1183,21 +1183,21 @@ def test_registration_timeout_keeps_stale_host_hint_when_server_answers(
     tunnel), so the generic timeout still names the server but the
     recovery hint stays.
     """
-    from omnigent.cli_diagnostics import suppresses_recovery_hint
+    from pantheon.cli_diagnostics import suppresses_recovery_hint
 
     _patch_registration_wait(
         monkeypatch, cli._HostHttpResult(status_code=200, body={"status": "offline"})
     )
 
     with pytest.raises(click.ClickException) as excinfo:
-        cli._confirm_background_host_registered(_server_record(), stop_command="omnigent stop")
+        cli._confirm_background_host_registered(_server_record(), stop_command="pantheon stop")
 
     message = str(excinfo.value)
     assert "did not register with the server at http://127.0.0.1:59999" in message
     assert suppresses_recovery_hint(excinfo.value) is False
     assert isinstance(excinfo.value, cli._HostRegistrationPending)
     assert "still running (pid 4242)" in message
-    assert "`omnigent stop`" in message
+    assert "`pantheon stop`" in message
     assert "host status`" in message
     assert "Replace [REDACTED]" not in message
 
@@ -1216,7 +1216,7 @@ def test_registration_timeout_reports_daemon_that_exits_before_deadline_check(
     )
 
     with pytest.raises(click.ClickException) as excinfo:
-        cli._confirm_background_host_registered(_server_record(), stop_command="omnigent stop")
+        cli._confirm_background_host_registered(_server_record(), stop_command="pantheon stop")
 
     assert not isinstance(excinfo.value, cli._HostRegistrationPending)
     assert "exited before registering" in str(excinfo.value)
@@ -1229,7 +1229,7 @@ def test_registration_timeout_without_any_probe_is_not_reported_as_pending(
     _patch_registration_wait(monkeypatch, None)
 
     with pytest.raises(click.ClickException) as excinfo:
-        cli._confirm_background_host_registered(_server_record(), stop_command="omnigent stop")
+        cli._confirm_background_host_registered(_server_record(), stop_command="pantheon stop")
 
     assert not isinstance(excinfo.value, cli._HostRegistrationPending)
     assert "did not register with the server at http://127.0.0.1:59999" in str(excinfo.value)
@@ -1332,7 +1332,7 @@ def _host_http_answers(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[fl
             return response
 
         monkeypatch.setattr(httpx.Client, "send", send)
-        monkeypatch.setattr("omnigent.server_rejection.time.sleep", sleeps.append)
+        monkeypatch.setattr("pantheon.server_rejection.time.sleep", sleeps.append)
         monkeypatch.setitem(cli._host_http_headers_cache, ("http://127.0.0.1:9", None), {})
         return sleeps
 
@@ -1478,7 +1478,7 @@ def test_foreground_connect_registers_status_record(
         observed.extend(cli._list_daemon_records(include_legacy=False))
         assert server_url == "https://server.example.com"
 
-    monkeypatch.setattr("omnigent.host.connect.run_host_process", _fake_run_host_process)
+    monkeypatch.setattr("pantheon.host.connect.run_host_process", _fake_run_host_process)
 
     result = CliRunner().invoke(
         cli_group,
@@ -1515,7 +1515,7 @@ def test_foreground_connect_refuses_duplicate_live_daemon(
         raise AssertionError(f"unexpected foreground connect: {server_url}")
 
     monkeypatch.setattr(
-        "omnigent.host.connect.run_host_process",
+        "pantheon.host.connect.run_host_process",
         _unexpected_run_host_process,
     )
 
@@ -1543,7 +1543,7 @@ def _patch_foreground_host_local(
     :param run_host_process: Stub for ``run_host_process`` controlling how
         the daemon "exits" (clean return, ``KeyboardInterrupt``, or
         ``SystemExit``).
-    :param spawned: Whether ``ensure_local_omnigent_server`` reports it spawned a
+    :param spawned: Whether ``ensure_local_pantheon_server`` reports it spawned a
         new server (``True``) or reused an existing one (``False``). The
         Ctrl-C stop-server prompt only fires when ``True``.
     """
@@ -1552,10 +1552,10 @@ def _patch_foreground_host_local(
     monkeypatch.setattr(cli, "_load_or_create_host_id", lambda: "host_abc")
     monkeypatch.setattr(
         cli,
-        "ensure_local_omnigent_server",
+        "ensure_local_pantheon_server",
         lambda: LocalServerStartup(url="http://127.0.0.1:8000", spawned=spawned),
     )
-    monkeypatch.setattr("omnigent.host.connect.run_host_process", run_host_process)
+    monkeypatch.setattr("pantheon.host.connect.run_host_process", run_host_process)
 
 
 def test_foreground_connect_local_prompts_and_stops_server_on_yes(
@@ -1567,7 +1567,7 @@ def test_foreground_connect_local_prompts_and_stops_server_on_yes(
     )
     monkeypatch.setattr(cli, "local_server_url_if_healthy", lambda: "http://127.0.0.1:8000")
     stopped: list[bool] = []
-    monkeypatch.setattr(cli, "stop_local_omnigent_server", lambda: stopped.append(True))
+    monkeypatch.setattr(cli, "stop_local_pantheon_server", lambda: stopped.append(True))
 
     result = CliRunner().invoke(cli_group, ["host", ""], input="y\n")
 
@@ -1587,7 +1587,7 @@ def test_foreground_connect_local_prompt_declined_leaves_server(
     monkeypatch.setattr(cli, "local_server_url_if_healthy", lambda: "http://127.0.0.1:8000")
     monkeypatch.setattr(
         cli,
-        "stop_local_omnigent_server",
+        "stop_local_pantheon_server",
         lambda: pytest.fail("declining must not stop the server"),
     )
 
@@ -1612,7 +1612,7 @@ def test_foreground_connect_local_prompt_aborted_leaves_server(
     monkeypatch.setattr(cli, "local_server_url_if_healthy", lambda: "http://127.0.0.1:8000")
     monkeypatch.setattr(
         cli,
-        "stop_local_omnigent_server",
+        "stop_local_pantheon_server",
         lambda: pytest.fail("an aborted prompt must not stop the server"),
     )
 
@@ -1645,7 +1645,7 @@ def test_host_reset_id_mints_fresh_id_when_no_daemon_runs(
 
     config_path = tmp_path / "config.yaml"
     config_path.write_text(yaml.safe_dump({"host": {"host_id": "a" * 32, "name": "my-laptop"}}))
-    monkeypatch.setattr("omnigent.host.identity.CONFIG_PATH", config_path)
+    monkeypatch.setattr("pantheon.host.identity.CONFIG_PATH", config_path)
     monkeypatch.setattr(cli, "_list_daemon_records", lambda **_kw: [])
 
     result = CliRunner().invoke(cli_group, ["host", "reset-id", "--yes"])
@@ -1672,8 +1672,8 @@ def test_host_reset_id_honors_config_home(monkeypatch: pytest.MonkeyPatch, tmp_p
     isolated_path.write_text(
         yaml.safe_dump({"host": {"host_id": "b" * 32, "name": "isolated-host"}})
     )
-    monkeypatch.setattr("omnigent.host.identity.CONFIG_PATH", fallback_path)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(config_home))
+    monkeypatch.setattr("pantheon.host.identity.CONFIG_PATH", fallback_path)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(config_home))
     monkeypatch.setattr(cli, "_list_daemon_records", lambda **_kw: [])
 
     result = CliRunner().invoke(cli_group, ["host", "reset-id", "--yes"])
@@ -1696,7 +1696,7 @@ def test_host_reset_id_refuses_while_a_daemon_is_running(
 
     config_path = tmp_path / "config.yaml"
     config_path.write_text(yaml.safe_dump({"host": {"host_id": "a" * 32, "name": "my-laptop"}}))
-    monkeypatch.setattr("omnigent.host.identity.CONFIG_PATH", config_path)
+    monkeypatch.setattr("pantheon.host.identity.CONFIG_PATH", config_path)
     monkeypatch.setattr(cli, "_list_daemon_records", lambda **_kw: [_online_record()])
     monkeypatch.setattr(cli, "_pid_alive", lambda _pid: True)
 
@@ -1716,7 +1716,7 @@ def test_host_reset_id_declined_prompt_leaves_id_untouched(
 
     config_path = tmp_path / "config.yaml"
     config_path.write_text(yaml.safe_dump({"host": {"host_id": "a" * 32, "name": "my-laptop"}}))
-    monkeypatch.setattr("omnigent.host.identity.CONFIG_PATH", config_path)
+    monkeypatch.setattr("pantheon.host.identity.CONFIG_PATH", config_path)
     monkeypatch.setattr(cli, "_list_daemon_records", lambda **_kw: [])
 
     result = CliRunner().invoke(cli_group, ["host", "reset-id"], input="n\n")
@@ -1729,26 +1729,26 @@ def test_host_reset_id_declined_prompt_leaves_id_untouched(
 def test_host_reset_id_refuses_when_env_override_pins_identity(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """With OMNIGENT_HOST_ID set, reset-id refuses instead of a silent no-op.
+    """With PANTHEON_HOST_ID set, reset-id refuses instead of a silent no-op.
 
     An env override makes the host read its identity from the environment,
     ignoring config.yaml — so writing a fresh id to the file would be
-    ignored by the next `omnigent host`. The command must fail loud (naming
+    ignored by the next `pantheon host`. The command must fail loud (naming
     the env vars to unset) rather than print a reset that has no effect.
     """
     import yaml
 
     config_path = tmp_path / "config.yaml"
     config_path.write_text(yaml.safe_dump({"host": {"host_id": "a" * 32, "name": "my-laptop"}}))
-    monkeypatch.setattr("omnigent.host.identity.CONFIG_PATH", config_path)
+    monkeypatch.setattr("pantheon.host.identity.CONFIG_PATH", config_path)
     monkeypatch.setattr(cli, "_list_daemon_records", lambda **_kw: [])
-    monkeypatch.setenv("OMNIGENT_HOST_ID", "b" * 32)
-    monkeypatch.setenv("OMNIGENT_HOST_NAME", "managed-host")
+    monkeypatch.setenv("PANTHEON_HOST_ID", "b" * 32)
+    monkeypatch.setenv("PANTHEON_HOST_NAME", "managed-host")
 
     result = CliRunner().invoke(cli_group, ["host", "reset-id", "--yes"])
 
     assert result.exit_code != 0
-    assert "OMNIGENT_HOST_ID" in result.output
+    assert "PANTHEON_HOST_ID" in result.output
     # The persisted id is untouched — no misleading "reset" happened.
     cfg = yaml.safe_load(config_path.read_text())
     assert cfg["host"]["host_id"] == "a" * 32
@@ -1767,7 +1767,7 @@ def test_foreground_connect_local_prompts_after_keyboard_interrupt(
     monkeypatch.setattr(cli, "local_server_url_if_healthy", lambda: "http://127.0.0.1:8000")
     monkeypatch.setattr(
         cli,
-        "stop_local_omnigent_server",
+        "stop_local_pantheon_server",
         lambda: pytest.fail("declining must not stop the server"),
     )
 
@@ -1787,7 +1787,7 @@ def test_foreground_connect_local_no_prompt_when_server_absent(
     monkeypatch.setattr(cli, "local_server_url_if_healthy", lambda: None)
     monkeypatch.setattr(
         cli,
-        "stop_local_omnigent_server",
+        "stop_local_pantheon_server",
         lambda: pytest.fail("nothing to stop when no server is running"),
     )
 
@@ -1800,7 +1800,7 @@ def test_foreground_connect_local_no_prompt_when_server_absent(
 def test_foreground_connect_reused_server_omits_prompt(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Reusing a server we didn't spawn (e.g. ``omnigent server``) skips the prompt.
+    """Reusing a server we didn't spawn (e.g. ``pantheon server``) skips the prompt.
 
     Local mode connecting to a server that was already running must NOT offer
     to stop it on Ctrl-C — the user started it independently, so killing it
@@ -1821,7 +1821,7 @@ def test_foreground_connect_reused_server_omits_prompt(
     )
     monkeypatch.setattr(
         cli,
-        "stop_local_omnigent_server",
+        "stop_local_pantheon_server",
         lambda: pytest.fail("must never stop a server we did not spawn"),
     )
 
@@ -1866,7 +1866,7 @@ def test_foreground_connect_remote_omits_local_server_prompt(
         lambda: pytest.fail("remote mode must not probe the local server"),
     )
     monkeypatch.setattr(
-        "omnigent.host.connect.run_host_process",
+        "pantheon.host.connect.run_host_process",
         lambda server_url, **_kw: None,
     )
 
@@ -2019,8 +2019,8 @@ def test_host_status_wide_terminal_shows_full_session_and_runner_ids() -> None:
     assert runner_id in rendered
 
 
-_LONG_SERVER_URL = "https://omnigent-000000000000000.workspace.example.databricksapps.com"
-_LONG_LOG_PATH = "/Users/example/.omnigent/logs/host/host-20260801-095205-263883.log"
+_LONG_SERVER_URL = "https://pantheon-000000000000000.workspace.example.databricksapps.com"
+_LONG_LOG_PATH = "/Users/example/.pantheon/logs/host/host-20260801-095205-263883.log"
 
 _ANSI_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-9;]*[A-Za-z]")
 _OSC8_OPEN_RE = re.compile(r"\x1b\]8;[^;]*;([^\x1b\x07]+)(?:\x07|\x1b\\)")
@@ -2163,7 +2163,7 @@ def test_host_stop_stops_sessions_before_daemon(
     events: list[tuple[str, str]] = []
 
     def _fake_http_json(**kwargs: object) -> cli._HostHttpResult:
-        """Record lifecycle requests and return minimal Omnigent responses."""
+        """Record lifecycle requests and return minimal Pantheon responses."""
         method = str(kwargs["method"])
         path = str(kwargs["path"])
         events.append((method, path))
@@ -2583,7 +2583,7 @@ def test_host_stop_local_daemon_points_at_full_stop(
     result = CliRunner().invoke(cli_group, ["host", "stop", "--server", ""])
 
     assert result.exit_code == 0, result.output
-    assert "the local Omnigent server (web UI / history)" in result.output
+    assert "the local Pantheon server (web UI / history)" in result.output
     assert f"{cli.cli_invocation()} stop" in result.output
 
 
@@ -2616,7 +2616,7 @@ def test_host_stop_remote_daemon_omits_local_server_hint(
     )
 
     assert result.exit_code == 0, result.output
-    assert "the local Omnigent server" not in result.output
+    assert "the local Pantheon server" not in result.output
     assert f"{cli.cli_invocation()} stop" not in result.output
 
 
@@ -2705,7 +2705,7 @@ def test_foreground_connect_foreign_daemon_gives_ownership_guidance(
 
     ``host stop`` cannot signal another user's process, so the "already
     running" error must say the daemon is owned by another user and name real
-    recovery (ask them, or a private ``OMNIGENT_DATA_DIR``) instead of only
+    recovery (ask them, or a private ``PANTHEON_DATA_DIR``) instead of only
     telling the operator to run a stop that cannot help.
     """
     monkeypatch.setattr(cli, "_HOST_PID_PATH", tmp_path / "host.pid")
@@ -2723,7 +2723,7 @@ def test_foreground_connect_foreign_daemon_gives_ownership_guidance(
         server_url="https://server.example.com",
     )
     monkeypatch.setattr(
-        "omnigent.host.connect.run_host_process",
+        "pantheon.host.connect.run_host_process",
         lambda server_url, **_kw: pytest.fail(f"unexpected foreground connect: {server_url}"),
     )
 
@@ -2736,7 +2736,7 @@ def test_foreground_connect_foreign_daemon_gives_ownership_guidance(
     assert "already running for this server" in result.output
     assert "pid=4242" in result.output
     assert "owned by another user" in result.output
-    assert "OMNIGENT_DATA_DIR" in result.output
+    assert "PANTHEON_DATA_DIR" in result.output
 
 
 def test_host_stop_recycled_pid_reports_cleared_stale(
@@ -2807,7 +2807,7 @@ def test_host_http_json_marks_connection_refused_unreachable(
     """
     import socket
 
-    monkeypatch.setenv("OMNIGENT_REMOTE_AUTH_TOKEN", "test-token")
+    monkeypatch.setenv("PANTHEON_REMOTE_AUTH_TOKEN", "test-token")
     monkeypatch.setattr(cli, "_host_http_headers_cache", {})
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -2863,7 +2863,7 @@ def test_local_server_confirmed_dead_requires_dead_pid(
 ) -> None:
     """Only a missing pidfile or a dead recorded PID counts as confirmed dead."""
     pid_path = tmp_path / "local_server.pid"
-    monkeypatch.setattr("omnigent.host.local_server._LOCAL_SERVER_PID_PATH", pid_path)
+    monkeypatch.setattr("pantheon.host.local_server._LOCAL_SERVER_PID_PATH", pid_path)
 
     # Missing pidfile: no recorded server that could still be alive.
     assert cli._local_server_confirmed_dead() is True
@@ -2887,7 +2887,7 @@ def test_host_http_json_loopback_timeout_is_not_unreachable(
     """A loopback timeout stays ``unreachable=False`` — slow is not gone."""
     import httpx
 
-    monkeypatch.setenv("OMNIGENT_REMOTE_AUTH_TOKEN", "test-token")
+    monkeypatch.setenv("PANTHEON_REMOTE_AUTH_TOKEN", "test-token")
     monkeypatch.setattr(cli, "_host_http_headers_cache", {})
 
     class _TimingOutClient:
@@ -2923,7 +2923,7 @@ def test_host_http_json_loopback_http_error_is_not_unreachable(
     """A loopback HTTP 500 stays ``unreachable=False`` — erroring is not gone."""
     import httpx
 
-    monkeypatch.setenv("OMNIGENT_REMOTE_AUTH_TOKEN", "test-token")
+    monkeypatch.setenv("PANTHEON_REMOTE_AUTH_TOKEN", "test-token")
     monkeypatch.setattr(cli, "_host_http_headers_cache", {})
 
     class _Response:
@@ -2970,7 +2970,7 @@ def test_host_http_json_remote_connect_failure_is_not_unreachable(
     """
     import httpx
 
-    monkeypatch.setenv("OMNIGENT_REMOTE_AUTH_TOKEN", "test-token")
+    monkeypatch.setenv("PANTHEON_REMOTE_AUTH_TOKEN", "test-token")
     monkeypatch.setattr(cli, "_host_http_headers_cache", {})
 
     class _RefusingClient:
@@ -3093,7 +3093,7 @@ def test_stop_session_keys_event_by_resolved_host(
 
     monkeypatch.setattr(cli, "_host_http_json", _fake_http_json)
 
-    cli._stop_session_on_server(base_url="https://ws/api/2.0/omnigent", session_id="conv_1")
+    cli._stop_session_on_server(base_url="https://ws/api/2.0/pantheon", session_id="conv_1")
 
     get_call = next(c for c in calls if c["method"] == "GET")
     post_call = next(c for c in calls if c["method"] == "POST")
@@ -3147,11 +3147,11 @@ def test_ensure_backend_defaults_scheme_https(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(cli, "_workspace_api_server_url", _recording_expander(seen))
     monkeypatch.setattr(cli, "_ensure_databricks_server_auth", lambda server: None)
 
-    result = _ensure_backend("dbc-x.cloud.databricks.com/omnigent")
+    result = _ensure_backend("dbc-x.cloud.databricks.com/pantheon")
 
     # Scheme defaulted to https before the workspace expansion ran.
-    assert seen == ["https://dbc-x.cloud.databricks.com/omnigent"]
-    assert result == _expand_marker("https://dbc-x.cloud.databricks.com/omnigent")
+    assert seen == ["https://dbc-x.cloud.databricks.com/pantheon"]
+    assert result == _expand_marker("https://dbc-x.cloud.databricks.com/pantheon")
 
 
 def test_discover_local_server_url_returns_when_healthy(
@@ -3188,19 +3188,19 @@ def _fake_run_claude_native_capture(captured: dict[str, object]) -> Any:
 def test_claude_command_routes_server_through_ensure_backend(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``omnigent claude --server ""`` resolves via ``_ensure_backend``.
+    """``pantheon claude --server ""`` resolves via ``_ensure_backend``.
 
     The empty/local value must be turned into the concrete daemon-backed URL
     and passed to ``run_claude_native`` — never forwarded raw.
     """
-    monkeypatch.setattr("omnigent.cli._load_effective_config", dict)
+    monkeypatch.setattr("pantheon.cli._load_effective_config", dict)
     monkeypatch.setattr(
-        "omnigent.cli._ensure_backend",
+        "pantheon.cli._ensure_backend",
         lambda server: "http://127.0.0.1:8123",
     )
     captured: dict[str, object] = {}
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.run_claude_native",
+        "pantheon.harnesses.claude_native.main.run_claude_native",
         _fake_run_claude_native_capture(captured),
     )
 
@@ -3221,7 +3221,7 @@ def _capture_run_chat(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     def _stub(**kwargs: object) -> None:
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.chat.run_chat", _stub)
+    monkeypatch.setattr("pantheon.chat.run_chat", _stub)
     return captured
 
 
@@ -3234,7 +3234,7 @@ def test_run_reads_server_from_config(monkeypatch: pytest.MonkeyPatch) -> None:
     reach ``run_chat`` as ``server_url``.
     """
     monkeypatch.setattr(
-        "omnigent.cli._load_effective_config",
+        "pantheon.cli._load_effective_config",
         lambda: {
             "server": "https://config-default.example.com",
             "model": "databricks-claude-sonnet-4-6",
@@ -3252,7 +3252,7 @@ def test_run_reads_server_from_config(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_run_explicit_server_overrides_config(monkeypatch: pytest.MonkeyPatch) -> None:
     """An explicit ``--server`` wins over the configured default."""
     monkeypatch.setattr(
-        "omnigent.cli._load_effective_config",
+        "pantheon.cli._load_effective_config",
         lambda: {"server": "https://config-default.example.com"},
     )
     captured = _capture_run_chat(monkeypatch)
@@ -3313,7 +3313,7 @@ def _patch_auth_preflight(
     import httpx
 
     monkeypatch.setattr(
-        "omnigent.chat._remote_headers",
+        "pantheon.chat._remote_headers",
         lambda server_url=None, *, host_id=None: {},
     )
     monkeypatch.setattr(httpx, "get", lambda url, **kw: _databricks_probe_response(probe_status))
@@ -3363,7 +3363,7 @@ def test_ensure_backend_databricks_preflight_hints_headless(
     with pytest.raises(click.ClickException) as exc:
         _ensure_backend("https://myapp-1234.aws.databricksapps.com")
 
-    assert "omnigent login https://myapp-1234.aws.databricksapps.com" in str(exc.value)
+    assert "pantheon login https://myapp-1234.aws.databricksapps.com" in str(exc.value)
     # No browser flow attempted off-TTY.
     assert login_calls == []
 
@@ -3389,11 +3389,11 @@ def test_databricks_preflight_rejects_workspace_mismatch(
     """A successful cached or refreshed bearer cannot validate the wrong workspace."""
     import httpx
 
-    from omnigent.cli_auth import pin_databricks_org_id, store_databricks_auth
+    from pantheon.cli_auth import pin_databricks_org_id, store_databricks_auth
 
-    server = "https://example.databricks.com/api/2.0/omnigent"
+    server = "https://example.databricks.com/api/2.0/pantheon"
     auth_file = tmp_path / "auth_tokens.json"
-    monkeypatch.setattr("omnigent.cli_auth._token_file_path", lambda: auth_file)
+    monkeypatch.setattr("pantheon.cli_auth._token_file_path", lambda: auth_file)
     store_databricks_auth(
         server, "https://example.databricks.com", org_id="123456" if use_pin else "123"
     )
@@ -3408,7 +3408,7 @@ def test_databricks_preflight_rejects_workspace_mismatch(
     responses.append(httpx.Response(200, headers={"x-databricks-org-id": "123456"}))
     monkeypatch.setattr(httpx, "get", lambda url, **kwargs: responses.pop(0))
     monkeypatch.setattr(
-        "omnigent.chat._remote_headers",
+        "pantheon.chat._remote_headers",
         lambda **kwargs: {"Authorization": "Bearer cached", "X-Databricks-Org-Id": "123"},
     )
     monkeypatch.setattr(
@@ -3436,11 +3436,11 @@ def test_databricks_preflight_remembers_verified_workspace(
     """An authenticated probe remembers a matching or newly discovered workspace."""
     import httpx
 
-    from omnigent.cli_auth import pin_databricks_org_id, store_token
+    from pantheon.cli_auth import pin_databricks_org_id, store_token
 
-    server = "https://example.databricks.com/api/2.0/omnigent"
+    server = "https://example.databricks.com/api/2.0/pantheon"
     auth_file = tmp_path / "auth_tokens.json"
-    monkeypatch.setattr("omnigent.cli_auth._token_file_path", lambda: auth_file)
+    monkeypatch.setattr("pantheon.cli_auth._token_file_path", lambda: auth_file)
     store_token(server, "saved-token", user_id="alice@example.com", expires_at=0)
     if selected_org_id:
         pin_databricks_org_id(server, selected_org_id)
@@ -3449,7 +3449,7 @@ def test_databricks_preflight_remembers_verified_workspace(
         "get",
         lambda url, **kwargs: httpx.Response(200, headers={"x-databricks-org-id": "123"}),
     )
-    monkeypatch.setattr("omnigent.chat._remote_headers", lambda **kwargs: {})
+    monkeypatch.setattr("pantheon.chat._remote_headers", lambda **kwargs: {})
 
     cli._ensure_databricks_server_auth(server, non_interactive=True)
 
@@ -3459,7 +3459,7 @@ def test_databricks_preflight_remembers_verified_workspace(
 
 
 _TWO_PROFILE_WORKSPACE = "https://example.databricks.com"
-_TWO_PROFILE_SERVER = f"{_TWO_PROFILE_WORKSPACE}/api/2.0/omnigent"
+_TWO_PROFILE_SERVER = f"{_TWO_PROFILE_WORKSPACE}/api/2.0/pantheon"
 
 
 def _two_profile_databricks_login(
@@ -3479,9 +3479,9 @@ def _two_profile_databricks_login(
     """
     import httpx
 
-    from omnigent import chat
-    from omnigent.cli_auth import pin_databricks_org_id, store_databricks_auth
-    from omnigent.inner import databricks_executor
+    from pantheon import chat
+    from pantheon.cli_auth import pin_databricks_org_id, store_databricks_auth
+    from pantheon.inner import databricks_executor
 
     cfg_path = tmp_path / "databrickscfg"
     cfg_path.write_text(
@@ -3491,11 +3491,11 @@ def _two_profile_databricks_login(
         )
     )
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.delenv("DATABRICKS_CONFIG_PROFILE", raising=False)
     monkeypatch.delenv(chat._REMOTE_AUTH_TOKEN_ENV, raising=False)
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path", lambda: tmp_path / "auth_tokens.json"
+        "pantheon.cli_auth._token_file_path", lambda: tmp_path / "auth_tokens.json"
     )
     store_databricks_auth(_TWO_PROFILE_SERVER, _TWO_PROFILE_WORKSPACE, org_id="123")
     pin_databricks_org_id(_TWO_PROFILE_SERVER, "123")
@@ -3536,8 +3536,8 @@ def test_databricks_preflight_remembers_the_profile_the_server_accepted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The next launch goes straight to the profile the server accepted, skipping the stale one."""
-    from omnigent import chat
-    from omnigent.inner.databricks_executor import _remembered_profiles
+    from pantheon import chat
+    from pantheon.inner.databricks_executor import _remembered_profiles
 
     minted = _two_profile_databricks_login(
         tmp_path, monkeypatch, profiles=["stale", "live"], signed_in={"live"}, accepted="live"
@@ -3557,8 +3557,8 @@ def test_databricks_login_recovery_ignores_a_remembered_profile_the_server_refus
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """After a refusal, the browser login's fresh profile is verified, remembered and reused."""
-    from omnigent import chat
-    from omnigent.inner.databricks_executor import _remember_profile, _remembered_profiles
+    from pantheon import chat
+    from pantheon.inner.databricks_executor import _remember_profile, _remembered_profiles
 
     minted = _two_profile_databricks_login(
         tmp_path, monkeypatch, profiles=["acme", "other"], signed_in={"other"}, accepted="acme"
@@ -3587,7 +3587,7 @@ def test_databricks_preflight_keeps_explicit_selector_for_inline_login(
         "_databricks_login",
         lambda server, workspace, org_id=None: selectors.append(org_id),
     )
-    resolved = cli._resolve_server_url("https://example.databricks.com/api/2.0/omnigent?o=123")
+    resolved = cli._resolve_server_url("https://example.databricks.com/api/2.0/pantheon?o=123")
 
     cli._ensure_databricks_server_auth(resolved.api_base)
 
@@ -3604,7 +3604,7 @@ def test_databricks_preflight_silent_sdk_refresh_skips_login(
     requests: list[dict[str, object]] = []
     stored: list[tuple[str, str, str | None]] = []
     monkeypatch.setattr(
-        "omnigent.chat._remote_headers",
+        "pantheon.chat._remote_headers",
         lambda server_url=None, *, host_id=None: {"Authorization": "Bearer expired"},
     )
 
@@ -3621,7 +3621,7 @@ def test_databricks_preflight_silent_sdk_refresh_skips_login(
         ),
     )
     monkeypatch.setattr(cli, "_databricks_login", lambda *args, **kwargs: pytest.fail("login"))
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda server: "123")
+    monkeypatch.setattr("pantheon.cli_auth.load_databricks_org_id", lambda server: "123")
 
     def _store(
         server: str,
@@ -3631,7 +3631,7 @@ def test_databricks_preflight_silent_sdk_refresh_skips_login(
     ) -> None:
         stored.append((server, workspace, org_id))
 
-    monkeypatch.setattr("omnigent.cli_auth.store_databricks_auth", _store)
+    monkeypatch.setattr("pantheon.cli_auth.store_databricks_auth", _store)
 
     cli._ensure_databricks_server_auth(_HOST_DATABRICKS_SERVER, non_interactive=True)
 
@@ -3650,7 +3650,7 @@ def test_databricks_preflight_uses_cli_workspace_id_for_workspace_mount(
     """``omni host`` routes workspace-hosted auth with the CLI profile workspace id."""
     import httpx
 
-    server = "https://example.databricks.com/api/2.0/omnigent"
+    server = "https://example.databricks.com/api/2.0/pantheon"
     requests: list[dict[str, object]] = []
     stored: list[tuple[str, str, str | None]] = []
     cfg_path = tmp_path / "databrickscfg"
@@ -3667,10 +3667,10 @@ def test_databricks_preflight_uses_cli_workspace_id_for_workspace_mount(
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg_path))
 
     monkeypatch.setattr(
-        "omnigent.chat._remote_headers",
+        "pantheon.chat._remote_headers",
         lambda server_url=None, *, host_id=None: {},
     )
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda server: None)
+    monkeypatch.setattr("pantheon.cli_auth.load_databricks_org_id", lambda server: None)
     monkeypatch.setattr(
         cli,
         "_databricks_workspace_auth_info",
@@ -3703,7 +3703,7 @@ def test_databricks_preflight_uses_cli_workspace_id_for_workspace_mount(
         stored.append((server, workspace, org_id))
 
     monkeypatch.setattr(httpx, "get", _get)
-    monkeypatch.setattr("omnigent.cli_auth.store_databricks_auth", _store)
+    monkeypatch.setattr("pantheon.cli_auth.store_databricks_auth", _store)
 
     cli._ensure_databricks_server_auth(server, non_interactive=True)
 
@@ -3718,7 +3718,7 @@ def test_databricks_preflight_uses_cli_workspace_id_for_workspace_mount(
 def test_databricks_preflight_refresh_handles_duplicate_workspace_profiles(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """``omnigent host`` preflight avoids ambiguous host-keyed token lookup.
+    """``pantheon host`` preflight avoids ambiguous host-keyed token lookup.
 
     When two ``~/.databrickscfg`` profiles point at the same workspace, the
     Databricks SDK's ``Config(profile=...)`` path can still shell out to
@@ -3727,7 +3727,7 @@ def test_databricks_preflight_refresh_handles_duplicate_workspace_profiles(
     """
     import httpx
 
-    from omnigent.inner import databricks_executor
+    from pantheon.inner import databricks_executor
 
     cfg_path = tmp_path / "databrickscfg"
     cfg_path.write_text(
@@ -3740,10 +3740,10 @@ def test_databricks_preflight_refresh_handles_duplicate_workspace_profiles(
     )
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg_path))
     monkeypatch.setattr(
-        "omnigent.chat._remote_headers",
+        "pantheon.chat._remote_headers",
         lambda server_url=None, *, host_id=None: {"Authorization": "Bearer expired-token"},
     )
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda server: None)
+    monkeypatch.setattr("pantheon.cli_auth.load_databricks_org_id", lambda server: None)
 
     attempts: list[tuple[str, object]] = []
 
@@ -3794,7 +3794,7 @@ def test_databricks_preflight_refresh_handles_duplicate_workspace_profiles(
     monkeypatch.setattr(databricks_executor.subprocess, "run", _run_databricks)
     monkeypatch.setattr(httpx, "get", _get)
     monkeypatch.setattr(cli, "_databricks_login", lambda *args, **kwargs: pytest.fail("login"))
-    monkeypatch.setattr("omnigent.cli_auth.store_databricks_auth", _store)
+    monkeypatch.setattr("pantheon.cli_auth.store_databricks_auth", _store)
 
     cli._ensure_databricks_server_auth(_HOST_DATABRICKS_SERVER, non_interactive=True)
 
@@ -3857,7 +3857,7 @@ def test_databricks_preflight_non_interactive_overrides_tty(
     with pytest.raises(click.ClickException) as exc:
         cli._ensure_databricks_server_auth(_HOST_DATABRICKS_SERVER, non_interactive=True)
 
-    assert f"omnigent login {_HOST_DATABRICKS_SERVER}" in str(exc.value)
+    assert f"pantheon login {_HOST_DATABRICKS_SERVER}" in str(exc.value)
     # The browser login never ran despite the TTY.
     assert login_calls == []
 
@@ -3876,7 +3876,7 @@ def _patch_rejected_credential_preflight(
     Databricks OAuth token gets), and the SDK can mint no fresh token.
 
     :param monkeypatch: Pytest monkeypatch fixture.
-    :param pointer_workspace: Workspace host the stored ``omnigent login``
+    :param pointer_workspace: Workspace host the stored ``pantheon login``
         pointer record names, or ``None`` when no record exists.
     :param unauthed_status: Status the credential-less re-probe answers.
     :param unauthed_realm: Whether that re-probe carries the
@@ -3906,14 +3906,14 @@ def _patch_rejected_credential_preflight(
         )
 
     monkeypatch.setattr(
-        "omnigent.chat._remote_headers",
+        "pantheon.chat._remote_headers",
         lambda server_url=None, *, host_id=None: {"Authorization": "Bearer stale"},
     )
     monkeypatch.setattr(httpx, "get", _get)
     monkeypatch.setattr(
-        "omnigent.cli_auth.load_databricks_workspace_host", lambda server: pointer_workspace
+        "pantheon.cli_auth.load_databricks_workspace_host", lambda server: pointer_workspace
     )
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda server: None)
+    monkeypatch.setattr("pantheon.cli_auth.load_databricks_org_id", lambda server: None)
     monkeypatch.setattr(
         cli, "_databricks_workspace_auth_info", lambda workspace, org_id=None: None
     )
@@ -3930,7 +3930,7 @@ def test_databricks_preflight_expired_credential_routes_to_reauth_via_pointer_re
 
     The edge rejects an expired bearer with a bare 403 (no OAuth redirect,
     no DatabricksRealm challenge), so the shape classifier alone can't see
-    Databricks — the stored ``omnigent login`` pointer record names the
+    Databricks — the stored ``pantheon login`` pointer record names the
     fronting workspace and must route the run to reauth instead of letting
     it die at session-create with the raw ``Invalid access token`` error.
     """
@@ -3945,7 +3945,7 @@ def test_databricks_preflight_expired_credential_routes_to_reauth_via_pointer_re
         cli._ensure_databricks_server_auth(_HOST_DATABRICKS_SERVER, non_interactive=True)
 
     assert "expired or was revoked" in str(exc.value)
-    assert f"omnigent login {_HOST_DATABRICKS_SERVER}" in str(exc.value)
+    assert f"pantheon login {_HOST_DATABRICKS_SERVER}" in str(exc.value)
     # The pointer record answered; no credential-less re-probe was needed.
     assert probes == ["authed"]
 
@@ -3955,7 +3955,7 @@ def test_databricks_preflight_expired_credential_routes_to_reauth_via_reprobe(
 ) -> None:
     """Without a pointer record, a credential-less re-probe classifies the edge.
 
-    Ambient workspace-CLI profile credentials (no ``omnigent login`` record)
+    Ambient workspace-CLI profile credentials (no ``pantheon login`` record)
     can also go stale; the bare re-probe surfaces the DatabricksRealm
     challenge the stale bearer masked, so the run still routes to reauth.
     """
@@ -3970,7 +3970,7 @@ def test_databricks_preflight_expired_credential_routes_to_reauth_via_reprobe(
         cli._ensure_databricks_server_auth(_HOST_DATABRICKS_SERVER, non_interactive=True)
 
     assert "expired or was revoked" in str(exc.value)
-    assert f"omnigent login {_HOST_DATABRICKS_SERVER}" in str(exc.value)
+    assert f"pantheon login {_HOST_DATABRICKS_SERVER}" in str(exc.value)
     assert probes == ["authed", "unauthed"]
 
 
@@ -4016,16 +4016,16 @@ def test_databricks_preflight_rejected_credential_recovers_via_sdk_refresh(
         )
 
     monkeypatch.setattr(
-        "omnigent.chat._remote_headers",
+        "pantheon.chat._remote_headers",
         lambda server_url=None, *, host_id=None: {"Authorization": "Bearer stale"},
     )
     monkeypatch.setattr(httpx, "get", _get)
     monkeypatch.setattr(
-        "omnigent.cli_auth.load_databricks_workspace_host",
+        "pantheon.cli_auth.load_databricks_workspace_host",
         lambda server: "https://workspace.example.test",
     )
-    monkeypatch.setattr("omnigent.cli_auth.load_databricks_org_id", lambda server: None)
-    from omnigent.inner.databricks_executor import _databrickscfg_fingerprint
+    monkeypatch.setattr("pantheon.cli_auth.load_databricks_org_id", lambda server: None)
+    from pantheon.inner.databricks_executor import _databrickscfg_fingerprint
 
     # Resolved from the config file as it is now, like _resolve_databricks_auth stamps it.
     fresh_auth = SimpleNamespace(
@@ -4045,10 +4045,10 @@ def test_databricks_preflight_rejected_credential_recovers_via_sdk_refresh(
         cli, "_databricks_login", lambda *args, **kwargs: pytest.fail("browser login ran")
     )
     monkeypatch.setattr(
-        "omnigent.cli_auth.store_databricks_auth",
+        "pantheon.cli_auth.store_databricks_auth",
         lambda server, workspace, user_id=None, org_id=None: stored.append((server, workspace)),
     )
-    from omnigent import chat
+    from pantheon import chat
 
     refused = chat._shared_token_source(_HOST_DATABRICKS_SERVER)
 
@@ -4060,7 +4060,7 @@ def test_databricks_preflight_rejected_credential_recovers_via_sdk_refresh(
         "clients built after the refused probe would reuse the refused credential"
     )
     monkeypatch.setattr(
-        "omnigent.inner.databricks_executor._resolve_databricks_auth",
+        "pantheon.inner.databricks_executor._resolve_databricks_auth",
         lambda *args, **kwargs: pytest.fail("the next client resolved credentials again"),
     )
     assert shared.current_token() == "fresh-token"
@@ -4084,14 +4084,14 @@ def _patch_foreground_host(
     monkeypatch.setattr(cli, "_load_or_create_host_id", lambda: "host_abc")
     monkeypatch.setattr(
         cli,
-        "ensure_local_omnigent_server",
+        "ensure_local_pantheon_server",
         lambda: LocalServerStartup(url="http://127.0.0.1:8000", spawned=True),
     )
     # No healthy local server after exit → the Ctrl-C stop prompt stays quiet.
     monkeypatch.setattr(cli, "local_server_url_if_healthy", lambda: None)
     connected: list[str] = []
     monkeypatch.setattr(
-        "omnigent.host.connect.run_host_process",
+        "pantheon.host.connect.run_host_process",
         lambda server_url, **_kw: connected.append(server_url),
     )
     return connected
@@ -4144,7 +4144,7 @@ def test_host_non_interactive_flag_forwarded_to_preflight(
 def test_host_non_interactive_flag_positional_shorthand(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """``omnigent host <url> --non-interactive`` parses the flag with the shorthand."""
+    """``pantheon host <url> --non-interactive`` parses the flag with the shorthand."""
     preflight = _capture_preflight(monkeypatch)
     _patch_foreground_host(monkeypatch, tmp_path)
 
@@ -4176,7 +4176,7 @@ def test_host_remote_preflight_hints_headless(
     result = CliRunner().invoke(cli_group, ["host", "--server", _HOST_DATABRICKS_SERVER])
 
     assert result.exit_code != 0
-    assert f"omnigent login {_HOST_DATABRICKS_SERVER}" in result.output
+    assert f"pantheon login {_HOST_DATABRICKS_SERVER}" in result.output
     # Pre-flight bailed: no browser login and no connect.
     assert login_calls == []
     assert connected == []
@@ -4199,7 +4199,7 @@ def test_host_remote_preflight_skips_when_authenticated(
 # ── Workspace-URL expansion for attach / resume / host ──────────────
 #
 # ``run`` / ``claude`` / ``codex`` expand a bare Databricks workspace URL to
-# its ``/api/2.0/omnigent`` mount via ``_ensure_backend`` (covered above);
+# its ``/api/2.0/pantheon`` mount via ``_ensure_backend`` (covered above);
 # ``attach``, ``resume``, and the ``host`` subcommands resolve ``--server``
 # on their own paths and must route through the same expansion. The
 # expansion itself probes the network and is tested in
@@ -4214,7 +4214,7 @@ def _expand_marker(server: str) -> str:
     :returns: ``server`` with the API mount appended, so a test can tell
         an expanded result apart from a passed-through one.
     """
-    return f"{server.rstrip('/')}/api/2.0/omnigent"
+    return f"{server.rstrip('/')}/api/2.0/pantheon"
 
 
 def _recording_expander(seen: list[str]) -> Callable[[str], str]:
@@ -4238,14 +4238,14 @@ def test_resolve_attach_server_expands_explicit_workspace_url(
     """An explicit ``--server`` workspace URL is expanded to its API mount.
 
     Regression: ``attach`` returned the bare URL, so ``/v1/sessions/{id}``
-    hit the workspace web app and 404'd instead of the omnigent API.
+    hit the workspace web app and 404'd instead of the pantheon API.
     """
     seen: list[str] = []
     monkeypatch.setattr(cli, "_workspace_api_server_url", _recording_expander(seen))
 
     result = _resolve_attach_server("https://ws.example.net/", configured_server=None)
 
-    assert result == "https://ws.example.net/api/2.0/omnigent"
+    assert result == "https://ws.example.net/api/2.0/pantheon"
     assert seen == ["https://ws.example.net"]
 
 
@@ -4257,7 +4257,7 @@ def test_resolve_attach_server_expands_configured_workspace_url(
 
     result = _resolve_attach_server(None, configured_server="https://ws.example.net")
 
-    assert result == "https://ws.example.net/api/2.0/omnigent"
+    assert result == "https://ws.example.net/api/2.0/pantheon"
 
 
 def test_resolve_attach_server_local_fallback_not_expanded(
@@ -4279,14 +4279,14 @@ def test_resolve_attach_server_local_fallback_not_expanded(
 
 
 def test_resolve_attach_server_defaults_scheme_https(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``attach --server <ws>/omnigent`` (no scheme) is defaulted to https."""
+    """``attach --server <ws>/pantheon`` (no scheme) is defaulted to https."""
     seen: list[str] = []
     monkeypatch.setattr(cli, "_workspace_api_server_url", _recording_expander(seen))
 
-    result = _resolve_attach_server("dbc-x.cloud.databricks.com/omnigent", configured_server=None)
+    result = _resolve_attach_server("dbc-x.cloud.databricks.com/pantheon", configured_server=None)
 
-    assert seen == ["https://dbc-x.cloud.databricks.com/omnigent"]
-    assert result == _expand_marker("https://dbc-x.cloud.databricks.com/omnigent")
+    assert seen == ["https://dbc-x.cloud.databricks.com/pantheon"]
+    assert result == _expand_marker("https://dbc-x.cloud.databricks.com/pantheon")
 
 
 @pytest.mark.parametrize(
@@ -4348,7 +4348,7 @@ def test_resolve_host_server_expands_explicit_workspace_url(
 ) -> None:
     """``host`` subcommands expand a bare ``--server`` workspace URL.
 
-    The daemon is registered under the expanded ``/api/2.0/omnigent`` URL,
+    The daemon is registered under the expanded ``/api/2.0/pantheon`` URL,
     so the registry lookup must expand too or it never matches a daemon
     that ``run`` / ``host`` started.
     """
@@ -4357,7 +4357,7 @@ def test_resolve_host_server_expands_explicit_workspace_url(
 
     result = _resolve_host_server("https://ws.example.net/")
 
-    assert result == "https://ws.example.net/api/2.0/omnigent"
+    assert result == "https://ws.example.net/api/2.0/pantheon"
     assert seen == ["https://ws.example.net"]
 
 
@@ -4370,7 +4370,7 @@ def test_resolve_host_server_reads_config_and_expands(
     )
     monkeypatch.setattr(cli, "_workspace_api_server_url", _expand_marker)
 
-    assert _resolve_host_server(None) == "https://ws.example.net/api/2.0/omnigent"
+    assert _resolve_host_server(None) == "https://ws.example.net/api/2.0/pantheon"
 
 
 def test_resolve_host_server_none_stays_local(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -4383,31 +4383,31 @@ def test_resolve_host_server_none_stays_local(monkeypatch: pytest.MonkeyPatch) -
     assert _resolve_host_server(None) is None
 
 
-def test_resolve_host_server_defaults_scheme_and_accepts_omnigent(
+def test_resolve_host_server_defaults_scheme_and_accepts_pantheon(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """``host`` subcommands accept a schemeless ``/omnigent`` workspace URL.
+    """``host`` subcommands accept a schemeless ``/pantheon`` workspace URL.
 
     The user guide's web URL omits the scheme and ends in
-    ``/omnigent``; host must default it to https before expansion, just
-    like ``omnigent login``.
+    ``/pantheon``; host must default it to https before expansion, just
+    like ``pantheon login``.
     """
     seen: list[str] = []
     monkeypatch.setattr(cli, "_workspace_api_server_url", _recording_expander(seen))
 
-    result = _resolve_host_server("dbc-x.cloud.databricks.com/omnigent")
+    result = _resolve_host_server("dbc-x.cloud.databricks.com/pantheon")
 
     # Scheme defaulted to https before the expansion saw the URL.
-    assert seen == ["https://dbc-x.cloud.databricks.com/omnigent"]
-    assert result == _expand_marker("https://dbc-x.cloud.databricks.com/omnigent")
+    assert seen == ["https://dbc-x.cloud.databricks.com/pantheon"]
+    assert result == _expand_marker("https://dbc-x.cloud.databricks.com/pantheon")
 
 
-def test_host_command_defaults_scheme_and_accepts_omnigent_web_url(
+def test_host_command_defaults_scheme_and_accepts_pantheon_web_url(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """``omnigent host --server <ws>/omnigent`` (no scheme) normalizes before connect.
+    """``pantheon host --server <ws>/pantheon`` (no scheme) normalizes before connect.
 
-    Pasting the guide's web URL (schemeless, ``/omnigent`` suffix) must
+    Pasting the guide's web URL (schemeless, ``/pantheon`` suffix) must
     default to https and expand to the API mount, not connect to the raw
     input.
     """
@@ -4419,23 +4419,23 @@ def test_host_command_defaults_scheme_and_accepts_omnigent_web_url(
     monkeypatch.setattr(cli, "_workspace_api_server_url", _recording_expander(seen))
     observed: list[str] = []
     monkeypatch.setattr(
-        "omnigent.host.connect.run_host_process",
+        "pantheon.host.connect.run_host_process",
         lambda server_url, **_kw: observed.append(server_url),
     )
 
     result = CliRunner().invoke(
-        cli_group, ["host", "--server", "dbc-x.cloud.databricks.com/omnigent"]
+        cli_group, ["host", "--server", "dbc-x.cloud.databricks.com/pantheon"]
     )
 
     assert result.exit_code == 0, result.output
     # Scheme defaulted to https before the workspace expansion ran.
-    assert seen == ["https://dbc-x.cloud.databricks.com/omnigent"]
+    assert seen == ["https://dbc-x.cloud.databricks.com/pantheon"]
     # The foreground connect targeted the expanded API-mount URL.
-    assert observed == [_expand_marker("https://dbc-x.cloud.databricks.com/omnigent")]
+    assert observed == [_expand_marker("https://dbc-x.cloud.databricks.com/pantheon")]
 
 
 def test_resume_command_expands_server_url(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``omnigent resume <id> --server <workspace>`` expands before dispatch.
+    """``pantheon resume <id> --server <workspace>`` expands before dispatch.
 
     Regression: ``resume`` forwarded the bare URL, so its remote picker
     and wrapper-label lookups 404'd against the workspace web app.
@@ -4443,7 +4443,7 @@ def test_resume_command_expands_server_url(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(cli, "_workspace_api_server_url", _expand_marker)
     captured: dict[str, object] = {}
     monkeypatch.setattr(
-        "omnigent.resume_dispatch.run_resume",
+        "pantheon.resume_dispatch.run_resume",
         lambda **kwargs: captured.update(kwargs),
     )
 
@@ -4454,7 +4454,7 @@ def test_resume_command_expands_server_url(monkeypatch: pytest.MonkeyPatch) -> N
     assert result.exit_code == 0, result.output
     assert captured == {
         "target": "conv_abc123",
-        "server": "https://ws.example.net/api/2.0/omnigent",
+        "server": "https://ws.example.net/api/2.0/pantheon",
     }
 
 
@@ -4467,7 +4467,7 @@ def test_resume_command_without_server_skips_expansion(
     )
     captured: dict[str, object] = {}
     monkeypatch.setattr(
-        "omnigent.resume_dispatch.run_resume",
+        "pantheon.resume_dispatch.run_resume",
         lambda **kwargs: captured.update(kwargs),
     )
 
@@ -4478,31 +4478,31 @@ def test_resume_command_without_server_skips_expansion(
 
 
 def test_resume_command_defaults_scheme_https(monkeypatch: pytest.MonkeyPatch) -> None:
-    """``omnigent resume --server <ws>/omnigent`` (no scheme) is defaulted to https."""
+    """``pantheon resume --server <ws>/pantheon`` (no scheme) is defaulted to https."""
     seen: list[str] = []
     monkeypatch.setattr(cli, "_workspace_api_server_url", _recording_expander(seen))
     captured: dict[str, object] = {}
     monkeypatch.setattr(
-        "omnigent.resume_dispatch.run_resume",
+        "pantheon.resume_dispatch.run_resume",
         lambda **kwargs: captured.update(kwargs),
     )
 
     result = CliRunner().invoke(
         cli_group,
-        ["resume", "conv_abc123", "--server", "dbc-x.cloud.databricks.com/omnigent"],
+        ["resume", "conv_abc123", "--server", "dbc-x.cloud.databricks.com/pantheon"],
     )
 
     assert result.exit_code == 0, result.output
-    assert seen == ["https://dbc-x.cloud.databricks.com/omnigent"]
-    assert captured["server"] == _expand_marker("https://dbc-x.cloud.databricks.com/omnigent")
+    assert seen == ["https://dbc-x.cloud.databricks.com/pantheon"]
+    assert captured["server"] == _expand_marker("https://dbc-x.cloud.databricks.com/pantheon")
 
 
-_ACCOUNT_SERVER = "https://acct.example.com/api/2.0/omnigent"
+_ACCOUNT_SERVER = "https://acct.example.com/api/2.0/pantheon"
 
 
 def _select_workspace(monkeypatch: pytest.MonkeyPatch, org_id: str) -> None:
     """Pin the CLI to *org_id* the way ``?o=`` resolution does."""
-    from omnigent.cli_auth import PINNED_DATABRICKS_ORG_ENV_VAR
+    from pantheon.cli_auth import PINNED_DATABRICKS_ORG_ENV_VAR
 
     monkeypatch.setenv(PINNED_DATABRICKS_ORG_ENV_VAR, f"{_ACCOUNT_SERVER}?o={org_id}")
 
@@ -4511,7 +4511,7 @@ def test_ensure_host_daemon_spawns_one_pinned_daemon_per_workspace(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Two workspaces behind one account host get two daemons, each pinned to its own."""
-    from omnigent.cli_auth import PINNED_DATABRICKS_ORG_ENV_VAR
+    from pantheon.cli_auth import PINNED_DATABRICKS_ORG_ENV_VAR
 
     captured: dict[str, object] = {}
     killed: list[int] = []
@@ -4552,10 +4552,10 @@ def test_resolving_a_workspace_server_pins_the_cli(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """``?o=`` pins the CLI once, at resolution."""
-    from omnigent.cli_auth import pinned_databricks_org_id, store_databricks_org_id
+    from pantheon.cli_auth import pinned_databricks_org_id, store_databricks_org_id
 
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path", lambda: tmp_path / "auth_tokens.json"
+        "pantheon.cli_auth._token_file_path", lambda: tmp_path / "auth_tokens.json"
     )
     store_databricks_org_id(_ACCOUNT_SERVER, "222")
 
@@ -4571,10 +4571,10 @@ def test_apps_url_with_a_stored_org_keeps_its_url_only_key(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Only the workspace API mount fronts several workspaces; an app keeps its old key."""
-    from omnigent.cli_auth import store_databricks_auth
+    from pantheon.cli_auth import store_databricks_auth
 
     monkeypatch.setattr(
-        "omnigent.cli_auth._token_file_path", lambda: tmp_path / "auth_tokens.json"
+        "pantheon.cli_auth._token_file_path", lambda: tmp_path / "auth_tokens.json"
     )
     app = "https://myapp-1.aws.databricksapps.com"
     store_databricks_auth(app, "https://dbc-1.cloud.databricks.com", org_id="123")
@@ -4585,9 +4585,9 @@ def test_apps_url_with_a_stored_org_keeps_its_url_only_key(
 
 def test_mixed_case_server_gets_the_same_workspace_key_and_pin() -> None:
     """The CLI's expected key and the spawned daemon's pin must name one workspace."""
-    from omnigent.cli_auth import PINNED_DATABRICKS_ORG_ENV_VAR, pin_databricks_org_id
+    from pantheon.cli_auth import PINNED_DATABRICKS_ORG_ENV_VAR, pin_databricks_org_id
 
-    server = "https://ACCT.example.com/api/2.0/omnigent"
+    server = "https://ACCT.example.com/api/2.0/pantheon"
     pin_databricks_org_id(server, "111")
 
     assert cli._normalize_daemon_target(server).endswith("?o=111")
@@ -4599,7 +4599,7 @@ def test_mixed_case_server_gets_the_same_workspace_key_and_pin() -> None:
 @pytest.mark.parametrize("bound_org", [None, "111", "222", "legacy"])
 @pytest.mark.parametrize("background", [False, True])
 def test_reuse_checks_the_recorded_workspace_binding(monkeypatch, bound_org, background):
-    from omnigent.cli_auth import databricks_org_pin
+    from pantheon.cli_auth import databricks_org_pin
 
     _select_workspace(monkeypatch, "111")
     record = cli._HostDaemonRecord(
@@ -4650,7 +4650,7 @@ def test_legacy_binding_uses_recorded_workspace_without_stopping_host(monkeypatc
 @pytest.mark.parametrize("bound_org", [None, "111", "222"])
 @pytest.mark.parametrize("identity_changed", [False, True])
 def test_warm_reuse_does_not_restart_a_running_host(monkeypatch, bound_org, identity_changed):
-    from omnigent.cli_auth import databricks_org_pin
+    from pantheon.cli_auth import databricks_org_pin
 
     _select_workspace(monkeypatch, "111")
     record = cli._HostDaemonRecord(
@@ -4683,7 +4683,7 @@ def test_warm_reuse_never_starts_a_missing_host(monkeypatch):
 def test_unknown_workspace_probe_failure_prevents_host_start(monkeypatch, tmp_path):
     import httpx
 
-    from omnigent import chat, cli_auth, debug_logging
+    from pantheon import chat, cli_auth, debug_logging
 
     monkeypatch.setattr(cli_auth, "_token_file_path", lambda: tmp_path / "auth_tokens.json")
     monkeypatch.setattr(debug_logging, "publish_origin_identity", lambda server: None)
@@ -4704,9 +4704,9 @@ def test_workspace_startup_orders_discovery_and_preserves_host_binding(
 ) -> None:
     import httpx
 
-    from omnigent import chat, cli_auth, debug_logging
+    from pantheon import chat, cli_auth, debug_logging
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.delenv(cli_auth.PINNED_DATABRICKS_ORG_ENV_VAR, raising=False)
     monkeypatch.setattr(cli_auth, "_token_file_path", lambda: tmp_path / "auth_tokens.json")
     monkeypatch.setattr(debug_logging, "publish_origin_identity", lambda server: None)
@@ -4771,11 +4771,11 @@ def test_discovery_pins_verified_result_despite_concurrent_login(
 ) -> None:
     import httpx
 
-    from omnigent import cli_auth
+    from pantheon import cli_auth
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setattr(cli_auth, "_token_file_path", lambda: tmp_path / "auth_tokens.json")
-    monkeypatch.setattr("omnigent.chat._remote_headers", lambda **kwargs: {})
+    monkeypatch.setattr("pantheon.chat._remote_headers", lambda **kwargs: {})
     monkeypatch.setattr(cli.sys.stdin, "isatty", lambda: True)
     response = httpx.Response(
         200, headers={"x-databricks-org-id": verified_org} if verified_org else {}, json={}
@@ -5111,10 +5111,10 @@ def test_stop_request_row_skips_a_stale_daemon_record(monkeypatch, caplog) -> No
     )
     monkeypatch.setattr(cli, "_pid_is_recorded_daemon", lambda _record: False)
 
-    with caplog.at_level("INFO", logger="omnigent.host.daemon_stop"):
+    with caplog.at_level("INFO", logger="pantheon.host.daemon_stop"):
         cli._record_daemon_stop_requested(record, reason="host_stop", force=False)
 
-    assert [r for r in caplog.records if r.name == "omnigent.host.daemon_stop"] == []
+    assert [r for r in caplog.records if r.name == "pantheon.host.daemon_stop"] == []
 
 
 def test_stop_request_row_carries_reason_and_uptime(monkeypatch, caplog) -> None:
@@ -5122,17 +5122,17 @@ def test_stop_request_row_carries_reason_and_uptime(monkeypatch, caplog) -> None
     monkeypatch.setattr(cli, "_pid_is_recorded_daemon", lambda _record: True)
     record = cli._HostDaemonRecord(
         pid=42,
-        target="https://server.example.com/omnigent",
+        target="https://server.example.com/pantheon",
         mode="server",
-        server_url="https://server.example.com/omnigent",
+        server_url="https://server.example.com/pantheon",
         log_path=None,
         started_at=0,
     )
 
-    with caplog.at_level("INFO", logger="omnigent.host.daemon_stop"):
+    with caplog.at_level("INFO", logger="pantheon.host.daemon_stop"):
         cli._record_daemon_stop_requested(record, reason="host_stop", force=True)
 
-    (row,) = [r for r in caplog.records if r.name == "omnigent.host.daemon_stop"]
+    (row,) = [r for r in caplog.records if r.name == "pantheon.host.daemon_stop"]
     assert row.event_name == "host_daemon_stop_requested"
     assert row.attributes["reason"] == "host_stop"
     assert row.attributes["force"] is True

@@ -13,13 +13,13 @@ import logging
 
 import pytest
 
-from omnigent.runner.app import (
+from pantheon.runner.app import (
     _cursor_fork_history_preamble,
     _cursor_message_item_text,
     _cursor_native_model_from_spec,
     _devin_has_replayable_history,
 )
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from pantheon.spec.types import AgentSpec, ExecutorSpec
 
 
 def _spec(model: str | None) -> AgentSpec:

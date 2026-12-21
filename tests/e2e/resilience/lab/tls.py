@@ -52,7 +52,7 @@ class TlsInterceptor:
         now = datetime.datetime.now(datetime.UTC)
         self._key = ec.generate_private_key(ec.SECP256R1())
         self._name = x509.Name(
-            [x509.NameAttribute(NameOID.COMMON_NAME, "Omnigent resilience lab CA")]
+            [x509.NameAttribute(NameOID.COMMON_NAME, "Pantheon resilience lab CA")]
         )
         self._ca = (
             x509.CertificateBuilder()

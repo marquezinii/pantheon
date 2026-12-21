@@ -20,7 +20,7 @@ from collections.abc import Iterator
 import httpx
 import pytest
 
-from omnigent.policies.registry import load_registry
+from pantheon.policies.registry import load_registry
 from tests.server.conftest import ControllableMockClient
 from tests.server.helpers import create_session_for_agent as _create_session
 from tests.server.helpers import create_test_agent
@@ -31,7 +31,7 @@ pytestmark = pytest.mark.asyncio
 @pytest.fixture(autouse=True)
 def _register_test_policy_modules() -> Iterator[None]:
     """Allow the test-only fixed-action handler, as an operator's policy_modules entry would."""
-    load_registry(extra_modules=["omnigent._e2e_policy_callables"])
+    load_registry(extra_modules=["pantheon._e2e_policy_callables"])
     yield
     load_registry()
 
@@ -65,7 +65,7 @@ async def _attach_deny_policy(
         json={
             "name": name,
             "type": "python",
-            "handler": "omnigent.policies.function.make_fixed_action_callable",
+            "handler": "pantheon.policies.function.make_fixed_action_callable",
             "factory_params": params,
         },
     )
@@ -225,7 +225,7 @@ async def test_input_deny_publishes_committed_item_event(
     """
     published: list[tuple[str, dict]] = []
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.session_stream.publish",
+        "pantheon.server.routes.sessions.session_stream.publish",
         lambda sid, ev: published.append((sid, ev)),
     )
 

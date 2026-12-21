@@ -10,8 +10,8 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.harnesses.claude_native.main import _materialize_claude_agent_spec
-from omnigent.harnesses.codex_native.main import _materialize_codex_agent_spec
+from pantheon.harnesses.claude_native.main import _materialize_claude_agent_spec
+from pantheon.harnesses.codex_native.main import _materialize_codex_agent_spec
 from tests._helpers.host import isolated_host
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.e2e_ui.conftest import reset_mock_llm, set_fallback_mock_llm
@@ -76,7 +76,7 @@ def test_native_skill_labels(
             tmp_path / "host",
             live_server,
             config=config,
-            env={"OMNIGENT_RUNNER_ZYGOTE": "0"},
+            env={"PANTHEON_RUNNER_ZYGOTE": "0"},
         ) as host,
     ):
         host.wait_online(client, timeout=60, poll_interval=0.2)
@@ -88,10 +88,10 @@ def test_native_skill_labels(
                 "host_id": host.host_id,
                 "workspace": str(workspace),
                 "labels": {
-                    "omnigent.wrapper": (
+                    "pantheon.wrapper": (
                         "claude-code-native-ui" if harness == "claude" else "codex-native-ui"
                     ),
-                    "omnigent.ui": "terminal",
+                    "pantheon.ui": "terminal",
                 },
             },
         )
@@ -99,7 +99,7 @@ def test_native_skill_labels(
         session_id = response.json()["session_id"]
         try:
             page.add_init_script(
-                f"localStorage.setItem('omnigent:imports-reviewed:{host.host_id}', 'true')"
+                f"localStorage.setItem('pantheon:imports-reviewed:{host.host_id}', 'true')"
             )
             page.goto(f"{live_server}/c/{session_id}")
             expect(page.get_by_test_id("view-mode-toggle")).to_be_visible(timeout=30_000)

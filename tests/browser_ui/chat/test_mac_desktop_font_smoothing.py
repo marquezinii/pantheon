@@ -14,7 +14,7 @@ from tests.browser_ui.chat.session_contract import ChatSessionContract, message_
 _MAC_DESKTOP_SHELL = """
     Object.defineProperty(navigator, "platform", { value: "MacIntel" });
     Object.defineProperty(navigator, "userAgent", { value: "Mozilla/5.0 (Macintosh)" });
-    window.omnigentDesktop = {
+    window.pantheonDesktop = {
         kind: "electron",
         setBadgeCount() {},
         notify() { return Promise.resolve(false); },

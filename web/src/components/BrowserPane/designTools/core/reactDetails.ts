@@ -27,7 +27,7 @@ export interface ReactDetails {
   enclosing?: true;
   /** The element is markup React didn't render (raw HTML, nodes other code added). */
   outsideReact?: true;
-  /** What the page itself said about it (`window.omnigentPageDetails`). */
+  /** What the page itself said about it (`window.pantheonPageDetails`). */
   page?: PageDetails;
 }
 

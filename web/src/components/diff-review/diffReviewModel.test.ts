@@ -21,7 +21,7 @@ import {
 const files = [
   reviewFile("web/src/App.tsx", "modified", { additions: 3, deletions: 1 }),
   reviewFile("web/src/App.test.tsx", "added"),
-  reviewFile("omnigent/server/app.py", "modified"),
+  reviewFile("pantheon/server/app.py", "modified"),
   reviewFile("web/pnpm-lock.yaml", "modified"),
 ];
 
@@ -206,7 +206,7 @@ describe("filters", () => {
     );
     expect(filters.selectedLanguages).toEqual(["Python", "YAML"]);
     expect(paths(visibleReviewFiles(files, filters))).toEqual([
-      "omnigent/server/app.py",
+      "pantheon/server/app.py",
       "web/pnpm-lock.yaml",
     ]);
     filters = applyFilterAction(filters, { type: "toggleLanguage", language: "TSX" }, files);
@@ -264,7 +264,7 @@ describe("tree search", () => {
     expect(filterReviewPaths(all, "APP.")).toEqual([
       "web/src/App.tsx",
       "web/src/App.test.tsx",
-      "omnigent/server/app.py",
+      "pantheon/server/app.py",
     ]);
     expect(filterReviewPaths(all, "web\\src")).toHaveLength(2);
     expect(hasTreeSearch(" x ")).toBe(true);
@@ -286,7 +286,7 @@ describe("lineBreakdown", () => {
     const listed = [
       reviewFile("web/src/a.ts", "modified", { additions: 10, deletions: 2 }),
       reviewFile("web/src/b.ts", "added", { additions: 5, deletions: 0 }),
-      reviewFile("omnigent/app.py", "modified", { additions: 1, deletions: 30 }),
+      reviewFile("pantheon/app.py", "modified", { additions: 1, deletions: 30 }),
       // A binary file whose source still reports lines: those lines count.
       reviewFile("assets/logo.png", "modified", { additions: 4, deletions: 4, isBinary: true }),
       reviewFile("assets/empty.bin", "added", { isBinary: true }),

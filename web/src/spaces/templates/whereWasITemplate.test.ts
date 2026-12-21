@@ -109,7 +109,7 @@ const LANES_VIEW = withView(
 );
 
 // The page's scripts run in order in one context that is its own window, against jsdom, with the
-// SDK faked at window.omnigent, the external boundary. As in a browser, a script that throws
+// SDK faked at window.pantheon, the external boundary. As in a browser, a script that throws
 // reports the error to the window's error listeners and the next script still runs.
 function startRadar({
   html = PLAIN_HTML,
@@ -136,7 +136,7 @@ function startRadar({
   pendingInput?: boolean;
   noInitialActions?: boolean;
 } = {}) {
-  // The SDK's pending-input listeners and the answer UIs the page asked Omnigent to show.
+  // The SDK's pending-input listeners and the answer UIs the page asked Pantheon to show.
   const pendingListeners = new Set<(items: unknown[]) => void>();
   const pendingErrorListeners = new Set<(error: unknown) => void>();
   const shown: { sessionId: string; anchor: Element }[] = [];
@@ -1237,8 +1237,8 @@ describe("where was I tasks", () => {
     ]);
     await waitFor(() => expect(button("Show live status")).toBeDefined());
 
-    const link = () => document.querySelector('.session-link[data-omnigent-label="Ramp notes"]');
-    const card = () => document.querySelector('.session[data-omnigent-label="Ramp checkout flag"]');
+    const link = () => document.querySelector('.session-link[data-pantheon-label="Ramp notes"]');
+    const card = () => document.querySelector('.session[data-pantheon-label="Ramp checkout flag"]');
     // Saved as idle, before live status is on.
     await waitFor(() =>
       expect(link()?.querySelector(".live-dot")?.getAttribute("data-live")).toBe("idle"),
@@ -1301,7 +1301,7 @@ describe("where was I tasks", () => {
     await waitFor(() => expect(ready()).toBe(true));
     emit("radar", [{ id: "current", version: "v1", value: RADAR }]);
     await waitFor(() => expect(button("Show live status")).toBeDefined());
-    const card = () => document.querySelector('.session[data-omnigent-label="Ramp checkout flag"]');
+    const card = () => document.querySelector('.session[data-pantheon-label="Ramp checkout flag"]');
 
     button("Show live status")?.click();
     await waitFor(() => expect(asked).toHaveLength(3));
@@ -1351,7 +1351,7 @@ describe("where was I tasks", () => {
       emit("radar", [{ id: "current", version: "v1", value: RADAR }]);
       await waitFor(() => expect(button("Show live status")).toBeDefined());
       const card = () =>
-        document.querySelector('.session[data-omnigent-label="Ramp checkout flag"]');
+        document.querySelector('.session[data-pantheon-label="Ramp checkout flag"]');
 
       button("Show live status")?.click();
       await waitFor(() => expect(calls).toBe(1));
@@ -1392,7 +1392,7 @@ describe("where was I tasks", () => {
     await waitFor(() => expect(byId("card-client").querySelector("button.answer")).not.toBeNull());
     await waitFor(() => expect(byId("others-list").querySelector("button.answer")).not.toBeNull());
     expect(
-      byId("card-client").querySelector('.session-link[data-omnigent-label="Client CI"]'),
+      byId("card-client").querySelector('.session-link[data-pantheon-label="Client CI"]'),
     ).not.toBeNull();
     (byId("card-client").querySelector("button.answer") as HTMLButtonElement).click();
     expect(shown.map((entry) => entry.sessionId)).toEqual(["s2"]);
@@ -1401,7 +1401,7 @@ describe("where was I tasks", () => {
     expect(shown[1].anchor.classList.contains("answer")).toBe(true);
   });
 
-  it("takes Answer from Omnigent's report and the status from the space's own polls", async () => {
+  it("takes Answer from Pantheon's report and the status from the space's own polls", async () => {
     let waiting = true;
     const { emit, ready, setPendingInput, pendingListenerCount, shown } = startRadar({
       pendingInput: true,
@@ -1411,13 +1411,13 @@ describe("where was I tasks", () => {
     await waitFor(() => expect(ready()).toBe(true));
     emit("radar", [{ id: "current", version: "v1", value: RADAR }]);
     await waitFor(() => expect(button("Show live status")).toBeDefined());
-    const card = () => document.querySelector('.session[data-omnigent-label="Ramp checkout flag"]');
+    const card = () => document.querySelector('.session[data-pantheon-label="Ramp checkout flag"]');
     expect(card()?.querySelector("button.answer")).toBeNull();
 
     button("Show live status")?.click();
     await waitFor(() => expect(pendingListenerCount()).toBe(1));
     await waitFor(() => expect(card()?.textContent).toContain("Awaiting response"));
-    // Only once Omnigent reports it can it show the session's answer UI.
+    // Only once Pantheon reports it can it show the session's answer UI.
     expect(card()?.querySelector("button.answer")).toBeNull();
     setPendingInput([{ sessionId: "s1", kind: "question", count: 1, since: 1 }]);
     await waitFor(() => expect(card()?.querySelector("button.answer")).not.toBeNull());
@@ -1426,7 +1426,7 @@ describe("where was I tasks", () => {
     answer.click();
     expect(shown).toEqual([{ sessionId: "s1", anchor: answer }]);
 
-    // Omnigent's report drops it: Answer goes, and the status stays the poll's.
+    // Pantheon's report drops it: Answer goes, and the status stays the poll's.
     waiting = false;
     setPendingInput([]);
     await waitFor(() => expect(card()?.querySelector("button.answer")).toBeNull());
@@ -1456,8 +1456,8 @@ describe("where was I tasks", () => {
     await failOnceAndTurnOff();
   });
 
-  it("keeps a waiting session the poll found even when Omnigent's report leaves it out", async () => {
-    // Omnigent reports only the sessions it has loaded; the poll reads further.
+  it("keeps a waiting session the poll found even when Pantheon's report leaves it out", async () => {
+    // Pantheon reports only the sessions it has loaded; the poll reads further.
     const { emit, ready, setPendingInput, pendingListenerCount } = startRadar({
       pendingInput: true,
       listSessions: () =>
@@ -1474,8 +1474,8 @@ describe("where was I tasks", () => {
       { id: "current", version: "v1", value: { ...RADAR, sessions: [...RADAR.sessions, quiet] } },
     ]);
     await waitFor(() => expect(button("Show live status")).toBeDefined());
-    const link = () => document.querySelector('.session-link[data-omnigent-label="Ramp notes"]');
-    const card = () => document.querySelector('.session[data-omnigent-label="Ramp checkout flag"]');
+    const link = () => document.querySelector('.session-link[data-pantheon-label="Ramp notes"]');
+    const card = () => document.querySelector('.session[data-pantheon-label="Ramp checkout flag"]');
 
     button("Show live status")?.click();
     await waitFor(() => expect(pendingListenerCount()).toBe(1));
@@ -1702,8 +1702,8 @@ describe("where was I timeline", () => {
     const captured: string[] = [];
     const onCapture = (event: MouseEvent) => {
       if (!event.altKey) return;
-      const target = (event.target as Element | null)?.closest("[data-omnigent-ref]");
-      if (target) captured.push(target.getAttribute("data-omnigent-ref") ?? "");
+      const target = (event.target as Element | null)?.closest("[data-pantheon-ref]");
+      if (target) captured.push(target.getAttribute("data-pantheon-ref") ?? "");
     };
     document.addEventListener("click", onCapture, true);
     try {

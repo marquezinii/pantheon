@@ -30,7 +30,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.loop_responsiveness import (
     ProbeWindow,
     assert_responsive,
@@ -47,7 +47,7 @@ _PROMPT_BYTES = 200 * 1024
 # specs with the pure-Python parser held calls for several hundred.
 _MAX_PROBE_LATENCY_S = 0.1
 _MIN_PROBE_CALLS = 5
-_INTERNAL = {"Origin": OMNIGENT_INTERNAL_WS_ORIGIN}
+_INTERNAL = {"Origin": PANTHEON_INTERNAL_WS_ORIGIN}
 
 
 def _agent_config(name: str) -> bytes:
@@ -61,7 +61,7 @@ def _agent_config(name: str) -> bytes:
         "name": name,
         "prompt": prompt,
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": name,
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "unused", "base_url": "http://127.0.0.1:9/v1"},

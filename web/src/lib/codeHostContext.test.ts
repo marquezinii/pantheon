@@ -49,8 +49,8 @@ function body(overrides: Record<string, unknown> = {}) {
 
 function installShell(bridge: Record<string, unknown> | undefined) {
   const target = window as unknown as Record<string, unknown>;
-  if (bridge) target.omnigentDesktop = { kind: "electron", ...bridge };
-  else delete target.omnigentDesktop;
+  if (bridge) target.pantheonDesktop = { kind: "electron", ...bridge };
+  else delete target.pantheonDesktop;
 }
 
 /** A desktop shell whose workspace requests `answer`, listing `capabilities`. */
@@ -216,8 +216,8 @@ describe("fetchCodeHostContext", () => {
   ])("is unsupported %s, without asking anything", async (_label, setup) => {
     setup();
     expect(await fetchCodeHostContext(SESSION)).toEqual({ status: "unsupported" });
-    const bridge = (window as unknown as { omnigentDesktop?: { workspaceRequest?: unknown } })
-      .omnigentDesktop;
+    const bridge = (window as unknown as { pantheonDesktop?: { workspaceRequest?: unknown } })
+      .pantheonDesktop;
     if (bridge?.workspaceRequest) expect(bridge.workspaceRequest).not.toHaveBeenCalled();
     expect(authenticatedFetch).not.toHaveBeenCalled();
   });

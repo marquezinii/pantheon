@@ -13,17 +13,17 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native import bridge, hook
-from omnigent.runner import create_runner_app
-from omnigent.runner import session_instructions as instructions
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.runner.session_instructions_refresh import refresh_only
-from omnigent.runtime.project_instructions_notice import (
+from pantheon.harnesses.claude_native import bridge, hook
+from pantheon.runner import create_runner_app
+from pantheon.runner import session_instructions as instructions
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.runner.session_instructions_refresh import refresh_only
+from pantheon.runtime.project_instructions_notice import (
     PROJECT_INSTRUCTIONS_SESSION_START_NOTICE,
     compose_project_instructions_update,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.terminals import TerminalRegistry
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.terminals import TerminalRegistry
 from tests._helpers.native_bridge import isolate_native_bridge_roots
 from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient, _sse
 from tests.runner.helpers import make_test_terminal_instance
@@ -51,7 +51,7 @@ async def test_hidden_update_lifecycle(
     app: Any, db_uri: str, tmp_path: Any, monkeypatch: Any, capsys: Any, mode: str
 ) -> None:
     isolate_native_bridge_roots(tmp_path / "bridges", monkeypatch)
-    monkeypatch.setattr("omnigent.harnesses.devin_native.bridge._BRIDGE_ROOT", tmp_path / "devin")
+    monkeypatch.setattr("pantheon.harnesses.devin_native.bridge._BRIDGE_ROOT", tmp_path / "devin")
     for state in ("_latest", "_given", "_pending"):
         monkeypatch.setattr(instructions, state, {})
     old_text = "Old mandate. 日本語"

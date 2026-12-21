@@ -34,7 +34,7 @@ from tests.e2e_ui.conftest import fetch_with_retry
 
 _MESSAGE = "Earlier I gave you a code word. Reply with it."
 _PROVISIONING = {"stage": "provisioning", "provider": "modal", "error": None}
-_FORK_SOURCE_LABEL = "omnigent.fork.source_id"
+_FORK_SOURCE_LABEL = "pantheon.fork.source_id"
 
 
 def _fork(base_url: str, source_id: str) -> str:

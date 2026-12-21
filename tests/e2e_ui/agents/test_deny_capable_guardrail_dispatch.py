@@ -36,7 +36,7 @@ guardrails:
       type: function
       "on": [tool_call]
       function:
-        path: omnigent.policies.builtins.cel.cel_policy
+        path: pantheon.policies.builtins.cel.cel_policy
         arguments:
           expression: >
             event.type != "tool_call"

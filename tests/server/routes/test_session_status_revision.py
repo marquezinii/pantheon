@@ -16,13 +16,13 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runtime import session_stream
-from omnigent.server.routes import sessions
-from omnigent.server.routes._sessions import common, helpers, orchestration
-from omnigent.server.routes.sessions import routes_events
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.runtime import session_stream
+from pantheon.server.routes import sessions
+from pantheon.server.routes._sessions import common, helpers, orchestration
+from pantheon.server.routes.sessions import routes_events
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.budgets import budget
 
 
@@ -205,7 +205,7 @@ async def test_duplicate_status_does_not_supersede_pending_transition(
 async def test_recovered_idle_supersedes_running_waiting_for_labels(
     status_driver: _StatusDriver, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.schemas import ErrorDetail
+    from pantheon.server.schemas import ErrorDetail
 
     driver = status_driver
     error = ErrorDetail(code="runner_disconnected", message="The runner disconnected.")
@@ -325,8 +325,8 @@ async def test_superseded_terminal_edge_keeps_completion_once(
     identified: bool,
     other_turn: bool,
 ) -> None:
-    from omnigent.server import session_live_state
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.server import session_live_state
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests.server.routes.test_subagent_status import _flush_live_state
 
     driver = status_driver
@@ -391,7 +391,7 @@ async def test_superseded_terminal_edge_keeps_completion_once(
 async def test_recovered_idle_preserves_newer_status(
     db_uri: str, monkeypatch: pytest.MonkeyPatch, newer_status: str
 ) -> None:
-    from omnigent.server.schemas import ErrorDetail
+    from pantheon.server.schemas import ErrorDetail
 
     store = SqlAlchemyConversationStore(db_uri)
     session_id = store.create_conversation().id

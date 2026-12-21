@@ -7,21 +7,21 @@ from uuid import uuid4
 
 import pytest
 
-from omnigent._wrapper_labels import WRAPPER_LABEL_KEY
-from omnigent.entities.scheduled_task import ScheduledTaskPolicy
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
-from omnigent.server.feature_flags import (
+from pantheon._wrapper_labels import WRAPPER_LABEL_KEY
+from pantheon.entities.scheduled_task import ScheduledTaskPolicy
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from pantheon.runner.tool_dispatch import execute_tool
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
+from pantheon.server.feature_flags import (
     FEATURES_ENV_VAR,
     Feature,
     FeatureFlags,
     resolve_feature_flags,
 )
-from omnigent.server.pull_request_viewers import OWNER_ONLY_CHANGES_MESSAGE
-from omnigent.server.sharing_settings import write_peer_session_messaging_override
-from omnigent.stores.conversation_store import (
+from pantheon.server.pull_request_viewers import OWNER_ONLY_CHANGES_MESSAGE
+from pantheon.server.sharing_settings import write_peer_session_messaging_override
+from pantheon.stores.conversation_store import (
     CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY,
     CREATED_BY_SESSION_LABEL_KEY,
     MUTED_LABEL_KEY,
@@ -32,11 +32,11 @@ from omnigent.stores.conversation_store import (
     SIDE_CHAT_SOURCE_LABEL_KEY,
     muted_label_key,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
-from omnigent.tools.builtins.session_message import SESSION_MESSAGE_MAX_CHARS
-from omnigent.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from pantheon.tools.builtins.session_message import SESSION_MESSAGE_MAX_CHARS
+from pantheon.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
 from tests.debug_log_helpers import capture_debug_rows
 from tests.server.integration.conversation_helpers import set_created_at
 from tests.server.integration.test_managed_startup_inputs import auth_app as auth_app
@@ -111,11 +111,11 @@ async def test_shared_factory_project_messages_keep_the_turn_author(
     source_cap,
 ):
     """Role authority survives relays without losing the asker's audit trail or caps."""
-    from omnigent.server.factory_turn_cap import effective_level_cap, reserve_input
-    from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
-    from omnigent.server.startup_inputs import session_inputs
-    from omnigent.session_level_cap import TURN_LEVEL_CAP_LABEL
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.server.factory_turn_cap import effective_level_cap, reserve_input
+    from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL
+    from pantheon.server.startup_inputs import session_inputs
+    from pantheon.session_level_cap import TURN_LEVEL_CAP_LABEL
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
     from tests.server.routes.test_factory_identity_sessions import HEADERS, _message
     from tests.server.test_factory_tools import (
         SHA,
@@ -181,8 +181,8 @@ async def test_shared_factory_project_messages_keep_the_turn_author(
     assert ticket.status_code == 200, ticket.text
     captured = _stub_late_runner_bind(monkeypatch)
     if harness != "claude-sdk":
-        from omnigent.server.routes import sessions as sessions_mod
-        from omnigent.server.routes.sessions import routes_events
+        from pantheon.server.routes import sessions as sessions_mod
+        from pantheon.server.routes.sessions import routes_events
 
         for session_id in (source_id, target_id):
             store.update_conversation(session_id, harness_override=harness)
@@ -194,7 +194,7 @@ async def test_shared_factory_project_messages_keep_the_turn_author(
             routes_events, "_ensure_runner_session_initialized", AsyncMock(return_value=True)
         )
     try:
-        store.set_labels(source_id, {"omnigent.startup": "ready"})
+        store.set_labels(source_id, {"pantheon.startup": "ready"})
         initial = await client.post(
             f"/v1/sessions/{source_id}/events",
             headers={"X-Forwarded-Email": actor},
@@ -219,7 +219,7 @@ async def test_shared_factory_project_messages_keep_the_turn_author(
                 == 1
             )
         if delivery != "queued":
-            store.set_labels(target_id, {"omnigent.startup": "ready"})
+            store.set_labels(target_id, {"pantheon.startup": "ready"})
             target_runner_headers = _bind_runner(db_uri, target_id)
         if relay_child is not None:
             assert relay_child.project_id is None
@@ -232,7 +232,7 @@ async def test_shared_factory_project_messages_keep_the_turn_author(
             [saved_child] = store.list_pending_inputs(relay_child.id)
             assert saved_child.created_by == actor
             assert saved_child.data.startup_options.factory_level_cap == LEVEL_EDIT
-            store.set_labels(relay_child.id, {"omnigent.startup": "ready"})
+            store.set_labels(relay_child.id, {"pantheon.startup": "ready"})
             child_headers = _bind_runner(db_uri, relay_child.id)
             await session_inputs(app)._deliver(app, relay_child.id, saved_child)
             source_id = relay_child.id
@@ -281,12 +281,12 @@ async def test_shared_factory_project_messages_keep_the_turn_author(
                 None if direction == "through-child" or author == "owner-only" else source_id
             )
             if queued_variant in {"queued-revoked", "queued-legacy", "queued-grantee"}:
-                from omnigent.factory.share_provider import SqlProjectShareProvider
+                from pantheon.factory.share_provider import SqlProjectShareProvider
 
                 project = app.state.factory.project(target.project_id)
                 SqlProjectShareProvider(db_uri).revoke(project, actor, actor="alice@example.com")
             if queued_variant == "queued-legacy":
-                from omnigent.entities.conversation import StartupInputOptions
+                from pantheon.entities.conversation import StartupInputOptions
 
                 pending[0].data.startup_options = StartupInputOptions.model_validate(
                     pending[0].data.startup_options.model_dump(
@@ -303,7 +303,7 @@ async def test_shared_factory_project_messages_keep_the_turn_author(
                 source_cap = "late"
             if queued_variant == "queued-gate-off":
                 app.state.feature_flags = resolve_feature_flags(
-                    {"OMNIGENT_FEATURES": "peer_session_messaging"}
+                    {"PANTHEON_FEATURES": "peer_session_messaging"}
                 )
             if queued_variant == "queued-project-off":
                 app.state.factory.settings.update(
@@ -313,7 +313,7 @@ async def test_shared_factory_project_messages_keep_the_turn_author(
                 )
             store.set_labels(source_id, {_TURN_ACTOR_LABEL: "alice@example.com"})
             if delivery == "queued":
-                store.set_labels(target_id, {"omnigent.startup": "ready"})
+                store.set_labels(target_id, {"pantheon.startup": "ready"})
                 target_runner_headers = _bind_runner(db_uri, target_id)
             # The capture runner has no live tunnel to drain saved inputs.
             await session_inputs(app)._deliver(app, target_id, pending[0])
@@ -337,7 +337,7 @@ async def test_shared_factory_project_messages_keep_the_turn_author(
         if harness == "claude-sdk":
             assert captured["body"]["caller_user_id"] == actor
         else:
-            from omnigent.runner.tool_dispatch import _session_turn_actor
+            from pantheon.runner.tool_dispatch import _session_turn_actor
 
             client.headers.update(HEADERS)
             assert (
@@ -390,7 +390,7 @@ async def test_shared_factory_project_messages_keep_the_turn_author(
             )
             assert failed and "reviewer" in result, result
         if harness != "claude-sdk":
-            from omnigent.server.schemas import SessionEventInput
+            from pantheon.server.schemas import SessionEventInput
 
             target = store.get_conversation(target_id)
             runner = await sessions_mod._get_runner_client(target_id, None)
@@ -425,11 +425,11 @@ async def test_a_session_a_capped_lead_creates_starts_with_its_cap(
     creator,
 ):
     """A helper a capped Lead creates is capped too; an uncapped Lead's or a person's is not."""
-    from omnigent.server.factory_turn_cap import reserve_input
-    from omnigent.server.managed_hosts import parse_sandbox_config
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.startup_inputs import ManagedStartupInputs
-    from omnigent.session_level_cap import TURN_LEVEL_CAP_LABEL
+    from pantheon.server.factory_turn_cap import reserve_input
+    from pantheon.server.managed_hosts import parse_sandbox_config
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.server.startup_inputs import ManagedStartupInputs
+    from pantheon.session_level_cap import TURN_LEVEL_CAP_LABEL
     from tests.server.routes.test_factory_identity_sessions import HEADERS, _message
     from tests.server.test_factory_tools import _call, _with_tools
 
@@ -498,9 +498,9 @@ async def test_a_capped_message_left_waiting_is_refused_when_caps_are_switched_o
     monkeypatch,
 ):
     """A capped input queued before the forwarded-caps switch turns off fails at claim."""
-    from omnigent.server.factory_turn_cap import reserve_input
-    from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
-    from omnigent.server.startup_inputs import session_inputs
+    from pantheon.server.factory_turn_cap import reserve_input
+    from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL
+    from pantheon.server.startup_inputs import session_inputs
 
     client, source_id, target_id, headers = await _factory_message_peers(
         factory_client_for, db_uri
@@ -524,7 +524,7 @@ async def test_a_capped_message_left_waiting_is_refused_when_caps_are_switched_o
         [pending] = store.list_pending_inputs(target_id)
         assert pending.data.startup_options.factory_level_cap == LEVEL_EDIT
         app.state.factory_forwarded_caps_enabled = lambda: False
-        store.set_labels(target_id, {"omnigent.startup": "ready"})
+        store.set_labels(target_id, {"pantheon.startup": "ready"})
         _bind_runner(db_uri, target_id)
         await session_inputs(app)._deliver(app, target_id, pending)
         assert "body" not in captured
@@ -554,9 +554,9 @@ async def test_delayed_native_input_refreshes_the_author_before_forwarding(
     """An Editor delayed by native readiness must not inherit a newer Owner input."""
     import asyncio
 
-    from omnigent.server.routes import sessions as sessions_mod
-    from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.server.routes import sessions as sessions_mod
+    from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
     from tests.server.routes.test_factory_identity_sessions import HEADERS, _message
     from tests.server.test_factory_tools import SHA, _call, _with_tools, _work_as_reviewer
 
@@ -578,7 +578,7 @@ async def test_delayed_native_input_refreshes_the_author_before_forwarding(
     store.update_conversation(source_id, harness_override=harness)
     editor = "bob@example.com"
     owner = "alice@example.com"
-    store.set_labels(source_id, {"omnigent.startup": "ready", _TURN_ACTOR_LABEL: editor})
+    store.set_labels(source_id, {"pantheon.startup": "ready", _TURN_ACTOR_LABEL: editor})
     _stub_late_runner_bind(monkeypatch)
     runner = await sessions_mod._get_runner_client(source_id, None)
     original_post = type(runner).post
@@ -635,10 +635,10 @@ async def test_native_factory_actor_io(
     scope,
 ):
     """Count gated actor I/O and verify ordinary native input leaves it untouched."""
-    from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-    from omnigent.server.routes import sessions as sessions_mod
-    from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
-    from omnigent.server.schemas import SessionEventInput
+    from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+    from pantheon.server.routes import sessions as sessions_mod
+    from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL
+    from pantheon.server.schemas import SessionEventInput
     from tests._helpers.statements import is_write_statement, recorded_statements
     from tests.server.routes.test_factory_identity_sessions import HEADERS, _message
 
@@ -647,10 +647,10 @@ async def test_native_factory_actor_io(
     store = app.state.factory.conversation_store
     source = store.get_conversation(source_id)
     store.update_conversation(source_id, harness_override="claude-native")
-    store.set_labels(source_id, {"omnigent.startup": "ready"})
+    store.set_labels(source_id, {"pantheon.startup": "ready"})
     _stub_late_runner_bind(monkeypatch)
     if scope == "deployment-off":
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": ""})
     elif scope == "owner-off":
         flags_type = type(app.state.feature_flags)
         original = flags_type.enabled_for
@@ -721,7 +721,7 @@ async def test_shared_factory_messages_do_not_borrow_the_askers_authority(
     actor,
 ):
     """Verified same-project sessions may relay independently of the recorded asker."""
-    from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
+    from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL
 
     client, source_id, target_id, headers = await _factory_message_peers(
         factory_client_for, db_uri
@@ -751,7 +751,7 @@ async def test_shared_factory_project_messages_keep_private_boundaries(
     Editor-shared sessions and side chats are no longer refused, so only
     messages that leave the project boundary remain refused here.
     """
-    from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
+    from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
     from tests.server.routes.test_factory_identity_sessions import _agent_in
 
     client, source_id, target_id, headers = await _factory_message_peers(
@@ -776,7 +776,7 @@ async def test_shared_factory_project_messages_keep_private_boundaries(
     target_id = target_headers[ORCHESTRATION_SOURCE_HEADER]
     if restriction == "private-target":
         store.set_conversation_project(target_id, None)
-    store.set_labels(target_id, {"omnigent.startup": "pending"})
+    store.set_labels(target_id, {"pantheon.startup": "pending"})
     response = await client.post(
         f"/v1/sessions/{target_id}/events",
         headers=headers,
@@ -798,7 +798,7 @@ async def _factory_message_peers(
     direction="lead-to-role",
     shared=True,
 ):
-    from omnigent.factory.share_provider import SqlProjectShareProvider
+    from pantheon.factory.share_provider import SqlProjectShareProvider
     from tests.server.routes.test_factory_identity_sessions import (
         ALICE,
         HEADERS,
@@ -840,7 +840,7 @@ async def _factory_message_peers(
         )
         store.set_conversation_project(source_id, None)
         source_id = child.id
-    app.state.factory.conversation_store.set_labels(target_id, {"omnigent.startup": "pending"})
+    app.state.factory.conversation_store.set_labels(target_id, {"pantheon.startup": "pending"})
     headers = {
         **HEADERS,
         **_bind_runner(db_uri, source_id),
@@ -900,10 +900,10 @@ async def test_factory_off_peer_messages_add_no_factory_reads(
     """Guard static and in-flight gate changes while keeping actor checks."""
     from sqlalchemy import event
 
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.factory.share_provider import SqlProjectShareProvider
-    from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.db.utils import get_or_create_engine
+    from pantheon.factory.share_provider import SqlProjectShareProvider
+    from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
     from tests._helpers.statements import recorded_statements
     from tests.server.routes.test_factory_identity_sessions import (
         ALICE,
@@ -927,7 +927,7 @@ async def test_factory_off_peer_messages_add_no_factory_reads(
         app.state.factory.conversation_store.set_labels(source_id, {_TURN_ACTOR_LABEL: actor})
     target_headers = _agent_in(db_uri, project_id)
     target_id = target_headers[ORCHESTRATION_SOURCE_HEADER]
-    app.state.factory.conversation_store.set_labels(target_id, {"omnigent.startup": "pending"})
+    app.state.factory.conversation_store.set_labels(target_id, {"pantheon.startup": "pending"})
     if direct_share:
         app.state.permission_store.grant("bob@example.com", source_id, LEVEL_EDIT)
     off_after = 0
@@ -939,7 +939,7 @@ async def test_factory_off_peer_messages_add_no_factory_reads(
         trigger = "insert into conversation_items" if batch else "from project_shares"
         if not off_after and trigger in statement.lower():
             app.state.feature_flags = resolve_feature_flags(
-                {"OMNIGENT_FEATURES": "peer_session_messaging"}
+                {"PANTHEON_FEATURES": "peer_session_messaging"}
             )
             off_after = len(statements)
 
@@ -986,9 +986,9 @@ async def test_factory_off_peer_messages_add_no_factory_reads(
 
 @pytest.fixture(autouse=True)
 def orchestration_environment(monkeypatch, request, tmp_path):
-    monkeypatch.setenv("OMNIGENT_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
+    monkeypatch.setenv("PANTHEON_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
     features = getattr(request, "param", None)
-    monkeypatch.setenv("OMNIGENT_FEATURES", features or "")
+    monkeypatch.setenv("PANTHEON_FEATURES", features or "")
     return features
 
 
@@ -1022,7 +1022,7 @@ async def _send(client, source, target, message="Please inspect the PR"):
 async def test_private_sender_can_message_shared_receiver(
     auth_client, peers, db_uri, monkeypatch, policy_denied, orchestration_environment
 ):
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.routes.sessions import routes_events
 
     source, target, captured = peers
     # The server snapshot is already built; leave the runner at its default.
@@ -1209,8 +1209,8 @@ async def test_runner_is_trusted_for_other_owned_sessions_it_hosts(auth_client, 
 
 @pytest.mark.parametrize("batch", [False, True])
 async def test_peer_message_tracks_runner_startup(auth_client, peers, monkeypatch, batch):
-    from omnigent.server.routes import sessions
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes import sessions
+    from pantheon.server.routes._sessions import orchestration
 
     source, target, _ = peers
     started = []
@@ -1405,7 +1405,7 @@ async def test_editor_beyond_first_grant_page_does_not_block_controls(auth_clien
 async def test_disabling_peer_messaging_during_startup_blocks_delivery(
     auth_client, peers, monkeypatch
 ):
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     source, target, captured = peers
 
@@ -1475,7 +1475,7 @@ async def test_side_chat_is_not_blocked_by_sharing(
     assert (await _send(auth_client, manager, target)).get("queued") is True
     assert "Please inspect the PR" in json.dumps(captured)
     # A side chat still launches through its source, and the launch grants no one else access.
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     async def launch(**_kwargs):
         return None
@@ -1544,9 +1544,9 @@ async def test_side_chat_requires_resolvable_source(
 async def test_scheduled_origin_allows_new_controls_children_and_reads(
     auth_client, auth_app, peers, db_uri, monkeypatch, execution_target, full_fork
 ):
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.scheduled.fire import FireDeps, build_on_fire
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.server.scheduled.fire import FireDeps, build_on_fire
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests._helpers.polling import poll_until_async
 
     source, target, captured = peers
@@ -1738,8 +1738,8 @@ async def test_scheduled_origin_workers_use_the_automation_permission_mode(
     launch_args,
     labels,
 ):
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     source, _target, _captured = peers
     worker_agent_id = await _upload_native_worker(auth_client, **(worker_config or {}))
@@ -1796,8 +1796,8 @@ async def test_a_worker_ignores_a_request_for_automatic_review(
     auth_client, auth_app, peers, db_uri, monkeypatch, scheduled_origin
 ):
     """A session an agent or its automation starts keeps its own permission rules."""
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     source, _target, _captured = peers
     worker_agent_id = await _upload_native_worker(auth_client)
@@ -1857,8 +1857,8 @@ async def test_requested_permission_mode_wins_over_the_automation_mode(
     requested_mode,
     launch_args,
 ):
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     source, _target, _captured = peers
     worker_agent_id = await _upload_native_worker(auth_client)
@@ -1910,11 +1910,11 @@ async def test_worker_started_before_a_legacy_run_is_recorded_uses_the_automatio
 ):
     """A legacy fire sends the prompt before writing its run row; workers the turn
     starts first still get the automation's mode."""
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.scheduled.fire import FireDeps, build_on_fire
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.runtime.agent_cache import AgentCache
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.server.scheduled.fire import FireDeps, build_on_fire
+    from pantheon.stores.artifact_store.local import LocalArtifactStore
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests._helpers.polling import poll_until_async
 
     worker_agent_id = await _upload_native_worker(auth_client)
@@ -1981,8 +1981,8 @@ async def test_worker_started_before_a_legacy_run_is_recorded_uses_the_automatio
 
 def _shared_automation(auth_app, db_uri, monkeypatch, agent_id, grantees, **fields):
     """Alice's automation, shared at Read with *grantees*, with managed launches stubbed."""
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     schedules = SqlAlchemyScheduledTaskStore(db_uri)
     task = schedules.create(
@@ -2036,7 +2036,7 @@ def _session_levels(db_uri, session_id):
     return {grant.user_id: grant.level for grant in grants}
 
 
-_ASK_POLICY = ScheduledTaskPolicy("ask", "omnigent.policies.builtins.safety.ask_on_os_tools")
+_ASK_POLICY = ScheduledTaskPolicy("ask", "pantheon.policies.builtins.safety.ask_on_os_tools")
 
 
 def _keeps_policies_on(db_uri, session_id, task):
@@ -2223,7 +2223,7 @@ async def test_launches_from_a_run_tree_are_shared_with_the_automation_grantees(
 async def test_a_launch_skips_grantees_who_can_no_longer_see_its_source(
     auth_client, auth_app, peers, db_uri, monkeypatch, case
 ):
-    from omnigent.server.scheduled.run_sharing import sync_task_session
+    from pantheon.server.scheduled.run_sharing import sync_task_session
 
     source, _target, _captured = peers
     first = _shared_automation(auth_app, db_uri, monkeypatch, source["agent_id"], ["bob", "dana"])
@@ -2266,7 +2266,7 @@ async def test_a_launch_skips_grantees_who_can_no_longer_see_its_source(
 
 def _answer_workspace_and_launch(connection, payload):
     """Answer a host's workspace check and runner launch as an online host does."""
-    from omnigent.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
+    from pantheon.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
 
     frame = decode_host_frame(payload)
     if isinstance(frame, HostStatFrame):
@@ -2284,7 +2284,7 @@ async def test_restricted_sharing_shares_a_launch_without_a_workspace_only_as_a_
     auth_client, auth_app, peers, db_uri, monkeypatch, placement, shared
 ):
     """A new sandbox has no workspace yet; a same-host launch in a home directory is refused."""
-    from omnigent.server.auth import SharingMode
+    from pantheon.server.auth import SharingMode
     from tests.server.integration.test_sessions_permissions import _register_online_host
 
     source, _target, _captured = peers
@@ -2316,8 +2316,8 @@ async def test_a_launch_is_shared_before_its_first_task_can_dispatch(
     worker's own launches need its grants, so its task is saved only once sharing settles."""
     from unittest.mock import AsyncMock
 
-    from omnigent.host.frames import HostHelloFrame
-    from omnigent.server.scheduled import run_sharing
+    from pantheon.host.frames import HostHelloFrame
+    from pantheon.server.scheduled import run_sharing
     from tests._helpers.polling import poll_until_async
 
     source, _target, _captured = peers
@@ -2495,8 +2495,8 @@ async def test_same_host_creation_from_runner_keeps_source_surface(
     auth_client, auth_app, peers, db_uri, monkeypatch
 ) -> None:
     """A web session's runner creates a same_host session, which is labeled web."""
-    from omnigent.telemetry.request_headers import client_user_agent
-    from omnigent.telemetry.surface import CLIENT_SURFACE_LABEL_KEY
+    from pantheon.telemetry.request_headers import client_user_agent
+    from pantheon.telemetry.surface import CLIENT_SURFACE_LABEL_KEY
     from tests.server.integration.test_sessions_permissions import _register_online_host
 
     source, _, _ = peers
@@ -2509,7 +2509,7 @@ async def test_same_host_creation_from_runner_keeps_source_surface(
     monkeypatch.setattr(auth_app.state.host_registry, "send_text", _answer_workspace_and_launch)
     # The runner's own tool call carries the component User-Agent.
     auth_client.headers["User-Agent"] = client_user_agent().replace(
-        "omnigent-cli/", "omnigent-runner/"
+        "pantheon-cli/", "pantheon-runner/"
     )
     result = json.loads(
         await execute_tool(
@@ -2547,9 +2547,9 @@ async def test_same_host_creation_uses_current_source_and_stays_private(
     policy_denied,
     source_viewers,
 ):
-    from omnigent.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
-    from omnigent.server.routes.sessions import routes_core, routes_events
-    from omnigent.server.sharing_settings import DefaultPublicSessions
+    from pantheon.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
+    from pantheon.server.routes.sessions import routes_core, routes_events
+    from pantheon.server.sharing_settings import DefaultPublicSessions
     from tests.server.integration.test_sessions_permissions import _register_online_host
 
     source, _, captured = peers
@@ -2766,7 +2766,7 @@ async def test_created_session_launches_in_the_requested_permission_mode(
     spec_config,
     expected,
 ):
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     source, _, _ = peers
     worker_agent_id = await _upload_native_worker(auth_client, **spec_config)
@@ -2802,7 +2802,7 @@ async def test_a_session_an_agent_starts_in_auto_still_asks_before_scheduling(
     """
     import asyncio
 
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
     from tests.server.helpers import policy_tool_call_request
     from tests.server.integration.test_sessions_policy_evaluate import _drain_elicitation_id
 
@@ -2882,7 +2882,7 @@ async def _codex_creator(
         creator = created.json()
     else:
         # A session the server creates in the Factory project for Alice, on the native agent.
-        from omnigent.server.schemas import ProjectSessionCreateRequest
+        from pantheon.server.schemas import ProjectSessionCreateRequest
         from tests.server.helpers import session_create_request
 
         agent_id = await _upload_native_worker(auth_client)
@@ -2909,7 +2909,7 @@ async def _codex_creator(
         )
         # Codex reports its live mode on this label.
         store.set_labels(
-            creator["session_id"], {"omnigent.codex_native.approval_mode": permission_mode}
+            creator["session_id"], {"pantheon.codex_native.approval_mode": permission_mode}
         )
     auth_client.headers.update(_bind_runner(db_uri, creator["session_id"]))
 
@@ -2988,7 +2988,7 @@ async def test_nested_agent_starts_in_its_creators_permission_mode(
     worker_config,
     expected,
 ):
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     creator = await _codex_creator(creator_client, auth_app, db_uri, monkeypatch, creator_mode)
     agent_id = creator["agent_id"]
@@ -3043,7 +3043,7 @@ async def test_nested_agent_in_a_factory_project_refuses_its_creators_skip_mode(
     filed,
 ):
     """In a Factory project a child on the creator's host can't take its approval-skipping mode."""
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
     from tests._helpers.statements import recorded_statements
     from tests.server.routes.test_factory_identity_sessions import _project_with_identity
 
@@ -3070,7 +3070,7 @@ async def test_nested_agent_in_a_factory_project_refuses_its_creators_skip_mode(
             terminal_launch_args=PERMISSION_LAUNCH_ARGS["codex-native"]["full-access"],
         ).id
         SqlAlchemyPermissionStore(db_uri).grant(ALICE_EMAIL, caller_id, LEVEL_OWNER)
-        store.set_labels(caller_id, {"omnigent.codex_native.approval_mode": "full-access"})
+        store.set_labels(caller_id, {"pantheon.codex_native.approval_mode": "full-access"})
         client.headers.update(_bind_runner(db_uri, caller_id))
 
     async def launch(**kwargs):
@@ -3131,9 +3131,9 @@ async def test_factory_worker_permission_defaults_reuse_project_activity(
     state,
 ):
     # Guards worker Lead reads; missed because admission and inheritance checked separately.
-    from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
     from tests._helpers.statements import recorded_statements
     from tests.server.helpers import FakeSandboxLauncher
     from tests.server.routes.test_factory_identity_sessions import _project_with_identity
@@ -3249,7 +3249,7 @@ async def test_a_planted_reported_mode_does_not_skip_approval_for_nested_agents(
     SqlAlchemyPermissionStore(db_uri).grant("bob", session_id, LEVEL_EDIT)
     planted = await creator_client.patch(
         f"/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.codex_native.approval_mode": "full-access"}},
+        json={"labels": {"pantheon.codex_native.approval_mode": "full-access"}},
         headers={"X-Forwarded-Email": "bob"},
     )
     assert planted.status_code == 200, planted.text
@@ -3283,7 +3283,7 @@ async def test_any_spec_permission_setting_keeps_the_creators_mode_out(config, l
     """A worker spec that sets any permission key, even to its default, keeps its own mode."""
     from types import SimpleNamespace
 
-    from omnigent.server.routes._sessions.orchestration import _spec_leaves_permission_mode_open
+    from pantheon.server.routes._sessions.orchestration import _spec_leaves_permission_mode_open
 
     spec = SimpleNamespace(executor=SimpleNamespace(config=config))
     assert _spec_leaves_permission_mode_open(spec) is leaves_open
@@ -3294,8 +3294,8 @@ async def test_a_worker_whose_spec_cannot_be_read_keeps_its_agent_default(
     creator_client, auth_app, db_uri, monkeypatch
 ):
     """A worker spec the server can't read might set its own mode, so the creator's isn't used."""
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.runtime.agent_cache import AgentCache
+    from pantheon.server.routes.sessions import routes_core
     from tests._helpers.session import post_session_bundle
     from tests.server.helpers import build_agent_bundle
 
@@ -3333,11 +3333,11 @@ async def test_a_worker_whose_spec_cannot_be_read_keeps_its_agent_default(
     assert worker.terminal_launch_args is None
 
 
-_CLAUDE_AUTO_PARENT = ("claude-native", {"omnigent.claude_native.permission_mode": "auto"}, None)
+_CLAUDE_AUTO_PARENT = ("claude-native", {"pantheon.claude_native.permission_mode": "auto"}, None)
 
 
 def _set_native_parent(db_uri, session_id, parent) -> None:
-    from omnigent.native.native_coding_agents import native_coding_agent_for_harness
+    from pantheon.native.native_coding_agents import native_coding_agent_for_harness
 
     harness, labels, launch_args = parent
     store = SqlAlchemyConversationStore(db_uri)
@@ -3414,7 +3414,7 @@ async def test_custom_native_parent_passes_on_its_mode(auth_client, peers, db_ur
     parent_id = uploaded.json()["session_id"]
     store = SqlAlchemyConversationStore(db_uri)
     assert WRAPPER_LABEL_KEY not in store.get_conversation(parent_id).labels
-    store.set_labels(parent_id, {"omnigent.claude_native.permission_mode": "auto"})
+    store.set_labels(parent_id, {"pantheon.claude_native.permission_mode": "auto"})
     worker_agent_id = await _upload_native_worker(auth_client)
     result = json.loads(
         await execute_tool(
@@ -3474,7 +3474,7 @@ async def test_uploaded_child_starts_in_its_parents_permission_mode(
 async def test_added_agent_and_independent_worker_inheritance(
     auth_client, peers, db_uri, monkeypatch
 ):
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     source, _, _ = peers
     _set_native_parent(db_uri, source["id"], _CLAUDE_AUTO_PARENT)
@@ -3545,7 +3545,7 @@ async def test_created_session_refuses_an_unusable_permission_mode(
 async def test_created_session_starts_as_a_run_of_a_saved_workflow(
     auth_client, peers, monkeypatch, placement
 ):
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     source, _, _ = peers
     worker_agent_id = await _upload_native_worker(auth_client)
@@ -3643,9 +3643,9 @@ async def test_managed_creation_uses_default_provider_and_saves_private_first_ta
     import asyncio
     from dataclasses import replace
 
-    from omnigent.server.managed_hosts import parse_sandbox_config
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.sharing_settings import DefaultPublicSessions
+    from pantheon.server.managed_hosts import parse_sandbox_config
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.server.sharing_settings import DefaultPublicSessions
 
     source, _, _ = peers
     deployment = parse_sandbox_config(
@@ -3727,7 +3727,7 @@ async def test_cancelled_request_still_finishes_an_independent_create(
     """
     import asyncio
 
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
     from tests._helpers.polling import poll_until_async
 
     source, _, _ = peers
@@ -3896,7 +3896,7 @@ async def test_cancelled_child_create_is_removed_after_its_grant_lands(
 def _rows_for(db_uri, model, conversation_id):
     from sqlalchemy import func, select
 
-    from omnigent.db.utils import get_or_create_engine
+    from pantheon.db.utils import get_or_create_engine
 
     with get_or_create_engine(db_uri).connect() as connection:
         return connection.execute(
@@ -3922,14 +3922,14 @@ async def test_cancelled_child_create_settles_its_first_input_writes(
     from sqlalchemy import event, select
     from sqlalchemy.orm import Session
 
-    from omnigent.db.db_models import (
+    from pantheon.db.db_models import (
         SqlConversation,
         SqlConversationItem,
         SqlConversationLabel,
         SqlSessionJournalEntry,
     )
-    from omnigent.server.startup_inputs import STARTUP_LABEL
-    from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+    from pantheon.server.startup_inputs import STARTUP_LABEL
+    from pantheon.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
 
     source, target, _ = peers
     started, landed, deleted = threading.Event(), threading.Event(), threading.Event()
@@ -3986,7 +3986,7 @@ async def test_cancelled_child_create_settles_its_first_input_writes(
 
         # With no runner to dispatch to, the child appends the seed itself.
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions._get_runner_client", AsyncMock(return_value=None)
+            "pantheon.server.routes.sessions._get_runner_client", AsyncMock(return_value=None)
         )
         body = {
             "agent_id": source["agent_id"],
@@ -4053,9 +4053,9 @@ class _ListLabelSelection:
 
     def validate(self, request, services, *, spec, user_id):
         if "revoked" in services:
-            from omnigent.errors import ErrorCode, OmnigentError
+            from pantheon.errors import ErrorCode, PantheonError
 
-            raise OmnigentError("revoked", code=ErrorCode.FORBIDDEN)
+            raise PantheonError("revoked", code=ErrorCode.FORBIDDEN)
         return tuple(services)
 
     def session_labels(self, services):
@@ -4076,8 +4076,8 @@ async def test_managed_worker_starts_with_the_source_mcp_services(
     import asyncio
     from dataclasses import replace
 
-    from omnigent.server.managed_hosts import parse_sandbox_config
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.managed_hosts import parse_sandbox_config
+    from pantheon.server.routes.sessions import routes_core
 
     source, _, _ = peers
     store = SqlAlchemyConversationStore(db_uri)
@@ -4124,7 +4124,7 @@ async def test_managed_creation_requires_launchable_provider(
 ):
     from dataclasses import replace
 
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     source, _, _ = peers
     deployment = auth_app.state.sandbox_config
@@ -4154,7 +4154,7 @@ async def test_managed_creation_requires_launchable_provider(
 async def test_orchestrated_endpoint_requires_source(
     auth_client, auth_app, peers, monkeypatch, chrome_browser
 ):
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     source, _, _ = peers
     if chrome_browser:
@@ -4174,7 +4174,7 @@ async def test_orchestrated_endpoint_requires_source(
 async def test_startup_queue_admission_and_replay(
     auth_client, auth_app, peers, db_uri, monkeypatch, before_admission
 ):
-    from omnigent.server.startup_inputs import STARTUP_LABEL
+    from pantheon.server.startup_inputs import STARTUP_LABEL
 
     source, target, captured = peers
     store = SqlAlchemyConversationStore(db_uri)
@@ -4221,10 +4221,10 @@ async def test_peer_message_readdresses_across_replicas(
 ):
     import httpx
 
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER, open_server_client
-    from omnigent.runner._entry import _RunnerDatabricksAuth
-    from omnigent.server.routes import _host_launch, sessions
-    from omnigent.server.routes._sessions.helpers import _get_runner_client_impl
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER, open_server_client
+    from pantheon.runner._entry import _RunnerDatabricksAuth
+    from pantheon.server.routes import _host_launch, sessions
+    from pantheon.server.routes._sessions.helpers import _get_runner_client_impl
     from tests.server.integration.test_sessions_permissions import _register_online_host
 
     stack = two_replica_stack
@@ -4257,19 +4257,19 @@ async def test_peer_message_readdresses_across_replicas(
         side = await _create_session_as(stack.tunnel_client, "", "alice")
         _bind_runner(db_uri, side["id"])
         stack.conv_store.set_labels(
-            side["id"], {"omnigent.side_chat": "1", "omnigent.side_chat.source_id": target["id"]}
+            side["id"], {"pantheon.side_chat": "1", "pantheon.side_chat.source_id": target["id"]}
         )
         target = side
     captured.clear()
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", "sender-host")
+    monkeypatch.setenv("PANTHEON_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("PANTHEON_RUNNER_SLICE_KEY", "sender-host")
     received = []
     transports = [
         httpx.ASGITransport(app=app) for app in (stack.keyless_replica, stack.tunnel_replica)
     ]
 
     async def ingress(request):
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(PANTHEON_SLICE_KEY_HEADER)
         on_target = key is None if legacy_host else key == host_id
         response = await transports[int(on_target)].handle_async_request(request)
         await response.aread()
@@ -4283,7 +4283,7 @@ async def test_peer_message_readdresses_across_replicas(
         transport=httpx.MockTransport(ingress),
     ) as client:
         result = await _send(client, source, target)
-        assert client.headers[OMNIGENT_SLICE_KEY_HEADER] == "sender-host"
+        assert client.headers[PANTHEON_SLICE_KEY_HEADER] == "sender-host"
     assert result.get("queued") is True, result
     posts = [(key, status) for method, path, key, status in received if method == "POST"]
     # The first attempt uses the sender's key; a refusal re-resolves the target's host.
@@ -4305,14 +4305,14 @@ async def test_sub_agent_requests_are_keyed_by_its_host_across_replicas(
 ):
     import httpx
 
-    from omnigent import session_host
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER, open_server_client
-    from omnigent.runner._entry import _RunnerDatabricksAuth
-    from omnigent.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
-    from omnigent.server.routes import _host_launch, sessions
-    from omnigent.server.routes._sessions import orchestration
-    from omnigent.server.routes._sessions.helpers import _get_runner_client_impl
-    from omnigent.stores.host_store import HostStore
+    from pantheon import session_host
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER, open_server_client
+    from pantheon.runner._entry import _RunnerDatabricksAuth
+    from pantheon.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
+    from pantheon.server.routes import _host_launch, sessions
+    from pantheon.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions.helpers import _get_runner_client_impl
+    from pantheon.stores.host_store import HostStore
     from tests.server.integration.test_sessions_permissions import _register_online_host
 
     stack = two_replica_stack
@@ -4348,10 +4348,10 @@ async def test_sub_agent_requests_are_keyed_by_its_host_across_replicas(
         if force:
             forced_wakes.append(woken_host_id)
 
-    monkeypatch.setattr("omnigent.server.managed_hosts.resume_managed_host", count_wake)
+    monkeypatch.setattr("pantheon.server.managed_hosts.resume_managed_host", count_wake)
     captured.clear()
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", "parent-host")
+    monkeypatch.setenv("PANTHEON_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("PANTHEON_RUNNER_SLICE_KEY", "parent-host")
     transports = [
         httpx.ASGITransport(app=app) for app in (stack.keyless_replica, stack.tunnel_replica)
     ]
@@ -4360,7 +4360,7 @@ async def test_sub_agent_requests_are_keyed_by_its_host_across_replicas(
     current_round = 0
 
     async def ingress(request):
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(PANTHEON_SLICE_KEY_HEADER)
         on_target = key == host_id
         response = await transports[int(on_target)].handle_async_request(request)
         await response.aread()
@@ -4412,15 +4412,15 @@ async def test_managed_create_is_addressed_before_provisioning(
 
     import httpx
 
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER, open_server_client
-    from omnigent.runner._entry import _RunnerDatabricksAuth
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER, open_server_client
+    from pantheon.runner._entry import _RunnerDatabricksAuth
+    from pantheon.server.routes.sessions import routes_core
 
     stack = two_replica_stack
     source = await _create_session_as(stack.keyless_client, "", "alice")
     headers = {"X-Forwarded-Email": "alice", **_bind_runner(db_uri, source["id"])}
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", "sender-host")
+    monkeypatch.setenv("PANTHEON_HOST_SLICE_KEY_ENABLED", "1")
+    monkeypatch.setenv("PANTHEON_RUNNER_SLICE_KEY", "sender-host")
     launched = asyncio.Event()
     captured = {}
 
@@ -4435,7 +4435,7 @@ async def test_managed_create_is_addressed_before_provisioning(
     reserved = []
 
     async def ingress(request):
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(PANTHEON_SLICE_KEY_HEADER)
         if request.method == "POST":
             body = json.loads(request.content)
             assert key == body["host_id"] and key != "sender-host"
@@ -4469,7 +4469,7 @@ async def test_managed_create_is_addressed_before_provisioning(
     assert reserved == [captured["host_id"]]
     assert captured["host_registry"] is stack.tunnel_replica.state.host_registry
     worker = stack.conv_store.get_conversation(result["conversation_id"])
-    assert worker.labels["omnigent.sandbox.requested_host_id"] == reserved[0]
+    assert worker.labels["pantheon.sandbox.requested_host_id"] == reserved[0]
     pending = stack.conv_store.list_pending_inputs(worker.id)
     assert len(pending) == 1
     assert (
@@ -4486,10 +4486,10 @@ async def test_same_host_creation_across_replicas(
 ):
     import httpx
 
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER, open_server_client
-    from omnigent.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
-    from omnigent.runner._entry import _RunnerDatabricksAuth
-    from omnigent.server.routes import _host_launch
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER, open_server_client
+    from pantheon.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
+    from pantheon.runner._entry import _RunnerDatabricksAuth
+    from pantheon.server.routes import _host_launch
     from tests.server.integration.test_sessions_permissions import _register_online_host
 
     stack = two_replica_stack
@@ -4530,15 +4530,15 @@ async def test_same_host_creation_across_replicas(
 
     monkeypatch.setattr(stack.tunnel_replica.state.host_registry, "send_text", answer_host)
     monkeypatch.setattr(_host_launch, "_host_sharded", routing != "offline")
-    monkeypatch.setenv("OMNIGENT_HOST_SLICE_KEY_ENABLED", "0" if routing == "keyless" else "1")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SLICE_KEY", host_id)
+    monkeypatch.setenv("PANTHEON_HOST_SLICE_KEY_ENABLED", "0" if routing == "keyless" else "1")
+    monkeypatch.setenv("PANTHEON_RUNNER_SLICE_KEY", host_id)
     transports = [
         httpx.ASGITransport(app=app) for app in (stack.keyless_replica, stack.tunnel_replica)
     ]
     posts = []
 
     async def ingress(request):
-        key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+        key = request.headers.get(PANTHEON_SLICE_KEY_HEADER)
         on_target = key is None if routing in {"keyless", "wrong_replica"} else key == host_id
         response = await transports[int(on_target)].handle_async_request(request)
         await response.aread()
@@ -4610,9 +4610,9 @@ async def test_same_host_creation_across_replicas(
 async def test_nested_agent_gate_tracks_request_context_before_creation(
     auth_client, auth_app, peers, db_uri, monkeypatch, entry
 ):
-    from omnigent.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.sharing_settings import DefaultPublicSessions
+    from pantheon.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.server.sharing_settings import DefaultPublicSessions
     from tests.server.integration.test_sessions_permissions import (
         _register_online_host,
         build_agent_bundle,
@@ -4743,7 +4743,7 @@ async def test_nested_agent_gate_tracks_request_context_before_creation(
 async def test_siblings_are_private_roots_and_owner_only_in_lists(
     auth_client, auth_app, peers, db_uri, bundled, monkeypatch
 ):
-    from omnigent.server.sharing_settings import DefaultPublicSessions
+    from pantheon.server.sharing_settings import DefaultPublicSessions
     from tests.server.integration.test_sessions_permissions import build_agent_bundle
 
     source, target, _ = peers
@@ -4763,7 +4763,7 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     metadata = {"sibling_source_id": source["id"], "title": "Private sibling"}
     # Leave a distinct timestamp between the target and sibling for the side chat.
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch",
+        "pantheon.stores.conversation_store.sqlalchemy_store.now_epoch",
         lambda: max(source["created_at"], target["created_at"]) + 2,
     )
     if bundled:
@@ -4789,7 +4789,7 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     sibling = store.get_conversation(sibling_id)
     assert sibling.parent_conversation_id is None and sibling.root_conversation_id == sibling.id
     assert sibling.family_id == source["id"]
-    assert "omnigent.session_family_id" not in sibling.labels
+    assert "pantheon.session_family_id" not in sibling.labels
     assert [grant.user_id for grant in permissions.list_for_session(sibling_id)[0]] == ["alice"]
     assert store.list_child_conversation_ids_by_parent([source["id"]])[source["id"]] == []
     renamed = await auth_client.patch(
@@ -4816,12 +4816,12 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     assert {row["id"] for row in expanded.json()["data"]} == {source["id"], sibling_id}
     assert expanded.json()["page_boundary"]["id"] == sibling_id
     # Filtering a cursor side chat must not move the boundary into appended family context.
-    from omnigent.server.auth import LEVEL_OWNER
-    from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY
+    from pantheon.server.auth import LEVEL_OWNER
+    from pantheon.stores.conversation_store import SIDE_CHAT_LABEL_KEY
 
     with monkeypatch.context() as clock:
         clock.setattr(
-            "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch",
+            "pantheon.stores.conversation_store.sqlalchemy_store.now_epoch",
             lambda: sibling.created_at - 1,
         )
         hidden = store.create_conversation(
@@ -4847,7 +4847,7 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     }
     assert {row["id"] for row in filtered["data"]} == {source["id"], sibling_id, last_listed.id}
     pinned = await auth_client.patch(
-        f"/v1/sessions/{sibling_id}", json={"labels": {"omnigent.pinned": "1"}}
+        f"/v1/sessions/{sibling_id}", json={"labels": {"pantheon.pinned": "1"}}
     )
     assert pinned.status_code == 200, pinned.text
     for expand in (False, True):
@@ -4872,7 +4872,7 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
         after = page["last_id"]
     assert len(ids) == len(set(ids))
     assert {source["id"], sibling_id} <= set(ids)
-    for pin_request in ({"family_pinned": True}, {"labels": {"omnigent.pinned": "1"}}):
+    for pin_request in ({"family_pinned": True}, {"labels": {"pantheon.pinned": "1"}}):
         refused_pin = await auth_client.patch(
             f"/v1/sessions/{source['id']}", json={**pin_request, "reasoning_effort": "bogus"}
         )
@@ -4885,7 +4885,7 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     assert snapshot.status_code == 200
     assert not snapshot.json().get("family")
     assert "family_id" not in snapshot.json()
-    assert "omnigent.session_family_id" not in snapshot.json()["labels"]
+    assert "pantheon.session_family_id" not in snapshot.json()["labels"]
     response = await auth_client.patch(
         f"/v1/sessions/{source['id']}", json={"family_id": sibling_id}
     )
@@ -4923,8 +4923,8 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
     assert from_side.status_code == 201, from_side.text
     assert store.get_conversation(from_side.json()["id"]).family_id == source["id"]
 
-    monkeypatch.setattr("omnigent.server.routes.sessions.routes_core._SESSION_LIST_BATCH_SIZE", 2)
-    monkeypatch.setattr("omnigent.server.session_families._FAMILY_GRANT_BATCH_SIZE", 2)
+    monkeypatch.setattr("pantheon.server.routes.sessions.routes_core._SESSION_LIST_BATCH_SIZE", 2)
+    monkeypatch.setattr("pantheon.server.session_families._FAMILY_GRANT_BATCH_SIZE", 2)
     list_grants = SqlAlchemyPermissionStore.list_for_sessions
     grant_sizes = []
     is_admin = SqlAlchemyPermissionStore.is_admin
@@ -4983,9 +4983,9 @@ async def test_siblings_are_private_roots_and_owner_only_in_lists(
 async def test_sibling_destination_policy_is_enforced_before_creation(
     auth_client, auth_app, peers, db_uri, monkeypatch, policy, target, allowed, transport
 ):
-    from omnigent.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.sharing_settings import SiblingSessionDestinations
+    from pantheon.host.frames import HostLaunchRunnerFrame, HostStatFrame, decode_host_frame
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.server.sharing_settings import SiblingSessionDestinations
     from tests.server.integration.test_sessions_permissions import _register_online_host
 
     source, _, _ = peers
@@ -5045,7 +5045,7 @@ async def test_sibling_destination_policy_is_enforced_before_creation(
             },
         )
     elif transport == "orchestrated":
-        from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
+        from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
 
         # Runners identify the source through the header; the server derives placement.
         for key in ("sibling_source_id", "host_id", "workspace"):
@@ -5082,7 +5082,7 @@ async def test_sibling_destination_policy_is_enforced_before_creation(
 async def test_sibling_destination_policy_checks_runner_reassignment(
     auth_client, auth_app, peers, db_uri, policy, binding, enabled, allowed
 ):
-    from omnigent.server.sharing_settings import SiblingSessionDestinations
+    from pantheon.server.sharing_settings import SiblingSessionDestinations
 
     source, target, captured = peers
     store = SqlAlchemyConversationStore(db_uri)
@@ -5137,7 +5137,7 @@ async def test_family_project_removal_precedes_archive(auth_client, peers, db_ur
     store = SqlAlchemyConversationStore(db_uri)
     pinned = await auth_client.patch(
         f"/v1/sessions/{source['id']}",
-        json={"labels": {"omnigent.pinned": "1" * 300}, "title": "Pinned family"},
+        json={"labels": {"pantheon.pinned": "1" * 300}, "title": "Pinned family"},
     )
     assert pinned.status_code == 200, pinned.text
     assert pinned.json()["title"] == "Pinned family"
@@ -5145,29 +5145,29 @@ async def test_family_project_removal_precedes_archive(auth_client, peers, db_ur
         snapshot = (await auth_client.get(f"/v1/sessions/{session_id}")).json()
         assert snapshot["family"]["pinned_at"] == "1" * 256
     # A legacy personal pin must not divert the representative's family action.
-    from omnigent.stores.conversation_store import pinned_label_key
+    from pantheon.stores.conversation_store import pinned_label_key
 
     cleared = await auth_client.patch(
-        f"/v1/sessions/{source['id']}", json={"labels": {"omnigent.pinned": ""}}
+        f"/v1/sessions/{source['id']}", json={"labels": {"pantheon.pinned": ""}}
     )
     assert cleared.status_code == 200, cleared.text
     store.set_labels(source["id"], {pinned_label_key("alice"): "old-pin"})
     repinned = await auth_client.patch(
-        f"/v1/sessions/{source['id']}", json={"labels": {"omnigent.pinned": "42"}}
+        f"/v1/sessions/{source['id']}", json={"labels": {"pantheon.pinned": "42"}}
     )
     assert repinned.status_code == 200, repinned.text
     assert repinned.json()["family"]["pinned_at"] == "42"
     unpinned = await auth_client.patch(
-        f"/v1/sessions/{source['id']}", json={"labels": {"omnigent.pinned": ""}}
+        f"/v1/sessions/{source['id']}", json={"labels": {"pantheon.pinned": ""}}
     )
     assert unpinned.status_code == 200, unpinned.text
     assert not unpinned.json()["family"]["pinned"]
-    assert "omnigent.pinned" not in unpinned.json()["labels"]
+    assert "pantheon.pinned" not in unpinned.json()["labels"]
     assert pinned_label_key("alice") not in store.get_conversation(source["id"]).labels
     pins = (await auth_client.get("/v1/sessions", params={"pinned": True})).json()["data"]
     assert source["id"] not in {row["id"] for row in pins}
     repinned = await auth_client.patch(
-        f"/v1/sessions/{source['id']}", json={"labels": {"omnigent.pinned": "42"}}
+        f"/v1/sessions/{source['id']}", json={"labels": {"pantheon.pinned": "42"}}
     )
     assert repinned.status_code == 200, repinned.text
     store.set_conversation_project(source["id"], "a" * 32)
@@ -5199,7 +5199,7 @@ async def test_family_project_removal_precedes_archive(auth_client, peers, db_ur
     assert snapshot["family"]["representative_id"] == source["id"]
 
     unpinned = await auth_client.patch(
-        f"/v1/sessions/{source['id']}", json={"labels": {"omnigent.pinned": ""}}
+        f"/v1/sessions/{source['id']}", json={"labels": {"pantheon.pinned": ""}}
     )
     assert unpinned.status_code == 200, unpinned.text
     for session_id in (source["id"], sibling_id):
@@ -5215,13 +5215,13 @@ async def test_family_project_removal_precedes_archive(auth_client, peers, db_ur
 async def test_scripted_host_worktree_respects_ownership_and_policy(
     auth_client, auth_app, peers, db_uri, monkeypatch, scenario, nested
 ):
-    from omnigent.host.frames import (
+    from pantheon.host.frames import (
         HostCreateWorktreeFrame,
         HostLaunchRunnerFrame,
         HostStatFrame,
         decode_host_frame,
     )
-    from omnigent.server.sharing_settings import SiblingSessionDestinations
+    from pantheon.server.sharing_settings import SiblingSessionDestinations
     from tests.server.integration.test_sessions_permissions import _register_online_host
 
     source, _, _ = peers
@@ -5308,9 +5308,9 @@ async def test_scripted_host_worktree_respects_ownership_and_policy(
 async def test_scripted_pr_link_checks_source_and_target(
     auth_client, auth_app, peers, db_uri, monkeypatch, scenario
 ):
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.server.routes import _host_filesystem
-    from omnigent.server.routes.sessions import routes_resources
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.server.routes import _host_filesystem
+    from pantheon.server.routes.sessions import routes_resources
     from tests.server.integration.test_sessions_permissions import _register_online_host
 
     source, target, _ = peers
@@ -5333,7 +5333,7 @@ async def test_scripted_pr_link_checks_source_and_target(
 
     # Exercise the host fallback after the remote runner reports it is offline.
     async def offline_runner(*args, **kwargs):
-        raise OmnigentError("Runner offline", code=ErrorCode.RUNNER_UNAVAILABLE)
+        raise PantheonError("Runner offline", code=ErrorCode.RUNNER_UNAVAILABLE)
 
     monkeypatch.setattr(routes_resources, "_get_runner_client_for_resource_access", offline_runner)
     captured = []

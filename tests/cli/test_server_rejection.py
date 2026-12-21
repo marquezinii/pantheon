@@ -9,10 +9,10 @@ from collections.abc import Iterator
 import click
 import httpx
 import pytest
-from omnigent_client._errors import OmnigentError, RateLimitedError
+from pantheon_client._errors import PantheonError, RateLimitedError
 
-from omnigent import server_rejection as server_rejection_module
-from omnigent.server_rejection import (
+from pantheon import server_rejection as server_rejection_module
+from pantheon.server_rejection import (
     BAN_DETAIL,
     BANNED_EXIT_CODE,
     RATE_LIMIT_RETRY_BUDGET_S,
@@ -26,7 +26,7 @@ from omnigent.server_rejection import (
     transient_server_error,
     transport_failure_of,
 )
-from omnigent.util import http_retry
+from pantheon.util import http_retry
 
 
 def _response(status: int, body: object, headers: dict[str, str] | None = None) -> httpx.Response:
@@ -99,8 +99,8 @@ def test_rejection_of_follows_the_cause_chain_and_sdk_errors() -> None:
     assert rejection_of(RateLimitedError("slow down", 429, "")) == ServerRejection(
         banned=False, message="Rate limited by the server; retry shortly."
     )
-    assert rejection_of(OmnigentError(str({"detail": BAN_DETAIL}), 403, "")) == banned
-    assert rejection_of(OmnigentError("forbidden", 403, "")) is None
+    assert rejection_of(PantheonError(str({"detail": BAN_DETAIL}), 403, "")) == banned
+    assert rejection_of(PantheonError("forbidden", 403, "")) is None
     assert rejection_of(click.ClickException("No server configured.")) is None
 
 
@@ -119,7 +119,7 @@ def test_rejection_of_reports_a_gateway_or_availability_status_as_transient(stat
 
     assert transient_server_error(response) == expected
     assert rejection_of(error) == expected
-    assert rejection_of(OmnigentError("unavailable", status, "")) == ServerRejection(
+    assert rejection_of(PantheonError("unavailable", status, "")) == ServerRejection(
         banned=False, message=f"Server unavailable ({status}); retry shortly."
     )
     assert expected.exit_code == RATE_LIMITED_EXIT_CODE
@@ -363,13 +363,13 @@ def test_setting_the_stop_ends_a_wait_without_a_resend() -> None:
 
 
 def test_cli_help_documents_the_rejection_exit_codes() -> None:
-    """``omnigent --help`` names both exit codes so scripts can act on them.
+    """``pantheon --help`` names both exit codes so scripts can act on them.
 
     :returns: None.
     """
     from click.testing import CliRunner
 
-    from omnigent.cli import cli
+    from pantheon.cli import cli
 
     result = CliRunner().invoke(cli, ["--help"])
 
@@ -386,9 +386,9 @@ def test_a_read_rides_out_a_gateway_error_only_with_the_feature(
     on: bool,
 ) -> None:
     if on:
-        monkeypatch.setenv("OMNIGENT_FEATURES", "transient_error_retries")
+        monkeypatch.setenv("PANTHEON_FEATURES", "transient_error_retries")
     else:
-        monkeypatch.delenv("OMNIGENT_FEATURES", raising=False)
+        monkeypatch.delenv("PANTHEON_FEATURES", raising=False)
     client, bodies = _scripted_client((502, {}), (503, {}))
 
     response = client.get("/v1/sessions/s1")
@@ -401,7 +401,7 @@ def test_a_read_rides_out_a_gateway_error_only_with_the_feature(
 def test_with_the_feature_an_unkeyed_write_is_not_resent_after_a_gateway_error(
     virtual_time: _VirtualTime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_FEATURES", "transient_error_retries")
+    monkeypatch.setenv("PANTHEON_FEATURES", "transient_error_retries")
     client, bodies = _scripted_client((502, {}))
 
     response = client.post("/v1/sessions/s1/events", json={"text": "hi"})
@@ -412,7 +412,7 @@ def test_with_the_feature_an_unkeyed_write_is_not_resent_after_a_gateway_error(
 def test_with_the_feature_a_reset_lookup_is_sent_again(
     virtual_time: _VirtualTime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_FEATURES", "transient_error_retries")
+    monkeypatch.setenv("PANTHEON_FEATURES", "transient_error_retries")
     sent: list[int] = []
 
     def send() -> httpx.Response:
@@ -430,7 +430,7 @@ def test_with_the_feature_a_redirected_write_is_not_resent_after_a_connect_failu
     virtual_time: _VirtualTime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # The POST was taken before the redirect; a failed redirected GET says nothing else.
-    monkeypatch.setenv("OMNIGENT_FEATURES", "transient_error_retries")
+    monkeypatch.setenv("PANTHEON_FEATURES", "transient_error_retries")
     posts: list[int] = []
 
     def handler(request: httpx.Request) -> httpx.Response:

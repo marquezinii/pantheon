@@ -1,4 +1,4 @@
-"""Tests for the profile-config and interactive flows in :mod:`omnigent.onboarding.setup`.
+"""Tests for the profile-config and interactive flows in :mod:`pantheon.onboarding.setup`.
 
 ``test_setup.py`` covers env hygiene, CLI discovery and workspace login. This
 module covers the ``~/.databrickscfg`` helpers, profile classification, the
@@ -19,8 +19,8 @@ from pathlib import Path
 import pytest
 from rich.console import Console
 
-from omnigent.onboarding import setup as setup_mod
-from omnigent.onboarding.setup import (
+from pantheon.onboarding import setup as setup_mod
+from pantheon.onboarding.setup import (
     SKIP_ENV_VAR,
     ProfileSpec,
     _alias_profile,
@@ -45,9 +45,9 @@ _CLI = "/usr/bin/databricks"
 @pytest.fixture()
 def catalog(monkeypatch: pytest.MonkeyPatch) -> tuple[ProfileSpec, ...]:
     """Stub the internal-beta catalog with two known profiles."""
-    stub = types.ModuleType("omnigent.onboarding.internal_beta")
+    stub = types.ModuleType("pantheon.onboarding.internal_beta")
     stub.DEFAULT_PROFILES = (_OSS, _JIRA)  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "omnigent.onboarding.internal_beta", stub)
+    monkeypatch.setitem(sys.modules, "pantheon.onboarding.internal_beta", stub)
     return stub.DEFAULT_PROFILES  # type: ignore[attr-defined]
 
 
@@ -201,7 +201,7 @@ def test_derive_profile_name_falls_back_when_url_has_no_host(
 
 def test_derive_profile_name_without_internal_beta_module(monkeypatch: pytest.MonkeyPatch) -> None:
     # ``None`` in sys.modules makes the import raise, like the OSS build.
-    monkeypatch.setitem(sys.modules, "omnigent.onboarding.internal_beta", None)
+    monkeypatch.setitem(sys.modules, "pantheon.onboarding.internal_beta", None)
 
     assert _derive_workspace_profile_name("https://oss.example.com", {}) == "oss"
 
@@ -500,7 +500,7 @@ def test_maybe_run_aliases_silently_without_prompting(
     maybe_run_onboarding()
 
     assert aliased == [("mine", "oss")]
-    assert "aliased 1 existing profile(s) to Omnigent names: oss" in capsys.readouterr().out
+    assert "aliased 1 existing profile(s) to Pantheon names: oss" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("answer", ["", "y", "YES"])
@@ -519,7 +519,7 @@ def test_maybe_run_delegates_to_onboarding_on_consent(
     maybe_run_onboarding()
 
     assert ran == [True]
-    assert "Omnigent needs Databricks profiles: oss, jira" in capsys.readouterr().out
+    assert "Pantheon needs Databricks profiles: oss, jira" in capsys.readouterr().out
 
 
 def test_maybe_run_lists_wrong_host_profiles_and_prints_hint_on_decline(

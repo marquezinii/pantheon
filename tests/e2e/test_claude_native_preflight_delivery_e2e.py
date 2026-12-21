@@ -14,7 +14,7 @@ from typing import Any, cast
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
+import pantheon.harnesses.claude_native.forwarder as forwarder
 
 
 class _FailFirstAuth(httpx.Auth):

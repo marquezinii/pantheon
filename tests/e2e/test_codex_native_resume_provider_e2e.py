@@ -1,6 +1,6 @@
 """A connected-host Codex restart respects the current configured provider.
 
-Real Omnigent server/runner processes, Codex and tmux exercise fresh launch,
+Real Pantheon server/runner processes, Codex and tmux exercise fresh launch,
 runner restart, and terminal reattachment. Both model endpoints are local.
 The same test runs against main without calling any API introduced by the fix.
 """
@@ -20,15 +20,15 @@ import httpx
 import pytest
 import yaml
 
-from omnigent._wrapper_labels import (
+from pantheon._wrapper_labels import (
     CODEX_NATIVE_WRAPPER_VALUE,
     UI_MODE_LABEL_KEY,
     UI_MODE_TERMINAL_VALUE,
     WRAPPER_LABEL_KEY,
 )
-from omnigent.harnesses.codex_native.app_server import client_for_transport
-from omnigent.harnesses.codex_native.bridge import read_bridge_state
-from omnigent.harnesses.codex_native.main import _materialize_codex_agent_spec
+from pantheon.harnesses.codex_native.app_server import client_for_transport
+from pantheon.harnesses.codex_native.bridge import read_bridge_state
+from pantheon.harnesses.codex_native.main import _materialize_codex_agent_spec
 from tests._helpers.live_server import terminate_process
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle, send_user_text
@@ -125,7 +125,7 @@ def test_connected_codex_resume_routes_to_configured_provider(
         if key in {"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     }
     native_env = {
-        "OMNIGENT_CONFIG_HOME": str(config_root),
+        "PANTHEON_CONFIG_HOME": str(config_root),
         "CODEX_HOME": str(source_home),
     }
     with (
@@ -140,10 +140,10 @@ def test_connected_codex_resume_routes_to_configured_provider(
             base_url=stack.base_url,
             trust_env=False,
             timeout=60,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
-        state_root = stack.runner_home / ".omnigent" / "codex-native"
+        state_root = stack.runner_home / ".pantheon" / "codex-native"
         stack.start_runner(env=native_env, cwd=_REPO_ROOT)
         spec = yaml.safe_load(_materialize_codex_agent_spec(tmp_path, model=_MODEL).read_text())
         if selection == "agent-pinned":

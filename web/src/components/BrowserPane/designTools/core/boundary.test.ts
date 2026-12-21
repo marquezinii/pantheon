@@ -31,7 +31,7 @@ describe("design tools core", () => {
       );
       expect(platformOnly, path).toEqual([]);
     }
-    expect(source).not.toMatch(/omnigentDesktop/);
+    expect(source).not.toMatch(/pantheonDesktop/);
     // The page's operations are typed: how one is done in a page is its platform's.
     expect(source).not.toMatch(/executeJavaScript|Script\(/);
   });

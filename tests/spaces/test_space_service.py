@@ -11,26 +11,26 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runtime.space_data_stream import SpaceUpdateHub
-from omnigent.spaces import constraints as constraints_module
-from omnigent.spaces import documents as documents_module
-from omnigent.spaces import service as service_module
-from omnigent.spaces.constraints import ConstraintGuard, ConstraintViolation
-from omnigent.spaces.documents import StoreLimits, WriteOutcome
-from omnigent.spaces.service import (
+from pantheon.runtime.space_data_stream import SpaceUpdateHub
+from pantheon.spaces import constraints as constraints_module
+from pantheon.spaces import documents as documents_module
+from pantheon.spaces import service as service_module
+from pantheon.spaces.constraints import ConstraintGuard, ConstraintViolation
+from pantheon.spaces.documents import StoreLimits, WriteOutcome
+from pantheon.spaces.service import (
     FrontendRevisionChanged,
     SpaceError,
     SpaceService,
     SpaceViewer,
 )
-from omnigent.stores.space_store import (
+from pantheon.stores.space_store import (
     CapacityExceeded,
     Conflict,
     CorruptData,
     InvalidInput,
     NotFound,
 )
-from omnigent.stores.space_store.local import LocalSpaceFiles
+from pantheon.stores.space_store.local import LocalSpaceFiles
 from tests._helpers.file_access import posix_path
 from tests.spaces.conftest import (
     DATA_EDIT,
@@ -471,7 +471,7 @@ def test_a_data_read_check_needs_a_revision_id_its_publication_and_its_read_appr
     # What a push socket's subscribe is checked against before anything is read: the answers a
     # data.v1 read call gives, for each way the check can fail. Access is the real owner check,
     # with no grants: an outsider cannot read a private space.
-    from omnigent.spaces.access import PermissionStoreSpaceAccess
+    from pantheon.spaces.access import PermissionStoreSpaceAccess
 
     access = PermissionStoreSpaceAccess(spaces.store, None)
     service = SpaceService(spaces.store, access, SpaceViewer(person(1)), None)
@@ -900,7 +900,7 @@ def test_publishing_waits_out_a_discard_that_is_checking(
 ) -> None:
     # Another tab publishes while the discard has checked and is deleting: the publish
     # can't land between the two, so it is told the space is busy, not silently lost.
-    import omnigent.stores.space_store.local as local_module
+    import pantheon.stores.space_store.local as local_module
 
     monkeypatch.setattr(local_module, "_EXCLUSIVE_WAIT_S", 0.05)
     service = spaces.service()
@@ -1664,8 +1664,8 @@ def test_a_cascade_whose_deadline_passes_between_its_commits_is_finished_by_its_
     import os
     from types import SimpleNamespace
 
-    from omnigent.stores.space_store import deadline as deadline_module
-    from omnigent.stores.space_store.deadline import WriteDeadlineExceeded, write_fence
+    from pantheon.stores.space_store import deadline as deadline_module
+    from pantheon.stores.space_store.deadline import WriteDeadlineExceeded, write_fence
 
     service = spaces.service()
     rule = {

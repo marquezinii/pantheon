@@ -6,18 +6,18 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.entities.conversation import MessageData, NewConversationItem
-from omnigent.runtime import pending_inputs, session_stream
-from omnigent.server.routes._sessions.orchestration import (
+from pantheon.debug_logging import record_to_row
+from pantheon.entities.conversation import MessageData, NewConversationItem
+from pantheon.runtime import pending_inputs, session_stream
+from pantheon.server.routes._sessions.orchestration import (
     _persist_external_conversation_item,
     _record_native_input_lifecycle,
     _settle_undelivered_native_input,
 )
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.startup_inputs import STARTUP_LABEL
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.server.schemas import SessionEventInput
+from pantheon.server.startup_inputs import STARTUP_LABEL
+from pantheon.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.statements import recorded_statements
 
 
@@ -26,7 +26,7 @@ async def test_rejected_durable_input_restores_by_client_id_after_server_restart
     db_uri: str,
 ) -> None:
     store = SqlAlchemyConversationStore(db_uri)
-    conv = store.create_conversation(title="Test", labels={"omnigent.wrapper": "codex-native"})
+    conv = store.create_conversation(title="Test", labels={"pantheon.wrapper": "codex-native"})
     content = [{"type": "input_text", "text": "saved message"}]
     stable_id = "a" * 32
     store.append(
@@ -76,7 +76,7 @@ async def test_skipped_message_logs_committed_ids_once_and_keeps_enqueue_identit
     failed_append: bool,
 ) -> None:
     store = SqlAlchemyConversationStore(db_uri)
-    conv = store.create_conversation(title="Test", labels={"omnigent.wrapper": "claude-native-ui"})
+    conv = store.create_conversation(title="Test", labels={"pantheon.wrapper": "claude-native-ui"})
     private = "private text from the missing message"
     first = pending_inputs.record(
         conv.id,
@@ -181,7 +181,7 @@ async def test_follower_echo_classifies_held_inputs_from_the_rows_already_loaded
     store = SqlAlchemyConversationStore(db_uri)
     conv = store.create_conversation(
         title="Test",
-        labels={"omnigent.wrapper": "claude-native-ui", STARTUP_LABEL: "ready"},
+        labels={"pantheon.wrapper": "claude-native-ui", STARTUP_LABEL: "ready"},
     )
     awaiting_id = "a" * 32
     later_id = "b" * 32
@@ -261,7 +261,7 @@ async def test_lifecycle_without_a_native_record_has_a_stable_cause_class(
     with_client_id: bool,
 ) -> None:
     store = SqlAlchemyConversationStore(db_uri)
-    conv = store.create_conversation(title="Test", labels={"omnigent.wrapper": "codex-native"})
+    conv = store.create_conversation(title="Test", labels={"pantheon.wrapper": "codex-native"})
     first = pending_inputs.record(
         conv.id,
         [{"type": "input_text", "text": "missing"}],
@@ -361,7 +361,7 @@ async def test_uncertain_or_interrupted_input_does_not_report_missing_message(
     db_uri: str, caplog: pytest.LogCaptureFixture, interrupted: bool
 ) -> None:
     store = SqlAlchemyConversationStore(db_uri)
-    conv = store.create_conversation(title="Test", labels={"omnigent.wrapper": "claude-native-ui"})
+    conv = store.create_conversation(title="Test", labels={"pantheon.wrapper": "claude-native-ui"})
     first = pending_inputs.record(
         conv.id,
         [{"type": "input_text", "text": "original"}],
@@ -475,10 +475,10 @@ async def test_receipt_expiry_publishes_its_persisted_error_without_failing_a_la
 ) -> None:
     import asyncio
 
-    from omnigent.entities.conversation import ErrorData
-    from omnigent.server import startup_inputs
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.startup_inputs import ManagedStartupInputs, restore_pending_inputs
+    from pantheon.entities.conversation import ErrorData
+    from pantheon.server import startup_inputs
+    from pantheon.server.host_registry import HostRegistry
+    from pantheon.server.startup_inputs import ManagedStartupInputs, restore_pending_inputs
     from tests._helpers.polling import poll_until_async
 
     assert startup_inputs._RECEIPT_TIMEOUT_S == 600.0
@@ -511,7 +511,7 @@ async def test_receipt_expiry_publishes_its_persisted_error_without_failing_a_la
     monkeypatch.setattr(session_stream, "publish", observe_publish)
     store = SqlAlchemyConversationStore(db_uri)
     conv = store.create_conversation(
-        title="Receipt deadline", labels={"omnigent.wrapper": "codex-native"}
+        title="Receipt deadline", labels={"pantheon.wrapper": "codex-native"}
     )
     [queued] = store.append(
         conv.id,
@@ -539,7 +539,7 @@ async def test_receipt_expiry_publishes_its_persisted_error_without_failing_a_la
         return {"queued": True, "pending_id": pending}
 
     service.dispatch = dispatch
-    from omnigent.server.routes._sessions.helpers import (
+    from pantheon.server.routes._sessions.helpers import (
         _publish_status,
         _session_active_response_cache,
         _session_status_cache,

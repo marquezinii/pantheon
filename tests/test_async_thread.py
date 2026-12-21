@@ -14,7 +14,7 @@ async def test_sync_cleanup_keeps_loop_live_and_finishes_before_repeat_cancel(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Owned blocking cleanup survives cancellation without freezing the loop."""
-    from omnigent.inner.async_utils import run_sync_cleanup
+    from pantheon.inner.async_utils import run_sync_cleanup
 
     started = threading.Event()
     release = threading.Event()
@@ -90,7 +90,7 @@ async def test_sync_cleanup_cancellation_wins_over_worker_error(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A cleanup error is logged but cannot replace caller cancellation."""
-    from omnigent.inner.async_utils import run_sync_cleanup
+    from pantheon.inner.async_utils import run_sync_cleanup
 
     started = threading.Event()
     release = threading.Event()

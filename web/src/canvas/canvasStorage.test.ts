@@ -19,10 +19,10 @@ afterEach(() => {
 describe("canvas layout storage", () => {
   it("scopes the entry to the server identity and the viewer", () => {
     expect(canvasLayoutStorageKey("user_1")).toBe(
-      `omnigent:canvas-layout:${window.location.origin}:user_1`,
+      `pantheon:canvas-layout:${window.location.origin}:user_1`,
     );
     expect(canvasLayoutStorageKey(null)).toBe(
-      `omnigent:canvas-layout:${window.location.origin}:anonymous`,
+      `pantheon:canvas-layout:${window.location.origin}:anonymous`,
     );
   });
 
@@ -80,7 +80,7 @@ describe("canvas layout storage", () => {
 
   it("remembers the selected canvas per server and viewer", () => {
     expect(activeCanvasStorageKey("user_1")).toBe(
-      `omnigent:canvas-active:${window.location.origin}:user_1`,
+      `pantheon:canvas-active:${window.location.origin}:user_1`,
     );
     expect(readActiveCanvas("user_1")).toBeNull();
     writeActiveCanvas("proj_a", "user_1");

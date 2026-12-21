@@ -11,17 +11,17 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from omnigent.entities.session_resources import terminal_resource_id
-from omnigent.harness_aliases import NATIVE_HARNESSES, native_terminal_name
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.inner.databricks_executor import DatabricksAuthError
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.native import native_cost_popup
-from omnigent.runner.app import create_runner_app
-from omnigent.runner.native import orchestration as native_runtime
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.terminals import pane_reaper
-from omnigent.terminals.pane_reaper import (
+from pantheon.entities.session_resources import terminal_resource_id
+from pantheon.harness_aliases import NATIVE_HARNESSES, native_terminal_name
+from pantheon.harnesses.claude_native import bridge as claude_native_bridge
+from pantheon.inner.databricks_executor import DatabricksAuthError
+from pantheon.inner.terminal import TerminalInstance
+from pantheon.native import native_cost_popup
+from pantheon.runner.app import create_runner_app
+from pantheon.runner.native import orchestration as native_runtime
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.terminals import pane_reaper
+from pantheon.terminals.pane_reaper import (
     _DEFAULT_IDLE_TIMEOUT_S,
     _IDLE_TIMEOUT_ENV,
     NATIVE_PANE_TERMINAL_NAMES,
@@ -31,7 +31,7 @@ from omnigent.terminals.pane_reaper import (
     resolve_native_pane_idle_timeout_s,
     resolve_sub_agent_pane_idle_timeout_s,
 )
-from omnigent.terminals.registry import TerminalRegistry
+from pantheon.terminals.registry import TerminalRegistry
 from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
 

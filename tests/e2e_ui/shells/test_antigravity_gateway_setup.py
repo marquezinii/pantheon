@@ -1,6 +1,6 @@
 """Real setup -> local daemon -> runner -> agy, using a fake Gemini gateway.
 
-Run with OMNIGENT_E2E_ANTIGRAVITY=mock. The UI CI job installs pinned agy
+Run with PANTHEON_E2E_ANTIGRAVITY=mock. The UI CI job installs pinned agy
 1.5.2; this journey checks the backend used by a host-bound native chat.
 """
 
@@ -22,14 +22,14 @@ import psutil
 import pytest
 import yaml
 
-from omnigent.harnesses.antigravity_native.bridge import bridge_dir_for_bridge_id, read_tmux_info
+from pantheon.harnesses.antigravity_native.bridge import bridge_dir_for_bridge_id, read_tmux_info
 from tests._helpers.https_server import enable_https
 from tests._helpers.native_session import create_native_session
 
 pytestmark = [
     pytest.mark.skipif(
-        os.environ.get("OMNIGENT_E2E_ANTIGRAVITY") != "mock",
-        reason="set OMNIGENT_E2E_ANTIGRAVITY=mock; requires agy and tmux",
+        os.environ.get("PANTHEON_E2E_ANTIGRAVITY") != "mock",
+        reason="set PANTHEON_E2E_ANTIGRAVITY=mock; requires agy and tmux",
     ),
     pytest.mark.timeout(240),
 ]
@@ -82,7 +82,7 @@ def test_setup_gateway_reaches_real_agy_through_fresh_local_daemon(
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     if databricks:
-        shadow_package = workspace / "omnigent"
+        shadow_package = workspace / "pantheon"
         shadow_package.mkdir()
         (shadow_package / "__init__.py").write_text(
             "raise RuntimeError('The gateway supervisor imported workspace code')\n"
@@ -240,7 +240,7 @@ def test_setup_gateway_reaches_real_agy_through_fresh_local_daemon(
                             )
                             argument_key = fields["arguments"]
                             arguments = {
-                                fields["servername"]: "omnigent",
+                                fields["servername"]: "pantheon",
                                 fields["toolname"]: control_tools[stage],
                                 argument_key: (
                                     json.dumps(arguments)
@@ -298,15 +298,15 @@ def test_setup_gateway_reaches_real_agy_through_fresh_local_daemon(
     env.update(
         {
             "PYTHONPATH": str(_ROOT),
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "data"),
-            "OMNIGENT_DISABLE_KEYRING": "1",
-            "OMNIGENT_AUTH_PROVIDER": "header",
-            "OMNIGENT_LOCAL_SINGLE_USER": "1",
-            "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
+            "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
+            "PANTHEON_DATA_DIR": str(tmp_path / "data"),
+            "PANTHEON_DISABLE_KEYRING": "1",
+            "PANTHEON_AUTH_PROVIDER": "header",
+            "PANTHEON_LOCAL_SINGLE_USER": "1",
+            "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
             "AGY_CLI_DISABLE_AUTO_UPDATE": "true",
             # The background daemon drops unlisted variables; an agy self-update ends its session.
-            "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "AGY_CLI_DISABLE_AUTO_UPDATE",
+            "PANTHEON_RUNNER_ENV_PASSTHROUGH": "AGY_CLI_DISABLE_AUTO_UPDATE",
             "NO_PROXY": "127.0.0.1,localhost",
         }
     )
@@ -319,14 +319,14 @@ def test_setup_gateway_reaches_real_agy_through_fresh_local_daemon(
         native_settings_bytes = json.dumps(
             {
                 "permissions": {
-                    "ask": ["mcp(omnigent/sys_terminal_list)"],
-                    "deny": ["mcp(omnigent/sys_session_get_info)"],
+                    "ask": ["mcp(pantheon/sys_terminal_list)"],
+                    "deny": ["mcp(pantheon/sys_session_get_info)"],
                 },
             }
         ).encode()
         native_settings.write_bytes(native_settings_bytes)
         env["HOME"] = str(native_home)
-    command = [sys.executable, "-m", "omnigent"]
+    command = [sys.executable, "-m", "pantheon"]
     session_id: str | None = None
     client: httpx.Client | None = None
     processes: list[psutil.Process] = []
@@ -396,7 +396,7 @@ def test_setup_gateway_reaches_real_agy_through_fresh_local_daemon(
             assert "gateway-test-key" not in config_text
             config = yaml.safe_load(config_text)
             if databricks:
-                from omnigent.onboarding.provider_config import load_providers
+                from pantheon.onboarding.provider_config import load_providers
 
                 provider = config["providers"]["databricks-gemini-gateway-test"]
                 assert provider["profile"] == "gateway-test"
@@ -625,7 +625,7 @@ def test_setup_gateway_reaches_real_agy_through_fresh_local_daemon(
         finally:
             try:
                 with contextlib.suppress(Exception):
-                    from omnigent.process_logging import redact_log_text
+                    from pantheon.process_logging import redact_log_text
 
                     diagnostics = Path(
                         request.config.getoption("output", default="test-results")
@@ -738,12 +738,12 @@ def test_saved_credential_error_visible_through_fresh_daemon(tmp_path, page, bui
     env.update(
         {
             "PYTHONPATH": str(_ROOT),
-            "OMNIGENT_CONFIG_HOME": str(config_dir),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "data"),
-            "OMNIGENT_DISABLE_KEYRING": "1",
-            "OMNIGENT_AUTH_PROVIDER": "header",
-            "OMNIGENT_LOCAL_SINGLE_USER": "1",
-            "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
+            "PANTHEON_CONFIG_HOME": str(config_dir),
+            "PANTHEON_DATA_DIR": str(tmp_path / "data"),
+            "PANTHEON_DISABLE_KEYRING": "1",
+            "PANTHEON_AUTH_PROVIDER": "header",
+            "PANTHEON_LOCAL_SINGLE_USER": "1",
+            "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
             "AGY_CLI_DISABLE_AUTO_UPDATE": "true",
             "DATABRICKS_CONFIG_FILE": str(profile_file),
         }
@@ -790,7 +790,7 @@ def test_saved_credential_error_visible_through_fresh_daemon(tmp_path, page, bui
 
     def cli(*args):
         return subprocess.run(
-            [sys.executable, "-m", "omnigent", *args],
+            [sys.executable, "-m", "pantheon", *args],
             cwd=tmp_path,
             env=env,
             capture_output=True,

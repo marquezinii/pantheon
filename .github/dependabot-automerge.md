@@ -213,7 +213,7 @@ For a read-only preview with Python 3.12+ and PyYAML 6.0.3:
 
 ```sh
 DEPENDABOT_AUTOMERGE_MODE=report python3 .github/scripts/dependabot_automerge.py \
-  --repository omnigent-ai/omnigent
+  --repository marquezinii/pantheon
 ```
 
 `--pr-number NUMBER` checks structural and registry eligibility only; it never

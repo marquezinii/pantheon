@@ -12,17 +12,17 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.antigravity_native import bridge as antigravity_bridge
-from omnigent.harnesses.cursor_native import bridge as cursor_bridge
-from omnigent.harnesses.devin_native import bridge as devin_bridge
-from omnigent.harnesses.goose_native import bridge as goose_bridge
-from omnigent.harnesses.hermes_native import bridge as hermes_bridge
-from omnigent.harnesses.kimi_native import bridge as kimi_bridge
-from omnigent.harnesses.kiro_native import bridge as kiro_bridge
-from omnigent.harnesses.opencode_native import bridge as opencode_bridge
-from omnigent.harnesses.qwen_native import bridge as qwen_bridge
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.native.input_ready import PaneSettledProbe
+from pantheon.harnesses.antigravity_native import bridge as antigravity_bridge
+from pantheon.harnesses.cursor_native import bridge as cursor_bridge
+from pantheon.harnesses.devin_native import bridge as devin_bridge
+from pantheon.harnesses.goose_native import bridge as goose_bridge
+from pantheon.harnesses.hermes_native import bridge as hermes_bridge
+from pantheon.harnesses.kimi_native import bridge as kimi_bridge
+from pantheon.harnesses.kiro_native import bridge as kiro_bridge
+from pantheon.harnesses.opencode_native import bridge as opencode_bridge
+from pantheon.harnesses.qwen_native import bridge as qwen_bridge
+from pantheon.inner.terminal import TerminalInstance
+from pantheon.native.input_ready import PaneSettledProbe
 from tests.runner.helpers import make_test_terminal_instance
 
 _KIMI_FIXTURES = Path(__file__).parents[1] / "fixtures" / "kimi_native"

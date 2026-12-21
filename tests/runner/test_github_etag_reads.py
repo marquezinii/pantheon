@@ -12,13 +12,13 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import (
+from pantheon.runner import (
     github_etag_reads,
     github_resource,
     github_review_threads,
     pr_resource,
 )
-from omnigent.runner.session_prs import PullRequestRef
+from pantheon.runner.session_prs import PullRequestRef
 
 _URL = "https://github.com/example/app/pull/7"
 _REFERENCE = PullRequestRef.from_url(_URL)

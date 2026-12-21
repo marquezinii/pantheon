@@ -48,7 +48,7 @@ function installShell({
       subscription.ended = true;
     };
   });
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = {
+  (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = {
     kind: "electron",
     ...(bridge ? { featureFlags: { subscribe } } : {}),
     ...(features
@@ -77,8 +77,8 @@ const readers: (() => void)[] = [];
 
 afterEach(() => {
   for (const stop of readers.splice(0)) stop();
-  delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
-  delete (window as unknown as { omnigentNative?: unknown }).omnigentNative;
+  delete (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop;
+  delete (window as unknown as { pantheonNative?: unknown }).pantheonNative;
   window.localStorage.removeItem(BROWSER_FLAG_OVERRIDES_KEY);
   resetBrowserFlagOverridesForTests();
 });
@@ -139,8 +139,8 @@ describe("subscribeDesktopFeatureFlag", () => {
     const { states } = collect("gate", true, "resolved");
     await vi.waitFor(() => expect(states).toEqual([{ value: true, resolved: true }]));
     const shell = (
-      window as unknown as { omnigentDesktop?: { featureFlags?: { subscribe: unknown } } }
-    ).omnigentDesktop;
+      window as unknown as { pantheonDesktop?: { featureFlags?: { subscribe: unknown } } }
+    ).pantheonDesktop;
     if (shell?.featureFlags) {
       expect(shell.featureFlags.subscribe).not.toHaveBeenCalled();
     }
@@ -503,7 +503,7 @@ describe("a browser's own overrides", () => {
   for (const kind of ["ios", "android"]) {
     it(`never reads overrides in the ${kind} app`, () => {
       setBrowserFlagOverride(FLAG, true);
-      (window as unknown as { omnigentNative?: unknown }).omnigentNative = { kind };
+      (window as unknown as { pantheonNative?: unknown }).pantheonNative = { kind };
       expect(read(false).readings).toEqual([{ value: false, resolved: true, source: "no_bridge" }]);
       expect(peekDesktopFeatureFlag(FLAG, { fallback: false })).toBeNull();
     });

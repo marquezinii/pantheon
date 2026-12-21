@@ -12,7 +12,7 @@ const CLAUDE_SKILLS = [
   "debug-ci-failures-job",
   "debug-ci-failures-pr",
   "debug-pipeline",
-  "deploy-omnigent-databricks",
+  "deploy-pantheon-databricks",
   "dev-productivity-survey",
 ];
 const CODEX_SKILLS = ["code-review", "fix-lint", "ship"];

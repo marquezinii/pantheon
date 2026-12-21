@@ -32,8 +32,8 @@ function recordToasts(): string[] {
   const toasts: string[] = [];
   const onToast = (e: Event) =>
     toasts.push(String((e as CustomEvent<{ content: unknown }>).detail.content));
-  window.addEventListener("omnigent:toast", onToast);
-  onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+  window.addEventListener("pantheon:toast", onToast);
+  onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
   return toasts;
 }
 

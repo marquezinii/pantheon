@@ -60,8 +60,8 @@ vi.mock("@/lib/nativeBridge", async (importOriginal) => ({
   isIOSShell: () => false,
   // Delegate to the per-test bridge stub so a test can assert the call.
   getDesktopFeatures: async () => {
-    const api = (window as unknown as { omnigentDesktop?: Record<string, unknown> })
-      .omnigentDesktop;
+    const api = (window as unknown as { pantheonDesktop?: Record<string, unknown> })
+      .pantheonDesktop;
     const read = api?.getDesktopFeatures as (() => Promise<unknown>) | undefined;
     return read ? await read() : null;
   },
@@ -73,7 +73,7 @@ const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), info: vi.fn(
 vi.mock("sonner", () => ({ toast }));
 
 /**
- * Minimal `window.omnigentDesktop` stub. The empty-state tests only need the
+ * Minimal `window.pantheonDesktop` stub. The empty-state tests only need the
  * subscription methods to exist (they return no-op unsubscribes) and
  * `browserHasView` to resolve "no view", so `viewActive` stays false and the
  * pane renders its cold-start (no-page-open) state — exactly the state the
@@ -102,7 +102,7 @@ function installBridge(overrides: Record<string, unknown> = {}) {
     // Overrides add methods the base stub doesn't declare (older shells lack
     // them), so the recorded mocks are reached through a loose index type.
   } as unknown as Record<string, ReturnType<typeof vi.fn>>;
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = bridge;
+  (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = bridge;
   return bridge;
 }
 
@@ -134,7 +134,7 @@ afterEach(() => {
   vi.mocked(resolveIdentity)
     .mockReset()
     .mockImplementation(async () => identity.userId);
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = undefined;
+  (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = undefined;
 });
 
 describe("BrowserPane cold-start (no view yet)", () => {

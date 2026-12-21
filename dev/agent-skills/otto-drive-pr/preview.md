@@ -19,7 +19,7 @@ PR's code to a Databricks workspace, so applying it vouches that *this* code is
 safe to run there. That trust boundary is about **fork code**, not about CI being
 green — so the two paths label at different times:
 
-  - **A PR you authored (author path)** is a branch on `omnigent-ai/omnigent`
+  - **A PR you authored (author path)** is a branch on `marquezinii/pantheon`
     itself — a same-repo PR no outside contributor can push to, carrying code that
     already came through your reproduction and focused validation. There is no untrusted
     code to gate, so **label it immediately, the moment `gh pr create` returns** —
@@ -72,34 +72,34 @@ that both attaches a runner and opens Claude Code on the validation journey
 against the preview is:
 
 ```
-omnigent claude -p '<validation_prompt>' --server <url>
+pantheon claude -p '<validation_prompt>' --server <url>
 ```
 
-`omnigent claude` launches native Claude Code against the remote `--server`
+`pantheon claude` launches native Claude Code against the remote `--server`
 (starting a local runner that carries the reviewer's credentials); `-p` is the
 validation prompt from 4.4 (bug-specific) used as the TUI's initial prompt;
 `--server <url>` is the preview URL. That one line is what you put in front of the
 reviewer (in the PR body's "Validate the fix live" section and the maintainer
 comment) — filled in with the real `<url>` and prompt, never left as placeholders.
 If the bug is specific to a different harness, use that harness's launcher instead
-(e.g. `omnigent codex`), but `omnigent claude` is the default.
+(e.g. `pantheon codex`), but `pantheon claude` is the default.
 
 **Classify the fix's validation surface — the preview does not always carry your
 code.** `--server <preview>` puts the fix only on the **server** side: the preview
 deploy runs the PR build, but the reviewer's *local runner* is their **installed**
-omnigent, not your branch. So which side your diff runs on decides whether the
+pantheon, not your branch. So which side your diff runs on decides whether the
 preview attach actually exercises the fix. Set a `validation_surface` in your
 handoff:
 
-- **`server`** — the fix lives in server/web/UI code (`omnigent/server/**`, `web/**`,
+- **`server`** — the fix lives in server/web/UI code (`pantheon/server/**`, `web/**`,
   routing, schemas). The preview build *is* the fix; `--server <preview>` validates
   it end-to-end. This is the default.
 - **`runner`** — the fix lives in **runner** code that runs in the host/runner
-  process (`omnigent/runner/**`, `omnigent/host/**`, the runner half of a transport
+  process (`pantheon/runner/**`, `pantheon/host/**`, the runner half of a transport
   like `ws_tunnel/serve.py`). Attaching a local runner to the preview runs your
   **fixed server against an unfixed runner** — the fix half never executes, so the
   preview attach proves nothing. The reviewer must run the **PR build on the runner
-  side**: `gh pr checkout <pr>` then `omnigent claude --server ""` (a local server
+  side**: `gh pr checkout <pr>` then `pantheon claude --server ""` (a local server
   the same checkout serves), so both halves are your code.
 - **`both`** — the diff spans both sides (e.g. a wire-format change touching
   `frames.py` used by server and runner). Treat it like `runner`: only a local PR

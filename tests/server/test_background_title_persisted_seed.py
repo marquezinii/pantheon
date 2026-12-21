@@ -6,8 +6,8 @@ conversation store persisted for the first turn. Deriving the guard
 independently from the raw prompt diverges from the persisted seed for
 multi-block first-turn content: a native session that attaches a file sends
 the user's typed text plus a standalone ``"[Attached: <path>]"``
-``input_text`` block (see ``omnigent/inner/*_native_executor.py`` /
-``omnigent/inner/native_attachments.py``), and
+``input_text`` block (see ``pantheon/inner/*_native_executor.py`` /
+``pantheon/inner/native_attachments.py``), and
 ``synthesize_conversation_title`` drops a line that is *exactly* an
 attachment marker, so:
 
@@ -37,15 +37,15 @@ import uuid
 
 import pytest
 
-from omnigent.entities.conversation import MessageData, NewConversationItem
-from omnigent.server.background_session_titles import (
+from pantheon.entities.conversation import MessageData, NewConversationItem
+from pantheon.server.background_session_titles import (
     BackgroundSessionTitleCoordinator,
     BackgroundTitleRequest,
     prepare_background_session_title,
 )
-from omnigent.server.routes._sessions.helpers import _seed_missing_title_from_user_message
-from omnigent.server.schemas import SessionEventInput
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.server.routes._sessions.helpers import _seed_missing_title_from_user_message
+from pantheon.server.schemas import SessionEventInput
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -53,7 +53,7 @@ pytestmark = pytest.mark.asyncio
 # attached: the user's typed text followed by a standalone "[Attached: <path>]"
 # marker block injected by the native executor.
 _USER_TEXT = "review this build failure"
-_ATTACHMENT_MARKER = "[Attached: /tmp/omnigent-bridge/build.log]"
+_ATTACHMENT_MARKER = "[Attached: /tmp/pantheon-bridge/build.log]"
 _FIRST_TURN_CONTENT: list[dict[str, str]] = [
     {"type": "input_text", "text": _USER_TEXT},
     {"type": "input_text", "text": _ATTACHMENT_MARKER},

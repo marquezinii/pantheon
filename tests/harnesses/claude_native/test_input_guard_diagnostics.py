@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.harnesses.claude_native import bridge, delivery_diagnostics
+from pantheon.debug_logging import record_to_row
+from pantheon.harnesses.claude_native import bridge, delivery_diagnostics
 
 _PRIVATE_TEXT = "private draft and command text"
 _RULE = "──────────────────────────────────────────────────────────────"

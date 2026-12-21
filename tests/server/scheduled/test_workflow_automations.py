@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.entities import ScheduledTask
-from omnigent.server.scheduled.workflow_automations import (
+from pantheon.entities import ScheduledTask
+from pantheon.server.scheduled.workflow_automations import (
     CONTINUED_SESSION_MESSAGE,
     TASK_SESSION_MESSAGE,
     SavedWorkflowRun,
@@ -37,7 +37,7 @@ SOURCES = ["jira", "slack", "github", "linear", "pagerduty", "google_calendar"]
 
 def _header(**state: object) -> str:
     """A trigger form header line holding *state*."""
-    return f"<!-- omnigent-trigger v1 {json.dumps(state)} -->\n"
+    return f"<!-- pantheon-trigger v1 {json.dumps(state)} -->\n"
 
 
 @pytest.mark.parametrize("session_mode", ["new", "continue"])

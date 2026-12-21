@@ -117,10 +117,10 @@ describe("LoginPage sanitizeReturnTo open-redirect defense", () => {
 
 describe("LoginPage return_to under a base path", () => {
   beforeEach(() => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__PANTHEON_BASE_PATH__ = "/proxy/6767";
   });
   afterEach(() => {
-    delete window.__OMNIGENT_BASE_PATH__;
+    delete window.__PANTHEON_BASE_PATH__;
   });
 
   it("defaults to the base root (not origin root) when no return_to is given", async () => {

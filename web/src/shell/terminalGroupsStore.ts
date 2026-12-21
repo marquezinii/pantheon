@@ -6,7 +6,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { parseTerminalGroups, type TerminalGroup } from "@/lib/terminalGroups";
 import { withSavedSessionEntry } from "@/lib/savedSessionEntries";
 
-export const TERMINAL_GROUPS_KEY = "omnigent:terminal-groups";
+export const TERMINAL_GROUPS_KEY = "pantheon:terminal-groups";
 
 const EMPTY: readonly TerminalGroup[] = [];
 const cache = new Map<string, readonly TerminalGroup[]>();

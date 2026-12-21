@@ -48,7 +48,7 @@ const CODEX = testAgent("ag_codex_native", "codex-native-ui", {
   harness: "codex-native",
 });
 const SCOPE = "space-build";
-const CHOICES = "omnigent:workflow-session-choices";
+const CHOICES = "pantheon:workflow-session-choices";
 
 function setHosts(hosts: Partial<Host>[]) {
   vi.mocked(useHosts).mockReturnValue({
@@ -122,7 +122,7 @@ describe("the session-start controls", () => {
   it("shows the host, directory, permission and agent with the composer's controls, and starts with them", async () => {
     setHosts([{ host_id: "host_1", name: "desk" }]);
     localStorage.setItem(
-      "omnigent:recent-workspaces",
+      "pantheon:recent-workspaces",
       JSON.stringify({ host_1: ["/home/you/app", "/home/you/other"] }),
     );
     renderForm();
@@ -168,7 +168,7 @@ describe("the session-start controls", () => {
       { host_id: "host_3", name: "old box", status: "offline" },
     ]);
     localStorage.setItem(
-      "omnigent:recent-workspaces",
+      "pantheon:recent-workspaces",
       JSON.stringify({ host_1: ["/home/you/app"], host_2: ["/srv/site"] }),
     );
     renderForm();
@@ -203,7 +203,7 @@ describe("the session-start controls", () => {
       { host_id: "host_2", name: "laptop" },
     ]);
     localStorage.setItem(
-      "omnigent:recent-workspaces",
+      "pantheon:recent-workspaces",
       JSON.stringify({ host_1: ["/home/you/app"], host_2: ["/srv/site"] }),
     );
     vi.mocked(useHostModelOptions).mockImplementation(
@@ -235,7 +235,7 @@ describe("the session-start controls", () => {
   it("opens another agent's settings from the menu, selecting it with its own settings", () => {
     setHosts([{ host_id: "host_1", name: "desk" }]);
     localStorage.setItem(
-      "omnigent:recent-workspaces",
+      "pantheon:recent-workspaces",
       JSON.stringify({ host_1: ["/home/you/app"] }),
     );
     vi.mocked(useHostModelOptions).mockReturnValue({

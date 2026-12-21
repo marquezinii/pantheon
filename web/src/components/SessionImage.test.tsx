@@ -12,7 +12,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const getOmnigentHostConfig = vi.fn();
+const getPantheonHostConfig = vi.fn();
 const authenticatedFetch = vi.fn();
 const isAndroidShell = vi.fn(() => false);
 const toastError = vi.fn();
@@ -25,7 +25,7 @@ vi.mock("@/lib/nativeBridge", () => ({
 vi.mock("sonner", () => ({ toast: { error: (message: string) => toastError(message) } }));
 
 vi.mock("@/lib/host", () => ({
-  getOmnigentHostConfig: () => getOmnigentHostConfig(),
+  getPantheonHostConfig: () => getPantheonHostConfig(),
   getEmbedRoot: () => null,
   isDatabricksWorkspace: () => false,
 }));
@@ -77,7 +77,7 @@ afterEach(() => {
 
 describe("SessionImage (standalone, no host fetcher)", () => {
   beforeEach(() => {
-    getOmnigentHostConfig.mockReturnValue({ fetcher: undefined });
+    getPantheonHostConfig.mockReturnValue({ fetcher: undefined });
   });
 
   it("renders a plain same-origin <img> pointing at the raw path", () => {
@@ -253,7 +253,7 @@ describe("SessionImage (standalone, no host fetcher)", () => {
 
 describe("SessionImage (embedded, host fetcher present)", () => {
   beforeEach(() => {
-    getOmnigentHostConfig.mockReturnValue({ fetcher: () => {} });
+    getPantheonHostConfig.mockReturnValue({ fetcher: () => {} });
   });
 
   it("shows the loading placeholder before the fetch resolves", () => {

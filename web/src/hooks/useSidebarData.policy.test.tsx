@@ -501,7 +501,7 @@ it.each([true, false])(
 );
 
 it("gates Created ordering and separates its pagination from Updated caches", async () => {
-  localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ ordering: "created" }));
+  localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ ordering: "created" }));
   view = "all";
   const { result, rerender } = renderHook(useSidebarData, { wrapper });
   await waitFor(() => expect(result.current.shared.isSuccess).toBe(true));
@@ -537,7 +537,7 @@ it("gates Created ordering and separates its pagination from Updated caches", as
     result.current.updateView({ ordering: "updated" });
   });
   expect(result.current.sortBy).toBe("updated_at");
-  expect(JSON.parse(localStorage.getItem("omnigent:sidebar-view")!).ordering).toBe("updated");
+  expect(JSON.parse(localStorage.getItem("pantheon:sidebar-view")!).ordering).toBe("updated");
 });
 
 it.each([false, true])(
@@ -691,7 +691,7 @@ it("keeps Custom on its base's caches and saves cutoff-second arrivals through s
   expect(result.current.sortBy).toBe("created_at");
   act(() => result.current.updateView({ ordering: "custom" }));
   expect(result.current.sortBy).toBe("updated_at");
-  expect(JSON.parse(localStorage.getItem("omnigent:sidebar-view")!).custom.ids).toEqual([
+  expect(JSON.parse(localStorage.getItem("pantheon:sidebar-view")!).custom.ids).toEqual([
     "arrival",
     "mine",
   ]);

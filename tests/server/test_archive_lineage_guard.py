@@ -4,13 +4,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.server.session_orchestration import (
+from pantheon.errors import PantheonError
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.server.session_orchestration import (
     _MAX_ARCHIVE_LINEAGE_DEPTH,
     require_archive_outside_source_lineage,
 )
-from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+from pantheon.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
 
 UNRELATED = "f" * 32
 
@@ -44,7 +44,7 @@ def _check(conversations, target: str, source: str | None = None) -> None:
 def test_allows_the_caller_and_refuses_its_deepest_checkable_ancestor():
     conversations = _Conversations(_MAX_ARCHIVE_LINEAGE_DEPTH)
     _check(conversations, _session_id(0))
-    with pytest.raises(OmnigentError, match="a session it runs under"):
+    with pytest.raises(PantheonError, match="a session it runs under"):
         _check(conversations, _session_id(_MAX_ARCHIVE_LINEAGE_DEPTH - 1))
 
 
@@ -55,12 +55,12 @@ def test_allows_an_unrelated_session_once_the_walk_reaches_the_root():
 @pytest.mark.parametrize("target", [_session_id(_MAX_ARCHIVE_LINEAGE_DEPTH + 1), UNRELATED])
 def test_refuses_when_the_lineage_is_deeper_than_the_walk(target):
     # The target, when an ancestor, sits one step past the last session the walk reads.
-    with pytest.raises(OmnigentError, match="lineage cannot be checked"):
+    with pytest.raises(PantheonError, match="lineage cannot be checked"):
         _check(_Conversations(_MAX_ARCHIVE_LINEAGE_DEPTH + 2), target)
 
 
 def test_refuses_a_cyclic_lineage():
-    with pytest.raises(OmnigentError, match="lineage cannot be checked"):
+    with pytest.raises(PantheonError, match="lineage cannot be checked"):
         _check(_Conversations(3, cycle=True), UNRELATED)
 
 
@@ -73,7 +73,7 @@ def test_follows_a_side_chat_to_its_source():
     conversations.rows[_session_id(9)] = SimpleNamespace(
         id=_session_id(9), parent_conversation_id=None, labels={}
     )
-    with pytest.raises(OmnigentError, match="a session it runs under"):
+    with pytest.raises(PantheonError, match="a session it runs under"):
         _check(conversations, _session_id(9))
 
 
@@ -97,6 +97,6 @@ def test_follows_a_child_through_its_side_chat_to_the_source_parent():
     rows[source] = SimpleNamespace(id=source, parent_conversation_id=grandparent, labels={})
     rows[grandparent] = SimpleNamespace(id=grandparent, parent_conversation_id=None, labels={})
     for target in (side_chat, source, grandparent):
-        with pytest.raises(OmnigentError, match="a session it runs under"):
+        with pytest.raises(PantheonError, match="a session it runs under"):
             _check(conversations, target)
     _check(conversations, UNRELATED)

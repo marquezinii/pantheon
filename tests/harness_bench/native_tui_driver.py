@@ -20,15 +20,15 @@ from pathlib import Path
 
 import httpx
 
-from omnigent.harness_capabilities import AuthModel, IntegrationMode
-from omnigent.harness_plugins import harness_capabilities
-from omnigent.host.daemon_launch import (
+from pantheon.harness_capabilities import AuthModel, IntegrationMode
+from pantheon.harness_plugins import harness_capabilities
+from pantheon.host.daemon_launch import (
     launch_or_reuse_daemon_runner,
     wait_for_host_online,
     wait_for_runner_online,
 )
-from omnigent.native.native_terminal import bind_session_runner
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.native.native_terminal import bind_session_runner
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests._helpers.live_server import find_free_port
 from tests.e2e._harness_probes import cli_unavailable_reason
@@ -39,8 +39,8 @@ from tests.harness_bench.driver import (
     TurnResult,
     fill_snapshot_cost,
 )
-from tests.harness_bench.full_server import spawn_omnigent_server
-from tests.harness_bench.mcp_tools import is_target_omnigent_mcp_tool
+from tests.harness_bench.full_server import spawn_pantheon_server
+from tests.harness_bench.mcp_tools import is_target_pantheon_mcp_tool
 from tests.harness_bench.profile import BenchProfile
 from tests.harness_bench.runtime_env import (
     BenchRuntimeEnv,
@@ -86,7 +86,7 @@ _INTERRUPTED_EVENT = "session.interrupted"
 _POLICY_DENIED_EVENT = "response.policy_denied"
 _ELICITATION_EVENT = "response.elicitation_request"
 
-_CEL_POLICY_HANDLER = "omnigent.policies.builtins.cel.cel_policy"
+_CEL_POLICY_HANDLER = "pantheon.policies.builtins.cel.cel_policy"
 _NATIVE_POLICY_REASON = "bench-native-tool-policy"
 _TOOL_TURN_TIMEOUT_S = 60.0
 # policy_denied may arrive after output_item.done.
@@ -109,7 +109,7 @@ class NativeVendor:
     :param terminal_name: The native terminal to ensure, by convention the
         vendor CLI name (``"<harness>" minus "-native"``, e.g. ``"codex"``).
     :param own_auth: ``True`` when the vendor logs in itself (auth is not
-        ``OMNIGENT_CREDENTIAL``), so the bench cannot provision it — runnable
+        ``PANTHEON_CREDENTIAL``), so the bench cannot provision it — runnable
         only on a host where the vendor CLI is already logged in.
     :param lazy_chat: ``True`` when the vendor's ``external_session_id`` (its
         chat/thread id) is created by the FIRST message rather than at TUI
@@ -140,7 +140,7 @@ class NativeVendor:
 # These vendors create external_session_id only after the first message.
 _LAZY_CHAT_HARNESSES: frozenset[str] = frozenset({"cursor-native"})
 
-_NATIVE_OMNIGENT_MCP_HARNESSES = frozenset(
+_NATIVE_PANTHEON_MCP_HARNESSES = frozenset(
     {
         "antigravity-native",
         "claude-native",
@@ -153,7 +153,7 @@ _NATIVE_OMNIGENT_MCP_HARNESSES = frozenset(
     }
 )
 _MCP_TOOL_PROMPT = (
-    "You must call the omnigent MCP tool mcp__omnigent__sys_session_list exactly once. "
+    "You must call the pantheon MCP tool mcp__pantheon__sys_session_list exactly once. "
     "It may be displayed as sys_session_list by your client. Do not use a shell or any "
     "other tool. After the tool returns, reply with done."
 )
@@ -167,7 +167,7 @@ def native_vendor(harness: str) -> NativeVendor | None:
     """Derive the :class:`NativeVendor` for *harness* from its capabilities.
 
     Returns ``None`` unless the harness declares ``integration_mode ==
-    NATIVE_TUI`` in :func:`omnigent.harness_plugins.harness_capabilities`
+    NATIVE_TUI`` in :func:`pantheon.harness_plugins.harness_capabilities`
     (which already discovers community plugins via entry points), so any
     native-tui harness is drivable by name with no per-vendor table here.
     ``native-server`` harnesses (e.g. opencode-native) are a different
@@ -184,7 +184,7 @@ def native_vendor(harness: str) -> NativeVendor | None:
         harness=harness,
         agent_name=f"{harness}-ui",
         terminal_name=harness.removesuffix("-native"),
-        own_auth=caps.auth is not AuthModel.OMNIGENT_CREDENTIAL,
+        own_auth=caps.auth is not AuthModel.PANTHEON_CREDENTIAL,
         lazy_chat=harness in _LAZY_CHAT_HARNESSES,
         tool_name=tool_name,
         tool_prompt=tool_prompt,
@@ -307,18 +307,18 @@ class NativeTuiDriver:
         )
         base_env = {
             **self._resolved_env.base_env,
-            "OMNIGENT_RUNNER_TUNNEL_TOKEN": binding_token,
+            "PANTHEON_RUNNER_TUNNEL_TOKEN": binding_token,
         }
-        # Omnigent-credential natives resolve their provider from global config.
+        # Pantheon-credential natives resolve their provider from global config.
         if not self._vendor.own_auth:
-            base_env["OMNIGENT_CONFIG_HOME"] = str(self._write_provider_config())
-        self._proc = spawn_omnigent_server(self._tmp, port, base_env, binding_token)
+            base_env["PANTHEON_CONFIG_HOME"] = str(self._write_provider_config())
+        self._proc = spawn_pantheon_server(self._tmp, port, base_env, binding_token)
         self._wait_health()
         self._daemon = self._spawn_host_daemon(base_env)
         self._client = httpx.Client(
             base_url=self._base_url,
             timeout=300.0,
-            headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+            headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
         )
         host_id = self._wait_host_online()
         agent_id = self._agent_id(self._vendor.agent_name)
@@ -335,7 +335,7 @@ class NativeTuiDriver:
 
     def _write_provider_config(self) -> Path:
         """Write config routing the native vendor through the resolved profile."""
-        config_home = self._tmp / "omnigent-config"
+        config_home = self._tmp / "pantheon-config"
         config_home.mkdir(exist_ok=True)
         profile = self._resolved_env.db_profile if self._resolved_env is not None else None
         body = f"auth:\n  type: databricks\n  profile: {profile}\n" if profile else "auth: {}\n"
@@ -389,7 +389,7 @@ class NativeTuiDriver:
             async with httpx.AsyncClient(
                 base_url=self._base_url,
                 timeout=httpx.Timeout(30.0, read=120.0),
-                headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
             ) as ac:
                 await wait_for_host_online(ac, host_id, timeout_s=_HOST_ONLINE_TIMEOUT_S)
                 runner_id = await launch_or_reuse_daemon_runner(
@@ -405,7 +405,7 @@ class NativeTuiDriver:
         # Keep the real HOME so the vendor login remains available.
         log = (self._tmp / "host-daemon.log").open("wb")
         return subprocess.Popen(
-            [runner_executable(), "-m", "omnigent.host._daemon_entry", "--server", self._base_url],
+            [runner_executable(), "-m", "pantheon.host._daemon_entry", "--server", self._base_url],
             env=apply_runner_env(base_env),
             cwd=compat_runner_cwd(),
             stdout=subprocess.DEVNULL,
@@ -624,7 +624,7 @@ class NativeTuiDriver:
 
         # Avoid satisfying the second probe from reused-session history.
         token = "deny" if deny else "allow"
-        prompt = self._vendor.tool_prompt.replace("omnigent-bench-ok", f"omnigent-bench-{token}")
+        prompt = self._vendor.tool_prompt.replace("pantheon-bench-ok", f"pantheon-bench-{token}")
 
         reader = threading.Thread(target=_read)
         try:
@@ -647,12 +647,12 @@ class NativeTuiDriver:
         return result
 
     def _drive_mcp_tool_turn(self, *, timeout: float = _TOOL_TURN_TIMEOUT_S) -> TurnResult:
-        """Call the read-only Omnigent MCP relay tool for this native harness."""
+        """Call the read-only Pantheon MCP relay tool for this native harness."""
         assert self._vendor is not None
         result = TurnResult()
-        if self._vendor.harness not in _NATIVE_OMNIGENT_MCP_HARNESSES:
+        if self._vendor.harness not in _NATIVE_PANTHEON_MCP_HARNESSES:
             result.error = (
-                f"{self._vendor.harness!r} has no Omnigent MCP bridge; "
+                f"{self._vendor.harness!r} has no Pantheon MCP bridge; "
                 "its relayed tools use another native mechanism"
             )
             return result
@@ -662,7 +662,7 @@ class NativeTuiDriver:
             calls_before = len(result.tool_calls)
             self._post_message(prompt)
             self._poll_new_tool_calls(baseline, result, timeout=timeout)
-            if any(is_target_omnigent_mcp_tool(call.get("name")) for call in result.tool_calls):
+            if any(is_target_pantheon_mcp_tool(call.get("name")) for call in result.tool_calls):
                 result.completed = True
                 break
             baseline += len(result.tool_calls) - calls_before
@@ -771,7 +771,7 @@ class NativeTuiDriver:
             reader.start()
             ready.wait(timeout=10.0)
             prompt = self._vendor.tool_prompt.replace(
-                "omnigent-bench-ok", f"omnigent-bench-{action}"
+                "pantheon-bench-ok", f"pantheon-bench-{action}"
             )
             self._post_message(prompt)
             deadline = time.monotonic() + _TOOL_TURN_TIMEOUT_S

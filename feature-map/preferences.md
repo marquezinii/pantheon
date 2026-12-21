@@ -36,16 +36,16 @@ local; automatic client sync and shared/machine scope controls remain deferred.
 
 ## How to get to it (user POV)
 
-**Local CLI and files:** `omnigent config set --global model=<model>` or
+**Local CLI and files:** `pantheon config set --global model=<model>` or
 `harness=<harness>` saves a user default. Omit `--global` to save in the current
-project. Use `omnigent config list` to inspect the files and
-`omnigent config unset [--global] model` to remove a value. Startup commands
+project. Use `pantheon config list` to inspect the files and
+`pantheon config unset [--global] model` to remove a value. Startup commands
 and argument lists are configured in the user file's per-harness mappings, as is
 `harness.codex-native.app_server`, a wrapper for Codex's session app-servers;
 `config list` names any project-file entries it ignores.
 
-**Launch:** run `omnigent run` with an agent/default agent and optional model
-or harness flags, or use a native command such as `omnigent codex` with
+**Launch:** run `pantheon run` with an agent/default agent and optional model
+or harness flags, or use a native command such as `pantheon codex` with
 pass-through arguments. The native entry points and prerequisites are listed in
 [Native harnesses](./native-harnesses.md).
 
@@ -69,7 +69,7 @@ resolution, identity, and limits. These endpoints do not adopt preferences into
 launchers or turn on sync. Embedded apps opt in with `create_app(preference_store=...)`;
 omitting an auth provider uses the reserved `local` user namespace.
 
-**Cloud configuration CLI:** `omnigent config cloud --server URL show`, `save`,
+**Cloud configuration CLI:** `pantheon config cloud --server URL show`, `save`,
 `import`, and `onboard`. Save/import show a preview and require confirmation
 (`--yes` accepts explicitly). A launcher can supply `--plugin-opt-outs PATH`
 before the subcommand to include its existing JSON preferences. `onboard` is an
@@ -94,7 +94,7 @@ shared repro instance. For the linked browser/native recipes, follow their
 **Local defaults and launch (own environment):**
 
 ```sh
-uv run --no-sync pytest tests/e2e/omnigent/test_config_defaults_e2e.py --reruns 0 -q
+uv run --no-sync pytest tests/e2e/pantheon/test_config_defaults_e2e.py --reruns 0 -q
 ```
 
 This verifies config write/list/unset across processes, rejection of an unknown
@@ -141,7 +141,7 @@ foreground banner presentation or audible playback.
 **Configuration copy (own environment, real CLI and HTTP server):**
 
 ```sh
-uv run --no-sync pytest tests/e2e/omnigent/test_shared_preferences_e2e.py \
+uv run --no-sync pytest tests/e2e/pantheon/test_shared_preferences_e2e.py \
   -k configuration --reruns 0 -q
 uv run --no-sync pytest tests/test_configuration_profile.py \
   tests/server/test_preference_requests.py --reruns 0 -q
@@ -156,8 +156,8 @@ one-time prompts and noninteractive no-network startup. Managed authentication,
 external launcher startup and plugin housekeeping require that launcher's
 integration recipe.
 
-For a human check, use temporary homes and `OMNIGENT_CONFIG_HOME` directories
-against an isolated enabled server. Strip ambient `OMNIGENT_*` and `DATABRICKS_*`
+For a human check, use temporary homes and `PANTHEON_CONFIG_HOME` directories
+against an isolated enabled server. Strip ambient `PANTHEON_*` and `DATABRICKS_*`
 settings and use a private harness temp root. Record the exact source revision,
 interpreter, server identity/auth mode and database; use synthetic settings.
 
@@ -181,7 +181,7 @@ interpreter, server identity/auth mode and database; use synthetic settings.
 - Record commands, output, exit codes and before/after state; identify pasted
   terminal output separately from captured transcripts. Check `show` excludes
   credentials and commands. A missing server or failed connection should report
-  the configuration/connection error without advising `omnigent stop`.
+  the configuration/connection error without advising `pantheon stop`.
 
 Direct `onboard` and SSH tunneling verify the OSS CLI path. They do not verify
 deployed OAuth, workspace routing/identity, managed rollout gates, or automatic
@@ -205,11 +205,11 @@ each user entry point.
 **Shared operations (own environment, real server processes):**
 
 ```sh
-uv run --no-sync pytest tests/e2e/omnigent/test_shared_preferences_e2e.py --reruns 0 -q -rs
+uv run --no-sync pytest tests/e2e/pantheon/test_shared_preferences_e2e.py --reruns 0 -q -rs
 ```
 
 This drives two isolated CLI servers sharing a SQLite database through actual
-HTTP requests (or another isolated backend via `OMNIGENT_TEST_DB_URI`). It checks
+HTTP requests (or another isolated backend via `PANTHEON_TEST_DB_URI`). It checks
 conflicting edits, explicit resolution, retries, deletion, and persistence after
 restart. Key/value and authentication matrices stay in the store and route tests.
 It also walks small pages across replicas, resumes a cursor after restart,
@@ -218,7 +218,7 @@ or duplicated preferences.
 No services or providers are mocked; no model is called. This verifies the local
 OSS API, not managed deployment or actual native application of preferences.
 The store matrix can also run on PostgreSQL, MySQL, and CockroachDB when
-`OMNIGENT_TEST_DB_URI` names an isolated backend. CI's external-database lanes
+`PANTHEON_TEST_DB_URI` names an isolated backend. CI's external-database lanes
 run `tests/stores`; the real-process test is an explicit run on those backends:
 
 ```sh
@@ -253,7 +253,7 @@ observed results, any mocked services, and remaining entry-point gaps.
 - `config list` displays user and project defaults under their file paths;
   seeing both rows does not mean both values are active.
 - Server-stored project defaults used by the new-session composer are separate
-  from local `.omnigent/config.yaml`. The stubbed browser requests in
+  from local `.pantheon/config.yaml`. The stubbed browser requests in
   `tests/e2e_ui/start_session/test_project_config_prefill.py` exercise the former,
   not reading host YAML or syncing workspace preferences. The model and effort
   defaults are `project-session-defaults` in [the composer map](./composer.md).

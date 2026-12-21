@@ -8,7 +8,7 @@
 //
 // The seams (`@/lib/host`, `@/lib/identity`, `@/lib/nativeBridge`, the workspace
 // path helpers, the chat store) are mocked; `withBasePath` is the real thing,
-// reading `window.__OMNIGENT_BASE_PATH__`.
+// reading `window.__PANTHEON_BASE_PATH__`.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -66,12 +66,12 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  delete window.__OMNIGENT_BASE_PATH__;
+  delete window.__PANTHEON_BASE_PATH__;
 });
 
 describe("downloadWorkspaceFile base-path handling", () => {
   it("prefixes the standalone download anchor with the configured base path", async () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__PANTHEON_BASE_PATH__ = "/proxy/6767";
     isDatabricksWorkspace.mockReturnValue(false);
     const downloads = captureDownloads();
     const content = "/v1/projects/project/files/file/content";
@@ -87,7 +87,7 @@ describe("downloadWorkspaceFile base-path handling", () => {
   });
 
   it("passes the raw url to authenticatedFetch on the managed branch (no double prefix)", async () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__PANTHEON_BASE_PATH__ = "/proxy/6767";
     isDatabricksWorkspace.mockReturnValue(true);
     authenticatedFetch.mockResolvedValue({ ok: true, blob: async () => new Blob(["x"]) });
     vi.stubGlobal("URL", { createObjectURL: () => "blob:x", revokeObjectURL: () => {} });
@@ -202,7 +202,7 @@ describe("workspaceFileMediaUrl", () => {
     setSessionHost("sess_abc", "host_1");
 
     expect(workspaceFileMediaUrl("sess_abc", "demo.mp4")).toBe(
-      `https://ws.example${MEDIA_URL}&omnigent_slice_key=host_1`,
+      `https://ws.example${MEDIA_URL}&pantheon_slice_key=host_1`,
     );
   });
 

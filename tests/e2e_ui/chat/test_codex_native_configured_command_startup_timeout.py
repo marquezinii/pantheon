@@ -23,7 +23,7 @@ Journey (all user-observable):
    timeout error, even though Codex starts a few seconds later.
 
 The rig mirrors ``test_codex_native_headless_login_timeout.py`` (own server +
-runner so the mock ``OMNIGENT_CONFIG_HOME`` / ``CODEX_HOME`` cannot leak into
+runner so the mock ``PANTHEON_CONFIG_HOME`` / ``CODEX_HOME`` cannot leak into
 other tests), with a mock openai Responses provider routed so the launch is
 credentialed (``login_required=False`` — the watchdog path, not the login
 fail-fast path). The wrapper's setup is simulated with a sleep just past the
@@ -110,10 +110,10 @@ for _var in ("NO_PROXY", "no_proxy"):
 def _clean_env() -> dict[str, str]:
     """Ambient env with loopback proxy-excluded and runner/host vars stripped.
 
-    Stripping ``OMNIGENT_RUNNER_*`` / ``OMNIGENT_HOST_*`` matters when the
+    Stripping ``PANTHEON_RUNNER_*`` / ``PANTHEON_HOST_*`` matters when the
     test itself runs inside a server-spawned runner: leaked zygote/tunnel
     vars make the spawned child runner take the zygote-fork path and hang.
-    ``OMNIGENT_PROCESS_LOG_FILE`` / ``OMNIGENT_DATA_DIR`` are host-owned
+    ``PANTHEON_PROCESS_LOG_FILE`` / ``PANTHEON_DATA_DIR`` are host-owned
     write paths; the spawned pair must not write into (or crash on) the
     calling host's log/data locations.
     """
@@ -122,9 +122,9 @@ def _clean_env() -> dict[str, str]:
         existing = env.get(var, "")
         env[var] = ",".join(filter(None, [existing, "127.0.0.1,localhost"]))
     for key in list(env):
-        if key.startswith(("OMNIGENT_RUNNER_", "OMNIGENT_HOST_")):
+        if key.startswith(("PANTHEON_RUNNER_", "PANTHEON_HOST_")):
             del env[key]
-    for key in ("RUNNER_SERVER_URL", "OMNIGENT_PROCESS_LOG_FILE", "OMNIGENT_DATA_DIR"):
+    for key in ("RUNNER_SERVER_URL", "PANTHEON_PROCESS_LOG_FILE", "PANTHEON_DATA_DIR"):
         env.pop(key, None)
     return env
 
@@ -147,7 +147,7 @@ def wrapped_codex_session(
 ) -> Iterator[tuple[str, str, Path, float, float | None]]:
     """A codex-native session launched through a slow configured wrapper command.
 
-    Spawns a dedicated server + runner whose ``OMNIGENT_CONFIG_HOME`` carries
+    Spawns a dedicated server + runner whose ``PANTHEON_CONFIG_HOME`` carries
     (a) a mock openai Responses provider (so the codex launch routes with a
     usable credential and arms the thread-start watchdog, not the login
     fail-fast path) and (b) ``harness.codex-native.command`` pointing at a
@@ -212,24 +212,24 @@ harness:
     base_url = f"http://127.0.0.1:{port}"
     binding_token = secrets.token_urlsafe(32)
 
-    from omnigent.runner.identity import token_bound_runner_id
+    from pantheon.runner.identity import token_bound_runner_id
 
     runner_id = token_bound_runner_id(binding_token)
 
     shared_env = {
         **_clean_env(),
         "PYTHONPATH": f"{_REPO_ROOT}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
-        "OMNIGENT_CONFIG_HOME": str(config_home),
-        "OMNIGENT_CODEX_NATIVE_STATE_DIR": str(state_dir),
+        "PANTHEON_CONFIG_HOME": str(config_home),
+        "PANTHEON_CODEX_NATIVE_STATE_DIR": str(state_dir),
         "CODEX_HOME": str(codex_home),
         "HOME": str(home_dir),
     }
-    server_env = {**shared_env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": binding_token}
+    server_env = {**shared_env, "PANTHEON_RUNNER_TUNNEL_TOKEN": binding_token}
     runner_env = {
         **shared_env,
-        "OMNIGENT_RUNNER_ID": runner_id,
-        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+        "PANTHEON_RUNNER_ID": runner_id,
+        "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+        "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
         "RUNNER_SERVER_URL": base_url,
     }
 
@@ -243,11 +243,11 @@ harness:
     runner_bootstrap = (
         "import json, time\n"
         "from pathlib import Path\n"
-        "from omnigent.harnesses.codex_native import bridge\n"
+        "from pantheon.harnesses.codex_native import bridge\n"
         f"direct_timeout_s = {direct_timeout_s!r}\n"
         "if direct_timeout_s is not None:\n"
         "    bridge.CODEX_NATIVE_DIRECT_THREAD_START_TIMEOUT_SECONDS = direct_timeout_s\n"
-        "from omnigent.harnesses.codex_native import forwarder\n"
+        "from pantheon.harnesses.codex_native import forwarder\n"
         "original_wait = forwarder.wait_for_thread_started\n"
         "direct_budget = original_wait.__kwdefaults__['timeout']\n"
         "async def observe_wait(client, *, timeout=direct_budget):\n"
@@ -256,7 +256,7 @@ harness:
         "'direct_budget_s': direct_budget}))\n"
         "    return await original_wait(client, timeout=timeout)\n"
         "forwarder.wait_for_thread_started = observe_wait\n"
-        "from omnigent.runner._entry import main\n"
+        "from pantheon.runner._entry import main\n"
         "main()\n"
     )
     try:
@@ -264,7 +264,7 @@ harness:
             [
                 sys.executable,
                 "-m",
-                "omnigent.cli",
+                "pantheon.cli",
                 "server",
                 "--host",
                 "127.0.0.1",

@@ -4,7 +4,7 @@
 
 export type WorkspacePickerSort = "name" | "modified";
 
-const STORAGE_KEY = "omnigent:workspace-picker-preferences";
+const STORAGE_KEY = "pantheon:workspace-picker-preferences";
 
 /** The persisted sort, or ``"name"`` when unset, malformed, or unreadable. */
 export function readWorkspacePickerSort(): WorkspacePickerSort {

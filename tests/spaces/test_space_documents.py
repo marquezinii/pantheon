@@ -10,14 +10,14 @@ from pathlib import Path
 
 import pytest
 
-import omnigent.stores.space_store.local as local_module
-from omnigent.spaces.documents import (
+import pantheon.stores.space_store.local as local_module
+from pantheon.spaces.documents import (
     _LIST_BULK_WINDOW,
     ImmutableDocumentStore,
     StoreLimits,
     WriteOutcome,
 )
-from omnigent.stores.space_store import (
+from pantheon.stores.space_store import (
     BatchResult,
     CapacityExceeded,
     Conflict,
@@ -26,7 +26,7 @@ from omnigent.stores.space_store import (
     NotFound,
     SpaceFiles,
 )
-from omnigent.stores.space_store.local import LocalSpaceStore
+from pantheon.stores.space_store.local import LocalSpaceStore
 
 ACTOR = "alice@example.com"
 SMALL = StoreLimits(

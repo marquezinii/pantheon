@@ -390,7 +390,7 @@ const twoCellGrid = () => (
 );
 
 it("shows each cell's session controls and targets that session's permission mode", async () => {
-  fixture.labels = { "omnigent.wrapper": "claude-code-native-ui" };
+  fixture.labels = { "pantheon.wrapper": "claude-code-native-ui" };
   document.title = "Single session";
   const view = render(twoCellGrid());
   // Named from the cells' snapshots; neither session is on a loaded sidebar page.
@@ -664,7 +664,7 @@ it("opens chat-linked folders and PRs in that pane's workspace", () => {
 
 /** Renders the two-cell grid with both cells on claude-native sessions in "Manual" mode. */
 function renderClaudeCells() {
-  fixture.labels = { "omnigent.wrapper": "claude-code-native-ui" };
+  fixture.labels = { "pantheon.wrapper": "claude-code-native-ui" };
   for (const id of ["first", "second"]) {
     conversationRegistry.acquire(id).setState({ claudePermissionMode: "default" });
   }
@@ -694,7 +694,7 @@ async function settled(cellName: string) {
 
 /** A PATCH response in which the server confirms *mode* for a claude-native session. */
 const claudeSessionConfirming = (mode: string) =>
-  ({ labels: { "omnigent.claude_native.permission_mode": mode } }) as unknown as Session;
+  ({ labels: { "pantheon.claude_native.permission_mode": mode } }) as unknown as Session;
 
 it("steps only the Shift+Tab cell's session to its next mode, for its owner and while reachable", async () => {
   const view = renderClaudeCells();
@@ -777,7 +777,7 @@ it("moves a cell past the mode its session confirmed as a different one", async 
 
 it("keeps cell views, input, permissions and shortcut targets independent", async () => {
   writeSessionWorkspaceState("first", { selectedTerminalKey: "terminal:terminal_tui_main" });
-  fixture.labels = { "omnigent.ui": "terminal" };
+  fixture.labels = { "pantheon.ui": "terminal" };
   fixture.terminals = [{ id: "terminal_tui_main", name: "tui", session: "main", running: true }];
   const grid = { id: "terminal-grid", layout: splitGrid("first", "first", "second", "right")! };
   const tree = (layout = grid.layout) => (
@@ -825,7 +825,7 @@ it("keeps cell views, input, permissions and shortcut targets independent", asyn
 });
 
 it("moves a Claude Code cell's draft into its terminal input and back to chat", () => {
-  fixture.labels = { "omnigent.ui": "terminal", "omnigent.wrapper": "claude-code-native-ui" };
+  fixture.labels = { "pantheon.ui": "terminal", "pantheon.wrapper": "claude-code-native-ui" };
   const rule = "─".repeat(40);
   let rows = [rule, "❯", rule];
   let screenWritten = () => {};
@@ -880,7 +880,7 @@ it.each(["chat", "terminal"])(
     };
     window.addEventListener("error", suppressExpectedError);
     onTestFinished(() => window.removeEventListener("error", suppressExpectedError));
-    fixture.labels = { "omnigent.ui": "terminal" };
+    fixture.labels = { "pantheon.ui": "terminal" };
     fixture.terminals = [{ id: "terminal_tui_main", name: "tui", session: "main", running: true }];
     const tree = () => (
       <MemoryRouter>
@@ -948,7 +948,7 @@ it.each(["chat", "terminal"])(
 
 it("cycles keyboard focus through cells and toggles the grid workspace from the keyboard", () => {
   fixture.transcriptField = true;
-  fixture.labels = { "omnigent.ui": "terminal" };
+  fixture.labels = { "pantheon.ui": "terminal" };
   fixture.terminals = [{ id: "terminal_tui_main", name: "tui", session: "main", running: true }];
   const layout = splitGrid(
     splitGrid("first", "first", "second", "right")!,
@@ -1019,8 +1019,8 @@ it("focuses the cell itself when its composer is not ready", () => {
 });
 
 it("uses the terminal default and changes startup into a scoped resume action", async () => {
-  localStorage.setItem("omnigent:default-transcript-view", "terminal");
-  fixture.labels = { "omnigent.ui": "terminal" };
+  localStorage.setItem("pantheon:default-transcript-view", "terminal");
+  fixture.labels = { "pantheon.ui": "terminal" };
   fixture.terminalPending = true;
   const tree = () => (
     <MemoryRouter>
@@ -1042,7 +1042,7 @@ it("uses the terminal default and changes startup into a scoped resume action", 
 });
 
 it("keeps failed automatic recovery across grid view switches", async () => {
-  fixture.labels = { "omnigent.ui": "terminal" };
+  fixture.labels = { "pantheon.ui": "terminal" };
   fixture.hostOnline = true;
   vi.mocked(retrySession).mockClear().mockRejectedValueOnce(new Error("Recovery unavailable"));
   render(
@@ -1217,7 +1217,7 @@ it("keeps each cell's picker inert for a read-only viewer and while its session 
 });
 
 it("keeps a Claude Code sub-agent child's picker disabled, with no PATCH, even with configured inference", () => {
-  fixture.labels = { "omnigent.wrapper": "claude-code-native-ui-subagent" };
+  fixture.labels = { "pantheon.wrapper": "claude-code-native-ui-subagent" };
   fixture.inferenceConfigured = true;
   for (const id of ["first", "second"])
     conversationRegistry.acquire(id).setState({ codexModelOptions: CELL_MODELS });

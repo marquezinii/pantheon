@@ -29,26 +29,26 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.harness_availability import HarnessAvailability
-from omnigent.host.frames import (
+from pantheon.harness_availability import HarnessAvailability
+from pantheon.host.frames import (
     CAP_CODEX_PLAN_AT_LAUNCH,
     HostHelloFrame,
     HostLaunchRunnerFrame,
     HostStatFrame,
     decode_host_frame,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import RESERVED_USER_LOCAL
-from omnigent.server.host_registry import HostConnection
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import RESERVED_USER_LOCAL
+from pantheon.server.host_registry import HostConnection
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
 from tests.debug_log_helpers import capture_debug_rows
 from tests.server.helpers import build_agent_bundle, create_test_agent
 
@@ -90,7 +90,7 @@ def app(
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
 
     gate = getattr(request, "param", "off") == "on"
-    from omnigent.server.feature_flags import Feature, FeatureFlags
+    from pantheon.server.feature_flags import Feature, FeatureFlags
 
     return create_app(
         mcp_disabled_servers=gate,
@@ -359,9 +359,9 @@ async def test_codex_plan_create_checks_host_before_persisting(
     metadata = {
         "host_id": _HOST_ID,
         "workspace": _WORKSPACE,
-        "labels": {"omnigent.codex_native.collaboration_mode": "plan"},
+        "labels": {"pantheon.codex_native.collaboration_mode": "plan"},
     }
-    executor = {"type": "omnigent", "config": {"harness": "codex-native"}}
+    executor = {"type": "pantheon", "config": {"harness": "codex-native"}}
     if not bundle:
         agent = await create_test_agent(client, executor=executor)
         metadata["agent_id"] = agent["id"]

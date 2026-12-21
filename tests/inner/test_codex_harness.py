@@ -21,10 +21,10 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent.inner import codex_harness
-from omnigent.inner.model_signer import SignerLaunchConfig
-from omnigent.planes.routes import iter_effective_routes
-from omnigent.runtime.harnesses import _HARNESS_MODULES
+from pantheon.inner import codex_harness
+from pantheon.inner.model_signer import SignerLaunchConfig
+from pantheon.planes.routes import iter_effective_routes
+from pantheon.runtime.harnesses import _HARNESS_MODULES
 
 
 def test_harness_module_registered_in_module_registry() -> None:
@@ -33,7 +33,7 @@ def test_harness_module_registered_in_module_registry() -> None:
     Without this entry, the runner subprocess can't find the wrap
     when AP-side tries to spawn it for a ``harness: codex`` spec.
     """
-    assert _HARNESS_MODULES.get("codex") == "omnigent.inner.codex_harness"
+    assert _HARNESS_MODULES.get("codex") == "pantheon.inner.codex_harness"
 
 
 def test_create_app_returns_fastapi_with_required_routes() -> None:
@@ -81,7 +81,7 @@ def test_executor_factory_reads_env_vars(
     monkeypatch.setenv("HARNESS_CODEX_GATEWAY_AUTH_REFRESH_INTERVAL_MS", "900000")
     monkeypatch.setenv("HARNESS_CODEX_CWD", "/tmp/test-cwd")
     monkeypatch.setenv("HARNESS_CODEX_PATH", "/usr/local/bin/codex")
-    monkeypatch.delenv("OMNIGENT_CODEX_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_CODEX_PATH", raising=False)
     monkeypatch.setenv("HARNESS_CODEX_ENABLE_WEB_SEARCH", "false")
     monkeypatch.setenv("HARNESS_CODEX_DISABLE_NATIVE_TOOLS", "true")
     if brokered_gateway:
@@ -124,7 +124,7 @@ def test_executor_factory_reads_env_vars(
         captured["brokered_gateway"] = brokered_gateway
 
     with patch(
-        "omnigent.inner.codex_harness.CodexExecutor.__init__",
+        "pantheon.inner.codex_harness.CodexExecutor.__init__",
         _fake_init,
     ):
         codex_harness._build_codex_executor()
@@ -198,7 +198,7 @@ def test_child_model_provider_matches_the_executor_route(
         monkeypatch.setenv(name, value)
     codex = tmp_path / "codex"
     codex.write_text("#!/bin/sh\n")
-    monkeypatch.setenv("OMNIGENT_CODEX_PATH", str(codex))
+    monkeypatch.setenv("PANTHEON_CODEX_PATH", str(codex))
 
     executor = codex_harness._build_codex_executor()
     provider = codex_harness.codex_child_model_provider(os.environ)
@@ -226,7 +226,7 @@ def test_executor_factory_passes_runner_selected_skills_directory(
     def _fake_init(self: Any, **kwargs: Any) -> None:
         captured.update(kwargs)
 
-    with patch("omnigent.inner.codex_harness.CodexExecutor.__init__", _fake_init):
+    with patch("pantheon.inner.codex_harness.CodexExecutor.__init__", _fake_init):
         codex_harness._build_codex_executor()
 
     assert captured["skills_dir"] == (skills_dir if configured else None)
@@ -255,7 +255,7 @@ def test_executor_factory_builds_registered_ucode_signer_authority(
     def _fake_init(self: Any, **kwargs: Any) -> None:
         captured.update(kwargs)
 
-    with patch("omnigent.inner.codex_harness.CodexExecutor.__init__", _fake_init):
+    with patch("pantheon.inner.codex_harness.CodexExecutor.__init__", _fake_init):
         codex_harness._build_codex_executor()
 
     signer = captured["signer_launch_config"]
@@ -340,11 +340,11 @@ def test_executor_factory_cwd_falls_back_to_runner_workspace(
     """Locks the harness half of the contract asserted by
     ``tests/runtime/test_spawn_env_cwd.py::test_builder_omits_cwd_when_none``:
     when the builder omits ``HARNESS_CODEX_CWD``, the harness falls back
-    to ``OMNIGENT_RUNNER_WORKSPACE``. Mirrors the claude-sdk / kimi / pi /
+    to ``PANTHEON_RUNNER_WORKSPACE``. Mirrors the claude-sdk / kimi / pi /
     hermes harnesses.
     """
     monkeypatch.delenv("HARNESS_CODEX_CWD", raising=False)
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", "/home/bobby/code/agents")
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", "/home/bobby/code/agents")
 
     captured: dict[str, Any] = {}
 
@@ -352,7 +352,7 @@ def test_executor_factory_cwd_falls_back_to_runner_workspace(
         captured["cwd"] = cwd
 
     with patch(
-        "omnigent.inner.codex_harness.CodexExecutor.__init__",
+        "pantheon.inner.codex_harness.CodexExecutor.__init__",
         _fake_init,
     ):
         codex_harness._build_codex_executor()
@@ -364,9 +364,9 @@ def test_executor_factory_explicit_cwd_wins_over_workspace(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """An explicit ``HARNESS_CODEX_CWD`` takes precedence over the
-    ``OMNIGENT_RUNNER_WORKSPACE`` fallback."""
+    ``PANTHEON_RUNNER_WORKSPACE`` fallback."""
     monkeypatch.setenv("HARNESS_CODEX_CWD", "/tmp/explicit")
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", "/home/bobby/code/agents")
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", "/home/bobby/code/agents")
 
     captured: dict[str, Any] = {}
 
@@ -374,7 +374,7 @@ def test_executor_factory_explicit_cwd_wins_over_workspace(
         captured["cwd"] = cwd
 
     with patch(
-        "omnigent.inner.codex_harness.CodexExecutor.__init__",
+        "pantheon.inner.codex_harness.CodexExecutor.__init__",
         _fake_init,
     ):
         codex_harness._build_codex_executor()
@@ -388,7 +388,7 @@ def test_executor_factory_blank_cwd_env_vars_pass_none(
     """Empty cwd env vars normalize to ``None`` rather than an empty
     string, so the executor reaches its own inherited-cwd fallback."""
     monkeypatch.setenv("HARNESS_CODEX_CWD", "")
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", "")
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", "")
 
     captured: dict[str, Any] = {}
 
@@ -396,7 +396,7 @@ def test_executor_factory_blank_cwd_env_vars_pass_none(
         captured["cwd"] = cwd
 
     with patch(
-        "omnigent.inner.codex_harness.CodexExecutor.__init__",
+        "pantheon.inner.codex_harness.CodexExecutor.__init__",
         _fake_init,
     ):
         codex_harness._build_codex_executor()
@@ -409,7 +409,7 @@ def test_executor_factory_decodes_os_env_json(
 ) -> None:
     """``HARNESS_CODEX_OS_ENV`` decodes into the inner OSEnvSpec.
 
-    Omnigent serializes ``spec.os_env`` via :func:`dataclasses.asdict`
+    Pantheon serializes ``spec.os_env`` via :func:`dataclasses.asdict`
     and JSON-encodes the result; the wrap must reconstruct an
     :class:`OSEnvSpec` (with nested sandbox spec) so
     :class:`CodexExecutor` sees the same config a non-AP mode
@@ -441,7 +441,7 @@ def test_executor_factory_decodes_os_env_json(
                                     "path": "/private/model-token.sock",
                                     "refresh_interval_seconds": 300,
                                 },
-                                "inject_env": ["OMNIGENT_CODEX_GATEWAY_TOKEN"],
+                                "inject_env": ["PANTHEON_CODEX_GATEWAY_TOKEN"],
                             }
                         ],
                     },
@@ -457,7 +457,7 @@ def test_executor_factory_decodes_os_env_json(
         captured["os_env"] = kwargs["os_env"]
 
     with patch(
-        "omnigent.inner.codex_harness.CodexExecutor.__init__",
+        "pantheon.inner.codex_harness.CodexExecutor.__init__",
         _fake_init,
     ):
         codex_harness._build_codex_executor()
@@ -479,7 +479,7 @@ def test_executor_factory_decodes_os_env_json(
     assert binding.source.kind == "unix_socket"
     assert binding.source.path == "/private/model-token.sock"
     assert binding.source.refresh_interval_seconds == 300
-    assert binding.inject_env == ["OMNIGENT_CODEX_GATEWAY_TOKEN"]
+    assert binding.inject_env == ["PANTHEON_CODEX_GATEWAY_TOKEN"]
 
 
 @pytest.mark.parametrize(
@@ -513,7 +513,7 @@ def test_databricks_env_var_truthy_parsing(
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.codex_harness.CodexExecutor.__init__",
+        "pantheon.inner.codex_harness.CodexExecutor.__init__",
         _fake_init,
     ):
         codex_harness._build_codex_executor()
@@ -557,7 +557,7 @@ def test_enable_web_search_default_is_true(
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.codex_harness.CodexExecutor.__init__",
+        "pantheon.inner.codex_harness.CodexExecutor.__init__",
         _fake_init,
     ):
         codex_harness._build_codex_executor()
@@ -597,7 +597,7 @@ def test_disable_native_tools_default_is_false(
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.codex_harness.CodexExecutor.__init__",
+        "pantheon.inner.codex_harness.CodexExecutor.__init__",
         _fake_init,
     ):
         codex_harness._build_codex_executor()
@@ -636,7 +636,7 @@ def test_skills_filter_env_var_decodes(
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.codex_harness.CodexExecutor.__init__",
+        "pantheon.inner.codex_harness.CodexExecutor.__init__",
         _fake_init,
     ):
         codex_harness._build_codex_executor()
@@ -655,7 +655,7 @@ def test_skills_filter_env_var_missing_falls_back_to_all(
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.codex_harness.CodexExecutor.__init__",
+        "pantheon.inner.codex_harness.CodexExecutor.__init__",
         _fake_init,
     ):
         codex_harness._build_codex_executor()
@@ -683,7 +683,7 @@ def test_bundle_dir_and_agent_name_env_vars_thread_through(
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.codex_harness.CodexExecutor.__init__",
+        "pantheon.inner.codex_harness.CodexExecutor.__init__",
         _fake_init,
     ):
         codex_harness._build_codex_executor()
@@ -704,7 +704,7 @@ def test_bundle_dir_unset_passes_none(
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.codex_harness.CodexExecutor.__init__",
+        "pantheon.inner.codex_harness.CodexExecutor.__init__",
         _fake_init,
     ):
         codex_harness._build_codex_executor()
@@ -718,7 +718,7 @@ def test_bundle_dir_unset_passes_none(
     [(None, None), ("[]", []), ('["claude","codex"]', ["claude", "codex"]), ("bad", None)],
 )
 def test_mcp_executor_factory_activation(monkeypatch, raw, expected):
-    from omnigent.runner.identity import RUNNER_MCP_DISABLED_SERVERS_ACTIVE_HARNESSES_ENV_VAR
+    from pantheon.runner.identity import RUNNER_MCP_DISABLED_SERVERS_ACTIVE_HARNESSES_ENV_VAR
 
     monkeypatch.setenv("HARNESS_CODEX_GATEWAY", "false")
     if raw is None:

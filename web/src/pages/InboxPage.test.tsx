@@ -284,7 +284,7 @@ beforeEach(() => {
   advisor.settings = { enabled: true, agent_id: "agent_advisor" };
   advisor.failed = false;
   advisor.refetch = vi.fn();
-  window.localStorage.removeItem("omnigent:inbox-filter");
+  window.localStorage.removeItem("pantheon:inbox-filter");
   vi.mocked(automationInboxHook.useAutomationInbox).mockReturnValue(automationInboxStub());
   vi.mocked(proactiveInboxHook.useProactiveInbox).mockReturnValue(proactiveInboxStub());
   vi.mocked(conversationsHook.useConversations).mockReturnValue(conversationsStub([]));
@@ -839,7 +839,7 @@ describe("InboxPage approval items", () => {
       ],
     } as unknown as Awaited<ReturnType<typeof sessionsApi.getSession>>);
     vi.mocked(sessionsApi.getSessionSlim).mockResolvedValue({
-      labels: { "omnigent.wrapper": "claude-code-native-ui-subagent" },
+      labels: { "pantheon.wrapper": "claude-code-native-ui-subagent" },
     } as unknown as Awaited<ReturnType<typeof sessionsApi.getSessionSlim>>);
     renderPage(undefined, false, { inbox_subagent_read_only: true });
 
@@ -1052,7 +1052,7 @@ describe("InboxPage filter tabs", () => {
     renderMixedInbox();
     await screen.findByTestId("inbox-item");
     selectTab("Awaiting response");
-    expect(localStorage.getItem("omnigent:inbox-filter")).toBe("awaiting");
+    expect(localStorage.getItem("pantheon:inbox-filter")).toBe("awaiting");
     cleanup();
 
     renderMixedInbox();
@@ -1065,7 +1065,7 @@ describe("InboxPage filter tabs", () => {
   });
 
   it("opens on All when the removed Unread tab was the stored pick", async () => {
-    localStorage.setItem("omnigent:inbox-filter", "unread");
+    localStorage.setItem("pantheon:inbox-filter", "unread");
     renderMixedInbox();
     expect(await screen.findByTestId("inbox-comment")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "All" })).toHaveAttribute("aria-selected", "true");
@@ -1199,7 +1199,7 @@ describe("interrupted runs", () => {
       status: "idle",
       pending_elicitations_count: 0,
       permission_level: null,
-      labels: { "omnigent.run_interrupted_at": "1700000200" },
+      labels: { "pantheon.run_interrupted_at": "1700000200" },
       ...overrides,
     });
   }
@@ -1249,7 +1249,7 @@ describe("interrupted runs", () => {
         interruptedConversation("sess_interrupted_child", { parent_session_id: "sess_parent" }),
         interruptedConversation("sess_interrupted_running", { status: "running" }),
         interruptedConversation("sess_interrupted_cleared", {
-          labels: { "omnigent.run_interrupted_at": "" },
+          labels: { "pantheon.run_interrupted_at": "" },
         }),
       ]),
     );
@@ -1261,8 +1261,8 @@ describe("interrupted runs", () => {
   it("resumes the run with the recovery prompt and drops the card", async () => {
     const toasts: unknown[] = [];
     const onToast = (e: Event) => toasts.push((e as CustomEvent).detail.content);
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("pantheon:toast", onToast);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
     const row = interruptedConversation("sess_interrupted_resume");
     vi.mocked(conversationsHook.useConversations).mockReturnValue(conversationsStub([row]));
     renderPage();
@@ -1329,7 +1329,7 @@ describe("interrupted runs", () => {
     );
 
     vi.mocked(conversationsHook.useConversations).mockReturnValue(
-      conversationsStub([{ ...row, labels: { "omnigent.run_interrupted_at": "1700000900" } }]),
+      conversationsStub([{ ...row, labels: { "pantheon.run_interrupted_at": "1700000900" } }]),
     );
     rerenderPage();
     const later = await screen.findByTestId("inbox-interrupted");
@@ -1356,7 +1356,7 @@ describe("interrupted runs", () => {
       conversationsStub([
         {
           ...row,
-          labels: { "omnigent.run_interrupted_at": "1700000900" },
+          labels: { "pantheon.run_interrupted_at": "1700000900" },
           updated_at: 1_700_000_900,
         },
       ]),
@@ -1584,7 +1584,7 @@ describe("agent suggestions", () => {
   });
 
   it("has no Omni Advisor tab while it is off for the viewer", () => {
-    window.localStorage.setItem("omnigent:inbox-filter", "advisor");
+    window.localStorage.setItem("pantheon:inbox-filter", "advisor");
     advisor.settings = { enabled: false };
     renderPage();
 
@@ -1630,7 +1630,7 @@ describe("agent suggestions", () => {
   });
 
   it("keeps loading while the Omni Advisor settings are unknown", () => {
-    window.localStorage.setItem("omnigent:inbox-filter", "advisor");
+    window.localStorage.setItem("pantheon:inbox-filter", "advisor");
     advisor.settings = undefined;
     stub({ items: [], enabled: false });
     renderPage();
@@ -1644,7 +1644,7 @@ describe("agent suggestions", () => {
   });
 
   it("shows a settings load failure instead of an empty Omni Advisor tab", () => {
-    window.localStorage.setItem("omnigent:inbox-filter", "advisor");
+    window.localStorage.setItem("pantheon:inbox-filter", "advisor");
     advisor.settings = undefined;
     advisor.failed = true;
     stub({ items: [], enabled: false });
@@ -1658,7 +1658,7 @@ describe("agent suggestions", () => {
   });
 
   it("keeps showing suggestions when a settings refetch fails but the settings are cached", () => {
-    window.localStorage.setItem("omnigent:inbox-filter", "advisor");
+    window.localStorage.setItem("pantheon:inbox-filter", "advisor");
     advisor.failed = true;
     stub({ items: [suggestion()], unreadCount: 1 });
     renderPage();
@@ -1688,7 +1688,7 @@ describe("agent suggestions", () => {
   });
 
   it("hides a dismissed suggestion at once", async () => {
-    window.localStorage.setItem("omnigent:inbox-filter", "all");
+    window.localStorage.setItem("pantheon:inbox-filter", "all");
     const update = vi.fn().mockReturnValue(new Promise<boolean>(() => {}));
     stub({ items: [suggestion()], unreadCount: 1, update });
     const page = renderPage();
@@ -1873,8 +1873,8 @@ describe("InboxPage mark all as read", () => {
   it("reports failed suggestions in one toast", async () => {
     const toasts: unknown[] = [];
     const onToast = (e: Event) => toasts.push((e as CustomEvent).detail.content);
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("pantheon:toast", onToast);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
     const update = vi.fn((_id: string, _change: unknown, options?: { onError?: () => void }) => {
       options?.onError?.();
       return Promise.resolve(false);
@@ -1899,8 +1899,8 @@ describe("InboxPage mark all as read", () => {
   it("still marks the loaded suggestions when listing the rest fails", async () => {
     const toasts: unknown[] = [];
     const onToast = (e: Event) => toasts.push((e as CustomEvent).detail.content);
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("pantheon:toast", onToast);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
     const update = vi.fn().mockResolvedValue(true);
     vi.mocked(proactiveInboxHook.useProactiveInbox).mockReturnValue(
       proactiveInboxStub({
@@ -1928,8 +1928,8 @@ describe("InboxPage mark all as read", () => {
     // WHY: the run leaves the rest unread on purpose, and the user needs to know to click again.
     const toasts: unknown[] = [];
     const onToast = (e: Event) => toasts.push((e as CustomEvent).detail.content);
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("pantheon:toast", onToast);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
     const update = vi.fn().mockResolvedValue(true);
     vi.mocked(proactiveInboxHook.useProactiveInbox).mockReturnValue(
       proactiveInboxStub({ items: [], unreadCount: 5_000, hasNextPage: true, update }),
@@ -1993,8 +1993,8 @@ describe("InboxPage mark all as read", () => {
   ])("reports a %s mark-all in one toast", async (outcome, message) => {
     const toasts: unknown[] = [];
     const onToast = (e: Event) => toasts.push((e as CustomEvent).detail.content);
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("pantheon:toast", onToast);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
     vi.mocked(proactiveInboxHook.useProactiveInbox).mockReturnValue(
       proactiveInboxStub({
         items: [suggestionItem({}), suggestionItem({ id: "sug_2" })],
@@ -2116,7 +2116,7 @@ describe("the Inbox in ⌘K", () => {
       "aria-selected",
       "true",
     );
-    expect(localStorage.getItem("omnigent:inbox-filter")).toBe("awaiting");
+    expect(localStorage.getItem("pantheon:inbox-filter")).toBe("awaiting");
   });
 
   it("offers no commands for an unread session, which the Inbox doesn't list", async () => {

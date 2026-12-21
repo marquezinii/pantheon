@@ -1,7 +1,7 @@
 // Files recently opened in each session, newest first, which Go to File lists before a
 // query. Kept for the most recently used sessions only, so storage stays bounded.
 
-export const RECENT_WORKSPACE_FILES_STORAGE_KEY = "omnigent.recentWorkspaceFiles";
+export const RECENT_WORKSPACE_FILES_STORAGE_KEY = "pantheon.recentWorkspaceFiles";
 export const RECENT_FILES_PER_SESSION = 50;
 export const RECENT_FILE_SESSIONS = 30;
 

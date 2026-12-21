@@ -2,7 +2,7 @@
 
 A headless ``kimi`` harness turn completes and the kimi CLI records real
 per-turn token usage in its ``wire.jsonl`` (a ``usage.record`` row with
-input / output / cache-read tokens), but the Omnigent ``KimiExecutor`` emits
+input / output / cache-read tokens), but the Pantheon ``KimiExecutor`` emits
 ``TurnComplete(usage=None)`` and never forwards that usage, so it is dropped
 before it reaches the session. The web SPA's agent-info popover therefore
 shows NO ``Token usage`` breakdown for kimi sessions even though the
@@ -42,7 +42,7 @@ import pytest
 import yaml
 from playwright.sync_api import Locator, Page, Response, Route, expect
 
-from omnigent.inner.kimi_executor import _resolve_kimi_binary
+from pantheon.inner.kimi_executor import _resolve_kimi_binary
 from tests._helpers.session import bind_session_runner, post_session_bundle
 from tests.e2e_ui.chat.test_session_usage_loading import _session_read_matcher
 from tests.e2e_ui.conftest import _ensure_runner_online, _server_state, configure_mock_llm
@@ -55,7 +55,7 @@ from tests.e2e_ui.conftest import _ensure_runner_online, _server_state, configur
 pytestmark = pytest.mark.skipif(
     shutil.which(_resolve_kimi_binary()) is None,
     reason=(
-        "the kimi (or OMNIGENT_KIMI_PATH) binary is required for the "
+        "the kimi (or PANTHEON_KIMI_PATH) binary is required for the "
         "headless-kimi usage e2e; install via "
         "`curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash`"
     ),

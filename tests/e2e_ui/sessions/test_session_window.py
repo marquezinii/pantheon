@@ -30,7 +30,7 @@ _DESKTOP_CONTEXT = pytest.mark.browser_context_args(
 
 def _hold_for_viewer(page: Page, milliseconds: int) -> None:
     """Leave a recorded demo time to show each step; unrecorded runs don't wait."""
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         page.wait_for_timeout(milliseconds)
 
 

@@ -1,11 +1,11 @@
 """A codex-native parent is woken when its independent child session finishes.
 
-A codex-native orchestrator dispatches an independent Omnigent sub-agent via
+A codex-native orchestrator dispatches an independent Pantheon sub-agent via
 ``sys_session_send`` (not a codex ``/side`` thread) and goes idle. When the
 child finishes and its result reaches the parent's inbox, the runner must post
 the ``[System: ... waiting in inbox]`` wake notice so the idle parent takes a
 continuation turn and surfaces the result -- the contract a claude-native
-parent already honors. Suppression is keyed on the child's ``omnigent.wrapper``
+parent already honors. Suppression is keyed on the child's ``pantheon.wrapper``
 label, not the parent's harness. Both agents are real Codex CLIs; only the
 model Responses API is scripted.
 
@@ -52,7 +52,7 @@ _CHILD_MARKER = "CODEX_CHILD_DONE_8842"
 _CONTINUATION_MARKER = "PARENT_CONTINUATION_8842"
 _DISPATCH_PROMPT = "Dispatch the worker and wait."
 _TOOLS_PROBE = "MCP tools probe"
-_OMNIGENT_TOOLS = "mcp__omnigent"
+_PANTHEON_TOOLS = "mcp__pantheon"
 
 
 @pytest.fixture
@@ -97,12 +97,12 @@ def codex_wake_rig(
     }
     env = {
         "CODEX_HOME": str(codex_home),
-        "OMNIGENT_CONFIG_HOME": str(config_dir),
-        "OMNIGENT_RUNNER_WORKSPACE": str(workspace),
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_SKIP_WEB_UI": "true",
-        "OMNIGENT_CODEX_PATH": str(shutil.which("codex")),
+        "PANTHEON_CONFIG_HOME": str(config_dir),
+        "PANTHEON_RUNNER_WORKSPACE": str(workspace),
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_WEB_UI": "true",
+        "PANTHEON_CODEX_PATH": str(shutil.which("codex")),
     }
     with (
         server_runner(
@@ -119,7 +119,7 @@ def codex_wake_rig(
             base_url=stack.base_url,
             timeout=15,
             trust_env=False,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         assert stack.runner_home == native_home, "native configuration must match runner HOME"
@@ -168,7 +168,7 @@ def test_codex_native_parent_woken_by_independent_child(
     common = {
         "spec_version": 1,
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "auth": {"type": "provider", "name": "wake-test"},
             "config": {"harness": "codex-native", "yolo": True},
         },
@@ -204,7 +204,7 @@ def test_codex_native_parent_woken_by_independent_child(
     # Codex's auxiliary title/summary requests must not drain the scripted turns.
     for marker in ("<session>", "<user_message>", "Generate a concise, single-line task title"):
         configure_mock_llm(mock_url, [{"text": "Working."}], match=marker)
-    # Codex can answer before its omnigent MCP tools are listed, so probe turns get their
+    # Codex can answer before its pantheon MCP tools are listed, so probe turns get their
     # own replies and the dispatch replies need a request that advertises those tools.
     configure_mock_llm(mock_url, [{"text": "Ready."}] * 20, match=_TOOLS_PROBE)
     configure_mock_llm(
@@ -216,7 +216,7 @@ def test_codex_native_parent_woken_by_independent_child(
                         "type": "function_call",
                         "id": "fc-dispatch-worker",
                         "call_id": "dispatch-worker",
-                        "namespace": "mcp__omnigent",
+                        "namespace": "mcp__pantheon",
                         "name": "sys_session_send",
                         "arguments": json.dumps(
                             {
@@ -234,7 +234,7 @@ def test_codex_native_parent_woken_by_independent_child(
         ],
         key=_PARENT_MODEL,
         match=_DISPATCH_PROMPT,
-        required_tools=[_OMNIGENT_TOOLS],
+        required_tools=[_PANTHEON_TOOLS],
     )
     configure_mock_llm(
         mock_url,
@@ -248,12 +248,12 @@ def test_codex_native_parent_woken_by_independent_child(
         _send(client, parent_id, _TOOLS_PROBE)
         probes_seen = 0
 
-        def omnigent_tools_ready() -> bool:
+        def pantheon_tools_ready() -> bool:
             nonlocal probes_seen
             if _snapshot(client, parent_id).get("status") != "idle":
                 return False
             probes = [r for r in get_mock_requests(mock_url) if _TOOLS_PROBE in json.dumps(r)]
-            if any(t.get("name") == _OMNIGENT_TOOLS for r in probes for t in r.get("tools", [])):
+            if any(t.get("name") == _PANTHEON_TOOLS for r in probes for t in r.get("tools", [])):
                 return True
             if len(probes) > probes_seen:
                 probes_seen = len(probes)
@@ -261,7 +261,7 @@ def test_codex_native_parent_woken_by_independent_child(
             return False
 
         _wait_for(
-            omnigent_tools_ready, description="Codex listing its omnigent tools", deadline=deadline
+            pantheon_tools_ready, description="Codex listing its pantheon tools", deadline=deadline
         )
         _send(client, parent_id, _DISPATCH_PROMPT)
 

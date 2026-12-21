@@ -10,8 +10,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.server import github_pr_status
+from pantheon.db.db_models import workspace_scope
+from pantheon.server import github_pr_status
 
 pytestmark = pytest.mark.asyncio
 

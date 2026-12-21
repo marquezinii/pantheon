@@ -27,21 +27,21 @@ import httpx
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.db_models import SqlConversation
-from omnigent.db.utils import generate_agent_id
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
-from omnigent.runner.subagent_routing import AUTO_HARNESS_LABEL_KEY, ROUTING_DECISION_LABEL_KEY
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes._sessions.common import (
+from pantheon.db.db_models import SqlConversation
+from pantheon.db.utils import generate_agent_id
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.runner.subagent_routing import AUTO_HARNESS_LABEL_KEY, ROUTING_DECISION_LABEL_KEY
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes._sessions.common import (
     get_server_host_registry,
     set_server_host_registry,
 )
-from omnigent.server.routes._sessions.orchestration import (
+from pantheon.server.routes._sessions.orchestration import (
     _installed_native_harnesses,
     _no_native_candidate_error,
     _pre_session_model_catalog,
 )
-from omnigent.server.smart_routing import (
+from pantheon.server.smart_routing import (
     AUTO_NATIVE_ROUTING_HARNESSES,
     RoutePick,
     RoutingResult,
@@ -49,9 +49,9 @@ from omnigent.server.smart_routing import (
     infer_models,
     route_session_harness,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import Host
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import Host
 from tests.server.helpers import FakeCaps, FakeRoutingClient, create_test_agent
 
 # Uuid-shaped so the registry's canonical keying accepts it.
@@ -82,7 +82,7 @@ def _restore_runtime_globals() -> Iterator[None]:
 
     :yields: None.
     """
-    from omnigent.runtime import _globals
+    from pantheon.runtime import _globals
 
     saved = {name: getattr(_globals, name) for name in _RUNTIME_GLOBALS}
     yield
@@ -145,7 +145,7 @@ def _caps_with(routing_client: FakeRoutingClient | None, *, oss: bool) -> FakeCa
     The gateway checks only decide WHICH router answers, so a deployment with no
     built-in judge is the only one an ungatewayed harness can take away.
     """
-    from omnigent.server.routing_backend import RoutingBackends
+    from pantheon.server.routing_backend import RoutingBackends
 
     return FakeCaps(
         routing_client=routing_client,
@@ -181,7 +181,7 @@ async def _create_smart_routing_session(
         "smart_routing_message": ROUTING_MESSAGE,
         **extra,
     }
-    with patch("omnigent.runtime._globals._caps", new=_caps_with(routing_client, oss=oss)):
+    with patch("pantheon.runtime._globals._caps", new=_caps_with(routing_client, oss=oss)):
         return await client.post("/v1/sessions", json=body)
 
 
@@ -212,7 +212,7 @@ async def _create_fixed_harness_session(
         "smart_routing_message": ROUTING_MESSAGE,
         **extra,
     }
-    with patch("omnigent.runtime._globals._caps", new=_caps_with(routing_client, oss=oss)):
+    with patch("pantheon.runtime._globals._caps", new=_caps_with(routing_client, oss=oss)):
         return await client.post("/v1/sessions", json=body)
 
 
@@ -452,7 +452,7 @@ async def test_smart_routing_starts_in_the_routed_harness_automatic_review(
 ) -> None:
     """The routed wrapper's harness picks the mode, not the shared bundle's spec."""
     wrappers = await _native_wrappers(
-        client, db_uri, executor={"type": "omnigent", "config": {"harness": "claude-native"}}
+        client, db_uri, executor={"type": "pantheon", "config": {"harness": "claude-native"}}
     )
     routing_client = FakeRoutingClient(RoutingResult(model=picked_model, rationale="sized task"))
 
@@ -488,7 +488,7 @@ async def test_smart_routing_automatic_review_yields_to_the_request(
 ) -> None:
     """Manual, or a mode the request names, replaces the routed automatic review."""
     wrappers = await _native_wrappers(
-        client, db_uri, executor={"type": "omnigent", "config": {"harness": "claude-native"}}
+        client, db_uri, executor={"type": "pantheon", "config": {"harness": "claude-native"}}
     )
     routing_client = FakeRoutingClient(RoutingResult(model=CLAUDE_MODEL, rationale="sized task"))
 
@@ -504,7 +504,7 @@ async def test_smart_routing_manual_starts_routed_codex_asking_for_approval(
 ) -> None:
     """Manual names Codex's person-reviewed preset rather than trusting its config."""
     wrappers = await _native_wrappers(
-        client, db_uri, executor={"type": "omnigent", "config": {"harness": "claude-native"}}
+        client, db_uri, executor={"type": "pantheon", "config": {"harness": "claude-native"}}
     )
     routing_client = FakeRoutingClient(RoutingResult(model=GPT_MODEL, rationale="sized task"))
 
@@ -530,7 +530,7 @@ async def test_smart_routing_review_mode_yields_to_the_agent_spec_mode(
         client,
         db_uri,
         executor={
-            "type": "omnigent",
+            "type": "pantheon",
             "config": {"harness": "codex-native", "permission_mode": "default"},
         },
     )
@@ -567,8 +567,8 @@ async def test_routed_wrapper_gets_terminal_first_labels(
     conv = SqlAlchemyConversationStore(db_uri).get_conversation(created.json()["id"])
     assert conv is not None
     # The routed wrapper's own presentation labels, not the placeholder's.
-    assert conv.labels.get("omnigent.ui") == "terminal"
-    assert conv.labels.get("omnigent.wrapper") == "codex-native-ui"
+    assert conv.labels.get("pantheon.ui") == "terminal"
+    assert conv.labels.get("pantheon.wrapper") == "codex-native-ui"
 
 
 async def test_create_falls_back_to_a_native_cli_when_routing_is_unavailable(
@@ -601,7 +601,7 @@ async def test_smart_routing_session_keeps_cross_harness_subagents(
     spawn_router = FakeRoutingClient(
         RoutingResult(model=GPT_MODEL, rationale="narrow change", harness="codex")
     )
-    with patch("omnigent.runtime._globals._caps", new=FakeCaps(routing_client=spawn_router)):
+    with patch("pantheon.runtime._globals._caps", new=FakeCaps(routing_client=spawn_router)):
         resp = await client.post(
             f"/v1/sessions/{session_id}/hooks/route-subagent",
             json=SPAWN_PAYLOAD,
@@ -637,7 +637,7 @@ async def _route_turn(
     :param prompt: The submitted prompt text.
     :returns: The raw hook response.
     """
-    with patch("omnigent.runtime._globals._caps", new=_caps_with(routing_client, oss=False)):
+    with patch("pantheon.runtime._globals._caps", new=_caps_with(routing_client, oss=False)):
         return await client.post(
             f"/v1/sessions/{session_id}/hooks/route-turn",
             json={"harness": harness, "prompt": prompt},
@@ -737,7 +737,7 @@ async def test_bundle_agent_auto_path_is_unchanged(
 ) -> None:
     agent = await create_test_agent(client, name="smart-routing-bundle-agent")
     routing_client = FakeRoutingClient(RoutingResult(model=CLAUDE_MODEL, rationale="sized task"))
-    with patch("omnigent.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
+    with patch("pantheon.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
         created = await client.post(
             "/v1/sessions",
             json={
@@ -763,7 +763,7 @@ async def test_bundle_agent_auto_path_is_unchanged(
 # ── Spec-level opt-in: executor.config.smart_routing_harness ───────
 
 OPT_IN_EXECUTOR = {
-    "type": "omnigent",
+    "type": "pantheon",
     "config": {"harness": "claude-sdk", "smart_routing_harness": "auto"},
 }
 
@@ -784,7 +784,7 @@ async def _create_opt_in_session(
     :returns: The create response.
     """
     routing_client = FakeRoutingClient(RoutingResult(model=CLAUDE_MODEL, rationale="sized task"))
-    with patch("omnigent.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
+    with patch("pantheon.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
         return await client.post(
             "/v1/sessions",
             json={
@@ -887,7 +887,7 @@ async def test_a_non_auto_opt_in_value_is_rejected(client: httpx.AsyncClient) ->
         client,
         name="spec-opt-in-bad-value",
         executor={
-            "type": "omnigent",
+            "type": "pantheon",
             "config": {"harness": "claude-sdk", "smart_routing_harness": "codex"},
         },
     )
@@ -1039,7 +1039,7 @@ async def test_create_stamps_subagent_routing_for_routed_sessions(
     codex_bundle = await create_test_agent(
         client,
         name=f"stamp-codex-{case}",
-        executor={"type": "omnigent", "config": {"harness": "codex"}},
+        executor={"type": "pantheon", "config": {"harness": "codex"}},
     )
     agent_ids = {
         _WRAPPER: wrappers["claude-native"],
@@ -1058,7 +1058,7 @@ async def test_create_stamps_subagent_routing_for_routed_sessions(
         payload["parent_session_id"] = parent.json()["id"]
 
     routing_client = FakeRoutingClient(RoutingResult(model=CLAUDE_MODEL, rationale="sized task"))
-    with patch("omnigent.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
+    with patch("pantheon.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
         created = await client.post("/v1/sessions", json=payload)
     assert created.status_code == 201, created.text
 
@@ -1100,7 +1100,7 @@ async def test_native_candidates_impose_no_family_constraint() -> None:
     # auto session passes no allowed_family, so both native families reach the
     # router even though the family filter is applied to the same tuple.
     routing_client = FakeRoutingClient(RoutingResult(model=GPT_MODEL, rationale="narrow change"))
-    with patch("omnigent.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
+    with patch("pantheon.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
         harness, model, _verdict, error = await route_session_harness(
             ROUTING_MESSAGE,
             harness_candidates=AUTO_NATIVE_ROUTING_HARNESSES,
@@ -1117,7 +1117,7 @@ async def test_native_candidates_still_honor_an_explicit_family() -> None:
     routing_client = FakeRoutingClient(
         RoutingResult(model=CLAUDE_MODEL, rationale="deep reasoning")
     )
-    with patch("omnigent.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
+    with patch("pantheon.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
         harness, _model, _verdict, error = await route_session_harness(
             ROUTING_MESSAGE,
             harness_candidates=AUTO_NATIVE_ROUTING_HARNESSES,
@@ -1130,7 +1130,7 @@ async def test_native_candidates_still_honor_an_explicit_family() -> None:
 
 async def test_no_installed_native_candidates_reports_the_standard_error() -> None:
     routing_client = FakeRoutingClient(RoutingResult(model=GPT_MODEL, rationale="narrow change"))
-    with patch("omnigent.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
+    with patch("pantheon.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
         harness, model, verdict, error = await route_session_harness(
             ROUTING_MESSAGE,
             harness_candidates=(),
@@ -1265,7 +1265,7 @@ def test_ungatewayed_native_harnesses_reads_the_reported_gateway_map(
     expected: list[str],
     gateway_host_registry: HostRegistry,
 ) -> None:
-    from omnigent.server.routes._sessions.orchestration import _ungatewayed_native_harnesses
+    from pantheon.server.routes._sessions.orchestration import _ungatewayed_native_harnesses
 
     gateway_host_registry.record_gateway_inference(_GATEWAY_HOST_ID, gateway)
     assert _ungatewayed_native_harnesses(_host(None), AUTO_NATIVE_ROUTING_HARNESSES) == list(
@@ -1276,7 +1276,7 @@ def test_ungatewayed_native_harnesses_reads_the_reported_gateway_map(
 def test_ungatewayed_native_harnesses_without_a_host(
     gateway_host_registry: HostRegistry,
 ) -> None:
-    from omnigent.server.routes._sessions.orchestration import _ungatewayed_native_harnesses
+    from pantheon.server.routes._sessions.orchestration import _ungatewayed_native_harnesses
 
     assert _ungatewayed_native_harnesses(None, AUTO_NATIVE_ROUTING_HARNESSES) == []
 
@@ -1307,11 +1307,11 @@ async def test_auto_routing_is_refused_when_no_router_can_serve_an_off_gateway_a
     named: str,
 ) -> None:
     """Only fatal with no built-in judge: nothing is left to answer with."""
-    from omnigent.server.routes._sessions.orchestration import _resolve_native_smart_routing
+    from pantheon.server.routes._sessions.orchestration import _resolve_native_smart_routing
 
     body = SimpleNamespace(host_id="host_1", smart_routing_message=ROUTING_MESSAGE)
     routing_client = FakeRoutingClient(RoutingResult(model=CLAUDE_MODEL, rationale="sized task"))
-    with patch("omnigent.runtime._globals._caps", new=_caps_with(routing_client, oss=False)):
+    with patch("pantheon.runtime._globals._caps", new=_caps_with(routing_client, oss=False)):
         agent_name, model, verdict, error = await _resolve_native_smart_routing(
             cast("Any", body),
             cast("Any", _routing_request(_host_reporting(gateway))),
@@ -1345,14 +1345,14 @@ _OFF_GATEWAY_CATALOG = {
 async def test_auto_routing_falls_back_to_the_built_in_judge_off_the_gateway(
     gateway: dict[str, bool],
 ) -> None:
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     body = SimpleNamespace(host_id="host_1", smart_routing_message=ROUTING_MESSAGE)
     routing_client = FakeRoutingClient(
         RoutingResult(model="gpt-5-5", rationale="narrow change", harness="codex-native")
     )
     with (
-        patch("omnigent.runtime._globals._caps", new=_caps_with(routing_client, oss=True)),
+        patch("pantheon.runtime._globals._caps", new=_caps_with(routing_client, oss=True)),
         patch.object(
             orchestration,
             "_pre_session_model_catalog",
@@ -1379,11 +1379,11 @@ async def test_auto_routing_declines_off_the_gateway_when_the_host_answers_nothi
     The static table is every ``databricks-*`` endpoint, so offering it here
     would land the session on a model the ungatewayed pane cannot reach.
     """
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     body = SimpleNamespace(host_id="host_1", smart_routing_message=ROUTING_MESSAGE)
     routing_client = FakeRoutingClient(RoutingResult(model=CLAUDE_MODEL, rationale="sized task"))
-    with patch("omnigent.runtime._globals._caps", new=_caps_with(routing_client, oss=True)):
+    with patch("pantheon.runtime._globals._caps", new=_caps_with(routing_client, oss=True)):
         agent_name, model, verdict, error = await orchestration._resolve_native_smart_routing(
             cast("Any", body),
             cast("Any", _routing_request(_host_reporting({"codex-native": False}))),
@@ -1398,13 +1398,13 @@ async def test_auto_routing_declines_off_the_gateway_when_the_host_answers_nothi
 
 
 async def test_auto_routing_still_runs_when_the_host_reports_no_gateway_map() -> None:
-    from omnigent.server.routes._sessions.orchestration import _resolve_native_smart_routing
+    from pantheon.server.routes._sessions.orchestration import _resolve_native_smart_routing
 
     body = SimpleNamespace(host_id="host_1", smart_routing_message=ROUTING_MESSAGE)
     routing_client = FakeRoutingClient(RoutingResult(model=GPT_MODEL, rationale="narrow change"))
     # An external router is what puts both panes on the menu; unknown gateway
     # backing must not take it away.
-    with patch("omnigent.runtime._globals._caps", new=_caps_with(routing_client, oss=False)):
+    with patch("pantheon.runtime._globals._caps", new=_caps_with(routing_client, oss=False)):
         agent_name, model, _verdict, error = await _resolve_native_smart_routing(
             cast("Any", body),
             cast("Any", _routing_request(_host_reporting(None))),
@@ -1423,11 +1423,11 @@ async def test_a_judge_only_deployment_keeps_the_default_pane_and_routes_its_mod
     model — a normal Smart Routing session minus the harness half — rather
     than declining into a session with no terminal.
     """
-    from omnigent.server.routes._sessions.orchestration import _resolve_native_smart_routing
+    from pantheon.server.routes._sessions.orchestration import _resolve_native_smart_routing
 
     body = SimpleNamespace(host_id="host_1", smart_routing_message=ROUTING_MESSAGE)
     judge = FakeRoutingClient(RoutingResult(model=CLAUDE_MODEL, rationale="sized task"))
-    with patch("omnigent.runtime._globals._caps", new=FakeCaps(routing_client=judge)):
+    with patch("pantheon.runtime._globals._caps", new=FakeCaps(routing_client=judge)):
         agent_name, model, verdict, error = await _resolve_native_smart_routing(
             cast("Any", body),
             cast("Any", _routing_request(_host_reporting(None))),
@@ -1446,11 +1446,11 @@ async def test_a_judge_only_deployment_keeps_the_default_pane_and_routes_its_mod
 
 async def test_a_judge_only_create_pins_nothing_when_the_pick_is_out_of_family() -> None:
     """One pane on offer means any pick resolves onto it — so check the family."""
-    from omnigent.server.routes._sessions.orchestration import _resolve_native_smart_routing
+    from pantheon.server.routes._sessions.orchestration import _resolve_native_smart_routing
 
     body = SimpleNamespace(host_id="host_1", smart_routing_message=ROUTING_MESSAGE)
     judge = FakeRoutingClient(RoutingResult(model=GPT_MODEL, rationale="narrow change"))
-    with patch("omnigent.runtime._globals._caps", new=FakeCaps(routing_client=judge)):
+    with patch("pantheon.runtime._globals._caps", new=FakeCaps(routing_client=judge)):
         agent_name, model, verdict, error = await _resolve_native_smart_routing(
             cast("Any", body),
             cast("Any", _routing_request(_host_reporting(None))),
@@ -1468,7 +1468,7 @@ async def test_top_level_smart_routing_create_is_rejected_when_no_router_can_ser
     client: httpx.AsyncClient,
     db_uri: str,
 ) -> None:
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     wrappers = await _native_wrappers(client, db_uri)
     routing_client = FakeRoutingClient(RoutingResult(model=CLAUDE_MODEL, rationale="sized task"))
@@ -1485,7 +1485,7 @@ async def test_top_level_smart_routing_create_succeeds_off_the_gateway_with_the_
     client: httpx.AsyncClient,
     db_uri: str,
 ) -> None:
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     wrappers = await _native_wrappers(client, db_uri)
     routing_client = FakeRoutingClient(
@@ -1516,7 +1516,7 @@ async def test_fixed_harness_routing_create_is_rejected_when_no_router_can_serve
     db_uri: str,
     harness: str,
 ) -> None:
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     wrappers = await _native_wrappers(client, db_uri)
     routing_client = FakeRoutingClient(RoutingResult(model=CLAUDE_MODEL, rationale="sized task"))
@@ -1538,7 +1538,7 @@ async def test_fixed_harness_routing_create_succeeds_off_the_gateway_with_the_ju
     db_uri: str,
     harness: str,
 ) -> None:
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     wrappers = await _native_wrappers(client, db_uri)
     pick = _OFF_GATEWAY_CATALOG[harness][0]
@@ -1575,8 +1575,8 @@ async def test_a_pane_create_routes_with_the_judge_when_the_router_is_not_enable
     routing API enabled, so ``routes:select`` 404s. The session must still get
     a normal Smart Routing decision, from the judge.
     """
-    from omnigent.server.routes._sessions import orchestration
-    from omnigent.server.routing_backend import RoutingBackends
+    from pantheon.server.routes._sessions import orchestration
+    from pantheon.server.routing_backend import RoutingBackends
 
     wrappers = await _native_wrappers(client, db_uri)
     pick = _OFF_GATEWAY_CATALOG[harness][0]
@@ -1594,7 +1594,7 @@ async def test_a_pane_create_routes_with_the_judge_when_the_router_is_not_enable
         "smart_routing_message": ROUTING_MESSAGE,
     }
     with (
-        patch("omnigent.runtime._globals._caps", new=caps),
+        patch("pantheon.runtime._globals._caps", new=caps),
         patch.object(orchestration, "_routing_host_for_create", return_value=_host_reporting({})),
         patch.object(
             orchestration,
@@ -1630,7 +1630,7 @@ async def test_fixed_harness_create_is_allowed_when_its_own_family_is_backed(
     gateway: dict[str, bool],
     extra: dict[str, Any],  # type: ignore[explicit-any]
 ) -> None:
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     wrappers = await _native_wrappers(client, db_uri)
     routing_client = FakeRoutingClient(RoutingResult(model=CLAUDE_MODEL, rationale="sized task"))
@@ -1648,7 +1648,7 @@ async def test_child_create_is_not_gated_by_the_parents_gateway_state(
     client: httpx.AsyncClient,
     db_uri: str,
 ) -> None:
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     wrappers = await _native_wrappers(client, db_uri)
     parent = await client.post("/v1/sessions", json={"agent_id": wrappers["codex-native"]})
@@ -1675,7 +1675,7 @@ async def test_sdk_harness_create_is_not_gated_by_native_gateway_state(
     client: httpx.AsyncClient,
     db_uri: str,
 ) -> None:
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     # An SDK harness runs its inference through the server, not a host CLI, so a
     # host whose native CLIs are off the gateway says nothing about it.
@@ -1756,7 +1756,7 @@ async def test_pre_session_catalog_is_offered_instead_of_the_static_table(
     routing_client = FakeRoutingClient(
         RoutingResult(model=verdict_model, rationale="deep reasoning")
     )
-    with patch("omnigent.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
+    with patch("pantheon.runtime._globals._caps", new=FakeCaps(routing_client=routing_client)):
         harness, model, verdict, error = await route_session_harness(
             ROUTING_MESSAGE,
             harness_candidates=harness_candidates,
@@ -1843,7 +1843,7 @@ async def test_pre_session_catalog_reads_the_hosts_model_options(
     answers: dict[str, dict[str, Any]],  # type: ignore[explicit-any]
     expected: dict[str, list[str]],
 ) -> None:
-    from omnigent.host.frames import decode_host_frame
+    from pantheon.host.frames import decode_host_frame
 
     conn = SimpleNamespace(host_id="host_1", pending_model_options={})
 
@@ -1877,11 +1877,11 @@ def _native_conv(  # type: ignore[explicit-any]
     routing: bool = False,
     archived: bool = False,
 ) -> Any:
-    from omnigent.harness_plugins import CLAUDE_NATIVE_CODING_AGENT
+    from pantheon.harness_plugins import CLAUDE_NATIVE_CODING_AGENT
 
     return SimpleNamespace(
         id=session_id,
-        labels={"omnigent.wrapper": CLAUDE_NATIVE_CODING_AGENT.wrapper_label},
+        labels={"pantheon.wrapper": CLAUDE_NATIVE_CODING_AGENT.wrapper_label},
         cost_control_mode_override="on" if routing else None,
         harness_override=None,
         archived=archived,
@@ -1890,7 +1890,7 @@ def _native_conv(  # type: ignore[explicit-any]
 
 async def test_turn_catalog_and_verdict_follow_the_panes_vocabulary() -> None:
     """The picker rows bound both what a turn may pick and what it may claim."""
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.server.routes._sessions.orchestration import (
         _model_options_cache,
         _native_turn_catalog,
         _routed_turn_model_spelling,
@@ -1952,32 +1952,32 @@ async def test_turn_catalog_uses_pi_native_pushed_registry() -> None:
     ``external_model_options``; a runner ``databricks-*`` catalog would route
     the turn onto ids the pane cannot switch to.
     """
-    from omnigent.harness_plugins import PI_NATIVE_CODING_AGENT
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.harness_plugins import PI_NATIVE_CODING_AGENT
+    from pantheon.server.routes._sessions.orchestration import (
         _native_turn_catalog,
         _pushed_model_options_cache,
     )
 
     session_id = "conv_pi_vocab"
     conv = SimpleNamespace(
-        id=session_id, labels={"omnigent.wrapper": PI_NATIVE_CODING_AGENT.wrapper_label}
+        id=session_id, labels={"pantheon.wrapper": PI_NATIVE_CODING_AGENT.wrapper_label}
     )
     assert await _native_turn_catalog(session_id, conv) is None
     _pushed_model_options_cache[session_id] = [
-        {"id": "omnigent/databricks-claude-opus-4-8", "displayName": "Opus"},
-        {"id": "omnigent-openai/system.ai.gpt-5-4-mini", "displayName": "mini"},
+        {"id": "pantheon/databricks-claude-opus-4-8", "displayName": "Opus"},
+        {"id": "pantheon-openai/system.ai.gpt-5-4-mini", "displayName": "mini"},
     ]
     try:
         assert await _native_turn_catalog(session_id, conv) == [
-            "omnigent/databricks-claude-opus-4-8",
-            "omnigent-openai/system.ai.gpt-5-4-mini",
+            "pantheon/databricks-claude-opus-4-8",
+            "pantheon-openai/system.ai.gpt-5-4-mini",
         ]
     finally:
         _pushed_model_options_cache.pop(session_id, None)
 
 
 async def test_turn_catalog_spells_managed_models_outside_claude_families() -> None:
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.server.routes._sessions.orchestration import (
         _model_options_cache,
         _native_turn_catalog,
         _routed_turn_model_spelling,
@@ -2002,7 +2002,7 @@ async def test_turn_catalog_spells_managed_models_outside_claude_families() -> N
 
 async def test_turn_catalog_refetches_a_stale_pre_launch_catalog() -> None:
     """A pre-launch host catalog never bounds a turn once a runner is bound."""
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.server.routes._sessions.orchestration import (
         _model_options_cache,
         _model_options_stale,
         _native_turn_catalog,
@@ -2058,13 +2058,13 @@ async def test_launch_prefetch_takes_the_stale_refresh_off_the_turn_path() -> No
     Started at launch instead, it has landed by the time the prompt arrives and
     the turn reads the cache — no wait, no second fetch.
     """
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.server.routes._sessions.orchestration import (
         _model_options_cache,
         _model_options_inflight,
         _model_options_stale,
         _native_turn_catalog,
     )
-    from omnigent.server.routes.sessions import prefetch_session_routing_catalogs
+    from pantheon.server.routes.sessions import prefetch_session_routing_catalogs
 
     session_id = "conv_prefetch_launch"
     conv = _native_conv(session_id, routing=True)
@@ -2131,9 +2131,9 @@ async def test_plain_session_gets_no_catalog_prefetch_on_runner_connect() -> Non
     per plain pane — work only Smart Routing ever reads — starving the session
     re-init running alongside it.
     """
-    from omnigent.server.routes._sessions.common import _catalog_prefetch_tasks
-    from omnigent.server.routes._sessions.orchestration import _model_options_inflight
-    from omnigent.server.routes.sessions import prefetch_session_routing_catalogs
+    from pantheon.server.routes._sessions.common import _catalog_prefetch_tasks
+    from pantheon.server.routes._sessions.orchestration import _model_options_inflight
+    from pantheon.server.routes.sessions import prefetch_session_routing_catalogs
 
     session_id = "conv_prefetch_plain"
     requested: list[str] = []
@@ -2152,9 +2152,9 @@ async def test_plain_session_gets_no_catalog_prefetch_on_runner_connect() -> Non
 
 async def test_archived_routed_session_gets_no_catalog_prefetch() -> None:
     """An archived session is not going to route a turn, so it warms nothing."""
-    from omnigent.server.routes._sessions.common import _catalog_prefetch_tasks
-    from omnigent.server.routes._sessions.orchestration import _model_options_inflight
-    from omnigent.server.routes.sessions import prefetch_session_routing_catalogs
+    from pantheon.server.routes._sessions.common import _catalog_prefetch_tasks
+    from pantheon.server.routes._sessions.orchestration import _model_options_inflight
+    from pantheon.server.routes.sessions import prefetch_session_routing_catalogs
 
     session_id = "conv_prefetch_archived"
     conv = _native_conv(session_id, routing=True, archived=True)
@@ -2174,12 +2174,12 @@ async def test_archived_routed_session_gets_no_catalog_prefetch() -> None:
 
 async def test_routed_live_session_still_warms_both_catalogs() -> None:
     """The gate keeps the case it was built for: a routed pane warms both."""
-    from omnigent.server.routes._sessions.common import _catalog_prefetch_tasks
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.server.routes._sessions.common import _catalog_prefetch_tasks
+    from pantheon.server.routes._sessions.orchestration import (
         _model_options_cache,
         _model_options_inflight,
     )
-    from omnigent.server.routes.sessions import prefetch_session_routing_catalogs
+    from pantheon.server.routes.sessions import prefetch_session_routing_catalogs
 
     session_id = "conv_prefetch_routed"
     conv = _native_conv(session_id, routing=True)
@@ -2215,16 +2215,16 @@ async def test_failing_prefetch_retrieves_its_own_exception(
     Nothing awaits these tasks, so an escaping error surfaces only as asyncio's
     unretrieved-exception warning at GC time — noise that hides real failures.
     """
-    from omnigent.server.routes._sessions.common import _catalog_prefetch_tasks
-    from omnigent.server.routes._sessions.orchestration import _model_options_inflight
-    from omnigent.server.routes.sessions import prefetch_session_routing_catalogs
+    from pantheon.server.routes._sessions.common import _catalog_prefetch_tasks
+    from pantheon.server.routes._sessions.orchestration import _model_options_inflight
+    from pantheon.server.routes.sessions import prefetch_session_routing_catalogs
 
     session_id = "conv_prefetch_raises"
     conv = _native_conv(session_id, routing=True)
     requested: list[str] = []
     runner_client = _prefetch_client(requested, fail=True)
     try:
-        with caplog.at_level(logging.DEBUG, logger="omnigent.server.routes.sessions"):
+        with caplog.at_level(logging.DEBUG, logger="pantheon.server.routes.sessions"):
             before = set(_catalog_prefetch_tasks)
             prefetch_session_routing_catalogs(session_id, conv, runner_client)
             started = set(_catalog_prefetch_tasks) - before
@@ -2241,7 +2241,7 @@ async def test_failing_prefetch_retrieves_its_own_exception(
 
 async def test_turn_catalog_keeps_a_stale_catalog_when_the_refetch_fails() -> None:
     """A stale vocabulary still bounds the turn when the runner cannot answer."""
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.server.routes._sessions.orchestration import (
         _model_options_cache,
         _model_options_stale,
         _native_turn_catalog,
@@ -2281,7 +2281,7 @@ async def test_turn_catalog_gives_up_on_a_refetch_that_never_finishes() -> None:
     """
     import asyncio
 
-    from omnigent.server.routes._sessions.orchestration import (
+    from pantheon.server.routes._sessions.orchestration import (
         _ROUTING_CATALOG_WAIT_S,
         _model_options_cache,
         _model_options_inflight,
@@ -2347,7 +2347,7 @@ async def test_routing_authorizes_host_ownership_before_touching_the_host() -> N
     """A foreign ``host_id`` is rejected before any host read or frame push."""
     from fastapi import HTTPException
 
-    from omnigent.server.routes._sessions.orchestration import _resolve_native_smart_routing
+    from pantheon.server.routes._sessions.orchestration import _resolve_native_smart_routing
 
     sent: list[str] = []
     conn = SimpleNamespace(host_id="host_1", pending_model_options={})
@@ -2484,8 +2484,8 @@ def test_routed_spelling_types_a_managed_picker_row_verbatim() -> None:
     ``/model`` takes verbatim. Alias pins spell none of them, so the router's
     pick was recorded as "not applied" and the pane kept its launch model.
     """
-    from omnigent.entities import Conversation
-    from omnigent.server.routes._sessions import orchestration as _orchestration
+    from pantheon.entities import Conversation
+    from pantheon.server.routes._sessions import orchestration as _orchestration
 
     conv = Conversation(
         id="conv_managed",
@@ -2493,7 +2493,7 @@ def test_routed_spelling_types_a_managed_picker_row_verbatim() -> None:
         updated_at=1,
         root_conversation_id="conv_managed",
         agent_id="agent_managed",
-        labels={"omnigent.wrapper": "claude-code-native-ui"},
+        labels={"pantheon.wrapper": "claude-code-native-ui"},
     )
     rows = [
         {"id": "system.ai.claude-opus-4-8[1m]", "model": "system.ai.claude-opus-4-8[1m]"},

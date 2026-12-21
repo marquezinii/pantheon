@@ -9,7 +9,7 @@ const meta = {
   component: ComposerWorkspaceStatus,
   tags: ["visual-snapshot"],
   args: {
-    workspacePath: "/Users/dev/projects/omnigent",
+    workspacePath: "/Users/dev/projects/pantheon",
     worktreePath: null,
     isWorktree: null,
     branch: null,
@@ -35,8 +35,8 @@ export const WorkspacePathOnly: Story = {};
 
 export const WorktreeAndBranch: Story = {
   args: {
-    workspacePath: "/Users/dev/projects/omnigent",
-    worktreePath: "/Users/dev/projects/omnigent-worktrees/composer-layout",
+    workspacePath: "/Users/dev/projects/pantheon",
+    worktreePath: "/Users/dev/projects/pantheon-worktrees/composer-layout",
     isWorktree: true,
     branch: "composer-layout",
     branchState: "branch",

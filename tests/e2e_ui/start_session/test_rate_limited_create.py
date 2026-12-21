@@ -74,7 +74,7 @@ async def _open_landing(page: Page, base_url: str, session_id: str) -> list[dict
     # A recent working directory for the stubbed host, so only the text gates Send.
     await page.add_init_script(
         f"""window.localStorage.setItem(
-            "omnigent:recent-workspaces",
+            "pantheon:recent-workspaces",
             JSON.stringify({{ {_HOST_ID}: ["/work/repo"] }})
         );"""
     )

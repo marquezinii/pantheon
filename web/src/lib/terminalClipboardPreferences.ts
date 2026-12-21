@@ -1,13 +1,13 @@
-import { getOmnigentServerIdentity } from "./host";
+import { getPantheonServerIdentity } from "./host";
 
 export type TerminalClipboardPreference = "ask" | "allow" | "block";
 
-const STORAGE_PREFIX = "omnigent:terminal-clipboard:v1:";
-const CHANGE_EVENT = "omnigent:terminal-clipboard-change";
+const STORAGE_PREFIX = "pantheon:terminal-clipboard:v1:";
+const CHANGE_EVENT = "pantheon:terminal-clipboard-change";
 
 function storageKey(): string | null {
   if (typeof window === "undefined") return null;
-  const server = getOmnigentServerIdentity();
+  const server = getPantheonServerIdentity();
   return server ? `${STORAGE_PREFIX}${JSON.stringify(server)}` : null;
 }
 
@@ -20,7 +20,7 @@ export function canRememberTerminalClipboardPreference(): boolean {
   return storageKey() !== null;
 }
 
-/** Clipboard trust stays local to this browser/app and Omnigent server. */
+/** Clipboard trust stays local to this browser/app and Pantheon server. */
 export function readTerminalClipboardPreference(): TerminalClipboardPreference {
   const key = storageKey();
   if (key === null) return "ask";

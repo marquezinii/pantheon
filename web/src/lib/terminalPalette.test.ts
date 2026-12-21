@@ -85,7 +85,7 @@ describe("terminalSurfaceColors", () => {
   });
 
   it("derives a custom theme from its saved settings before its colors are painted", () => {
-    localStorage.setItem("omnigent:custom-theme", JSON.stringify(WARM));
+    localStorage.setItem("pantheon:custom-theme", JSON.stringify(WARM));
     applyThemePalette("custom");
     expect(terminalSurfaceColors(false).background).toBe(deriveCustomTheme(WARM).light.background);
   });

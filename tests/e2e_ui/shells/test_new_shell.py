@@ -260,7 +260,7 @@ def test_empty_terminal_view_remains_selectable_and_resumable(
 
     terminal_first = httpx.patch(
         f"{base_url}/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.ui": "terminal"}},
+        json={"labels": {"pantheon.ui": "terminal"}},
         timeout=10.0,
     )
     terminal_first.raise_for_status()
@@ -404,7 +404,7 @@ def test_starting_terminal_view_shows_loading_without_resume(
 
     terminal_first = httpx.patch(
         f"{base_url}/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.ui": "terminal"}},
+        json={"labels": {"pantheon.ui": "terminal"}},
         timeout=10.0,
     )
     terminal_first.raise_for_status()
@@ -491,7 +491,7 @@ def test_stopped_terminal_view_keeps_resume(page: Page, terminal_session: tuple[
 
     terminal_first = httpx.patch(
         f"{base_url}/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.ui": "terminal"}},
+        json={"labels": {"pantheon.ui": "terminal"}},
         timeout=10.0,
     )
     terminal_first.raise_for_status()
@@ -534,7 +534,7 @@ def test_failed_terminal_view_surfaces_runner_failure_cause(
         "code": "runner_failed_to_start",
         "message": (
             "runner process exited before connecting; "
-            "host authentication failed (run `omnigent login`)"
+            "host authentication failed (run `pantheon login`)"
         ),
     }
 
@@ -599,7 +599,7 @@ def test_failed_terminal_view_surfaces_runner_failure_cause(
 
     terminal_first = httpx.patch(
         f"{base_url}/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.ui": "terminal"}},
+        json={"labels": {"pantheon.ui": "terminal"}},
         timeout=10.0,
     )
     terminal_first.raise_for_status()

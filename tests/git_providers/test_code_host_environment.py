@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from omnigent.git_providers.code_host_environment import (
+from pantheon.git_providers.code_host_environment import (
     DEFAULT_PATH,
     TOKEN_VARIABLES,
     EnvironmentRuleError,

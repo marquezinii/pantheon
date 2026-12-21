@@ -14,14 +14,14 @@ import pytest
 import sqlalchemy as sa
 from alembic import command
 
-from omnigent.db.compression import CompressedText
-from omnigent.db.db_models import SqlConversationMetadata
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache
+from pantheon.db.compression import CompressedText
+from pantheon.db.db_models import SqlConversationMetadata
+from pantheon.db.utils import _build_alembic_config, clear_engine_cache
 
 _PREVIOUS = "c8e4f2a6b901"
 _REVISION = "d3f7a1c9e2b4"
 _MERGE_REVISION = "b2e4f6a8c013"
-_TABLE = "omnigent_conversation_metadata"
+_TABLE = "pantheon_conversation_metadata"
 _SESSION_ID = bytes.fromhex("0123456789abcdef0123456789abcdef")
 
 

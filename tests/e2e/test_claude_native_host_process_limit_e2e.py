@@ -42,11 +42,11 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.inner.terminal as terminal_mod
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.runner import create_runner_app
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.terminals import TerminalRegistry
+import pantheon.inner.terminal as terminal_mod
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from pantheon.runner import create_runner_app
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.terminals import TerminalRegistry
 from tests._helpers.polling import poll_until_async
 
 # The stdlib resource module is POSIX-only; skip the whole module where it is absent.

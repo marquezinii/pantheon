@@ -12,9 +12,9 @@ from typing import Any
 
 import httpx
 
-from omnigent.host.frames import HostImportLocalDoneFrame
-from omnigent.server.routes import imports as imports_module
-from omnigent.session_import.models import SessionImportEmptyError, SessionImportNotFoundError
+from pantheon.host.frames import HostImportLocalDoneFrame
+from pantheon.server.routes import imports as imports_module
+from pantheon.session_import.models import SessionImportEmptyError, SessionImportNotFoundError
 from tests._helpers.import_host_harness import (
     HOST_ID,
     ImportPatchTestCase,

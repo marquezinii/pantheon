@@ -15,7 +15,7 @@ Excluded from default ``pytest`` runs. Invoke with::
 
     pytest tests/e2e_ui/agents/test_subagent_long_handoff_retrieval.py -v --timeout=600
 
-Record the journey by setting ``OMNIGENT_E2E_RECORD_DIR`` (the test drives
+Record the journey by setting ``PANTHEON_E2E_RECORD_DIR`` (the test drives
 Playwright manually and injects ``record_video_dir`` itself).
 """
 
@@ -68,7 +68,7 @@ def _register_parent_with_writer(
     runner_id: str,
 ) -> str:
     """Register the orchestrator + writer sub-agent and bind a session to the runner."""
-    from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+    from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
     from tests.e2e.conftest import lookup_agent_id, register_inline_agent
 
     with httpx.Client(base_url=base_url, timeout=30.0) as client:
@@ -106,7 +106,7 @@ def _register_parent_with_writer(
         create = client.post(
             "/v1/sessions",
             json={"agent_id": agent_id},
-            headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+            headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
         )
         create.raise_for_status()
         session_id = str(create.json()["id"])
@@ -263,11 +263,11 @@ def _run_browser_journey(
     end_marker: str,
 ) -> dict[str, Any]:
     """Drive the synchronous Playwright journey outside pytest's asyncio loop."""
-    record_dir = os.environ.get("OMNIGENT_E2E_RECORD_DIR")
+    record_dir = os.environ.get("PANTHEON_E2E_RECORD_DIR")
     result: dict[str, Any] = {}
     with sync_playwright() as playwright:
         launch_args: list[str] = []
-        if os.environ.get("OMNIGENT_PW_NO_SANDBOX"):
+        if os.environ.get("PANTHEON_PW_NO_SANDBOX"):
             launch_args = ["--no-sandbox", "--disable-dev-shm-usage"]
         browser = playwright.chromium.launch(headless=True, args=launch_args)
         context_kwargs: dict[str, object] = {"viewport": {"width": 1280, "height": 720}}

@@ -17,22 +17,22 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
-from omnigent.errors import OmnigentError
-from omnigent.planes.routes import iter_effective_routes, original_route
-from omnigent.runtime import set_runner_router
-from omnigent.server import session_pull_requests as server_prs
-from omnigent.server.auth import (
+from pantheon.errors import PantheonError
+from pantheon.planes.routes import iter_effective_routes, original_route
+from pantheon.runtime import set_runner_router
+from pantheon.server import session_pull_requests as server_prs
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
     LEVEL_READ,
     UnifiedAuthProvider,
 )
-from omnigent.server.pull_request_viewers import OWNER_ONLY_CHANGES_MESSAGE, READ_CAPABILITIES
-from omnigent.server.read_only_code_hosts import READ_ONLY_CODE_HOST_MESSAGE
-from omnigent.server.routes import _host_filesystem
-from omnigent.server.routes.sessions import create_sessions_router, routes_resources
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.server.pull_request_viewers import OWNER_ONLY_CHANGES_MESSAGE, READ_CAPABILITIES
+from pantheon.server.read_only_code_hosts import READ_ONLY_CODE_HOST_MESSAGE
+from pantheon.server.routes import _host_filesystem
+from pantheon.server.routes.sessions import create_sessions_router, routes_resources
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.server.routes.test_session_resources import (
     _FakeRunnerRouter,
     _OfflineRunnerClient,
@@ -239,8 +239,8 @@ def _conversations(db_uri: str) -> SqlAlchemyConversationStore:
 def _app(db_uri: str, *, auth: bool = True, read_only_code_hosts: tuple[str, ...] = ()) -> FastAPI:
     application = FastAPI()
 
-    @application.exception_handler(OmnigentError)
-    async def _handle(request: Request, exc: OmnigentError) -> JSONResponse:
+    @application.exception_handler(PantheonError)
+    async def _handle(request: Request, exc: PantheonError) -> JSONResponse:
         del request
         return JSONResponse(
             status_code=exc.http_status,
@@ -450,7 +450,7 @@ async def test_a_sub_agent_s_pull_requests_belong_to_its_root_s_owner(
 async def test_a_refused_link_never_checks_the_session_s_room(
     client: httpx.AsyncClient, host: _RecordingHost, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.stores.session_pull_request_store import SessionPullRequestStore
+    from pantheon.stores.session_pull_request_store import SessionPullRequestStore
 
     checked: list[str] = []
     monkeypatch.setattr(

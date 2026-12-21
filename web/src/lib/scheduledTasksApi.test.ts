@@ -5,7 +5,7 @@
 // Mirrors the `sessionsApi.test.ts` pattern: one fetchMock per test,
 // vi.stubGlobal/unstubAllGlobals around it.
 
-import { setOmnigentHostConfig } from "./host";
+import { setPantheonHostConfig } from "./host";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -63,13 +63,13 @@ const analytics = vi.fn();
 beforeEach(() => {
   fetchMock.mockReset();
   analytics.mockReset();
-  setOmnigentHostConfig({ analytics });
+  setPantheonHostConfig({ analytics });
   vi.stubGlobal("fetch", fetchMock);
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 describe("runScheduledTaskNow", () => {
@@ -411,7 +411,7 @@ describe("createScheduledTask", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/v1/scheduled-tasks");
     expect(init.method).toBe("POST");
-    expect(new Headers(init.headers).get("x-omnigent-automation-template")).toBe("custom");
+    expect(new Headers(init.headers).get("x-pantheon-automation-template")).toBe("custom");
     expect(analytics).toHaveBeenLastCalledWith(
       expect.objectContaining({
         interactionKind: "create_scheduled_task",
@@ -444,8 +444,8 @@ describe("createScheduledTask", () => {
       templateId,
     });
     const [, init] = fetchMock.mock.calls[0];
-    expect(new Headers(init.headers).get("x-omnigent-automation-source")).toBe("ui");
-    expect(new Headers(init.headers).get("x-omnigent-automation-template")).toBe(templateId);
+    expect(new Headers(init.headers).get("x-pantheon-automation-source")).toBe("ui");
+    expect(new Headers(init.headers).get("x-pantheon-automation-template")).toBe(templateId);
     expect(JSON.parse(init.body)).not.toHaveProperty("template_id");
     expect(analytics).toHaveBeenLastCalledWith(
       expect.objectContaining({ phase: "complete", status: "success", name: templateId }),
@@ -454,9 +454,9 @@ describe("createScheduledTask", () => {
   });
 
   it("sends the browser tools mode header so the source copy keeps it", async () => {
-    const win = window as unknown as { omnigentDesktop?: unknown };
-    const before = win.omnigentDesktop;
-    win.omnigentDesktop = { browserTabs: () => undefined };
+    const win = window as unknown as { pantheonDesktop?: unknown };
+    const before = win.pantheonDesktop;
+    win.pantheonDesktop = { browserTabs: () => undefined };
     try {
       fetchMock.mockResolvedValueOnce(mockResponse(TASK_WIRE));
       await createScheduledTask({
@@ -467,9 +467,9 @@ describe("createScheduledTask", () => {
         sourceSessionId: "conv_1",
       });
       const [, init] = fetchMock.mock.calls[0];
-      expect(new Headers(init.headers).get("X-Omnigent-Browser-Agent-Tools")).toBe("on");
+      expect(new Headers(init.headers).get("X-Pantheon-Browser-Agent-Tools")).toBe("on");
     } finally {
-      win.omnigentDesktop = before;
+      win.pantheonDesktop = before;
     }
   });
 
@@ -624,23 +624,23 @@ describe("cloneScheduledTask", () => {
     expect(init.method).toBe("POST");
     // The original's host routes the request to its replica.
     expect(JSON.parse(init.body)).toEqual({ host_id: "host_a" });
-    expect(new Headers(init.headers).get("x-omnigent-automation-source")).toBe("ui");
+    expect(new Headers(init.headers).get("x-pantheon-automation-source")).toBe("ui");
     expect(clone).toMatchObject({ id: "st_2", name: "Nightly triage (copy)" });
   });
 
   it("sends the browser tools mode header so the copy's source session keeps it", async () => {
-    const win = window as unknown as { omnigentDesktop?: unknown };
-    const before = win.omnigentDesktop;
-    win.omnigentDesktop = { browserTabs: () => undefined };
+    const win = window as unknown as { pantheonDesktop?: unknown };
+    const before = win.pantheonDesktop;
+    win.pantheonDesktop = { browserTabs: () => undefined };
     try {
       fetchMock.mockResolvedValueOnce(mockResponse({ ...TASK_WIRE, id: "st_2" }));
       await cloneScheduledTask({ id: "st_1", hostId: null });
       const [, init] = fetchMock.mock.calls[0];
       // An unpinned automation names no host.
       expect(JSON.parse(init.body)).toEqual({});
-      expect(new Headers(init.headers).get("X-Omnigent-Browser-Agent-Tools")).toBe("on");
+      expect(new Headers(init.headers).get("X-Pantheon-Browser-Agent-Tools")).toBe("on");
     } finally {
-      win.omnigentDesktop = before;
+      win.pantheonDesktop = before;
     }
   });
 

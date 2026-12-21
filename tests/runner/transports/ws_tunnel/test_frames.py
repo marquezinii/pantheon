@@ -11,7 +11,7 @@ import json
 
 import pytest
 
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.runner.transports.ws_tunnel.frames import (
     EVENT_INGEST_CAPABILITY,
     EventAckFrame,
     EventBatchFrame,
@@ -117,7 +117,7 @@ def test_hello_process_age_tolerates_older_and_newer_peers() -> None:
 
 def test_hello_attachment_capability_round_trip() -> None:
     """New capabilities survive hello; legacy hellos keep their original shape."""
-    from omnigent.inner.native_attachments import CAP_FILESYSTEM_ATTACHMENTS
+    from pantheon.inner.native_attachments import CAP_FILESYSTEM_ATTACHMENTS
 
     legacy = HelloFrame(runner_version="0.14.0", frame_protocol_version=1)
     assert "capabilities" not in json.loads(encode_frame(legacy))

@@ -6,11 +6,11 @@ from typing import Any
 
 import pytest
 
-from omnigent.llms.ollama_model_metadata import (
+from pantheon.llms.ollama_model_metadata import (
     looks_like_ollama_show,
     parse_ollama_model_metadata,
 )
-from omnigent.models.model_metadata import (
+from pantheon.models.model_metadata import (
     ModelCapability,
     ModelReasoningMetadata,
     ModelReasoningMode,

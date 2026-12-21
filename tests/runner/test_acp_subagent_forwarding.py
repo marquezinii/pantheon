@@ -2,7 +2,7 @@
 
 The runner intercepts the runner-internal ``subagent.started`` / ``subagent.completed``
 SSE events (which the adapter emits from an ACP agent's normalized sub-agent
-lifecycle — see :mod:`omnigent.inner.acp_subagents`) and mints / fills a child
+lifecycle — see :mod:`pantheon.inner.acp_subagents`) and mints / fills a child
 session via ``external_acp_subagent_start``, ``external_conversation_item``, and
 ``external_session_status``.
 
@@ -24,7 +24,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import acp_subagent_sessions
+from pantheon.runner import acp_subagent_sessions
 
 
 @dataclass

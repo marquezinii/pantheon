@@ -15,31 +15,31 @@ import pytest_asyncio
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 
-from omnigent.onboarding.sandboxes.base import SandboxGoneError
-from omnigent.onboarding.sandboxes.profiles import (
+from pantheon.onboarding.sandboxes.base import SandboxGoneError
+from pantheon.onboarding.sandboxes.profiles import (
     ProviderSandboxProfile,
     SandboxProfileAccessDenied,
     SandboxProfileChanged,
     SandboxProfileContext,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import RESERVED_USER_LOCAL, UnifiedAuthProvider
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.managed_hosts import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import RESERVED_USER_LOCAL, UnifiedAuthProvider
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.managed_hosts import (
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
 )
-from omnigent.server.routes._sessions.helpers import cancel_managed_launch_tasks
-from omnigent.server.routes._sessions.orchestration import _run_managed_wake
-from omnigent.server.sandbox_profiles import SandboxProfileCatalog
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.server.routes._sessions.helpers import cancel_managed_launch_tasks
+from pantheon.server.routes._sessions.orchestration import _run_managed_wake
+from pantheon.server.sandbox_profiles import SandboxProfileCatalog
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests.server.helpers import (
     FakeSandboxLauncher,
     HostStartInvocation,
@@ -47,7 +47,7 @@ from tests.server.helpers import (
     create_test_agent,
 )
 
-_EXECUTOR = {"type": "omnigent", "config": {"harness": "codex"}}
+_EXECUTOR = {"type": "pantheon", "config": {"harness": "codex"}}
 _OWNER = "owner@example.test"
 _OTHER_USER = "other@example.test"
 _PROVIDER_PROFILE = ProviderSandboxProfile(

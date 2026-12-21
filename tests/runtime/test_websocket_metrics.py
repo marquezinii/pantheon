@@ -12,7 +12,7 @@ from websockets.exceptions import ConnectionClosedError, InvalidStatus
 from websockets.frames import Close
 from websockets.http11 import Response
 
-from omnigent.runtime.websocket_metrics import (
+from pantheon.runtime.websocket_metrics import (
     CONNECTIONS_METRIC_NAME,
     DISCONNECTIONS_METRIC_NAME,
     ClientWebSocketMetrics,
@@ -173,9 +173,9 @@ def test_public_recorders_respect_telemetry_opt_in(
 ) -> None:
     """Public helpers remain no-ops unless telemetry is explicitly enabled."""
     calls: list[ClientWebSocketMetrics] = []
-    monkeypatch.delenv("OMNIGENT_TELEMETRY_ENABLED", raising=False)
+    monkeypatch.delenv("PANTHEON_TELEMETRY_ENABLED", raising=False)
     monkeypatch.setattr(
-        "omnigent.runtime.websocket_metrics._default_metrics",
+        "pantheon.runtime.websocket_metrics._default_metrics",
         lambda: calls.append(ClientWebSocketMetrics(_Meter())) or calls[-1],
     )
 

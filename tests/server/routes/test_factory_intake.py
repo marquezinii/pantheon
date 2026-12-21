@@ -14,31 +14,31 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import SqlProjectTicketEvent, current_workspace_id
-from omnigent.factory.board_reads import NOT_A_BOARD_READER
-from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore, factory_settings
-from omnigent.factory.stages import project_stages
-from omnigent.factory.ticket_store import (
+from pantheon.db.db_models import SqlProjectTicketEvent, current_workspace_id
+from pantheon.factory.board_reads import NOT_A_BOARD_READER
+from pantheon.factory.identity_store import SqlAlchemyProjectIdentityStore
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore, factory_settings
+from pantheon.factory.stages import project_stages
+from pantheon.factory.ticket_store import (
     NOTIFICATION_DIGEST_PENDING,
     NOTIFICATION_PENDING,
     NOTIFICATION_SKIPPED,
     EventActor,
 )
-from omnigent.factory.tools import FactoryTools
-from omnigent.planes.handlers import (
+from pantheon.factory.tools import FactoryTools
+from pantheon.planes.handlers import (
     SharedTokenAuth,
     create_project_plane_app,
     create_ticket_write_plane_app,
 )
-from omnigent.planes.http_client import HttpTicketWrites
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.planes.http_client import HttpTicketWrites
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL
+from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import is_write_statement, recorded_statements
 from tests.server.routes.test_factory_board_reads import (
     ALICE,
@@ -203,7 +203,7 @@ async def test_cross_board_intake_contract(
     source = conversations.get_conversation(headers[ORCHESTRATION_SOURCE_HEADER])
     if gate == "global-off":
         board.client._transport.app.state.feature_flags = resolve_feature_flags(
-            {"OMNIGENT_FEATURES": ""}
+            {"PANTHEON_FEATURES": ""}
         )
     elif gate.endswith("-off"):
         board.factory.settings.update(
@@ -239,7 +239,7 @@ async def test_cross_board_intake_contract(
                 allowed = {
                     "projects",
                     "conversations",
-                    "omnigent_conversation_metadata",
+                    "pantheon_conversation_metadata",
                     "conversation_labels",
                     "session_permissions",
                     "users",

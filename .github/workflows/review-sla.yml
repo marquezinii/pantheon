@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   sweep:
-    if: github.repository == 'omnigent-ai/omnigent'
+    if: github.repository == 'marquezinii/pantheon'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

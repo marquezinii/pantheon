@@ -1,4 +1,4 @@
-"""Unit tests for ``omnigent.harnesses.goose_native.bridge``.
+"""Unit tests for ``pantheon.harnesses.goose_native.bridge``.
 
 The bridge advertises the runner's tmux pane on disk and injects web-UI input into
 it. ``tmux`` is replaced by a scripted fake and time by a manual clock, so the
@@ -16,10 +16,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.goose_native import bridge
+from pantheon.harnesses.goose_native import bridge
 
 _SOCK = "/tmp/goose.sock"
-_TARGET = "omnigent:0"
+_TARGET = "pantheon:0"
 # Goose idle at its input prompt; guarded injection pastes only into this.
 _PROMPT = "> "
 

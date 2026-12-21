@@ -2,7 +2,7 @@
 
 A real-LLM agent with the ``nimble_extract`` builtin runs an extract template,
 and the runner dispatches to ``POST /v2/extract/templates/run`` (stubbed
-locally via ``OMNIGENT_NIMBLE_EXTRACT_BASE_URL``, set at import time so the
+locally via ``PANTHEON_NIMBLE_EXTRACT_BASE_URL``, set at import time so the
 session-scoped server/runner subprocesses inherit it — no live Nimble key
 needed).
 
@@ -82,7 +82,7 @@ class _ExtractStubHandler(BaseHTTPRequestHandler):
 # Keep the port bound from collection through fixture retries, as in the research stub.
 _EXTRACT_STUB_SERVER = HTTPServer(("127.0.0.1", 0), _ExtractStubHandler)
 atexit.register(_EXTRACT_STUB_SERVER.server_close)
-os.environ["OMNIGENT_NIMBLE_EXTRACT_BASE_URL"] = (
+os.environ["PANTHEON_NIMBLE_EXTRACT_BASE_URL"] = (
     f"http://127.0.0.1:{_EXTRACT_STUB_SERVER.server_port}"
 )
 
@@ -165,8 +165,8 @@ def test_nimble_extract_happy_path(
     assert last["path"] == "/v2/extract/templates/run"
     headers = last["headers"]
     assert isinstance(headers, dict)
-    assert headers.get("X-Client-Source") == "omnigent", (
-        f"Expected X-Client-Source 'omnigent', got {headers.get('X-Client-Source')!r}"
+    assert headers.get("X-Client-Source") == "pantheon", (
+        f"Expected X-Client-Source 'pantheon', got {headers.get('X-Client-Source')!r}"
     )
     assert headers.get("Authorization") == "Bearer test-key"
     request_body = last["body"]

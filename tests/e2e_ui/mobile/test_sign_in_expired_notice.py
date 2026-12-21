@@ -23,7 +23,7 @@ _PHONE = pytest.mark.browser_context_args(
 _NOTICE_HEADLINE = "Your sign-in expired"
 _LOGIN_PAGE = "<!doctype html><title>Sign in</title><p>Sign in to continue.</p>"
 # The edge's redirect target for an invalid session, as observed on AWS, Azure, and GCP.
-_LOGIN_REDIRECT = "/login.html?next_url=%2Fomnigent%2Fv1%2Fme"
+_LOGIN_REDIRECT = "/login.html?next_url=%2Fpantheon%2Fv1%2Fme"
 _TIMEOUT_MS = 30_000
 
 

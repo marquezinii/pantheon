@@ -18,14 +18,14 @@ import pytest
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
-from omnigent.entities.conversation import MessageData, NewConversationItem
-from omnigent.server.routes import sessions as sessions_module
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.schemas import ChildSessionSummary, PaginatedList
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.entities.conversation import MessageData, NewConversationItem
+from pantheon.server.routes import sessions as sessions_module
+from pantheon.server.routes._sessions import orchestration
+from pantheon.server.schemas import ChildSessionSummary, PaginatedList
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
+from pantheon.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
@@ -89,7 +89,7 @@ async def _parent_with_mixed_children(client: httpx.AsyncClient, db_uri: str) ->
         labelled,
         {
             "note": 'tab\there, "quoted" \\ back sep',
-            "omnigent.pinned.someone": "1",
+            "pantheon.pinned.someone": "1",
             "_sample": "kept",
         },
     )

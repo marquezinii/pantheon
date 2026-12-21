@@ -49,7 +49,7 @@ it("proves the exact host and selected server using only a bounded read-only SSH
   ]);
   assert.equal(
     call[1].at(-1),
-    `sh -c 'PATH="$HOME/.local/bin:$PATH"; export PATH; OMNIGENT_WRAPPER_BYPASS=1 omnigent host status --server "${SERVER}" --json'`,
+    `sh -c 'PATH="$HOME/.local/bin:$PATH"; export PATH; PANTHEON_WRAPPER_BYPASS=1 pantheon host status --server "${SERVER}" --json'`,
   );
   assert.deepEqual(call[2], { timeout: 15000, maxBuffer: 65536, encoding: "utf8" });
 });
@@ -91,8 +91,8 @@ it(
     const bin = path.join(remoteHome, ".local", "bin");
     fs.mkdirSync(bin, { recursive: true });
     fs.writeFileSync(
-      path.join(bin, "omnigent"),
-      `#!/bin/sh\n[ "$#" = 5 ] && [ "$1" = host ] && [ "$2" = status ] && [ "$3" = --server ] && [ "$4" = "${SERVER}" ] && [ "$5" = --json ] && [ "$OMNIGENT_WRAPPER_BYPASS" = 1 ] || exit 1\nprintf '%s\\n' '${JSON.stringify({ daemons: [daemon] })}'\n`,
+      path.join(bin, "pantheon"),
+      `#!/bin/sh\n[ "$#" = 5 ] && [ "$1" = host ] && [ "$2" = status ] && [ "$3" = --server ] && [ "$4" = "${SERVER}" ] && [ "$5" = --json ] && [ "$PANTHEON_WRAPPER_BYPASS" = 1 ] || exit 1\nprintf '%s\\n' '${JSON.stringify({ daemons: [daemon] })}'\n`,
       { mode: 0o755 },
     );
     const run = (_file, args, options) =>

@@ -43,7 +43,7 @@ function firstParam(params: CsiParams): number {
  * are the same bytes.
  *
  * :param term: The terminal rendering a tmux pane.
- * :param tmuxAnswers: Identifiers from ``omnigent/terminals/query_replies.py``,
+ * :param tmuxAnswers: Identifiers from ``pantheon/terminals/query_replies.py``,
  *     e.g. ``"dsr:6"`` or ``"decrqm:?*"``, where ``*`` means every request of
  *     that kind.
  * :returns: A disposable that removes the handlers.

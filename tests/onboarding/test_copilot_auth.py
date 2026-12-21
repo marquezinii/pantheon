@@ -1,7 +1,7 @@
-"""Tests for ``omnigent/onboarding/copilot_auth.py`` — the Copilot token store.
+"""Tests for ``pantheon/onboarding/copilot_auth.py`` — the Copilot token store.
 
 Copilot's GitHub token lives in a dedicated top-level ``copilot:`` config block
-(not the shared global ``auth:``) and the omnigent secret store, resolved with
+(not the shared global ``auth:``) and the pantheon secret store, resolved with
 the same ``resolve_secret`` resolver the provider families use. These tests
 isolate the config + secret store to a tmp dir (file backend, no OS keychain)
 and assert the read/resolve/configured helpers behave — including the **soft**
@@ -18,10 +18,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from omnigent.errors import OmnigentError
-from omnigent.onboarding import copilot_auth, extra_install
-from omnigent.onboarding import secrets as secret_store
-from omnigent.onboarding.copilot_auth import (
+from pantheon.errors import PantheonError
+from pantheon.onboarding import copilot_auth, extra_install
+from pantheon.onboarding import secrets as secret_store
+from pantheon.onboarding.copilot_auth import (
     COPILOT_SECRET_NAME,
     copilot_databricks_default_provider,
     copilot_github_token_configured,
@@ -41,8 +41,8 @@ def _isolate(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 
     :returns: The tmp config-home dir, so a test can write a ``config.yaml``.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DISABLE_KEYRING", "1")
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DISABLE_KEYRING", "1")
     for var in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
         monkeypatch.delenv(var, raising=False)
     return tmp_path
@@ -245,7 +245,7 @@ def test_gh_cli_github_token_soft_none(monkeypatch: pytest.MonkeyPatch, outcome:
 def test_copilot_extra_install_command_targets_extra() -> None:
     """The install command targets the optional ``copilot`` extra."""
     cmd = copilot_install_command()
-    assert "omnigent[copilot]" in cmd
+    assert "pantheon[copilot]" in cmd
     assert "install" in cmd
 
 
@@ -289,7 +289,7 @@ def test_copilot_install_command_prefers_uv(monkeypatch: pytest.MonkeyPatch) -> 
         "install",
         "--python",
         "/opt/venv/bin/python",
-        "omnigent[copilot]",
+        "pantheon[copilot]",
     ]
     assert not any("index" in part or "://" in part for part in cmd)
 
@@ -305,7 +305,7 @@ def test_copilot_install_command_falls_back_to_pip(monkeypatch: pytest.MonkeyPat
         "-m",
         "pip",
         "install",
-        "omnigent[copilot]",
+        "pantheon[copilot]",
     ]
     assert not any("index" in part or "://" in part for part in cmd)
 
@@ -320,8 +320,8 @@ def test_copilot_install_command_uv_tool(monkeypatch: pytest.MonkeyPatch) -> Non
         "tool",
         "install",
         "--with",
-        "omnigent[copilot]",
-        "omnigent",
+        "pantheon[copilot]",
+        "pantheon",
         "--force",
     ]
 
@@ -351,7 +351,7 @@ def test_install_copilot_sdk_runs_command_then_rechecks(
 
     assert install_copilot_sdk() is True
     assert calls == [
-        [extra_install.sys.executable, "-P", "-m", "pip", "install", "omnigent[copilot]"]
+        [extra_install.sys.executable, "-P", "-m", "pip", "install", "pantheon[copilot]"]
     ]
 
 
@@ -517,7 +517,7 @@ def test_selected_provider_rejects_unusable_provider(
             {"providers": providers, "copilot": {"backend": "provider", "provider": "router"}}
         )
     )
-    with pytest.raises(OmnigentError, match=r"copilot\.provider"):
+    with pytest.raises(PantheonError, match=r"copilot\.provider"):
         copilot_auth.copilot_selected_provider()
 
 

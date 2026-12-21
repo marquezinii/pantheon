@@ -181,7 +181,7 @@ def test_devin_question_hook_round_trip_survives_reload(
     }
     repo_root = Path(__file__).resolve().parents[3]
     hook = subprocess.Popen(
-        [sys.executable, "-m", "omnigent.harnesses.devin_native.hook"],
+        [sys.executable, "-m", "pantheon.harnesses.devin_native.hook"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -190,9 +190,9 @@ def test_devin_question_hook_round_trip_survives_reload(
         env={
             **os.environ,
             "PYTHONPATH": str(repo_root),
-            "_OMNIGENT_SERVER_URL": base_url,
-            "_OMNIGENT_SESSION_ID": session_id,
-            "_OMNIGENT_AUTH_HEADERS": "{}",
+            "_PANTHEON_SERVER_URL": base_url,
+            "_PANTHEON_SESSION_ID": session_id,
+            "_PANTHEON_AUTH_HEADERS": "{}",
         },
     )
     try:
@@ -329,7 +329,7 @@ def test_answered_question_survives_a_reload(
     Seeds the settled turn straight into the store rather than replaying a
     gated turn — a refresh reads history, so history is the whole input.
     """
-    from omnigent.entities import (
+    from pantheon.entities import (
         FunctionCallData,
         FunctionCallOutputData,
         MessageData,

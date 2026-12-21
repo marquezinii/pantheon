@@ -11,14 +11,14 @@ from urllib.parse import quote
 
 import pytest
 
-from omnigent.terminals.file_names import (
+from pantheon.terminals.file_names import (
     MAX_FILENAME_HEADER_BYTES,
     TERMINAL_FILE_MAX_BYTES,
     is_refused_character,
     parse_filename_header,
     staged_file_name,
 )
-from omnigent.util.tunnel_limits import (
+from pantheon.util.tunnel_limits import (
     RUNNER_TUNNEL_MAX_MESSAGE_BYTES,
     RUNNER_TUNNEL_SILENCE_TIMEOUT_S,
 )

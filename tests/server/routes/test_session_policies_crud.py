@@ -20,12 +20,12 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.db.utils import generate_agent_id
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.db.utils import generate_agent_id
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
 
 
 @pytest_asyncio.fixture()
@@ -163,7 +163,7 @@ async def test_create_session_cel_policy_rejects_expression_failing_on_a_phase(
         json=_policy_payload(
             name="unguarded_cel",
             type="python",
-            handler="omnigent.policies.builtins.cel.cel_policy",
+            handler="pantheon.policies.builtins.cel.cel_policy",
             factory_params={
                 "expression": 'event.data.name == "sys_os_shell" ? {"result": "DENY"} : null'
             },
@@ -189,7 +189,7 @@ async def test_create_session_cel_policy_accepts_guarded_expression(
         json=_policy_payload(
             name="guarded_cel",
             type="python",
-            handler="omnigent.policies.builtins.cel.cel_policy",
+            handler="pantheon.policies.builtins.cel.cel_policy",
             factory_params={"expression": expression},
         ),
     )
@@ -329,9 +329,9 @@ async def test_create_session_policy_emits_telemetry(
     client: httpx.AsyncClient, session_id: str
 ) -> None:
     """``POST /v1/sessions/{id}/policies`` emits a ``PolicyRegisteredEvent`` with scope='session'."""  # noqa: E501
-    from omnigent.telemetry.events import PolicyRegisteredEvent
+    from pantheon.telemetry.events import PolicyRegisteredEvent
 
-    with patch("omnigent.server.routes.session_policies._tel_emit") as mock_emit:
+    with patch("pantheon.server.routes.session_policies._tel_emit") as mock_emit:
         resp = await client.post(
             f"/v1/sessions/{session_id}/policies",
             json=_policy_payload(),
@@ -351,7 +351,7 @@ async def test_create_session_policy_no_telemetry_on_error(
     client: httpx.AsyncClient, session_id: str
 ) -> None:
     """``POST /v1/sessions/{id}/policies`` does not emit telemetry when the request fails."""
-    with patch("omnigent.server.routes.session_policies._tel_emit") as mock_emit:
+    with patch("pantheon.server.routes.session_policies._tel_emit") as mock_emit:
         # Duplicate name → 409 before the emit block is reached.
         await client.post(f"/v1/sessions/{session_id}/policies", json=_policy_payload(name="dup"))
         mock_emit.reset_mock()
@@ -373,7 +373,7 @@ async def test_create_session_policy_logs_audit(
     """``POST /v1/sessions/{id}/policies`` emits an audit log line."""
     import logging
 
-    with caplog.at_level(logging.INFO, logger="omnigent.server.routes.session_policies"):
+    with caplog.at_level(logging.INFO, logger="pantheon.server.routes.session_policies"):
         resp = await client.post(f"/v1/sessions/{session_id}/policies", json=_policy_payload())
     assert resp.status_code == 200
     pid = resp.json()["id"]
@@ -393,7 +393,7 @@ async def test_update_session_policy_logs_audit(
 
     create_resp = await client.post(f"/v1/sessions/{session_id}/policies", json=_policy_payload())
     pid = create_resp.json()["id"]
-    with caplog.at_level(logging.INFO, logger="omnigent.server.routes.session_policies"):
+    with caplog.at_level(logging.INFO, logger="pantheon.server.routes.session_policies"):
         resp = await client.patch(
             f"/v1/sessions/{session_id}/policies/{pid}", json={"name": "renamed"}
         )
@@ -414,7 +414,7 @@ async def test_delete_session_policy_logs_audit(
 
     create_resp = await client.post(f"/v1/sessions/{session_id}/policies", json=_policy_payload())
     pid = create_resp.json()["id"]
-    with caplog.at_level(logging.INFO, logger="omnigent.server.routes.session_policies"):
+    with caplog.at_level(logging.INFO, logger="pantheon.server.routes.session_policies"):
         resp = await client.delete(f"/v1/sessions/{session_id}/policies/{pid}")
     assert resp.status_code == 200
     assert "session_policies/delete" in caplog.text

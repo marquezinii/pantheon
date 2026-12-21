@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.server.routes._workspace_validation import (
+from pantheon.server.routes._workspace_validation import (
     _is_relative_cwd,
     _is_subpath_of,
     restore_host_filesystem_url_path,

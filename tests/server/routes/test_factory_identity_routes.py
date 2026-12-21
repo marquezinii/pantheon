@@ -17,11 +17,11 @@ import pytest
 import pytest_asyncio
 import sqlalchemy as sa
 
-from omnigent.db.db_models import SqlProjectIdentity, current_workspace_id
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import identity_routes, notifications, project_settings
-from omnigent.factory.access import LEVEL_NAMES, FactoryCaller
-from omnigent.factory.identity_store import (
+from pantheon.db.db_models import SqlProjectIdentity, current_workspace_id
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory import identity_routes, notifications, project_settings
+from pantheon.factory.access import LEVEL_NAMES, FactoryCaller
+from pantheon.factory.identity_store import (
     EXTRA_REVIEWERS_SETTING,
     LEAD_IDENTITY_UUID,
     OWNER_ONLY_OVERRIDE_KEYS,
@@ -30,15 +30,15 @@ from omnigent.factory.identity_store import (
     SESSION_OVERRIDE_KEYS,
     SqlAlchemyProjectIdentityStore,
 )
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.runtime import IDENTITY_START_TIMEOUT_SECONDS
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.ticket_store import (
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.runtime import IDENTITY_START_TIMEOUT_SECONDS
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.factory.ticket_store import (
     NOTIFICATION_PENDING,
     NOTIFICATION_QUEUED,
     NOTIFICATION_SKIPPED,
 )
-from omnigent.host.frames import (
+from pantheon.host.frames import (
     HOST_CAPABILITIES,
     HostCreateWorktreeFrame,
     HostHelloFrame,
@@ -49,21 +49,21 @@ from omnigent.host.frames import (
     HostStopRunnerFrame,
     decode_host_frame,
 )
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.server.routes._session_create_validation import resolve_project_session_create
-from omnigent.server.schemas import ProjectSessionCreateRequest
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import (
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from pantheon.server.routes._session_create_validation import resolve_project_session_create
+from pantheon.server.schemas import ProjectSessionCreateRequest
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store import (
     LATEST_ACTIVITY_ERROR_LABEL_KEY,
     PROJECT_IDENTITY_LABEL_KEY,
     PROJECT_IDENTITY_PENDING_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
 from tests._helpers.polling import poll_until_async
 from tests._helpers.session import bundle_files
 from tests._helpers.statements import recorded_statements
@@ -734,7 +734,7 @@ async def test_retired_identities_start_no_sessions_and_the_router_has_a_default
     assert to_retired.status_code == 400
     project = SqlAlchemyProjectStore(db_uri).get(project_id, user_id=ALICE)
     assert project is not None
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         app.state.factory.identity_session_fields(project, pm, explicit=())
     assert caught.value.code == ErrorCode.INVALID_INPUT
     restored = await client.post(_url(project_id, f"/{pm}/restore"), headers=AS_ALICE)
@@ -1293,7 +1293,7 @@ async def test_identity_start_inherits_project_launch_defaults(
 async def test_the_service_rechecks_levels_for_callers_that_skip_the_routes(
     board: Any, db_uri: str
 ) -> None:
-    from omnigent.factory import identities
+    from pantheon.factory import identities
 
     _client, app, project_id = board
     factory = app.state.factory
@@ -1325,7 +1325,7 @@ async def test_the_service_rechecks_levels_for_callers_that_skip_the_routes(
     ):
         argument = {"name": "X"} if call is identities.create_identity else {}
         positional = () if argument else (LEAD,)
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             call(factory, caller, *positional, **argument)
         assert caught.value.code == ErrorCode.FORBIDDEN, (caller, call)
 
@@ -1334,7 +1334,7 @@ async def test_a_manager_in_person_takes_identity_lifecycle_actions(
     board: Any, db_uri: str
 ) -> None:
     """Managers can manage lifecycle and routing, without changing the Lead witness."""
-    from omnigent.factory import identities
+    from pantheon.factory import identities
 
     _client, app, project_id = board
     factory = app.state.factory
@@ -1497,7 +1497,7 @@ async def test_only_the_owner_and_the_owners_agents_see_owner_only_settings(
 
     local_headers = _from_agent(db_uri, ALICE)
     local_headers.pop("X-Forwarded-Email")
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
+    monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "1")
     local_app, _provider = _app(db_uri, tmp_path, "factory")
     try:
         async with httpx.AsyncClient(
@@ -1594,7 +1594,7 @@ async def test_agent_reference_patch_preserves_omitted_and_clears_explicit_null(
         client,
         user=ALICE,
         executor={
-            "type": "omnigent",
+            "type": "pantheon",
             "config": {"harness": "claude-sdk", "permission_mode": "bypassPermissions"},
         },
     )
@@ -1798,7 +1798,7 @@ async def _save_launch_defaults(
         name=f"agent-{uuid.uuid4().hex[:8]}",
         # Identities run only agents that keep approval.
         executor={
-            "type": "omnigent",
+            "type": "pantheon",
             "config": {"harness": "claude-sdk", "permission_mode": "default"},
         },
         user=ALICE,
@@ -1862,9 +1862,9 @@ async def test_an_identity_start_runs_on_the_projects_saved_host(
         await _save_launch_defaults(client, project_id, host_id=host_id, **saved_git)
         if starts <= 0:
             # Owner input and post-launch failures cross lifecycle boundaries a diff can miss.
-            from omnigent.db.query_context import current_query_name
-            from omnigent.server.routes import sessions as sessions_facade
-            from omnigent.stores.conversation_store import (
+            from pantheon.db.query_context import current_query_name
+            from pantheon.server.routes import sessions as sessions_facade
+            from pantheon.stores.conversation_store import (
                 PROJECT_IDENTITY_LABEL_KEY,
                 PROJECT_IDENTITY_PENDING_LABEL_KEY,
             )
@@ -1900,7 +1900,7 @@ async def test_an_identity_start_runs_on_the_projects_saved_host(
 
                 reader = InMemoryMetricReader()
                 metrics_provider = MeterProvider(metric_readers=[reader])
-                monkeypatch.setenv("OMNIGENT_TELEMETRY_ENABLED", "1")
+                monkeypatch.setenv("PANTHEON_TELEMETRY_ENABLED", "1")
                 monkeypatch.setattr(metrics, "get_meter", metrics_provider.get_meter)
             runner = install_recording_runner(monkeypatch, runner_answer)
             store = SqlAlchemyConversationStore(db_uri)
@@ -1951,7 +1951,7 @@ async def test_an_identity_start_runs_on_the_projects_saved_host(
 
             from sqlalchemy.exc import SQLAlchemyError
 
-            from omnigent.db.utils import get_or_create_engine
+            from pantheon.db.utils import get_or_create_engine
 
             archive_failed = False
 
@@ -2021,7 +2021,7 @@ async def test_an_identity_start_runs_on_the_projects_saved_host(
                             for resource in data.resource_metrics
                             for scope in resource.scope_metrics
                             for metric in scope.metrics
-                            if metric.name == "omnigent.planes.role_sessions.kept"
+                            if metric.name == "pantheon.planes.role_sessions.kept"
                             for point in metric.data.data_points
                         )
                         assert kept_count == 1

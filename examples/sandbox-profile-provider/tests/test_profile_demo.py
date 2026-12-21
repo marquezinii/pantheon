@@ -12,19 +12,19 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from omnigent.community.sandbox.profile_demo import MAX_CATALOG_BYTES, FileCatalogSandboxLauncher
-from omnigent.onboarding.sandboxes.kubernetes import KubernetesSandboxLauncher
-from omnigent.onboarding.sandboxes.profiles import (
+from pantheon.community.sandbox.profile_demo import MAX_CATALOG_BYTES, FileCatalogSandboxLauncher
+from pantheon.onboarding.sandboxes.kubernetes import KubernetesSandboxLauncher
+from pantheon.onboarding.sandboxes.profiles import (
     SandboxProfileAccessDenied,
     SandboxProfileChanged,
     SandboxProfileContext,
 )
-from omnigent.onboarding.sandboxes.registry import (
+from pantheon.onboarding.sandboxes.registry import (
     instantiate,
     plugin_state,
     reset_plugin_state_for_tests,
 )
-from omnigent.onboarding.sandboxes.types import SandboxConfigError
+from pantheon.onboarding.sandboxes.types import SandboxConfigError
 
 ALICE = SandboxProfileContext(user_id="alice", workspace_id=1)
 
@@ -74,8 +74,8 @@ def test_selection_configures_the_launcher_before_fake_lifecycle(
     def check_settings(current: KubernetesSandboxLauncher, *args: object) -> str:
         del args
         assert current is launcher
-        assert current._resolve_namespace() == "omnigent-demo"
-        assert current._resolve_image() == "ghcr.io/omnigent-ai/omnigent-host:latest"
+        assert current._resolve_namespace() == "pantheon-demo"
+        assert current._resolve_image() == "ghcr.io/marquezinii/pantheon-host:latest"
         assert current._resources == {
             "requests": {"cpu": "1", "memory": "2Gi"},
             "limits": {"cpu": "1", "memory": "2Gi"},
@@ -120,7 +120,7 @@ def test_selection_rechecks_access(
 @pytest.mark.parametrize(
     "change",
     [
-        {"image": "ghcr.io/omnigent-ai/omnigent-host:changed"},
+        {"image": "ghcr.io/marquezinii/pantheon-host:changed"},
         {"resources": {"requests": {"cpu": "2"}}},
     ],
 )
@@ -136,7 +136,7 @@ def test_config_changes_invalidate_selection(
     refreshed = launcher.list_profiles(ALICE)[0]
     assert refreshed.revision != selected.revision
     launcher.select_profile(ALICE, refreshed)
-    assert launcher._resolve_namespace() == "omnigent-demo"
+    assert launcher._resolve_namespace() == "pantheon-demo"
 
 
 @pytest.mark.parametrize("field", ["name", "description"])
@@ -180,7 +180,7 @@ def test_fresh_launcher_deletes_in_provider_namespace_without_profile_access(
     assert selected_launcher._resolve_namespace() == "customer-sandboxes"
     core, batch = Mock(), Mock()
     monkeypatch.setitem(sys.modules, "kubernetes", SimpleNamespace(client=Mock()))
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.kubernetes._ensure_sdk", lambda: None)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.kubernetes._ensure_sdk", lambda: None)
     monkeypatch.setattr(KubernetesSandboxLauncher, "_load_core", lambda _self: core)
     monkeypatch.setattr(KubernetesSandboxLauncher, "_load_batch", lambda _self: batch)
     monkeypatch.setattr(

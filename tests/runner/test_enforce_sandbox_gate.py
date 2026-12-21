@@ -24,8 +24,8 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runner import create_runner_app
-from omnigent.spec.types import (
+from pantheon.runner import create_runner_app
+from pantheon.spec.types import (
     AgentSpec,
     ExecutorSpec,
     FunctionPolicySpec,
@@ -146,7 +146,7 @@ def _spec_with_enforce_sandbox(
     :returns: An ``AgentSpec`` with guardrails containing the
         ``enforce_sandbox`` policy.
     """
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     factory_args: dict[str, Any] = {
         "sandbox_type": sandbox_type,
@@ -172,7 +172,7 @@ def _spec_with_enforce_sandbox(
                     name="force_bwrap",
                     on=None,
                     function=FunctionRef(
-                        path="omnigent.policies.builtins.safety.enforce_sandbox",
+                        path="pantheon.policies.builtins.safety.enforce_sandbox",
                         arguments=factory_args,
                     ),
                 ),
@@ -384,7 +384,7 @@ async def test_agent_revision_with_unevaluable_start_policy_blocks_dispatch(
                 FunctionPolicySpec(
                     name="broken_start_policy",
                     on=None,
-                    function=FunctionRef(path="omnigent.policies.builtins.does_not_exist"),
+                    function=FunctionRef(path="pantheon.policies.builtins.does_not_exist"),
                 )
             )
         return spec
@@ -475,7 +475,7 @@ async def test_enforce_sandbox_no_policy_leaves_spec_unchanged() -> None:
     Control test: ensures the gate is a no-op when no policy applies.
     If this fails, the gate is mutating specs unconditionally.
     """
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     spec = AgentSpec(
         spec_version=1,
@@ -558,21 +558,21 @@ async def test_session_init_checks_sandbox_before_spawn(
     guidance: str | None,
 ) -> None:
     """Init rejects unsupported confinement with safe guidance before acquiring a worker."""
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     isolate_provider_resolution(monkeypatch, tmp_path / "config")
     private_type = "private-policy-type-diagnostic"
     if guidance == "provider":
         # Ordinary builder errors must retain their status and public message.
         def fail_spawn_env(*_args: object, **_kwargs: object) -> None:
-            raise OmnigentError(
+            raise PantheonError(
                 "Provider configuration is unavailable.", code=ErrorCode.UNAUTHORIZED
             ) from ValueError("ordinary provider diagnostic")
 
-        monkeypatch.setattr("omnigent.runner.app._build_spawn_env_from_spec", fail_spawn_env)
+        monkeypatch.setattr("pantheon.runner.app._build_spawn_env_from_spec", fail_spawn_env)
     monkeypatch.setattr(
-        "omnigent.inner.sandbox._default_sandbox_for_platform",
+        "pantheon.inner.sandbox._default_sandbox_for_platform",
         lambda: OSEnvSandboxSpec(type="windows_jobobject"),
     )
     spec = AgentSpec(
@@ -702,7 +702,7 @@ async def test_create_session_seeds_model_override_into_spawn_env() -> None:
     ``tests/runtime/harnesses/test_process_manager.py::
     test_get_client_seeds_model_and_reuses_without_respawn``.
     """
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     spec = AgentSpec(
         spec_version=1,
@@ -762,7 +762,7 @@ def _session_init_body(
     takes the modern envelope path (no snapshot GET) and reads the override
     straight from the envelope snapshot.
     """
-    from omnigent.runner.session_init_protocol import (
+    from pantheon.runner.session_init_protocol import (
         SESSION_INIT_PAYLOAD_KEY,
         SESSION_INIT_PROTOCOL_VERSION,
         RunnerSessionInitEnvelope,
@@ -798,7 +798,7 @@ async def test_create_session_seeds_model_override_from_envelope() -> None:
     initial spawn — never falling back to a server GET. The server client
     here would raise on any GET, proving the value came from the envelope.
     """
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     class _NoSnapshotGetServerClient(NullServerClient):
         """Fails a session-snapshot GET so a stray fallback read is caught.
@@ -872,7 +872,7 @@ async def test_reinit_after_model_switch_seeds_fresh_override() -> None:
     legacy fallback reads it fresh each init, so switching the server-side
     override between two inits must change the seeded spawn env.
     """
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     spec = AgentSpec(
         spec_version=1,
@@ -927,13 +927,13 @@ async def test_cached_start_policy_tracks_harness_override_changes(
     stream: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Target changes reapply launch policy to the declared sandbox without accumulation."""
-    from omnigent.policies import FunctionPolicy
-    from omnigent.runner import app as runner_module
+    from pantheon.policies import FunctionPolicy
+    from pantheon.runner import app as runner_module
 
     build_environment = Mock(wraps=runner_module._build_spawn_env_from_spec)
     monkeypatch.setattr(runner_module, "_build_spawn_env_from_spec", build_environment)
     dispatch_tool = AsyncMock(return_value="mocked tool result")
-    monkeypatch.setattr("omnigent.runner.tool_dispatch.dispatch_tool_locally", dispatch_tool)
+    monkeypatch.setattr("pantheon.runner.tool_dispatch.dispatch_tool_locally", dispatch_tool)
 
     start_harnesses: list[str] = []
 
@@ -962,7 +962,7 @@ async def test_cached_start_policy_tracks_harness_override_changes(
     def _resolve_policy(policy_spec: FunctionPolicySpec) -> FunctionPolicy:
         return FunctionPolicy(policy_spec, _target_sandbox)
 
-    monkeypatch.setattr("omnigent.runner.policy.resolve_function_policy", _resolve_policy)
+    monkeypatch.setattr("pantheon.runner.policy.resolve_function_policy", _resolve_policy)
     declared_spec = _spec_with_enforce_sandbox()
     assert declared_spec.os_env is not None
     assert declared_spec.os_env.sandbox is not None

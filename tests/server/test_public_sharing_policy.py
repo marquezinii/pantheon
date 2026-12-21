@@ -6,9 +6,9 @@ import asyncio
 
 import pytest
 
-from omnigent.entities import ResolvedAccess
-from omnigent.server.permissions import resolved_allows, resolved_level
-from omnigent.server.sharing_settings import (
+from pantheon.entities import ResolvedAccess
+from pantheon.server.permissions import resolved_allows, resolved_level
+from pantheon.server.sharing_settings import (
     PublicSharingMaxLevel,
     PublicSharingPolicyMiddleware,
     effective_public_level,

@@ -14,9 +14,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities import ConversationItem, FunctionCallData, MessageData
-from omnigent.entities.conversation import ITEM_TYPE_TO_DATA_CLS
-from omnigent.server.schemas import SessionItem
+from pantheon.entities import ConversationItem, FunctionCallData, MessageData
+from pantheon.entities.conversation import ITEM_TYPE_TO_DATA_CLS
+from pantheon.server.schemas import SessionItem
 
 _FLAT_COMMON_FIELDS = {"id", "response_id", "type", "status", "created_at", "created_by"}
 # ``created_by`` is omitted for agent, tool and system items, so it stays optional.

@@ -33,7 +33,7 @@ export function useIsWideViewport(): boolean {
 
 // Per device, so a docked overview closed by hand stays closed after a reload.
 const dockedOverviewPreference = createStoredChoicePreference(
-  "omnigent:session-overview-docked",
+  "pantheon:session-overview-docked",
   ["open", "closed"],
   "open",
 );

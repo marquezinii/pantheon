@@ -11,8 +11,8 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
-from omnigent.server.scheduled.rrule import get_next_fire_time, validate_rrule
-from omnigent.tools.builtins.scheduled_tasks import (
+from pantheon.server.scheduled.rrule import get_next_fire_time, validate_rrule
+from pantheon.tools.builtins.scheduled_tasks import (
     SysReminderSetTool,
     reminder_name,
     reminder_prompt,

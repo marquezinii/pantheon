@@ -23,8 +23,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import SqlAgent, Uuid16
-from omnigent.db.utils import clear_engine_cache, get_or_create_engine
+from pantheon.db.db_models import SqlAgent, Uuid16
+from pantheon.db.utils import clear_engine_cache, get_or_create_engine
 from tests._helpers.migrations import scratch_migration_engine
 from tests.db.test_migration_scheduled_tasks import _migrate_on_one_connection
 
@@ -38,7 +38,7 @@ _SCHEMA_PATHS = [
     pytest.param(
         "configured",
         marks=pytest.mark.skipif(
-            not os.environ.get("OMNIGENT_TEST_DB_URI"), reason="needs a configured database"
+            not os.environ.get("PANTHEON_TEST_DB_URI"), reason="needs a configured database"
         ),
     ),
 ]
@@ -67,7 +67,7 @@ def db_engine(tmp_path: Path, request: pytest.FixtureRequest) -> Iterator[Engine
 def dispatch_migration_engine(tmp_path: Path, request: pytest.FixtureRequest) -> Iterator[Engine]:
     """Keep the shared worker database at head while testing an earlier revision."""
     with scratch_migration_engine(
-        tmp_path / "agents.db", request.param, root_uri=os.environ.get("OMNIGENT_TEST_DB_URI")
+        tmp_path / "agents.db", request.param, root_uri=os.environ.get("PANTHEON_TEST_DB_URI")
     ) as engine:
         try:
             yield engine
@@ -82,7 +82,7 @@ _PREVIOUS_SCHEMA = pytest.mark.parametrize(
             _PREVIOUS,
             marks=pytest.mark.skipif(
                 sa.engine.make_url(
-                    os.environ.get("OMNIGENT_TEST_DB_URI", "sqlite://")
+                    os.environ.get("PANTHEON_TEST_DB_URI", "sqlite://")
                 ).get_backend_name()
                 == "cockroachdb",
                 reason="CockroachDB builds new databases from metadata, not this migration chain",

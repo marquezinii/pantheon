@@ -5,10 +5,10 @@ from typing import Any
 import click
 import pytest
 
-from omnigent import chat
-from omnigent.native.native_coding_agents import NATIVE_CODING_AGENTS
+from pantheon import chat
+from pantheon.native.native_coding_agents import NATIVE_CODING_AGENTS
 
-BASE_URL = "https://omnigent.example.com"
+BASE_URL = "https://pantheon.example.com"
 SESSION_ID = "conv_attach123"
 
 

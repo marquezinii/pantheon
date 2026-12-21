@@ -19,11 +19,11 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities import ConversationItem, PagedList
-from omnigent.policies.base import Policy
-from omnigent.policies.types import EvaluationContext, PolicyResult
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec.types import (
+from pantheon.entities import ConversationItem, PagedList
+from pantheon.policies.base import Policy
+from pantheon.policies.types import EvaluationContext, PolicyResult
+from pantheon.runtime.policies.engine import PolicyEngine
+from pantheon.spec.types import (
     FunctionPolicySpec,
     Phase,
     PolicyAction,

@@ -1,6 +1,6 @@
 """E2E coverage for fresh registered-agent sessions on a remote-URL target.
 
-``omnigent chat <remote-url>`` connects to a server that already has its
+``pantheon chat <remote-url>`` connects to a server that already has its
 agents registered, so the CLI has no local bundle to upload.  Session
 creation must therefore bind by ``agent_id`` through the JSON
 ``POST /v1/sessions`` route rather than the multipart bundle route.
@@ -15,7 +15,7 @@ The following paths are covered:
 3. **Headless ``-p``.** ``_query_sessions_once`` with ``session_bundle=None``
    goes through the sessions API rather than the removed legacy
    ``/v1/responses`` endpoint.
-4. **Fresh server.** Agent discovery and the ``omnigent run --server`` one-shot
+4. **Fresh server.** Agent discovery and the ``pantheon run --server`` one-shot
    work against a server whose agents are registered but which has no
    sessions yet, and a server without an online runner fails cleanly.
 5. **Connected host.** Both the one-shot CLI and the interactive terminal
@@ -40,7 +40,7 @@ import httpx
 import pytest
 import yaml as _yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.host import isolated_host
 from tests._helpers.live_server import (
     isolated_local_server,
@@ -130,7 +130,7 @@ def registered_agent_server(
     Mirrors the remote-URL target: the caller knows only the agent's name,
     and must resolve its id from the server to create a session.
     """
-    from omnigent.chat import (
+    from pantheon.chat import (
         _start_local_server,
         _stop_local_server,
         _wait_for_server,
@@ -200,7 +200,7 @@ def test_repl_adapter_creates_session_without_bundle(
 ) -> None:
     """The REPL adapter creates a session by agent_id when it has no bundle.
 
-    ``omnigent chat <remote-url>`` reaches ``_SessionsChatReplAdapter`` with
+    ``pantheon chat <remote-url>`` reaches ``_SessionsChatReplAdapter`` with
     ``session_bundle=None`` and ``session_id=None``.  The adapter must resolve
     the registered agent and create the session rather than refusing for lack
     of a bundle.
@@ -209,10 +209,10 @@ def test_repl_adapter_creates_session_without_bundle(
     URL target: a remote client owns no runner, so the adapter has to adopt one
     the server already has online or the first turn fails to dispatch.
     """
-    from omnigent_client import OmnigentClient
+    from pantheon_client import PantheonClient
 
-    from omnigent.chat import _bundle_agent, _pick_agent
-    from omnigent.repl._repl import _SessionsChatReplAdapter
+    from pantheon.chat import _bundle_agent, _pick_agent
+    from pantheon.repl._repl import _SessionsChatReplAdapter
 
     server = registered_agent_server
     registered_id = server.agent_id()
@@ -227,7 +227,7 @@ def test_repl_adapter_creates_session_without_bundle(
             http.post,
             "/v1/sessions",
             _bundle_agent(local_spec),
-            headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+            headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
         )
         assert uploaded.status_code == 201, uploaded.text
         assert uploaded.json()["agent_id"] != registered_id
@@ -239,7 +239,7 @@ def test_repl_adapter_creates_session_without_bundle(
         raise AssertionError("the selected catalog entry must not be resolved again")
 
     async def _drive() -> str:
-        async with OmnigentClient(base_url=server.base_url) as client:
+        async with PantheonClient(base_url=server.base_url) as client:
             monkeypatch.setattr(client.sessions, "resolve_agent", _unexpected_lookup)
             adapter = _SessionsChatReplAdapter(
                 client=client,
@@ -268,14 +268,14 @@ def test_repl_adapter_unknown_agent_name_is_reported(
     Guards the resolve step: a typo'd or missing agent must surface as a clear
     lookup failure rather than a confusing session-create error.
     """
-    from omnigent_client import OmnigentClient
+    from pantheon_client import PantheonClient
 
-    from omnigent.repl._repl import _SessionsChatReplAdapter
+    from pantheon.repl._repl import _SessionsChatReplAdapter
 
     server = registered_agent_server
 
     async def _drive() -> None:
-        async with OmnigentClient(base_url=server.base_url) as client:
+        async with PantheonClient(base_url=server.base_url) as client:
             adapter = _SessionsChatReplAdapter(
                 client=client,
                 agent_name="no-such-agent",
@@ -311,7 +311,7 @@ def test_server_creates_fresh_session_via_json_agent_id(
         resp = client.post(
             "/v1/sessions",
             json={"agent_id": agent_id},
-            headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+            headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
         )
         resp.raise_for_status()
         session_id = str(resp.json()["id"])
@@ -353,14 +353,14 @@ def test_headless_prompt_without_bundle_uses_sessions_api(
     ``/v1/responses`` endpoint, which the server no longer exposes.  It must
     now resolve the registered agent and use the sessions API instead.
     """
-    from omnigent_client import OmnigentClient
+    from pantheon_client import PantheonClient
 
-    from omnigent.chat import _query_sessions_once
+    from pantheon.chat import _query_sessions_once
 
     server = registered_agent_server
 
     async def _one_shot() -> str | None:
-        async with OmnigentClient(base_url=server.base_url) as client:
+        async with PantheonClient(base_url=server.base_url) as client:
             return await _query_sessions_once(
                 client=client,
                 agent_name=server.agent_name,
@@ -387,7 +387,7 @@ def test_run_one_shot_without_bundle_answers(
     require a bundle and fall back to the legacy client query, so a
     remote-URL one-shot failed with ``Not Found``.
     """
-    from omnigent.chat import _run_one_shot
+    from pantheon.chat import _run_one_shot
 
     server = registered_agent_server
 
@@ -426,7 +426,7 @@ def test_json_create_returns_full_session_snapshot(
         resp = client.post(
             "/v1/sessions",
             json={"agent_id": server.agent_id()},
-            headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+            headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
         )
         resp.raise_for_status()
         body = resp.json()
@@ -447,14 +447,14 @@ def test_no_online_runner_reports_actionable_error(
     server has none, the turn cannot dispatch, so the error should point at
     starting a host rather than at the ``--server`` flag the user already used.
     """
-    from omnigent_client import OmnigentClient
+    from pantheon_client import PantheonClient
 
-    from omnigent.repl._repl import _SessionsChatReplAdapter
+    from pantheon.repl._repl import _SessionsChatReplAdapter
 
     server = registered_agent_server
 
     async def _drive() -> None:
-        async with OmnigentClient(base_url=server.base_url) as client:
+        async with PantheonClient(base_url=server.base_url) as client:
             adapter = _SessionsChatReplAdapter(
                 client=client,
                 agent_name=server.agent_name,
@@ -496,9 +496,9 @@ def test_runner_adoption_matches_harness_aliases(agent_harness: str, advertised:
     """
     import json
 
-    from omnigent_client._sessions import SessionsNamespace
+    from pantheon_client._sessions import SessionsNamespace
 
-    from omnigent.harness_aliases import canonicalize_harness
+    from pantheon.harness_aliases import canonicalize_harness
 
     class _Resp:
         status_code = 200
@@ -542,16 +542,16 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _run_cli(home: Path, *args: str, timeout: float = 120.0) -> subprocess.CompletedProcess[str]:
-    """Run ``omnigent <args>`` headlessly with CLI state isolated under *home*.
+    """Run ``pantheon <args>`` headlessly with CLI state isolated under *home*.
 
-    Enters through ``main()`` like the ``omnigent`` console script, so the
+    Enters through ``main()`` like the ``pantheon`` console script, so the
     top-level error handling (hints, crash screen) is part of what is observed.
     """
     home.mkdir(parents=True, exist_ok=True)
-    # Strip ambient OMNIGENT_* settings so an outside config cannot steer the run.
+    # Strip ambient PANTHEON_* settings so an outside config cannot steer the run.
     env = isolated_process_env(home, {"TERM": "dumb"}, None)
     return subprocess.run(
-        [sys.executable, "-c", "from omnigent.cli import main\n\nmain()\n", *args],
+        [sys.executable, "-c", "from pantheon.cli import main\n\nmain()\n", *args],
         env=env,
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -652,7 +652,7 @@ def test_run_launches_a_runner_on_this_machines_host(
 ) -> None:
     """With only a connected host (no runner), the CLI has the server launch one there.
 
-    The CLI and ``omnigent host`` share a home, so the CLI is "this machine's"
+    The CLI and ``pantheon host`` share a home, so the CLI is "this machine's"
     host. Both entry points must answer through the launched runner. Only the
     one-shot stops it on exit; interactive runners keep the host-owned lifecycle.
     """
@@ -672,7 +672,7 @@ def test_run_launches_a_runner_on_this_machines_host(
             command=[
                 sys.executable,
                 "-c",
-                "from omnigent.cli import main\n\nmain()\n",
+                "from pantheon.cli import main\n\nmain()\n",
                 "host",
                 "--server",
                 url,
@@ -693,7 +693,7 @@ def test_run_launches_a_runner_on_this_machines_host(
                 if interactive:
                     pexpect = pytest.importorskip("pexpect")
                     pyte = pytest.importorskip("pyte")
-                    config = host.home / ".omnigent" / "config.yaml"
+                    config = host.home / ".pantheon" / "config.yaml"
                     config.write_text(
                         config.read_text()
                         + "\nauto_open_conversation: false\ntui:\n  theme: dark\n"
@@ -704,7 +704,7 @@ def test_run_launches_a_runner_on_this_machines_host(
                         host.home,
                         {
                             "TERM": "xterm-256color",
-                            "OMNIGENT_NO_UPDATE_CHECK": "1",
+                            "PANTHEON_NO_UPDATE_CHECK": "1",
                             "PROMPT_TOOLKIT_NO_CPR": "1",
                         },
                         None,
@@ -714,7 +714,7 @@ def test_run_launches_a_runner_on_this_machines_host(
                             sys.executable,
                             [
                                 "-c",
-                                "from omnigent.cli import main\n\nmain()\n",
+                                "from pantheon.cli import main\n\nmain()\n",
                                 "run",
                                 "--server",
                                 url,
@@ -785,7 +785,7 @@ def test_run_launches_a_runner_on_this_machines_host(
                     response = client.post(
                         f"/v1/sessions/{sessions[0]['id']}/events",
                         json={"type": "stop_session", "data": {}},
-                        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
                     )
                     response.raise_for_status()
                 # The one-shot or the test stops only its own launched runner.

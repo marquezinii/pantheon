@@ -382,7 +382,7 @@ def run(
             lambda: json.loads((output / "execution-context.json").read_text()),
         )
         record["checkout"] = journal.capture("checkout", lambda: launch_observations(root))
-        plan = root / ".omnigent/reproduction-plan.json"
+        plan = root / ".pantheon/reproduction-plan.json"
         record["working_plan_sha256"] = journal.capture(
             "working_plan", lambda: digest_file(plan) if plan.is_file() else None
         )
@@ -535,7 +535,7 @@ def run(
         elif env is None:
             env = dict(os.environ)
         journal.secrets = secret_values({**os.environ, **env})
-        child_env = {**env, "OMNIGENT_REPRO_ATTEMPT_DIR": str(directory.resolve())}
+        child_env = {**env, "PANTHEON_REPRO_ATTEMPT_DIR": str(directory.resolve())}
         plugins = [p for p in child_env.get("PYTEST_PLUGINS", "").split(",") if p]
         if not {"dev.repro_env.pytest_evidence", "dev.repro_env.pytest_loader"}.intersection(
             plugins

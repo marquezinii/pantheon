@@ -14,16 +14,16 @@ from unittest import mock
 
 from fastapi import FastAPI
 
-from omnigent.host import frames as frames_module
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.feature_flags import Feature
-from omnigent.server.routes import imports as imports_module
-from omnigent.server.routes.host_tunnel import LazyImportSessionPayload
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.host import frames as frames_module
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.feature_flags import Feature
+from pantheon.server.routes import imports as imports_module
+from pantheon.server.routes.host_tunnel import LazyImportSessionPayload
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from tests._helpers.import_host_harness import (
     HOST_ID,
     ImportPatchTestCase,

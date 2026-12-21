@@ -26,7 +26,7 @@ let sendCommand: CommandListener = () => {};
 /** A desktop shell with the command bridge, whose menu routes `desktopCommands` if it lists them. */
 function installDesktop(desktopCommands: string[] | null = ["go-back", "go-forward"]): void {
   Object.assign(window, {
-    omnigentDesktop: {
+    pantheonDesktop: {
       kind: "electron",
       onDesktopCommand: (callback: CommandListener) => {
         sendCommand = callback;
@@ -40,7 +40,7 @@ function installDesktop(desktopCommands: string[] | null = ["go-back", "go-forwa
 
 /** An Electron shell from before the menu handed its commands to the page. */
 function installOlderDesktop(): void {
-  Object.assign(window, { omnigentDesktop: { kind: "electron" } });
+  Object.assign(window, { pantheonDesktop: { kind: "electron" } });
 }
 
 function pressBracket(code: "BracketLeft" | "BracketRight", target: HTMLElement = document.body) {
@@ -69,7 +69,7 @@ afterEach(() => {
   navigationType = "POP";
   resetHistoryNavigationForTests();
   resetDesktopCommandsForTests();
-  Reflect.deleteProperty(window, "omnigentDesktop");
+  Reflect.deleteProperty(window, "pantheonDesktop");
   document.body.innerHTML = "";
 });
 
@@ -161,7 +161,7 @@ describe("useHistoryNavigation", () => {
   });
 
   it("leaves Cmd+[ / Cmd+] and the mouse buttons to the browser outside the desktop app", () => {
-    Reflect.deleteProperty(window, "omnigentDesktop");
+    Reflect.deleteProperty(window, "pantheonDesktop");
     renderHook(() => useHistoryNavigation(true));
     expect(pressBracket("BracketLeft").defaultPrevented).toBe(false);
     pressBracket("BracketRight");
@@ -225,7 +225,7 @@ describe("useHistoryNavigationAvailability", () => {
   it("ignores navigation requests that are not a single step", () => {
     renderInShell();
     for (const detail of [-3, 0, 2, "back", null]) {
-      window.dispatchEvent(new CustomEvent("omnigent:history-navigation", { detail }));
+      window.dispatchEvent(new CustomEvent("pantheon:history-navigation", { detail }));
     }
     expect(navigate).not.toHaveBeenCalled();
   });

@@ -1,4 +1,4 @@
-"""Unit tests for :class:`omnigent.harnesses.opencode_native.http_transport.OpenCodeHttpTransport`.
+"""Unit tests for :class:`pantheon.harnesses.opencode_native.http_transport.OpenCodeHttpTransport`.
 
 Covers the payload builder + every transport method over an injected fake
 ``OpenCodeClient`` (the documented ``client_factory`` test seam), so the
@@ -12,11 +12,11 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.opencode_native.http_transport import (
+from pantheon.harnesses.opencode_native.http_transport import (
     OpenCodeHttpTransport,
     build_prompt_payload,
 )
-from omnigent.native.native_server_transport import (
+from pantheon.native.native_server_transport import (
     NativeLaunchConfig,
     NativePrompt,
 )
@@ -118,7 +118,7 @@ def _transport(client: _FakeClient) -> OpenCodeHttpTransport:
 
 
 def _launch(**kwargs: Any) -> NativeLaunchConfig:
-    return NativeLaunchConfig(omnigent_session_id="conv_1", workspace="/w", **kwargs)
+    return NativeLaunchConfig(pantheon_session_id="conv_1", workspace="/w", **kwargs)
 
 
 async def test_create_session_when_no_external_id() -> None:
@@ -126,7 +126,7 @@ async def test_create_session_when_no_external_id() -> None:
     sid = await _transport(client).create_or_resume_session(_launch())
     assert sid == "ses_new"
     assert client.closed
-    assert ("create_session", {"title": "omnigent:conv_1", "directory": "/w"}) in client.calls
+    assert ("create_session", {"title": "pantheon:conv_1", "directory": "/w"}) in client.calls
 
 
 async def test_resume_returns_existing_session() -> None:

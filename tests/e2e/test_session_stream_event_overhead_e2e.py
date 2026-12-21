@@ -30,7 +30,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
 from tests.e2e.conftest import (
@@ -73,7 +73,7 @@ def _report():
 
 threading.Thread(target=_report, name="task-group-count", daemon=True).start()
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -93,7 +93,7 @@ def _streaming_session(client: httpx.Client, *, runner_id: str, mock_url: str, m
         "name": model,
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": model,
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "mock-key", "base_url": f"{mock_url}/v1"},
@@ -103,7 +103,7 @@ def _streaming_session(client: httpx.Client, *, runner_id: str, mock_url: str, m
         client.post,
         "/v1/sessions",
         bundle_files({"config.yaml": yaml.safe_dump(config).encode()}),
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     created.raise_for_status()
     session_id = created.json()["session_id"]

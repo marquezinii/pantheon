@@ -12,9 +12,9 @@ from unittest.mock import MagicMock
 import pytest
 from _pytest.junitxml import LogXML
 
-from omnigent.harness_aliases import harness_account_key
-from omnigent.harness_plugins import valid_harnesses
-from omnigent.mcp_disabled_servers import HARNESS_EXECUTORS
+from pantheon.harness_aliases import harness_account_key
+from pantheon.harness_plugins import valid_harnesses
+from pantheon.mcp_disabled_servers import HARNESS_EXECUTORS
 
 
 def test_every_supported_executor_has_exactly_one_launch_hook():
@@ -27,7 +27,7 @@ def test_every_supported_executor_has_exactly_one_launch_hook():
     assert listed == supported
     calls = Counter()
     settings_reapplications = 0
-    root = Path(__file__).resolve().parents[1] / "omnigent"
+    root = Path(__file__).resolve().parents[1] / "pantheon"
     for path in root.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text())):
             if not isinstance(node, ast.Call):
@@ -81,7 +81,7 @@ def test_native_failure_metadata_is_bounded_and_excludes_private_values(
     from tests.e2e.test_mcp_disabled_servers import _mcp_failure_metadata
 
     home = tmp_path / "home"
-    bridge = home / ".omnigent/codex-native" / hashlib.sha256(b"session").hexdigest()[:32]
+    bridge = home / ".pantheon/codex-native" / hashlib.sha256(b"session").hexdigest()[:32]
     bridge.mkdir(parents=True)
     private = "private-value-must-not-appear"
     (bridge / "tool_relay.json").write_text(
@@ -102,7 +102,7 @@ def test_native_failure_metadata_is_bounded_and_excludes_private_values(
     )
     startup = {
         "servers": {
-            "omnigent": {"status": "failed", "error": private},
+            "pantheon": {"status": "failed", "error": private},
             private: {"status": private},
         }
     }
@@ -132,8 +132,8 @@ def test_native_failure_metadata_is_bounded_and_excludes_private_values(
             path.write_text(private)
     known = {
         "type": "namespace",
-        "name": "mcp__omnigent",
-        "namespace": "omnigent",
+        "name": "mcp__pantheon",
+        "namespace": "pantheon",
         "server_label": "on_fixture",
         "defer_loading": True,
         "tools": [
@@ -176,7 +176,7 @@ def test_native_failure_metadata_is_bounded_and_excludes_private_values(
     assert [row["ordinal"] for row in metadata["requests"]] == list(range(9, 1, -1))
     projected = metadata["requests"][0]["tools"]
     assert projected["omitted"] > 0
-    assert projected["entries"][0]["name"]["known"] == "mcp__omnigent"
+    assert projected["entries"][0]["name"]["known"] == "mcp__pantheon"
     assert (
         projected["entries"][0]["tools"]["entries"][0]["name"]["known"] == "sys_session_get_info"
     )
@@ -211,7 +211,7 @@ def test_native_failure_metadata_is_bounded_and_excludes_private_values(
             "sys_terminal_list": False,
         }
     if expected_startup_state == "parsed":
-        assert metadata["startup_observer_cache"]["servers"] == {"omnigent": "failed"}
+        assert metadata["startup_observer_cache"]["servers"] == {"pantheon": "failed"}
     else:
         assert metadata["startup_observer_cache"]["servers"] == {}
 
@@ -280,7 +280,7 @@ def test_native_failure_traceback_and_junit_exclude_request_bodies(
                 raised.append(error)
                 raise error from cause
         if outcome == "post-success":
-            body["tools"].extend([{"name": "mcp__omnigent"}, {"name": "mcp__off_fixture"}])
+            body["tools"].extend([{"name": "mcp__pantheon"}, {"name": "mcp__off_fixture"}])
         return [body]
 
     def poll(predicate, **kwargs):

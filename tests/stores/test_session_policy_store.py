@@ -18,13 +18,13 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import mysql
 from sqlalchemy.exc import IntegrityError
 
-from omnigent.db.utils import get_or_create_engine
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.db.utils import get_or_create_engine
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.policy_store import ManagedSessionPolicy, SessionPolicyNameConflict
-from omnigent.stores.policy_store import sqlalchemy_store as sqlalchemy_store_module
-from omnigent.stores.policy_store.sqlalchemy_store import (
+from pantheon.stores.policy_store import ManagedSessionPolicy, SessionPolicyNameConflict
+from pantheon.stores.policy_store import sqlalchemy_store as sqlalchemy_store_module
+from pantheon.stores.policy_store.sqlalchemy_store import (
     SqlAlchemyPolicyStore,
 )
 
@@ -443,7 +443,7 @@ def test_session_name_checks_ignore_other_workspaces(
     session_id: str,
 ) -> None:
     """The same session id and name in another workspace blocks neither a create nor a rename."""
-    from omnigent.db.db_models import current_workspace_id, workspace_scope
+    from pantheon.db.db_models import current_workspace_id, workspace_scope
 
     with workspace_scope(current_workspace_id() + 1):
         for policy_id, name in (

@@ -215,7 +215,7 @@ describe("MessageResponse", () => {
       render(
         <MessageResponse allowGitHubAttachmentImages>
           {
-            'before <omnigent-github-image src="https://evil.example/x.png"></omnigent-github-image>'
+            'before <pantheon-github-image src="https://evil.example/x.png"></pantheon-github-image>'
           }
         </MessageResponse>,
       );
@@ -260,7 +260,7 @@ describe("MessageResponse", () => {
       render(
         <MessageResponse allowGitHubAttachmentImages>
           {
-            'before <omnigent-github-video src="https://evil.example/x.mp4"></omnigent-github-video>'
+            'before <pantheon-github-video src="https://evil.example/x.mp4"></pantheon-github-video>'
           }
         </MessageResponse>,
       );
@@ -288,8 +288,8 @@ describe("MessageResponse", () => {
     });
   });
 
-  describe("Omnigent session deep links", () => {
-    const sessionLink = "omnigent://127.0.0.1:53694/c/e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9";
+  describe("Pantheon session deep links", () => {
+    const sessionLink = "pantheon://127.0.0.1:53694/c/e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9";
 
     it.each([
       ["a markdown link", `[the worker chat](${sessionLink})`, "the worker chat"],
@@ -314,20 +314,20 @@ describe("MessageResponse", () => {
 
     it.each([
       ["another custom scheme", "vscode://file/tmp/x.py"],
-      ["another Omnigent path", "omnigent://127.0.0.1:53694/settings"],
-      ["the server root", "omnigent://127.0.0.1:53694/"],
-      ["a nested chat path", "omnigent://127.0.0.1:53694/c/abc/files"],
+      ["another Pantheon path", "pantheon://127.0.0.1:53694/settings"],
+      ["the server root", "pantheon://127.0.0.1:53694/"],
+      ["a nested chat path", "pantheon://127.0.0.1:53694/c/abc/files"],
       ["a query string", `${sessionLink}?desktop_ack=1:${"a".repeat(64)}`],
       ["an empty query", `${sessionLink}?`],
       ["a fragment", `${sessionLink}#x`],
-      ["credentials", "omnigent://user:secret@127.0.0.1:53694/c/abc"],
-      ["no host", "omnigent:///c/abc"],
-      ["a malformed host", "omnigent://%/c/abc"],
-      ["an out-of-range port", "omnigent://127.0.0.1:99999/c/abc"],
-      ["an encoded id", "omnigent://127.0.0.1:53694/c/a%2Fb"],
-      ["a dot segment", "omnigent://127.0.0.1:53694/settings/../c/abc"],
-      ["an encoded dot segment", "omnigent://127.0.0.1:53694/x/%2e%2e/c/abc"],
-      ["an uppercase scheme", sessionLink.replace("omnigent", "OMNIGENT")],
+      ["credentials", "pantheon://user:secret@127.0.0.1:53694/c/abc"],
+      ["no host", "pantheon:///c/abc"],
+      ["a malformed host", "pantheon://%/c/abc"],
+      ["an out-of-range port", "pantheon://127.0.0.1:99999/c/abc"],
+      ["an encoded id", "pantheon://127.0.0.1:53694/c/a%2Fb"],
+      ["a dot segment", "pantheon://127.0.0.1:53694/settings/../c/abc"],
+      ["an encoded dot segment", "pantheon://127.0.0.1:53694/x/%2e%2e/c/abc"],
+      ["an uppercase scheme", sessionLink.replace("pantheon", "PANTHEON")],
     ])("still blocks %s", async (_case, href) => {
       render(<MessageResponse>{`[target](${href})`}</MessageResponse>);
 
@@ -464,7 +464,7 @@ describe.each([true, false])("Mermaid fullscreen (embedded=%s)", (embedded) => {
         value: () => ({ x: 0, y: 0, width: 100, height: 40 }),
       });
       const root = document.createElement("div");
-      root.className = "omnigent-app";
+      root.className = "pantheon-app";
       document.body.appendChild(root);
       setEmbedRoot(embedded ? root : null);
       try {

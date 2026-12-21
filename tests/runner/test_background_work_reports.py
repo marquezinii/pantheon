@@ -8,8 +8,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import background_work_reports
-from omnigent.runner.background_work_reports import BackgroundWorkReporter
+from pantheon.runner import background_work_reports
+from pantheon.runner.background_work_reports import BackgroundWorkReporter
 from tests._helpers.polling import poll_until_async
 
 _URL = "/v1/sessions/conv_1/events"

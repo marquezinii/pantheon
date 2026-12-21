@@ -24,7 +24,7 @@ _POLL_INTERVAL_S = 0.5
 
 # The repository workspace the user asks for — the clone the init container
 # fails on.
-_REPO_URL = "https://github.com/omnigent-ai/omnigent"
+_REPO_URL = "https://github.com/marquezinii/pantheon"
 
 # Pod-ready budget: generous enough that a fail-fast well under it is
 # unambiguous, small enough that the buggy poll-to-the-deadline path doesn't

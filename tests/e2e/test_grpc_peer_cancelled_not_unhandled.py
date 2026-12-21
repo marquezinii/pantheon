@@ -47,15 +47,15 @@ from fastapi import APIRouter
 # grpcio there is nothing to reproduce.
 grpc = pytest.importorskip("grpc", reason="grpcio is required to raise the peer-cancelled RPC")
 
-from omnigent.runtime import init as init_runtime  # noqa: E402
-from omnigent.runtime.agent_cache import AgentCache  # noqa: E402
-from omnigent.server.app import create_app  # noqa: E402
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore  # noqa: E402
-from omnigent.stores.artifact_store.local import LocalArtifactStore  # noqa: E402
-from omnigent.stores.conversation_store.sqlalchemy_store import (  # noqa: E402
+from pantheon.runtime import init as init_runtime  # noqa: E402
+from pantheon.runtime.agent_cache import AgentCache  # noqa: E402
+from pantheon.server.app import create_app  # noqa: E402
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore  # noqa: E402
+from pantheon.stores.artifact_store.local import LocalArtifactStore  # noqa: E402
+from pantheon.stores.conversation_store.sqlalchemy_store import (  # noqa: E402
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore  # noqa: E402
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore  # noqa: E402
 from tests.e2e.helpers import HEALTH_TIMEOUT_S, POLL_INTERVAL_S  # noqa: E402
 
 # The gRPC method the ticket's stack tail names (MAS tree listing via barnacle).
@@ -166,12 +166,12 @@ def embedded_server(
     cancelling_grpc_target: str,
 ) -> Iterator[tuple[str, list[logging.LogRecord]]]:
     """
-    Run a real omnigent server with an embedding router over the gRPC backend.
+    Run a real pantheon server with an embedding router over the gRPC backend.
 
     Builds the app exactly as a deployment does — real stores, plus an
     ``extra_routers`` entry whose handler calls the cancelling gRPC service —
     and serves it with uvicorn on a real socket, capturing everything the
-    ``omnigent.server.app`` logger emits (the logger the ticket's KPI
+    ``pantheon.server.app`` logger emits (the logger the ticket's KPI
     signatures attribute).
 
     :param db_uri: Per-test database URI from the root conftest.
@@ -203,7 +203,7 @@ def embedded_server(
 
     records: list[logging.LogRecord] = []
     handler = _RecordingHandler(records)
-    app_logger = logging.getLogger("omnigent.server.app")
+    app_logger = logging.getLogger("pantheon.server.app")
     app_logger.addHandler(handler)
 
     probe = socket.socket()
@@ -256,7 +256,7 @@ def test_peer_cancelled_rpc_is_not_booked_as_unhandled_session_error(
     ``_handle_unhandled_exception`` as an ERROR-level ``Unhandled exception``.
 
     :param embedded_server: Base URL of the running server plus the records
-        captured from the ``omnigent.server.app`` logger.
+        captured from the ``pantheon.server.app`` logger.
     """
     base_url, records = embedded_server
 

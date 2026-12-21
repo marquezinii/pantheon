@@ -296,8 +296,8 @@ describe("signing out on this Mac", () => {
 describe("the sign-in bridge on older and partial shells", () => {
   const install = (desktop: Record<string, unknown> | undefined) => {
     const target = window as unknown as Record<string, unknown>;
-    if (desktop) target.omnigentDesktop = { kind: "electron", ...desktop };
-    else delete target.omnigentDesktop;
+    if (desktop) target.pantheonDesktop = { kind: "electron", ...desktop };
+    else delete target.pantheonDesktop;
   };
   afterEach(() => install(undefined));
 

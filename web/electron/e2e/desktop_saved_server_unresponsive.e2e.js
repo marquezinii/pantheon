@@ -47,7 +47,7 @@ it(
   },
   async () => {
     const recordDir =
-      process.env.OMNIGENT_DESKTOP_RECORD_DIR ||
+      process.env.PANTHEON_DESKTOP_RECORD_DIR ||
       fs.mkdtempSync(path.join(os.tmpdir(), "omni-unresponsive-recordings-"));
     // Stands in for a hung local server: the port accepts TCP connections but sends nothing.
     const sockets = new Set();
@@ -95,7 +95,7 @@ it(
     }
     assert.ok(
       state.shellUrl && !state.loadingIndicatorVisible,
-      `still on "Opening Omnigent…" ${LEAVE_LOADING_WITHIN_MS / 1000}s after launch: ${JSON.stringify(state)}`,
+      `still on "Opening Pantheon…" ${LEAVE_LOADING_WITHIN_MS / 1000}s after launch: ${JSON.stringify(state)}`,
     );
     const setup = new URL(state.shellUrl);
     assert.equal(setup.protocol, "file:");

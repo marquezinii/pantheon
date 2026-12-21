@@ -1,14 +1,14 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: omnigent
+  name: pantheon
 spec:
   template:
     spec:
       securityContext:
         runAsNonRoot: true
       containers:
-        - name: omnigent
+        - name: pantheon
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

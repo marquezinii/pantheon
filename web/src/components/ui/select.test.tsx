@@ -2,11 +2,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 
 afterEach(() => {
   cleanup();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 function renderSelect(props: {
@@ -35,7 +35,7 @@ function pickHigh() {
 describe("Select analytics (componentId)", () => {
   it("forwards the value when the call site declares it PII-free", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     const onValueChange = vi.fn();
     renderSelect({ componentId: "chat.composer.effort", valueHasNoPii: true, onValueChange });
     pickHigh();
@@ -50,7 +50,7 @@ describe("Select analytics (componentId)", () => {
 
   it("redacts the value by default (no valueHasNoPii)", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     renderSelect({ componentId: "chat.composer.effort" });
     pickHigh();
     expect(analytics).toHaveBeenLastCalledWith({
@@ -63,7 +63,7 @@ describe("Select analytics (componentId)", () => {
 
   it("emits nothing when componentId is absent", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     renderSelect({});
     pickHigh();
     expect(analytics).not.toHaveBeenCalled();

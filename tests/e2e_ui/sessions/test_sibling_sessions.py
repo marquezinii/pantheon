@@ -23,7 +23,7 @@ from tests.e2e_ui.start_session.test_managed_first_message_routing import (
 
 @pytest.fixture(autouse=True)
 def enable_siblings(monkeypatch):
-    monkeypatch.setenv("OMNIGENT_FEATURES", "sibling_sessions")
+    monkeypatch.setenv("PANTHEON_FEATURES", "sibling_sessions")
 
 
 @pytest.mark.timeout(300)
@@ -42,7 +42,7 @@ def test_sibling_composer_placement_and_survivor(
 
 
 async def _drive(rig: ManagedReplicas) -> None:
-    evidence = Path(os.environ.get("OMNIGENT_DEMO_DIR", str(rig.logs / "sibling-evidence")))
+    evidence = Path(os.environ.get("PANTHEON_DEMO_DIR", str(rig.logs / "sibling-evidence")))
     evidence.mkdir(parents=True, exist_ok=True)
     async with httpx.AsyncClient(timeout=30, trust_env=False) as client:
         agents = (await client.get(f"{rig.a}/v1/agents")).json()["data"]

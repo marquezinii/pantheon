@@ -52,7 +52,7 @@ def _drop_poisoned_lookup(conn, cursor, statement, parameters, context, executem
         raise IndexError("list index out of range")
 
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -105,7 +105,7 @@ def test_the_request_after_an_unhandled_error_still_gets_its_answer(tmp_path: Pa
             _keep_alive_pair(port, f"/v1/sessions/{poisoned}", _HEALTHY_PATH)
             for _ in range(_EXCHANGES)
         ]
-    logs = (tmp_path / "server" / "server-home" / ".omnigent" / "logs" / "server").glob("*.log")
+    logs = (tmp_path / "server" / "server-home" / ".pantheon" / "logs" / "server").glob("*.log")
     log = "".join(path.read_text(errors="replace") for path in logs)
     failed = [after for _, after in pairs if not isinstance(after, _Response)]
     summary = {

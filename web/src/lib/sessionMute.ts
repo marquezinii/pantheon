@@ -11,7 +11,7 @@ import { sessionBelongsToProject } from "@/shell/sidebarNav";
  * session. Per-viewer on the server like the pin; absent when unmuted.
  * Mirrors the server's `MUTED_LABEL_KEY`.
  */
-export const MUTED_LABEL_KEY = "omnigent.muted";
+export const MUTED_LABEL_KEY = "pantheon.muted";
 
 /**
  * How long after a save its value outranks server data. Lists, and the stream's

@@ -643,14 +643,14 @@ describe("UserBubble copy button", () => {
       dispatchEvent: () => false,
     })) as typeof window.matchMedia;
     const onToast = vi.fn();
-    window.addEventListener("omnigent:toast", onToast);
+    window.addEventListener("pantheon:toast", onToast);
 
     try {
       renderBubble(userBubble("copy me please"));
       fireEvent.click(screen.getByRole("button", { name: "Copy" }));
       await waitFor(() => expect(onToast).toHaveBeenCalled());
     } finally {
-      window.removeEventListener("omnigent:toast", onToast);
+      window.removeEventListener("pantheon:toast", onToast);
       window.matchMedia = real;
     }
   });
@@ -893,7 +893,7 @@ describe("UserBubble @-mention pills", () => {
   it("does not pill an absolute upload marker (already shown via its file block)", () => {
     renderBubble(
       userBubble(
-        "[Attached: /var/folders/x/omnigent-1/claude-native/abc/uploads/image.png]\n\nwhat is this",
+        "[Attached: /var/folders/x/pantheon-1/claude-native/abc/uploads/image.png]\n\nwhat is this",
       ),
     );
     // No "@…" pill for the absolute upload path.
@@ -908,9 +908,9 @@ describe("UserBubble @-mention pills", () => {
   // chip if an executor ever materializes an upload on a Windows host
   // (drive-letter or UNC root), where the marker wouldn't start with "/".
   it.each([
-    ["C:\\Users\\me\\AppData\\Local\\Temp\\omnigent\\uploads\\image.png", "drive (backslash)"],
-    ["C:/Users/me/AppData/Local/Temp/omnigent/uploads/image.png", "drive (forward slash)"],
-    ["\\\\host\\share\\omnigent\\uploads\\image.png", "UNC"],
+    ["C:\\Users\\me\\AppData\\Local\\Temp\\pantheon\\uploads\\image.png", "drive (backslash)"],
+    ["C:/Users/me/AppData/Local/Temp/pantheon/uploads/image.png", "drive (forward slash)"],
+    ["\\\\host\\share\\pantheon\\uploads\\image.png", "UNC"],
   ])("does not pill a Windows-style absolute upload marker (%s)", (path) => {
     renderBubble(userBubble(`[Attached: ${path}]\n\nwhat is this`));
     expect(screen.queryByText(/uploads/)).toBeNull();
@@ -920,7 +920,7 @@ describe("UserBubble @-mention pills", () => {
   it("pills a relative @-mention but not an absolute upload in the same message", () => {
     renderBubble(
       userBubble(
-        "[Attached: /tmp/omnigent/claude-native/abc/uploads/image.png]\n" +
+        "[Attached: /tmp/pantheon/claude-native/abc/uploads/image.png]\n" +
           "[Attached: src/server.ts]\n\ncompare",
       ),
     );

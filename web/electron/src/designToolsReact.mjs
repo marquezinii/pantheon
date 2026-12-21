@@ -6,7 +6,7 @@ import { DESCRIBE_JS, KEY_JS } from "./designToolsPage.mjs";
 // The tools hold their elements in an isolated world and React's data is in the page's own:
 // an element crosses by a one-time attribute, set in one world and taken off in the other.
 /** The attribute an element carries while it crosses between worlds: one per lookup, so two lookups on an element don't displace each other. */
-const MARK = "data-omnigent-react-";
+const MARK = "data-pantheon-react-";
 const markAttr = (mark) => `${MARK}${mark}`;
 /** How far up from an element to look for the node React rendered it with. */
 const FIBER_STEPS = 25;
@@ -40,7 +40,7 @@ export function asReactTarget(value) {
 
 /** In-page JS defining `elementOfKey(key)`: the element the tools keyed so, if it's still on the page. */
 const BY_KEY_JS =
-  "const elementOfKey = (key) => { const byKey = window.omnigentElementByKey; " +
+  "const elementOfKey = (key) => { const byKey = window.pantheonElementByKey; " +
   "const ref = byKey && byKey.get(key); const el = ref && ref.deref(); " +
   "return el && el.isConnected ? el : null; }; ";
 
@@ -95,7 +95,7 @@ const takeMarkedJs = (mark) =>
 
 /** In-page JS defining `bridge()`: the page's React bridge once it's loaded, else null. */
 const BRIDGE_JS =
-  "const bridge = () => { const found = Object.getOwnPropertyDescriptor(window, 'omnigentReact'); " +
+  "const bridge = () => { const found = Object.getOwnPropertyDescriptor(window, 'pantheonReact'); " +
   "return found && found.value && found.value.version === 1 ? found.value : null; }; ";
 
 /**

@@ -1,4 +1,4 @@
-"""Tests for :mod:`omnigent.onboarding.sandboxes.daytona`."""
+"""Tests for :mod:`pantheon.onboarding.sandboxes.daytona`."""
 
 from __future__ import annotations
 
@@ -11,14 +11,14 @@ from pathlib import Path
 import click
 import pytest
 
-from omnigent.harnesses.opencode_native.app_server import filtered_server_env
-from omnigent.host.connect import _build_runner_env
-from omnigent.onboarding.sandboxes.base import (
+from pantheon.harnesses.opencode_native.app_server import filtered_server_env
+from pantheon.host.connect import _build_runner_env
+from pantheon.onboarding.sandboxes.base import (
     DEFAULT_HOST_IMAGE,
     SandboxCapabilityError,
     SandboxGoneError,
 )
-from omnigent.onboarding.sandboxes.daytona import (
+from pantheon.onboarding.sandboxes.daytona import (
     HOST_IMAGE_ENV_VAR,
     OUTBOUND_PROXY_URL_ENV_VAR,
     SANDBOX_ENV_PASSTHROUGH_ENV_VAR,
@@ -590,7 +590,7 @@ def test_provision_defaults_official_image_and_disables_autostop(
     assert create.params.env_vars is None
     assert create.params.outbound_proxy_url is None
     assert create.params.secrets is None
-    assert create.params.labels == {"omnigent-name": "managed-abc"}
+    assert create.params.labels == {"pantheon-name": "managed-abc"}
     assert create.params.resources == _FakeResources(cpu=2, memory=4, disk=None)
     # None = Daytona's default (auto-delete disabled), i.e. unchanged
     # behaviour for a deployment that configures no sizing block.
@@ -651,7 +651,7 @@ def test_provision_from_managed_snapshot(
     fake_daytona: _FakeDaytonaState, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A snapshot launch keeps an image launch's env, proxy, secrets and lifecycle settings."""
-    from omnigent.server.managed_hosts import parse_sandbox_config
+    from pantheon.server.managed_hosts import parse_sandbox_config
 
     monkeypatch.setenv(HOST_IMAGE_ENV_VAR, "example.com/host:other")
     monkeypatch.setenv("HOST_SETTING", "test-value")
@@ -676,14 +676,14 @@ def test_provision_from_managed_snapshot(
         snapshot="host-release",
         env_vars={
             "HOST_SETTING": "test-value",
-            "OMNIGENT_RUNNER_ENV_PASSTHROUGH": (
+            "PANTHEON_RUNNER_ENV_PASSTHROUGH": (
                 "HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_proxy,"
                 "SSL_CERT_FILE,NODE_EXTRA_CA_CERTS,REQUESTS_CA_BUNDLE,CURL_CA_BUNDLE,GIT_SSL_CAINFO"
             ),
         },
         outbound_proxy_url="https://proxy.example.com",
         secrets={"MY_API_KEY": "my-secret-name"},
-        labels={"omnigent-name": "managed"},
+        labels={"pantheon-name": "managed"},
         auto_stop_interval=60,
         auto_delete_interval=0,
     )
@@ -709,9 +709,9 @@ def test_provision_activates_an_inactive_snapshot_first(
     """
     ticks = iter([0.0])
     monkeypatch.setattr(
-        "omnigent.onboarding.sandboxes.daytona.time.monotonic", lambda: next(ticks, 840.0)
+        "pantheon.onboarding.sandboxes.daytona.time.monotonic", lambda: next(ticks, 840.0)
     )
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.daytona.time.sleep", lambda _s: None)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.daytona.time.sleep", lambda _s: None)
     fake_daytona.snapshots.states = [
         _FakeSnapshotState.INACTIVE,
         _FakeSnapshotState.PENDING,
@@ -789,9 +789,9 @@ def test_provision_fails_loud_on_an_unusable_snapshot(
     elif states == [_FakeSnapshotState.ACTIVE]:
         now = 900.0
     monkeypatch.setattr(
-        "omnigent.onboarding.sandboxes.daytona.time.monotonic", lambda: next(ticks, now)
+        "pantheon.onboarding.sandboxes.daytona.time.monotonic", lambda: next(ticks, now)
     )
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.daytona.time.sleep", sleep)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.daytona.time.sleep", sleep)
     fake_daytona.snapshots.states = states
     fake_daytona.snapshots.error_reason = "image pull failed"
     fake_daytona.snapshots.activate_raises = activate_raises
@@ -807,7 +807,7 @@ def test_provision_fails_loud_on_an_unusable_snapshot(
 def test_live_disable_stops_snapshot_polling(
     fake_daytona: _FakeDaytonaState, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.managed_hosts import build_owner_launcher, parse_sandbox_config
+    from pantheon.server.managed_hosts import build_owner_launcher, parse_sandbox_config
 
     config = parse_sandbox_config(
         {
@@ -826,7 +826,7 @@ def test_live_disable_stops_snapshot_polling(
     config = replace(config, daytona_snapshot_reactivation=lambda: enabled)
     launcher = build_owner_launcher(config.default, config, "owner")
     fake_daytona.snapshots.states = [_FakeSnapshotState.PENDING, _FakeSnapshotState.ACTIVE]
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.daytona.time.sleep", disable)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.daytona.time.sleep", disable)
     with pytest.raises(click.ClickException, match="Reactivation disabled"):
         launcher.provision("managed")
     assert fake_daytona.snapshots.get_count == 1
@@ -855,7 +855,7 @@ def test_provision_outbound_proxy_url_from_server_env(
     }
     runner_env = _build_runner_env(
         {**(create.params.env_vars or {}), **daytona_proxy_env},
-        server_url="https://omnigent.example.com",
+        server_url="https://pantheon.example.com",
         runner_id="runner_abc",
         binding_token="tok",
         workspace="/home/daytona/workspace",
@@ -924,13 +924,13 @@ def test_provision_keeps_configured_runner_passthrough(
 ) -> None:
     """Passthrough names injected through ``env`` stay first and are not repeated."""
     monkeypatch.setenv(OUTBOUND_PROXY_URL_ENV_VAR, outbound_proxy_url)
-    monkeypatch.setenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", "MY_API_KEY, HTTP_PROXY")
+    monkeypatch.setenv("PANTHEON_RUNNER_ENV_PASSTHROUGH", "MY_API_KEY, HTTP_PROXY")
 
-    DaytonaSandboxLauncher(env=["OMNIGENT_RUNNER_ENV_PASSTHROUGH"], secrets=secrets).provision("a")
+    DaytonaSandboxLauncher(env=["PANTHEON_RUNNER_ENV_PASSTHROUGH"], secrets=secrets).provision("a")
 
     [create] = fake_daytona.create_calls
     assert create.params.env_vars == {
-        "OMNIGENT_RUNNER_ENV_PASSTHROUGH": (
+        "PANTHEON_RUNNER_ENV_PASSTHROUGH": (
             "MY_API_KEY,HTTP_PROXY,HTTPS_PROXY,NO_PROXY,http_proxy,https_proxy,no_proxy,"
             "SSL_CERT_FILE,NODE_EXTRA_CA_CERTS,REQUESTS_CA_BUNDLE,CURL_CA_BUNDLE,GIT_SSL_CAINFO"
         )
@@ -962,7 +962,7 @@ def test_provision_env_passthrough_env_var_fallback(
 ) -> None:
     """
     Without constructor names, the comma-separated
-    ``OMNIGENT_DAYTONA_SANDBOX_ENV`` names apply (whitespace around
+    ``PANTHEON_DAYTONA_SANDBOX_ENV`` names apply (whitespace around
     commas tolerated).
     """
     monkeypatch.setenv(SANDBOX_ENV_PASSTHROUGH_ENV_VAR, "OPENAI_API_KEY , GIT_TOKEN")
@@ -1059,7 +1059,7 @@ def test_self_hosted_api_url_is_refused(
     launcher = DaytonaSandboxLauncher()
 
     if refused:
-        with pytest.raises(click.ClickException, match=r"Omnigent 0\.25"):
+        with pytest.raises(click.ClickException, match=r"Pantheon 0\.25"):
             launcher.provision("a")
         assert fake_daytona.client_count == 0
     else:
@@ -1086,7 +1086,7 @@ def test_missing_v0_namespace_gives_install_hint(
     else:
         monkeypatch.setitem(sys.modules, "daytona.v0", None)
 
-    with pytest.raises(click.ClickException, match=r"omnigent\[daytona\]"):
+    with pytest.raises(click.ClickException, match=r"pantheon\[daytona\]"):
         DaytonaSandboxLauncher().provision("a")
     assert fake_daytona.create_calls == []
 
@@ -1193,7 +1193,7 @@ def test_terminate_retries_state_change_conflicts(
     (launch-failure cleanup vs session delete), so terminate must ride
     out the conflict window rather than surface it.
     """
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.daytona._TERMINATE_CONFLICT_BACKOFF_S", 0.0)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.daytona._TERMINATE_CONFLICT_BACKOFF_S", 0.0)
     launcher = DaytonaSandboxLauncher()
     sandbox_id = launcher.provision("a")
     # First two attempts conflict; the third (final allowed attempt)
@@ -1213,7 +1213,7 @@ def test_terminate_conflict_exhaustion_raises(
     teardown callers are best-effort and log it; swallowing forever
     could hide a wedged sandbox that never gets reaped.
     """
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.daytona._TERMINATE_CONFLICT_BACKOFF_S", 0.0)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.daytona._TERMINATE_CONFLICT_BACKOFF_S", 0.0)
     launcher = DaytonaSandboxLauncher()
     sandbox_id = launcher.provision("a")
     fake_daytona.delete_raises = [_FakeConflictError("stuck")] * 3
@@ -1524,7 +1524,7 @@ def test_keep_alive_protects_existing_auto_stop_after_cadence_change(
     fake_daytona: _FakeDaytonaState, monkeypatch: pytest.MonkeyPatch, existing: int, expected: int
 ) -> None:
     """A slower keepalive extends only positive timers below the new safety floor."""
-    monkeypatch.setenv("OMNIGENT_MANAGED_KEEPALIVE_INTERVAL_S", "1800")
+    monkeypatch.setenv("PANTHEON_MANAGED_KEEPALIVE_INTERVAL_S", "1800")
     launcher = DaytonaSandboxLauncher(auto_stop_minutes=90)
     sandbox_id = launcher.provision("a")
     # The provider's effective timer can differ from the launcher's cached handle.
@@ -1583,7 +1583,7 @@ def test_put_wraps_sdk_errors_with_provider_reason(fake_daytona: _FakeDaytonaSta
 def test_wheel_install_command_overlays_baked_install(fake_daytona: _FakeDaytonaState) -> None:
     """
     The install command must force-reinstall without deps: the host
-    image bakes omnigent at the same version, so plain pip would
+    image bakes pantheon at the same version, so plain pip would
     silently skip the freshly-shipped wheels.
     """
     command = DaytonaSandboxLauncher().wheel_install_command("/tmp/oa-wheels.tgz")
@@ -1611,7 +1611,7 @@ def test_exec_foreground_runs_command_over_pty(
         _FakePtyResult(exit_code=7), output_chunks=[b"host registered\r\n"]
     )
 
-    returncode = launcher.exec_foreground(sandbox_id, "omnigent host --server u")
+    returncode = launcher.exec_foreground(sandbox_id, "pantheon host --server u")
 
     assert returncode == 7
     # One fresh session per call — a fixed id would collide with the
@@ -1621,7 +1621,7 @@ def test_exec_foreground_runs_command_over_pty(
     # command's own exit code; TERM is required for tmux-spawning
     # harnesses downstream.
     assert process.pty_handle.sent_inputs == [
-        "TERM=xterm-256color exec omnigent host --server u\n"
+        "TERM=xterm-256color exec pantheon host --server u\n"
     ]
     # Remote output reached the local terminal — a silent foreground
     # attach would hide the host's registration banner and errors.
@@ -1633,7 +1633,7 @@ def test_exec_foreground_runs_command_over_pty(
 def test_exec_foreground_kills_remote_on_interrupt(fake_daytona: _FakeDaytonaState) -> None:
     """
     Ctrl-C during the blocking PTY read kills the remote process and
-    re-raises — otherwise a detached `omnigent host` would keep the
+    re-raises — otherwise a detached `pantheon host` would keep the
     sandbox registered with a dead terminal.
     """
     launcher = DaytonaSandboxLauncher()
@@ -1644,7 +1644,7 @@ def test_exec_foreground_kills_remote_on_interrupt(fake_daytona: _FakeDaytonaSta
     )
 
     with pytest.raises(KeyboardInterrupt):
-        launcher.exec_foreground(sandbox_id, "omnigent host --server u")
+        launcher.exec_foreground(sandbox_id, "pantheon host --server u")
 
     # The remote process was killed AND the websocket released — a
     # missing kill leaves the host running headless; a missing
@@ -1668,7 +1668,7 @@ def test_exec_foreground_missing_exit_code_fails_loud(
     )
 
     with pytest.raises(click.ClickException, match="connection reset"):
-        launcher.exec_foreground(sandbox_id, "omnigent host --server u")
+        launcher.exec_foreground(sandbox_id, "pantheon host --server u")
 
 
 def test_exec_foreground_wraps_pty_create_errors(fake_daytona: _FakeDaytonaState) -> None:

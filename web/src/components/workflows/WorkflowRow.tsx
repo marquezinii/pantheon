@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { SavedWorkflow } from "@/hooks/useSavedWorkflows";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { usePantheonAnalytics } from "@/lib/analytics";
 import { useNavigate } from "@/lib/routing";
 import { cn } from "@/lib/utils";
 
@@ -130,7 +130,7 @@ function WorkflowMenuItems({
 }: WorkflowRowProps & {
   Item: ComponentType<MenuItemProps>;
 }) {
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = usePantheonAnalytics();
   return (
     <>
       <Item

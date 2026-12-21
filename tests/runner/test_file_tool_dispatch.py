@@ -25,17 +25,17 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.runner import resource_registry, subagent_work
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.runner.tool_dispatch import (
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.runner import resource_registry, subagent_work
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.runner.tool_dispatch import (
     UNKNOWN_SESSION_WORKSPACE,
     UnknownSessionWorkspace,
     _execute_file_tool,
     execute_tool,
     should_dispatch_locally,
 )
-from omnigent.spec.types import AgentSpec, ExecutorSpec, ToolGroupsConfig
+from pantheon.spec.types import AgentSpec, ExecutorSpec, ToolGroupsConfig
 
 # The session file tools are off by default; these tests exercise them, so opt in.
 _FILE_TOOLS_ON = ToolGroupsConfig(files=True)
@@ -53,7 +53,7 @@ async def test_upload_open_failure_makes_no_request(
     def unavailable(*args: object) -> None:
         raise OSError("file unavailable")
 
-    monkeypatch.setattr("omnigent.runner.tool_dispatch.safe_open", unavailable)
+    monkeypatch.setattr("pantheon.runner.tool_dispatch.safe_open", unavailable)
     captured: list[httpx.Request] = []
     async with _recording_client(captured) as client:
         result = await _execute_file_tool(
@@ -338,7 +338,7 @@ def _default_temp_root(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     """
     temp_root = tmp_path / "tmp"
     temp_root.mkdir()
-    monkeypatch.delenv("OMNIGENT_RUNNER_OS_ENV_ROOT", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_OS_ENV_ROOT", raising=False)
     monkeypatch.setattr(tempfile, "tempdir", str(temp_root))
     monkeypatch.setattr(resource_registry, "_DEFAULT_WORKSPACE_PARENT", str(temp_root))
     return temp_root
@@ -366,8 +366,8 @@ async def test_upload_without_any_workspace_reads_both_default_directories(
         agent_spec=spec,
         conversation_id=_CONVERSATION_ID,
     )
-    tools_dir = temp_root / "omnigent-runner-os-envs" / _CONVERSATION_ID / "workspace"
-    session_dir = temp_root / "omnigent-sessions" / _CONVERSATION_ID / "workspace"
+    tools_dir = temp_root / "pantheon-runner-os-envs" / _CONVERSATION_ID / "workspace"
+    session_dir = temp_root / "pantheon-sessions" / _CONVERSATION_ID / "workspace"
     assert registry.compute_default_env_root(_CONVERSATION_ID, spec) == str(session_dir.resolve())
     session_dir.mkdir(parents=True)
     (session_dir / "notes.txt").write_text("user notes")
@@ -405,8 +405,8 @@ async def test_upload_leaves_existing_no_workspace_directories_in_place(
     :param tmp_path: Pytest-provided parent for the controlled roots.
     """
     temp_root = _default_temp_root(monkeypatch, tmp_path)
-    tools_dir = temp_root / "omnigent-runner-os-envs" / _CONVERSATION_ID / "workspace"
-    session_dir = temp_root / "omnigent-sessions" / _CONVERSATION_ID / "workspace"
+    tools_dir = temp_root / "pantheon-runner-os-envs" / _CONVERSATION_ID / "workspace"
+    session_dir = temp_root / "pantheon-sessions" / _CONVERSATION_ID / "workspace"
     before = {
         tools_dir / "old.txt": "written before the upgrade",
         tools_dir / "shared.txt": "tools copy",
@@ -698,7 +698,7 @@ def _spawn_server_handler(
     meta_gets: list[str] | None = None,
 ):
     """
-    Build a mock Omnigent-server handler for a fresh named spawn.
+    Build a mock Pantheon-server handler for a fresh named spawn.
 
     Serves the no-existing-child lookup, the child create, the copy
     endpoint (recording its body and answering with ``mapping`` or an
@@ -781,7 +781,7 @@ async def _run_spawn(
     handler,
 ) -> str:
     """Dispatch one ``sys_session_send`` against ``handler`` and clean up."""
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
     monkeypatch.setattr(runner_app, "get_session_agent_id", lambda _sid: "ag_parent")
     monkeypatch.setattr(subagent_work, "register_child_session", lambda *a, **k: None)

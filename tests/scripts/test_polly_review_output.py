@@ -155,7 +155,7 @@ def test_failure_diagnostics_preserves_logs_without_gateway_secrets(
         str(_WORKFLOW.parent.parent / "scripts/polly-review-summary.py"),
     )
     script = script.replace(
-        "pathlib.Path.home() / '.omnigent' / 'logs'", f"pathlib.Path({str(logs)!r})"
+        "pathlib.Path.home() / '.pantheon' / 'logs'", f"pathlib.Path({str(logs)!r})"
     )
     (tmp_path / "python3").symlink_to(sys.executable)
     result = subprocess.run(
@@ -221,7 +221,7 @@ def test_review_diagnostics_retain_raw_stdout(
     (tmp_path / "python3").symlink_to(sys.executable)
     commands = {
         "uv": (
-            'printf "%s" "$OMNIGENT_HEADLESS_TIMEOUT_S" > headless-timeout.txt\n'
+            'printf "%s" "$PANTHEON_HEADLESS_TIMEOUT_S" > headless-timeout.txt\n'
             'mkdir -p "$POLLY_TEST_PROCESS_LOGS/runner"\n'
             'echo "process: test-api-secret" > "$POLLY_TEST_PROCESS_LOGS/runner/run.log"\n'
             'cat "$POLLY_TEST_STDOUT"\necho "stderr: test-api-secret" >&2\n'
@@ -242,8 +242,8 @@ def test_review_diagnostics_retain_raw_stdout(
         "POLLY_TEST_PROCESS_LOGS": str(tmp_path / "polly-process-logs"),
         "GITHUB_ENV": str(tmp_path / "github_env"),
         "GITHUB_OUTPUT": str(tmp_path / "github_output"),
-        "OMNIGENT_POLLY_HARNESS": "unused",
-        "OMNIGENT_POLLY_MODEL": "unused",
+        "PANTHEON_POLLY_HARNESS": "unused",
+        "PANTHEON_POLLY_MODEL": "unused",
         "LLM_API_KEY": "test-api-secret",
         "GATEWAY_BASE_URL": "https://gateway.test",
         "PR_NUMBER": "1",
@@ -261,7 +261,7 @@ def test_review_diagnostics_retain_raw_stdout(
             str(_WORKFLOW.parent.parent / "scripts/polly-review-summary.py"),
         )
         script = script.replace(
-            "pathlib.Path.home() / '.omnigent' / 'logs'",
+            "pathlib.Path.home() / '.pantheon' / 'logs'",
             f"pathlib.Path({str(tmp_path / 'logs')!r})",
         )
         return subprocess.run(

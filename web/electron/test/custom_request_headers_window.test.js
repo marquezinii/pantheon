@@ -141,12 +141,12 @@ describe("Custom Request Headers window", () => {
     const saved = [{ name: "X-Route-Selector", value: "instance-7" }];
     const h = makeEditor({ saved });
     const editor = h.controller.open(new FakeWindow());
-    const get = h.handlers.get("omnigent:custom-request-headers-get");
+    const get = h.handlers.get("pantheon:custom-request-headers-get");
 
     assert.deepEqual(get(eventFor(editor)), saved);
     assert.throws(() => get(eventFor(new FakeWindow())), /only be changed from their own window/);
     assert.throws(
-      () => get(eventFor(editor, "https://omnigent.example.test/")),
+      () => get(eventFor(editor, "https://pantheon.example.test/")),
       /only be changed from their own window/,
     );
   });
@@ -154,7 +154,7 @@ describe("Custom Request Headers window", () => {
   it("saves a valid list and reports an invalid one without saving", () => {
     const h = makeEditor();
     const editor = h.controller.open(new FakeWindow());
-    const save = h.handlers.get("omnigent:custom-request-headers-save");
+    const save = h.handlers.get("pantheon:custom-request-headers-save");
 
     assert.deepEqual(save(eventFor(editor), [{ name: " X-A ", value: " 1 " }]), {
       ok: true,
@@ -177,9 +177,9 @@ describe("Custom Request Headers window", () => {
     const editor = h.controller.open(new FakeWindow());
     h.state.enabled = false;
 
-    assert.throws(() => h.handlers.get("omnigent:custom-request-headers-get")(eventFor(editor)));
+    assert.throws(() => h.handlers.get("pantheon:custom-request-headers-get")(eventFor(editor)));
     assert.throws(() =>
-      h.handlers.get("omnigent:custom-request-headers-save")(eventFor(editor), []),
+      h.handlers.get("pantheon:custom-request-headers-save")(eventFor(editor), []),
     );
     assert.deepEqual(h.state.saves, []);
   });
@@ -188,7 +188,7 @@ describe("Custom Request Headers window", () => {
     const h = makeEditor();
     const parent = new FakeWindow();
     const editor = h.controller.open(parent);
-    const close = h.handlers.get("omnigent:custom-request-headers-close");
+    const close = h.handlers.get("pantheon:custom-request-headers-close");
 
     close(eventFor(new FakeWindow()));
     assert.equal(editor.destroyed, false);
@@ -208,7 +208,7 @@ describe("Custom Request Headers page", () => {
   async function loadPage({ saved = [], save, get } = {}) {
     const dom = new JSDOM(HTML, { runScripts: "outside-only" });
     const calls = { saved: [], closed: 0 };
-    dom.window.omnigentCustomRequestHeaders = {
+    dom.window.pantheonCustomRequestHeaders = {
       get: get ?? (async () => saved),
       save: async (headers) => {
         // Copied out of the page's realm so deepEqual compares plain arrays.

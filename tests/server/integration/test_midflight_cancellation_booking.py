@@ -42,14 +42,14 @@ import httpx
 import pytest
 from fastapi import APIRouter, Request
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import app as app_module
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import app as app_module
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -114,7 +114,7 @@ def _unhandled_exception_records(
     return [
         rec
         for rec in caplog.records
-        if rec.name == "omnigent.server.app"
+        if rec.name == "pantheon.server.app"
         and rec.funcName == "_handle_unhandled_exception"
         and rec.getMessage().startswith("Unhandled exception:")
     ]
@@ -140,7 +140,7 @@ async def test_midflight_cancellation_books_as_client_disconnect(
     # transport suppresses that re-raise the same way so we observe the
     # response the wire client would see.
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
-    with caplog.at_level(logging.INFO, logger="omnigent.server.app"):
+    with caplog.at_level(logging.INFO, logger="pantheon.server.app"):
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
             resp = await client.get(_CANCELLED_PATH)
 
@@ -161,7 +161,7 @@ async def test_midflight_cancellation_books_as_client_disconnect(
 
     # The teardown stays observable as a benign informational record.
     assert any(
-        rec.name == "omnigent.server.app"
+        rec.name == "pantheon.server.app"
         and rec.levelno == logging.INFO
         and "Request cancelled before a response was sent" in rec.getMessage()
         for rec in caplog.records
@@ -183,7 +183,7 @@ async def test_genuine_handler_error_still_books_as_unhandled_500(
     app = _make_app(db_uri, tmp_path)
 
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
-    with caplog.at_level(logging.ERROR, logger="omnigent.server.app"):
+    with caplog.at_level(logging.ERROR, logger="pantheon.server.app"):
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
             resp = await client.get(_BOOM_PATH)
 

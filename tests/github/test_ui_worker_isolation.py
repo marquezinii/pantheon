@@ -19,15 +19,15 @@ _OVERLAPPING_MOCK_CONFIG = """
 import json, os, time
 from pathlib import Path
 
-from omnigent.config import global_config_path
-from tests.helpers.ui_configuration import temp_omnigent_mock_config
+from pantheon.config import global_config_path
+from tests.helpers.ui_configuration import temp_pantheon_mock_config
 
 
 def test_{name}():
     worker = os.environ["PYTEST_XDIST_WORKER"]
     records = Path(os.environ["ISOLATION_RECORDS"])
     seeded = global_config_path().read_text()
-    with temp_omnigent_mock_config(f"http://mock-{{worker}}", "claude"):
+    with temp_pantheon_mock_config(f"http://mock-{{worker}}", "claude"):
         (records / f"{{worker}}.arrived").touch()
         deadline = time.monotonic() + 30
         while len(list(records.glob("*.arrived"))) < 2:
@@ -44,9 +44,9 @@ def test_{name}():
 def _configure(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Run nested pytest with a synthetic user HOME and the UI config hooks."""
     home = pytester.path / "home"
-    (home / ".omnigent").mkdir(parents=True)
-    (home / ".omnigent" / "config.yaml").write_text(_USER_CONFIG)
-    (home / ".omnigent" / "secrets.json").write_text(_USER_SECRETS)
+    (home / ".pantheon").mkdir(parents=True)
+    (home / ".pantheon" / "config.yaml").write_text(_USER_CONFIG)
+    (home / ".pantheon" / "secrets.json").write_text(_USER_SECRETS)
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv(
         "PYTHONPATH", os.pathsep.join([str(_ROOT), os.environ.get("PYTHONPATH", "")])
@@ -55,9 +55,9 @@ def _configure(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> Pa
     monkeypatch.setenv("ISOLATION_RECORDS", str(pytester.path))
     for name in (
         "CI",
-        "OMNIGENT_CONFIG_HOME",
-        "OMNIGENT_UI_TESTS_CONFIG_HOME",
-        "OMNIGENT_REPRO_SERVER_URL",
+        "PANTHEON_CONFIG_HOME",
+        "PANTHEON_UI_TESTS_CONFIG_HOME",
+        "PANTHEON_REPRO_SERVER_URL",
     ):
         monkeypatch.delenv(name, raising=False)
     pytester.makeini("[pytest]\n")
@@ -74,7 +74,7 @@ def pytest_addoption(parser):
 
 
 def _assert_user_files_untouched(home: Path) -> None:
-    user_dir = home / ".omnigent"
+    user_dir = home / ".pantheon"
     assert sorted(path.name for path in user_dir.iterdir()) == ["config.yaml", "secrets.json"]
     assert (user_dir / "config.yaml").read_text() == _USER_CONFIG
     assert (user_dir / "secrets.json").read_text() == _USER_SECRETS
@@ -112,21 +112,21 @@ def test_serial_run_isolates_only_its_own_stack(
     caller_home = pytester.path / "caller"
     args = ["-q"]
     if mode == "empty":
-        monkeypatch.setenv("OMNIGENT_CONFIG_HOME", "")
+        monkeypatch.setenv("PANTHEON_CONFIG_HOME", "")
     elif mode == "caller":
         caller_home.mkdir()
-        monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(caller_home))
+        monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(caller_home))
     elif mode == "external":
-        monkeypatch.setenv("OMNIGENT_E2E_ALLOW_DEV_BASE_URL", "1")
+        monkeypatch.setenv("PANTHEON_E2E_ALLOW_DEV_BASE_URL", "1")
         args.append("--ui-base-url=http://127.0.0.1:59999")
     elif mode == "repro":
-        monkeypatch.setenv("OMNIGENT_REPRO_SERVER_URL", "http://127.0.0.1:59998")
+        monkeypatch.setenv("PANTHEON_REPRO_SERVER_URL", "http://127.0.0.1:59998")
     pytester.makepyfile("""
 import json, os
 from pathlib import Path
 
 def test_record():
-    config_home = os.environ.get("OMNIGENT_CONFIG_HOME")
+    config_home = os.environ.get("PANTHEON_CONFIG_HOME")
     copied = {}
     if config_home and config_home != os.environ["HOME"]:
         for name in ("config.yaml", "secrets.json"):
@@ -203,7 +203,7 @@ import json, os
 from pathlib import Path
 
 def pytest_unconfigure(config):
-    home = os.environ.get("OMNIGENT_CONFIG_HOME")
+    home = os.environ.get("PANTHEON_CONFIG_HOME")
     Path(os.environ["ISOLATION_RECORDS"], "reaper.json").write_text(
         json.dumps({"home": home, "exists": bool(home) and Path(home).is_dir()})
     )

@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.pi_native.bridge import bridge_dir_for_session_id
+from pantheon.harnesses.pi_native.bridge import bridge_dir_for_session_id
 from tests._helpers.host import isolated_host
 from tests._helpers.pi_native import seed_pi_own_login_catalog
 from tests._helpers.polling import poll_until
@@ -34,7 +34,7 @@ module.exports = function(pi) {
 """
 
 _SELECTION = "openai-codex/gpt-5.6-sol"
-_MANAGED_SELECTION = "omnigent/gpt-4o-mini"
+_MANAGED_SELECTION = "pantheon/gpt-4o-mini"
 _CONTEXT_MARKERS = ["PI_GLOBAL_CONTEXT", "PI_ANCESTOR_CONTEXT", "PI_WORKSPACE_CONTEXT"]
 _BASE_MARKER = "PI_DISCOVERED_BASE"
 _APPEND_MARKER = "PI_DISCOVERED_APPEND"
@@ -155,9 +155,9 @@ def test_cold_resume_preserves_model_and_prompt_settings(
         live_server,
         config=config,
         env={
-            "OMNIGENT_PI_PATH": os.environ.get("OMNIGENT_PI_PATH"),
+            "PANTHEON_PI_PATH": os.environ.get("PANTHEON_PI_PATH"),
             "PI_CODING_AGENT_DIR": "../custom-pi-agent" if provider_managed else None,
-            "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "PI_CODING_AGENT_DIR" if provider_managed else None,
+            "PANTHEON_RUNNER_ENV_PASSTHROUGH": "PI_CODING_AGENT_DIR" if provider_managed else None,
         },
     ) as host:
         host.wait_online(http_client)
@@ -199,7 +199,7 @@ os_env:
                 "host_id": host.host_id,
                 "workspace": str(workspace),
                 "terminal_launch_args": terminal_args,
-                "labels": {"omnigent.ui": "terminal", "omnigent.wrapper": "pi-native-ui"},
+                "labels": {"pantheon.ui": "terminal", "pantheon.wrapper": "pi-native-ui"},
             },
             timeout=60,
         )
@@ -213,7 +213,7 @@ os_env:
             prompts = workspace / "prompts.jsonl"
             poll_until(lambda: prompts.exists(), timeout_s=30, interval_s=0.2)
             first_prompt = json.loads(prompts.read_text().splitlines()[0])
-            bridge = host.home / ".omnigent/pi-native" / bridge_dir_for_session_id(session_id).name
+            bridge = host.home / ".pantheon/pi-native" / bridge_dir_for_session_id(session_id).name
             if provider_managed:
                 assert Path(first_prompt["agentDir"]).resolve() == (bridge / "pi-agent").resolve()
                 assert (bridge / "pi-agent/models.json").is_file()
@@ -244,7 +244,7 @@ os_env:
             (project_config / "APPEND_SYSTEM.md").unlink()
             # Hiding a saved model must preserve its launch identity.
             user_settings["enabledModels"] = [
-                "omnigent/not-enabled" if provider_managed else "openai-codex/gpt-5.5"
+                "pantheon/not-enabled" if provider_managed else "openai-codex/gpt-5.5"
             ]
             user_settings["extensions"] = ["./resource-settings/resumed.js"]
             (agent / "settings.json").write_text(json.dumps(user_settings))
@@ -276,8 +276,8 @@ os_env:
             model_arg = "gpt-4o-mini" if provider_managed else selection
             assert f"--model {model_arg}" in command.stdout
             if provider_managed:
-                assert "--provider omnigent" in command.stdout
-            assert f"omnigent/{selection}" not in command.stdout
+                assert "--provider pantheon" in command.stdout
+            assert f"pantheon/{selection}" not in command.stdout
             assert (bridge / "pi-agent/models.json").exists() is provider_managed
             options = _wait_for_catalog(http_client, session_id, selection)["model_options"]
             ids = {option["id"] for option in options}

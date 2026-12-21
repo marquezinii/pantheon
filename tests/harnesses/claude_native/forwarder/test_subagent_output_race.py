@@ -14,8 +14,8 @@ from typing import Any
 
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import record_hook_event
+import pantheon.harnesses.claude_native.forwarder as forwarder
+from pantheon.harnesses.claude_native.bridge import record_hook_event
 from tests.budgets import budget
 from tests.harnesses.claude_native.forwarder._support import (
     _get_recorded_request,

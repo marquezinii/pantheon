@@ -40,7 +40,7 @@ beforeEach(() => {
   hasView = vi.fn().mockResolvedValue({ exists: false });
   closeView = vi.fn().mockResolvedValue({ ok: true });
   Object.assign(window, {
-    omnigentDesktop: {
+    pantheonDesktop: {
       kind: "electron",
       browserOpenOrNavigate: openOrNavigate,
       browserHasView: hasView,
@@ -61,7 +61,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.mocked(showToast).mockReset();
-  delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
   window.localStorage.clear();
 });
 
@@ -192,7 +192,7 @@ it("does not restore a tab removed while its view probe was pending", async () =
 it("can still open links in an older shell without view-probe or cleanup methods", async () => {
   writeSessionWorkspaceState(CONV, { openBrowsers: ["existing"] });
   Object.assign(window, {
-    omnigentDesktop: { kind: "electron", browserOpenOrNavigate: openOrNavigate },
+    pantheonDesktop: { kind: "electron", browserOpenOrNavigate: openOrNavigate },
   });
 
   maybeOpenLinkInApp(CONV, URL_);
@@ -248,7 +248,7 @@ it.each([
     "the shell has no browser bridge",
     CONV,
     URL_,
-    () => Reflect.deleteProperty(window, "omnigentDesktop"),
+    () => Reflect.deleteProperty(window, "pantheonDesktop"),
   ],
   ["there is no conversation", undefined, URL_, () => {}],
   ["the scheme is not web", CONV, "mailto:a@example.com", () => {}],
@@ -299,7 +299,7 @@ it.each([false, true])(
     });
     if (movesDuringConsent) {
       Object.assign(window, {
-        omnigentDesktop: {
+        pantheonDesktop: {
           kind: "electron",
           browserOpenOrNavigate: openOrNavigate,
           browserHasView: hasView,
@@ -351,7 +351,7 @@ describe("opening a link with its outcome", () => {
   });
 
   it("opens a blank tab in a plain browser, cut off from this page, then leads it to the link", () => {
-    delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+    delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
     const tab = document.implementation.createHTMLDocument("");
     const clicked: { href: string; rel: string; target: string; opener: unknown }[] = [];
     const opened = { opener: window as unknown, document: tab };
@@ -369,13 +369,13 @@ describe("opening a link with its outcome", () => {
   });
 
   it("is blocked only when the browser refuses the blank tab", () => {
-    delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+    delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
     expect(openLinkWithOutcome(CONV, PR)).toBe("blocked");
     expect(window.open).toHaveBeenCalledTimes(1);
   });
 
   it("closes the blank tab and reads as blocked when it can't be led to the link", () => {
-    delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+    delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
     const close = vi.fn();
     const opened = {
       opener: window as unknown,
@@ -392,7 +392,7 @@ describe("opening a link with its outcome", () => {
   it.each(["javascript:alert(1)", "data:text/html,hi", "mailto:a@example.com"])(
     "opens nothing for %s",
     (href) => {
-      delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+      delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
       expect(openLinkWithOutcome(CONV, href)).toBe("blocked");
       expect(window.open).not.toHaveBeenCalled();
     },
@@ -421,7 +421,7 @@ describe("openLinkInSidebar", () => {
       "the shell has no browser bridge",
       CONV,
       URL_,
-      () => Reflect.deleteProperty(window, "omnigentDesktop"),
+      () => Reflect.deleteProperty(window, "pantheonDesktop"),
     ],
     ["there is no conversation", undefined, URL_, () => {}],
     ["the scheme is not web", CONV, "mailto:a@example.com", () => {}],

@@ -444,7 +444,7 @@ function SupportedSwitchHostDialog({
 
         {noTargets ? (
           <p className="text-xs text-muted-foreground" data-testid="switch-host-no-targets">
-            No other hosts are online. Connect one with <code>omnigent host</code> and try again.
+            No other hosts are online. Connect one with <code>pantheon host</code> and try again.
           </p>
         ) : (
           <>

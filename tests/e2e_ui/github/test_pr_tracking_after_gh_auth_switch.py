@@ -1,7 +1,7 @@
 """A PR created after a same-call ``gh auth switch`` is still tracked.
 
 Session PR tracking observes completed shell calls on the runner
-(``omnigent/runner/pr_observer.py``) and surfaces created PRs in the web UI:
+(``pantheon/runner/pr_observer.py``) and surfaces created PRs in the web UI:
 the composer status line's ``#<pr>`` link and the workspace rail's Pull Requests
 tab. Reported bug: when the successful ``gh pr create`` call also contains
 an unrelated ``gh auth switch`` (with or without an intervening ``git

@@ -355,7 +355,7 @@ const APP_BINDINGS = {
   "app.quit": {
     handler: DESKTOP_MENU,
     group: "general",
-    label: "Quit Omnigent",
+    label: "Quit Pantheon",
     chords: () => [],
     menuChords: (environment) => (environment.desktopMenu ? [{ mod: true, code: "KeyQ" }] : []),
   },

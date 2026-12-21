@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SERVER_INFO_OFFLINE_FALLBACK } from "./bootCapabilities";
 import { isFeatureEnabled } from "./capabilities";
-import { getOmnigentServerIdentity } from "./host";
+import { getPantheonServerIdentity } from "./host";
 import {
   activeUiFeatureOverrides,
   canBootstrapQuickPick,
@@ -13,15 +13,15 @@ import {
   writeUiFeatureOverride,
 } from "./uiFeatureOverrides";
 
-vi.mock("./host", () => ({ getOmnigentServerIdentity: vi.fn(), hostFetch: vi.fn() }));
+vi.mock("./host", () => ({ getPantheonServerIdentity: vi.fn(), hostFetch: vi.fn() }));
 
-const key = 'omnigent:ui-feature-overrides:v1:"server-a"';
+const key = 'pantheon:ui-feature-overrides:v1:"server-a"';
 const info = (features: Record<string, boolean>) => ({ ...SERVER_INFO_OFFLINE_FALLBACK, features });
 
 beforeEach(() => {
   localStorage.clear();
   resetUiFeatureOverridesForTests();
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+  vi.mocked(getPantheonServerIdentity).mockReturnValue("server-a");
 });
 
 afterEach(() => {
@@ -34,13 +34,13 @@ describe("UI feature overrides", () => {
   it("scopes, writes, and removes decisions for each server", () => {
     expect(writeUiFeatureOverride("canvas", true)).toBe(true);
     expect(localStorage.getItem(key)).toBe('{"canvas":true}');
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-b");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("server-b");
     expect(readUiFeatureOverrides()).toEqual({});
     expect(writeUiFeatureOverride("canvas", false)).toBe(true);
-    expect(localStorage.getItem('omnigent:ui-feature-overrides:v1:"server-b"')).toBe(
+    expect(localStorage.getItem('pantheon:ui-feature-overrides:v1:"server-b"')).toBe(
       '{"canvas":false}',
     );
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("server-a");
     expect(readUiFeatureOverrides()).toEqual({ canvas: true });
     expect(writeUiFeatureOverride("session_overview", false)).toBe(true);
     expect(writeUiFeatureOverride("canvas", null)).toBe(true);
@@ -50,7 +50,7 @@ describe("UI feature overrides", () => {
   });
 
   it("clears this server's entire entry and cached choices", () => {
-    const otherKey = 'omnigent:ui-feature-overrides:v1:"server-b"';
+    const otherKey = 'pantheon:ui-feature-overrides:v1:"server-b"';
     localStorage.setItem(
       key,
       JSON.stringify({ quick_pick_palette: true, canvas: false, unknown: true }),
@@ -184,17 +184,17 @@ describe("UI feature overrides", () => {
     expect(isFeatureEnabled(reported, "spaces")).toBe(false);
   });
 
-  it("opens pull requests in Omnigent with a browser's Pull Requests v2, as the server would", () => {
+  it("opens pull requests in Pantheon with a browser's Pull Requests v2, as the server would", () => {
     // The server's v2 is off and its click policy follows it.
     const reported = info({
       quick_pick_palette: true,
       pull_requests_v2: false,
-      pull_request_open_in_omnigent: false,
+      pull_request_open_in_pantheon: false,
     });
     expect(writeUiFeatureOverride("pull_requests_v2", true)).toBe(true);
-    expect(isFeatureEnabled(reported, "pull_request_open_in_omnigent")).toBe(true);
+    expect(isFeatureEnabled(reported, "pull_request_open_in_pantheon")).toBe(true);
     expect(writeUiFeatureOverride("pull_requests_v2", null)).toBe(true);
-    expect(isFeatureEnabled(reported, "pull_request_open_in_omnigent")).toBe(false);
+    expect(isFeatureEnabled(reported, "pull_request_open_in_pantheon")).toBe(false);
   });
 
   it.each([
@@ -204,33 +204,33 @@ describe("UI feature overrides", () => {
   ])(
     "a follower keeps the server's value where the server set it explicitly: %o",
     ({ leader, follower, override }) => {
-      // Values that differ prove the server set pull_request_open_in_omnigent itself.
+      // Values that differ prove the server set pull_request_open_in_pantheon itself.
       const reported = info({
         quick_pick_palette: true,
         pull_requests_v2: leader,
-        pull_request_open_in_omnigent: follower,
+        pull_request_open_in_pantheon: follower,
       });
       expect(writeUiFeatureOverride("pull_requests_v2", override)).toBe(true);
       expect(isFeatureEnabled(reported, "pull_requests_v2")).toBe(override);
-      expect(isFeatureEnabled(reported, "pull_request_open_in_omnigent")).toBe(follower);
+      expect(isFeatureEnabled(reported, "pull_request_open_in_pantheon")).toBe(follower);
     },
   );
 
   it("can't tell an explicit follower equal to its leader, so the override drives it", () => {
-    // `-pull_requests_v2,-pull_request_open_in_omnigent` reaches the page just as following does.
+    // `-pull_requests_v2,-pull_request_open_in_pantheon` reaches the page just as following does.
     const reported = info({
       quick_pick_palette: true,
       pull_requests_v2: false,
-      pull_request_open_in_omnigent: false,
+      pull_request_open_in_pantheon: false,
     });
     expect(writeUiFeatureOverride("pull_requests_v2", true)).toBe(true);
-    expect(isFeatureEnabled(reported, "pull_request_open_in_omnigent")).toBe(true);
+    expect(isFeatureEnabled(reported, "pull_request_open_in_pantheon")).toBe(true);
   });
 
   it("follows the leader's override only with the palette on and both flags reported", () => {
     expect(writeUiFeatureOverride("pull_requests_v2", true)).toBe(true);
-    const both = { pull_requests_v2: false, pull_request_open_in_omnigent: false };
-    const follower = "pull_request_open_in_omnigent";
+    const both = { pull_requests_v2: false, pull_request_open_in_pantheon: false };
+    const follower = "pull_request_open_in_pantheon";
     expect(isFeatureEnabled(info({ ...both, quick_pick_palette: false }), follower)).toBe(false);
     expect(isFeatureEnabled(info({ quick_pick_palette: true, [follower]: false }), follower)).toBe(
       false,
@@ -240,7 +240,7 @@ describe("UI feature overrides", () => {
 
   it("does not read or write without a server identity", () => {
     localStorage.setItem(key, '{"canvas":true}');
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue(null);
+    vi.mocked(getPantheonServerIdentity).mockReturnValue(null);
     expect(canOverrideUiFeatures()).toBe(false);
     expect(readUiFeatureOverrides()).toEqual({});
     expect(writeUiFeatureOverride("canvas", false)).toBe(false);
@@ -285,7 +285,7 @@ describe("UI feature overrides", () => {
     expect(canBootstrapQuickPick(off)).toBe(false);
     expect(writeUiFeatureOverride("quick_pick_palette", false)).toBe(true);
     expect(canBootstrapQuickPick(on)).toBe(true);
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue(null);
+    vi.mocked(getPantheonServerIdentity).mockReturnValue(null);
     expect(canBootstrapQuickPick(off)).toBe(false);
   });
 

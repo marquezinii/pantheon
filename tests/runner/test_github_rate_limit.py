@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runner import github_rate_limit, github_resource, pr_resource
-from omnigent.runner.github_rate_limit import RateLimit
-from omnigent.runner.pull_request_errors import RateLimitedError
-from omnigent.runner.session_prs import PullRequestRef
+from pantheon.runner import github_rate_limit, github_resource, pr_resource
+from pantheon.runner.github_rate_limit import RateLimit
+from pantheon.runner.pull_request_errors import RateLimitedError
+from pantheon.runner.session_prs import PullRequestRef
 
 _HOST = "ghe.example.com"
 _PR = PullRequestRef.from_url(f"https://{_HOST}/example/app/pull/7")
@@ -338,7 +338,7 @@ def test_a_failure_reports_only_its_own_answers_limit(
 def test_review_conversations_say_the_limit_their_read_ran_into(
     answers: list[tuple[int | None, str, str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.runner import github_review_threads
+    from pantheon.runner import github_review_threads
 
     monkeypatch.setattr(github_resource, "_known_github_host", lambda _host: True)
     monkeypatch.setattr(github_resource, "_pr_token", lambda *_a: None)

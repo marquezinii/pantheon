@@ -21,8 +21,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.host.workspace_git import runner
-from omnigent.host.workspace_git.runner import (
+from pantheon.host.workspace_git import runner
+from pantheon.host.workspace_git.runner import (
     Deadline,
     GitError,
     GitOutput,
@@ -255,7 +255,7 @@ async def test_a_store_reads_the_checkouts_objects_and_writes_only_into_itself(
 
 
 def test_an_alternate_objects_path_is_one_c_quoted_entry() -> None:
-    from omnigent.host.workspace_git.runner import quoted_alternate
+    from pantheon.host.workspace_git.runner import quoted_alternate
 
     assert quoted_alternate(Path("/work/re:po/.git/objects")) == '"/work/re:po/.git/objects"'
     assert quoted_alternate(Path('/a "b" \\c')) == '"/a \\"b\\" \\\\c"'
@@ -264,7 +264,7 @@ def test_an_alternate_objects_path_is_one_c_quoted_entry() -> None:
 
 
 def test_only_a_stores_own_variables_can_be_added_to_gits_environment() -> None:
-    from omnigent.host.workspace_git import runner
+    from pantheon.host.workspace_git import runner
 
     allowed = runner._environment(
         store={"GIT_INDEX_FILE": "/i", "GIT_ALTERNATE_OBJECT_DIRECTORIES": "/o"}
@@ -303,7 +303,7 @@ async def test_a_stores_filters_come_from_its_own_and_the_global_config_not_the_
 async def test_background_calls_leave_the_repositorys_slots_to_requests(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.host.workspace_git import runner
+    from pantheon.host.workspace_git import runner
 
     root = _fake_git(tmp_path, monkeypatch, 'case "$*" in *sleep-now*) sleep 5;; esac\nexit 0\n')
     repository = await _discover(root)
@@ -403,7 +403,7 @@ async def test_a_partial_clone_needs_git_that_cannot_fetch_lazily(
     root = _repository(tmp_path / "repo")
     _git(root, "config", "remote.origin.url", "https://example.com/r.git")
     _git(root, "config", "remote.origin.promisor", "true")
-    monkeypatch.setattr("omnigent.host.workspace_git.runner._NO_LAZY_FETCH_VERSION", (999, 0))
+    monkeypatch.setattr("pantheon.host.workspace_git.runner._NO_LAZY_FETCH_VERSION", (999, 0))
 
     with pytest.raises(GitError) as refused:
         await GitRepository.discover(root, Deadline(10))
@@ -646,7 +646,7 @@ def _guard_signals(monkeypatch: pytest.MonkeyPatch) -> list[int]:
             raise
         real_killpg(pid, sig)
 
-    monkeypatch.setattr("omnigent.host.workspace_git.runner.os.killpg", killpg)
+    monkeypatch.setattr("pantheon.host.workspace_git.runner.os.killpg", killpg)
     return reaped
 
 
@@ -892,8 +892,8 @@ def test_a_partial_clone_gate_keeps_its_own_reason() -> None:
 
 
 def test_known_problems_reach_the_compare_ui_as_a_git_failure_with_their_detail() -> None:
-    from omnigent.api.workspace.v1alpha1.workspace_pb2 import COMPARISON_PROBLEM_GIT_FAILED
-    from omnigent.host.workspace_git.working_copy import as_unavailable
+    from pantheon.api.workspace.v1alpha1.workspace_pb2 import COMPARISON_PROBLEM_GIT_FAILED
+    from pantheon.host.workspace_git.working_copy import as_unavailable
 
     error = failure(
         GitOutput(stdout=b"", returncode=128, stderr="fatal: bad revision 'x'"), "diff"
@@ -906,7 +906,7 @@ def test_known_problems_reach_the_compare_ui_as_a_git_failure_with_their_detail(
 def test_the_verbose_switch_puts_gits_last_line_back_without_absolute_paths(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.host.workspace_git.runner import VERBOSE_GIT_FAILURES_ENV_VAR
+    from pantheon.host.workspace_git.runner import VERBOSE_GIT_FAILURES_ENV_VAR
 
     stderr = "warning: first\nfatal: not a git repository: '/srv/main/.git/worktrees/work'"
     output = GitOutput(stdout=b"", returncode=128, stderr=stderr)
@@ -947,7 +947,7 @@ def test_common_git_failures_get_fixed_reasons(stderr: str, problem: GitProblem)
 def test_a_failure_keeps_gits_stderr_in_the_warning_log(caplog: pytest.LogCaptureFixture) -> None:
     import logging
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.host.workspace_git.runner"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.host.workspace_git.runner"):
         failure(
             GitOutput(stdout=b"", returncode=128, stderr="fatal: something new from Git"), "diff"
         )
@@ -955,7 +955,7 @@ def test_a_failure_keeps_gits_stderr_in_the_warning_log(caplog: pytest.LogCaptur
 
 
 def test_verbose_details_keep_the_300_character_cap(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.host.workspace_git.runner import VERBOSE_GIT_FAILURES_ENV_VAR
+    from pantheon.host.workspace_git.runner import VERBOSE_GIT_FAILURES_ENV_VAR
 
     monkeypatch.setenv(VERBOSE_GIT_FAILURES_ENV_VAR, "1")
     detail = failure(GitOutput(stdout=b"", returncode=1, stderr="x" * 1000), "diff").detail
@@ -964,7 +964,7 @@ def test_verbose_details_keep_the_300_character_cap(monkeypatch: pytest.MonkeyPa
 
 def test_the_verbose_switch_reaches_spawned_runners() -> None:
     """The host filters a runner's env through an allowlist; the opt-in must pass it."""
-    from omnigent.host import connect
-    from omnigent.host.workspace_git.runner import VERBOSE_GIT_FAILURES_ENV_VAR
+    from pantheon.host import connect
+    from pantheon.host.workspace_git.runner import VERBOSE_GIT_FAILURES_ENV_VAR
 
     assert VERBOSE_GIT_FAILURES_ENV_VAR in connect._RUNNER_ENV_ALLOWLIST

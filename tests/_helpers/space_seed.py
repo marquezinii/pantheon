@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from omnigent.spaces.documents import ImmutableDocumentStore, StoreLimits
-from omnigent.stores.space_store import SpaceStore
+from pantheon.spaces.documents import ImmutableDocumentStore, StoreLimits
+from pantheon.stores.space_store import SpaceStore
 
 
 def space_state(store: SpaceStore, space_id: str) -> ImmutableDocumentStore:

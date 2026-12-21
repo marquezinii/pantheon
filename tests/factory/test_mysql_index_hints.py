@@ -12,14 +12,14 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.dialects import mysql, postgresql, sqlite
 
-from omnigent.db.beta_factory_models import SqlBetaFactoryDoc, SqlBetaFactoryEvent
-from omnigent.factory import identity_store, project_settings, ticket_store
-from omnigent.factory.beta import store as beta_store
-from omnigent.factory.beta.store import SqlAlchemyBetaFactoryStore, day_of
-from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.db.beta_factory_models import SqlBetaFactoryDoc, SqlBetaFactoryEvent
+from pantheon.factory import identity_store, project_settings, ticket_store
+from pantheon.factory.beta import store as beta_store
+from pantheon.factory.beta.store import SqlAlchemyBetaFactoryStore, day_of
+from pantheon.factory.identity_store import SqlAlchemyProjectIdentityStore
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.factory._beta_helpers import FakeClock
 
@@ -35,13 +35,13 @@ _TICKET_NAMES = {
     "delete_ticket_sessions": None,
 }
 _QUERY_LIMITS = {
-    **{f"omnigent.factory.ticket_store.{name}": budget for name, budget in _TICKET_NAMES.items()},
-    "omnigent.factory.identity_store.delete_project_identities": None,
-    "omnigent.factory.project_settings.select_projects_with_lead": (
+    **{f"pantheon.factory.ticket_store.{name}": budget for name, budget in _TICKET_NAMES.items()},
+    "pantheon.factory.identity_store.delete_project_identities": None,
+    "pantheon.factory.project_settings.select_projects_with_lead": (
         project_settings.LEAD_LOOKUP_MAX_EXECUTION_MS
     ),
     **{
-        f"omnigent.factory.beta.store.next_beta_factory_{table}_project": (
+        f"pantheon.factory.beta.store.next_beta_factory_{table}_project": (
             beta_store.SWEEP_SEEK_MAX_EXECUTION_MS
         )
         for table in ("docs", "events")
@@ -228,7 +228,7 @@ def test_ticket_queries_pin_their_range_and_batch_indexes(db_uri: str) -> None:
         )["deleted"]
         == 2
     )
-    assert observed_names == {f"omnigent.factory.ticket_store.{name}" for name in _TICKET_NAMES}
+    assert observed_names == {f"pantheon.factory.ticket_store.{name}" for name in _TICKET_NAMES}
 
 
 def test_identity_queries_pin_indexes_and_order_the_delete_batch(db_uri: str) -> None:
@@ -262,8 +262,8 @@ def test_identity_queries_pin_indexes_and_order_the_delete_batch(db_uri: str) ->
     batches = [sql for sql in statements if sql.startswith("SELECT")]
     assert batches and all("ORDER BY project_identities.id" in sql for sql in batches)
     assert observed_names == {
-        "omnigent.factory.project_settings.select_projects_with_lead",
-        "omnigent.factory.identity_store.delete_project_identities",
+        "pantheon.factory.project_settings.select_projects_with_lead",
+        "pantheon.factory.identity_store.delete_project_identities",
     }
 
 

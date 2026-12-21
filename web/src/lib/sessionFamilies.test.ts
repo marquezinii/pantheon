@@ -39,11 +39,11 @@ describe("session families", () => {
       "b",
       "x",
     ]);
-    const pinned = { ...c, labels: { "omnigent.pinned": "1" } };
+    const pinned = { ...c, labels: { "pantheon.pinned": "1" } };
     expect(orderSessionFamilies([b, pinned, a], collapsed).map((row) => row.id)).toEqual(["a"]);
     expect(isSessionPinned(pinned, new Set(["c"]))).toBe(false);
     expect(isSessionPinned({ ...pinned, family: { ...pinned.family!, pinned: true } })).toBe(true);
-    expect(isSessionPinned({ ...a, labels: { "omnigent.pinned": "50" } })).toBe(true);
+    expect(isSessionPinned({ ...a, labels: { "pantheon.pinned": "50" } })).toBe(true);
     expect(isSessionPinned(b, new Set(["a"]))).toBe(true);
   });
 

@@ -264,7 +264,7 @@ describe("desktop_updater — event wiring + broadcast", () => {
     });
     assert.deepEqual(plain(h.calls.sent), [
       {
-        channel: "omnigent:update-status",
+        channel: "pantheon:update-status",
         payload: {
           state: "available",
           currentVersion: "0.3.0",
@@ -450,10 +450,10 @@ describe("desktop_updater — development update config gating", () => {
 
     await Promise.all(
       [
-        "omnigent:update-check",
-        "omnigent:update-download",
-        "omnigent:update-install",
-        "omnigent:set-update-config",
+        "pantheon:update-check",
+        "pantheon:update-download",
+        "pantheon:update-install",
+        "pantheon:set-update-config",
       ].map((channel) =>
         assert.rejects(
           h.ipcHandlers.get(channel)(h.event, { mode: "manual" }),
@@ -474,12 +474,12 @@ describe("desktop_updater — IPC trust + consent", () => {
     h.updater.registerIpc();
 
     const cases = [
-      ["omnigent:get-update-config", []],
-      ["omnigent:get-update-status", []],
-      ["omnigent:update-check", []],
-      ["omnigent:update-download", []],
-      ["omnigent:update-install", []],
-      ["omnigent:set-update-config", [{ mode: "manual" }]],
+      ["pantheon:get-update-config", []],
+      ["pantheon:get-update-status", []],
+      ["pantheon:update-check", []],
+      ["pantheon:update-download", []],
+      ["pantheon:update-install", []],
+      ["pantheon:set-update-config", [{ mode: "manual" }]],
     ];
     await Promise.all(
       cases.map(([channel, args]) =>
@@ -496,17 +496,17 @@ describe("desktop_updater — IPC trust + consent", () => {
     let h = makeUpdater({ forceDevUpdateConfig: true, settings: { update_mode: "manual" } });
     h.updater.init();
     h.updater.registerIpc();
-    await h.ipcHandlers.get("omnigent:update-download")(h.event);
+    await h.ipcHandlers.get("pantheon:update-download")(h.event);
     assert.equal(h.calls.showMessageBox.length, 1);
-    assert.equal(h.calls.showMessageBox[0].options.message, "Download an Omnigent update?");
+    assert.equal(h.calls.showMessageBox[0].options.message, "Download an Pantheon update?");
     assert.equal(h.calls.downloadUpdate, 1);
 
     // set-config
     h = makeUpdater({ forceDevUpdateConfig: true, settings: { update_mode: "start" } });
     h.updater.init();
     h.updater.registerIpc();
-    await h.ipcHandlers.get("omnigent:set-update-config")(h.event, { mode: "manual" });
-    assert.equal(h.calls.showMessageBox[0].options.message, "Change Omnigent update settings?");
+    await h.ipcHandlers.get("pantheon:set-update-config")(h.event, { mode: "manual" });
+    assert.equal(h.calls.showMessageBox[0].options.message, "Change Pantheon update settings?");
     assert.equal(h.readSettings().update_mode, "manual");
   });
 
@@ -519,7 +519,7 @@ describe("desktop_updater — IPC trust + consent", () => {
     h.updater.init();
     h.updater.registerIpc();
 
-    await assert.rejects(h.ipcHandlers.get("omnigent:update-download")(h.event), /approved/);
+    await assert.rejects(h.ipcHandlers.get("pantheon:update-download")(h.event), /approved/);
     assert.equal(h.calls.downloadUpdate, 0);
   });
 });
@@ -531,7 +531,7 @@ describe("desktop_updater — install handoff", () => {
     h.autoUpdater.emit("update-downloaded", { version: "0.4.0" });
     h.updater.registerIpc();
 
-    await h.ipcHandlers.get("omnigent:update-install")(h.event);
+    await h.ipcHandlers.get("pantheon:update-install")(h.event);
     assert.equal(h.calls.showMessageBox.length, 1);
     assert.equal(h.updater.installPending, true);
     assert.equal(h.calls.appQuit, 1);
@@ -546,7 +546,7 @@ describe("desktop_updater — install handoff", () => {
     h.updater.registerIpc();
 
     await assert.rejects(
-      h.ipcHandlers.get("omnigent:update-install")(h.event),
+      h.ipcHandlers.get("pantheon:update-install")(h.event),
       /No downloaded update/,
     );
     assert.equal(h.updater.installPending, false);

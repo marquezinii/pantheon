@@ -14,7 +14,7 @@ import httpx
 import pytest
 
 from dev.repro_env.runtime import write_model_config
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
 from tests._helpers.mock_llm import advertised_tool_names, captured_tool_result
 from tests._helpers.native_session import create_native_session
 from tests._helpers.polling import poll_until
@@ -90,8 +90,8 @@ def test_native_codex_self_compaction_waits_for_turn_and_retains_context(
     }
     with tempfile.TemporaryDirectory(prefix="codex-compact-", dir="/tmp") as native_state:
         env = {
-            "OMNIGENT_CONFIG_HOME": str(config),
-            "OMNIGENT_CODEX_NATIVE_STATE_DIR": native_state,
+            "PANTHEON_CONFIG_HOME": str(config),
+            "PANTHEON_CODEX_NATIVE_STATE_DIR": native_state,
             "CODEX_HOME": str(source_home),
             "TERM": "xterm-256color",
         }
@@ -103,7 +103,7 @@ def test_native_codex_self_compaction_waits_for_turn_and_retains_context(
                 base_url=stack.base_url,
                 timeout=60,
                 trust_env=False,
-                headers={"x-omnigent-background-session-titles": "off"},
+                headers={"x-pantheon-background-session-titles": "off"},
             ) as client,
         ):
             stack.start_runner(cwd=_REPO, env=env)
@@ -157,7 +157,7 @@ def test_native_codex_self_compaction_waits_for_turn_and_retains_context(
                     time.sleep(0.1)
 
             # The native process can answer before its MCP relay finishes connecting.
-            probe = "OMNIGENT_TOOLS_PROBE"
+            probe = "PANTHEON_TOOLS_PROBE"
             send_user_text(client, session_id=session_id, text=probe)
             seen_requests = 0
 
@@ -166,7 +166,7 @@ def test_native_codex_self_compaction_waits_for_turn_and_retains_context(
                 requests = [r for r in get_mock_requests(mock_url) if probe in json.dumps(r)]
                 if not settled(""):
                     return False
-                if "mcp__omnigent" in advertised_tool_names(requests):
+                if "mcp__pantheon" in advertised_tool_names(requests):
                     return True
                 if len(requests) > seen_requests:
                     seen_requests = len(requests)
@@ -178,7 +178,7 @@ def test_native_codex_self_compaction_waits_for_turn_and_retains_context(
                 mock_url,
                 [{"text": f"SAVED_{marker}. {fact} {filler}"}],
                 match=marker,
-                required_tools=["mcp__omnigent"],
+                required_tools=["mcp__pantheon"],
             )
             send_user_text(
                 client, session_id=session_id, text=f"Remember this fact. {marker}: {fact}"
@@ -191,7 +191,7 @@ def test_native_codex_self_compaction_waits_for_turn_and_retains_context(
                         "tool_calls": [
                             {
                                 "name": "sys_session_compact",
-                                "namespace": "mcp__omnigent",
+                                "namespace": "mcp__pantheon",
                                 "arguments": "{}",
                                 "call_id": call_id,
                             }
@@ -201,7 +201,7 @@ def test_native_codex_self_compaction_waits_for_turn_and_retains_context(
                 ]
                 + [{"text": f"FINISHED_{marker}", "block": True, "gate": "final"}],
                 match=request_marker,
-                required_tools=["mcp__omnigent"],
+                required_tools=["mcp__pantheon"],
             )
             try:
                 send_user_text(client, session_id=session_id, text=request_marker)
@@ -238,7 +238,7 @@ def test_native_codex_self_compaction_waits_for_turn_and_retains_context(
                     mock_url,
                     [{"text": f"RECALLED_{marker}"}],
                     match=recall_marker,
-                    required_tools=["mcp__omnigent"],
+                    required_tools=["mcp__pantheon"],
                 )
                 send_user_text(client, session_id=session_id, text=recall_marker)
                 poll_until(lambda: settled(f"RECALLED_{marker}"), timeout_s=_TURN_TIMEOUT_S)

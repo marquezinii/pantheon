@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host.workspace_git import snapshot_store
-from omnigent.host.workspace_git.runner import Deadline, GitRepository
-from omnigent.host.workspace_git.snapshot_store import (
+from pantheon.host.workspace_git import snapshot_store
+from pantheon.host.workspace_git.runner import Deadline, GitRepository
+from pantheon.host.workspace_git.snapshot_store import (
     SnapshotInstance,
     SnapshotStores,
     StoreUnavailable,
@@ -28,7 +28,7 @@ pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="stores use POSI
 @pytest.fixture
 def data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A private data dir; pytest's tmp_path is under /tmp, which stores otherwise refuse."""
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setattr(snapshot_store, "_temporary_roots", lambda: ())
     return tmp_path / "data"
 
@@ -172,7 +172,7 @@ def test_paths_through_a_symlink_or_in_the_temporary_directory_are_out_of_bounds
     workspace = tmp_path / "workspace"
 
     assert reachable_by_sandboxes(tmp_path / "link" / "store", workspace)
-    assert reachable_by_sandboxes(Path("/tmp/omnigent-store"), workspace)
+    assert reachable_by_sandboxes(Path("/tmp/pantheon-store"), workspace)
 
 
 async def test_a_symlinked_store_directory_is_made_again(data: Path, tmp_path: Path) -> None:

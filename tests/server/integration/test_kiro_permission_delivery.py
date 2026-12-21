@@ -13,8 +13,8 @@ from types import CoroutineType, GeneratorType, SimpleNamespace
 import httpx
 import pytest
 
-from omnigent.runtime import pending_elicitations
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.runtime import pending_elicitations
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.budgets import budget
 from tests.server.helpers import create_session_for_agent, create_test_agent
 from tests.test_kiro_native_permissions import (
@@ -34,22 +34,22 @@ _KIRO_READINESS_CODES = {
             "parent-delivery-poll",
         ),
         (
-            "omnigent/server/routes/sessions/routes_core.py",
+            "pantheon/server/routes/sessions/routes_core.py",
             "get_session",
             "session-snapshot-route",
         ),
         (
-            "omnigent/server/routes/_sessions/orchestration.py",
+            "pantheon/server/routes/_sessions/orchestration.py",
             "_get_session_snapshot",
             "session-snapshot-build",
         ),
         (
-            "omnigent/server/routes/sessions/routes_hooks.py",
+            "pantheon/server/routes/sessions/routes_hooks.py",
             "native_permission_request_hook",
             "permission-hook",
         ),
         (
-            "omnigent/server/routes/_sessions/orchestration.py",
+            "pantheon/server/routes/_sessions/orchestration.py",
             "_publish_and_wait_for_harness_elicitation",
             "permission-delivery",
         ),
@@ -144,8 +144,8 @@ async def _wait_for_state(elicitation_id: str, state: str) -> None:
 async def test_kiro_mirror_recovers_unconfirmed_hook_without_advancing_queue(
     client: httpx.AsyncClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent import cli_auth
-    from omnigent.harnesses.kiro_native import permissions as knp
+    from pantheon import cli_auth
+    from pantheon.harnesses.kiro_native import permissions as knp
 
     monkeypatch.setattr(knp, "_DELIVERY_CONFIRM_TIMEOUT_S", 0.02)
     monkeypatch.setattr(knp, "_POLL_INTERVAL_S", 0.01)
@@ -260,7 +260,7 @@ async def test_kiro_delivery_stays_pending_and_retries_only_the_current_attempt(
         unsupported = await client.post(resolve_url, json={"action": "accept"})
         assert unsupported.status_code == 400
         assert (
-            "Update Omnigent or answer in the terminal" in unsupported.json()["error"]["message"]
+            "Update Pantheon or answer in the terminal" in unsupported.json()["error"]["message"]
         )
         assert not retry.done()
         stale = await client.post(
@@ -358,8 +358,8 @@ async def test_kiro_child_delivery_stays_pending_in_parent_until_receipt(
     receipt: bool,
     disconnected: bool,
 ) -> None:
-    from omnigent.server.routes import sessions
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes import sessions
+    from pantheon.server.routes._sessions import orchestration
 
     monkeypatch.setattr(sessions, "_HARNESS_ELICITATION_REPARK_GRACE_S", 0.2)
     grace_expired = asyncio.Event()
@@ -498,7 +498,7 @@ async def test_kiro_child_delivery_stays_pending_in_parent_until_receipt(
 async def test_invalid_kiro_delivery_metadata_is_rejected(
     client: httpx.AsyncClient, delivery: dict, policy_name: str
 ) -> None:
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     agent = await create_test_agent(client, "kiro-invalid-delivery")
     sid = await create_session_for_agent(client, agent["id"])
@@ -521,7 +521,7 @@ async def test_invalid_kiro_delivery_metadata_is_rejected(
 async def test_kiro_abandoned_wait_cleanup(
     client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch, ending: str
 ) -> None:
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     monkeypatch.setattr(sessions, "_HARNESS_ELICITATION_REPARK_GRACE_S", 0.1)
     agent = await create_test_agent(client, "kiro-cleanup")
@@ -659,8 +659,8 @@ async def test_kiro_malformed_approval_event_keeps_request_pending(
 async def test_new_kiro_worker_does_not_replay_legacy_server_verdict(
     client: httpx.AsyncClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.harnesses.kiro_native import permissions as knp
-    from omnigent.server.routes import sessions
+    from pantheon.harnesses.kiro_native import permissions as knp
+    from pantheon.server.routes import sessions
 
     monkeypatch.setattr(knp, "_DELIVERY_CONFIRM_TIMEOUT_S", 0.02)
     monkeypatch.setattr(knp, "_POLL_INTERVAL_S", 0.001)

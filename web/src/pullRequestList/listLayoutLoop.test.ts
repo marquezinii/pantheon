@@ -75,7 +75,7 @@ describe("the list layout loop guard", () => {
     expect(warn).toHaveBeenCalledOnce();
     const [line] = warn.mock.calls[0]!;
     expect(line).toBe(
-      "[omnigent] pr list layout loop where=session measures=21 " +
+      "[pantheon] pr list layout loop where=session measures=21 " +
         "changed=groupFacts:20,layout:20 tops=32>0>32>0>32>0 grouping=status " +
         "rows=30 groups=3 items=33 selected=7 collapsed=1 windowing=true " +
         "sections=open,merged,closed",

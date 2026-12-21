@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from omnigent.spaces.ownership import routing_key
+from pantheon.spaces.ownership import routing_key
 
 _KEY = re.compile(r"[0-9a-f]{32}")
 

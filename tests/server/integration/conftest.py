@@ -14,5 +14,5 @@ def _no_claude_prompt_wait(monkeypatch: pytest.MonkeyPatch) -> None:
     must be stubbed.
     """
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.wait_for_input_ready", lambda *_a, **_k: None
+        "pantheon.harnesses.claude_native.bridge.wait_for_input_ready", lambda *_a, **_k: None
     )

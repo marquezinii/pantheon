@@ -2,7 +2,7 @@
 
 A Codex rollout represents a pasted image as ``{"type": "input_image",
 "image_url": "data:image/png;base64,…"}`` — inline bytes, no ``file_id`` — and
-``omnigent/session_import/local.py`` preserves the block as-is. The web bubble
+``pantheon/session_import/local.py`` preserves the block as-is. The web bubble
 used to read ``file_id`` unconditionally, so that one block threw while the
 user message rendered and took the whole transcript down: a blank page with
 ``Cannot read properties of undefined (reading 'startsWith')`` in the console.
@@ -34,7 +34,7 @@ def _seed_imported_image_turn(session_id: str) -> None:
 
     :param session_id: Session to append the turn to.
     """
-    from omnigent.entities import MessageData, NewConversationItem
+    from pantheon.entities import MessageData, NewConversationItem
 
     seed_committed_items(
         session_id,

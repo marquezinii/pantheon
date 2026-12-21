@@ -1,5 +1,5 @@
 // Sends the server page's workspace API calls to a host's local socket, which a
-// page can't open itself. Only API calls, and only to sockets an Omnigent host
+// page can't open itself. Only API calls, and only to sockets an Pantheon host
 // made for this user, so a page can't reach other local services.
 
 "use strict";
@@ -9,10 +9,10 @@ const http = require("node:http");
 const path = require("node:path");
 const { suggestedAlias } = require("./sshTargets");
 
-// The host binds <temp dir>/omnigent-workspace-XXXX/workspace.sock, in a 0700 directory.
+// The host binds <temp dir>/pantheon-workspace-XXXX/workspace.sock, in a 0700 directory.
 const SOCKET_NAME = "workspace.sock";
-const DIRECTORY_PREFIX = "omnigent-workspace-";
-const METHOD_PATH = /^\/omnigent\.api\.workspace\.v1alpha1\.WorkspaceService\/[A-Za-z]+$/;
+const DIRECTORY_PREFIX = "pantheon-workspace-";
+const METHOD_PATH = /^\/pantheon\.api\.workspace\.v1alpha1\.WorkspaceService\/[A-Za-z]+$/;
 const FORWARDED_HEADERS = [
   "authorization",
   "content-type",
@@ -26,9 +26,9 @@ const TIMEOUT_MS = 30_000;
 // A host's socket on another machine, which can't be checked from here. Only
 // characters `ssh -L` can carry, in the directory shape the host makes.
 const REMOTE_SOCKET_PATH =
-  /^(\/[A-Za-z0-9._-]+)*\/omnigent-workspace-[A-Za-z0-9_]+\/workspace\.sock$/;
+  /^(\/[A-Za-z0-9._-]+)*\/pantheon-workspace-[A-Za-z0-9_]+\/workspace\.sock$/;
 // A unary call the host answers only for a valid token, so a 200 proves the right host.
-const PROBE_PATH = "/omnigent.api.workspace.v1alpha1.WorkspaceService/ListDirectory";
+const PROBE_PATH = "/pantheon.api.workspace.v1alpha1.WorkspaceService/ListDirectory";
 const PROBE_BODY = Buffer.from('{"pageSize":1}');
 // Main's own answers for calls it doesn't send to an unproven host. After a refused token
 // the page renews it; while another question is open it reads through the server for now.
@@ -38,7 +38,7 @@ const NOT_SENT = {
 };
 
 /**
- * Whether `socketPath` is a workspace socket an Omnigent host made for this user.
+ * Whether `socketPath` is a workspace socket an Pantheon host made for this user.
  *
  * @param {unknown} socketPath
  * @returns {boolean}

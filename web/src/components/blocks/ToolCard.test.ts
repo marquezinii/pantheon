@@ -255,7 +255,7 @@ describe("ToolCard rendering", () => {
   it("tags an MCP tool with its server and shows its failure only when expanded", () => {
     const { container } = renderCard({
       name: "mcp__github__create_pull_request",
-      arguments: { owner: "omnigent-ai", repo: "omnigent", draft: true },
+      arguments: { owner: "marquezinii", repo: "pantheon", draft: true },
       output: "Error: 422 Validation Failed: A pull request already exists",
       state: "output-available",
     });

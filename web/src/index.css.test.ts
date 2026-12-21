@@ -44,7 +44,7 @@ vi.mock("./hooks/useAgents", () => ({ useSessionAgent: () => ({ data: undefined 
 // URL inside vitest's module graph, so it can't locate the file.
 const indexCssSource = readFileSync("src/index.css", "utf8");
 const generatedPaletteCssSource = readFileSync("src/themePalettes.generated.css", "utf8");
-const centerGlowSvgSource = readFileSync("src/assets/omnigent-center-glow.svg", "utf8");
+const centerGlowSvgSource = readFileSync("src/assets/pantheon-center-glow.svg", "utf8");
 const cssSource = `${generatedPaletteCssSource}\n${indexCssSource}`;
 
 // Innermost `selector { ... }` blocks with their match indices, shared by
@@ -206,7 +206,7 @@ describe("palette-aware surface composition", () => {
   const darkTokens = indexCssSource.match(/\.dark \{[^}]*\}/)?.[0];
   const appShellRule = indexCssSource.match(/\.dark \.app-shell \{[^}]*\}/)?.[0];
   const sidebarRule = indexCssSource.match(
-    /\.dark \.omnigent-native-sidebar-surface,[\s\S]*?\.dark \.omnigent-sidebar-panel \{[^}]*\}/,
+    /\.dark \.pantheon-native-sidebar-surface,[\s\S]*?\.dark \.pantheon-sidebar-panel \{[^}]*\}/,
   )?.[0];
   const composerRule = indexCssSource.match(/\.dark \.composer-reference-surface \{[^}]*\}/)?.[0];
   const composerContextRule = indexCssSource.match(/\.composer-context-bar \{[^}]*\}/)?.[0];
@@ -228,7 +228,7 @@ describe("palette-aware surface composition", () => {
     expect(darkTokens).toContain("--app-shell-bg: var(--background)");
     expect(darkTokens).toContain("--session-composer-mask-bg: var(--app-shell-bg)");
     expect(appShellRule).toContain("background-color: var(--app-shell-bg)");
-    expect(appShellRule).toContain('background-image: url("./assets/omnigent-center-glow.svg")');
+    expect(appShellRule).toContain('background-image: url("./assets/pantheon-center-glow.svg")');
     const stopColors = [...centerGlowSvgSource.matchAll(/stop-color="([^"]+)"/g)].map(
       (match) => match[1],
     );
@@ -425,9 +425,9 @@ describe("index.css app-shell viewport lock", () => {
 });
 
 const allWidthNativeLayoutRules = [
-  ["iOS keyboard viewport", "[data-ios-native].app-shell", "--omnigent-viewport-height"],
-  ["native chat header", ".chat-header", "--omnigent-safe-top"],
-  ["native task preview", ".chat-tasks-preview", "--omnigent-safe-top"],
+  ["iOS keyboard viewport", "[data-ios-native].app-shell", "--pantheon-viewport-height"],
+  ["native chat header", ".chat-header", "--pantheon-safe-top"],
+  ["native task preview", ".chat-tasks-preview", "--pantheon-safe-top"],
 ] as const;
 
 describe("index.css native tablet layout", () => {
@@ -455,12 +455,12 @@ describe("index.css native tablet layout", () => {
 // today). Matching ALL blocks, not the first, so if the rule is ever split
 // no trailing block's panels silently escape the assertions below.
 const nativePanelBlocks = cssBlocks
-  .filter(([block]) => block.includes('data-testid="') && block.includes("--omnigent-safe-top"))
+  .filter(([block]) => block.includes('data-testid="') && block.includes("--pantheon-safe-top"))
   .map((match) => ({ block: match[0], index: match.index! }));
 const nativePanelRule = nativePanelBlocks.map(({ block }) => block).join("\n");
 const rootSafeAreaRule =
   cssBlocks.find(
-    ([block]) => block.includes(":root") && block.includes("--omnigent-safe-top"),
+    ([block]) => block.includes(":root") && block.includes("--pantheon-safe-top"),
   )?.[0] ?? "";
 
 /* Panel testids DERIVED from the index.css rule, so the stub coverage tracks
@@ -502,13 +502,13 @@ function withStyle(css: string, assertions: () => void): void {
  * the sliver-rail suite); without the var the cap falls back to the full inset. */
 function expectSafeAreaPadding(element: HTMLElement): void {
   const computed = getComputedStyle(element);
-  expect(computed.paddingTop).toBe("var(--omnigent-safe-top)");
-  expect(computed.paddingBottom).toBe("var(--omnigent-safe-bottom)");
+  expect(computed.paddingTop).toBe("var(--pantheon-safe-top)");
+  expect(computed.paddingBottom).toBe("var(--pantheon-safe-bottom)");
   expect(computed.paddingLeft).toBe(
-    "min(var(--omnigent-safe-left), var(--omnigent-lateral-inset-cap))",
+    "min(var(--pantheon-safe-left), var(--pantheon-lateral-inset-cap))",
   );
   expect(computed.paddingRight).toBe(
-    "min(var(--omnigent-safe-right), var(--omnigent-lateral-inset-cap))",
+    "min(var(--pantheon-safe-right), var(--pantheon-lateral-inset-cap))",
   );
 }
 
@@ -570,11 +570,11 @@ describe("index.css native safe-area layout", () => {
   it("folds Android and browser safe areas on both lateral edges", () => {
     withStyle(rootSafeAreaRule, () => {
       const computed = getComputedStyle(document.documentElement);
-      expect(computed.getPropertyValue("--omnigent-safe-left")).toContain(
-        "--omnigent-android-safe-area-left",
+      expect(computed.getPropertyValue("--pantheon-safe-left")).toContain(
+        "--pantheon-android-safe-area-left",
       );
-      expect(computed.getPropertyValue("--omnigent-safe-right")).toContain(
-        "--omnigent-android-safe-area-right",
+      expect(computed.getPropertyValue("--pantheon-safe-right")).toContain(
+        "--pantheon-android-safe-area-right",
       );
     });
   });
@@ -680,7 +680,7 @@ describe("index.css native safe-area layout", () => {
   });
 
   it("does not double-count app-owned bar footprints", () => {
-    expect(nativePanelRule).not.toMatch(/--omnigent-(?:inset|native)-/);
+    expect(nativePanelRule).not.toMatch(/--pantheon-(?:inset|native)-/);
   });
 });
 
@@ -777,11 +777,11 @@ describe("index.css native safe-area layout on the rendered WorkspacePanel", () 
       // wider than the width the layout reserved for it.
       const rail = renderRail(40);
       expect(rail.style.width).toBe("40px");
-      expect(rail.style.getPropertyValue("--omnigent-reserved-width")).toBe("40px");
+      expect(rail.style.getPropertyValue("--pantheon-reserved-width")).toBe("40px");
       const computed = getComputedStyle(rail);
       // jsdom strips whitespace inside custom-property values; compare bare.
-      expect(computed.getPropertyValue("--omnigent-lateral-inset-cap").replace(/\s/g, "")).toBe(
-        "calc(var(--omnigent-reserved-width,100000px)/2)",
+      expect(computed.getPropertyValue("--pantheon-lateral-inset-cap").replace(/\s/g, "")).toBe(
+        "calc(var(--pantheon-reserved-width,100000px)/2)",
       );
       expectSafeAreaPadding(rail);
     });
@@ -976,7 +976,7 @@ describe("index.css sidebar canvas", () => {
     /:root:not\(\.dark\) \.conversations-sidebar \{[^}]*\}/,
   )?.[0];
   const darkCanvasRule = indexCssSource.match(
-    /\.dark \.omnigent-native-sidebar-surface,[\s\S]*?\.dark \.omnigent-sidebar-panel \{[^}]*\}/,
+    /\.dark \.pantheon-native-sidebar-surface,[\s\S]*?\.dark \.pantheon-sidebar-panel \{[^}]*\}/,
   )?.[0];
   const lightEdgeRule = cssSource.match(
     /html:not\(\.dark\) \.conversations-sidebar(?::not\(\.is-peek\))? \{[^}]*\}/,
@@ -1316,7 +1316,7 @@ describe("index.css mobile sidebar transparency", () => {
 
   it("overrides the shared canvas after both theme rules", () => {
     const lightPalette = indexCssSource.indexOf(":root:not(.dark) .conversations-sidebar {");
-    const darkPalette = indexCssSource.indexOf(".dark .omnigent-native-sidebar-surface,");
+    const darkPalette = indexCssSource.indexOf(".dark .pantheon-native-sidebar-surface,");
     const mobile = indexCssSource.indexOf(mobileRule!);
     expect(lightPalette).toBeGreaterThan(-1);
     expect(darkPalette).toBeGreaterThan(-1);
@@ -1817,8 +1817,8 @@ describe("index.css native safe-area insets for mobile overlays", () => {
 
   it("has the inset rule this test exists to protect", () => {
     expect(rule).not.toBeNull();
-    expect(rule?.body).toContain("padding-top: var(--omnigent-safe-top)");
-    expect(rule?.body).toContain("padding-bottom: var(--omnigent-safe-bottom)");
+    expect(rule?.body).toContain("padding-top: var(--pantheon-safe-top)");
+    expect(rule?.body).toContain("padding-bottom: var(--pantheon-safe-bottom)");
   });
 
   it.each([

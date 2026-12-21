@@ -32,7 +32,7 @@ async function verifySshPreviewIdentity(serverUrl, hostId, destination, run = pr
         "-T",
         target,
         remoteCommand(
-          `${REMOTE_PATH}; OMNIGENT_WRAPPER_BYPASS=1 omnigent host status --server "${server}" --json`,
+          `${REMOTE_PATH}; PANTHEON_WRAPPER_BYPASS=1 pantheon host status --server "${server}" --json`,
         ),
       ],
       { timeout: 15_000, maxBuffer: 64 * 1024, encoding: "utf8" },

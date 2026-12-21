@@ -13,20 +13,20 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-from omnigent.db.utils import clear_engine_cache, get_or_create_engine
-from omnigent.errors import OmnigentError
-from omnigent.runner._entry import _AgentSpecCache, _resolve_agent_spec_from_server
-from omnigent.runner.identity import AGENT_DOWNLOAD_TOOL_HEADER
-from omnigent.runner.tool_dispatch import _execute_agent_tool
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.bundles import copy_agent_bundle, redacted_agent_bundle, validate_agent_bundle
-from omnigent.server.routes.sessions import routes_agent
-from omnigent.server.routes.sessions.routes_agent import register_agent_routes
-from omnigent.server.routes.sessions.routes_core import register_core_routes
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.db.utils import clear_engine_cache, get_or_create_engine
+from pantheon.errors import PantheonError
+from pantheon.runner._entry import _AgentSpecCache, _resolve_agent_spec_from_server
+from pantheon.runner.identity import AGENT_DOWNLOAD_TOOL_HEADER
+from pantheon.runner.tool_dispatch import _execute_agent_tool
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
+from pantheon.server.bundles import copy_agent_bundle, redacted_agent_bundle, validate_agent_bundle
+from pantheon.server.routes.sessions import routes_agent
+from pantheon.server.routes.sessions.routes_agent import register_agent_routes
+from pantheon.server.routes.sessions.routes_core import register_core_routes
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.server.test_session_read_checkout_budget import _assert_one_checkout, meter_engine
 
 
@@ -39,7 +39,7 @@ def _source_bundle(
 ) -> bytes:
     if executor is None:
         executor = {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": "databricks-claude-opus-4-6",
             "config": {"harness": "cursor", "profile": secret},
         }
@@ -119,8 +119,8 @@ def test_read_only_agent_bundle_is_redacted(
     app = FastAPI()
     app.state.policy_modules = ["example_org.policies.gate"]
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(request: Request, error: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def handle_error(request: Request, error: PantheonError) -> JSONResponse:
         return JSONResponse(status_code=error.http_status, content={"error": str(error)})
 
     app.include_router(router, prefix="/v1")
@@ -135,10 +135,10 @@ def test_read_only_agent_bundle_is_redacted(
         _assert_one_checkout(meter, "GET agent/contents")
         assert response.headers["cache-control"] == "no-store"
         # The runner takes handler authority from these headers.
-        assert json.loads(response.headers["x-omnigent-policy-modules"]) == [
+        assert json.loads(response.headers["x-pantheon-policy-modules"]) == [
             "example_org.policies.gate"
         ]
-        assert response.headers["x-omnigent-local-single-user"] == "0"
+        assert response.headers["x-pantheon-local-single-user"] == "0"
         if level == LEVEL_READ:
             assert response.headers["x-agent-bundle-redacted"] == "true"
             assert secret.encode() not in response.content
@@ -149,7 +149,7 @@ def test_read_only_agent_bundle_is_redacted(
                 assert json.load(config) == {
                     "spec_version": 1,
                     "name": agent.name,
-                    "executor": {"type": "omnigent", "config": {"harness": "cursor"}},
+                    "executor": {"type": "pantheon", "config": {"harness": "cursor"}},
                 }
             redacted_spec = validate_agent_bundle(response.content)
             assert redacted_spec.name == agent.name
@@ -278,8 +278,8 @@ def test_session_agent_credential_proxy_adoption(
     )
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(request: Request, error: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def handle_error(request: Request, error: PantheonError) -> JSONResponse:
         return JSONResponse(status_code=error.http_status, content={"error": str(error)})
 
     app.include_router(router, prefix="/v1")
@@ -330,7 +330,7 @@ def test_fork_copy_can_omit_every_source_file(tmp_path: Path) -> None:
         assert json.load(config) == {
             "spec_version": 1,
             "name": "bundle-authority-test",
-            "executor": {"type": "omnigent", "config": {"harness": "cursor"}},
+            "executor": {"type": "pantheon", "config": {"harness": "cursor"}},
         }
     assert validate_agent_bundle(copied).executor.harness_kind == "cursor"
 
@@ -344,12 +344,12 @@ def test_invalid_source_does_not_expose_config_in_redaction_error() -> None:
         member.size = len(config)
         archive.addfile(member, io.BytesIO(config))
 
-    with pytest.raises(OmnigentError, match="Agent bundle cannot be redacted") as exc:
+    with pytest.raises(PantheonError, match="Agent bundle cannot be redacted") as exc:
         redacted_agent_bundle("agent", source.getvalue())
     assert secret not in str(exc.value)
 
 
-def test_redaction_retains_non_omnigent_executor_type() -> None:
+def test_redaction_retains_non_pantheon_executor_type() -> None:
     source = _source_bundle("sdk-agent", "private credential", executor={"type": "claude_sdk"})
 
     redacted = redacted_agent_bundle("sdk-agent", source)
@@ -392,8 +392,8 @@ def test_fork_agent_copy_is_redacted_only_for_read(tmp_path: Path, level: int) -
     )
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(request: Request, error: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def handle_error(request: Request, error: PantheonError) -> JSONResponse:
         return JSONResponse(status_code=error.http_status, content={"error": str(error)})
 
     app.include_router(router, prefix="/v1")
@@ -421,7 +421,7 @@ def test_fork_agent_copy_is_redacted_only_for_read(tmp_path: Path, level: int) -
             assert json.load(config) == {
                 "spec_version": 1,
                 "name": agent.name,
-                "executor": {"type": "omnigent", "config": {"harness": "cursor"}},
+                "executor": {"type": "pantheon", "config": {"harness": "cursor"}},
             }
         assert validate_agent_bundle(bundle).executor.harness_kind == "cursor"
     finally:
@@ -436,9 +436,9 @@ def test_only_an_older_runner_loading_the_spec_gets_the_tool_group_opt_out_dropp
     since its parser would refuse the key and it has no space tools anyway."""
     import yaml
 
-    from omnigent.automations_availability import ACCEPTED_TOOL_GROUPS_HEADER
-    from omnigent.mcp_selection import MCP_SELECTION_HEADER
-    from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN, RUNNER_TUNNEL_TOKEN_HEADER
+    from pantheon.automations_availability import ACCEPTED_TOOL_GROUPS_HEADER
+    from pantheon.mcp_selection import MCP_SELECTION_HEADER
+    from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN, RUNNER_TUNNEL_TOKEN_HEADER
 
     monkeypatch.setattr(routes_agent, "local_single_user_enabled", lambda: False)
     uri = f"sqlite:///{tmp_path / 'agent-bundle.db'}"
@@ -452,7 +452,7 @@ def test_only_an_older_runner_loading_the_spec_gets_the_tool_group_opt_out_dropp
             "spec_version": 1,
             "name": agent.name,
             "instructions": "Help.",
-            "executor": {"type": "omnigent", "config": {"harness": "cursor"}},
+            "executor": {"type": "pantheon", "config": {"harness": "cursor"}},
             "tool_groups": {"spaces": False},
         }
     ).encode()
@@ -494,11 +494,11 @@ def test_only_an_older_runner_loading_the_spec_gets_the_tool_group_opt_out_dropp
             )
             # A host reading the session's skills parses the spec too: one from before the
             # group sends neither header, only its first-party Origin.
-            older_host = client.get(path, headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN})
+            older_host = client.get(path, headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN})
             current_host = client.get(
                 path,
                 headers={
-                    "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
+                    "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
                     ACCEPTED_TOOL_GROUPS_HEADER: "spaces",
                 },
             )
@@ -507,15 +507,15 @@ def test_only_an_older_runner_loading_the_spec_gets_the_tool_group_opt_out_dropp
             runner_tool = client.get(
                 path,
                 headers={
-                    "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
+                    "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
                     RUNNER_TUNNEL_TOKEN_HEADER: "synthetic-binding-token",
                 },
             )
             cli_export = client.get(
                 path,
                 headers={
-                    "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                    "User-Agent": "omnigent-cli/0.0.0 python-httpx/0.0.0",
+                    "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
+                    "User-Agent": "pantheon-cli/0.0.0 python-httpx/0.0.0",
                 },
             )
         assert exported.status_code == 200, exported.text
@@ -535,7 +535,7 @@ def test_only_an_older_runner_loading_the_spec_gets_the_tool_group_opt_out_dropp
                 base_url="http://testserver",
                 headers={
                     "X-Forwarded-Email": "author@example.com",
-                    "User-Agent": "omnigent-runner/0.0.0 python-httpx/0.0.0",
+                    "User-Agent": "pantheon-runner/0.0.0 python-httpx/0.0.0",
                 },
             ) as server_client:
                 result = await _execute_agent_tool(
@@ -594,9 +594,9 @@ def test_tool_download_redacts_for_a_collaborator_turn(
         permissions.grant("editor@example.com", conversation.id, LEVEL_EDIT)
         permissions.grant("reader@example.com", conversation.id, LEVEL_READ)
     if executing_actor is not None:
-        conversations.set_labels(executing.id, {"omnigent.turn_actor": executing_actor})
+        conversations.set_labels(executing.id, {"pantheon.turn_actor": executing_actor})
     if target_actor is not None and not same_session:
-        conversations.set_labels(target.id, {"omnigent.turn_actor": target_actor})
+        conversations.set_labels(target.id, {"pantheon.turn_actor": target_actor})
 
     router = APIRouter()
     register_agent_routes(

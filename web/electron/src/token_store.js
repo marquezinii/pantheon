@@ -1,4 +1,4 @@
-// Per-origin credential files under ~/.omnigent, encrypted at rest via
+// Per-origin credential files under ~/.pantheon, encrypted at rest via
 // safeStorage. Each sign-in kind gets its own file, NOT the CLI's
 // auth_tokens.json: the shapes differ and mixing them would confuse its readers.
 
@@ -15,11 +15,11 @@ function storeKey(origin) {
 
 /**
  * @param {{ fileName: string, label: string }} options `fileName` under
- *   `~/.omnigent`; `label` names the credentials in the plaintext warning.
+ *   `~/.pantheon`; `label` names the credentials in the plaintext warning.
  */
 function createTokenStore({ fileName, label }) {
   // Resolved per call so tests (and a changed HOME) see the current home dir.
-  const storePath = () => path.join(os.homedir(), ".omnigent", fileName);
+  const storePath = () => path.join(os.homedir(), ".pantheon", fileName);
 
   function readStore() {
     try {
@@ -47,7 +47,7 @@ function createTokenStore({ fileName, label }) {
         enc: safeStorage.encryptString(JSON.stringify(tokens)).toString("base64"),
       };
     } else {
-      console.warn(`[omnigent] safeStorage unavailable; storing ${label} unencrypted (0600)`);
+      console.warn(`[pantheon] safeStorage unavailable; storing ${label} unencrypted (0600)`);
       store[storeKey(origin)] = { plain: tokens };
     }
     writeStore(store);

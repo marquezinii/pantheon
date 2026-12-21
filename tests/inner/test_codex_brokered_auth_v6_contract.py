@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.inner.model_egress import (
+from pantheon.inner.model_egress import (
     FrozenModelRoute,
     ProviderModelBinding,
     resolve_model_routes,
 )
-from omnigent.inner.model_signer import SignerLaunchConfig
+from pantheon.inner.model_signer import SignerLaunchConfig
 
 _HOST = "workspace.cloud.databricks.com"
 _PREFIX = "/serving-endpoints/openai"

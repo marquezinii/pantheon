@@ -40,8 +40,8 @@ _BOOT_ENV = {
     "AP_LAKEBASE_ENDPOINT": "projects/test/endpoints/primary",
     "AP_ARTIFACT_VOLUME_PATH": "/Volumes/test/catalog/vol",
     "PGHOST": "test-host.lakebase.azuredatabricks.net",
-    "PGDATABASE": "omnigent_db",
-    "PGUSER": "svc_omnigent",
+    "PGDATABASE": "pantheon_db",
+    "PGUSER": "svc_pantheon",
     "PGPORT": "5432",
     "PGSSLMODE": "require",
     "DATABRICKS_APP_PORT": "8000",
@@ -53,18 +53,18 @@ _BOOT_ENV = {
 # The module-level boot path constructs these against the real DB URI; stub
 # them so a boot that gets past migrations needs no live database.
 _BOOT_STORE_CLASSES = (
-    "omnigent.stores.agent_store.sqlalchemy_store.SqlAlchemyAgentStore",
-    "omnigent.stores.artifact_store.databricks_volumes.DatabricksVolumesArtifactStore",
-    "omnigent.stores.comment_store.sqlalchemy_store.SqlAlchemyCommentStore",
-    "omnigent.stores.conversation_store.sqlalchemy_store.SqlAlchemyConversationStore",
-    "omnigent.stores.file_store.sqlalchemy_store.SqlAlchemyFileStore",
-    "omnigent.stores.host_store.HostStore",
-    "omnigent.stores.memory_store.sqlalchemy_store.SqlAlchemyMemoryStore",
-    "omnigent.stores.permission_store.sqlalchemy_store.SqlAlchemyPermissionStore",
-    "omnigent.stores.policy_store.sqlalchemy_store.SqlAlchemyPolicyStore",
-    "omnigent.stores.project_store.sqlalchemy_store.SqlAlchemyProjectStore",
-    "omnigent.stores.scheduled_task_store.sqlalchemy_store.SqlAlchemyScheduledTaskStore",
-    "omnigent.stores.space_store.databricks_volume.DatabricksVolumeSpaceStore",
+    "pantheon.stores.agent_store.sqlalchemy_store.SqlAlchemyAgentStore",
+    "pantheon.stores.artifact_store.databricks_volumes.DatabricksVolumesArtifactStore",
+    "pantheon.stores.comment_store.sqlalchemy_store.SqlAlchemyCommentStore",
+    "pantheon.stores.conversation_store.sqlalchemy_store.SqlAlchemyConversationStore",
+    "pantheon.stores.file_store.sqlalchemy_store.SqlAlchemyFileStore",
+    "pantheon.stores.host_store.HostStore",
+    "pantheon.stores.memory_store.sqlalchemy_store.SqlAlchemyMemoryStore",
+    "pantheon.stores.permission_store.sqlalchemy_store.SqlAlchemyPermissionStore",
+    "pantheon.stores.policy_store.sqlalchemy_store.SqlAlchemyPolicyStore",
+    "pantheon.stores.project_store.sqlalchemy_store.SqlAlchemyProjectStore",
+    "pantheon.stores.scheduled_task_store.sqlalchemy_store.SqlAlchemyScheduledTaskStore",
+    "pantheon.stores.space_store.databricks_volume.DatabricksVolumeSpaceStore",
 )
 
 
@@ -79,14 +79,14 @@ def boot_exit_codes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator
     isolate_provider_resolution(monkeypatch, tmp_path / "providers")
     config = tmp_path / "boot-config.yaml"
     config.write_text("{}\n")
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(config))
-    monkeypatch.delenv("OMNIGENT_MCP_REGISTRY", raising=False)
+    monkeypatch.setenv("PANTHEON_CONFIG", str(config))
+    monkeypatch.delenv("PANTHEON_MCP_REGISTRY", raising=False)
     for key, val in _BOOT_ENV.items():
         monkeypatch.setenv(key, val)
     # The module setdefault()s these into os.environ; registering them with
     # monkeypatch restores the ambient state after the test.
-    monkeypatch.delenv("OMNIGENT_AUTH_PROVIDER", raising=False)
-    monkeypatch.delenv("OMNIGENT_WEB_UI_DIST", raising=False)
+    monkeypatch.delenv("PANTHEON_AUTH_PROVIDER", raising=False)
+    monkeypatch.delenv("PANTHEON_WEB_UI_DIST", raising=False)
 
     # Databricks SDK: the Lakebase token mint must not hit a real workspace.
     mock_cred = MagicMock()
@@ -154,7 +154,7 @@ def _patch_migrations(
     behavior: Callable[[int], None],
 ) -> dict[str, int]:
     """Route the boot's migration step through ``behavior``; count attempts."""
-    import omnigent.db.utils as db_utils
+    import pantheon.db.utils as db_utils
 
     attempts = {"n": 0}
 
@@ -168,19 +168,19 @@ def _patch_migrations(
 
 def _stub_downstream_boot(monkeypatch: pytest.MonkeyPatch) -> None:
     """Stub everything the boot path runs after a successful migration."""
-    import omnigent.runtime as runtime
+    import pantheon.runtime as runtime
 
     monkeypatch.setattr(runtime, "init", MagicMock())
 
-    import omnigent.runtime.telemetry as telemetry
+    import pantheon.runtime.telemetry as telemetry
 
     monkeypatch.setattr(telemetry, "init", lambda: None)
 
-    import omnigent.server.app as server_app
+    import pantheon.server.app as server_app
 
     monkeypatch.setattr(server_app, "create_app", lambda **kw: MagicMock())
 
-    import omnigent.server.auth as auth
+    import pantheon.server.auth as auth
 
     monkeypatch.setattr(auth, "create_auth_provider", lambda: MagicMock())
     monkeypatch.setattr(auth, "warn_if_single_user_exposed", lambda *_a: None)

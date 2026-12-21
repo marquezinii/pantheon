@@ -56,7 +56,7 @@ const PINNED_SPACES_PAGE_SIZE = 5;
 export const SPACES_PATH = "/space";
 export const SPACES_ICON = PanelsTopLeftIcon;
 
-export const PINNED_SPACES_COLLAPSED_STORAGE_KEY = "omnigent:sidebar-pinned-spaces-collapsed";
+export const PINNED_SPACES_COLLAPSED_STORAGE_KEY = "pantheon:sidebar-pinned-spaces-collapsed";
 
 // Per device, like the sidebar's other folded sections.
 const collapsedPreference = createStoredPreference<boolean>(

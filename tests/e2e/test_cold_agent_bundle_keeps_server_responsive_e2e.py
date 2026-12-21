@@ -31,7 +31,7 @@ from pathlib import Path
 import httpx
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.loop_responsiveness import (
     ResponsivenessProbe,
     assert_responsive,
@@ -48,7 +48,7 @@ _SLOW_BUNDLE_READS_BOOTSTRAP = """
 import os
 import time
 
-from omnigent.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
 
 _DELAY_FILE = os.environ["E2E_BUNDLE_READ_DELAY_FILE"]
 _get = LocalArtifactStore.get
@@ -65,7 +65,7 @@ def _slow_get(self, key):
 
 LocalArtifactStore.get = _slow_get
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -83,7 +83,7 @@ def _create_session(client: httpx.Client, name: str) -> tuple[str, str]:
         "name": name,
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": name,
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "unused", "base_url": "http://127.0.0.1:9/v1"},
@@ -93,7 +93,7 @@ def _create_session(client: httpx.Client, name: str) -> tuple[str, str]:
         client.post,
         "/v1/sessions",
         bundle_files({"config.yaml": yaml.safe_dump(config).encode()}),
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     created.raise_for_status()
     session_id = str(created.json()["session_id"])

@@ -245,7 +245,7 @@ describe("sidebar idle-stopped row", () => {
   it("leaves an archived session's deliberate stop untreated", () => {
     // Archiving stops the runner on purpose after its Undo window; the
     // Archived slice renders the same row renderer.
-    window.localStorage.setItem("omnigent:session-filter", "archived");
+    window.localStorage.setItem("pantheon:session-filter", "archived");
     try {
       mockConversations([asleepRow(false, { archived: true })]);
       seedRead({ id: CONV_ID, updated_at: 1_700_000_000 });
@@ -255,7 +255,7 @@ describe("sidebar idle-stopped row", () => {
       expect(isDimmed(row, TITLE)).toBe(false);
       expect(idleStoppedText(row)).toBeNull();
     } finally {
-      window.localStorage.removeItem("omnigent:session-filter");
+      window.localStorage.removeItem("pantheon:session-filter");
     }
   });
 
@@ -264,7 +264,7 @@ describe("sidebar idle-stopped row", () => {
       conv(CONV_ID, TITLE, {
         runner_online: false,
         host_online: true,
-        labels: { "omnigent.muted": "1" },
+        labels: { "pantheon.muted": "1" },
       }),
     ]);
     renderSidebar({ info: { ...FALLBACK_SERVER_INFO, session_mute: true } });

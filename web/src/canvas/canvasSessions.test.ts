@@ -27,8 +27,8 @@ vi.mock("@/lib/identity", () => ({
 }));
 
 vi.mock("@/lib/host", () => ({
-  getOmnigentPollIntervals: vi.fn(() => undefined),
-  getOmnigentServerIdentity: vi.fn(() => "server-a"),
+  getPantheonPollIntervals: vi.fn(() => undefined),
+  getPantheonServerIdentity: vi.fn(() => "server-a"),
 }));
 
 vi.mock("@/lib/sessionUpdatesSocket", () => ({
@@ -77,8 +77,8 @@ function resolveViewer(viewerId = "me"): void {
 }
 
 beforeEach(() => {
-  vi.mocked(host.getOmnigentPollIntervals).mockReset().mockReturnValue(undefined);
-  vi.mocked(host.getOmnigentServerIdentity).mockReset().mockReturnValue("server-a");
+  vi.mocked(host.getPantheonPollIntervals).mockReset().mockReturnValue(undefined);
+  vi.mocked(host.getPantheonServerIdentity).mockReset().mockReturnValue("server-a");
   vi.mocked(identity.authenticatedFetch).mockReset();
   vi.mocked(identity.getCurrentUserId).mockReset().mockReturnValue(null);
   vi.mocked(identity.resolveIdentity).mockReset().mockResolvedValue(null);
@@ -87,7 +87,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  document.cookie = "omnigent_admin_view=; Max-Age=0; Path=/";
+  document.cookie = "pantheon_admin_view=; Max-Age=0; Path=/";
   vi.useRealTimers();
 });
 
@@ -354,7 +354,7 @@ describe("useCanvasSessions", () => {
     await waitFor(() => expect(first.result.current.complete).toBe(true));
     first.unmount();
 
-    vi.mocked(host.getOmnigentServerIdentity).mockReturnValue("server-b");
+    vi.mocked(host.getPantheonServerIdentity).mockReturnValue("server-b");
     let resolvePage!: (value: Response) => void;
     vi.mocked(identity.authenticatedFetch).mockReturnValueOnce(
       new Promise<Response>((resolve) => {
@@ -442,9 +442,9 @@ describe("useCanvasSessions", () => {
   });
 
   it.each([true, false])("restores owned rows only for matching view %s", async (enabled) => {
-    if (!enabled) document.cookie = "omnigent_admin_view=off; Path=/";
+    if (!enabled) document.cookie = "pantheon_admin_view=off; Path=/";
     window.sessionStorage.setItem(
-      "omnigent:canvas-sessions:server-a:me:true",
+      "pantheon:canvas-sessions:server-a:me:true",
       JSON.stringify({
         version: 1,
         sessions: [
@@ -565,7 +565,7 @@ describe("useCanvasSessions", () => {
 
   it("uses the host-provided Canvas session poll interval", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    vi.mocked(host.getOmnigentPollIntervals).mockReturnValue({ canvasSessions: 2 });
+    vi.mocked(host.getPantheonPollIntervals).mockReturnValue({ canvasSessions: 2 });
     vi.mocked(identity.authenticatedFetch).mockImplementation(async () =>
       jsonResponse(page([], null, false)),
     );

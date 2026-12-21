@@ -18,7 +18,7 @@ YAML, and include **every** key below, even when empty (`""`, `[]`).
 
 ```json
 {
-  "feature_url": "https://linear.app/omnigent/issue/OMNI-1234",
+  "feature_url": "https://linear.app/pantheon/issue/OMNI-1234",
   "mode": "authored_feature",
   "outcome": "implemented",
   "feature_summary": "People can now rename a session from the session list instead of opening it first.",
@@ -86,7 +86,7 @@ YAML, and include **every** key below, even when empty (`""`, `[]`).
     "not_applicable_reason": ""
   },
   "remaining_work": [],
-  "pr_url": "https://github.com/omnigent-ai/omnigent/pull/4200",
+  "pr_url": "https://github.com/marquezinii/pantheon/pull/4200",
   "reviewed_pr_url": "",
   "pushed_branch": "feat/omni-1234",
   "ci_status": "green (all required checks pass)",

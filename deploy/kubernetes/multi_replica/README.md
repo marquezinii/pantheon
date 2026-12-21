@@ -1,12 +1,12 @@
-# Multiple Omnigent replicas with NGINX
+# Multiple Pantheon replicas with NGINX
 
-This example runs two Omnigent server pods behind one NGINX ingress controller.
+This example runs two Pantheon server pods behind one NGINX ingress controller.
 It shows how to route a host and its runners to the same server and reconnect
 their tunnels when Kubernetes replaces the server pods. It uses
 [kind](https://kind.sigs.k8s.io/), which runs a local Kubernetes cluster in
 Docker. Postgres and an artifact volume are shared by both server pods.
 
-The example keeps legacy scheduling (`OMNIGENT_FEATURES=-automations_v2`)
+The example keeps legacy scheduling (`PANTHEON_FEATURES=-automations_v2`)
 because its replicas do not supply the host-ownership hooks required by the
 persistent scheduler.
 
@@ -17,7 +17,7 @@ Only one NGINX pod is needed for this example.
 
 ## Why requests need a host ID
 
-An Omnigent **host** is a machine that runs agents. Each agent session runs in
+An Pantheon **host** is a machine that runs agents. Each agent session runs in
 a **runner** process on that host. The host and its runners keep outbound
 WebSocket connections to the server. These connections, or tunnels, let the
 server send work back to the machine, such as reading a file or attaching to
@@ -41,28 +41,28 @@ artifact storage remain shared.
 flowchart LR
     host["Host and its runners"] -->|host_id| nginx["NGINX: one pod"]
     browser["Browser requests for that host"] -->|same host_id| nginx
-    nginx -->|choose one replica for this host_id| servers["Omnigent: two server pods"]
+    nginx -->|choose one replica for this host_id| servers["Pantheon: two server pods"]
     servers --> storage["Shared Postgres and artifact storage"]
 ```
 
-## Enable routing in Omnigent
+## Enable routing in Pantheon
 
-Use an Omnigent version containing the OSS routing options on both the server
+Use an Pantheon version containing the OSS routing options on both the server
 and external host. The example builds the server from the main branch of the
-Omnigent GitHub repository.
+Pantheon GitHub repository.
 
-- Start the host with `OMNIGENT_HOST_SLICE_KEY_ENABLED=1`. It passes this setting
+- Start the host with `PANTHEON_HOST_SLICE_KEY_ENABLED=1`. It passes this setting
   to its runners. The Python client includes the host ID in HTTP requests and
   tunnel connections.
-- Build the browser with `VITE_OMNIGENT_HOST_ROUTING=true`. This tells the browser
+- Build the browser with `VITE_PANTHEON_HOST_ROUTING=true`. This tells the browser
   to include the host ID in requests so NGINX can route them to the right server.
 - The browser keeps the host ID on terminal reconnects. Dropping the ID could
   send the next connection to a different replica.
 
-HTTP clients use the existing `X-Databricks-Omnigent-Slice-Key` header. Browser
-WebSockets use `?omnigent_slice_key=...` because the browser WebSocket API
+HTTP clients use the existing `X-Databricks-Pantheon-Slice-Key` header. Browser
+WebSockets use `?pantheon_slice_key=...` because the browser WebSocket API
 cannot set request headers. Both carry the host ID. These names reuse the
-existing Omnigent routing protocol; replica selection runs in NGINX.
+existing Pantheon routing protocol; replica selection runs in NGINX.
 
 The OSS options are off by default. The server's tunnel handling and the
 host and runner reconnect loops work as they do today.
@@ -107,11 +107,11 @@ differently; this example depends on F5's reload behavior.
 
 Install Git, Docker, kind, kubectl, and uv. The automated check uses Docker host
 networking, so it requires Linux or Docker Desktop with host networking
-enabled. Clone the main branch of the Omnigent repository, then run:
+enabled. Clone the main branch of the Pantheon repository, then run:
 
 ```bash
-git clone --branch main https://github.com/omnigent-ai/omnigent.git
-cd omnigent
+git clone --branch main https://github.com/marquezinii/pantheon.git
+cd pantheon
 uv sync --frozen
 deploy/kubernetes/multi_replica/run.sh up
 deploy/kubernetes/multi_replica/run.sh verify
@@ -120,7 +120,7 @@ deploy/kubernetes/multi_replica/run.sh verify
 Open **http://localhost:18081**. The startup script creates a dedicated kind
 cluster, builds and loads the server image, runs database migrations, and
 starts the pods. It keeps a separate kubeconfig under
-`/tmp/omnigent-nginx-prototype`. Kind maps the local port directly to NGINX's
+`/tmp/pantheon-nginx-prototype`. Kind maps the local port directly to NGINX's
 NodePort Service; no port-forward process is needed.
 
 The verification starts a temporary host outside Kubernetes and uses it to
@@ -135,12 +135,12 @@ The test checks that:
 - The host can launch another session and runner after the rollout.
 - A follow-up turn on the original session arrives through the live stream.
 
-Omnigent's server-sent event stream sends new events only. The test subscribes
+Pantheon's server-sent event stream sends new events only. The test subscribes
 again and reads saved history after reconnecting, as the browser does, to
 recover events sent during a disconnect.
 
 The script prints `PASS` and writes `report.json` and logs beneath
-`/tmp/omnigent-nginx-prototype/verification`. It removes the test client and
+`/tmp/pantheon-nginx-prototype/verification`. It removes the test client and
 mock model on exit and leaves the cluster running for inspection. To inspect
 the pods or trigger another rollout:
 
@@ -152,7 +152,7 @@ deploy/kubernetes/multi_replica/run.sh rollout
 To connect your own host from this checkout:
 
 ```bash
-OMNIGENT_HOST_SLICE_KEY_ENABLED=1 uv run --no-sync omnigent host \
+PANTHEON_HOST_SLICE_KEY_ENABLED=1 uv run --no-sync pantheon host \
   --server http://localhost:18081 --non-interactive
 ```
 

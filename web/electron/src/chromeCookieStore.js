@@ -420,7 +420,7 @@ async function listChromeProfiles({ rootDir = defaultChromeRoot(), fsImpl = fs }
  * @returns {Promise<T>}
  */
 async function withCookieSnapshot({ cookieDbPath, fsImpl = fs }, fn) {
-  const workDir = await fsImpl.promises.mkdtemp(path.join(os.tmpdir(), "omnigent-chrome-cookie-"));
+  const workDir = await fsImpl.promises.mkdtemp(path.join(os.tmpdir(), "pantheon-chrome-cookie-"));
   try {
     const snapshot = path.join(workDir, "Cookies");
     await fsImpl.promises.copyFile(cookieDbPath, snapshot);

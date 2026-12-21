@@ -1,6 +1,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NestedRepositoryHandling } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import { NestedRepositoryHandling } from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 import type * as CapabilitiesModule from "@/lib/capabilities";
 
 import {
@@ -264,7 +264,7 @@ describe("effectiveComparison in a repository folder", () => {
       ),
     ).toEqual({
       base: "unavailable",
-      message: "Update Omnigent on this session's machine to see Diffs for this folder.",
+      message: "Update Pantheon on this session's machine to see Diffs for this folder.",
       retry: false,
     });
   });

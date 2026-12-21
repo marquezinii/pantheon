@@ -96,7 +96,7 @@ export const CodexCommand: Story = {
     contentPreview: "",
     codexCommand: {
       command: "pnpm --filter web run type-check",
-      cwd: "/workspace/omnigent",
+      cwd: "/workspace/pantheon",
       reason: "Verify the new component stories compile.",
       execPolicyAmendment: ["pnpm", "--filter", "web"],
       requestFingerprint: "example-request-fingerprint",
@@ -114,7 +114,7 @@ export const CodexCommandLongPrefix: Story = {
     codexCommand: {
       command:
         "/bin/zsh -lc \"ssh build-host python3.12 - <<'PY'\nimport json, platform\nprint(json.dumps({'python': platform.python_version()}))\nPY\"",
-      cwd: "/workspace/omnigent",
+      cwd: "/workspace/pantheon",
       reason: "Check the Python version on the build host.",
       execPolicyAmendment: [
         "/bin/zsh",

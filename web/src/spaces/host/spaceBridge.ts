@@ -56,7 +56,7 @@ export interface SpaceActionRequest {
   operationId?: string;
 }
 
-/** An Omnigent page a navigation call asks the host to open. */
+/** An Pantheon page a navigation call asks the host to open. */
 export type SpacePageRequest =
   | { kind: "newSession"; prompt: string; display: SpaceNavigationDisplay }
   | {
@@ -847,7 +847,7 @@ export function toWireError(error: unknown, options: { mutating?: boolean } = {}
   if (error instanceof TypeError) {
     return {
       code: "UNAVAILABLE",
-      message: "Omnigent could not reach the server.",
+      message: "Pantheon could not reach the server.",
       ...(outcomeUnknown ? { mayHaveApplied: true } : {}),
     };
   }
@@ -1037,7 +1037,7 @@ export function startSpaceBridge(options: StartSpaceBridgeOptions): SpaceBridge 
         if (!openPage?.(request)) {
           throw new BridgeError(
             "PERMISSION_DENIED",
-            "Omnigent opens a page only right after a click in the app.",
+            "Pantheon opens a page only right after a click in the app.",
           );
         }
         respond({

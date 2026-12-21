@@ -52,7 +52,7 @@ export function setSessionHost(sessionId: string, hostId: string | null | undefi
 
 // A managed create that chose its sandbox host's id records it in this label;
 // the row's host_id stays null until the host binds.
-export const REQUESTED_HOST_ID_LABEL = "omnigent.sandbox.requested_host_id";
+export const REQUESTED_HOST_ID_LABEL = "pantheon.sandbox.requested_host_id";
 
 /**
  * The host id a session routes by: its bound host, else the id its managed
@@ -74,8 +74,8 @@ const _sessionParents = new Map<string, string>();
 /** Routing parent a child's labels encode (side chat or fork), or null if independent. */
 export function parentIdFromLabels(labels: Record<string, string> | undefined): string | null {
   return (
-    labels?.["omnigent.side_chat.source_id"] ??
-    (labels?.["omnigent.side_chat"] === "1" ? labels["omnigent.fork.source_id"] : null) ??
+    labels?.["pantheon.side_chat.source_id"] ??
+    (labels?.["pantheon.side_chat"] === "1" ? labels["pantheon.fork.source_id"] : null) ??
     null
   );
 }

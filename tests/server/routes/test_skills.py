@@ -15,8 +15,8 @@ import pytest
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from omnigent.errors import OmnigentError
-from omnigent.host.frames import (
+from pantheon.errors import PantheonError
+from pantheon.host.frames import (
     CAP_MEMORY_IMPORT_SKILL,
     CAP_ORCHESTRATOR_SKILL,
     CAP_SESSION_SKILLS,
@@ -26,23 +26,23 @@ from omnigent.host.frames import (
     HostSkillsResultFrame,
     decode_host_frame,
 )
-from omnigent.host.identity import MANAGED_HOST_TOKEN_HEADER
-from omnigent.host.skills import HostSkillDiscovery
-from omnigent.memory_availability import without_memory_tools
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import session_instructions
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes.sessions.routes_agent import register_agent_routes
-from omnigent.server.routes.skills import create_skills_router
-from omnigent.spec.skill_sources import resolve_session_skills
-from omnigent.spec.types import SkillSpec
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.host.identity import MANAGED_HOST_TOKEN_HEADER
+from pantheon.host.skills import HostSkillDiscovery
+from pantheon.memory_availability import without_memory_tools
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import session_instructions
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes.sessions.routes_agent import register_agent_routes
+from pantheon.server.routes.skills import create_skills_router
+from pantheon.spec.skill_sources import resolve_session_skills
+from pantheon.spec.types import SkillSpec
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.budgets import budget
 from tests.server.helpers import build_agent_bundle
 
@@ -110,8 +110,8 @@ def skills_app(db_uri: str, tmp_path: Path):
         prefix="/v1",
     )
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def handle_error(request: Request, exc: PantheonError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"detail": exc.message})
 
     return app, registry, conn, conv, agent, hosts
@@ -139,7 +139,7 @@ async def test_session_catalog_needs_no_runner_and_allows_shared_editors(
     app, _, conn, conv, agent, _ = skills_app
     conn.hello.capabilities = [CAP_WORKFLOWS] if host_supports_workflows else []
     app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "workflows" if workflows_enabled else "-workflows"}
+        {"PANTHEON_FEATURES": "workflows" if workflows_enabled else "-workflows"}
     )
     assert conv.runner_id is None
     async with httpx.AsyncClient(
@@ -247,7 +247,7 @@ async def test_presession_catalog_matches_filtered_invocations(
     ]
     memory_listed = memory_on and host_ships_memory_skill
     app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "workflows" if workflows_enabled else "-workflows"}
+        {"PANTHEON_FEATURES": "workflows" if workflows_enabled else "-workflows"}
     )
     app.state.memory_available = lambda: memory_on
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
@@ -270,8 +270,8 @@ async def test_presession_catalog_matches_filtered_invocations(
         ],
     )
     monkeypatch.setattr(app.state.agent_cache, "load", lambda *a, **kw: SimpleNamespace(spec=spec))
-    from omnigent.server.routes.builtin_agents import _to_agent_object as builtin_agent_object
-    from omnigent.server.routes.sessions.routes_permissions import (
+    from pantheon.server.routes.builtin_agents import _to_agent_object as builtin_agent_object
+    from pantheon.server.routes.sessions.routes_permissions import (
         _to_agent_object as session_agent_object,
     )
 
@@ -293,7 +293,7 @@ async def test_presession_catalog_matches_filtered_invocations(
                 params={
                     "host_id": conn.host_id,
                     "path": str(tmp_path),
-                    "harness": "omnigent",
+                    "harness": "pantheon",
                     "agent_id": agent.id,
                 },
                 headers={"x-test-user": "owner"},
@@ -342,8 +342,8 @@ async def test_agent_object_without_loadable_bundle_keeps_user_settings(
         raise RuntimeError("bundle unavailable")
 
     monkeypatch.setattr(app.state.agent_cache, "load", fail_load)
-    from omnigent.server.routes.builtin_agents import _to_agent_object as builtin_agent_object
-    from omnigent.server.routes.sessions.routes_permissions import (
+    from pantheon.server.routes.builtin_agents import _to_agent_object as builtin_agent_object
+    from pantheon.server.routes.sessions.routes_permissions import (
         _to_agent_object as session_agent_object,
     )
 
@@ -497,7 +497,7 @@ async def test_the_orchestrator_skill_is_listed_only_for_a_host_that_ships_it(
                 params={
                     "host_id": conn.host_id,
                     "path": str(tmp_path),
-                    "harness": "omnigent",
+                    "harness": "pantheon",
                     "agent_id": agent.id,
                 },
                 headers={"x-test-user": "owner"},
@@ -567,7 +567,7 @@ async def test_an_invocation_sends_the_runner_the_live_offer_it_is_given(
     offer: list[str] | None,
 ) -> None:
     """The runner saves this offer before it resolves; without one it keeps its own."""
-    from omnigent.server.routes._sessions.helpers import _resolve_skill_meta_text_via_runner
+    from pantheon.server.routes._sessions.helpers import _resolve_skill_meta_text_via_runner
 
     bodies: list[dict[str, object]] = []
 

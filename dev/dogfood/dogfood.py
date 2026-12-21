@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Run an Omnigent host from the latest main on Linux with systemd, and keep it current.
+"""Run an Pantheon host from the latest main on Linux with systemd, and keep it current.
 
-Each commit gets its own worktree and venv under ``$OMNIGENT_DOGFOOD_HOME/releases``.
+Each commit gets its own worktree and venv under ``$PANTHEON_DOGFOOD_HOME/releases``.
 ``current`` and ``previous`` symlinks pick the running and the rollback release.
-The host is the stock per-user service from ``omnigent host enable``; updates and
+The host is the stock per-user service from ``pantheon host enable``; updates and
 rollbacks run in a transient systemd unit so restarting the host can't kill them.
 See ``dev/dogfood/README.md``.
 """
@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
-HOST_SYSTEMD_UNIT = "omnigent-host.service"
+HOST_SYSTEMD_UNIT = "pantheon-host.service"
 # Where the distro and the admin put units and drop-ins for every user's services.
 SYSTEM_WIDE_USER_UNIT_DIRS = frozenset(
     {
@@ -43,13 +43,13 @@ SYSTEM_WIDE_USER_UNIT_DIRS = frozenset(
         "/lib/systemd/user",
     }
 )
-UPDATE_UNIT_PREFIX = "omnigent-dogfood-update"
+UPDATE_UNIT_PREFIX = "pantheon-dogfood-update"
 READY_MARKER = ".dogfood-ready"
-DEFAULT_REMOTE = "https://github.com/omnigent-ai/omnigent.git"
+DEFAULT_REMOTE = "https://github.com/marquezinii/pantheon.git"
 # Variables the calling agent session sets for itself; a host must not inherit them.
-SESSION_ENV_PREFIXES = ("OMNIGENT_RUNNER_", "HARNESS_", "TMUX")
+SESSION_ENV_PREFIXES = ("PANTHEON_RUNNER_", "HARNESS_", "TMUX")
 SESSION_ENV_NAMES = frozenset(
-    {"OMNIGENT_PROCESS_LOG_FILE", "OMNIGENT_SESSION_ID", "TERM_SESSION_ID"}
+    {"PANTHEON_PROCESS_LOG_FILE", "PANTHEON_SESSION_ID", "TERM_SESSION_ID"}
 )
 
 
@@ -63,10 +63,10 @@ DETACH_ENV_NAMES = frozenset(
         "SHELL",
         "LANG",
         "TZ",
-        "OMNIGENT_REQUIRE_WRAPPER",
-        "OMNIGENT_DATABRICKS_ORG_PIN",
-        "OMNIGENT_CONFIG_HOME",
-        "OMNIGENT_DATA_DIR",
+        "PANTHEON_REQUIRE_WRAPPER",
+        "PANTHEON_DATABRICKS_ORG_PIN",
+        "PANTHEON_CONFIG_HOME",
+        "PANTHEON_DATA_DIR",
         "DATABRICKS_CONFIG_PROFILE",
         "DATABRICKS_CONFIG_FILE",
         "DATABRICKS_HOST",
@@ -88,7 +88,7 @@ DETACH_ENV_NAMES = frozenset(
         "PIP_INDEX_URL",
     }
 )
-DETACH_ENV_PREFIXES = ("XDG_", "LC_", "OMNIGENT_DOGFOOD_")
+DETACH_ENV_PREFIXES = ("XDG_", "LC_", "PANTHEON_DOGFOOD_")
 # Bounds on each wait in a rollback, so the updater's TimeoutStopSec can cover them all:
 # its probe of the failed host, the host's own stop (systemd's default 90 s) and its start.
 ROLLBACK_PROBE_TIMEOUT_S = 15.0
@@ -118,7 +118,7 @@ STATUS_TIMEOUT_S = 60.0
 
 @dataclass(frozen=True)
 class Config:
-    """Resolved settings; every field comes from an ``OMNIGENT_DOGFOOD_*`` variable."""
+    """Resolved settings; every field comes from an ``PANTHEON_DOGFOOD_*`` variable."""
 
     home: Path
     server: str
@@ -158,16 +158,16 @@ class Config:
 
 # name -> default; the README's Settings table describes each one.
 SETTINGS: dict[str, str] = {
-    "OMNIGENT_DOGFOOD_SERVER": "",
-    "OMNIGENT_DOGFOOD_HOME": "~/.omnigent/dogfood",
-    "OMNIGENT_DOGFOOD_REMOTE": DEFAULT_REMOTE,
-    "OMNIGENT_DOGFOOD_REF": "main",
-    "OMNIGENT_DOGFOOD_KEEP": "2",
-    "OMNIGENT_DOGFOOD_UV_SYNC_ARGS": "--frozen --extra all",
-    "OMNIGENT_DOGFOOD_DRAIN_TIMEOUT": "900",
-    "OMNIGENT_DOGFOOD_HEALTH_TIMEOUT": "120",
-    "OMNIGENT_DOGFOOD_PASS_ENV": "",
-    "OMNIGENT_DOGFOOD_ALLOW_UNWRAPPED": "0",
+    "PANTHEON_DOGFOOD_SERVER": "",
+    "PANTHEON_DOGFOOD_HOME": "~/.pantheon/dogfood",
+    "PANTHEON_DOGFOOD_REMOTE": DEFAULT_REMOTE,
+    "PANTHEON_DOGFOOD_REF": "main",
+    "PANTHEON_DOGFOOD_KEEP": "2",
+    "PANTHEON_DOGFOOD_UV_SYNC_ARGS": "--frozen --extra all",
+    "PANTHEON_DOGFOOD_DRAIN_TIMEOUT": "900",
+    "PANTHEON_DOGFOOD_HEALTH_TIMEOUT": "120",
+    "PANTHEON_DOGFOOD_PASS_ENV": "",
+    "PANTHEON_DOGFOOD_ALLOW_UNWRAPPED": "0",
 }
 
 
@@ -176,7 +176,7 @@ def _truthy(value: str) -> bool:
 
 
 def default_home(environ: Mapping[str, str]) -> Path:
-    raw = environ.get("OMNIGENT_DOGFOOD_HOME") or SETTINGS["OMNIGENT_DOGFOOD_HOME"]
+    raw = environ.get("PANTHEON_DOGFOOD_HOME") or SETTINGS["PANTHEON_DOGFOOD_HOME"]
     return Path(os.path.expanduser(raw))
 
 
@@ -231,23 +231,23 @@ def load_config(environ: Mapping[str, str]) -> Config:
         return values[name]
 
     try:
-        keep = int(get("OMNIGENT_DOGFOOD_KEEP"))
-        drain_timeout = float(get("OMNIGENT_DOGFOOD_DRAIN_TIMEOUT"))
-        health_timeout = float(get("OMNIGENT_DOGFOOD_HEALTH_TIMEOUT"))
+        keep = int(get("PANTHEON_DOGFOOD_KEEP"))
+        drain_timeout = float(get("PANTHEON_DOGFOOD_DRAIN_TIMEOUT"))
+        health_timeout = float(get("PANTHEON_DOGFOOD_HEALTH_TIMEOUT"))
     except ValueError as exc:
-        raise DogfoodError(f"Invalid numeric OMNIGENT_DOGFOOD_* setting: {exc}") from exc
+        raise DogfoodError(f"Invalid numeric PANTHEON_DOGFOOD_* setting: {exc}") from exc
     return Config(
         home=home,
-        server=get("OMNIGENT_DOGFOOD_SERVER").strip(),
-        remote=get("OMNIGENT_DOGFOOD_REMOTE"),
-        ref=get("OMNIGENT_DOGFOOD_REF"),
+        server=get("PANTHEON_DOGFOOD_SERVER").strip(),
+        remote=get("PANTHEON_DOGFOOD_REMOTE"),
+        ref=get("PANTHEON_DOGFOOD_REF"),
         keep=max(2, keep),
-        uv_sync_args=tuple(shlex.split(get("OMNIGENT_DOGFOOD_UV_SYNC_ARGS"))),
+        uv_sync_args=tuple(shlex.split(get("PANTHEON_DOGFOOD_UV_SYNC_ARGS"))),
         drain_timeout=drain_timeout,
         health_timeout=health_timeout,
-        allow_unwrapped=_truthy(get("OMNIGENT_DOGFOOD_ALLOW_UNWRAPPED")),
+        allow_unwrapped=_truthy(get("PANTHEON_DOGFOOD_ALLOW_UNWRAPPED")),
         pass_env=tuple(
-            name.strip() for name in get("OMNIGENT_DOGFOOD_PASS_ENV").split(",") if name.strip()
+            name.strip() for name in get("PANTHEON_DOGFOOD_PASS_ENV").split(",") if name.strip()
         ),
     )
 
@@ -256,12 +256,12 @@ def saved_settings(config: Config, environ: Mapping[str, str]) -> dict[str, str]
     """Settings to persist so a detached update sees what setup saw."""
     previous = read_env_file(config.home / "config.env")
     values = {name: environ[name] for name in SETTINGS if name in environ}
-    return {**previous, **values, "OMNIGENT_DOGFOOD_HOME": str(config.home)}
+    return {**previous, **values, "PANTHEON_DOGFOOD_HOME": str(config.home)}
 
 
 ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 # The host's own setting naming extra variables to forward; not a session identity.
-RUNNER_PASSTHROUGH_ENV = "OMNIGENT_RUNNER_ENV_PASSTHROUGH"
+RUNNER_PASSTHROUGH_ENV = "PANTHEON_RUNNER_ENV_PASSTHROUGH"
 
 
 def python_override(name: str) -> bool:
@@ -282,17 +282,17 @@ def caller_environment(environ: Mapping[str, str]) -> dict[str, str]:
 
 
 def host_enable_environment(config: Config, environ: Mapping[str, str]) -> dict[str, str]:
-    """Environment for the release's own ``omnigent`` commands; never through a wrapper.
+    """Environment for the release's own ``pantheon`` commands; never through a wrapper.
 
-    A wrapper runs its own bundled omnigent, so leaving it set would make the
+    A wrapper runs its own bundled pantheon, so leaving it set would make the
     service run that code instead of the release.
     """
     env = caller_environment(environ)
-    env.pop("OMNIGENT_WRAPPER_COMMAND", None)
+    env.pop("PANTHEON_WRAPPER_COMMAND", None)
     env.pop("VIRTUAL_ENV", None)
     if wrapper_required(environ) and config.allow_unwrapped:
-        # Only these omnigent calls pass the guard; nothing is exported globally.
-        env["OMNIGENT_WRAPPER_BYPASS"] = "1"
+        # Only these pantheon calls pass the guard; nothing is exported globally.
+        env["PANTHEON_WRAPPER_BYPASS"] = "1"
     return env
 
 
@@ -336,7 +336,7 @@ def host_service_path(environ: Mapping[str, str]) -> Path:
 
 
 # Where a host keeps its daemon registry and config; its unit records both.
-DISCOVERY_ENV_NAMES = ("OMNIGENT_DATA_DIR", "OMNIGENT_CONFIG_HOME")
+DISCOVERY_ENV_NAMES = ("PANTHEON_DATA_DIR", "PANTHEON_CONFIG_HOME")
 UNIT_ESCAPE = re.compile(r"\\(.)|%%")
 
 
@@ -404,10 +404,10 @@ def classify_host_service(
     :param recorded: ``state.json``'s ``host_unit`` record of the unit dogfood last wrote.
     :param loaded: :func:`loaded_unit`'s properties for the host unit.
     """
-    # Drop-ins for this unit (its own and its `omnigent-` prefix's) always count. Of the
+    # Drop-ins for this unit (its own and its `pantheon-` prefix's) always count. Of the
     # `service.d/` ones that apply to every service, only the distro- and admin-wide ones
     # don't: any user-level directory (config, data or runtime) can override ExecStart.
-    unit_dirs = {f"{HOST_SYSTEMD_UNIT}.d", "omnigent-.service.d"}
+    unit_dirs = {f"{HOST_SYSTEMD_UNIT}.d", "pantheon-.service.d"}
 
     def counts(drop_in: Path) -> bool:
         if drop_in.parent.name in unit_dirs:
@@ -643,7 +643,7 @@ def refuse_credential_remote(config: Config) -> None:
     """git would keep such a URL in repo/.git/config, outside any file dogfood keeps private."""
     if remote_has_credentials(config.remote):
         raise DogfoodError(
-            "OMNIGENT_DOGFOOD_REMOTE contains credentials, which git would store in the\n"
+            "PANTHEON_DOGFOOD_REMOTE contains credentials, which git would store in the\n"
             "clone's config. Use the URL without them and a git credential helper instead."
         )
 
@@ -671,7 +671,7 @@ def release_python(release: Path) -> Path:
 
 def build_environment(environ: Mapping[str, str]) -> dict[str, str]:
     env = caller_environment(environ)
-    for name in ("VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT", "OMNIGENT_WRAPPER_COMMAND"):
+    for name in ("VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT", "PANTHEON_WRAPPER_COMMAND"):
         env.pop(name, None)
     return env
 
@@ -698,7 +698,7 @@ def build_release(config: Config, sha: str, runner: Runner, environ: Mapping[str
         # A mirror index rewrites the registry URLs in uv.lock; keep the tree clean.
         runner.run(["git", "-C", release, "checkout", "--", "uv.lock"], check=False)
         python = release_python(release)
-        smoke = "import omnigent.cli, omnigent.host.service_entry"
+        smoke = "import pantheon.cli, pantheon.host.service_entry"
         runner.run([python, "-I", "-c", smoke], cwd=release, env=env)
     except DogfoodError:
         remove_release(config, release, runner)
@@ -710,10 +710,10 @@ def build_release(config: Config, sha: str, runner: Runner, environ: Mapping[str
 # --- host -----------------------------------------------------------------------------
 
 
-def omnigent_command(config: Config, *args: str, release: Path | None = None) -> list[str]:
-    """Run omnigent from *release*, by default through the stable ``current`` path."""
+def pantheon_command(config: Config, *args: str, release: Path | None = None) -> list[str]:
+    """Run pantheon from *release*, by default through the stable ``current`` path."""
     python = release_python(release or config.current)
-    return [str(python), "-P", "-m", "omnigent", *args]
+    return [str(python), "-P", "-m", "pantheon", *args]
 
 
 def host_status(
@@ -737,7 +737,7 @@ def host_status(
     """
     args = ("host", "status", "--json", "--sessions", "--server", config.server)
     result = runner.run(
-        omnigent_command(config, *args, release=release),
+        pantheon_command(config, *args, release=release),
         env=(status_environment if installed else host_enable_environment)(config, environ),
         check=False,
         capture=True,
@@ -818,7 +818,7 @@ def drain(
 def enable_host(config: Config, runner: Runner, environ: Mapping[str, str]) -> None:
     # Setup has already drained for a bounded time; don't let `host enable` wait unbounded.
     args = ("host", "enable", "--server", config.server, "--force")
-    runner.run(omnigent_command(config, *args), env=host_enable_environment(config, environ))
+    runner.run(pantheon_command(config, *args), env=host_enable_environment(config, environ))
 
 
 def host_service(runner: Runner, action: str) -> None:
@@ -1172,16 +1172,16 @@ def prune(config: Config, runner: Runner) -> None:
 
 
 def wrapper_required(environ: Mapping[str, str]) -> bool:
-    return _truthy(environ.get("OMNIGENT_REQUIRE_WRAPPER", ""))
+    return _truthy(environ.get("PANTHEON_REQUIRE_WRAPPER", ""))
 
 
 UNWRAPPED_EXPLANATION = (
-    "OMNIGENT_REQUIRE_WRAPPER is set: whoever manages this machine runs omnigent through\n"
+    "PANTHEON_REQUIRE_WRAPPER is set: whoever manages this machine runs pantheon through\n"
     "a CLI wrapper. A dogfood host runs from source without that wrapper, so it drops\n"
-    "whatever the wrapper sets up before omnigent starts (for example its own omnigent\n"
+    "whatever the wrapper sets up before pantheon starts (for example its own pantheon\n"
     "build, its server default, sign-in and harness tool setup). To run it anyway, set\n"
-    "OMNIGENT_DOGFOOD_ALLOW_UNWRAPPED=1. The script then passes OMNIGENT_WRAPPER_BYPASS=1\n"
-    "to its own omnigent commands only."
+    "PANTHEON_DOGFOOD_ALLOW_UNWRAPPED=1. The script then passes PANTHEON_WRAPPER_BYPASS=1\n"
+    "to its own pantheon commands only."
 )
 
 
@@ -1205,18 +1205,18 @@ def check_platform() -> None:
         f"dogfood supports only Linux with systemd user services ({found} here). It runs\n"
         "updates in a transient `systemd-run --user` unit so restarting the host can't kill\n"
         "them. Without that, run your host yourself from a checkout you keep current, e.g.\n"
-        "`uv sync` there, then `omnigent host enable --server <url>`. macOS is a follow-up."
+        "`uv sync` there, then `pantheon host enable --server <url>`. macOS is a follow-up."
     )
 
 
 def check_saved_server(config: Config) -> None:
     """One dogfood home serves one server; switching means removing it first."""
-    saved = read_env_file(config.home / "config.env").get("OMNIGENT_DOGFOOD_SERVER", "")
+    saved = read_env_file(config.home / "config.env").get("PANTHEON_DOGFOOD_SERVER", "")
     if saved and config.server and saved.strip() != config.server:
         raise DogfoodError(
             f"dogfood is set up for {saved}, not {config.server}, and doesn't switch servers.\n"
             "Follow 'Removing it' in dev/dogfood/README.md, then run setup with the new\n"
-            "OMNIGENT_DOGFOOD_SERVER. Or set OMNIGENT_DOGFOOD_HOME to a separate home, once the\n"
+            "PANTHEON_DOGFOOD_SERVER. Or set PANTHEON_DOGFOOD_HOME to a separate home, once the\n"
             "other host is removed: there is one host service per user."
         )
 
@@ -1231,7 +1231,7 @@ def manual_replace_steps(host: ExistingHost) -> str:
         f"{overrides}"
         "dogfood never replaces a host service it didn't write. To switch to dogfood:\n"
         f"  1. Keep a copy of {host.path} to go back to later.\n"
-        "  2. Remove it the way you installed it, e.g. `omnigent host disable`.\n"
+        "  2. Remove it the way you installed it, e.g. `pantheon host disable`.\n"
         f"{drop_ins if host.overrides else ''}"
         "  3. Run setup again.\n"
         "See 'Switching from your own host' in dev/dogfood/README.md."
@@ -1241,7 +1241,7 @@ def manual_replace_steps(host: ExistingHost) -> str:
 def setup_preflight(config: Config, environ: Mapping[str, str]) -> None:
     """Check everything setup needs before it changes anything."""
     if not config.server:
-        raise DogfoodError("Set OMNIGENT_DOGFOOD_SERVER to your Omnigent server URL.")
+        raise DogfoodError("Set PANTHEON_DOGFOOD_SERVER to your Pantheon server URL.")
     refuse_credential_remote(config)
     if missing := check_tools():
         raise DogfoodError(f"Missing tools on PATH: {', '.join(missing)}")
@@ -1293,7 +1293,7 @@ def refuse_foreign_daemon(
         except StatusUnavailable as exc:
             raise DogfoodError(
                 f"Setup couldn't check whether another host serves {config.server}: {exc}. "
-                "Run setup again once `omnigent host status` works."
+                "Run setup again once `pantheon host status` works."
             ) from exc
         pid = host_pid(daemons)
         if pid is not None and not (
@@ -1305,7 +1305,7 @@ def refuse_foreign_daemon(
     raise DogfoodError(
         f"A host (pid {pid}) already serves {config.server}, and the dogfood service didn't "
         "start it. Stop it yourself once its sessions are idle, e.g. "
-        f"`omnigent host stop --server {config.server}`, then run setup again."
+        f"`pantheon host stop --server {config.server}`, then run setup again."
     )
 
 
@@ -1414,7 +1414,7 @@ def rollback_stop_timeout(config: Config) -> int:
 
 
 # Set in the transient unit, where the updater trims its own environment on start.
-DETACHED_MARKER = "OMNIGENT_DOGFOOD_DETACHED"
+DETACHED_MARKER = "PANTHEON_DOGFOOD_DETACHED"
 
 
 def keep_only_detached_environment() -> None:
@@ -1432,7 +1432,7 @@ def detach(config: Config, environ: Mapping[str, str], args: Sequence[str]) -> i
     log_path = config.logs / f"{args[0]}-{run_id}.log"
     env = {
         **detach_environment(config, environ),
-        "OMNIGENT_DOGFOOD_LOG": str(log_path),
+        "PANTHEON_DOGFOOD_LOG": str(log_path),
         DETACHED_MARKER: "1",
     }
     unit = f"{UPDATE_UNIT_PREFIX}-{run_id}"
@@ -1512,7 +1512,7 @@ def parser() -> argparse.ArgumentParser:
 
 
 def open_log(config: Config, command: str, environ: Mapping[str, str]) -> TextIO:
-    if path := environ.get("OMNIGENT_DOGFOOD_LOG"):
+    if path := environ.get("PANTHEON_DOGFOOD_LOG"):
         return open_private(Path(path))
     if command in {"setup", "update", "rollback"}:
         stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -1575,7 +1575,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             check_saved_server(config)
         if args.command in DETACHED_COMMANDS and not args.foreground:
             if not config.server:
-                raise DogfoodError("Run setup first (OMNIGENT_DOGFOOD_SERVER is not set).")
+                raise DogfoodError("Run setup first (PANTHEON_DOGFOOD_SERVER is not set).")
             forced = ["--force"] if getattr(args, "force", False) else []
             return detach(config, environ, [args.command, *forced])
         runner = Runner(open_log(config, args.command, environ))

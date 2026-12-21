@@ -4,16 +4,16 @@ Coding harnesses compact their own context when a conversation approaches the
 model's context window: older messages are summarized into a single
 continuation summary, and the live agent resumes from that summary rather than
 from the full transcript. This note covers how compaction affects **importing**
-a local harness session into Omnigent.
+a local harness session into Pantheon.
 
 ## The compaction boundary
 
 Each harness records the boundary differently:
 
 - **Claude Code** writes the continuation summary to its JSONL transcript as a
-  user record flagged `isCompactSummary: true`. Omnigent surfaces that record as
+  user record flagged `isCompactSummary: true`. Pantheon surfaces that record as
   a single item flagged `is_compact_summary` (see
-  `omnigent/harnesses/claude_native/bridge.py`), which is the reliable,
+  `pantheon/harnesses/claude_native/bridge.py`), which is the reliable,
   always-present compaction signal — the post-compaction `SessionStart
   source=compact` hook that would otherwise persist the boundary is flaky and
   sometimes never fires. The agent resumes from that summary, so the kept range
@@ -27,14 +27,14 @@ Each harness records the boundary differently:
 A transcript can be compacted more than once, so the boundary that matters is
 the **last** one: everything before it is already folded into that baseline.
 
-When Codex cold-resumes from a snapshot, Omnigent replaces the image blocks that
+When Codex cold-resumes from a snapshot, Pantheon replaces the image blocks that
 snapshot storage omitted — in messages and in function tool results alike — with
 text placeholders, so the provider never receives the storage marker as an image
 URL.
 
 ## Importing Claude Code transcripts
 
-`load_claude_session` (`omnigent/session_import/local.py`) mirrors the agent's
+`load_claude_session` (`pantheon/session_import/local.py`) mirrors the agent's
 working context when importing:
 
 - **Transcript at or below `_IMPORT_COMPACT_TRIM_BYTES` (2 MB)** — the full
@@ -47,14 +47,14 @@ working context when importing:
   they are kept too, right after the summary. This is what the agent itself would
   reconstruct on resume, and it keeps a single import from replaying megabytes of
   pre-compaction records the agent no longer holds.
-  `omnigent import` says so in its output when it drops any records.
+  `pantheon import` says so in its output when it drops any records.
 
 The threshold is on the on-disk transcript byte size, not on the serialized item
 count, so it reflects roughly the same signal the harness uses to decide when to
 compact. A transcript that grew past 2 MB without ever compacting imports whole —
 trimming only ever drops records the agent has already summarized away.
 
-`omnigent import --full-history` skips the trim. Each continuation summary then
+`pantheon import --full-history` skips the trim. Each continuation summary then
 becomes a `compaction` item whose compacted context is the summary, then the turns
 its compaction kept, built by the same code as a live claude-native session's
 snapshot. A cold resume therefore starts where the agent did, while the earlier
@@ -82,16 +82,16 @@ at the compaction itself when it comes first, so the runtime history loader
 starts after it.
 
 The import API caps a session at 100,000 normalized items (`MAX_IMPORT_ITEMS` in
-`omnigent/session_import/models.py`), and the server reassembles at most
+`pantheon/session_import/models.py`), and the server reassembles at most
 512 Mi characters of JSON for one session from a host. A Codex thread whose
 full history exceeds either cap is trimmed to its last compaction item and
-everything after it, and `omnigent import` says so in its output. A thread with
+everything after it, and `pantheon import` says so in its output. A thread with
 no compaction is not trimmed this way. Any history still over the item cap,
 compacted or not, imports its first items, and the imported session ends with a
 notice that the later history was left out.
 
 A deployment can also cap request bodies below these limits, for example a
-proxy in front of the server. When `omnigent import` gets HTTP 413, or a
+proxy in front of the server. When `pantheon import` gets HTTP 413, or a
 "exceeds maximum allowed content length" rejection, it resends the session
 from its last compaction onward and says so in its output. A session with no
 compaction still fails.

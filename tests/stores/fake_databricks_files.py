@@ -36,7 +36,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
-from omnigent.stores.space_store import SpaceStore, _user_key
+from pantheon.stores.space_store import SpaceStore, _user_key
 
 # How many entries one fake page serves, matching the Files API's own page.
 _FAKE_PAGE_SIZE = 1000
@@ -60,7 +60,7 @@ def _sdk_errors():
 if TYPE_CHECKING:
     from sqlalchemy import Engine
 
-    from omnigent.stores.space_store.databricks_volume import DatabricksVolumeSpaceStore
+    from pantheon.stores.space_store.databricks_volume import DatabricksVolumeSpaceStore
 
 
 class _Entry:
@@ -516,7 +516,7 @@ def make_volume_space_store(
     in-process double. Returns ``(store, files, coordinator-or-engine)``.
     """
 
-    from omnigent.stores.space_store.databricks_volume import (
+    from pantheon.stores.space_store.databricks_volume import (
         DatabricksVolumeSpaceStore as _VolumeSpaceStore,
     )
 
@@ -572,10 +572,10 @@ class SpaceStoreCase:
     def reopen(self) -> SpaceStore:
         """A second store over the same storage, as another process."""
         if self.kind == "local":
-            from omnigent.stores.space_store.local import LocalSpaceStore
+            from pantheon.stores.space_store.local import LocalSpaceStore
 
             return LocalSpaceStore(str(self.root))
-        from omnigent.stores.space_store.databricks_volume import (
+        from pantheon.stores.space_store.databricks_volume import (
             DatabricksVolumeSpaceStore as _VolumeSpaceStore,
         )
 
@@ -635,7 +635,7 @@ class SpaceStoreCase:
                     f"pending entries, first: {pending[:3]}"
                 )
         else:
-            from omnigent.stores.space_store.local import LocalSpaceStore
+            from pantheon.stores.space_store.local import LocalSpaceStore
 
             LocalSpaceStore(str(self.root))._empty_trash()
 

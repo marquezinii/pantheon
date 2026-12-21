@@ -111,7 +111,7 @@ def _start_held_turn(page: Page, base_url: str, session_id: str, mock_url: str) 
     configure_mock_llm(
         mock_url, [{"text": _REPLY, "block": True}] * 4, key="throttled-interrupt", match=_TOKEN
     )
-    page.add_init_script("localStorage.setItem('omnigent:background-session-titles', 'off')")
+    page.add_init_script("localStorage.setItem('pantheon:background-session-titles', 'off')")
     page.goto(f"{base_url}/c/{session_id}")
     composer = page.get_by_label("Message the agent")
     expect(composer).to_be_visible(timeout=_TIMEOUT_MS)

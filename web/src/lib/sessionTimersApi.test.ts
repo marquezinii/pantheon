@@ -55,7 +55,7 @@ describe("sendLoopPrompt", () => {
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/v1/sessions/sess/events");
     // Nothing resends it when the host is offline, so the send must not say it will.
-    expect(new Headers(init.headers).has("x-omnigent-hold-when-host-offline")).toBe(false);
+    expect(new Headers(init.headers).has("x-pantheon-hold-when-host-offline")).toBe(false);
     expect(JSON.parse(init.body as string)).toEqual({
       type: "message",
       data: {

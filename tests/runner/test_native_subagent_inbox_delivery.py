@@ -23,10 +23,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent._wrapper_labels import WRAPPER_LABEL_KEY
-from omnigent.runner import app as runner_app
-from omnigent.runner import create_runner_app, subagent_work
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from pantheon._wrapper_labels import WRAPPER_LABEL_KEY
+from pantheon.runner import app as runner_app
+from pantheon.runner import create_runner_app, subagent_work
+from pantheon.spec.types import AgentSpec, ExecutorSpec
 from tests.runner.conftest import (
     _FakeProcessManager,
     _runner_client,
@@ -46,7 +46,7 @@ def _clean_subagent_registry() -> Iterator[None]:
     """Snapshot and restore the process-wide sub-agent / inbox maps.
 
     The sub-agent work registry and inbox queues live in module-level dicts on
-    ``omnigent.runner.app`` that otherwise leak across tests. Clear them before
+    ``pantheon.runner.app`` that otherwise leak across tests. Clear them before
     the test and restore the originals after.
     """
     saved = (
@@ -282,7 +282,7 @@ async def _post_native_idle(
         return AgentSpec(
             spec_version=1,
             name="reviewer",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+            executor=ExecutorSpec(type="pantheon", config={"harness": "claude-native"}),
         )
 
     app = create_runner_app(
@@ -368,7 +368,7 @@ async def test_parent_wake_follows_child_ownership(
             spec_version=1,
             name="orchestrator" if is_parent else "reviewer",
             executor=ExecutorSpec(
-                type="omnigent",
+                type="pantheon",
                 config={"harness": parent_harness if is_parent else child_harness},
             ),
         )
@@ -386,7 +386,7 @@ async def test_parent_wake_follows_child_ownership(
         )
         assert response.status_code == 201, response.text
         if origin == "init-envelope":
-            from omnigent.runner.session_init_protocol import (
+            from pantheon.runner.session_init_protocol import (
                 SESSION_INIT_PAYLOAD_KEY,
                 SESSION_INIT_PROTOCOL_VERSION,
                 RunnerSessionInitEnvelope,
@@ -593,7 +593,7 @@ async def test_retained_result_is_delivered_when_parent_inbox_is_created(
         return AgentSpec(
             spec_version=1,
             name="reviewer",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+            executor=ExecutorSpec(type="pantheon", config={"harness": "claude-native"}),
         )
 
     app = create_runner_app(
@@ -659,7 +659,7 @@ async def test_replayed_idle_after_drain_does_not_redeliver(
         return AgentSpec(
             spec_version=1,
             name="reviewer",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+            executor=ExecutorSpec(type="pantheon", config={"harness": "claude-native"}),
         )
 
     app = create_runner_app(
@@ -959,7 +959,7 @@ async def test_routed_child_off_its_native_spec_still_delivers(
         return AgentSpec(
             spec_version=1,
             name="claude_code",
-            executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+            executor=ExecutorSpec(type="pantheon", config={"harness": "claude-native"}),
         )
 
     app = create_runner_app(
@@ -1014,8 +1014,8 @@ async def test_recovered_child_continues_same_dispatch_before_delivering_result(
     """Parent initialization keeps the child pending; child init resumes its task once."""
     from unittest.mock import AsyncMock
 
-    from omnigent.entities import Conversation
-    from omnigent.runner.session_init_protocol import build_runner_session_init_payload
+    from pantheon.entities import Conversation
+    from pantheon.runner.session_init_protocol import build_runner_session_init_payload
     from tests.runner.conftest import _sse
 
     monkeypatch.setattr(runner_app, "_launch_native_terminal", AsyncMock(return_value=True))
@@ -1052,7 +1052,7 @@ async def test_recovered_child_continues_same_dispatch_before_delivering_result(
             return AgentSpec(
                 spec_version=1,
                 name="worker",
-                executor=ExecutorSpec(type="omnigent", config={"harness": harness_name}),
+                executor=ExecutorSpec(type="pantheon", config={"harness": harness_name}),
             )
         return AgentSpec(spec_version=1, name="orchestrator")
 
@@ -1158,7 +1158,7 @@ async def test_recovered_pending_child_outlives_launch_timeout_and_delivers_orig
     """Recovery must await the original dispatch, including work on another live runner."""
     from unittest.mock import AsyncMock
 
-    from omnigent.runner.tool_dispatch import _cleanup_drained_subagent_work, _drain_inbox
+    from pantheon.runner.tool_dispatch import _cleanup_drained_subagent_work, _drain_inbox
 
     child = _child_summary(
         runner_id="other-live-runner",

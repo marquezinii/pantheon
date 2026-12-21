@@ -10,7 +10,7 @@ import {
   MacChromeLocalSocket,
 } from "./macChromeLocalSocket";
 
-const PORT_MESSAGE = "omnigent:mac-chrome-viewer-port";
+const PORT_MESSAGE = "pantheon:mac-chrome-viewer-port";
 
 /** The page end of a viewer port, as the preload re-posts it; `main` is Electron main's end. */
 function handOverPort(attachId: string): MessagePort {

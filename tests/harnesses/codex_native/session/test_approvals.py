@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
+from pantheon.harnesses.codex_native import forwarder as codex_native_forwarder
 from tests.harnesses.codex_native.session._support import (
     _elicitation_tracker,
     _FakeCodexAppServerClient,
@@ -23,7 +23,7 @@ def test_forwarder_sends_codex_command_approval_response_to_app_server(
     tmp_path: Path,
 ) -> None:
     """
-    Codex command-approval request frames use the Omnigent hook path and
+    Codex command-approval request frames use the Pantheon hook path and
     relay its decision result back to app-server.
     """
     fake_client = _FakeCodexAppServerClient()
@@ -42,10 +42,10 @@ def test_forwarder_sends_codex_command_approval_response_to_app_server(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Return a command approval result from the Omnigent hook.
+        Return a command approval result from the Pantheon hook.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent hook response.
+        :returns: Pantheon hook response.
         """
         assert request.url.path == "/v1/sessions/conv_123/hooks/codex-elicitation-request"
         assert json.loads(request.content) == codex_event
@@ -81,7 +81,7 @@ def test_forwarder_sends_codex_command_approval_response_to_app_server(
 def test_forwarder_declines_codex_command_when_approval_hook_rejects_request(
     tmp_path: Path,
 ) -> None:
-    """A rejected Omnigent hook must not leave Codex waiting forever."""
+    """A rejected Pantheon hook must not leave Codex waiting forever."""
     fake_client = _FakeCodexAppServerClient()
     codex_event = {
         "id": 14,
@@ -390,7 +390,7 @@ def test_forwarder_sends_codex_permissions_response_to_app_server(
     tmp_path: Path,
 ) -> None:
     """
-    Codex permission-profile request frames are relayed through Omnigent and
+    Codex permission-profile request frames are relayed through Pantheon and
     answered with the hook's permission-grant result.
     """
     fake_client = _FakeCodexAppServerClient()
@@ -410,10 +410,10 @@ def test_forwarder_sends_codex_permissions_response_to_app_server(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Return a permissions approval result from the Omnigent hook.
+        Return a permissions approval result from the Pantheon hook.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent hook response.
+        :returns: Pantheon hook response.
         """
         assert request.url.path == "/v1/sessions/conv_123/hooks/codex-elicitation-request"
         assert json.loads(request.content) == codex_event
@@ -471,7 +471,7 @@ def test_forwarder_logs_unsupported_codex_server_request(
         :param request: HTTP request sent by the forwarder.
         :returns: Never returns.
         """
-        raise AssertionError(f"unexpected Omnigent request: {request.method} {request.url}")
+        raise AssertionError(f"unexpected Pantheon request: {request.method} {request.url}")
 
     async def run() -> None:
         """

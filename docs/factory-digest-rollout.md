@@ -9,13 +9,13 @@ it serves a pending event.
 ## Reader prerequisite and writer gate
 
 The supported reader rollback floor is `df8a614f`, the merge of
-[#15986](https://github.com/omnigent-ai/omnigent/pull/15986), and the release that
+[#15986](https://github.com/marquezinii/pantheon/pull/15986), and the release that
 contains that merge. The reader slice was reviewed at `dcbc6c49`. Both activity and attachment readers must use the canonical
 `public_event_payload` helper, which removes `notification_batch` and
 `notification_handoff`. The compatible reader has been on `main` since 2026-12-05.
 
 Digest writes follow `factory` by default. A deployment with compatible readers
-needs only `OMNIGENT_FEATURES=factory`; the normal deployment, owner and project
+needs only `PANTHEON_FEATURES=factory`; the normal deployment, owner and project
 gates still apply. Deployments sharing a database with any reader below the floor
 must explicitly set `-factory_digest_writes` on every writer until all readers
 meet the floor.
@@ -26,7 +26,7 @@ meet the floor.
    older images from automatic rollback and scale-out configurations. Record the
    release that establishes the reader floor.
 2. If deploying writers before every reader meets the floor, use
-   `OMNIGENT_FEATURES=factory,-factory_digest_writes`. The explicit opt-out stops
+   `PANTHEON_FEATURES=factory,-factory_digest_writes`. The explicit opt-out stops
    new batch and singleton reservations while immediate comment and review
    handoffs continue normally. New digest candidates remain pending. Existing
    frozen reservations may still drain, using their original recipient and ID.

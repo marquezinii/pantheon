@@ -10,17 +10,17 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.server.app import create_app
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.proactive_agent import PROACTIVE_AGENT_ID
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.proactive_agent_settings_store import (
+from pantheon.server.app import create_app
+from pantheon.server.auth import UnifiedAuthProvider
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.proactive_agent import PROACTIVE_AGENT_ID
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.proactive_agent_settings_store import (
     WORKSPACE_SETTINGS_USER,
     ProactiveAgentSettingsStore,
 )
@@ -33,7 +33,7 @@ _ADMIN = {"X-Forwarded-Email": "admin@example.com"}
 @pytest.fixture(autouse=True)
 def _multi_user_server(monkeypatch: pytest.MonkeyPatch) -> None:
     """The suite runs as a local single-user server by default; these routes gate on admins."""
-    monkeypatch.delenv("OMNIGENT_LOCAL_SINGLE_USER", raising=False)
+    monkeypatch.delenv("PANTHEON_LOCAL_SINGLE_USER", raising=False)
 
 
 @asynccontextmanager
@@ -63,7 +63,7 @@ async def _client(
         auth_provider=UnifiedAuthProvider(source="header", local_single_user=local_single_user),
         permission_store=permissions,
         feature_flags=resolve_feature_flags(
-            {"OMNIGENT_FEATURES": "proactive_agent" if offered else ""}
+            {"PANTHEON_FEATURES": "proactive_agent" if offered else ""}
         ),
         **extra,
     )
@@ -177,8 +177,8 @@ async def test_a_deployment_gate_that_is_off_wins_over_both_settings(
 async def test_the_bundle_download_offers_the_inbox_tools_whatever_the_advisor_setting(
     db_uri: str, tmp_path: Path
 ) -> None:
-    from omnigent.automations_availability import USER_INBOX_HEADER
-    from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
+    from pantheon.automations_availability import USER_INBOX_HEADER
+    from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ
     from tests.server.helpers import build_agent_bundle
 
     agent = SqlAlchemyAgentStore(db_uri).create("a" * 32, "inbox-agent", "agents/inbox.tar.gz")
@@ -239,7 +239,7 @@ async def test_the_local_single_user_manages_the_workspace_setting(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A local single-user server has a permission store too; its one user is in charge."""
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
+    monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "1")
     async with _client(db_uri, tmp_path, local_single_user=True) as client:
         settings = (await client.get("/v1/proactive-agent/settings")).json()
         assert (settings["can_manage_workspace"], settings["workspace_enabled"]) == (True, True)

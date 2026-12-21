@@ -1,13 +1,13 @@
 # Managed Preferences (macOS)
 
 Administrators can use macOS MDM Managed Preferences to provide server URLs to
-Omnigent Desktop. People can then choose their organization’s server instead of
+Pantheon Desktop. People can then choose their organization’s server instead of
 typing it.
 
 The preference domain is the desktop bundle identifier:
 
 ```text
-ai.omnigent.desktop
+ai.pantheon.desktop
 ```
 
 ## Keys
@@ -21,17 +21,17 @@ A schemeless host is accepted and interpreted as `https://`. Paths are
 preserved, so an administrator can provide a workspace mount directly:
 
 ```text
-https://my-workspace.cloud.databricks.com/ml/omnigents
+https://my-workspace.cloud.databricks.com/ml/pantheons
 ```
 
 Entries with the same origin are collapsed, keeping the first. An invalid type,
 an insecure or malformed entry, or more than 10 entries rejects the whole list.
 
-To give a server a display name, add an `omnigentServerName` query parameter
-to its entry. Omnigent removes the parameter before connecting:
+To give a server a display name, add an `pantheonServerName` query parameter
+to its entry. Pantheon removes the parameter before connecting:
 
 ```text
-https://my-workspace.cloud.databricks.com/?o=123&omnigentServerName=Engineering
+https://my-workspace.cloud.databricks.com/?o=123&pantheonServerName=Engineering
 ```
 
 Encode spaces as `%20`, and write `&` as `&amp;` inside a plist. Unnamed servers
@@ -44,7 +44,7 @@ dropdown and in the in-app server switcher.
 Managed servers appear under **Provided by your organization** on the connect
 screen and in the in-app server switcher. They are offered, not enforced:
 
-- Omnigent does not connect automatically.
+- Pantheon does not connect automatically.
 - People can still enter another server URL.
 - Managed values are read from macOS on demand rather than copied wholesale
   into `settings.json`.
@@ -74,7 +74,7 @@ the SSH field under **Connect a host** is hidden and the app refuses an SSH
 connect. Everywhere else, including flagged Macs on a self-hosted server, the
 SSH field stays.
 
-Remote hosts need their own renewable **Omnigent** OAuth grant. Desktop browser
+Remote hosts need their own renewable **Pantheon** OAuth grant. Desktop browser
 sign-in does not replace it. During explicit runner setup, an
 authentication-required result starts `isaac omni login <server-url>` on Arca
 and retries the noninteractive host command once after sign-in. The connect
@@ -82,7 +82,7 @@ console does the same after the same consent click. Tokens and login output are
 not forwarded to the desktop renderer. Closing the sign-in console cancels the
 command. Passive auto-connect never starts login.
 
-A server URL can include `/omnigent?o=<workspace-id>` to select the workspace;
+A server URL can include `/pantheon?o=<workspace-id>` to select the workspace;
 the same full server URL is used for remote login and host startup.
 Connection status and overlapping setup sign-ins are shared only for the same
 full target, including `?o=`. Closing one setup window leaves a shared sign-in
@@ -91,7 +91,7 @@ running for the others; closing the last waiting window cancels it.
 ## MDM profile example
 
 Use the standard `com.apple.ManagedClient.preferences` payload and the
-`ai.omnigent.desktop` application preference domain. Most MDM products expose
+`ai.pantheon.desktop` application preference domain. Most MDM products expose
 this as a custom settings or managed preferences payload.
 
 ```xml
@@ -105,7 +105,7 @@ this as a custom settings or managed preferences payload.
     <dict>
       <key>PayloadContent</key>
       <dict>
-        <key>ai.omnigent.desktop</key>
+        <key>ai.pantheon.desktop</key>
         <dict>
           <key>Forced</key>
           <array>
@@ -114,8 +114,8 @@ this as a custom settings or managed preferences payload.
               <dict>
                 <key>serverUrls</key>
                 <array>
-                  <string>https://omnigent.example.com/?omnigentServerName=Engineering</string>
-                  <string>https://my-workspace.cloud.databricks.com/ml/omnigents</string>
+                  <string>https://pantheon.example.com/?pantheonServerName=Engineering</string>
+                  <string>https://my-workspace.cloud.databricks.com/ml/pantheons</string>
                 </array>
                 <key>databricksInternalFeaturesEnabled</key>
                 <false/>
@@ -125,9 +125,9 @@ this as a custom settings or managed preferences payload.
         </dict>
       </dict>
       <key>PayloadDisplayName</key>
-      <string>Omnigent Desktop Managed Preferences</string>
+      <string>Pantheon Desktop Managed Preferences</string>
       <key>PayloadIdentifier</key>
-      <string>com.example.omnigent.preferences</string>
+      <string>com.example.pantheon.preferences</string>
       <key>PayloadType</key>
       <string>com.apple.ManagedClient.preferences</string>
       <key>PayloadUUID</key>
@@ -137,9 +137,9 @@ this as a custom settings or managed preferences payload.
     </dict>
   </array>
   <key>PayloadDisplayName</key>
-  <string>Omnigent Desktop</string>
+  <string>Pantheon Desktop</string>
   <key>PayloadIdentifier</key>
-  <string>com.example.omnigent</string>
+  <string>com.example.pantheon</string>
   <key>PayloadScope</key>
   <string>User</string>
   <key>PayloadType</key>
@@ -157,33 +157,33 @@ Replace the example organization identifiers and UUIDs before deployment.
 ## Local verification
 
 For local verification, set the preference in the domain for the app you run.
-Packaged release builds use `ai.omnigent.desktop`; packaged local builds and
-`just electron-dev` use `ai.omnigent.desktop-dev`. The unpackaged Electron
+Packaged release builds use `ai.pantheon.desktop`; packaged local builds and
+`just electron-dev` use `ai.pantheon.desktop-dev`. The unpackaged Electron
 binary retains Electron's bundle identifier, so the shell reads the dev domain
 explicitly via `defaults` (packaged builds use Electron's native user defaults
 API). For example, with a release build closed:
 
 ```bash
-defaults write ai.omnigent.desktop serverUrls -array \
-  "https://omnigent.example.com/?omnigentServerName=Engineering" \
-  "https://my-workspace.cloud.databricks.com/ml/omnigents"
-defaults write ai.omnigent.desktop databricksInternalFeaturesEnabled -bool true
+defaults write ai.pantheon.desktop serverUrls -array \
+  "https://pantheon.example.com/?pantheonServerName=Engineering" \
+  "https://my-workspace.cloud.databricks.com/ml/pantheons"
+defaults write ai.pantheon.desktop databricksInternalFeaturesEnabled -bool true
 ```
 
 Remove the test values with:
 
 ```bash
-defaults delete ai.omnigent.desktop serverUrls
-defaults delete ai.omnigent.desktop databricksInternalFeaturesEnabled
+defaults delete ai.pantheon.desktop serverUrls
+defaults delete ai.pantheon.desktop databricksInternalFeaturesEnabled
 ```
 
-For development, substitute `ai.omnigent.desktop-dev` in the commands above.
-A profile for `ai.omnigent.desktop` doesn't apply to local builds, so they can
+For development, substitute `ai.pantheon.desktop-dev` in the commands above.
+A profile for `ai.pantheon.desktop` doesn't apply to local builds, so they can
 be tested on a machine that already has one. `just electron-mdm` manages the
 development values:
 
 ```bash
-just electron-mdm set "https://omnigent.example.com/?omnigentServerName=Engineering" --internal
+just electron-mdm set "https://pantheon.example.com/?pantheonServerName=Engineering" --internal
 just electron-mdm import   # copy this Mac's managed values for the release app
 just electron-mdm show
 just electron-mdm clear

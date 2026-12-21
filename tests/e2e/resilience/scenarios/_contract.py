@@ -18,18 +18,18 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.stores.conversation_store import RUNNER_LIVENESS_TTL_S
+from pantheon.stores.conversation_store import RUNNER_LIVENESS_TTL_S
 from tests.e2e.resilience.lab.driver import SessionDriver, Turn
 from tests.e2e.resilience.lab.lab import Harness, Lab, wait_for
 from tests.e2e.resilience.lab.observe import SessionWatcher
 from tests.e2e.resilience.lab.recorder import UserViewRecorder
 from tests.e2e.resilience.lab.report import ScenarioReport, report_dir
 
-#: Long outages run only with ``OMNIGENT_E2E_RESILIENCE_FULL=1``.
-FULL = os.environ.get("OMNIGENT_E2E_RESILIENCE_FULL") == "1"
+#: Long outages run only with ``PANTHEON_E2E_RESILIENCE_FULL=1``.
+FULL = os.environ.get("PANTHEON_E2E_RESILIENCE_FULL") == "1"
 #: ``1`` or ``chat`` records the chat view, ``both`` also the terminal view.
-VIDEO_ENV = "OMNIGENT_RESILIENCE_VIDEO"
-_WEB_UI = Path(__file__).resolve().parents[4] / "omnigent" / "server" / "static" / "web-ui"
+VIDEO_ENV = "PANTHEON_RESILIENCE_VIDEO"
+_WEB_UI = Path(__file__).resolve().parents[4] / "pantheon" / "server" / "static" / "web-ui"
 GRACE_S = float(RUNNER_LIVENESS_TTL_S)
 #: Time after recovery for reconnects and retried deliveries to settle.
 SETTLE_S = 15.0
@@ -278,7 +278,7 @@ def observe(lab: Lab, driver: SessionDriver, report: ScenarioReport) -> Iterator
     """Watch the session for the scenario's duration, recording it when asked.
 
     Yields the :class:`SessionWatcher`. On exit the timeline is attached to
-    *report*. With ``OMNIGENT_RESILIENCE_VIDEO`` set, the user's view is also
+    *report*. With ``PANTHEON_RESILIENCE_VIDEO`` set, the user's view is also
     recorded with every fault captioned, and the videos are attached.
     """
     watcher = SessionWatcher(lab.server_url, driver.session_id).start()

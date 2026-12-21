@@ -15,12 +15,12 @@ import httpx
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.db_models import SqlProjectTicket, SqlProjectTicketEvent, current_workspace_id
-from omnigent.db.query_context import current_query_name
-from omnigent.db.utils import get_or_create_engine
-from omnigent.factory import background, board_scan, ticket_store, tickets
-from omnigent.factory.assignees import Roles
-from omnigent.factory.board_scan import (
+from pantheon.db.db_models import SqlProjectTicket, SqlProjectTicketEvent, current_workspace_id
+from pantheon.db.query_context import current_query_name
+from pantheon.db.utils import get_or_create_engine
+from pantheon.factory import background, board_scan, ticket_store, tickets
+from pantheon.factory.assignees import Roles
+from pantheon.factory.board_scan import (
     MERGE_CHECKS_PER_TICK,
     SYSTEM_ACTOR,
     SYSTEM_MESSAGE_PREFIX,
@@ -28,19 +28,19 @@ from omnigent.factory.board_scan import (
     BoardScanDelivery,
     reminder_id,
 )
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-from omnigent.factory.notifications import FactoryNotifications
-from omnigent.factory.responder import ticket_batch_turn
-from omnigent.factory.ticket_store import NOTIFICATION_QUEUED, EventActor
-from omnigent.factory.tickets import event_view
-from omnigent.planes.api import TurnDeliveryRequest
-from omnigent.planes.inprocess import InProcessTurnDelivery
-from omnigent.server import github_pr_status
-from omnigent.server.feature_flags import FEATURES_ENV_VAR, Feature, resolve_feature_flags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.startup_inputs import ManagedStartupInputs
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID
+from pantheon.factory.notifications import FactoryNotifications
+from pantheon.factory.responder import ticket_batch_turn
+from pantheon.factory.ticket_store import NOTIFICATION_QUEUED, EventActor
+from pantheon.factory.tickets import event_view
+from pantheon.planes.api import TurnDeliveryRequest
+from pantheon.planes.inprocess import InProcessTurnDelivery
+from pantheon.server import github_pr_status
+from pantheon.server.feature_flags import FEATURES_ENV_VAR, Feature, resolve_feature_flags
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.startup_inputs import ManagedStartupInputs
+from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import recorded_statements
 from tests.factory._beta_helpers import FakeClock
@@ -887,8 +887,8 @@ async def test_stall_exclusion_grid(scan_board, excluded):
         )
     cipher = None
     if excluded == "disabled":
-        from omnigent.db.envelope import FACTORY_ENVELOPE_DOMAIN, set_envelope_cipher
-        from omnigent.stores.project_store.factory_seal import clear_opened_settings_cache
+        from pantheon.db.envelope import FACTORY_ENVELOPE_DOMAIN, set_envelope_cipher
+        from pantheon.stores.project_store.factory_seal import clear_opened_settings_cache
         from tests.factory.test_project_settings import _CountingCipher
 
         # Sealed settings, cold: opening them is a key-service call, which reminders that are off
@@ -1242,7 +1242,7 @@ async def test_rotation_over_500_tied_tickets_and_activity_query_plan(
             query_names[current_query_name()] += 1
         activity_query = "UNION ALL" in statement and "project_ticket_events" in statement
         ticket_query = (
-            current_query_name() == "omnigent.factory.ticket_store.scan_ticket_page"
+            current_query_name() == "pantheon.factory.ticket_store.scan_ticket_page"
             and "LIMIT" in statement
         )
         if statement.startswith("SELECT") and (activity_query or ticket_query):
@@ -1581,7 +1581,7 @@ async def test_untriaged_exclusions_remain_quiet(scan_board, reason, caplog):
             project.id, user_id=OWNER, config={"reliability": {"triage_minutes": 0}}
         )
     if reason in ("long-human-history", "old-agent-history"):
-        caplog.set_level("INFO", logger="omnigent.factory.board_scan")
+        caplog.set_level("INFO", logger="pantheon.factory.board_scan")
         for _ in range(21):
             board.comment(project, ticket["id"], "More context from the requester")
     clock.now += 601

@@ -8,13 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host import mcp_inventory
-from omnigent.host.mcp_inventory import (
+from pantheon.host import mcp_inventory
+from pantheon.host.mcp_inventory import (
     HostMcpInventory,
     discover_mcp_servers,
     read_auth_status_overlay,
 )
-from omnigent.spec.skill_sources import _plugin_asset_id
+from pantheon.spec.skill_sources import _plugin_asset_id
 
 _SECRET = "sk-live-secret-token"
 
@@ -126,7 +126,7 @@ def test_reads_each_harness_and_drops_secrets(home: Path) -> None:
                     "url": f"https://mcp.linear.app/mcp?token={_SECRET}",
                     "headers": {"Authorization": f"Bearer {_SECRET}"},
                 },
-                "omnigent": _stdio(),
+                "pantheon": _stdio(),
             },
             "projects": {"/repo": {"mcpServers": {"project-only": _stdio()}}},
         },
@@ -138,7 +138,7 @@ def test_reads_each_harness_and_drops_secrets(home: Path) -> None:
         f'command = "glean"\nargs = ["{_SECRET}"]\nenv = {{ TOKEN = "{_SECRET}" }}\n'
         '[mcp_servers.off]\ncommand = "off"\nenabled = false\n'
         '[mcp_servers.docs]\nurl = "https://docs.example.com/mcp"\n'
-        '[mcp_servers.omnigent]\ncommand = "python"\n'
+        '[mcp_servers.pantheon]\ncommand = "python"\n'
     )
     _write_json(home / ".cursor" / "mcp.json", {"mcpServers": {"slack": _stdio()}})
     _write_json(
@@ -152,7 +152,7 @@ def test_reads_each_harness_and_drops_secrets(home: Path) -> None:
                 },
                 # Pi reads a transport-less entry as an override of a server defined elsewhere.
                 "github": {"exposure": "lazy"},
-                "omnigent": _stdio(),
+                "pantheon": _stdio(),
             }
         },
     )
@@ -290,7 +290,7 @@ def test_inventory_caches_until_the_ttl(home: Path, monkeypatch: pytest.MonkeyPa
 
 
 def _write_auth_status(home: Path, servers: list[object]) -> None:
-    _write_json(home / ".omnigent" / "mcp-auth-status.json", {"servers": servers})
+    _write_json(home / ".pantheon" / "mcp-auth-status.json", {"servers": servers})
 
 
 def test_auth_status_is_stamped_on_the_servers_it_names(home: Path) -> None:
@@ -375,7 +375,7 @@ def test_only_an_openable_url_is_reported_and_only_while_sign_in_is_due(
 
 def test_an_oversized_status_file_is_ignored(home: Path) -> None:
     """The report is a short list; a huge file is not parsed on every poll."""
-    path = home / ".omnigent" / "mcp-auth-status.json"
+    path = home / ".pantheon" / "mcp-auth-status.json"
     path.parent.mkdir(parents=True)
     padding = "x" * mcp_inventory.MCP_AUTH_STATUS_MAX_BYTES
     path.write_text(
@@ -392,7 +392,7 @@ def test_an_oversized_status_file_is_ignored(home: Path) -> None:
 
 def test_a_status_path_that_is_not_a_regular_file_is_ignored(home: Path) -> None:
     """A FIFO reports size 0 and would block this thread forever; the panel polls it."""
-    path = home / ".omnigent" / "mcp-auth-status.json"
+    path = home / ".pantheon" / "mcp-auth-status.json"
     path.parent.mkdir(parents=True)
     os.mkfifo(path)
     assert read_auth_status_overlay(home) == {}
@@ -402,10 +402,10 @@ def test_an_unusable_status_file_is_logged_once_per_change(
     home: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """The panel polls this file every few seconds; one bad write is one warning."""
-    path = home / ".omnigent" / "mcp-auth-status.json"
+    path = home / ".pantheon" / "mcp-auth-status.json"
     path.parent.mkdir(parents=True)
     path.write_text("{not json")
-    with caplog.at_level("WARNING", logger="omnigent.host.mcp_inventory"):
+    with caplog.at_level("WARNING", logger="pantheon.host.mcp_inventory"):
         for _ in range(3):
             assert read_auth_status_overlay(home) == {}
         assert len(caplog.records) == 1
@@ -426,7 +426,7 @@ def test_an_unusable_status_file_is_logged_once_per_change(
 def test_malformed_or_missing_auth_status_file_changes_nothing(home: Path) -> None:
     _write_json(home / ".cursor" / "mcp.json", {"mcpServers": {"slack": _stdio()}})
     assert "auth_status" not in HostMcpInventory().discover()[0]
-    path = home / ".omnigent" / "mcp-auth-status.json"
+    path = home / ".pantheon" / "mcp-auth-status.json"
     path.parent.mkdir(parents=True)
     path.write_text("{not json")
     assert "auth_status" not in HostMcpInventory().discover()[0]
@@ -482,8 +482,8 @@ def test_a_managed_config_lists_only_the_servers_claude_code_loads(
             "linear": {"type": "http", "url": f"https://mcp.linear.app/mcp?token={_SECRET}"},
             "github": _stdio(),
             "off": _stdio(enabled=False),
-            # Omnigent's own relay is not user config wherever it appears.
-            "omnigent": _stdio(),
+            # Pantheon's own relay is not user config wherever it appears.
+            "pantheon": _stdio(),
         },
     )
     _write_json(
@@ -576,12 +576,12 @@ def test_a_managed_server_reaches_the_panel_with_its_account_state(
 ) -> None:
     """End to end for the case the feature exists for: a server the user cannot edit,
     reported as needing sign-in, arriving at the panel with its state and URL."""
-    from omnigent.host.frames import (
+    from pantheon.host.frames import (
         HostMcpServersResultFrame,
         decode_host_frame,
         encode_host_frame,
     )
-    from omnigent.server.routes.mcp_servers import McpServerSummary
+    from pantheon.server.routes.mcp_servers import McpServerSummary
 
     _write_managed_mcp(tmp_path, monkeypatch, {"linear": {"url": "https://mcp.linear.app/mcp"}})
     _write_auth_status(
@@ -628,9 +628,9 @@ def test_the_status_file_can_live_outside_a_read_only_home(
 @pytest.mark.parametrize("harness", ["claude", "codex", "cursor"])
 @pytest.mark.parametrize("managed", [False, True])
 def test_enablement_overlay_refreshes_without_rescan(home, monkeypatch, harness, managed):
-    from omnigent.mcp_disabled_servers import ServerKey, set_disabled
+    from pantheon.mcp_disabled_servers import ServerKey, set_disabled
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(home / "omnigent-config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(home / "pantheon-config"))
     if harness != "cursor":
         set_disabled(ServerKey(harness, "docs"), True)
     if harness == "claude":
@@ -663,9 +663,9 @@ def test_enablement_overlay_refreshes_without_rescan(home, monkeypatch, harness,
 
 
 def test_enablement_reads_one_snapshot_per_discovery(home, monkeypatch):
-    from omnigent import mcp_disabled_servers
+    from pantheon import mcp_disabled_servers
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(home / "omnigent-config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(home / "pantheon-config"))
     key = mcp_disabled_servers.ServerKey("claude", "docs")
     mcp_disabled_servers.set_disabled(key, True)
     reads = []

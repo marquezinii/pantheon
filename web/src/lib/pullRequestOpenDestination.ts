@@ -1,5 +1,5 @@
 // Where a plain click on a pull request opens it, per device. Automatic follows the server's
-// `pull_request_open_in_omnigent` policy live; Omnigent and GitHub override it.
+// `pull_request_open_in_pantheon` policy live; Pantheon and GitHub override it.
 
 import { useMemo } from "react";
 
@@ -9,7 +9,7 @@ import { createStoredChoicePreference } from "./storedChoicePreference";
 import { usePullRequestsV2 } from "./workspaceSurfaces";
 
 /** Persisted as the user's choice, so renaming one is a stored-preference migration. */
-export const PULL_REQUEST_OPEN_DESTINATIONS = ["omnigent", "github"] as const;
+export const PULL_REQUEST_OPEN_DESTINATIONS = ["pantheon", "github"] as const;
 
 export type PullRequestOpenDestination = (typeof PULL_REQUEST_OPEN_DESTINATIONS)[number];
 
@@ -18,7 +18,7 @@ export const PULL_REQUEST_OPEN_INTENTS = ["automatic", ...PULL_REQUEST_OPEN_DEST
 /** What the user chose: a destination, or Automatic to follow the policy. */
 export type PullRequestOpenIntent = (typeof PULL_REQUEST_OPEN_INTENTS)[number];
 
-export const PULL_REQUEST_OPEN_DESTINATION_STORAGE_KEY = "omnigent:pull-request-open-destination";
+export const PULL_REQUEST_OPEN_DESTINATION_STORAGE_KEY = "pantheon:pull-request-open-destination";
 
 export const pullRequestOpenIntentPreference = createStoredChoicePreference<PullRequestOpenIntent>(
   PULL_REQUEST_OPEN_DESTINATION_STORAGE_KEY,
@@ -27,7 +27,7 @@ export const pullRequestOpenIntentPreference = createStoredChoicePreference<Pull
 );
 
 export const PULL_REQUEST_OPEN_DESTINATION_LABELS: Record<PullRequestOpenDestination, string> = {
-  omnigent: "Omnigent",
+  pantheon: "Pantheon",
   github: "GitHub",
 };
 
@@ -40,8 +40,8 @@ export const ALTERNATE_PULL_REQUEST_OPEN_DESTINATION: Record<
   PullRequestOpenDestination,
   PullRequestOpenDestination
 > = {
-  omnigent: "github",
-  github: "omnigent",
+  pantheon: "github",
+  github: "pantheon",
 };
 
 /**
@@ -62,9 +62,9 @@ export function resolvePullRequestOpenDestination({
   return "github";
 }
 
-/** Automatic's destination now: in Omnigent while the server's policy is on, else on GitHub. */
+/** Automatic's destination now: in Pantheon while the server's policy is on, else on GitHub. */
 export function usePullRequestOpenPolicy(): PullRequestOpenDestination {
-  return isFeatureEnabled(useServerInfo(), "pull_request_open_in_omnigent") ? "omnigent" : "github";
+  return isFeatureEnabled(useServerInfo(), "pull_request_open_in_pantheon") ? "pantheon" : "github";
 }
 
 /** The user's choice and what Automatic gives now, where Pull Requests v2 shows. */

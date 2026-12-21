@@ -9,17 +9,17 @@ from fastapi import Request
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import inspect
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.managed_hosts import parse_sandbox_config
-from omnigent.server.sandbox_profile_launch import prepare_profile
-from omnigent.server.schemas import SessionCreateRequest
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.managed_hosts import parse_sandbox_config
+from pantheon.server.sandbox_profile_launch import prepare_profile
+from pantheon.server.schemas import SessionCreateRequest
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
 
 
 @pytest.mark.asyncio
@@ -31,7 +31,7 @@ async def test_disabled_profiles_do_not_read_catalog_or_wrap_admission(
     monkeypatch: pytest.MonkeyPatch,
     features: str | None,
 ) -> None:
-    from omnigent.server import sandbox_profiles
+    from pantheon.server import sandbox_profiles
 
     catalog = Mock(side_effect=AssertionError("Profile catalog must remain inactive"))
     monkeypatch.setattr(sandbox_profiles, "SandboxProfileCatalog", catalog)
@@ -49,7 +49,7 @@ async def test_disabled_profiles_do_not_read_catalog_or_wrap_admission(
             {"provider": "kubernetes", "server_url": "https://test.example.com"}
         ),
         feature_flags=resolve_feature_flags(
-            {} if features is None else {"OMNIGENT_FEATURES": features}
+            {} if features is None else {"PANTHEON_FEATURES": features}
         ),
     )
     assert app.state.sandbox_profiles is None

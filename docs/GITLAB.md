@@ -8,8 +8,8 @@ glab auth login --hostname gitlab.com
 glab auth status --hostname gitlab.com
 ```
 
-Omnigent uses the CLI's existing credentials. It does not require a GitLab OAuth
-connection in Omnigent. Install and authenticate `glab` inside a sandbox when
+Pantheon uses the CLI's existing credentials. It does not require a GitLab OAuth
+connection in Pantheon. Install and authenticate `glab` inside a sandbox when
 that sandbox runs the session.
 
 The GitHub CLI (`gh`) is not required.
@@ -22,7 +22,7 @@ Sign in to each private GitLab instance with `glab` on the execution host:
 glab auth login --hostname git.example.com
 ```
 
-Omnigent discovers hosts from the CLI's config file. No Omnigent host
+Pantheon discovers hosts from the CLI's config file. No Pantheon host
 setting or OAuth connection is needed. It follows `GLAB_CONFIG_DIR`, the legacy
 `~/.config/glab-cli` directory, and glab's platform-specific XDG config search
 order. Host changes take effect without restarting the runner. After logout,
@@ -37,7 +37,7 @@ GITLAB_HOST=git.example.com:8443 glab auth login --api-host git.example.com:8443
 ```
 
 The host selection above applies only to the login command. `glab` saves the
-authority including its port; Omnigent reads it on subsequent requests. A
+authority including its port; Pantheon reads it on subsequent requests. A
 separate `api_host` remains glab's API routing setting, not an additional web
 origin. GitLab.com is supported by default. Nested groups and project-local MR
 numbers are preserved:
@@ -52,7 +52,7 @@ An SSH remote maps to the discovered HTTPS authority for its hostname. Its SSH
 port does not become the API port. When two allowed authorities share a hostname,
 use an HTTPS remote to select the intended one.
 
-Existing `OMNIGENT_GIT_PROVIDER_GITLAB_HOSTS`, `GITLAB_HOST`, and `GLAB_HOST`
+Existing `PANTHEON_GIT_PROVIDER_GITLAB_HOSTS`, `GITLAB_HOST`, and `GLAB_HOST`
 overrides remain supported when explicit instance configuration is useful.
 `GITLAB_HOST` and `GLAB_HOST` are forwarded to background hosts, runners, and
 agent tools. Restart the host after changing these environment variables.
@@ -61,12 +61,12 @@ agent tools. Restart the host after changing these environment variables.
 
 If `glab` is not installed, the panel can read GitLab directly using an exported
 `GITLAB_TOKEN` with API read access. For a private instance, select its HTTPS
-host explicitly. When Omnigent launches a background host and runner, opt in to
+host explicitly. When Pantheon launches a background host and runner, opt in to
 forwarding that credential:
 
 ```sh
 export GITLAB_HOST=git.example.com
-export OMNIGENT_RUNNER_ENV_PASSTHROUGH=GITLAB_TOKEN
+export PANTHEON_RUNNER_ENV_PASSTHROUGH=GITLAB_TOKEN
 ```
 
 Keep any existing passthrough names in the comma-separated list. `GLAB_HOST`
@@ -131,7 +131,7 @@ credential provisioning are separate features.
 To verify manually:
 
 1. Sign in with `glab auth login`, then start a session in a GitLab checkout with
-   an open MR without setting Omnigent provider hosts. Open
+   an open MR without setting Pantheon provider hosts. Open
    its Pull Requests tab. Confirm the `!` number, description, comments, and pipeline
    results match GitLab.
 2. Open a changed file, then expand context. For a fork MR, check a renamed file

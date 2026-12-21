@@ -18,8 +18,8 @@ from unittest import mock
 
 import pytest
 
-from omnigent.inner.model_auth import ProviderAuthRequired
-from omnigent.inner.sandbox import (
+from pantheon.inner.model_auth import ProviderAuthRequired
+from pantheon.inner.sandbox import (
     HOST_SANDBOX_BACKEND_ENV,
     HarnessSandboxPreparationError,
     HarnessSandboxValidationError,
@@ -29,7 +29,7 @@ from omnigent.inner.sandbox import (
     harness_sandbox_preparation,
     run_launcher,
 )
-from omnigent.runner.identity import RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR
+from pantheon.runner.identity import RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR
 
 
 def _noop_policy() -> SandboxPolicy:
@@ -86,7 +86,7 @@ def test_exec_launcher_rejects_writable_launcher_directory(
         temporary = tmp_path / "tmp-alias"
         temporary.symlink_to(launcher_dir, target_is_directory=True)
     # tempfile caches the selected directory, including an effective TMPDIR alias.
-    monkeypatch.setattr("omnigent.inner.sandbox.tempfile.tempdir", str(temporary))
+    monkeypatch.setattr("pantheon.inner.sandbox.tempfile.tempdir", str(temporary))
     policy = dataclasses.replace(_noop_policy(), active=True, backend_type="linux_bwrap")
     setattr(policy, grant_field, [tmp_path if grant_parent else launcher_dir])
 
@@ -98,13 +98,13 @@ def test_exec_launcher_rejects_writable_launcher_directory(
 def test_exec_launcher_accepts_dedicated_scratch_directory(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.inner import sandbox
+    from pantheon.inner import sandbox
 
     launcher_dir = tmp_path / "launchers"
     launcher_dir.mkdir()
     scratch = launcher_dir / "scratch"
     scratch.mkdir()
-    monkeypatch.setattr("omnigent.inner.sandbox.tempfile.tempdir", str(launcher_dir))
+    monkeypatch.setattr("pantheon.inner.sandbox.tempfile.tempdir", str(launcher_dir))
     policy = dataclasses.replace(
         _noop_policy(),
         active=True,
@@ -123,7 +123,7 @@ def test_exec_launcher_accepts_dedicated_scratch_directory(
         encode.assert_called_once()
         assert set(encode.call_args.args[0]["read_roots"]) == {
             str(scratch.resolve()),
-            str((sandbox._project_root() / "omnigent").resolve()),
+            str((sandbox._project_root() / "pantheon").resolve()),
         }
         assert policy.read_roots == [scratch]
     finally:
@@ -138,7 +138,7 @@ def test_exec_launcher_freezes_phoenix_proc_choice(
     policy = dataclasses.replace(_noop_policy(), active=True, backend_type="linux_bwrap")
     monkeypatch.setenv(HOST_SANDBOX_BACKEND_ENV, "phoenix-kubernetes")
     monkeypatch.setattr(
-        "omnigent.inner.sandbox._launcher_inline_source",
+        "pantheon.inner.sandbox._launcher_inline_source",
         lambda _target, resolved, *, cwd=None, target_environment_path=None: (
             captured.append(resolved) or "pass"
         ),
@@ -157,19 +157,19 @@ def test_run_launcher_emits_logger_checkpoints(caplog) -> None:
     erases the diagnostic signal the claude-sdk leg relies on to
     pinpoint a silent connect hang.
     """
-    with caplog.at_level(logging.INFO, logger="omnigent.inner.sandbox"):
+    with caplog.at_level(logging.INFO, logger="pantheon.inner.sandbox"):
         rc = run_launcher(_noop_policy_arg(), sys.executable, ["-c", "pass"])
     assert rc == 0
 
     messages = [record.getMessage() for record in caplog.records]
     # Absent: wrapper never entered the body.
-    assert any("[omnigent-sandbox] activating backend=none active=False" in m for m in messages), (
+    assert any("[pantheon-sandbox] activating backend=none active=False" in m for m in messages), (
         messages
     )
     # Absent on an active policy: activation hung.
-    assert any("[omnigent-sandbox] activated; spawning target=" in m for m in messages), messages
+    assert any("[pantheon-sandbox] activated; spawning target=" in m for m in messages), messages
     # Absent: spawned target hung (the claude-sdk symptom).
-    assert any("[omnigent-sandbox] target exited rc=0" in m for m in messages), messages
+    assert any("[pantheon-sandbox] target exited rc=0" in m for m in messages), messages
 
 
 def test_run_launcher_strips_runner_binding_token_from_target_env(monkeypatch) -> None:
@@ -204,7 +204,7 @@ def test_run_launcher_strips_runner_binding_token_from_target_env(monkeypatch) -
 
 def test_run_launcher_propagates_target_returncode(caplog) -> None:
     """``run_launcher`` returns the spawned target's exit code verbatim."""
-    with caplog.at_level(logging.INFO, logger="omnigent.inner.sandbox"):
+    with caplog.at_level(logging.INFO, logger="pantheon.inner.sandbox"):
         rc = run_launcher(
             _noop_policy_arg(),
             sys.executable,
@@ -212,7 +212,7 @@ def test_run_launcher_propagates_target_returncode(caplog) -> None:
         )
     assert rc == 7
     messages = [record.getMessage() for record in caplog.records]
-    assert any("[omnigent-sandbox] target exited rc=7" in m for m in messages), messages
+    assert any("[pantheon-sandbox] target exited rc=7" in m for m in messages), messages
 
 
 @pytest.mark.parametrize("without_site_packages", [False, True])
@@ -249,11 +249,11 @@ def test_exec_launcher_wrapper_subprocess_emits_markers_to_stderr(
             os.unlink(wrapper_path)
 
     assert result.returncode == 0, result
-    assert "[omnigent-sandbox] activating backend=none active=False" in result.stderr, (
+    assert "[pantheon-sandbox] activating backend=none active=False" in result.stderr, (
         result.stderr
     )
-    assert "[omnigent-sandbox] activated; spawning target=" in result.stderr, result.stderr
-    assert "[omnigent-sandbox] target exited rc=0" in result.stderr, result.stderr
+    assert "[pantheon-sandbox] activated; spawning target=" in result.stderr, result.stderr
+    assert "[pantheon-sandbox] target exited rc=0" in result.stderr, result.stderr
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX launcher script")
@@ -280,11 +280,11 @@ def test_exec_launcher_ignores_workspace_modules(tmp_path: pathlib.Path) -> None
 
 def test_run_launcher_wraps_target_with_strace_when_env_set(monkeypatch, caplog) -> None:
     """
-    ``OMNIGENT_SANDBOX_STRACE=1`` must prepend ``strace -f -y -e
+    ``PANTHEON_SANDBOX_STRACE=1`` must prepend ``strace -f -y -e
     trace=file`` to the spawned target's argv so the wrapper's stderr
     captures file-syscall denials (EACCES) from the sandbox.
     """
-    from omnigent.inner import sandbox as sb
+    from pantheon.inner import sandbox as sb
 
     captured: list[list[str]] = []
 
@@ -301,9 +301,9 @@ def test_run_launcher_wraps_target_with_strace_when_env_set(monkeypatch, caplog)
         "which",
         lambda name: "/usr/bin/strace" if name == "strace" else None,
     )
-    monkeypatch.setenv("OMNIGENT_SANDBOX_STRACE", "1")
+    monkeypatch.setenv("PANTHEON_SANDBOX_STRACE", "1")
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.inner.sandbox"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.inner.sandbox"):
         rc = sb.run_launcher(_noop_policy_arg(), "/bin/echo", ["hi"])
 
     assert rc == 0
@@ -317,11 +317,11 @@ def test_run_launcher_wraps_target_with_strace_when_env_set(monkeypatch, caplog)
 
 
 def test_run_launcher_skips_strace_when_binary_missing(monkeypatch, caplog) -> None:
-    """If ``OMNIGENT_SANDBOX_STRACE`` is set but strace is not on
+    """If ``PANTHEON_SANDBOX_STRACE`` is set but strace is not on
     PATH, the wrapper must log a warning and run the target unwrapped
     rather than failing the spawn.
     """
-    from omnigent.inner import sandbox as sb
+    from pantheon.inner import sandbox as sb
 
     captured: list[list[str]] = []
 
@@ -334,9 +334,9 @@ def test_run_launcher_skips_strace_when_binary_missing(monkeypatch, caplog) -> N
 
     monkeypatch.setattr(sb.subprocess, "run", _fake_run)
     monkeypatch.setattr(sb.shutil, "which", lambda name: None)
-    monkeypatch.setenv("OMNIGENT_SANDBOX_STRACE", "1")
+    monkeypatch.setenv("PANTHEON_SANDBOX_STRACE", "1")
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.inner.sandbox"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.inner.sandbox"):
         rc = sb.run_launcher(_noop_policy_arg(), "/bin/echo", ["hi"])
 
     assert rc == 0
@@ -379,7 +379,7 @@ def test_sandbox_policy_round_trips_spawn_env_allowlist() -> None:
 
 
 def test_credential_source_paths_survive_serialization_and_cloning(tmp_path: pathlib.Path) -> None:
-    from omnigent.inner.sandbox import with_additional_read_roots, with_additional_write_roots
+    from pantheon.inner.sandbox import with_additional_read_roots, with_additional_write_roots
 
     policy = _noop_policy()
     protected = (tmp_path / "token.sock").resolve()
@@ -452,10 +452,10 @@ def test_with_additional_write_roots_records_mask_scan_skip_roots() -> None:
     """
     from pathlib import Path
 
-    from omnigent.inner.sandbox import with_additional_write_roots
+    from pantheon.inner.sandbox import with_additional_write_roots
 
     policy = _noop_policy()
-    scratch = Path("/tmp/omnigent-helper-ab12")
+    scratch = Path("/tmp/pantheon-helper-ab12")
 
     augmented = with_additional_write_roots(policy, [scratch])
 
@@ -480,7 +480,7 @@ def test_with_denied_unix_sockets_resolves_dedupes_and_is_pure() -> None:
     """
     from pathlib import Path
 
-    from omnigent.inner.sandbox import with_denied_unix_sockets
+    from pantheon.inner.sandbox import with_denied_unix_sockets
 
     policy = _noop_policy()
     sock = Path("/tmp/inst/tmux.sock")
@@ -500,7 +500,7 @@ def test_with_spawn_env_allowlist_sets_sorted_deduped_copy() -> None:
     policy unchanged rather than attaching an empty allowlist (which
     would prune EVERYTHING in the launcher).
     """
-    from omnigent.inner.sandbox import with_spawn_env_allowlist
+    from pantheon.inner.sandbox import with_spawn_env_allowlist
 
     policy = _noop_policy()
 
@@ -563,13 +563,13 @@ def test_run_launcher_keeps_resolved_proc_bind_after_env_pruning(
     tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The proc choice survives launcher environment pruning."""
-    from omnigent.inner.bwrap_sandbox import BwrapSandboxBackend
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.bwrap_sandbox import BwrapSandboxBackend
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
-    monkeypatch.setattr("omnigent.inner.bwrap_sandbox._LAKEBOX_MARKER", tmp_path / "absent")
+    monkeypatch.setattr("pantheon.inner.bwrap_sandbox._LAKEBOX_MARKER", tmp_path / "absent")
     monkeypatch.setenv(HOST_SANDBOX_BACKEND_ENV, "phoenix-kubernetes")
     monkeypatch.setattr(
-        "omnigent.inner.bwrap_sandbox.shutil.which", lambda _name: "/usr/bin/bwrap"
+        "pantheon.inner.bwrap_sandbox.shutil.which", lambda _name: "/usr/bin/bwrap"
     )
     policy = BwrapSandboxBackend().resolve(
         OSEnvSpec(type="caller_process", sandbox=OSEnvSandboxSpec(type="linux_bwrap")),
@@ -586,7 +586,7 @@ def test_run_launcher_keeps_resolved_proc_bind_after_env_pruning(
         captured.extend(argv)
         raise SystemExit
 
-    monkeypatch.setattr("omnigent.inner.sandbox.create_private_tmpdir", lambda: scratch)
+    monkeypatch.setattr("pantheon.inner.sandbox.create_private_tmpdir", lambda: scratch)
     monkeypatch.setattr(os, "execvp", _capture_exec)
 
     with mock.patch.dict(os.environ):
@@ -734,7 +734,7 @@ def test_exec_launcher_rejects_an_unnameable_interpreter(monkeypatch) -> None:
 def test_run_launcher_rejects_noop_spawn_wrap(
     backend_type: str, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
-    from omnigent.inner import sandbox
+    from pantheon.inner import sandbox
 
     policy = dataclasses.replace(_noop_policy(), active=True, backend_type=backend_type)
     backend = mock.Mock()
@@ -760,8 +760,8 @@ def test_run_launcher_rejects_noop_spawn_wrap(
 
 @pytest.mark.parametrize("feature", ["type", "fork", "start_in_scratch", "git_ssh"])
 def test_harness_policy_validation_rejects_unsupported_features(feature: str) -> None:
-    from omnigent.inner.datamodel import GitSshBinding, OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.inner.sandbox import validate_harness_sandbox
+    from pantheon.inner.datamodel import GitSshBinding, OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.sandbox import validate_harness_sandbox
 
     policy = OSEnvSandboxSpec(type="linux_bwrap")
     spec = OSEnvSpec(sandbox=policy)
@@ -799,8 +799,8 @@ def test_harness_policy_validation_rejects_unsupported_features(feature: str) ->
 def test_harness_policy_validation_resolves_relative_cwd(
     declaration: str, conflicts: bool, tmp_path: pathlib.Path
 ) -> None:
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.inner.sandbox import validate_harness_sandbox
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.sandbox import validate_harness_sandbox
 
     workspace = tmp_path / "workspace" / "project"
     declared_cwd = {
@@ -831,14 +831,14 @@ def test_harness_policy_validation_resolves_relative_cwd(
     ],
 )
 def test_harness_policy_validation_rejects_unenforceable_network_or_backend(feature: str) -> None:
-    from omnigent.inner.datamodel import (
+    from pantheon.inner.datamodel import (
         CredentialProxySpec,
         OSEnvSandboxSpec,
         OSEnvSpec,
         TcpEgressRoute,
         WritePathSpec,
     )
-    from omnigent.inner.sandbox import validate_harness_sandbox
+    from pantheon.inner.sandbox import validate_harness_sandbox
 
     policy = OSEnvSandboxSpec(type="linux_bwrap")
     if feature == "egress_rules":
@@ -908,26 +908,26 @@ def test_harness_sandbox_preparation_preserves_error_boundaries(
 @pytest.mark.parametrize(
     ("sandbox", "name", "hidden"),
     [
-        ({"type": "linux_bwrap"}, ".omnigent", True),
+        ({"type": "linux_bwrap"}, ".pantheon", True),
         ({"type": "darwin_seatbelt", "cwd_allow_hidden": []}, ".venv", True),
         ({"type": "darwin_seatbelt"}, ".venv", False),
-        ({"type": "linux_bwrap", "cwd_allow_hidden": [".omnigent"]}, ".omnigent", False),
-        ({"type": "linux_bwrap", "cwd_allow_hidden": ["*"]}, ".omnigent", False),
+        ({"type": "linux_bwrap", "cwd_allow_hidden": [".pantheon"]}, ".pantheon", False),
+        ({"type": "linux_bwrap", "cwd_allow_hidden": ["*"]}, ".pantheon", False),
         (
             {"type": "linux_bwrap", "cwd_allow_hidden": ["*"], "mask_paths": ["k"]},
-            ".omnigent",
+            ".pantheon",
             True,
         ),
         ({"type": "linux_bwrap"}, "uploads", False),
-        ({"type": "none"}, ".omnigent", False),
+        ({"type": "none"}, ".pantheon", False),
     ],
 )
 def test_sandbox_hides_workspace_entry_follows_the_hidden_dir_allowlist(
     sandbox: dict, name: str, hidden: bool
 ) -> None:
     """Masking backends hide dot-entries their allowlist omits; ``none`` hides nothing."""
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.inner.sandbox import sandbox_hides_workspace_entry
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.sandbox import sandbox_hides_workspace_entry
 
     spec = OSEnvSpec(type="caller_process", sandbox=OSEnvSandboxSpec(**sandbox))
 

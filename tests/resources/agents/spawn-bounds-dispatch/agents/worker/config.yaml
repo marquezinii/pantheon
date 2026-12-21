@@ -6,7 +6,7 @@ description: >
   these the parent was allowed to dispatch.
 
 executor:
-  type: omnigent
+  type: pantheon
   model: mock-child-model
   config:
     harness: openai-agents

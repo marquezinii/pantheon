@@ -1,4 +1,4 @@
-"""``omnigent import`` reports each failed session with its reason, fix commands,
+"""``pantheon import`` reports each failed session with its reason, fix commands,
 retry hint and exit code.
 
 The command runs against canned ``/v1/imports`` replies in both the current and the
@@ -17,9 +17,9 @@ from unittest import mock
 import httpx
 from click.testing import CliRunner, Result
 
-from omnigent.cli import cli
-from omnigent.cli_diagnostics import suppresses_recovery_hint
-from omnigent.session_import.errors import ImportErrorCode
+from pantheon.cli import cli
+from pantheon.cli_diagnostics import suppresses_recovery_hint
+from pantheon.session_import.errors import ImportErrorCode
 
 _BASE = "http://localhost:6767"
 # Harness home overrides that would point discovery away from the throwaway HOME.
@@ -58,7 +58,7 @@ def _imported(session_id: str = "conv_new") -> httpx.Response:
 
 
 class ImportCliTestCase(unittest.TestCase):
-    """Runs ``omnigent import`` in a throwaway HOME with canned server replies."""
+    """Runs ``pantheon import`` in a throwaway HOME with canned server replies."""
 
     def setUp(self) -> None:
         tmp = tempfile.TemporaryDirectory()
@@ -66,7 +66,7 @@ class ImportCliTestCase(unittest.TestCase):
         self.home = Path(tmp.name)
         for modified_at, session_id in enumerate(_IDS, start=1):
             _write_claude_transcript(self.home, session_id, modified_at=modified_at)
-        self.enterContext(mock.patch("omnigent.cli._resolve_attach_server", return_value=_BASE))
+        self.enterContext(mock.patch("pantheon.cli._resolve_attach_server", return_value=_BASE))
         self.replies: dict[str, httpx.Response] = {}
         self.posts: list[dict[str, Any]] = []
 
@@ -81,7 +81,7 @@ class ImportCliTestCase(unittest.TestCase):
         """A throwaway HOME, with the harness home overrides an ambient shell may set unset."""
         return {
             "HOME": str(self.home),
-            "OMNIGENT_CONFIG_HOME": str(self.home / ".omnigent"),
+            "PANTHEON_CONFIG_HOME": str(self.home / ".pantheon"),
             **dict.fromkeys(_HARNESS_HOME_VARS),
         }
 
@@ -135,7 +135,7 @@ class ImportCliFailureReportingTest(ImportCliTestCase):
     def test_half_written_import_is_a_failure_that_names_the_force_command(self) -> None:
         # A row a crashed import left has no external id, so it is neither imported nor
         # already imported; the server's message names the command that replaces it.
-        command = f"omnigent import --harness claude --session {_IDS[1]} --force"
+        command = f"pantheon import --harness claude --session {_IDS[1]} --force"
         self.replies[_IDS[1]] = _response(
             409,
             {
@@ -160,7 +160,7 @@ class ImportCliFailureReportingTest(ImportCliTestCase):
     def test_an_older_servers_half_written_conflict_is_not_already_imported(self) -> None:
         # A server from before import codes answers a half-written import with a bare 409;
         # only its duplicate wording means already imported.
-        command = f"omnigent import --harness claude --session {_IDS[0]} --force"
+        command = f"pantheon import --harness claude --session {_IDS[0]} --force"
         self.replies[_IDS[0]] = _response(
             409,
             {
@@ -295,7 +295,7 @@ class ImportCliFailureReportingTest(ImportCliTestCase):
 
 
 class ImportCliStaleHostHintTest(ImportCliTestCase):
-    """The top-level ``omnigent stop`` hint is only for host-tunnel failures."""
+    """The top-level ``pantheon stop`` hint is only for host-tunnel failures."""
 
     def _raised(self, *args: str) -> BaseException:
         result = CliRunner().invoke(

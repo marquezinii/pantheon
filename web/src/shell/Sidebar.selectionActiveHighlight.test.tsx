@@ -17,7 +17,7 @@ import { forwardRef } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { Conversation } from "@/hooks/useConversations";
 import type { Session } from "@/lib/types";
-import { type OmnigentLinkProps, reactRouterRouting, RoutingProvider } from "@/lib/routing";
+import { type PantheonLinkProps, reactRouterRouting, RoutingProvider } from "@/lib/routing";
 
 vi.mock("@/hooks/useConversations", async () => {
   const { conversationHooksMock } = await import("@/test/sidebarMockHelpers");
@@ -73,7 +73,7 @@ function snapshot(id: string, parentSessionId: string | null): Session {
 
 function renderAt(initialEntry: string, holdRoute = false) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const StaticLink = forwardRef<HTMLAnchorElement, OmnigentLinkProps>(
+  const StaticLink = forwardRef<HTMLAnchorElement, PantheonLinkProps>(
     ({ componentId: _componentId, onClick, to, ...props }, ref) => (
       <a
         ref={ref}

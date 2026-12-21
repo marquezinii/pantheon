@@ -16,7 +16,7 @@ const authorClosed = () =>
 const maintainerClosed = (author) =>
   `${MARKER}\n@${author} this PR was closed by a maintainer. If you think that was a mistake, ` +
   `reply here and ask them to reopen it. \`/reopen\` only undoes automated closes. ` +
-  `See [CONTRIBUTING.md](https://github.com/omnigent-ai/omnigent/blob/main/CONTRIBUTING.md#reopening-a-closed-pr).`;
+  `See [CONTRIBUTING.md](https://github.com/marquezinii/pantheon/blob/main/CONTRIBUTING.md#reopening-a-closed-pr).`;
 
 const feedbackRequest = (closer) =>
   `@${closer}, could you leave a one-line reason for closing this Otto PR? ` +

@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import click
 import pytest
 
-import omnigent.onboarding.sandboxes.kubernetes as k8s
+import pantheon.onboarding.sandboxes.kubernetes as k8s
 
 
 @pytest.fixture

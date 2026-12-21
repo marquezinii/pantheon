@@ -18,7 +18,7 @@ import {
 import { resetMainBrowserTabs } from "./tabStore";
 
 export const UPDATE_DESKTOP_NOTE =
-  "Needs a newer Omnigent desktop app. Update the app to turn this on.";
+  "Needs a newer Pantheon desktop app. Update the app to turn this on.";
 
 /** Settings > General > Browser: the advanced browser tools switch. Desktop
  *  apps with the embedded browser only; unavailable in ones without the

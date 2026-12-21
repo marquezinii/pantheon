@@ -196,7 +196,7 @@ describe("QuickPick ⌘K app commands", () => {
   });
 
   it("hides UI feature overrides without a server identity", () => {
-    const identity = vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue(null);
+    const identity = vi.spyOn(host, "getPantheonServerIdentity").mockReturnValue(null);
     onTestFinished(() => identity.mockRestore());
     const input = renderPalette();
     fireEvent.change(input, { target: { value: "override ui feature" } });

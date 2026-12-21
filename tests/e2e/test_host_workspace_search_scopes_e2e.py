@@ -12,13 +12,13 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.api.workspace.v1alpha1.workspace_connect import WorkspaceServiceClientSync
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from pantheon.api.workspace.v1alpha1.workspace_connect import WorkspaceServiceClientSync
+from pantheon.api.workspace.v1alpha1.workspace_pb2 import (
     FILE_SEARCH_MODE_SUBSTRING,
     FILE_SEARCH_SOURCE_GIT_INDEX,
     SearchFilesRequest,
 )
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.host.test_workspace_git_runner import _git, _repository
@@ -30,7 +30,7 @@ def test_search_scopes_over_the_host_tunnel(tmp_path: Path) -> None:
     with server_runner(
         tmp_path / "stack",
         server_cwd=checkout,
-        server_env={"OMNIGENT_FEATURES": "workspace_api_server_access"},
+        server_env={"PANTHEON_FEATURES": "workspace_api_server_access"},
     ) as stack:
         root = _repository(stack.workspace)
         for directory in ("src", "src/vendor", "src/vendor-extra", "outside"):
@@ -43,7 +43,7 @@ def test_search_scopes_over_the_host_tunnel(tmp_path: Path) -> None:
             "name": "workspace-search-scopes",
             "prompt": "Answer the user.",
             "executor": {
-                "type": "omnigent",
+                "type": "pantheon",
                 "model": "unused",
                 "config": {"harness": "openai-agents"},
                 "auth": {
@@ -60,7 +60,7 @@ def test_search_scopes_over_the_host_tunnel(tmp_path: Path) -> None:
                 "/v1/sessions",
                 bundle_files({"config.yaml": yaml.safe_dump(config).encode()}),
                 metadata={"host_id": stack.host_id, "workspace": str(root)},
-                headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
             )
             created.raise_for_status()
             session_id = created.json()["session_id"]

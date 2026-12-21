@@ -1,5 +1,5 @@
 // An empty browser pane says when its tab's page is open in
-// another Omnigent desktop window (its native view lives there), instead of
+// another Pantheon desktop window (its native view lives there), instead of
 // offering an empty page.
 import { type ReactNode, useEffect, useState } from "react";
 
@@ -13,7 +13,7 @@ const RECHECK_MS = 1500;
 const FIRST_CHECK_MS = 250;
 
 export const OPEN_ELSEWHERE_HINT =
-  "This tab's page is open in another Omnigent window. Switch to that window to see it.";
+  "This tab's page is open in another Pantheon window. Switch to that window to see it.";
 
 /** A counter that ticks every `intervalMs` while the window is visible, and once on return. */
 function useVisibleTick(intervalMs: number): number {
@@ -47,7 +47,7 @@ export function OpenElsewhereHint({ viewId, children }: { viewId: string; childr
   const [elsewhere, setElsewhere] = useState(false);
   const tick = useVisibleTick(RECHECK_MS);
   useEffect(() => {
-    const bridge = (window as unknown as { omnigentDesktop?: ElsewhereBridge }).omnigentDesktop;
+    const bridge = (window as unknown as { pantheonDesktop?: ElsewhereBridge }).pantheonDesktop;
     if (!bridge?.browserHasView) return;
     let cancelled = false;
     const timer = setTimeout(

@@ -14,7 +14,7 @@ afterEach(() => {
   useChatStore.setState(initialState, true);
 });
 
-describe.each(["", "/embedded/omnigent"])("session replacement under %s", (basename) => {
+describe.each(["", "/embedded/pantheon"])("session replacement under %s", (basename) => {
   it.each([
     ["/c/conv_old", "/c/conv_new", ""],
     ["/canvas/c/conv_old?canvas=project&debug=1", "/canvas/c/conv_new", "?canvas=project&debug=1"],

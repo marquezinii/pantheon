@@ -1,4 +1,4 @@
-// Saved workspace tabs, one entry per session under `omnigent:workspace-tabs`.
+// Saved workspace tabs, one entry per session under `pantheon:workspace-tabs`.
 // Reads are forgiving: malformed fields are dropped one by one, tabs from a newer
 // app are kept as they are, and a store written by a newer version is never
 // overwritten.
@@ -23,7 +23,7 @@ import type {
   WorkspaceTabRecord,
 } from "./workspaceTab";
 
-export const WORKSPACE_TABS_STORAGE_KEY = "omnigent:workspace-tabs";
+export const WORKSPACE_TABS_STORAGE_KEY = "pantheon:workspace-tabs";
 export const WORKSPACE_TABS_VERSION = 1;
 /** Sessions kept; the least recently saved go first. */
 export const MAX_SAVED_SESSIONS = 100;

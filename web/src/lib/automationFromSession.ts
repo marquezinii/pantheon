@@ -16,9 +16,9 @@ import {
 } from "@/lib/scheduledTasksApi";
 
 /** Label the server stamps on an automation's session copy; its value is the automation's id. */
-export const SCHEDULED_TASK_SOURCE_LABEL_KEY = "omnigent.scheduled_task_source";
+export const SCHEDULED_TASK_SOURCE_LABEL_KEY = "pantheon.scheduled_task_source";
 
-const SIDE_CHAT_LABEL_KEY = "omnigent.side_chat";
+const SIDE_CHAT_LABEL_KEY = "pantheon.side_chat";
 
 /** The session fields the New automation dialog starts from. */
 export interface AutomationSourceSession {

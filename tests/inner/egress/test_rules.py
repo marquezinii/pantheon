@@ -1,10 +1,10 @@
-"""Tests for omnigent.inner.egress.rules — DSL parsing and matching."""
+"""Tests for pantheon.inner.egress.rules — DSL parsing and matching."""
 
 from __future__ import annotations
 
 import pytest
 
-from omnigent.inner.egress.rules import (
+from pantheon.inner.egress.rules import (
     check_host,
     check_request,
     parse_rule,
@@ -445,8 +445,8 @@ def test_http_path_matching_rejects_dot_segments_but_allows_inline_dots() -> Non
 
 def test_parse_and_match_grpc_rules() -> None:
     """Option A gRPC rules match only gRPC POSTs on matching host, port, service, and method."""
-    from omnigent.inner.datamodel import GrpcEgressRuleSpec
-    from omnigent.inner.egress.rules import parse_grpc_rule
+    from pantheon.inner.datamodel import GrpcEgressRuleSpec
+    from pantheon.inner.egress.rules import parse_grpc_rule
 
     spec, expanded = parse_grpc_rule(
         {

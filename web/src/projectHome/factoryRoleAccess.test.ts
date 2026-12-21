@@ -7,7 +7,7 @@ import {
   listIdentities,
 } from "@/lib/factoryApi";
 import { factoryRoleAccessRefused, subscribeFactoryRoleAccess } from "@/lib/factoryRoleAccess";
-import { getOmnigentHostGeneration, getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonHostGeneration, getPantheonServerIdentity } from "@/lib/host";
 import { authenticatedFetch, getCurrentUserId } from "@/lib/identity";
 import { currentWorkspaceAuthGeneration } from "@/lib/workspaceDraftOwner";
 
@@ -18,8 +18,8 @@ vi.mock(import("@/lib/identity"), async (importOriginal) => ({
 }));
 vi.mock(import("@/lib/host"), async (importOriginal) => ({
   ...(await importOriginal()),
-  getOmnigentServerIdentity: vi.fn(),
-  getOmnigentHostGeneration: vi.fn(),
+  getPantheonServerIdentity: vi.fn(),
+  getPantheonHostGeneration: vi.fn(),
 }));
 vi.mock(import("@/lib/workspaceDraftOwner"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -30,8 +30,8 @@ let generation = 0;
 beforeEach(() => {
   vi.mocked(authenticatedFetch).mockReset();
   vi.mocked(getCurrentUserId).mockReturnValue(`viewer-${generation}@example.com`);
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-one");
-  vi.mocked(getOmnigentHostGeneration).mockReturnValue(1);
+  vi.mocked(getPantheonServerIdentity).mockReturnValue("server-one");
+  vi.mocked(getPantheonHostGeneration).mockReturnValue(1);
   vi.mocked(currentWorkspaceAuthGeneration).mockReturnValue(++generation);
 });
 
@@ -269,13 +269,13 @@ describe("Factory alternate reader role access", () => {
     vi.mocked(authenticatedFetch).mockResolvedValueOnce(Response.json({}, { status: 403 }));
     await expect(getFactorySettings(projectId)).rejects.toMatchObject({ status: 403 });
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(true);
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-two");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("server-two");
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(false);
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-one");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("server-one");
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(true);
-    window.__OMNIGENT_API_BASE_PATH__ = "/another-api";
+    window.__PANTHEON_API_BASE_PATH__ = "/another-api";
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(false);
-    delete window.__OMNIGENT_API_BASE_PATH__;
+    delete window.__PANTHEON_API_BASE_PATH__;
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(true);
     vi.mocked(getCurrentUserId).mockReturnValue(previousViewer);
     vi.mocked(currentWorkspaceAuthGeneration).mockReturnValue(++generation);
@@ -335,10 +335,10 @@ describe("Factory alternate reader role access", () => {
 
   it("keeps refusals across unidentified host remounts without accepting an old host's success", async () => {
     const projectId = "unidentified-server";
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue(null);
+    vi.mocked(getPantheonServerIdentity).mockReturnValue(null);
     vi.mocked(authenticatedFetch).mockResolvedValueOnce(Response.json({}, { status: 403 }));
     await expect(getFactorySettings(projectId)).rejects.toMatchObject({ status: 403 });
-    vi.mocked(getOmnigentHostGeneration).mockReturnValue(2);
+    vi.mocked(getPantheonHostGeneration).mockReturnValue(2);
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(true);
     let resolveResponse!: (response: Response) => void;
     vi.mocked(authenticatedFetch).mockReturnValueOnce(
@@ -347,7 +347,7 @@ describe("Factory alternate reader role access", () => {
       }),
     );
     const earlierRead = getFactorySettings(projectId);
-    vi.mocked(getOmnigentHostGeneration).mockReturnValue(3);
+    vi.mocked(getPantheonHostGeneration).mockReturnValue(3);
     resolveResponse(Response.json(snapshots.settings));
     await earlierRead;
     expect(factoryRoleAccessRefused(projectId, "settings")).toBe(true);

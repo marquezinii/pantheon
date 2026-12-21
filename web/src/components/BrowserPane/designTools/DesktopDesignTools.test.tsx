@@ -62,7 +62,7 @@ function fakeShell() {
         return {
           ok: true,
           session: `open_${openings}`,
-          frame: `omnigent-design-tools:open_${openings}`,
+          frame: `pantheon-design-tools:open_${openings}`,
         };
       }
       if (args.op === "capture") return capture();
@@ -82,7 +82,7 @@ function fakeShell() {
       };
     },
   };
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = bridge;
+  (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = bridge;
   return {
     bridge,
     calls,
@@ -176,7 +176,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   for (const frame of document.querySelectorAll("iframe")) frame.remove();
   document.documentElement.classList.remove("dark");
-  delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop;
 });
 
 describe("DesktopDesignTools: closing from the tool's bar", () => {
@@ -216,7 +216,7 @@ describe("DesktopDesignTools: the overlay", () => {
       renderTools();
       await open("Annotate an element");
       expect(shell.ops("start")).toEqual([expect.objectContaining({ input: true })]);
-      expect(overlays.open).toHaveBeenCalledWith("about:blank", "omnigent-design-tools:open_1");
+      expect(overlays.open).toHaveBeenCalledWith("about:blank", "pantheon-design-tools:open_1");
       const doc = overlays.opened[0]!.win.document;
       expect([...doc.head.querySelectorAll("style")].map((node) => node.textContent)).toContain(
         ".app-style-probe{color:red}",

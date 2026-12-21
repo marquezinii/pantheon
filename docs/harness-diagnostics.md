@@ -1,6 +1,6 @@
 # Native harness diagnostics
 
-`OMNIGENT_HARNESS_STDERR_ENABLED=1` enables the additional native diagnostic text
+`PANTHEON_HARNESS_STDERR_ENABLED=1` enables the additional native diagnostic text
 exports described here. The flag defaults off. `true`, `yes`, and `on` also
 enable them; unset, `0`, or other values disable them. Set it in the environment
 that launches the host or CLI; the host forwards it to runners. Existing
@@ -15,7 +15,7 @@ Codex exit-screen telemetry.
 | Harness | Diagnostic source | When exported |
 | --- | --- | --- |
 | Codex native | App-server stderr pipe; bounded terminal output on startup exit | Stderr continuously throughout the app-server lifetime; terminal evidence before startup cleanup |
-| Claude native | An Omnigent-owned Claude `--debug-file` | Continuously while the transcript forwarder runs, plus a bounded final drain on shutdown or launch failure |
+| Claude native | An Pantheon-owned Claude `--debug-file` | Continuously while the transcript forwarder runs, plus a bounded final drain on shutdown or launch failure |
 | OpenCode native | `opencode serve` stderr, with `--print-logs` added | Continuously throughout the server lifetime; the last lines are quoted in startup errors |
 
 The flag is shared across harnesses and lifecycle phases. Codex captures the
@@ -42,7 +42,7 @@ example, `password hunter2` is redacted, but `The password is hunter2` becomes
 diagnostics as potentially sensitive even after redaction.
 
 The captured text appears in the owning process's ordinary local logs, including
-runner logs under `~/.omnigent/logs/runner/`, and in structured event attributes.
+runner logs under `~/.pantheon/logs/runner/`, and in structured event attributes.
 It also reaches any configured debug-log or OpenTelemetry exporter. This flag
 does not enable an exporter or select a destination. When Codex capture is
 enabled, batched INFO diagnostics replace the per-line DEBUG stderr path so
@@ -60,7 +60,7 @@ masking, and cookie-value masking are confined to diagnostic sanitization.
 
 Enabled capture also configures the app-server's `RUST_LOG` filter. Without an
 explicit filter, Codex can retain useful diagnostics in its native local store
-while its stderr contains only the listener banner. Omnigent selects warnings
+while its stderr contains only the listener banner. Pantheon selects warnings
 plus targeted HTTP, engine-client, MCP, and tool-timing diagnostics:
 
 ```text
@@ -69,7 +69,7 @@ warn,codex_core::client=info,codex_core::tools::parallel=debug,codex_core::mcp=i
 
 An explicit subprocess `RUST_LOG` takes precedence, then a runner/CLI environment
 value, including an empty filter or `off`. For a host-managed session, add
-`RUST_LOG` to `OMNIGENT_RUNNER_ENV_PASSTHROUGH` if you want to forward a custom
+`RUST_LOG` to `PANTHEON_RUNNER_ENV_PASSTHROUGH` if you want to forward a custom
 host filter to the runner. Disabled capture does not inject or change the filter.
 Start a fresh host/session after changing its launch environment.
 
@@ -89,7 +89,7 @@ timestamped, payload-free MCP bridge phases to
 `<data-dir>/logs/mcp-bridge/bridge-<pid>-<timestamp>.log` and stderr, starting before
 the shared bridge imports; the first relay connection is recorded when a tool
 call makes it, since initialization and tool listing read local files.
-Standalone `omnigent codex` sessions do not produce this bridge startup trace.
+Standalone `pantheon codex` sessions do not produce this bridge startup trace.
 
 The HTTP targets cover both older `codex_client::default_client` and newer
 `codex_http_client` implementations; they do not enable transport-level body
@@ -168,7 +168,7 @@ decision. An unprobeable wrapper can still differ from that binary; this legacy
 ambiguity remains unresolved.
 
 On Codex 0.154+, a wrapper can forward permission settings after `codex --`.
-Omnigent applies those settings when it loads the saved thread and omits them
+Pantheon applies those settings when it loads the saved thread and omits them
 from the terminal's remote resume command. Arguments through `codex --` and
 wrapper arguments without this marker pass through verbatim.
 
@@ -227,7 +227,7 @@ classes. `native_launch_os_errno`, `native_launch_os_errno_name`, and
 chain. Missing fields mean unavailable evidence. These fields contain no raw
 exception messages, paths, arguments, or pane output.
 
-`native_launch_code_origin` identifies the last available Omnigent module,
+`native_launch_code_origin` identifies the last available Pantheon module,
 function, and line in the exception traceback, falling back to the available
 leaf when no framework frame exists. It names the launch operation without
 exporting its filesystem path; an exception without a traceback omits it.
@@ -402,7 +402,7 @@ The status can be synthesized from a runner-tunnel acknowledgement, so it does
 not establish that a corresponding HTTP request reached the server.
 
 Claude transcript entries marked `isApiErrorMessage` also produce INFO
-`native_failure_observed` events, correlated by Omnigent session/response ID and
+`native_failure_observed` events, correlated by Pantheon session/response ID and
 native record ID. These observations do not publish an additional failed status.
 Transcript observations are logged before delivery so a rejected upload still
 leaves evidence. Each text block has its own `failure_id`; count distinct IDs to
@@ -411,7 +411,7 @@ session ID and `native_record_id` when available; for affected sessions, count
 distinct session IDs.
 Hook and transcript observations have separate source identities: do not sum
 their counts as failed turns or copy a nearby request ID onto a hook failure.
-The ordinary log-envelope `request_id` may refer to an Omnigent event POST; it
+The ordinary log-envelope `request_id` may refer to an Pantheon event POST; it
 is not an inference request ID.
 
 Subagent hook failures suppressed by the existing parent-status guard produce
@@ -506,7 +506,7 @@ can finish draining, but the original launch failure is already in the logs.
 
 Claude owns disk rotation. In Claude 2.1.277, the custom debug file rotates near
 10 MiB to `<filename>.1`, retaining one predecessor (roughly 20 MiB total, with
-possible append overshoot). This is CLI-version-dependent, not an Omnigent disk
+possible append overshoot). This is CLI-version-dependent, not an Pantheon disk
 quota. The next enabled launch in the same bridge directory removes the prior
 owned file and its rotated predecessor. Other user debug files are never read
 or deleted.
@@ -516,14 +516,14 @@ or deleted.
 `opencode serve` writes its logs to its own file,
 `<bridge_dir>/xdg-data/opencode/log/opencode.log`, and leaves stderr empty.
 Enabled capture adds `--print-logs` to the server's arguments so those log lines
-reach stderr; a user-supplied `--print-logs` is kept as is. Omnigent drains the
+reach stderr; a user-supplied `--print-logs` is kept as is. Pantheon drains the
 pipe and exports the redacted lines through the same batched INFO path as Codex,
 as `harness_diagnostic_output` events with `harness=opencode-native` and
 `source_kind=opencode_serve_stderr`. If the server exits or never becomes ready,
 the startup error quotes a redacted excerpt of its last lines.
 
-When disabled, the server's stderr goes to `/dev/null` and Omnigent reads
-nothing. OpenCode's own log file is written either way; Omnigent never reads it.
+When disabled, the server's stderr goes to `/dev/null` and Pantheon reads
+nothing. OpenCode's own log file is written either way; Pantheon never reads it.
 ## Codex bridge availability
 
 When an input cannot be delivered because bridge state is unavailable, the
@@ -587,7 +587,7 @@ that pipe draining and shutdown remain responsive.
 The credential-free e2e test uses an isolated runner and synthetic Codex
 subprocess to verify delivery to the real local log and structured-log handler.
 The native runtime e2e test additionally uses an installed Codex CLI (or
-`OMNIGENT_CODEX_PATH`): it executes a real shell command, directs a model request
+`PANTHEON_CODEX_PATH`): it executes a real shell command, directs a model request
 at an unreachable loopback endpoint, and verifies engine HTTP diagnostics reach
 the structured sink before exit. It needs no credentials or external model
 service and checks the disabled control too. Another loopback provider returns
@@ -601,7 +601,7 @@ opt-out without file access, rotation, partial records, bounded shutdown,
 session attribution, and continued collection while forwarding is blocked.
 
 After installing the updated runtime, start a fresh host and Claude native
-session with `OMNIGENT_HARNESS_STDERR_ENABLED=1`. Run a normal prompt and filter
+session with `PANTHEON_HARNESS_STDERR_ENABLED=1`. Run a normal prompt and filter
 local logs or the configured debug-log sink by the exact session ID and
 `event_name = 'harness_diagnostic_output'`. Confirm `harness = 'claude-native'`,
 `source_kind = 'claude_debug_log'`, and diagnostic text. A fresh session with the
@@ -614,7 +614,7 @@ the session remains open, without requiring a startup timeout. A quiet stderr
 pipe produces no events. Setting the flag to `0` disables these INFO events.
 
 To check early failure, start a fresh opted-in session with
-`omnigent codex --omni-telemetry-invalid-flag`. Inspect that session's
+`pantheon codex --omni-telemetry-invalid-flag`. Inspect that session's
 `codex_thread_start_failed` or `terminal_exit_observed` records: expect exit
 status `2` and `unexpected argument` in `terminal_last_output`. A discovery
 failure should have `reason=terminal_exited`, not `timeout`. Repeat with capture

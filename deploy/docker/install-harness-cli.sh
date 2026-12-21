@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install-harness-cli.sh — install optional harness CLIs into an Omnigent host
+# install-harness-cli.sh — install optional harness CLIs into an Pantheon host
 # image, selected by harness NAME.
 #
 # The host image's default CLI set (claude / codex / pi via npm, plus pinned
@@ -8,7 +8,7 @@
 # harnesses it wants baked in — via the EXTRA_HARNESS_CLIS build-arg — instead
 # of forking the Dockerfile:
 #
-#   docker build -t omnigent-host:latest --target host \
+#   docker build -t pantheon-host:latest --target host \
 #                -f deploy/docker/Dockerfile \
 #                --build-arg EXTRA_HARNESS_CLIS="goose jcode opencode" .
 #
@@ -23,7 +23,7 @@
 # Several harness CLIs are not npm packages at all (goose and jcode ship
 # single-binary vendor installers), and for the npm ones the row carries the
 # right package and default pin (e.g. opencode → @opencode/cli@2.0.32, mirroring
-# omnigent/onboarding/harness_install.py — keep the two in sync). An unknown
+# pantheon/onboarding/harness_install.py — keep the two in sync). An unknown
 # name fails the build loudly instead of npm-installing an unrelated package
 # that happens to share the name.
 #
@@ -36,13 +36,13 @@
 # managed-sandbox session; images without a `sandbox` user, like UBI, skip it).
 #
 # Supported rows — the CLI-gated harnesses NOT in the default image set (the
-# canonical list is _HARNESS_INSTALL in omnigent/onboarding/harness_install.py):
+# canonical list is _HARNESS_INSTALL in pantheon/onboarding/harness_install.py):
 #   opencode  → npm @opencode/cli (default pin 2.0.32, as harness_install.py)
 #   qwen      → npm @qwen-code/qwen-code
 #   goose     → vendor installer (aaif-goose/goose download_cli.sh), default
 #               pin 1.38.0 (mirroring _GOOSE_MIN_VERSION)
 #   jcode     → vendor installer (1jehuang/jcode install.sh) — jcode is a
-#               builtin harness (omnigent/acp_cli_harnesses.py); a managed
+#               builtin harness (pantheon/acp_cli_harnesses.py); a managed
 #               deployment still needs the binary on the host's PATH, since
 #               the sandbox cannot run the installer at session start
 #   cursor    → vendor installer (cursor.com/install) — always fetches the

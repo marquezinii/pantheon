@@ -79,7 +79,7 @@ guardrails:
     spawn_bounds:
       type: function
       function:
-        path: omnigent.policies.builtins.orchestration.spawn_bounds
+        path: pantheon.policies.builtins.orchestration.spawn_bounds
         arguments:
           max_dispatches_per_turn: {cap}
 

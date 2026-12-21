@@ -16,14 +16,14 @@ import sqlalchemy as sa
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from omnigent.db.db_models import SqlProjectTicket, SqlProjectTicketSession
-from omnigent.errors import OmnigentError
-from omnigent.factory import ticket_store, tickets
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.server import github_pr_status
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.stores.project_store.access import Grant, Page
+from pantheon.db.db_models import SqlProjectTicket, SqlProjectTicketSession
+from pantheon.errors import PantheonError
+from pantheon.factory import ticket_store, tickets
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from pantheon.server import github_pr_status
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.stores.project_store.access import Grant, Page
 
 # Reuse the existing ASGI server fixtures.
 from tests._helpers.statements import recorded_statements
@@ -189,7 +189,7 @@ async def test_shared_roles_hold_their_levels_and_owner_gates(board: Any, db_uri
 
 
 async def test_follow_up_uses_source_owner_with_fresh_approvals(board: Any, db_uri: str) -> None:
-    from omnigent.factory.work_rules import software_template, work_rules_fingerprint
+    from pantheon.factory.work_rules import software_template, work_rules_fingerprint
 
     board.factory.settings.update(
         board.project,
@@ -232,10 +232,10 @@ async def test_follow_up_uses_source_owner_with_fresh_approvals(board: Any, db_u
     assert board.factory.tickets.count_project_tickets(board.project) == before
 
     board.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,factory_owner_handoffs"}
+        {"PANTHEON_FEATURES": "factory,factory_owner_handoffs"}
     )
     await call("POST", f"/{source['id']}/owner", owner_id=BOB, expected_owner_id=ALICE)
-    board.app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+    board.app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
     agent = _from_agent(db_uri, ALICE)
     follow_up = await call(
         "POST",
@@ -341,7 +341,7 @@ async def test_follow_up_uses_source_owner_with_fresh_approvals(board: Any, db_u
     deliberate_gates = await call("GET", f"/{deliberate['id']}/sign-offs")
     assert {gate["key"] for gate in deliberate_gates["pending"]} == {"product-ok"}
     # Approval rules need only the persisted requester and labels, not provenance.
-    from omnigent.factory.signoffs import pending_sign_offs
+    from pantheon.factory.signoffs import pending_sign_offs
 
     for item, expected in ((automatic, {"risk-ok"}), (deliberate, {"product-ok"})):
         stored = board.factory.tickets.get_ticket(board.project, item["id"])
@@ -422,7 +422,7 @@ async def test_ticket_owner_handoff_preserves_requester_and_rejects_stale_or_rev
     assert (await call("GET", path))["owner_id"] == ALICE
     assert (await call("GET", path + "/events"))["data"] == before
     board.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,factory_owner_handoffs"}
+        {"PANTHEON_FEATURES": "factory,factory_owner_handoffs"}
     )
     assert await handoffs_available()
     candidates = await call("GET", "/owner-candidates?limit=1")
@@ -458,7 +458,7 @@ async def test_ticket_owner_handoff_preserves_requester_and_rejects_stale_or_rev
         )
     assert handed_back["owner_id"] == ALICE
     await call("POST", path + "/owner", **change)
-    board.app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+    board.app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
     assert not await handoffs_available()
     await call("POST", path + "/owner", owner_id=ALICE, expected_owner_id=BOB, status=404)
     await call("PATCH", path, title="Edited by requester", stage_id="in_progress")
@@ -466,7 +466,7 @@ async def test_ticket_owner_handoff_preserves_requester_and_rejects_stale_or_rev
     reread = await call("GET", path)
     assert reread["owner_id"] == BOB and reread["requested_by"] == ALICE
     board.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,factory_owner_handoffs"}
+        {"PANTHEON_FEATURES": "factory,factory_owner_handoffs"}
     )
     project = board.factory.project(board.project)
     assert project is not None
@@ -861,7 +861,7 @@ async def test_number_search_puts_the_named_ticket_first_without_longer_numbers(
     plain = await call("GET", f"/search?q=T-{number}&limit=1")
     old_mark = _main_search_mark(board.project, f"t-{number}", ALICE)
     for refused, fingerprint in ((first, old_mark), (plain, None)):
-        with pytest.raises(OmnigentError):
+        with pytest.raises(PantheonError):
             tickets._store_cursor(refused["next_cursor"], fingerprint)
     await call("GET", f"/search?q=T-{number}", user=AS_BOB, status=404)
 
@@ -904,7 +904,7 @@ async def test_number_search_continues_an_older_servers_cursor_without_skipping(
             delivered += [item["id"] for item in page["data"]]
             if cursor := page["next_cursor"]:
                 # Every cursor this server hands out is one an older server refuses.
-                with pytest.raises(OmnigentError):
+                with pytest.raises(PantheonError):
                     tickets._store_cursor(cursor, old_mark)
         assert delivered == matches, filtered
 
@@ -1077,7 +1077,7 @@ async def test_storage_errors_keep_status_retry_advice_and_private_text_separate
     board: Any, caplog: Any, unavailable: bool, wrapped: bool
 ) -> None:
     """Guards HTTP storage-failure privacy; driver errors cross several translation layers."""
-    from omnigent.db.envelope import EnvelopeCipherUnavailableError, EnvelopeDecodeError
+    from pantheon.db.envelope import EnvelopeCipherUnavailableError, EnvelopeDecodeError
 
     def fail(_conn: Any, _cursor: Any, sql: str, *_args: Any) -> None:
         if sql.lstrip().upper().startswith("SELECT") and "FROM project_tickets" in sql:
@@ -1168,8 +1168,8 @@ async def test_kind_grouping_pages_counts_and_gates(
     """Guards paging, action intersections, legacy NULLs and critical grouping security gates."""
     from urllib.parse import urlencode
 
-    from omnigent.db.db_models import SqlProject, SqlProjectTicket, workspace_scope
-    from omnigent.stores.project_store.sqlalchemy_store import decode_config, encode_config
+    from pantheon.db.db_models import SqlProject, SqlProjectTicket, workspace_scope
+    from pantheon.stores.project_store.sqlalchemy_store import decode_config, encode_config
 
     call = board.request
     needs = {"needs": "you", "needs_input": "input"}.get(scenario)
@@ -1185,7 +1185,7 @@ async def test_kind_grouping_pages_counts_and_gates(
                 board.project, actor_user_id=ALICE, changes={"enabled": False}
             )
         elif scenario == "flag_off":
-            board.app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+            board.app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": ""})
         for endpoint in endpoints:
             with recorded_statements(db_uri) as statements:
                 await call(
@@ -1457,8 +1457,8 @@ async def test_cleanup_request_stops_at_its_batch_cap(
     board: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Cleanup stops at its batch cap and reports more work for oversized ticket histories."""
-    from omnigent.db.db_models import SqlProjectTicketEvent
-    from omnigent.factory import ticket_routes
+    from pantheon.db.db_models import SqlProjectTicketEvent
+    from pantheon.factory import ticket_routes
 
     # Isolate the batch cap from the independent deadline on slower databases.
     monkeypatch.setattr(ticket_routes, "DELETE_REQUEST_SECONDS", 3600.0)
@@ -1506,12 +1506,12 @@ async def test_list_card_status_preserves_session_privacy(
     expect_respond: bool,
 ) -> None:
     """Guards four-session truncation, independent access and Respond against the panel rules."""
-    from omnigent.db.db_models import SqlConversation, SqlProjectTicketSession
-    from omnigent.db.utils import get_or_create_engine, now_epoch
-    from omnigent.factory.ticket_store import EventActor
-    from omnigent.server.auth import SharingMode
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.db.db_models import SqlConversation, SqlProjectTicketSession
+    from pantheon.db.utils import get_or_create_engine, now_epoch
+    from pantheon.factory.ticket_store import EventActor
+    from pantheon.server.auth import SharingMode
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
     from tests.server.test_project_access_provider import _seed_session
 
     sessions = SqlAlchemyConversationStore(db_uri)
@@ -1637,7 +1637,7 @@ async def test_list_card_status_preserves_session_privacy(
 )
 async def test_list_card_wait_contract(board: Any, reason: Any, waiting: Any, kind: Any) -> None:
     """Guards persisted ask routing and precedence across the public list/detail boundary."""
-    from omnigent.factory.ticket_store import EventActor
+    from pantheon.factory.ticket_store import EventActor
 
     labels = [{"key": "needs-human"}] if reason else []
     if waiting is not None:
@@ -1702,9 +1702,9 @@ async def test_list_card_stall_clock_follows_the_scanner(
     board: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, scenario: str
 ) -> None:
     """Guards the card's stall clock: the scanner's activity signal, skipping its own reminders."""
-    from omnigent.factory.assignees import identity_assignee
-    from omnigent.factory.board_scan import SYSTEM_ACTOR, SYSTEM_MESSAGE_PREFIX
-    from omnigent.factory.ticket_store import EventActor
+    from pantheon.factory.assignees import identity_assignee
+    from pantheon.factory.board_scan import SYSTEM_ACTOR, SYSTEM_MESSAGE_PREFIX
+    from pantheon.factory.ticket_store import EventActor
 
     real_now = ticket_store.now_epoch
     long_ago = real_now() - 3 * 3600
@@ -1729,8 +1729,8 @@ async def test_list_card_stall_clock_follows_the_scanner(
     if scenario == "moving":
         await board.request("POST", f"/{ticket.id}/comments", text="Still on it")
     if scenario in ("subagents", "failed-background", "overflow"):
-        from omnigent.db.utils import now_epoch
-        from omnigent.stores.conversation_store.sqlalchemy_store import (
+        from pantheon.db.utils import now_epoch
+        from pantheon.stores.conversation_store.sqlalchemy_store import (
             SqlAlchemyConversationStore,
         )
         from tests.server.test_project_access_provider import _seed_session
@@ -1790,8 +1790,8 @@ async def test_list_card_stall_clock_follows_the_scanner(
 
 async def test_list_card_stall_reads_stay_flat_as_the_page_grows(board: Any, db_uri: str) -> None:
     """Guards the stall clock's read budget: a page costs the same reads at one card or many."""
-    from omnigent.factory.assignees import identity_assignee
-    from omnigent.factory.ticket_store import EventActor
+    from pantheon.factory.assignees import identity_assignee
+    from pantheon.factory.ticket_store import EventActor
 
     role = board.factory.identities.create_identity(
         board.project, actor_user_id=ALICE, name="Builder"
@@ -1823,7 +1823,7 @@ async def test_list_card_stall_reads_stay_flat_as_the_page_grows(board: Any, db_
     # One Lead check and one role lookup. The stall check reuses the roles.
     assert sum("project_identities" in sql for sql in one_card) == 2, one_card
     # The stall clock's whole cost is its one batched activity read, as the PR promises.
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
     SqlAlchemyProjectStore(db_uri).update(
         board.project, user_id=ALICE, config={"reliability": {"enabled": False}}
@@ -1838,11 +1838,11 @@ async def test_list_card_query_budget_is_constant(
     board: Any, db_uri: str, count: int, access_mode: str
 ) -> None:
     """Guards cold permission and page-size budgets after one-time schema discovery."""
-    from omnigent.db.utils import now_epoch
-    from omnigent.factory.ticket_store import EventActor
-    from omnigent.server.auth import LEVEL_OWNER, SharingMode
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.db.utils import now_epoch
+    from pantheon.factory.ticket_store import EventActor
+    from pantheon.server.auth import LEVEL_OWNER, SharingMode
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
     from tests._helpers.statements import recorded_statements
     from tests.server.test_project_access_provider import AGENT_ID, _seed_session
 
@@ -1923,11 +1923,11 @@ async def test_list_card_session_facts_follow_live_read_access(
     board: Any, db_uri: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Guards activity disclosure as grants, sharing restrictions and session scope change."""
-    from omnigent.db.db_models import SqlConversation
-    from omnigent.db.utils import get_or_create_engine, now_epoch
-    from omnigent.server.auth import LEVEL_OWNER, RESERVED_USER_PUBLIC, SharingMode
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.db.db_models import SqlConversation
+    from pantheon.db.utils import get_or_create_engine, now_epoch
+    from pantheon.server.auth import LEVEL_OWNER, RESERVED_USER_PUBLIC, SharingMode
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
     from tests.server.test_project_access_provider import AGENT_ID, _seed_session
 
     _seed_session(db_uri, ALICE)
@@ -1955,7 +1955,7 @@ async def test_list_card_session_facts_follow_live_read_access(
     for pending, error, expected in ((0, "error", "error"), (1, "", "waiting for approval")):
         sessions.set_pending_elicitation_count(session.id, pending)
         sessions.set_labels(
-            session.id, {"omnigent.latest_activity_error": error}, updated_at=now - 3600
+            session.id, {"pantheon.latest_activity_error": error}, updated_at=now - 3600
         )
         sessions.set_session_live_status(session.id, "idle")
         sessions.touch_runner_liveness(["facts-runner"], now)
@@ -1965,7 +1965,7 @@ async def test_list_card_session_facts_follow_live_read_access(
         assert listed["card_status"]["agents"][0]["state"] == expected
     sessions.set_pending_elicitation_count(session.id, 0)
     sessions.set_session_live_status(session.id, "running")
-    sessions.set_labels(session.id, {"omnigent.latest_activity_error": ""}, updated_at=now - 3600)
+    sessions.set_labels(session.id, {"pantheon.latest_activity_error": ""}, updated_at=now - 3600)
     sessions.touch_runner_liveness(["facts-runner"], now_epoch())
     unknown = {
         "session_id": session.id,
@@ -2006,7 +2006,7 @@ async def test_list_card_session_facts_follow_live_read_access(
     sessions.update_conversation(session.id, archived=False)
 
     # A failed hydration must neither drop the list nor log private cipher diagnostics.
-    from omnigent.db.envelope import EnvelopeCipherUnavailableError, EnvelopeDecodeError
+    from pantheon.db.envelope import EnvelopeCipherUnavailableError, EnvelopeDecodeError
 
     diagnostic = "private-cipher-diagnostic-example"
     for failure, expected_class in (
@@ -2060,14 +2060,14 @@ async def test_list_card_session_facts_follow_live_read_access(
         records = [
             record
             for record in caplog.records
-            if record.name == "omnigent.factory.ticket_card_status"
+            if record.name == "pantheon.factory.ticket_card_status"
         ]
         assert records and all(record.exc_info is None for record in records)
         # Keep the safe diagnostic useful without exposing the nested exception or its message.
         assert all(f"({expected_class})" in record.getMessage() for record in records)
 
     # Ask decryption remains a route error, distinct from best-effort agent hydration.
-    from omnigent.factory.ticket_store import EventActor
+    from pantheon.factory.ticket_store import EventActor
 
     asked = board.factory.tickets.create_ticket(
         board.project,
@@ -2137,9 +2137,9 @@ async def test_linked_status_dispatch_keeps_public_gitlab_reads_isolated(
     import httpx
     import respx
 
-    from omnigent.connections.github import GithubConnectionStore
-    from omnigent.factory import gitlab_status
-    from omnigent.server.github_app import GitHubTokenSet
+    from pantheon.connections.github import GithubConnectionStore
+    from pantheon.factory import gitlab_status
+    from pantheon.server.github_app import GitHubTokenSet
     from tests.server.test_github_store import SecretBox
 
     gitlab_status._cache.clear()
@@ -2150,7 +2150,7 @@ async def test_linked_status_dispatch_keeps_public_gitlab_reads_isolated(
         github_user_id=7,
         tokens=GitHubTokenSet("caller-github-token", None, None, None, "repo"),
     )
-    monkeypatch.setenv("OMNIGENT_GIT_PROVIDER_GITLAB_HOSTS", "gitlab.example.test:8443")
+    monkeypatch.setenv("PANTHEON_GIT_PROVIDER_GITLAB_HOSTS", "gitlab.example.test:8443")
     monkeypatch.setenv("GITLAB_TOKEN", "unused-host-token")
     github_pr_status.clear_cache()
     call = board.request
@@ -2269,10 +2269,10 @@ async def test_public_gitlab_pipeline_summary_and_retry_grid(
     import httpx
     import respx
 
-    from omnigent.factory import gitlab_status
+    from pantheon.factory import gitlab_status
 
     gitlab_status._cache.clear()
-    monkeypatch.setenv("OMNIGENT_GIT_PROVIDER_GITLAB_HOSTS", "")
+    monkeypatch.setenv("PANTHEON_GIT_PROVIDER_GITLAB_HOSTS", "")
     states = [
         "success",
         "failed",
@@ -2335,12 +2335,12 @@ async def test_board_action_filters_page_and_count_the_same_asks(
     encrypted: bool,
 ) -> None:
     """Guards caller-relative paging and clearing across real routes, lanes and ask events."""
-    from omnigent.db.db_models import SqlProjectTicket
-    from omnigent.factory.access import FactoryCaller
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.db.db_models import SqlProjectTicket
+    from pantheon.factory.access import FactoryCaller
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
     if encrypted:
-        from omnigent.db import envelope
+        from pantheon.db import envelope
         from tests.db.test_envelope import _BatchCipher
 
         monkeypatch.setitem(envelope._ciphers, "factory", _BatchCipher())
@@ -2573,7 +2573,7 @@ async def test_board_action_filter_totals_are_proved_within_one_budget(
     racing: bool,
 ) -> None:
     """Guards sparse-page and shared-budget counts; a hundred observed matches is not 100+."""
-    from omnigent.db.db_models import SqlProjectTicket
+    from pantheon.db.db_models import SqlProjectTicket
 
     call = board.request
     seed = await call("POST", title="Seed")
@@ -2700,8 +2700,8 @@ async def test_pinned_result_read_grid(
     board: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, server: Any, case: str, state: str
 ) -> None:
     """Guards encrypted lifecycle selection, privacy and fixed query cost across real routes."""
-    from omnigent.db import envelope
-    from omnigent.db.db_models import SqlProjectTicket, SqlProjectTicketEvent
+    from pantheon.db import envelope
+    from pantheon.db.db_models import SqlProjectTicket, SqlProjectTicketEvent
     from tests.db.test_envelope import _BatchCipher
 
     cipher = _BatchCipher()

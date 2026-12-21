@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { spaceOpenIsInApp, useSpaceNavigate } from "./spaceNavigation";
 
-describe("whether a space page was opened from inside Omnigent", () => {
-  it("is true for an open from inside Omnigent", () => {
+describe("whether a space page was opened from inside Pantheon", () => {
+  it("is true for an open from inside Pantheon", () => {
     expect(spaceOpenIsInApp({ key: "k1", state: null })).toBe(true);
   });
 
@@ -30,7 +30,7 @@ describe("opening pages from space code", () => {
     });
   }
 
-  it("opens another space as an open from inside Omnigent", () => {
+  it("opens another space as an open from inside Pantheon", () => {
     const { result } = setup();
     act(() => result.current.navigate("/space/board?x=1"));
     expect(result.current.location.pathname).toBe("/space/board");

@@ -87,7 +87,7 @@ function workspaceFileUrl(
  * when media must be fetched through the authenticated transport instead.
  *
  * A `<video src>` load sends no request headers, so the session host's routing
- * key rides `?omnigent_slice_key=`, as the terminal attach WebSocket does. A
+ * key rides `?pantheon_slice_key=`, as the terminal attach WebSocket does. A
  * host already proven to route keyless is left unkeyed. With the host unknown,
  * returns null so the load goes through `authenticatedFetch`, which recovers
  * from a wrong-replica miss.
@@ -100,7 +100,7 @@ export function workspaceFileMediaUrl(conversationId: string, path: string): str
   const query: Record<string, string> = { download: "true" };
   const hostId = getSessionHost(conversationId);
   if (isHostRoutingEnabled() && hostId === null) return null;
-  if (hostId && !isHostKeyless(hostId)) query.omnigent_slice_key = hostId;
+  if (hostId && !isHostKeyless(hostId)) query.pantheon_slice_key = hostId;
   return resolveMediaUrl(workspaceFileUrl(conversationId, path, query));
 }
 
@@ -156,7 +156,7 @@ export async function fetchFileContentViaRest(
   const res = await authenticatedFetch(workspaceFileUrl(conversationId, path, query), { signal });
   if (!res.ok) throw new ApiError(`${res.status} ${res.statusText}`, res.status, null);
   // Older servers ignore scope; automatic previews must fail closed there.
-  if (query.scope && res.headers.get("X-Omnigent-File-Scope") !== query.scope) {
+  if (query.scope && res.headers.get("X-Pantheon-File-Scope") !== query.scope) {
     throw new Error("Workspace-constrained file reads are unavailable");
   }
   return (await res.json()) as FileContentResponse;

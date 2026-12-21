@@ -9,15 +9,15 @@ from typing import Any
 
 import pytest
 
-from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-from omnigent.host.frames import HostLaunchRunnerFrame, decode_host_frame
-from omnigent.inference_config import inference_config_scope
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.factory.identity_store import SqlAlchemyProjectIdentityStore
+from pantheon.host.frames import HostLaunchRunnerFrame, decode_host_frame
+from pantheon.inference_config import inference_config_scope
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.session import bundle_files
 from tests.server.routes import test_factory_identity_sessions as sessions
 from tests.server.routes.test_factory_routes import ALICE, AS_ALICE, AS_BOB, BOB, _share

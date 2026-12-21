@@ -6,7 +6,7 @@ import logging
 
 import pytest
 
-from omnigent.runner.native import orchestration
+from pantheon.runner.native import orchestration
 
 
 @pytest.mark.parametrize("wrapped", [False, True])

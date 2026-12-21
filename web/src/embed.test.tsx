@@ -8,7 +8,7 @@ import { transform } from "lightningcss";
 import { parse, type Rule } from "postcss";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { scopeCss } from "../vite.embed.config";
-import { OmnigentApp } from "./embed";
+import { PantheonApp } from "./embed";
 import { getEmbedRoot } from "./lib/host";
 import { authenticatedFetch } from "./lib/identity";
 
@@ -82,13 +82,13 @@ describe("macOS Electron embed", () => {
     ["Windows Electron", "Windows NT 10.0", true, false],
   ])("scopes window chrome correctly in %s", (_name, platform, electron, expected) => {
     vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(`Mozilla/5.0 (${platform})`);
-    vi.stubGlobal("omnigentDesktop", electron ? { kind: "electron" } : undefined);
+    vi.stubGlobal("pantheonDesktop", electron ? { kind: "electron" } : undefined);
     const { container, getByRole } = render(
       <MemoryRouter>
-        <OmnigentApp fetcher={fetcher} />
+        <PantheonApp fetcher={fetcher} />
       </MemoryRouter>,
     );
-    const scope = container.querySelector(".omnigent-app")!;
+    const scope = container.querySelector(".pantheon-app")!;
     expect(scope.getAttribute("data-electron-mac")).toBe(expected ? "true" : null);
     expect(document.documentElement).not.toHaveAttribute("data-electron-mac");
     // Every desktop app keeps the desktop layout, so the marker isn't macOS-only.
@@ -147,7 +147,7 @@ describe("embed color scheme", () => {
   ])("re-applies the foreground color on the %s portal root", (_name, isDarkMode) => {
     render(
       <MemoryRouter>
-        <OmnigentApp fetcher={fetcher} isDarkMode={isDarkMode} />
+        <PantheonApp fetcher={fetcher} isDarkMode={isDarkMode} />
       </MemoryRouter>,
     );
 
@@ -159,7 +159,7 @@ describe("embed color scheme", () => {
   // Native embeds need both scoped styles and the app surface's stacking context.
   it("keeps the native embed restart notice inside the themed app scope", async () => {
     vi.useFakeTimers();
-    vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+    vi.stubGlobal("pantheonDesktop", { kind: "electron" });
     const error = new TypeError("Failed to fetch");
     const restartFetcher = async (input: RequestInfo | URL) => {
       if (String(input).includes("/v1/restart-probe")) throw error;
@@ -167,7 +167,7 @@ describe("embed color scheme", () => {
     };
     const { getByText } = render(
       <MemoryRouter>
-        <OmnigentApp fetcher={restartFetcher} isDarkMode />
+        <PantheonApp fetcher={restartFetcher} isDarkMode />
       </MemoryRouter>,
     );
     await act(async () => {
@@ -177,8 +177,8 @@ describe("embed color scheme", () => {
         ),
       );
     });
-    const notice = getByText("Omnigent is restarting. Your session will resume shortly.");
-    expect(notice.closest(".omnigent-app")).not.toBeNull();
+    const notice = getByText("Pantheon is restarting. Your session will resume shortly.");
+    expect(notice.closest(".pantheon-app")).not.toBeNull();
     expect(getEmbedRoot()).toContainElement(notice);
   });
 });
@@ -187,7 +187,7 @@ describe("embedded theme selection", () => {
   function app(isDarkMode: boolean) {
     return (
       <MemoryRouter>
-        <OmnigentApp fetcher={fetcher} isDarkMode={isDarkMode} />
+        <PantheonApp fetcher={fetcher} isDarkMode={isDarkMode} />
       </MemoryRouter>
     );
   }
@@ -233,7 +233,7 @@ describe("embedded theme selection", () => {
 
   it("follows OS changes in Electron and syncs explicit choices to native chrome", () => {
     const setColorScheme = vi.fn();
-    vi.stubGlobal("omnigentDesktop", { kind: "electron", setColorScheme });
+    vi.stubGlobal("pantheonDesktop", { kind: "electron", setColorScheme });
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const listeners = new Set<NonNullable<Parameters<MediaQueryList["addListener"]>[0]>>();
     let systemDark = true;
@@ -273,11 +273,11 @@ describe("mobile app embed target scope", () => {
   it.each(["ios", "android", "electron", "browser"])(
     "contains portaled controls without marking the host in %s",
     (kind) => {
-      vi.stubGlobal("omnigentNative", kind === "ios" || kind === "android" ? { kind } : undefined);
-      vi.stubGlobal("omnigentDesktop", kind === "electron" ? { kind } : undefined);
+      vi.stubGlobal("pantheonNative", kind === "ios" || kind === "android" ? { kind } : undefined);
+      vi.stubGlobal("pantheonDesktop", kind === "electron" ? { kind } : undefined);
       const { getByRole } = render(
         <MemoryRouter>
-          <OmnigentApp fetcher={fetcher} />
+          <PantheonApp fetcher={fetcher} />
         </MemoryRouter>,
       );
       const root = getEmbedRoot()!;
@@ -319,8 +319,8 @@ describe("scopeCss highlight selectors", () => {
 
   it("keeps other highlight names and ::selection scoped to the embed", () => {
     expect(scopedSelectors("::highlight(host-search)")).toEqual([
-      ".omnigent-app ::highlight(host-search)",
+      ".pantheon-app ::highlight(host-search)",
     ]);
-    expect(scopedSelectors("::selection")).toEqual([".omnigent-app ::selection"]);
+    expect(scopedSelectors("::selection")).toEqual([".pantheon-app ::selection"]);
   });
 });

@@ -11,10 +11,10 @@ from typing import Any, cast
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.runtime import session_stream
-from omnigent.server.routes import sessions
-from omnigent.server.routes._sessions import orchestration
+from pantheon.entities import Conversation
+from pantheon.runtime import session_stream
+from pantheon.server.routes import sessions
+from pantheon.server.routes._sessions import orchestration
 
 _TASK_TIMEOUT_S = 10.0
 _RUNNER = "runner-idle-shutdown"

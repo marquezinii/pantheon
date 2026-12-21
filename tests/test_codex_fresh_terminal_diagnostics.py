@@ -17,7 +17,7 @@ import pytest
 from _pytest.junitxml import LogXML
 from _pytest.reports import TestReport as _TestReport
 
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     CodexNativeBridgeStateRead,
 )

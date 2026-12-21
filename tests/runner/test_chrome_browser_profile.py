@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from omnigent.runner import chrome_browser_profile
-from omnigent.runner.chrome_browser_profile import (
+from pantheon.runner import chrome_browser_profile
+from pantheon.runner.chrome_browser_profile import (
     CHROME_BROWSER_PROFILE_SETUP_ENV,
     ChromeBrowserProfileSetup,
     ProfileStateReader,
@@ -22,7 +22,7 @@ from omnigent.runner.chrome_browser_profile import (
     parse_profile_setup,
     profile_status,
 )
-from omnigent.runner.chrome_browser_state import (
+from pantheon.runner.chrome_browser_state import (
     SETUP_FAILED,
     SETUP_RUNNING,
     ChromeBrowserSetup,
@@ -201,7 +201,7 @@ def test_an_invalid_setting_turns_the_feature_off_with_one_warning(
 ) -> None:
     # CEL raises the process-wide limit; the nested regex needs Python's default limit.
     sys.setrecursionlimit(1000)
-    with caplog.at_level(logging.WARNING, logger="omnigent.runner.chrome_browser_profile"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.runner.chrome_browser_profile"):
         assert parse_profile_setup(raw) is None
         assert parse_profile_setup(raw) is None
 
@@ -243,7 +243,7 @@ def test_unknown_setting_keys_are_logged_once_without_values(
         {"setup_start_url": "https://example.com/", "needs_setup_pattern": ["https://x/.*"]}
     )
 
-    with caplog.at_level(logging.INFO, logger="omnigent.runner.chrome_browser_profile"):
+    with caplog.at_level(logging.INFO, logger="pantheon.runner.chrome_browser_profile"):
         setting = parse_profile_setup(raw)
         assert parse_profile_setup(raw) is setting
 

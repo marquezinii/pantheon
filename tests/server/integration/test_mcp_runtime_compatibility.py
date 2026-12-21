@@ -5,13 +5,13 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.host.frames import CAP_MCP_REGISTRY
-from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-from omnigent.runtime import get_agent_store, get_conversation_store
-from omnigent.server.auth import RESERVED_USER_LOCAL
-from omnigent.server.runtime_compatibility import registry_services, require_runtime_support
-from omnigent.spec.types import AgentSpec, MCPServerConfig
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.host.frames import CAP_MCP_REGISTRY
+from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
+from pantheon.runtime import get_agent_store, get_conversation_store
+from pantheon.server.auth import RESERVED_USER_LOCAL
+from pantheon.server.runtime_compatibility import registry_services, require_runtime_support
+from pantheon.spec.types import AgentSpec, MCPServerConfig
 from tests.server.helpers import build_agent_bundle, create_test_session
 from tests.server.integration.test_mcp_registry import launch_registry as launch_registry
 from tests.server.integration.test_session_host_launch import app as app
@@ -48,9 +48,9 @@ async def test_reconnect_refuses_before_changing_binding(
     assert store.get_conversation(sid).runner_id == "previous-runner"
     assert not capture.launches
 
-    from omnigent.server.routes._sessions.helpers import _launch_runner_on_host_impl
+    from pantheon.server.routes._sessions.helpers import _launch_runner_on_host_impl
 
-    with pytest.raises(OmnigentError, match="MCP registry support"):
+    with pytest.raises(PantheonError, match="MCP registry support"):
         await _launch_runner_on_host_impl(
             store.get_conversation(sid),
             store,
@@ -96,12 +96,12 @@ async def test_new_host_does_not_mask_old_runner_when_editing(
 async def test_managed_incompatible_host_settles_launch_and_cleans_up(
     client, app, launch_registry, register_worktree_host, monkeypatch, relaunch
 ):
-    from omnigent.server.managed_hosts import (
+    from pantheon.server.managed_hosts import (
         ManagedHostLaunch,
         ManagedLaunchTracker,
         parse_sandbox_config,
     )
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     capture = register_worktree_host(capabilities=[])
     session = await create_test_session(client)
@@ -115,7 +115,7 @@ async def test_managed_incompatible_host_settles_launch_and_cleans_up(
     tracker = ManagedLaunchTracker()
     tracker.begin(sid)
     terminate = AsyncMock()
-    monkeypatch.setattr("omnigent.server.managed_hosts.terminate_managed_host", terminate)
+    monkeypatch.setattr("pantheon.server.managed_hosts.terminate_managed_host", terminate)
     await orchestration._bind_and_launch_managed_runner(
         session_id=sid,
         managed=ManagedHostLaunch(_HOST_ID, _SOURCE_REPO),
@@ -138,8 +138,8 @@ async def test_managed_incompatible_host_settles_launch_and_cleans_up(
 
 
 async def test_registry_checks_include_nested_agents_and_preserve_replica_routing():
-    from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-    from omnigent.server.host_registry import HostRegistry
+    from pantheon.runner.transports.ws_tunnel.registry import TunnelRegistry
+    from pantheon.server.host_registry import HostRegistry
 
     spec = AgentSpec(
         spec_version=1,
@@ -154,7 +154,7 @@ async def test_registry_checks_include_nested_agents_and_preserve_replica_routin
     )
     router = Mock()
     router.host_is_on_another_replica.return_value = True
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         require_runtime_support(
             registry_services(spec),
             host_id="remote-host",
@@ -178,8 +178,8 @@ async def test_bundle_edit_is_guarded_and_removing_registry_service_is_allowed(
     ).status_code == 200
     import yaml
 
-    from omnigent.server.routes.session_mcp_servers import _tar_gz_dir
-    from omnigent.spec import extract_safe
+    from pantheon.server.routes.session_mcp_servers import _tar_gz_dir
+    from pantheon.spec import extract_safe
 
     root = tmp_path / "authored"
     extract_safe(build_agent_bundle("test-agent"), root)
@@ -210,7 +210,7 @@ async def test_bundle_edit_is_guarded_and_removing_registry_service_is_allowed(
 async def test_guards_use_app_stores_without_runtime_globals(
     client, app, launch_registry, register_worktree_host, monkeypatch
 ):
-    from omnigent.runtime import _globals
+    from pantheon.runtime import _globals
 
     register_worktree_host(capabilities=[])
     plain = await create_test_session(client, name="plain-agent")
@@ -237,9 +237,9 @@ async def test_guards_use_app_stores_without_runtime_globals(
             host = app.state.host_registry.get(_HOST_ID)
             await app.state.host_registry.admit_launch(host, plain["id"])
             app.state.runner_router.require_runtime_support(store.get_conversation(plain["id"]))
-            with pytest.raises(OmnigentError, match="MCP registry support"):
+            with pytest.raises(PantheonError, match="MCP registry support"):
                 await app.state.host_registry.admit_launch(host, sid)
-            with pytest.raises(OmnigentError, match="MCP registry support"):
+            with pytest.raises(PantheonError, match="MCP registry support"):
                 app.state.runner_router.require_runtime_support(store.get_conversation(sid))
     finally:
         app.state.tunnel_registry.deregister("old-runner", session=connection)
@@ -248,7 +248,7 @@ async def test_guards_use_app_stores_without_runtime_globals(
 async def test_native_ensure_rechecks_reconnected_runner(
     client, app, launch_registry, monkeypatch
 ):
-    from omnigent.server.routes._sessions.orchestration import _ensure_native_terminal_ready
+    from pantheon.server.routes._sessions.orchestration import _ensure_native_terminal_ready
 
     session = await create_test_session(client)
     sid = session["id"]
@@ -264,8 +264,8 @@ async def test_native_ensure_rechecks_reconnected_runner(
         runner_id="reconnecting-runner",
         labels={
             **stored.labels,
-            "omnigent.ui": "terminal",
-            "omnigent.wrapper": "claude-code-native-ui",
+            "pantheon.ui": "terminal",
+            "pantheon.wrapper": "claude-code-native-ui",
         },
     )
     connection = app.state.tunnel_registry.register(
@@ -286,7 +286,7 @@ async def test_native_ensure_rechecks_reconnected_runner(
     runner = AsyncMock()
     runner.post.side_effect = ConnectionError("tunnel closed before request completed")
     try:
-        with pytest.raises(OmnigentError, match="MCP registry support"):
+        with pytest.raises(PantheonError, match="MCP registry support"):
             await _ensure_native_terminal_ready(
                 runner, sid, conv, runner_router=app.state.runner_router
             )

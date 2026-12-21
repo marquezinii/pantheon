@@ -17,10 +17,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent import process_logging
-from omnigent._platform import IS_POSIX
-from omnigent.debug_logging import record_to_row
-from omnigent.process_logging import (
+from pantheon import process_logging
+from pantheon._platform import IS_POSIX
+from pantheon.debug_logging import record_to_row
+from pantheon.process_logging import (
     DATA_DIR_ENV_VAR,
     LOG_FORCE_COLOR_ENV_VAR,
     LOG_TO_STDERR_ENV_VAR,
@@ -107,7 +107,7 @@ def test_terminal_stream_handler_writes_to_explicit_log_fd(
 
 _LOG_THEN_EXIT = """
 import logging, os, sys
-from omnigent.process_logging import nonblocking_terminal_stdio, terminal_stream_handler
+from pantheon.process_logging import nonblocking_terminal_stdio, terminal_stream_handler
 
 if OPT_IN:
     nonblocking_terminal_stdio()
@@ -227,7 +227,7 @@ def test_terminal_stream_handler_does_not_wait_for_a_stalled_terminal(
     notices = 0
     for text in shown:
         notice = re.fullmatch(
-            r"\[omnigent\] (\d+) lines? (?:was|were) not shown because this terminal "
+            r"\[pantheon\] (\d+) lines? (?:was|were) not shown because this terminal "
             r"stopped reading output; any log lines among them are in the log file\.",
             text,
         )
@@ -350,7 +350,7 @@ def test_terminal_writer_keeps_writing_after_a_refused_thread_start(
     refusals = [RuntimeError("can't create new thread at interpreter shutdown")]
 
     def start(thread: threading.Thread) -> None:
-        if refusals and thread.name == "omnigent-terminal-writer":
+        if refusals and thread.name == "pantheon-terminal-writer":
             raise refusals.pop()
         real_start(thread)
 
@@ -383,7 +383,7 @@ def test_terminal_writer_bounds_text_without_a_newline(monkeypatch: pytest.Monke
 
 _FORK_WHILE_WRITING = """
 import os, select, sys, threading, time, warnings
-from omnigent.process_logging import TerminalWriter
+from pantheon.process_logging import TerminalWriter
 
 read_fd, write_fd = os.pipe()
 writer = TerminalWriter(os.fdopen(write_fd, "w", buffering=1))
@@ -628,7 +628,7 @@ def test_terminal_log_formatter_colors_level_name() -> None:
     """Terminal logs color the level, source, and function columns."""
     formatter = TerminalLogFormatter(use_colors=True)
     record = logging.LogRecord(
-        "omnigent.example",
+        "pantheon.example",
         logging.INFO,
         __file__,
         1,
@@ -764,7 +764,7 @@ def test_default_app_logs_skip_whitespace_credential_matching(message: str) -> N
     assert redact_log_text_with_hits(message) == (message, ())
     raw = f"{message}; password=synthetic-assigned-value"
     expected = f"{message}; password=[REDACTED]"
-    record = logging.LogRecord("omnigent.example", logging.ERROR, __file__, 1, "%s", (raw,), None)
+    record = logging.LogRecord("pantheon.example", logging.ERROR, __file__, 1, "%s", (raw,), None)
     record.exc_text = f"ValueError: {raw}"
     record.attributes = {"detail": raw}
 
@@ -1040,7 +1040,7 @@ def test_redacting_log_formatter_scrubs_interpolated_args_and_tracebacks() -> No
         import sys
 
         record = logging.LogRecord(
-            "omnigent.example",
+            "pantheon.example",
             logging.ERROR,
             __file__,
             1,
@@ -1060,7 +1060,7 @@ def test_terminal_log_formatter_abbreviates_warning_and_source() -> None:
     """Plain log files use the same aligned, compact columns without color."""
     formatter = TerminalLogFormatter(use_colors=False)
     record = logging.LogRecord(
-        "omnigent.harnesses.codex_native.app_server",
+        "pantheon.harnesses.codex_native.app_server",
         logging.WARNING,
         __file__,
         1,
@@ -1078,14 +1078,14 @@ def test_terminal_log_formatter_abbreviates_warning_and_source() -> None:
         output,
     )
     assert "WARNING" not in output
-    assert "omnigent.harnesses.codex_native.app_server" not in output
+    assert "pantheon.harnesses.codex_native.app_server" not in output
     assert record.levelname == "WARNING"
 
 
 def test_terminal_supports_color_no_color_overrides_ambient_force(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """NO_COLOR disables ambient force-color hints, but not Omnigent-owned mirrors."""
+    """NO_COLOR disables ambient force-color hints, but not Pantheon-owned mirrors."""
     monkeypatch.setenv("NO_COLOR", "1")
     monkeypatch.setenv("FORCE_COLOR", "1")
     monkeypatch.setenv("CLICOLOR_FORCE", "1")
@@ -1140,12 +1140,12 @@ def test_process_log_reference_names_this_process_log_file(
     :param monkeypatch: Pytest monkeypatch fixture.
     :param tmp_path: Pytest temp dir, used as a fake ``$HOME``.
     """
-    monkeypatch.setattr("omnigent.process_logging._current_process_log_path", None)
+    monkeypatch.setattr("pantheon.process_logging._current_process_log_path", None)
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    log_path = tmp_path / ".omnigent" / "logs" / "runner" / "runner-conv_ab12.log"
+    log_path = tmp_path / ".pantheon" / "logs" / "runner" / "runner-conv_ab12.log"
     monkeypatch.setenv(PROCESS_LOG_FILE_ENV_VAR, str(log_path))
 
-    assert process_log_reference("runner") == "~/.omnigent/logs/runner/runner-conv_ab12.log"
+    assert process_log_reference("runner") == "~/.pantheon/logs/runner/runner-conv_ab12.log"
 
 
 def test_process_log_reference_falls_back_to_the_destination_dir(
@@ -1160,7 +1160,7 @@ def test_process_log_reference_falls_back_to_the_destination_dir(
     :param monkeypatch: Pytest monkeypatch fixture.
     :param tmp_path: Pytest temp dir, used as the runtime data dir.
     """
-    monkeypatch.setattr("omnigent.process_logging._current_process_log_path", None)
+    monkeypatch.setattr("pantheon.process_logging._current_process_log_path", None)
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "elsewhere")
     monkeypatch.delenv(PROCESS_LOG_FILE_ENV_VAR, raising=False)
     monkeypatch.setenv(DATA_DIR_ENV_VAR, str(tmp_path / "data"))
@@ -1172,7 +1172,7 @@ def test_process_log_dir_reference_follows_the_data_dir(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """The directory pointer tracks ``OMNIGENT_DATA_DIR``.
+    """The directory pointer tracks ``PANTHEON_DATA_DIR``.
 
     Unlike :func:`process_log_reference` this never substitutes the caller's
     own log file, so a message about another process names that process's
@@ -1182,7 +1182,7 @@ def test_process_log_dir_reference_follows_the_data_dir(
     :param tmp_path: Pytest temp dir, used as the runtime data dir.
     """
     monkeypatch.setattr(
-        "omnigent.process_logging._current_process_log_path",
+        "pantheon.process_logging._current_process_log_path",
         tmp_path / "mine" / "cli.log",
     )
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "elsewhere")
@@ -1203,10 +1203,10 @@ def test_configure_process_logging_publishes_its_log_path(
     :param monkeypatch: Pytest monkeypatch fixture.
     :param tmp_path: Pytest temp dir holding the log file.
     """
-    monkeypatch.setattr("omnigent.process_logging._current_process_log_path", None)
+    monkeypatch.setattr("pantheon.process_logging._current_process_log_path", None)
     monkeypatch.delenv(PROCESS_LOG_FILE_ENV_VAR, raising=False)
     log_path = tmp_path / "runner-self-allocated.log"
-    logger_name = "omnigent.test_process_logging"
+    logger_name = "pantheon.test_process_logging"
 
     configure_process_logging(
         "runner",
@@ -1227,7 +1227,7 @@ def test_configure_process_logging_forwards_custom_debug_log_send(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    from omnigent import debug_logging
+    from pantheon import debug_logging
 
     captured: list[object] = []
 
@@ -1244,7 +1244,7 @@ def test_configure_process_logging_forwards_custom_debug_log_send(
         captured.extend((loggers, source, level, send))
 
     monkeypatch.setattr(debug_logging, "attach_debug_log_sink", attach)
-    logger_name = "omnigent.test_custom_debug_send"
+    logger_name = "pantheon.test_custom_debug_send"
     configure_process_logging(
         "integration",
         log_path=tmp_path / "integration.log",
@@ -1290,13 +1290,13 @@ def test_configure_registers_the_empty_log_sweep_for_self_allocated_paths(
     """
     registered: list[tuple[object, ...]] = []
     monkeypatch.setattr(
-        "omnigent.process_logging.atexit.register",
+        "pantheon.process_logging.atexit.register",
         lambda fn, *args: registered.append((fn, *args)),
     )
-    monkeypatch.setattr("omnigent.process_logging._current_process_log_path", None)
+    monkeypatch.setattr("pantheon.process_logging._current_process_log_path", None)
     monkeypatch.delenv(PROCESS_LOG_FILE_ENV_VAR, raising=False)
     monkeypatch.setenv(DATA_DIR_ENV_VAR, str(tmp_path))
-    logger_name = "omnigent.test_empty_log_sweep"
+    logger_name = "pantheon.test_empty_log_sweep"
 
     path = configure_process_logging("host", logger_names=(logger_name,), root=False)
     try:
@@ -1323,7 +1323,7 @@ def test_debug_sink_targets_follow_non_propagating_package_logger() -> None:
     # handlers, so records logged under them never reach root. The debug-log
     # sink (attached to root) must therefore also attach to such loggers, or it
     # sees nothing — the bug that left server/host rows undelivered.
-    name = "omnigent.test.sink_target_propagation"
+    name = "pantheon.test.sink_target_propagation"
     logger = logging.getLogger(name)
     original = logger.propagate
     try:
@@ -1344,7 +1344,7 @@ def test_log_info_once_dedupes_identical_and_relogs_changed(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Same formatted line logs once per process; a changed line logs again."""
-    logger = logging.getLogger("omnigent.test.log_info_once")
+    logger = logging.getLogger("pantheon.test.log_info_once")
     # The dedup set is process-global; clear it so a prior test cannot mask this.
     _log_once_seen.clear()
     with caplog.at_level(logging.INFO, logger=logger.name):
@@ -1362,7 +1362,7 @@ def test_log_once_respects_level_and_captures_exc_info(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """log_once emits at the given level with the traceback, then dedupes repeats."""
-    logger = logging.getLogger("omnigent.test.log_once")
+    logger = logging.getLogger("pantheon.test.log_once")
     _log_once_seen.clear()
     with caplog.at_level(logging.WARNING, logger=logger.name):
         try:

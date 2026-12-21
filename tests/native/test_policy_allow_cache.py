@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from filelock import FileLock
 
-from omnigent.native import policy_allow_cache
+from pantheon.native import policy_allow_cache
 
 _NO_POLICY_ALLOW = {"result": "POLICY_ACTION_ALLOW", "allow_cache_seconds": 60.0}
 

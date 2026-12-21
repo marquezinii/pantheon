@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getOmnigentServerIdentity } from "./host";
+import { getPantheonServerIdentity } from "./host";
 import { getCurrentUserId } from "./identity";
 import {
   getSessionModelLabelCacheKey,
@@ -8,7 +8,7 @@ import {
   type SessionModelLabelScope,
 } from "./sessionModelLabelCache";
 
-vi.mock("./host", () => ({ getOmnigentServerIdentity: vi.fn() }));
+vi.mock("./host", () => ({ getPantheonServerIdentity: vi.fn() }));
 vi.mock("./identity", () => ({ getCurrentUserId: vi.fn() }));
 
 const scope: SessionModelLabelScope = {
@@ -25,7 +25,7 @@ beforeEach(() => {
   localStorage.clear();
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+  vi.mocked(getPantheonServerIdentity).mockReturnValue("server-a");
   vi.mocked(getCurrentUserId).mockReturnValue("user-a");
   key = getSessionModelLabelCacheKey(scope, model)!;
 });
@@ -67,9 +67,9 @@ describe("session model display-name cache", () => {
     expect(
       readSessionModelLabelCache(getSessionModelLabelCacheKey(scope, "other-model")),
     ).toBeNull();
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-b");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("server-b");
     expect(readSessionModelLabelCache(getSessionModelLabelCacheKey(scope, model))).toBeNull();
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("server-a");
     vi.mocked(getCurrentUserId).mockReturnValue("user-b");
     expect(readSessionModelLabelCache(getSessionModelLabelCacheKey(scope, model))).toBeNull();
   });
@@ -80,7 +80,7 @@ describe("session model display-name cache", () => {
     vi.mocked(getCurrentUserId).mockReturnValue(null);
     expect(getSessionModelLabelCacheKey(scope, model)).toBeNull();
     vi.mocked(getCurrentUserId).mockReturnValue("user-a");
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue(null);
+    vi.mocked(getPantheonServerIdentity).mockReturnValue(null);
     expect(getSessionModelLabelCacheKey(scope, model)).toBeNull();
     writeSessionModelLabelCache(null, "Team model");
     expect(readSessionModelLabelCache(null)).toBeNull();

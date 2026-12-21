@@ -5,9 +5,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.server.routes._sessions.helpers import _pending_descendant_session_ids
-from omnigent.stores import ConversationStore
+from pantheon.entities import Conversation
+from pantheon.server.routes._sessions.helpers import _pending_descendant_session_ids
+from pantheon.stores import ConversationStore
 
 
 def _store_for(conversations: dict[str, Conversation]) -> ConversationStore:

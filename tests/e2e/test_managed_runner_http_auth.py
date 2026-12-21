@@ -8,7 +8,7 @@ agent spec). The Option-C fix has the runner mint a short-lived owner JWT from
 ``POST /v1/runners/{id}/token`` (authenticated by its binding token) and present
 it as ``Authorization: Bearer`` on every callback.
 
-This test proves that fix works against a **real** ``omnigent server``
+This test proves that fix works against a **real** ``pantheon server``
 subprocess with accounts auth enabled, driving the runner's **real** outbound
 code over a **real** TCP socket — no transports are stubbed:
 
@@ -16,7 +16,7 @@ code over a **real** TCP socket — no transports are stubbed:
   ``_mint_managed_owner_token`` (a real ``httpx`` POST to the mint endpoint), and
 * ``_RunnerDatabricksAuth`` on a real ``httpx.AsyncClient`` GET.
 
-The only thing simulated is the managed-sandbox *condition* — no ``omnigent
+The only thing simulated is the managed-sandbox *condition* — no ``pantheon
 login`` token and no Databricks config on disk — which is exactly what makes the
 fix necessary (and what a fresh sandbox actually looks like).
 
@@ -55,20 +55,20 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 import pytest
 
-from omnigent.runner._entry import (
+from pantheon.runner._entry import (
     _InitialAuthTokenFactory,
     _make_auth_token_factory,
     _ManagedMintTokenFactory,
     _RunnerDatabricksAuth,
 )
-from omnigent.runner.identity import (
-    OMNIGENT_INTERNAL_WS_ORIGIN,
+from pantheon.runner.identity import (
+    PANTHEON_INTERNAL_WS_ORIGIN,
     RUNNER_DELEGATED_AUTH_ENV_VAR,
     RUNNER_INITIAL_AUTH_TOKEN_ENV_VAR,
     RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR,
     token_bound_runner_id,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from tests._helpers.compat import apply_server_env, compat_server_cwd, server_executable
@@ -112,9 +112,9 @@ def _await_health(base_url: str, log_path: Path) -> None:
 
 @pytest.fixture()
 def accounts_server(tmp_path: Path) -> Iterator[tuple[str, str]]:
-    """Run a real ``omnigent server`` subprocess with accounts auth enabled.
+    """Run a real ``pantheon server`` subprocess with accounts auth enabled.
 
-    Accounts mode is selected by ``OMNIGENT_AUTH_PROVIDER=accounts`` plus a
+    Accounts mode is selected by ``PANTHEON_AUTH_PROVIDER=accounts`` plus a
     shared cookie secret; the subprocess handles the full runtime lifecycle
     (migrations, DBOS, auth provider, permission store) exactly as a deployed
     server does. The server boots without prompting; first-admin setup is
@@ -137,19 +137,19 @@ def accounts_server(tmp_path: Path) -> Iterator[tuple[str, str]]:
     base_url = f"http://localhost:{port}"
 
     env = {**os.environ}
-    env["OMNIGENT_AUTH_PROVIDER"] = "accounts"
-    env["OMNIGENT_ACCOUNTS_COOKIE_SECRET"] = _COOKIE_SECRET_HEX
-    env["OMNIGENT_ACCOUNTS_BASE_URL"] = base_url
-    env["OMNIGENT_ACCOUNTS_INIT_ADMIN_USERNAME"] = _OWNER
-    env["OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD"] = _OWNER_PASSWORD
-    env["OMNIGENT_ACCOUNTS_AUTO_OPEN"] = "0"
-    env["OMNIGENT_ADMIN_CREDENTIALS_PATH"] = str(tmp_path / "admin-credentials")
-    env["OMNIGENT_CONFIG_HOME"] = str(tmp_path / "config")
-    env["OMNIGENT_DATA_DIR"] = str(tmp_path / "data")
+    env["PANTHEON_AUTH_PROVIDER"] = "accounts"
+    env["PANTHEON_ACCOUNTS_COOKIE_SECRET"] = _COOKIE_SECRET_HEX
+    env["PANTHEON_ACCOUNTS_BASE_URL"] = base_url
+    env["PANTHEON_ACCOUNTS_INIT_ADMIN_USERNAME"] = _OWNER
+    env["PANTHEON_ACCOUNTS_INIT_ADMIN_PASSWORD"] = _OWNER_PASSWORD
+    env["PANTHEON_ACCOUNTS_AUTO_OPEN"] = "0"
+    env["PANTHEON_ADMIN_CREDENTIALS_PATH"] = str(tmp_path / "admin-credentials")
+    env["PANTHEON_CONFIG_HOME"] = str(tmp_path / "config")
+    env["PANTHEON_DATA_DIR"] = str(tmp_path / "data")
     env["HOME"] = str(tmp_path)
     # Force the accounts branch of the auth-source switch (an ambient OIDC
     # issuer in the environment would otherwise select oidc mode).
-    env.pop("OMNIGENT_OIDC_ISSUER", None)
+    env.pop("PANTHEON_OIDC_ISSUER", None)
     # Import the server package from this worktree, not an installed copy.
     apply_server_env(env, _REPO_ROOT)
 
@@ -158,7 +158,7 @@ def accounts_server(tmp_path: Path) -> Iterator[tuple[str, str]]:
         [
             server_executable(),
             "-m",
-            "omnigent.cli",
+            "pantheon.cli",
             "server",
             "--port",
             str(port),
@@ -220,7 +220,7 @@ def _create_owned_session(base_url: str) -> str:
             "/v1/sessions",
             headers={
                 "Authorization": f"Bearer {owner_cookie}",
-                "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
+                "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
             },
             data={"metadata": "{}"},
             files={"bundle": ("agent.tar.gz", bundle, "application/gzip")},
@@ -239,7 +239,7 @@ def _bind_managed_runner(db_uri: str, session_id: str) -> None:
     :param session_id: Session to bind the runner to.
     """
     runner_id = token_bound_runner_id(_BINDING_TOKEN)
-    from omnigent.stores.host_store import HostStore
+    from pantheon.stores.host_store import HostStore
 
     host_id = "fc07bf2e7b2943ad9960f771169e83cc"
     HostStore(db_uri).upsert_on_connect(host_id, "managed-test-host", _OWNER)
@@ -251,13 +251,13 @@ def _bind_managed_runner(db_uri: str, session_id: str) -> None:
 def _enter_managed_sandbox_posture(monkeypatch: pytest.MonkeyPatch, base_url: str) -> None:
     """Leave this process only the binding token and server URL, like a fresh sandbox.
 
-    Forcing the omnigent-login and Databricks credential sources to miss routes
+    Forcing the pantheon-login and Databricks credential sources to miss routes
     ``_make_auth_token_factory`` to the managed-mint tier.
 
     :param monkeypatch: Pytest environment patch fixture.
     :param base_url: Live server base URL.
     """
-    from omnigent.inner.databricks_executor import DatabricksAuthError
+    from pantheon.inner.databricks_executor import DatabricksAuthError
 
     def _no_databricks_creds(*args: object, **kwargs: object) -> tuple[object, str]:
         """Stand in for _resolve_databricks_auth in a credential-less sandbox."""
@@ -267,9 +267,9 @@ def _enter_managed_sandbox_posture(monkeypatch: pytest.MonkeyPatch, base_url: st
     monkeypatch.setenv(RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR, _BINDING_TOKEN)
     monkeypatch.delenv(RUNNER_INITIAL_AUTH_TOKEN_ENV_VAR, raising=False)
     monkeypatch.delenv(RUNNER_DELEGATED_AUTH_ENV_VAR, raising=False)
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: None)
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: None)
     monkeypatch.setattr(
-        "omnigent.inner.databricks_executor._resolve_databricks_auth",
+        "pantheon.inner.databricks_executor._resolve_databricks_auth",
         _no_databricks_creds,
     )
 
@@ -377,7 +377,7 @@ async def _get_agent_contents(
     async with httpx.AsyncClient(
         base_url=base_url,
         auth=auth,
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
         follow_redirects=False,
         timeout=30.0,
     ) as client:
@@ -406,7 +406,7 @@ def test_managed_runner_callback_authenticates_end_to_end(
     session_id = _seed_owned_session_with_managed_runner(base_url, db_uri)
 
     # 3. Put this process in a managed-sandbox posture: the runner holds ONLY
-    #    its binding token and the server URL — no omnigent-login token, no
+    #    its binding token and the server URL — no pantheon-login token, no
     #    Databricks config.
     _enter_managed_sandbox_posture(monkeypatch, base_url)
 
@@ -466,14 +466,14 @@ def test_managed_runner_survives_mint_403_after_token_expiry(
     try:
         # Host-launched posture: the runner starts with an injected bearer and
         # the delegated-mint marker, and everything it sends goes through the
-        # Apps edge. The machine also holds a stored `omnigent login` token —
+        # Apps edge. The machine also holds a stored `pantheon login` token —
         # the recovery credential the pre-fix code never consulted.
         owner_cookie = _login_owner(base_url)
         monkeypatch.setenv("RUNNER_SERVER_URL", proxy_url)
         monkeypatch.setenv(RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR, _BINDING_TOKEN)
         monkeypatch.setenv(RUNNER_INITIAL_AUTH_TOKEN_ENV_VAR, owner_cookie)
         monkeypatch.setenv(RUNNER_DELEGATED_AUTH_ENV_VAR, "1")
-        monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: owner_cookie)
+        monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: owner_cookie)
 
         factory = _make_auth_token_factory()
         assert isinstance(factory, _InitialAuthTokenFactory)
@@ -533,7 +533,7 @@ def test_managed_runner_recovers_when_session_binds_after_mint_401(
     session_id = _create_owned_session(base_url)
     _enter_managed_sandbox_posture(monkeypatch, base_url)
 
-    from omnigent.runner import _entry
+    from pantheon.runner import _entry
 
     real_mint = _entry._mint_managed_owner_token
     mint_attempts: list[int] = []

@@ -13,23 +13,23 @@ import httpx
 import pytest
 import sqlalchemy as sa
 
-from omnigent import debug_logging as dl
-from omnigent.db.db_models import SqlUser
-from omnigent.db.utils import get_or_create_engine
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID, ROUTER_SETTING
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore, factory_settings
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.routes._sessions.orchestration import _forward_event_to_runner
-from omnigent.server.schemas import SessionEventInput
-from omnigent.spaces.access import account_space_registration
-from omnigent.stores.conversation_store import (
+from pantheon import debug_logging as dl
+from pantheon.db.db_models import SqlUser
+from pantheon.db.utils import get_or_create_engine
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID, ROUTER_SETTING
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore, factory_settings
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.routes._sessions.orchestration import _forward_event_to_runner
+from pantheon.server.schemas import SessionEventInput
+from pantheon.spaces.access import account_space_registration
+from pantheon.stores.conversation_store import (
     PROJECT_IDENTITY_LABEL_KEY,
     SIDE_CHAT_SOURCE_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.space_store.local import LocalSpaceStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.space_store.local import LocalSpaceStore
 from tests._helpers.space_seed import published_space
 from tests._helpers.statements import recorded_statements
 from tests.server.routes.test_factory_identity_sessions import (
@@ -77,7 +77,7 @@ async def _with_turn(db_uri: str, session: dict[str, str]) -> dict[str, str]:
             }
         ],
     )
-    return {**session, "X-Omnigent-Turn-Id": turn_id, "X-Omnigent-Turn-Item-Id": opening_id}
+    return {**session, "X-Pantheon-Turn-Id": turn_id, "X-Pantheon-Turn-Item-Id": opening_id}
 
 
 async def _call(
@@ -91,13 +91,13 @@ async def _call(
 ) -> tuple[bool, Any]:
     """Call *tool* from *session*, with its turn proof headers when it has them."""
     session_id, token = _session_of(session)
-    proof = {k: v for k, v in session.items() if k.startswith("X-Omnigent-Turn-")}
+    proof = {k: v for k, v in session.items() if k.startswith("X-Pantheon-Turn-")}
     response = await client.post(
         "/v1/factory/mcp",
         headers={
             **HEADERS,
             "X-Forwarded-Email": session.get("X-Forwarded-Email", ALICE),
-            "X-Omnigent-Session-Id": session_id,
+            "X-Pantheon-Session-Id": session_id,
             RUNNER_TUNNEL_TOKEN_HEADER: token,
             **proof,
         },
@@ -201,7 +201,7 @@ async def test_the_lead_links_and_replaces_the_owners_published_space_and_the_ca
             r" AND conversations\.id = \S+"
         )
         assert reads(row) == 4, statements
-        assert reads(r"FROM omnigent_conversation_metadata") == 6
+        assert reads(r"FROM pantheon_conversation_metadata") == 6
         assert reads(r"FROM conversation_labels") == 6
         # The gateway gate, the caller and the locked write: authorizing reads no more.
         assert reads(r"\bFROM projects\b") == 3
@@ -235,7 +235,7 @@ async def test_the_lead_links_and_replaces_the_owners_published_space_and_the_ca
         spaces_flags, beta_ready = state.feature_flags, state.factory_beta_ready
         for close in (
             lambda: setattr(
-                state, "feature_flags", resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+                state, "feature_flags", resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
             ),
             lambda: setattr(state, "factory_beta_ready", lambda: False),
         ):
@@ -328,9 +328,9 @@ async def test_a_session_with_more_grants_than_the_check_reads_is_refused(
 ) -> None:
     """Read-only grants fill the check's page budget without settling it: refused, and the
     read stops at the budget."""
-    from omnigent.factory import tools as factory_tools
-    from omnigent.server.auth import LEVEL_READ
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.factory import tools as factory_tools
+    from pantheon.server.auth import LEVEL_READ
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     client, project, lead, store = await _lead_with_spaces(client_for, db_uri, tmp_path)
     lead = await _with_turn(db_uri, lead)

@@ -58,12 +58,12 @@ Provide `codex`, `tmux`, `node`, `agent-browser`, and `google-chrome` on `PATH`,
 then opt into real inference with an existing Codex configuration:
 
 ```sh
-OMNIGENT_NATIVE_E2E_CODEX_HOME="$HOME/.codex" \
+PANTHEON_NATIVE_E2E_CODEX_HOME="$HOME/.codex" \
   .venv/bin/python -m pytest tests/e2e/test_codex_native_child_visibility_e2e.py \
   -q --reruns 0
 ```
 
-Set `OMNIGENT_NATIVE_E2E_OUTPUT_DIR` to retain screenshots and session evidence.
+Set `PANTHEON_NATIVE_E2E_OUTPUT_DIR` to retain screenshots and session evidence.
 The separate runtime directory contains credentials and must remain private.
 The test skips without explicit configuration; a skip is not verification.
 This covers a local CLI-launched session and its browser view, not hosted

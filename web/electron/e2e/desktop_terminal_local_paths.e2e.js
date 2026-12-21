@@ -4,7 +4,7 @@
 // refused before main is asked. Only "this host is this machine" is a fixture.
 //
 // Run from web/electron after building the SPA:
-//   OMNIGENT_PYTHON=../../.venv/bin/python node --test e2e/desktop_terminal_local_paths.e2e.js
+//   PANTHEON_PYTHON=../../.venv/bin/python node --test e2e/desktop_terminal_local_paths.e2e.js
 
 "use strict";
 
@@ -52,7 +52,7 @@ describe(
       const { window, electronApp } = app;
       await window.waitForFunction(() => document.readyState === "complete");
 
-      const features = await window.evaluate(() => window.omnigentDesktop.getDesktopFeatures());
+      const features = await window.evaluate(() => window.pantheonDesktop.getDesktopFeatures());
       assert.deepEqual(features.terminalLocalPaths, { version: 1 }, "the shell offers the feature");
 
       // A drop zone over the page that asks the shell about whatever lands on it.
@@ -64,12 +64,12 @@ describe(
           event.preventDefault();
           const files = [...(event.dataTransfer?.files ?? [])];
           window.droppedNames = files.map((item) => item.name);
-          window.localAnswer = window.omnigentDesktop.terminalLocalPaths({
+          window.localAnswer = window.pantheonDesktop.terminalLocalPaths({
             requestId: "drop-local",
             sessionHostId: "host_this_machine",
             files,
           });
-          window.remoteAnswer = window.omnigentDesktop.terminalLocalPaths({
+          window.remoteAnswer = window.pantheonDesktop.terminalLocalPaths({
             requestId: "drop-remote",
             sessionHostId: "host_elsewhere",
             files,
@@ -99,7 +99,7 @@ describe(
 
       // A File the page made has no path of its own; a string never reaches main.
       const made = await window.evaluate(() =>
-        window.omnigentDesktop.terminalLocalPaths({
+        window.pantheonDesktop.terminalLocalPaths({
           requestId: "drop-made",
           sessionHostId: "host_this_machine",
           files: [new File(["x"], "made.txt")],
@@ -107,7 +107,7 @@ describe(
       );
       assert.deepEqual(made, { ok: false, refused: "no_path" });
       const string = await window.evaluate(() =>
-        window.omnigentDesktop.terminalLocalPaths({
+        window.pantheonDesktop.terminalLocalPaths({
           requestId: "drop-string",
           sessionHostId: "host_this_machine",
           files: ["/etc/passwd"],

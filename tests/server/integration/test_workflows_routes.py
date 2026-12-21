@@ -14,26 +14,26 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.db.db_models import MAX_STORED_VALUE_BYTES
-from omnigent.entities.session_journal import JournalEntryTooLargeError
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ, RESERVED_USER_LOCAL, RESERVED_USER_PUBLIC
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.routes._sessions.common import _session_sandbox_status_cache
-from omnigent.server.routes.workflow_permissions import UNSHAREABLE_WORKFLOW_MESSAGE
-from omnigent.server.schemas import SandboxStatus
-from omnigent.server.sharing_settings import SharingMode
-from omnigent.server.startup_inputs import STARTUP_LABEL
-from omnigent.stores.conversation_store import (
+from pantheon.db.db_models import MAX_STORED_VALUE_BYTES
+from pantheon.entities.session_journal import JournalEntryTooLargeError
+from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_READ, RESERVED_USER_LOCAL, RESERVED_USER_PUBLIC
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.routes._sessions.common import _session_sandbox_status_cache
+from pantheon.server.routes.workflow_permissions import UNSHAREABLE_WORKFLOW_MESSAGE
+from pantheon.server.schemas import SandboxStatus
+from pantheon.server.sharing_settings import SharingMode
+from pantheon.server.startup_inputs import STARTUP_LABEL
+from pantheon.stores.conversation_store import (
     CREATED_BY_SESSION_LABEL_KEY,
     SCHEDULED_TASK_ORIGIN_LABEL_KEY,
     SCHEDULED_TASK_RUN_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.session_journal_store import SessionJournalStore
-from omnigent.stores.workflow_store import WorkflowStore
-from omnigent.tools.builtins.journal import JOURNAL_TOOLS
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.session_journal_store import SessionJournalStore
+from pantheon.stores.workflow_store import WorkflowStore
+from pantheon.tools.builtins.journal import JOURNAL_TOOLS
 from tests.debug_log_helpers import capture_debug_rows
 from tests.server.conftest import ControllableMockClient
 from tests.server.helpers import create_test_agent
@@ -103,7 +103,7 @@ async def test_session_creation_snapshots_workflow_before_initial_items(
     entries = (await client.get(journal, headers=_headers())).json()["data"]
     assert [entry["kind"] for entry in entries] == ["plan_status", "plan"]
     plan = entries[1]
-    assert plan["author"] == {"type": "omnigent"}
+    assert plan["author"] == {"type": "pantheon"}
     assert plan["workflow_id"] == workflow["id"]
     content = dict(plan["content"])
     assert isinstance(content.pop("graph_revision"), str)
@@ -302,7 +302,7 @@ async def test_invalid_workflow_creates_no_session(
     elif case == "invalid":
         workflow_id = "not-a-workflow-id"
     elif case == "disabled":
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "-workflows"})
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "-workflows"})
     conversations = SqlAlchemyConversationStore(db_uri)
     before = [session.id for session in conversations.list_conversations().data]
     response = await client.post(
@@ -331,7 +331,7 @@ async def test_disabling_workflows_blocks_api_and_tools_without_changing_saved_d
     session_id = _session(db_uri)
     journal = f"/v1/sessions/{session_id}/journal"
 
-    app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": features})
+    app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": features})
     info = (await client.get("/v1/info")).json()
     assert info["features"]["workflows"] is False
     assert info["workflows"] is False and info["session_journal"] is False
@@ -659,7 +659,7 @@ async def test_runs_list_the_workflow_runs_their_sessions_started(
 ) -> None:
     clock = [100]
     for module in ("session_journal_store", "conversation_store.sqlalchemy_store"):
-        monkeypatch.setattr(f"omnigent.stores.{module}.now_epoch", lambda: clock[0])
+        monkeypatch.setattr(f"pantheon.stores.{module}.now_epoch", lambda: clock[0])
     stack = await _save_workflow(client, "Land a stack")
     ready = await _save_workflow(client, "Ready a PR")
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -782,10 +782,10 @@ async def test_a_run_an_automation_started_names_the_automation_to_whoever_may_s
 async def test_a_runs_descendants_continue_page_by_page_in_order(
     client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.server.workflows._DESCENDANT_RUNS_PAGE", 2)
+    monkeypatch.setattr("pantheon.server.workflows._DESCENDANT_RUNS_PAGE", 2)
     clock = [100]
     for module in ("session_journal_store", "conversation_store.sqlalchemy_store"):
-        monkeypatch.setattr(f"omnigent.stores.{module}.now_epoch", lambda: clock[0])
+        monkeypatch.setattr(f"pantheon.stores.{module}.now_epoch", lambda: clock[0])
     stack = await _save_workflow(client, "Land a stack")
     ready = await _save_workflow(client, "Ready a PR")
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -916,7 +916,7 @@ async def test_a_session_filter_lists_its_current_run_for_anyone_who_can_read_it
 async def test_each_family_lists_the_runs_below_it_up_to_its_own_cap(
     client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.server.workflows.MAX_SESSION_FAMILY_MEMBERS", 2)
+    monkeypatch.setattr("pantheon.server.workflows.MAX_SESSION_FAMILY_MEMBERS", 2)
     stack = await _save_workflow(client, "Land a stack")
     ready = await _save_workflow(client, "Ready a PR")
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -1158,8 +1158,8 @@ async def test_people_a_workflow_is_shared_with_run_it_and_keep_their_runs_priva
 async def test_a_deleted_owners_workflow_stops_being_shared_before_its_cleanup_ends(
     client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server import accounts_store as accounts_module
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.server import accounts_store as accounts_module
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
 
     workflow = await _save_workflow(client, "Release")
     await _share(client, workflow["id"])

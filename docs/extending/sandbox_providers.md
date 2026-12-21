@@ -1,10 +1,10 @@
 # Sandbox providers
 
-Omnigent supports running agent hosts in remote sandboxes. Built-in providers
+Pantheon supports running agent hosts in remote sandboxes. Built-in providers
 (Modal, Daytona, Blaxel, CoreWeave Sandbox, E2B, Gensee, Islo, OpenShell,
 Boxlite, Kubernetes, microsandbox)
 ship with the core package. Third-party packages can add new providers through
-the `omnigent.sandbox_providers` entrypoint group.
+the `pantheon.sandbox_providers` entrypoint group.
 
 ## Harness providers and model lists
 
@@ -16,10 +16,10 @@ for configuration, credential setup, session lifetime, and verification steps.
 ## How it works
 
 Each sandbox provider implements the
-[`SandboxLifecycle`](../../omnigent/onboarding/sandboxes/base.py) interface.
+[`SandboxLifecycle`](../../pantheon/onboarding/sandboxes/base.py) interface.
 Providers that exec into a running sandbox (Modal, Daytona, …) inherit
 `ExecModelHostLauncher`, which provides a default `start_host` that probes
-`$HOME`, creates a workspace, clones a repo, and backgrounds `omnigent host`.
+`$HOME`, creates a workspace, clones a repo, and backgrounds `pantheon host`.
 Providers whose sandbox boots running the host directly (Kubernetes), or whose
 control plane owns host startup (Gensee), inherit `SandboxHostLauncher` and
 override `start_host` without exposing a general-purpose exec transport.
@@ -31,7 +31,7 @@ Admins can reduce the history downloaded for new managed sandbox checkouts:
 ```yaml
 sandbox:
   provider: agent_sandbox
-  server_url: https://omnigent.example.com
+  server_url: https://pantheon.example.com
   git_clone:
     depth: 50
     single_branch: true
@@ -100,7 +100,7 @@ git fetch --tags origin  # explicitly fetch tags if needed
 ```
 
 Replace `main` and `feature` with the relevant branches. When local PR diffs
-cannot find a merge base because history is shallow, Omnigent reports an
+cannot find a merge base because history is shallow, Pantheon reports an
 actionable error rather than showing a misleading branch-tip comparison.
 Unfetched base branches and failed lazy file retrieval also produce errors;
 unavailable content is not treated as an added or deleted file.
@@ -115,9 +115,9 @@ longer. Sparse checkout, submodule recursion, and LFS behavior are unchanged.
 ### 1. Implement the launcher
 
 ```python
-# omnigent_community_sandbox_acme/launcher.py
-from omnigent.onboarding.sandboxes.base import ExecModelHostLauncher
-from omnigent.onboarding.sandboxes.types import SandboxCapabilities
+# pantheon_community_sandbox_acme/launcher.py
+from pantheon.onboarding.sandboxes.base import ExecModelHostLauncher
+from pantheon.onboarding.sandboxes.types import SandboxCapabilities
 
 
 class AcmeSandboxLauncher(ExecModelHostLauncher):
@@ -160,19 +160,19 @@ class AcmeSandboxLauncher(ExecModelHostLauncher):
 ### 2. Register the contribution
 
 ```python
-# omnigent_community_sandbox_acme/plugin.py
-from omnigent.onboarding.sandboxes.registry import (
+# pantheon_community_sandbox_acme/plugin.py
+from pantheon.onboarding.sandboxes.registry import (
     SandboxProviderContribution,
     SandboxProviderMetadata,
 )
 
 def get_contribution() -> SandboxProviderContribution:
     return SandboxProviderContribution(
-        name="omnigent-acme",
+        name="pantheon-acme",
         providers={
             "acme": SandboxProviderMetadata(
                 name="acme",
-                launcher_class="omnigent.community.sandbox.acme:AcmeSandboxLauncher",
+                launcher_class="pantheon.community.sandbox.acme:AcmeSandboxLauncher",
             )
         },
     )
@@ -181,29 +181,29 @@ def get_contribution() -> SandboxProviderContribution:
 ### 3. Declare the entrypoint in `pyproject.toml`
 
 ```toml
-[project.entry-points."omnigent.sandbox_providers"]
-acme = "omnigent_community_sandbox_acme.plugin:get_contribution"
+[project.entry-points."pantheon.sandbox_providers"]
+acme = "pantheon_community_sandbox_acme.plugin:get_contribution"
 ```
 
 ### 4. Install and use
 
 ```bash
-pip install omnigent-community-sandbox-acme
-omnigent sandbox create --provider acme --server https://your-host
+pip install pantheon-community-sandbox-acme
+pantheon sandbox create --provider acme --server https://your-host
 ```
 
 ## Namespace requirement
 
-Community provider code **must** live under the `omnigent.community.sandbox`
+Community provider code **must** live under the `pantheon.community.sandbox`
 namespace package. This is enforced by the registry's validation — a
 contribution whose `launcher_class` points outside this namespace is rejected
 with a clear error.
 
-To use the namespace, create a package under `omnigent/community/sandbox/` in
+To use the namespace, create a package under `pantheon/community/sandbox/` in
 your distribution:
 
 ```
-omnigent/
+pantheon/
   community/
     sandbox/
       acme/
@@ -211,8 +211,8 @@ omnigent/
         launcher.py
 ```
 
-The `omnigent.community.sandbox` namespace package is already set up by core
-Omnigent using `pkgutil.extend_path`, so your package's files are discovered
+The `pantheon.community.sandbox` namespace package is already set up by core
+Pantheon using `pkgutil.extend_path`, so your package's files are discovered
 automatically when installed.
 
 ## Server-managed sandboxes
@@ -257,7 +257,7 @@ runner reports agent work, and for the runner idle timeout
 (`host_config.runner.idle_timeout_s`, one hour by default) afterwards, so a
 sandbox stays warm about as long as an idle runner stays alive. Viewing a session
 does not count as work. Waiting on a human (an unanswered dialog or permission
-request) counts as work for at most `OMNIGENT_RUNNER_HUMAN_WAIT_HOLD_S` seconds per
+request) counts as work for at most `PANTHEON_RUNNER_HUMAN_WAIT_HOLD_S` seconds per
 wait (one day by default; `0` removes the limit), measured from the runner's first
 active-work check that observes the wait. Messages queued behind a wait that runs
 out are reported as not sent; a server too old to record that keeps the wait open
@@ -366,7 +366,7 @@ prevent continuation. A historical running status or disconnect error alone is
 insufficient; turns without reliable evidence or interruption age remain manual.
 Live runners are skipped and missing workspace directories are refused.
 
-Recovery intent uses private `omnigent.recovery.*` conversation labels: the host
+Recovery intent uses private `pantheon.recovery.*` conversation labels: the host
 and runner bindings, response ID, expected launch runner, interruption time, phase, attempt
 count and identity, and next retry time. These labels are hidden from normal label
 reads and forks and cannot be written through ordinary label APIs. No new table
@@ -388,7 +388,7 @@ and recovery intent under locks ordered with user input, Stop, archive, and
 deletion; unsupported admission fails closed. To recover sessions already marked
 disconnected, implement `get_session_interruption_time` using the original error
 timestamp; without it, only interruptions observed while active are recorded.
-The SQLAlchemy store implements this contract using private `omnigent.recovery.*`
+The SQLAlchemy store implements this contract using private `pantheon.recovery.*`
 rows in the existing conversation labels table. Each field fits the label limit; no schema migration is
 needed. These rows are excluded from ordinary label reads and forks, and ordinary
 label writes cannot change them. Recovery and input acceptance share a transaction,
@@ -402,7 +402,7 @@ Providers declare their feature set via a `capabilities` property returning
 
 | Capability | Description |
 |---|---|
-| `cli_bootstrap` | Supports `omnigent sandbox create` / `connect` |
+| `cli_bootstrap` | Supports `pantheon sandbox create` / `connect` |
 | `managed_launch` | Supports server-managed `host_type="managed"` sessions |
 | `local_port_forward` | Can bridge a local port into the sandbox |
 | `resume_stopped` | Can resume a stopped sandbox in place |
@@ -415,7 +415,7 @@ Providers declare their feature set via a `capabilities` property returning
 
 Providers can offer per-user sandbox choices by implementing `list_profiles` and
 `select_profile` on their launcher. They own configuration and authorization;
-Omnigent shows approved metadata and saves an immutable revision reference.
+Pantheon shows approved metadata and saves an immutable revision reference.
 See [the provider contract and rollout guide](provider_profiles.md).
 
 ## Network policy for harness bridge servers
@@ -425,28 +425,28 @@ host that the harness's hook and helper subprocesses call back into: a tool
 relay, which **by default binds loopback only (`127.0.0.1`)** so an ordinary
 host keeps it off every other interface, and an MCP control ingress, which by
 default listens on a Unix domain socket under the harness socket root
-(`/tmp/omnigent-<uid>/mcp-<pid>.sock`) and so needs no network policy at all.
+(`/tmp/pantheon-<uid>/mcp-<pid>.sock`) and so needs no network policy at all.
 
 A sandbox whose SSRF hardening denies loopback destinations unconditionally
 (e.g. OpenShell) cannot reach a loopback-advertised relay, which fail-closes
 every prompt. Such an integrator opts into an all-interfaces bind by setting
-`OMNIGENT_BRIDGE_BIND_HOST=0.0.0.0`: the servers then listen on all interfaces
+`PANTHEON_BRIDGE_BIND_HOST=0.0.0.0`: the servers then listen on all interfaces
 (loopback consumers keep working) and advertise the host's routable address so
 the in-sandbox hooks can reach them. Their ports come from a small stable pool
 a network policy can allowlist by exact host+port:
 
-- **`OMNIGENT_BRIDGE_BIND_HOST`** selects the posture. Unset (default) is
+- **`PANTHEON_BRIDGE_BIND_HOST`** selects the posture. Unset (default) is
   loopback-only for the relay and a Unix socket for the MCP ingress. `0.0.0.0`
   binds both servers on all interfaces and advertises the detected routable
   address (falling back to loopback when the host has none). Any other value
   pins that exact host for both bind and advertisement.
 - **Default port pool:** `28700`–`28715`
-  (`omnigent.harnesses.claude_native.bridge.DEFAULT_BRIDGE_PORT_POOL`).
+  (`pantheon.harnesses.claude_native.bridge.DEFAULT_BRIDGE_PORT_POOL`).
   Several servers coexist per host (the MCP ingress plus one tool relay per
   session), so allowlist the whole pool, not a single port. When the pool is
   exhausted the servers fall back to an OS-assigned ephemeral port, which an
   exact-port policy cannot cover.
-- **`OMNIGENT_BRIDGE_PORT_POOL`** overrides the pool: comma-separated ports
+- **`PANTHEON_BRIDGE_PORT_POOL`** overrides the pool: comma-separated ports
   and inclusive ranges, e.g. `28700-28703,29000`.
 
 Every endpoint on these servers (other than `GET /health`) requires a

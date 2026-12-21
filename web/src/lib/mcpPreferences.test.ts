@@ -29,18 +29,18 @@ describe("mcpPreferences", () => {
   });
 
   it("treats a non-array JSON value as empty", () => {
-    localStorage.setItem("omnigent:last-mcp-services", JSON.stringify({ foo: "bar" }));
+    localStorage.setItem("pantheon:last-mcp-services", JSON.stringify({ foo: "bar" }));
     expect(readLastMcpServices()).toEqual([]);
   });
 
   it("treats malformed JSON as empty", () => {
-    localStorage.setItem("omnigent:last-mcp-services", "not json");
+    localStorage.setItem("pantheon:last-mcp-services", "not json");
     expect(readLastMcpServices()).toEqual([]);
   });
 
   it("filters out non-string entries", () => {
     localStorage.setItem(
-      "omnigent:last-mcp-services",
+      "pantheon:last-mcp-services",
       JSON.stringify(["system.ai.github", 42, null, "system.ai.slack"]),
     );
     expect(readLastMcpServices()).toEqual(["system.ai.github", "system.ai.slack"]);

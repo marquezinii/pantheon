@@ -9,10 +9,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.inner.bwrap_sandbox import _resolve_grant
-from omnigent.inner.sandbox import resolve_sandbox
-from omnigent.server.bundles import validate_agent_bundle
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.inner.bwrap_sandbox import _resolve_grant
+from pantheon.inner.sandbox import resolve_sandbox
+from pantheon.server.bundles import validate_agent_bundle
 from tests._helpers.session import bundle_files
 
 _LOCATIONS = ("root", "terminal", "grandchild", "grandchild_terminal")
@@ -35,7 +35,7 @@ def _config(name: str) -> dict[str, object]:
     return {
         "spec_version": 1,
         "name": name,
-        "executor": {"type": "omnigent", "config": {"harness": "claude-sdk"}},
+        "executor": {"type": "pantheon", "config": {"harness": "claude-sdk"}},
         "prompt": "hello",
     }
 
@@ -80,7 +80,7 @@ class UploadedBundleSandboxGrantValidationTest(unittest.TestCase):
                 for bad in _BAD_GRANTS:
                     with self.subTest(location=location, field=field, grant=bad):
                         with self.assertRaisesRegex(
-                            OmnigentError,
+                            PantheonError,
                             r"os_env\.sandbox\." + field + r" entries must be relative paths",
                         ) as raised:
                             validate_agent_bundle(_bundle(location, field, bad))
@@ -100,7 +100,7 @@ class UploadedBundleSandboxGrantValidationTest(unittest.TestCase):
         for bad in ("/root/.ssh", "~/.ssh", "../outside"):
             with self.subTest(grant=bad):
                 with self.assertRaisesRegex(
-                    OmnigentError,
+                    PantheonError,
                     r"os_env\.sandbox\.write_paths entries must be relative paths",
                 ):
                     validate_agent_bundle(_bundle("root", "write_paths", {"path": bad}))
@@ -126,7 +126,7 @@ class UploadedBundleSandboxGrantValidationTest(unittest.TestCase):
                     spec = validate_agent_bundle(_bundle("root", field, "linked/file"))
                     assert spec.os_env is not None
                     (workspace / "linked").symlink_to(outside, target_is_directory=True)
-                    with patch.dict(os.environ, {"OMNIGENT_RUNNER_WORKSPACE": str(workspace)}):
+                    with patch.dict(os.environ, {"PANTHEON_RUNNER_WORKSPACE": str(workspace)}):
                         with self.assertRaisesRegex(ValueError, "outside its working directory"):
                             resolve_sandbox(spec.os_env, workspace)
                         with self.assertRaisesRegex(ValueError, "outside its working directory"):
@@ -141,7 +141,7 @@ class UploadedBundleSandboxGrantValidationTest(unittest.TestCase):
             target.mkdir(parents=True)
             outside.mkdir()
             (workspace / "linked").symlink_to(target, target_is_directory=True)
-            with patch.dict(os.environ, {"OMNIGENT_RUNNER_WORKSPACE": str(workspace)}):
+            with patch.dict(os.environ, {"PANTHEON_RUNNER_WORKSPACE": str(workspace)}):
                 spec = validate_agent_bundle(_bundle("root", "read_paths", "linked/file"))
                 assert spec.os_env is not None
                 policy = resolve_sandbox(spec.os_env, workspace)

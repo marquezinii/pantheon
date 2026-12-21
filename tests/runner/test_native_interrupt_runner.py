@@ -25,12 +25,12 @@ import httpx
 import pytest
 from fastapi.responses import Response
 
-from omnigent.harnesses.opencode_native import app_server as opencode_app_server
-from omnigent.harnesses.opencode_native import bridge as opencode_bridge
-from omnigent.harnesses.opencode_native.client import OpenCodeClientError
-from omnigent.runner.native import interrupt as interrupt_mod
-from omnigent.runner.native import orchestration
-from omnigent.runner.native.interrupt import NativeInterruptRunner
+from pantheon.harnesses.opencode_native import app_server as opencode_app_server
+from pantheon.harnesses.opencode_native import bridge as opencode_bridge
+from pantheon.harnesses.opencode_native.client import OpenCodeClientError
+from pantheon.runner.native import interrupt as interrupt_mod
+from pantheon.runner.native import orchestration
+from pantheon.runner.native.interrupt import NativeInterruptRunner
 
 
 @dataclass
@@ -148,8 +148,8 @@ async def register_parked_forwarder() -> AsyncIterator[Callable[[str], asyncio.T
 
 def test_native_cancel_capability_follows_stop_registry() -> None:
     """Parent cancel capability must track ``_UNIFORM_STOP`` plus Claude."""
-    from omnigent.native.native_coding_agents import NATIVE_CODING_AGENTS
-    from omnigent.runner.native.interrupt import (
+    from pantheon.native.native_coding_agents import NATIVE_CODING_AGENTS
+    from pantheon.runner.native.interrupt import (
         _UNIFORM_STOP,
         native_cancel_capability,
     )
@@ -287,7 +287,7 @@ async def test_uniform_interrupt_defers_parent_wake_until_outcome_known(
     may be delivered until the harness's terminal edge or the grace timer
     resolves the outcome.
     """
-    import omnigent.harnesses.goose_native.bridge as goose_bridge
+    import pantheon.harnesses.goose_native.bridge as goose_bridge
 
     calls: list[Any] = []
 
@@ -315,8 +315,8 @@ async def test_interrupt_grace_timer_delivers_unconfirmed_cancel(
     """With no terminal edge after the interrupt, the grace timer reports cancelled."""
     import asyncio
 
-    import omnigent.harnesses.goose_native.bridge as goose_bridge
-    from omnigent.runner.native import interrupt as interrupt_mod
+    import pantheon.harnesses.goose_native.bridge as goose_bridge
+    from pantheon.runner.native import interrupt as interrupt_mod
 
     monkeypatch.setattr(goose_bridge, "bridge_dir_for_session_id", lambda conv: f"dir/{conv}")
     monkeypatch.setattr(goose_bridge, "inject_interrupt", lambda bridge_dir, *, timeout_s: None)
@@ -346,8 +346,8 @@ async def test_grace_timer_does_not_cancel_superseded_dispatch(
     """
     import asyncio
 
-    import omnigent.harnesses.goose_native.bridge as goose_bridge
-    from omnigent.runner.native import interrupt as interrupt_mod
+    import pantheon.harnesses.goose_native.bridge as goose_bridge
+    from pantheon.runner.native import interrupt as interrupt_mod
 
     monkeypatch.setattr(goose_bridge, "bridge_dir_for_session_id", lambda conv: f"dir/{conv}")
     monkeypatch.setattr(goose_bridge, "inject_interrupt", lambda bridge_dir, *, timeout_s: None)
@@ -376,7 +376,7 @@ async def test_resolve_pending_interrupt_only_consumes_matching_dispatch(
     only on a work_id match; otherwise it drops the stale record and reports
     not-pending so the caller handles the idle normally.
     """
-    import omnigent.harnesses.goose_native.bridge as goose_bridge
+    import pantheon.harnesses.goose_native.bridge as goose_bridge
 
     monkeypatch.setattr(goose_bridge, "bridge_dir_for_session_id", lambda conv: f"dir/{conv}")
     monkeypatch.setattr(goose_bridge, "inject_interrupt", lambda bridge_dir, *, timeout_s: None)
@@ -412,8 +412,8 @@ async def test_repeated_interrupt_on_reused_child_gives_new_dispatch_its_cancel(
     """
     import asyncio
 
-    import omnigent.harnesses.goose_native.bridge as goose_bridge
-    from omnigent.runner.native import interrupt as interrupt_mod
+    import pantheon.harnesses.goose_native.bridge as goose_bridge
+    from pantheon.runner.native import interrupt as interrupt_mod
 
     monkeypatch.setattr(goose_bridge, "bridge_dir_for_session_id", lambda conv: f"dir/{conv}")
     monkeypatch.setattr(goose_bridge, "inject_interrupt", lambda bridge_dir, *, timeout_s: None)
@@ -446,8 +446,8 @@ async def test_grace_timer_skips_cancel_when_dispatch_unbound(
     """
     import asyncio
 
-    import omnigent.harnesses.goose_native.bridge as goose_bridge
-    from omnigent.runner.native import interrupt as interrupt_mod
+    import pantheon.harnesses.goose_native.bridge as goose_bridge
+    from pantheon.runner.native import interrupt as interrupt_mod
 
     monkeypatch.setattr(goose_bridge, "bridge_dir_for_session_id", lambda conv: f"dir/{conv}")
     monkeypatch.setattr(goose_bridge, "inject_interrupt", lambda bridge_dir, *, timeout_s: None)
@@ -469,8 +469,8 @@ async def test_resolved_interrupt_disarms_grace_timer(
     """A terminal edge that consumed the pending interrupt silences the timer."""
     import asyncio
 
-    import omnigent.harnesses.goose_native.bridge as goose_bridge
-    from omnigent.runner.native import interrupt as interrupt_mod
+    import pantheon.harnesses.goose_native.bridge as goose_bridge
+    from pantheon.runner.native import interrupt as interrupt_mod
 
     monkeypatch.setattr(goose_bridge, "bridge_dir_for_session_id", lambda conv: f"dir/{conv}")
     monkeypatch.setattr(goose_bridge, "inject_interrupt", lambda bridge_dir, *, timeout_s: None)
@@ -489,7 +489,7 @@ async def test_pi_interrupt_uses_enqueue_without_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """pi's uniform interrupt uses enqueue_interrupt with no timeout kwarg."""
-    import omnigent.harnesses.pi_native.bridge as pi_bridge
+    import pantheon.harnesses.pi_native.bridge as pi_bridge
 
     calls: list[Any] = []
     monkeypatch.setattr(pi_bridge, "bridge_dir_for_session_id", lambda conv: f"dir/{conv}")
@@ -511,7 +511,7 @@ async def test_uniform_interrupt_bridge_error_returns_503(
     """A RuntimeError from the bridge inject maps to a 503 with the error code."""
     import json
 
-    import omnigent.harnesses.qwen_native.bridge as qwen_bridge
+    import pantheon.harnesses.qwen_native.bridge as qwen_bridge
 
     def _boom(bridge_dir: Any, *, timeout_s: float) -> None:
         raise RuntimeError("tmux target is not advertised")
@@ -535,7 +535,7 @@ async def test_uniform_stop_kills_tears_down_and_goes_idle(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A uniform stop kills the bridge, publishes idle, and wakes the parent."""
-    import omnigent.harnesses.cursor_native.bridge as cursor_bridge
+    import pantheon.harnesses.cursor_native.bridge as cursor_bridge
 
     killed: list[Any] = []
     monkeypatch.setattr(cursor_bridge, "bridge_dir_for_session_id", lambda conv: f"dir/{conv}")
@@ -568,7 +568,7 @@ async def test_uniform_stop_kill_failure_returns_503_without_idle(
     """A failed kill returns 503 without idle (no lie to the UI) and keeps the forwarder."""
     import json
 
-    import omnigent.harnesses.hermes_native.bridge as hermes_bridge
+    import pantheon.harnesses.hermes_native.bridge as hermes_bridge
 
     def _boom(bridge_dir: Any, *, timeout_s: float) -> None:
         raise RuntimeError("tmux target is not advertised")
@@ -593,7 +593,7 @@ async def test_codex_and_pi_stop_route_to_interrupt(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """codex/pi have no distinct stop — stop() routes to their interrupt handler."""
-    import omnigent.harnesses.pi_native.bridge as pi_bridge
+    import pantheon.harnesses.pi_native.bridge as pi_bridge
 
     calls: list[str] = []
     monkeypatch.setattr(pi_bridge, "bridge_dir_for_session_id", lambda conv: conv)
@@ -636,8 +636,8 @@ async def test_codex_interrupt_defers_to_the_runner_turn_while_codex_runs_no_tur
     does not turn the Stop into a failure. No parent wake is deferred: no Codex turn
     was interrupted for one to wait on.
     """
-    from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-    from omnigent.harnesses.codex_native import bridge as codex_native_bridge
+    from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+    from pantheon.harnesses.codex_native import bridge as codex_native_bridge
 
     state = codex_native_bridge.CodexNativeBridgeState(
         session_id="conv_cx",
@@ -686,8 +686,8 @@ async def test_claude_stop_is_idempotent_without_advertised_tmux(
     register_parked_forwarder: Callable[[str], asyncio.Task[None]],
 ) -> None:
     """An already-absent Claude pane still completes stop teardown, forwarder included."""
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
-    from omnigent.runner.native import interrupt as interrupt_mod
+    import pantheon.harnesses.claude_native.bridge as claude_bridge
+    from pantheon.runner.native import interrupt as interrupt_mod
 
     async def _fake_bridge_id(*, server_client: Any, session_id: str) -> str:
         del server_client, session_id
@@ -721,8 +721,8 @@ async def test_claude_stop_kill_failure_returns_503_without_idle(
     ``TmuxSessionNotAdvertised`` is 204."""
     import json
 
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
-    from omnigent.runner.native import interrupt as interrupt_mod
+    import pantheon.harnesses.claude_native.bridge as claude_bridge
+    from pantheon.runner.native import interrupt as interrupt_mod
 
     async def _fake_bridge_id(*, server_client: Any, session_id: str) -> str:
         del server_client, session_id
@@ -754,8 +754,8 @@ async def test_claude_interrupt_resolves_bridge_id_and_injects(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """claude interrupt resolves the bridge id and injects, deferring the wake."""
-    import omnigent.harnesses.claude_native.bridge as claude_bridge
-    from omnigent.runner.native import interrupt as interrupt_mod
+    import pantheon.harnesses.claude_native.bridge as claude_bridge
+    from pantheon.runner.native import interrupt as interrupt_mod
 
     async def _fake_bridge_id(*, server_client: Any, session_id: str) -> str:
         return f"bid-{session_id}"
@@ -791,7 +791,7 @@ async def test_stop_cancels_registered_transcript_forwarder(
 
     session_id = f"conv_stop_{agent_key}"
     if agent_key == "claude":
-        import omnigent.harnesses.claude_native.bridge as claude_bridge
+        import pantheon.harnesses.claude_native.bridge as claude_bridge
 
         async def _fake_bridge_id(*, server_client: Any, session_id: str) -> str:
             del server_client

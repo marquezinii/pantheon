@@ -273,12 +273,12 @@ function applyItemsToCache(
               ? (item.labels ?? row.labels)
               : {
                   ...(item.labels ?? row.labels),
-                  ["omnigent.pinned"]: row.labels["omnigent.pinned"],
+                  ["pantheon.pinned"]: row.labels["pantheon.pinned"],
                 },
         };
       })
       .filter(
-        (row) => !row.archived && (row.family?.pinned || row.labels["omnigent.pinned"] != null),
+        (row) => !row.archived && (row.family?.pinned || row.labels["pantheon.pinned"] != null),
       );
     return changed ? { ...previous, conversations } : previous;
   });

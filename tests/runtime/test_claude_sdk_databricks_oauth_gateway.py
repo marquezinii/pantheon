@@ -9,8 +9,8 @@ When a ``claude-sdk`` agent is configured with::
         type: databricks
         profile: <profile>
 
-…and no Omnigent ucode state is cached for the workspace (a fresh install or
-any machine that has never run ``omnigent setup`` against this Databricks
+…and no Pantheon ucode state is cached for the workspace (a fresh install or
+any machine that has never run ``pantheon setup`` against this Databricks
 workspace), the spawn env carries ``HARNESS_CLAUDE_SDK_GATEWAY=true`` and the
 profile name but no gateway host/base-URL overrides, so the executor must
 derive the gateway transport from the profile itself.
@@ -39,8 +39,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runtime.workflow import _build_claude_sdk_spawn_env
-from omnigent.spec.types import (
+from pantheon.runtime.workflow import _build_claude_sdk_spawn_env
+from pantheon.spec.types import (
     AgentSpec,
     DatabricksAuth,
     ExecutorSpec,
@@ -54,14 +54,14 @@ WORKSPACE_HOST = "https://adb-12345.azuredatabricks.net"
 
 @pytest.fixture(autouse=True)
 def _isolate_global_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Isolate OMNIGENT_CONFIG_HOME so the developer's real config is not read.
+    """Isolate PANTHEON_CONFIG_HOME so the developer's real config is not read.
 
     :param monkeypatch: Pytest monkeypatch fixture.
     :param tmp_path: Temporary directory.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._resolve_catalog_default_model",
+        "pantheon.runtime.workflow._resolve_catalog_default_model",
         lambda provider_name, family, *, context: f"catalog-{provider_name}-{family}-default",
     )
 
@@ -89,11 +89,11 @@ def oauth_databrickscfg(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg_path))
     # Stub out ucode state so we test the no-ucode path (fresh install).
     monkeypatch.setattr(
-        "omnigent.runtime.workflow.get_workspace_url_for_profile",
+        "pantheon.runtime.workflow.get_workspace_url_for_profile",
         lambda profile: WORKSPACE_HOST,
     )
     monkeypatch.setattr(
-        "omnigent.runtime.workflow.read_ucode_state",
+        "pantheon.runtime.workflow.read_ucode_state",
         lambda workspace_url: None,
     )
     return cfg_path
@@ -103,7 +103,7 @@ def _make_claude_databricks_spec(profile: str = "my-profile") -> AgentSpec:
     """Build a minimal claude-sdk spec with Databricks auth.
 
     This is exactly the documented ``executor.auth: {type: databricks, …}``
-    pattern from the Omnigent Models & Credentials docs.
+    pattern from the Pantheon Models & Credentials docs.
 
     :param profile: ``~/.databrickscfg`` profile name.
     :returns: A populated :class:`AgentSpec`.
@@ -113,7 +113,7 @@ def _make_claude_databricks_spec(profile: str = "my-profile") -> AgentSpec:
         name="test-claude-databricks",
         instructions="You are a test agent.",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="pantheon",
             config={"harness": "claude-sdk"},
             model="databricks-claude-haiku-4-5",
             auth=DatabricksAuth(profile=profile),
@@ -126,14 +126,14 @@ def _resolve_gateway_env_from_spawn_env(env: dict[str, str]) -> dict[str, str]:
     """Resolve gateway credentials exactly as the claude-sdk harness does.
 
     Mirrors ``_build_claude_sdk_executor`` in
-    ``omnigent/inner/claude_sdk_harness.py``: the spawn env's gateway
+    ``pantheon/inner/claude_sdk_harness.py``: the spawn env's gateway
     values (any of which may be absent) are threaded into
-    :func:`~omnigent.inner.claude_sdk_executor._resolve_gateway_env`.
+    :func:`~pantheon.inner.claude_sdk_executor._resolve_gateway_env`.
 
     :param env: The spawn-env dict from :func:`_build_claude_sdk_spawn_env`.
     :returns: The resolved gateway env (``{}`` means "no credentials").
     """
-    from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
+    from pantheon.inner.claude_sdk_executor import _resolve_gateway_env
 
     return _resolve_gateway_env(
         env.get("HARNESS_CLAUDE_SDK_DATABRICKS_PROFILE"),
@@ -196,7 +196,7 @@ def test_oauth_profile_auth_command_mints_token_at_request_time(
 
     gateway_env = _resolve_gateway_env_from_spawn_env(env)
     assert gateway_env, "gateway credentials must resolve for an OAuth profile"
-    helper = gateway_env.get("OMNIGENT_CLAUDE_API_KEY_HELPER", "")
+    helper = gateway_env.get("PANTHEON_CLAUDE_API_KEY_HELPER", "")
     assert 'databricks auth token --profile "my-profile"' in helper, (
         "The bearer must be minted per-request via the profile-pinned "
         "Databricks CLI command; a static token cannot exist for OAuth U2M "
@@ -217,7 +217,7 @@ def test_executor_constructs_with_oauth_profile(
     for every launch with an OAuth U2M profile. After the fix it constructs
     and carries a usable ``ANTHROPIC_BASE_URL`` in its spawn extra-env.
     """
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from pantheon.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     spec = _make_claude_databricks_spec()
     env = _build_claude_sdk_spawn_env(spec, workdir=None)
@@ -247,14 +247,14 @@ def test_openai_agents_databricks_auth_works_for_contrast(
 
     :param oauth_databrickscfg: Fixture providing the OAuth U2M config.
     """
-    from omnigent.runtime.workflow import _build_openai_agents_sdk_spawn_env
+    from pantheon.runtime.workflow import _build_openai_agents_sdk_spawn_env
 
     spec = AgentSpec(
         spec_version=1,
         name="test-openai-databricks",
         instructions="You are a test agent.",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="pantheon",
             config={"harness": "openai-agents"},
             model="gpt-5-6-luna",
             auth=DatabricksAuth(profile="my-profile"),

@@ -60,7 +60,7 @@ function archive(overrides: Partial<ArchiveNavigationRequest> = {}) {
 
 const landed = () =>
   info.mock.calls
-    .filter(([tag]) => tag === "[omnigent] session archive navigation")
+    .filter(([tag]) => tag === "[pantheon] session archive navigation")
     .map(([, record]) => (record as { landed: string }).landed);
 
 beforeEach(() => {
@@ -98,7 +98,7 @@ describe("navigateAfterArchiving", () => {
     archive();
     expect(navigate).toHaveBeenCalledExactlyOnceWith("/c/b", { replace: true });
     expect(useSidebarSessionOrderStore.getState().pendingSessionId).toBe("b");
-    expect(info).toHaveBeenCalledWith("[omnigent] session archive navigation", {
+    expect(info).toHaveBeenCalledWith("[pantheon] session archive navigation", {
       event: "session_archive_navigation",
       source: "palette",
       landed: "recent",

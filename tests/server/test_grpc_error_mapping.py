@@ -11,9 +11,9 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.entities.conversation import MessageData, NewConversationItem
-from omnigent.errors import ErrorCategory
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.entities.conversation import MessageData, NewConversationItem
+from pantheon.errors import ErrorCategory
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.server.helpers import create_test_session
 
 _DENIAL_DETAILS = "Received http2 header with status: 403"
@@ -99,7 +99,7 @@ async def test_permission_denied_maps_to_403(
             },
         }
     caplog.clear()
-    with caplog.at_level(logging.WARNING, logger="omnigent.server.app"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.server.app"):
         response = await catchall_client.request(method, path, **kwargs)
 
     denied.assert_called()
@@ -108,7 +108,7 @@ async def test_permission_denied_maps_to_403(
     assert error["code"] == "upstream_permission_denied"
     assert path in error["message"]
     assert "ask an administrator" in error["message"]
-    (record,) = [r for r in caplog.records if r.name == "omnigent.server.app"]
+    (record,) = [r for r in caplog.records if r.name == "pantheon.server.app"]
     assert record.levelno == logging.WARNING
     assert record.getMessage().startswith("Upstream call denied by a backing service:")
     assert record.exc_info is not None
@@ -129,11 +129,11 @@ async def test_other_rpc_errors_remain_500(
         "list_conversations",
         Mock(side_effect=_rpc_error(status_name)),
     )
-    with caplog.at_level(logging.WARNING, logger="omnigent.server.app"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.server.app"):
         response = await catchall_client.get("/v1/sessions")
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "internal_error"
-    (record,) = [r for r in caplog.records if r.name == "omnigent.server.app"]
+    (record,) = [r for r in caplog.records if r.name == "pantheon.server.app"]
     assert record.levelno == logging.ERROR
     assert record.getMessage().startswith("Unhandled exception:")
     assert record.exc_info is not None

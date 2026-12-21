@@ -17,13 +17,13 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
-from omnigent.entities.scheduled_task import ScheduledRunLogContext
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.runner import app as runner_app
-from omnigent.runner import create_runner_app
-from omnigent.runner._entry import _run_inactivity_monitor
-from omnigent.scheduled_context import SCHEDULED_RUN_HEADER
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from pantheon.entities.scheduled_task import ScheduledRunLogContext
+from pantheon.harnesses.claude_native import bridge as claude_native_bridge
+from pantheon.runner import app as runner_app
+from pantheon.runner import create_runner_app
+from pantheon.runner._entry import _run_inactivity_monitor
+from pantheon.scheduled_context import SCHEDULED_RUN_HEADER
+from pantheon.spec.types import AgentSpec, ExecutorSpec
 from tests._helpers.polling import poll_until_async
 from tests.debug_log_helpers import capture_debug_rows
 from tests.runner.conftest import (
@@ -50,7 +50,7 @@ def _build_app(harness_name: str = "claude-native") -> tuple[FastAPI, _SnapshotH
     spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness_name}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": harness_name}),
     )
 
     async def resolver(agent_id: str, session_id: str | None = None) -> AgentSpec:
@@ -99,7 +99,7 @@ async def _stream_failures(
 @pytest.fixture(autouse=True)
 def _default_human_wait_hold(monkeypatch: pytest.MonkeyPatch) -> None:
     """Clear an ambient human-wait hold so the default applies."""
-    monkeypatch.delenv("OMNIGENT_RUNNER_HUMAN_WAIT_HOLD_S", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_HUMAN_WAIT_HOLD_S", raising=False)
 
 
 @pytest.fixture
@@ -133,7 +133,7 @@ async def test_question_buffers_messages_and_resumes_fifo(
         target="connected_host",
         session_mode="continue",
     )
-    harness.on_dispatch = lambda: logging.getLogger("omnigent.runner.test").info(
+    harness.on_dispatch = lambda: logging.getLogger("pantheon.runner.test").info(
         "dispatch after question"
     )
 
@@ -142,7 +142,7 @@ async def test_question_buffers_messages_and_resumes_fifo(
 
     def inspect(bridge_dir: Path) -> bool:
         inspected_dirs.append(bridge_dir)
-        logging.getLogger("omnigent.runner.test").info("pending question probe")
+        logging.getLogger("pantheon.runner.test").info("pending question probe")
         return pending_prompt["pending"]
 
     monkeypatch.setattr(runner_app, "_claude_native_bridge_id_for_session", bridge_id)
@@ -411,7 +411,7 @@ async def test_buffered_turn_restores_its_own_occurrence(
             yield frame
 
     monkeypatch.setattr(_ScriptedHarnessClient._StreamHandle, "aiter_text", blocked_stream)
-    harness.on_dispatch = lambda: logging.getLogger("omnigent.runner.test").info(
+    harness.on_dispatch = lambda: logging.getLogger("pantheon.runner.test").info(
         "executing queued input"
     )
 
@@ -483,7 +483,7 @@ async def test_unanswered_prompt_reports_queued_messages_then_releases_runner(
     The runner accepted these messages but holds them only in memory, so they
     must not vanish silently when an unanswered prompt lets it idle out.
     """
-    monkeypatch.setenv("OMNIGENT_RUNNER_HUMAN_WAIT_HOLD_S", "0.05")
+    monkeypatch.setenv("PANTHEON_RUNNER_HUMAN_WAIT_HOLD_S", "0.05")
     monkeypatch.setattr(runner_app, "_server_accepts_input_only_failures", True)
     app, _harness = _build_app()
     sid = uuid.uuid4().hex
@@ -572,7 +572,7 @@ async def test_prompt_waiter_outlives_the_hold_until_the_server_takes_input_only
     messages past the hold and sends nothing. Once the server reopens the session
     stream advertising the capability, the expiry goes ahead.
     """
-    monkeypatch.setenv("OMNIGENT_RUNNER_HUMAN_WAIT_HOLD_S", "0.05")
+    monkeypatch.setenv("PANTHEON_RUNNER_HUMAN_WAIT_HOLD_S", "0.05")
     monkeypatch.setattr(runner_app, "_server_accepts_input_only_failures", False)
     app, _harness = _build_app()
     sid = uuid.uuid4().hex

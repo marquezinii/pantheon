@@ -1,7 +1,7 @@
 """``sys_advise_models`` is offered on runners attached to a routing-enabled server.
 
 The ``live_server`` fixture's server-level ``llm:`` block builds the OSS judge.
-A runner outside that server process (an ``omnigent host`` daemon's runner, or
+A runner outside that server process (an ``pantheon host`` daemon's runner, or
 the tunneled sibling runner) must still advertise the advisor, and the server
 must answer the call the model then makes.
 """
@@ -19,7 +19,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.host import isolated_host
 from tests.e2e.conftest import (
     configure_mock_llm,
@@ -207,7 +207,7 @@ def _assert_advisor_offered(
 
 @pytest.fixture
 def attached_host(live_server: str, http_client: httpx.Client, tmp_path: Path) -> Iterator[str]:
-    """Attach a real ``omnigent host`` daemon to the live server; yield its host id."""
+    """Attach a real ``pantheon host`` daemon to the live server; yield its host id."""
     with isolated_host(tmp_path / "host", live_server) as host:
         host.wait_online(http_client, timeout=_HOST_ONLINE_TIMEOUT_S)
         yield host.host_id
@@ -220,7 +220,7 @@ def test_advise_models_offered_on_host_attached_runner(
     attached_host: str,
     tmp_path: Path,
 ) -> None:
-    """The reported journey: routing server -> ``omnigent host --server`` ->
+    """The reported journey: routing server -> ``pantheon host --server`` ->
     session on that host's runner -> the model must be offered ``sys_advise_models``."""
     _assert_server_routes(http_client)
     model = f"mock-advise-host-{uuid.uuid4().hex[:6]}"
@@ -238,7 +238,7 @@ def test_advise_models_offered_on_host_attached_runner(
             "host_id": attached_host,
             "workspace": str(workspace),
         },
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     resp.raise_for_status()
     session_id = str(resp.json()["id"])

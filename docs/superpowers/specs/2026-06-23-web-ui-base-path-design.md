@@ -1,11 +1,11 @@
 # Web UI base-path support (issue #1031)
 
 **Date:** 2026-06-23
-**Issue:** [#1031](https://github.com/omnigent-ai/omnigent/issues/1031) — Support serving the standalone Web UI under a subpath, e.g. code-server `/proxy/<port>/`.
+**Issue:** [#1031](https://github.com/marquezinii/pantheon/issues/1031) — Support serving the standalone Web UI under a subpath, e.g. code-server `/proxy/<port>/`.
 
 ## Problem
 
-The standalone Omnigent Web UI assumes it is served from the origin root (`/`).
+The standalone Pantheon Web UI assumes it is served from the origin root (`/`).
 When a reverse proxy exposes the server under a path prefix — most notably
 code-server's port proxy at `/proxy/<port>/` or `/absproxy/<port>/` — the SPA
 loads but its API, SSE, and WebSocket calls target root-relative paths
@@ -23,7 +23,7 @@ resolve under a prefix.
   `/absproxy/<port>/v1/...`. The app must be configured with its base path AND
   the server must accept the prefixed paths.
 
-A generic reverse proxy (nginx/Traefik `location /omnigent/ { proxy_pass ... }`
+A generic reverse proxy (nginx/Traefik `location /pantheon/ { proxy_pass ... }`
 without path rewriting) behaves like `/absproxy/`.
 
 ## Goal
@@ -31,12 +31,12 @@ without path rewriting) behaves like `/absproxy/`.
 A single configuration value makes the whole app work behind any of these:
 
 ```
-omnigent server --base-path /proxy/6767
-OMNIGENT_WEB_BASE_PATH=/proxy/6767 omnigent server
+pantheon server --base-path /proxy/6767
+PANTHEON_WEB_BASE_PATH=/proxy/6767 pantheon server
 ```
 
 Acceptance criteria (from the issue):
-- Opening Omnigent at `/proxy/6767/` works in code-server.
+- Opening Pantheon at `/proxy/6767/` works in code-server.
 - Session list and chat load; SSE streams connect; terminal WebSocket attaches.
 - Static assets load without the app living at `/`.
 - Root deployment at `http://localhost:6767/` is unchanged.
@@ -53,12 +53,12 @@ WebSockets through `resolveWebSocketUrl()` (`src/lib/host.ts`). New module
 `src/lib/basePath.ts`:
 
 ```ts
-getBasePath(): string          // "" or "/proxy/6767", read once from window.__OMNIGENT_BASE_PATH__
+getBasePath(): string          // "" or "/proxy/6767", read once from window.__PANTHEON_BASE_PATH__
 withBasePath(path): string     // prepend base to an app-absolute path, idempotent
 stripBasePath(pathname): string // remove base prefix for in-app path comparisons
 ```
 
-`window.__OMNIGENT_BASE_PATH__` is injected by the server into `index.html`
+`window.__PANTHEON_BASE_PATH__` is injected by the server into `index.html`
 (absent in dev / root → `getBasePath()` returns `""`).
 
 Apply points:
@@ -87,14 +87,14 @@ Monaco worker resolve relative to `import.meta.url` — correct under any prefix
 Relative `./assets/...` in `index.html` would break on deep-link refresh, so the
 **server rewrites `index.html` once at startup**: `src="./` / `href="./` →
 `src="{base}/` / `href="{base}/` (absolute), and injects the
-`window.__OMNIGENT_BASE_PATH__` script. With the default empty base this yields
+`window.__PANTHEON_BASE_PATH__` script. With the default empty base this yields
 absolute `/assets/...` — identical to today's output, so the root deployment is
 unchanged. No `<base href>` tag is used (avoids the SVG `url(#id)` fragment
 gotcha).
 
 ### 3. Server — config + base-path-strip ASGI middleware
 
-- **Config:** `base_path` flows from `--base-path` (CLI) / `OMNIGENT_WEB_BASE_PATH`
+- **Config:** `base_path` flows from `--base-path` (CLI) / `PANTHEON_WEB_BASE_PATH`
   (env) into `create_app()`. Normalized centrally.
 - **`BasePathMiddleware`** (outermost ASGI layer): if an incoming `http`/`websocket`
   path equals or starts with `{base}`, strip the prefix and set `scope["root_path"]`.
@@ -108,8 +108,8 @@ gotcha).
 
 ### 4. CLI / docs
 
-- `--base-path` option on the `omnigent server` command; folds into
-  `OMNIGENT_WEB_BASE_PATH` consumed by `create_app()`.
+- `--base-path` option on the `pantheon server` command; folds into
+  `PANTHEON_WEB_BASE_PATH` consumed by `create_app()`.
 - Document the code-server subpath setup in `deploy/` docs.
 
 ## Testing
@@ -126,10 +126,10 @@ gotcha).
 
 - Full OIDC-behind-subpath: the local logout fallback is now kept under the base
   path, but the IdP `redirect_uri` / callback must still be the public prefixed
-  URL, configured via `OMNIGENT_OIDC_REDIRECT_URI` (the accounts provider uses
-  `OMNIGENT_ACCOUNTS_BASE_URL`). Documented, not further re-plumbed here.
+  URL, configured via `PANTHEON_OIDC_REDIRECT_URI` (the accounts provider uses
+  `PANTHEON_ACCOUNTS_BASE_URL`). Documented, not further re-plumbed here.
 - Dev server (`vite`) base-path serving — dev runs at root; the existing
-  `OMNIGENT_URL` dev-proxy path handling is unchanged.
+  `PANTHEON_URL` dev-proxy path handling is unchanged.
 
 ## Non-goals
 

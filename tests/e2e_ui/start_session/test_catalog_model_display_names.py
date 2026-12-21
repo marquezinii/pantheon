@@ -68,12 +68,12 @@ async def _drive(base_url: str, session_id: str, viewport_width: int) -> None:
                     model_override=_MODEL_ID,
                     model_options=_MODEL_OPTIONS,
                 )
-                body["labels"] = {**body.get("labels", {}), "omnigent.wrapper": "codex-native-ui"}
+                body["labels"] = {**body.get("labels", {}), "pantheon.wrapper": "codex-native-ui"}
                 await route.fulfill(response=response, json=body)
 
             await page.route(re.compile(rf"/v1/sessions/{session_id}(?:\?.*)?$"), snapshot)
             await page.add_init_script(
-                "localStorage.setItem('omnigent:recent-workspaces', "
+                "localStorage.setItem('pantheon:recent-workspaces', "
                 f"JSON.stringify({{{_HOST_ID}: ['/work/repo']}}))"
             )
             await page.goto(base_url)

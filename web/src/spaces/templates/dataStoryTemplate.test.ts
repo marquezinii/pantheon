@@ -109,7 +109,7 @@ interface Records {
 }
 
 // The page's scripts run in order in one context that is its own window, against jsdom, with the
-// SDK faked at window.omnigent, the external boundary. As in a browser, a script that throws
+// SDK faked at window.pantheon, the external boundary. As in a browser, a script that throws
 // reports the error to the window's error listeners and the next script still runs.
 function startStory({
   html = DATA_STORY_HTML,

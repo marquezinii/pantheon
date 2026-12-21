@@ -14,12 +14,12 @@ from pathlib import Path
 import pexpect
 import pytest
 
-from omnigent.harnesses.antigravity_native.bridge import (
+from pantheon.harnesses.antigravity_native.bridge import (
     agy_gemini_dir,
     seed_isolated_agy_home,
     write_mcp_config,
 )
-from omnigent.harnesses.antigravity_native.launch import agy_binary_path
+from pantheon.harnesses.antigravity_native.launch import agy_binary_path
 
 try:
     _AGY_BIN: str | None = agy_binary_path()

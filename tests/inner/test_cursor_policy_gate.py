@@ -18,9 +18,9 @@ from typing import cast
 
 import pytest
 
-from omnigent.inner import cursor_policy_gate_hook
-from omnigent.inner.cursor_executor import CursorExecutor, _CursorSessionState
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner import cursor_policy_gate_hook
+from pantheon.inner.cursor_executor import CursorExecutor, _CursorSessionState
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 from tests.inner.cursor_sdk_fake import install_fake_cursor_sdk
 
 _SHELL_REQUEST = json.dumps({"tool_name": "Shell", "tool_input": {"command": "printf hello"}})
@@ -158,7 +158,7 @@ async def test_workspace_holding_the_hooks_python_is_rejected(
     executor = CursorExecutor(cwd=str(_STDLIB), api_key="test-key")
     with pytest.raises(RuntimeError, match="outside the workspace"):
         await executor._start_policy_gate(str(_STDLIB))
-    assert not list(home.glob(".omnigent-cursor-*"))
+    assert not list(home.glob(".pantheon-cursor-*"))
 
 
 @requires_policy_gate
@@ -190,7 +190,7 @@ async def test_hook_waits_for_interactive_approval(
 def _other_user(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make the gate's own user id differ from the hook process's."""
     own_uid = os.getuid()
-    monkeypatch.setattr("omnigent.inner.cursor_executor.os.getuid", lambda: own_uid + 1)
+    monkeypatch.setattr("pantheon.inner.cursor_executor.os.getuid", lambda: own_uid + 1)
 
 
 def _failed_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -368,7 +368,7 @@ def test_peer_in_another_mount_namespace_is_refused_on_linux(
                 )
             return real_stat(path)
 
-        monkeypatch.setattr("omnigent.inner.cursor_executor.os.stat", different_peer_namespace)
+        monkeypatch.setattr("pantheon.inner.cursor_executor.os.stat", different_peer_namespace)
         assert not executor._trusted_policy_peer(writer)
     finally:
         peer.close()
@@ -404,7 +404,7 @@ async def test_launch_uses_private_home_and_cursor_sandbox(
     # Closing the session closes the bridge client and removes the private home.
     assert state.policy_gate is None
     assert sdk["client_closed"] == 1
-    assert not list(home.glob(".omnigent-cursor-*"))
+    assert not list(home.glob(".pantheon-cursor-*"))
 
 
 @requires_policy_gate
@@ -420,7 +420,7 @@ async def test_failed_agent_creation_closes_the_client_and_removes_the_policy_ho
         await executor._ensure_session(state, model="auto-smart", tools=[])
     assert state.agent is None and state.policy_gate is None
     assert sdk["client_closed"] == 1
-    assert not list(home.glob(".omnigent-cursor-*"))
+    assert not list(home.glob(".pantheon-cursor-*"))
 
 
 @requires_policy_gate
@@ -433,7 +433,7 @@ async def test_missing_api_key_fails_before_creating_the_policy_home(
     executor._api_key = None
     with pytest.raises(RuntimeError, match="API key"):
         await executor._ensure_session(_CursorSessionState(), model="auto-smart", tools=[])
-    assert not list(home.glob(".omnigent-cursor-*"))
+    assert not list(home.glob(".pantheon-cursor-*"))
 
 
 @requires_policy_gate
@@ -449,7 +449,7 @@ async def test_missing_api_key_fails_before_creating_the_policy_home(
 async def test_bridged_tools_that_could_reach_the_policy_home_are_rejected(
     tmp_path: Path, tool: str, sandbox: OSEnvSandboxSpec | None, message: str
 ) -> None:
-    """Omnigent's own OS and terminal tools must not be able to edit the hook."""
+    """Pantheon's own OS and terminal tools must not be able to edit the hook."""
     os_env = (
         OSEnvSpec(type="caller_process", cwd=str(tmp_path), sandbox=sandbox) if sandbox else None
     )
@@ -464,7 +464,7 @@ async def test_bridged_tools_that_could_reach_the_policy_home_are_rejected(
 async def test_platform_without_cursor_isolation_has_no_policy_gate(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("omnigent.inner.cursor_executor.sys.platform", "win32")
+    monkeypatch.setattr("pantheon.inner.cursor_executor.sys.platform", "win32")
     executor = CursorExecutor(api_key="test-key")
     with pytest.raises(RuntimeError, match="Linux or macOS"):
         await executor._start_policy_gate(os.getcwd())

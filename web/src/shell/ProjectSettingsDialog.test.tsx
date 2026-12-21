@@ -250,9 +250,9 @@ describe("ProjectSettingsDialog", () => {
         name: "Work",
         config: { host_id: "h1", workspace: "/old-host/repo" },
       });
-      const desktopWindow = window as { omnigentDesktop?: unknown };
-      const previousDesktop = desktopWindow.omnigentDesktop;
-      desktopWindow.omnigentDesktop = {
+      const desktopWindow = window as { pantheonDesktop?: unknown };
+      const previousDesktop = desktopWindow.pantheonDesktop;
+      desktopWindow.pantheonDesktop = {
         kind: "electron",
         connectSshHost: async () => ({
           ok: true,
@@ -284,8 +284,8 @@ describe("ProjectSettingsDialog", () => {
           }),
         );
       } finally {
-        if (previousDesktop === undefined) delete desktopWindow.omnigentDesktop;
-        else desktopWindow.omnigentDesktop = previousDesktop;
+        if (previousDesktop === undefined) delete desktopWindow.pantheonDesktop;
+        else desktopWindow.pantheonDesktop = previousDesktop;
       }
     },
   );

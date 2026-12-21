@@ -5,15 +5,15 @@ from dataclasses import FrozenInstanceError
 import pytest
 from pydantic import ValidationError
 
-from omnigent.onboarding.sandboxes.base import SandboxCapabilityError
-from omnigent.onboarding.sandboxes.kubernetes import KubernetesSandboxLauncher
-from omnigent.onboarding.sandboxes.profiles import (
+from pantheon.onboarding.sandboxes.base import SandboxCapabilityError
+from pantheon.onboarding.sandboxes.kubernetes import KubernetesSandboxLauncher
+from pantheon.onboarding.sandboxes.profiles import (
     ProviderSandboxProfile,
     SandboxProfileAccessDenied,
     SandboxProfileChanged,
     SandboxProfileContext,
 )
-from omnigent.onboarding.sandboxes.types import SandboxError
+from pantheon.onboarding.sandboxes.types import SandboxError
 
 ALICE = SandboxProfileContext(user_id="alice", workspace_id=1)
 

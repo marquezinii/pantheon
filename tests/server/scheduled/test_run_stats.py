@@ -5,8 +5,8 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
-from omnigent.db.enum_codecs import SCHEDULED_TASK_RUN_STATUS
-from omnigent.server.scheduled.run_stats import daily_run_counts, run_stats_days
+from pantheon.db.enum_codecs import SCHEDULED_TASK_RUN_STATUS
+from pantheon.server.scheduled.run_stats import daily_run_counts, run_stats_days
 
 
 def _epoch(year: int, month: int, day: int, hour: int = 0, minute: int = 0) -> int:

@@ -15,9 +15,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.debug_logging import PRIMARY_SESSION_ID_ENV_VAR, record_to_row
-from omnigent.runner.identity import RUNNER_ID_ENV_VAR
-from omnigent.util import event_loop_watchdog as watchdog
+from pantheon.debug_logging import PRIMARY_SESSION_ID_ENV_VAR, record_to_row
+from pantheon.runner.identity import RUNNER_ID_ENV_VAR
+from pantheon.util import event_loop_watchdog as watchdog
 from tests.budgets import budget
 
 
@@ -79,7 +79,7 @@ async def test_captures_blocking_stack_rate_limits_and_recovers(
         third = stall_records.get(timeout=budget(3))
         assert third.event_name == f"{process_role}_event_loop_stalled"
         threads = set(threading.enumerate()) - threads_before
-        watchdog_threads = [t for t in threads if t.name == "omnigent-event-loop-watchdog"]
+        watchdog_threads = [t for t in threads if t.name == "pantheon-event-loop-watchdog"]
         assert len(watchdog_threads) == 1
     watchdog_threads[0].join(timeout=budget(3))
     assert not watchdog_threads[0].is_alive()

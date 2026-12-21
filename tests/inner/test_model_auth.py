@@ -11,8 +11,8 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omnigent.inner._proc import process_alive
-from omnigent.inner.model_auth import (
+from pantheon.inner._proc import process_alive
+from pantheon.inner.model_auth import (
     PROVIDER_AUTH_REQUIRED,
     ProviderAuthRequired,
     _auth_base_runtime_trees,
@@ -24,7 +24,7 @@ from omnigent.inner.model_auth import (
     _validate_auth_runtime,
     mint_profile_token,
 )
-from omnigent.inner.sandbox import SandboxPolicy
+from pantheon.inner.sandbox import SandboxPolicy
 
 _HOST = "https://workspace.cloud.databricks.com"
 _PROFILE = "agent-profile"
@@ -75,7 +75,7 @@ def test_auth_runtime_rejects_writable_hardlink_alias(
     monkeypatch: pytest.MonkeyPatch,
     target: str,
 ) -> None:
-    from omnigent.inner import sandbox
+    from pantheon.inner import sandbox
 
     executable, _, _, binary = trusted_python_helper
     pinned = _pin_auth_python_runtime(executable)
@@ -101,7 +101,7 @@ def test_auth_runtime_hides_symlink_chain_errors_during_variant_expansion(
     monkeypatch: pytest.MonkeyPatch,
     failure_call: int,
 ) -> None:
-    from omnigent.inner import sandbox
+    from pantheon.inner import sandbox
 
     executable, _, _, _ = trusted_python_helper
     pinned = _pin_auth_python_runtime(executable)
@@ -126,7 +126,7 @@ def test_auth_runtime_hides_symlink_chain_errors_during_variant_expansion(
 def test_auth_runtime_rejects_copied_interpreter_base_runtime_alias_before_probe(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, trusted_source: str
 ) -> None:
-    from omnigent.inner import sandbox
+    from pantheon.inner import sandbox
 
     base_bin = tmp_path / "base" / "bin"
     base_bin.mkdir(parents=True)
@@ -203,7 +203,7 @@ def test_auth_runtime_rejects_indeterminate_venv_home_before_probe(
     monkeypatch: pytest.MonkeyPatch,
     config_text: str,
 ) -> None:
-    from omnigent.inner import sandbox
+    from pantheon.inner import sandbox
 
     executable, interpreter, _, _ = trusted_python_helper
     (interpreter.parent.parent / "pyvenv.cfg").write_text(config_text)
@@ -377,7 +377,7 @@ async def test_ucode_replacement_after_validation_fails_before_exec(
         return resolved
 
     monkeypatch.setattr(
-        "omnigent.inner.model_auth._resolve_auth_executable", _resolve_then_replace
+        "pantheon.inner.model_auth._resolve_auth_executable", _resolve_then_replace
     )
 
     with pytest.raises(ProviderAuthRequired):

@@ -19,8 +19,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.spec.types import AgentSpec, ExecutorSpec, ToolGroupsConfig
+from pantheon.runner.tool_dispatch import execute_tool
+from pantheon.spec.types import AgentSpec, ExecutorSpec, ToolGroupsConfig
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio

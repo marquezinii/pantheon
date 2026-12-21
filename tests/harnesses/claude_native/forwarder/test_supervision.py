@@ -12,11 +12,11 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
+import pantheon.harnesses.claude_native.forwarder as forwarder
+from pantheon.harnesses.claude_native.bridge import (
     record_hook_event,
 )
-from omnigent.util.http_retry import RateLimitGate
+from pantheon.util.http_retry import RateLimitGate
 from tests.harnesses.claude_native.forwarder._support import (
     _get_recorded_item_request,
     _start_recording_server,
@@ -86,7 +86,7 @@ async def test_forwarder_survives_unhandled_loop_exceptions(
         "_forward_available_items",
         _fail_once_forward_available_items,
     )
-    caplog.set_level(logging.ERROR, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.ERROR, logger="pantheon.harnesses.claude_native.forwarder")
 
     observer_entered = asyncio.Event()
     release_observer = threading.Event()
@@ -202,7 +202,7 @@ async def test_forwarder_logs_a_repeating_loop_failure_once_until_it_recovers(
         "_forward_available_items",
         _failing_forward_available_items,
     )
-    caplog.set_level(logging.INFO, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.INFO, logger="pantheon.harnesses.claude_native.forwarder")
 
     server, thread, base_url = _start_recording_server()
     task = asyncio.create_task(
@@ -397,7 +397,7 @@ async def test_supervise_forwarder_backoff_grows_on_repeated_crashes(
     """
     Consecutive crashes use exponentially growing backoff, capped at the max.
 
-    Prevents a fast-failing forwarder from POST-storming the Omnigent server
+    Prevents a fast-failing forwarder from POST-storming the Pantheon server
     or burning CPU on tight-loop restarts.
     """
     # 6 crashes is enough to walk past the cap: 1, 2, 4, 8, 16, 30
@@ -566,7 +566,7 @@ async def test_supervise_forwarder_propagates_process_shutdown_signals(
 
 def _http_status_error(status_code: int, body: object) -> httpx.HTTPStatusError:
     """Build an httpx.HTTPStatusError whose response.json() returns `body`."""
-    request = httpx.Request("POST", "http://omnigent/v1/sessions/conv_x/events")
+    request = httpx.Request("POST", "http://pantheon/v1/sessions/conv_x/events")
     content = json.dumps(body).encode() if body is not None else b""
     response = httpx.Response(status_code, request=request, content=content)
     return httpx.HTTPStatusError("rejected", request=request, response=response)
@@ -607,7 +607,7 @@ def test_unbounded_transient_retries_keep_delay_capped_without_overflow(
     # computes both operands, so an unclamped exponent overflows float at
     # attempt ~1025 and raises OverflowError out of record_failure.
     # The top of the jitter range is the unjittered schedule.
-    monkeypatch.setattr("omnigent.util.http_retry.random.random", lambda: 1.0)
+    monkeypatch.setattr("pantheon.util.http_retry.random.random", lambda: 1.0)
     tracker = forwarder._PostRetryTracker(base_delay_s=1.0, max_delay_s=30.0)
     exc = httpx.RequestError("Databricks token refresh returned no token")
     for _ in range(2000):
@@ -619,7 +619,7 @@ def test_unbounded_transient_retries_keep_delay_capped_without_overflow(
 
 
 def test_backoff_schedule_unchanged_below_the_cap(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("omnigent.util.http_retry.random.random", lambda: 1.0)
+    monkeypatch.setattr("pantheon.util.http_retry.random.random", lambda: 1.0)
     tracker = forwarder._PostRetryTracker(base_delay_s=1.0, max_delay_s=30.0)
     exc = httpx.RequestError("boom")
     delays = [tracker.record_failure("k", exc, session_id="conv_retry").delay_s for _ in range(6)]
@@ -628,7 +628,7 @@ def test_backoff_schedule_unchanged_below_the_cap(monkeypatch: pytest.MonkeyPatc
 
 def test_rate_limited_posts_wait_for_retry_after_and_spread_out() -> None:
     """A 429's Retry-After sets the wait; every wait is jittered so sessions don't sync."""
-    request = httpx.Request("POST", "http://omnigent/v1/sessions/conv_x/events")
+    request = httpx.Request("POST", "http://pantheon/v1/sessions/conv_x/events")
     limited = httpx.HTTPStatusError(
         "rate limited",
         request=request,
@@ -652,8 +652,8 @@ def test_rate_limited_posts_wait_for_retry_after_and_spread_out() -> None:
 
 def test_a_repeated_short_retry_after_still_backs_off(monkeypatch: pytest.MonkeyPatch) -> None:
     """A short Retry-After is a floor: repeated 429s keep backing off past it."""
-    monkeypatch.setattr("omnigent.util.http_retry.random.random", lambda: 0.0)
-    request = httpx.Request("POST", "http://omnigent/v1/sessions/conv_x/events")
+    monkeypatch.setattr("pantheon.util.http_retry.random.random", lambda: 0.0)
+    request = httpx.Request("POST", "http://pantheon/v1/sessions/conv_x/events")
     limited = httpx.HTTPStatusError(
         "rate limited",
         request=request,
@@ -671,8 +671,8 @@ def test_trackers_sharing_a_rate_limit_gate_back_off_together(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A 429 on one lane holds the others, keeps doubling to 60 s, and a success resets it."""
-    monkeypatch.setattr("omnigent.util.http_retry.random.random", lambda: 1.0)
-    request = httpx.Request("POST", "http://omnigent/v1/sessions/conv_x/events")
+    monkeypatch.setattr("pantheon.util.http_retry.random.random", lambda: 1.0)
+    request = httpx.Request("POST", "http://pantheon/v1/sessions/conv_x/events")
     limited = httpx.HTTPStatusError(
         "rate limited", request=request, response=httpx.Response(429, request=request)
     )
@@ -700,8 +700,8 @@ def test_a_rate_limit_that_exhausts_a_key_still_closes_the_shared_gate(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A batch's last allowed attempt hitting a 429 still holds back the session's other posts."""
-    monkeypatch.setattr("omnigent.util.http_retry.random.random", lambda: 1.0)
-    request = httpx.Request("POST", "http://omnigent/v1/sessions/conv_x/events")
+    monkeypatch.setattr("pantheon.util.http_retry.random.random", lambda: 1.0)
+    request = httpx.Request("POST", "http://pantheon/v1/sessions/conv_x/events")
     limited = httpx.HTTPStatusError(
         "rate limited", request=request, response=httpx.Response(429, request=request)
     )
@@ -911,9 +911,9 @@ def test_an_unconfirmed_delivery_does_not_count_as_getting_through(
 
 def test_the_retry_budget_reads_its_environment_override(monkeypatch: pytest.MonkeyPatch) -> None:
     """Tests and operators can set the budget; an unusable value falls back to 30 min."""
-    monkeypatch.setenv("OMNIGENT_NATIVE_POST_RETRY_BUDGET_S", "20")
+    monkeypatch.setenv("PANTHEON_NATIVE_POST_RETRY_BUDGET_S", "20")
     assert forwarder._PostRetryTracker()._transient_budget_s == 20.0
-    monkeypatch.setenv("OMNIGENT_NATIVE_POST_RETRY_BUDGET_S", "soon")
+    monkeypatch.setenv("PANTHEON_NATIVE_POST_RETRY_BUDGET_S", "soon")
     assert forwarder._PostRetryTracker()._transient_budget_s == 1800.0
 
 
@@ -984,7 +984,7 @@ async def test_forward_loop_deadline_unsticks_a_stalled_iteration(
     monkeypatch.setattr(forwarder._logger, "handlers", [caplog.handler])
     monkeypatch.setattr(forwarder._logger, "propagate", False)
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.harnesses.claude_native.forwarder"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.harnesses.claude_native.forwarder"):
         task = asyncio.create_task(
             forwarder.forward_claude_transcript_to_session(
                 base_url="http://127.0.0.1:9",

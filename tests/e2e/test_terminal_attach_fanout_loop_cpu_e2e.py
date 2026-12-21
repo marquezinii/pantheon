@@ -9,7 +9,7 @@ copy of the output separately, on that same loop. Terminal output is bulky
 compression can keep the loop busy for a large share of each second, delaying
 every other request and socket message the server handles.
 
-This boots a real ``omnigent server`` on SQLite and a real runner connected over
+This boots a real ``pantheon server`` on SQLite and a real runner connected over
 the runner tunnel, whose terminals are real tmux panes. Ten viewers attach to
 one bash terminal through the server's attach route, and the first one types a
 command that prints about 37 KB of CSV rows every 20 ms, like dumping a results
@@ -31,9 +31,9 @@ subtracted from the compressing relays' CPU for their own frame count. Each rela
 must carry at least ``MIN_BUDGET_MB``, so the budget never passes on a window that
 observed nothing. The budget is a constant, identical on every branch. CPU time
 depends on the machine, so the budget assertion runs only with
-``OMNIGENT_CPU_BUDGETS=1``, which also raises the output to its full size:
+``PANTHEON_CPU_BUDGETS=1``, which also raises the output to its full size:
 
-    OMNIGENT_CPU_BUDGETS=1 .venv/bin/python -m pytest \\
+    PANTHEON_CPU_BUDGETS=1 .venv/bin/python -m pytest \\
         tests/e2e/test_terminal_attach_fanout_loop_cpu_e2e.py -q -s -p no:randomly
 """
 
@@ -58,7 +58,7 @@ import pytest
 import yaml
 from websockets.asyncio.client import ClientConnection, connect
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.compat import (
     COMPAT_SERVER_VERSION_ENV,
     compat_server_python,
@@ -259,7 +259,7 @@ def _spec(name: str) -> dict[str, object]:
         "name": name,
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": name,
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "unused", "base_url": "http://127.0.0.1:9/v1"},
@@ -275,7 +275,7 @@ def _create_session(client: httpx.Client) -> str:
         client.post,
         "/v1/sessions",
         bundle_files({"config.yaml": yaml.safe_dump(_spec(name)).encode()}),
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     created.raise_for_status()
     return str(created.json()["session_id"])

@@ -37,7 +37,7 @@ and deletes owned agents.
 
 ## Driving it with the repro environment
 
-Preconditions: follow [Verify Omnigent](skills/verify-omnigent/SKILL.md).
+Preconditions: follow [Verify Pantheon](skills/verify-pantheon/SKILL.md).
 The server must advertise `agent_install: true` and `agent_detail: true`.
 Deletion on a detail page also needs the response to include `user_owned`. Editing
 requires `user_owned: true` and `agent_config_edit: true`.

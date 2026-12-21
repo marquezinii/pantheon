@@ -92,7 +92,7 @@ export const GOLDEN_ROWS: readonly GoldenRow[] = [
   /* 51 */ row("Pin or unpin current session", "⌘ ⌥ P", "Ctrl Alt P"),
   /* 52 */ row("Archive current session", "⌘ ⇧ A", "Ctrl ⇧ A"),
   /* 53 */ row("Fork current session", "⌘ ⌥ F", "Ctrl Alt F"),
-  /* 54 */ row("Quit Omnigent", "⌘ Q", "Ctrl Q"),
+  /* 54 */ row("Quit Pantheon", "⌘ Q", "Ctrl Q"),
   /* 55 */ row("Show the previous workspace tab", "⌘ ⇧ [", "Ctrl ⇧ ["),
   /* 56 */ row("Show the next workspace tab", "⌘ ⇧ ]", "Ctrl ⇧ ]"),
   /* 57 */ row("Reopen the last closed tab", "⌘ ⇧ T", "Ctrl ⇧ T"),

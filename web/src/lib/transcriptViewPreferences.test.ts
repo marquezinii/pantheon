@@ -6,7 +6,7 @@ import {
   writeTranscriptViewDefault,
 } from "./transcriptViewPreferences";
 
-const STORAGE_KEY = "omnigent:default-transcript-view";
+const STORAGE_KEY = "pantheon:default-transcript-view";
 
 afterEach(() => {
   localStorage.clear();

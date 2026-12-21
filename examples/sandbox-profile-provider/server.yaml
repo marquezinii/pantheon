@@ -4,4 +4,4 @@ sandbox:
   server_url: http://127.0.0.1:18767
   profile_demo:
     catalog_file: catalog.json
-    namespace: omnigent-demo
+    namespace: pantheon-demo

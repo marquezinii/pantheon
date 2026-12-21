@@ -5,8 +5,8 @@ import { useCallback, useSyncExternalStore } from "react";
 
 import type { DiffFileOrder } from "./diffReviewModel";
 
-const STORAGE_KEY = "omnigent.diffReview.fileOrder";
-const CHANGE_EVENT = "omnigent:diff-file-order-change";
+const STORAGE_KEY = "pantheon.diffReview.fileOrder";
+const CHANGE_EVENT = "pantheon:diff-file-order-change";
 
 // Without storage the choice lasts until the app reloads.
 let unsaved: DiffFileOrder | null = null;

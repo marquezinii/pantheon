@@ -15,8 +15,8 @@ import httpx
 import pytest
 from anyio._backends._asyncio import CancelScope
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
+import pantheon.harnesses.claude_native.forwarder as forwarder
+from pantheon.harnesses.claude_native.bridge import (
     BRIDGE_ID_LABEL_KEY,
     prepare_bridge_dir,
     read_active_session_id,
@@ -41,7 +41,7 @@ async def test_clear_hook_rotates_active_session_without_reprocessing(
     as_role: bool,
 ) -> None:
     """
-    Claude ``/clear`` creates a fresh Omnigent session and consumes the hook.
+    Claude ``/clear`` creates a fresh Pantheon session and consumes the hook.
 
     This exercises the rotation transaction directly: create the new
     session with the old title and project, bind the same runner,
@@ -53,14 +53,14 @@ async def test_clear_hook_rotates_active_session_without_reprocessing(
     """
     role_labels = (
         {
-            "omnigent.project_identity_id": "identity_role",
-            "omnigent.role_approval_required": "1",
-            "omnigent.role_continuation_source": "conv_old",
+            "pantheon.project_identity_id": "identity_role",
+            "pantheon.role_approval_required": "1",
+            "pantheon.role_continuation_source": "conv_old",
         }
         if as_role
         else {}
     )
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir(
         "conv_old",
         bridge_id="bridge_shared",
@@ -78,10 +78,10 @@ async def test_clear_hook_rotates_active_session_without_reprocessing(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Mock the Omnigent session-rotation endpoints.
+        Mock the Pantheon session-rotation endpoints.
 
         :param request: Incoming request.
-        :returns: Canned Omnigent response.
+        :returns: Canned Pantheon response.
         """
         body = json.loads(request.content.decode("utf-8")) if request.content else None
         calls.append((request.method, request.url.path, body))
@@ -93,7 +93,7 @@ async def test_clear_hook_rotates_active_session_without_reprocessing(
                     "agent_id": "ag_claude",
                     "runner_id": "runner_one",
                     "labels": {
-                        "omnigent.ui": "terminal",
+                        "pantheon.ui": "terminal",
                         BRIDGE_ID_LABEL_KEY: "bridge_shared",
                         **role_labels,
                     },
@@ -156,7 +156,7 @@ async def test_clear_hook_rotates_active_session_without_reprocessing(
     unfiled_body = {
         "agent_id": "ag_claude",
         "labels": {
-            "omnigent.ui": "terminal",
+            "pantheon.ui": "terminal",
             BRIDGE_ID_LABEL_KEY: "bridge_shared",
             **role_labels,
         },
@@ -195,7 +195,7 @@ async def test_clear_after_resume_preserves_input_recorded_before_cursor_handoff
     transfer_rejected: bool,
 ) -> None:
     """A fresh cleared transcript must not inherit its parent's skip-prefix policy."""
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir("conv_old", bridge_id="bridge_shared", workspace=tmp_path)
     old_transcript = tmp_path / "old.jsonl"
     old_transcript.write_text(
@@ -316,7 +316,7 @@ async def test_clear_hook_rotation_survives_old_runner_clear_failure(
     is cleanup only; the executor active-session guard prevents stale
     old-session writes from reaching tmux.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir(
         "conv_old",
         bridge_id="bridge_shared",
@@ -333,10 +333,10 @@ async def test_clear_hook_rotation_survives_old_runner_clear_failure(
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Mock Omnigent rotation endpoints with a failing old-session cleanup.
+        Mock Pantheon rotation endpoints with a failing old-session cleanup.
 
         :param request: Incoming request.
-        :returns: Canned Omnigent response.
+        :returns: Canned Pantheon response.
         """
         nonlocal create_count
         body = json.loads(request.content.decode("utf-8")) if request.content else None
@@ -415,7 +415,7 @@ async def test_clear_hook_transfer_failure_does_not_loop(
     rotation must still consume the clear hook so the forwarder's next poll does
     not re-rotate and create another replacement session every tick.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir(
         "conv_old",
         bridge_id="bridge_shared",
@@ -594,7 +594,7 @@ async def test_post_clear_supersession_swallows_post_failure(
     A server error is retried a few times; a refusal is not,
     nor is a server that can't be reached, which would stall the poll loop.
     """
-    monkeypatch.setattr("omnigent.native._native_supersession._REDIRECT_RETRY_SECONDS", 0)
+    monkeypatch.setattr("pantheon.native._native_supersession._REDIRECT_RETRY_SECONDS", 0)
     redirects: list[int | None] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -632,7 +632,7 @@ async def test_clear_hook_consumes_hook_rotated_session_without_duplicate_fork(
     It annotates the hook record so the background forwarder only
     advances its durable cursor and resets transcript state.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir(
         "conv_old",
         bridge_id="bridge_shared",
@@ -644,7 +644,7 @@ async def test_clear_hook_consumes_hook_rotated_session_without_duplicate_fork(
         {
             "hook_event_name": "SessionStart",
             "source": "clear",
-            "omnigent_clear_rotated_to": "conv_new",
+            "pantheon_clear_rotated_to": "conv_new",
         },
     )
 
@@ -655,7 +655,7 @@ async def test_clear_hook_consumes_hook_rotated_session_without_duplicate_fork(
         :param request: Incoming request.
         :returns: Never returns.
         """
-        raise AssertionError(f"unexpected Omnigent request: {request.method} {request.url}")
+        raise AssertionError(f"unexpected Pantheon request: {request.method} {request.url}")
 
     transport = httpx.MockTransport(handler)
     async with httpx.AsyncClient(transport=transport, base_url="http://ap") as client:
@@ -689,19 +689,19 @@ async def test_clear_hook_consumes_hook_rotated_session_without_duplicate_fork(
 
 
 @pytest.mark.asyncio
-async def test_fork_hook_creates_omnigent_fork_and_consumes_hook(
+async def test_fork_hook_creates_pantheon_fork_and_consumes_hook(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Claude ``/fork`` creates an Omnigent fork and consumes the hook.
+    Claude ``/fork`` creates an Pantheon fork and consumes the hook.
 
     This exercises the branch/fork transaction directly: fork the AP
     session, bind the same runner, transfer the terminal, rewrite the
     active bridge session, clear the old runner binding, and advance
     the hook cursor so the same hook line is not processed again.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir(
         "conv_old",
         bridge_id="bridge_shared",
@@ -722,7 +722,7 @@ async def test_fork_hook_creates_omnigent_fork_and_consumes_hook(
         encoding="utf-8",
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.bridge.time.time", lambda: 1779922393.245
+        "pantheon.harnesses.claude_native.bridge.time.time", lambda: 1779922393.245
     )
     record_hook_event(
         bridge_dir,
@@ -731,18 +731,18 @@ async def test_fork_hook_creates_omnigent_fork_and_consumes_hook(
             "source": "resume",
             "session_id": "claude_fork",
             "transcript_path": str(transcript_path),
-            "omnigent_previous_claude_session_id": "claude_old",
-            "omnigent_claude_session_was_seen": False,
+            "pantheon_previous_claude_session_id": "claude_old",
+            "pantheon_claude_session_was_seen": False,
         },
     )
     calls: list[tuple[str, str, dict[str, Any] | None]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Mock the Omnigent fork-rotation endpoints.
+        Mock the Pantheon fork-rotation endpoints.
 
         :param request: Incoming request.
-        :returns: Canned Omnigent response.
+        :returns: Canned Pantheon response.
         """
         body = json.loads(request.content.decode("utf-8")) if request.content else None
         calls.append((request.method, request.url.path, body))
@@ -754,7 +754,7 @@ async def test_fork_hook_creates_omnigent_fork_and_consumes_hook(
                     "agent_id": "ag_claude",
                     "runner_id": "runner_one",
                     "labels": {
-                        "omnigent.ui": "terminal",
+                        "pantheon.ui": "terminal",
                         BRIDGE_ID_LABEL_KEY: "bridge_shared",
                     },
                 },
@@ -837,7 +837,7 @@ async def test_fork_hook_consumes_hook_rotated_session_without_duplicate_fork(
     cursor and seeds transcript state past Claude's copied fork
     history.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir(
         "conv_old",
         bridge_id="bridge_shared",
@@ -863,8 +863,8 @@ async def test_fork_hook_consumes_hook_rotated_session_without_duplicate_fork(
             "hook_event_name": "SessionStart",
             "source": "resume",
             "transcript_path": str(transcript_path),
-            "omnigent_fork_detected": True,
-            "omnigent_fork_rotated_to": "conv_fork",
+            "pantheon_fork_detected": True,
+            "pantheon_fork_rotated_to": "conv_fork",
         },
     )
 
@@ -875,7 +875,7 @@ async def test_fork_hook_consumes_hook_rotated_session_without_duplicate_fork(
         :param request: Incoming request.
         :returns: Never returns.
         """
-        raise AssertionError(f"unexpected Omnigent request: {request.method} {request.url}")
+        raise AssertionError(f"unexpected Pantheon request: {request.method} {request.url}")
 
     transport = httpx.MockTransport(handler)
     async with httpx.AsyncClient(transport=transport, base_url="http://ap") as client:
@@ -914,19 +914,19 @@ async def test_fork_hook_consumes_hook_rotated_session_without_duplicate_fork(
 
 
 @pytest.mark.asyncio
-async def test_resume_seen_claude_fork_does_not_create_second_omnigent_fork(
+async def test_resume_seen_claude_fork_does_not_create_second_pantheon_fork(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Resuming an already-seen Claude branch does not create another Omnigent fork.
+    Resuming an already-seen Claude branch does not create another Pantheon fork.
 
     Claude branch transcripts retain ``forkedFrom`` metadata forever.
     This test fails if the forwarder treats that historical marker
     alone as a fresh `/fork` command after the hook recorded that the
     incoming Claude session had already been seen.
     """
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
     bridge_dir = prepare_bridge_dir(
         "conv_old",
         bridge_id="bridge_shared",
@@ -952,19 +952,19 @@ async def test_resume_seen_claude_fork_does_not_create_second_omnigent_fork(
             "source": "resume",
             "session_id": "claude_fork",
             "transcript_path": str(transcript_path),
-            "omnigent_previous_claude_session_id": "claude_old",
-            "omnigent_claude_session_was_seen": True,
+            "pantheon_previous_claude_session_id": "claude_old",
+            "pantheon_claude_session_was_seen": True,
         },
     )
 
     def handler(request: httpx.Request) -> httpx.Response:
         """
-        Fail if the forwarder tries to create another Omnigent fork.
+        Fail if the forwarder tries to create another Pantheon fork.
 
         :param request: Incoming request.
         :returns: Never returns.
         """
-        raise AssertionError(f"unexpected Omnigent request: {request.method} {request.url}")
+        raise AssertionError(f"unexpected Pantheon request: {request.method} {request.url}")
 
     transport = httpx.MockTransport(handler)
     async with httpx.AsyncClient(transport=transport, base_url="http://ap") as client:
@@ -989,7 +989,7 @@ async def test_forwarder_mirrors_external_session_id_after_hook_event(
     tmp_path: Path,
 ) -> None:
     """
-    Forwarder PATCHes the Omnigent conversation with Claude's session id.
+    Forwarder PATCHes the Pantheon conversation with Claude's session id.
 
     After the bridge records a hook event carrying ``session_id``
     (every hook from Claude does), the forwarder's first loop pass

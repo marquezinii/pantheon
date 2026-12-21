@@ -67,25 +67,25 @@ def reminder_rig(tmp_path: Path, mock_llm_server_url: str) -> Iterator[_Rig]:
         f"name: {_AGENT}\nprompt: When asked for a reminder, set it with sys_reminder_set.\n"
         "executor:\n  model: gpt-4o-mini\n  harness: openai-agents\n"
     )
-    features = os.environ.get("OMNIGENT_FEATURES", "")
+    features = os.environ.get("PANTHEON_FEATURES", "")
     env = {
         **{
             key: value
             for key, value in os.environ.items()
-            if not key.startswith(("OMNIGENT_RUNNER_", "OMNIGENT_HOST_"))
+            if not key.startswith(("PANTHEON_RUNNER_", "PANTHEON_HOST_"))
         },
         "PYTHONPATH": str(_REPO_ROOT),
-        "OMNIGENT_CONFIG_HOME": str(config),
-        "OMNIGENT_CONFIG": "",
-        "OMNIGENT_BUILTIN_AGENT_DIRS": str(agent),
-        "OMNIGENT_DATA_DIR": str(tmp_path / "data"),
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_LOCAL_SINGLE_USER": "1",
-        "OMNIGENT_INTERNAL_WS_ORIGIN": "",
+        "PANTHEON_CONFIG_HOME": str(config),
+        "PANTHEON_CONFIG": "",
+        "PANTHEON_BUILTIN_AGENT_DIRS": str(agent),
+        "PANTHEON_DATA_DIR": str(tmp_path / "data"),
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_LOCAL_SINGLE_USER": "1",
+        "PANTHEON_INTERNAL_WS_ORIGIN": "",
         "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
         "OPENAI_API_KEY": "mock-key",
         "ANTHROPIC_API_KEY": "",
-        "OMNIGENT_FEATURES": ",".join(
+        "PANTHEON_FEATURES": ",".join(
             filter(None, (features, "automations_v2", "one_time_automations"))
         ),
     }
@@ -100,8 +100,8 @@ def reminder_rig(tmp_path: Path, mock_llm_server_url: str) -> Iterator[_Rig]:
                 cwd = _REPO_ROOT / "web"
                 process_env = {
                     **env,
-                    "OMNIGENT_URL": urls["server"],
-                    "OMNIGENT_AUTH_TOKEN": "",
+                    "PANTHEON_URL": urls["server"],
+                    "PANTHEON_AUTH_TOKEN": "",
                     "VITE_DATABRICKS_WORKSPACE": "true",
                 }
             else:
@@ -180,13 +180,13 @@ def _poll(url: str, ready: Callable[[Any], bool], *, timeout: float = 60) -> Any
 
 def _hold(page: Page) -> None:
     """Keep the asserted state on screen while the journey is being recorded."""
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         page.wait_for_timeout(_RECORD_HOLD_MS)
 
 
 def _show_reminder_result(page: Page) -> None:
     """While recording, open the finished turn's reminder tool so its result is on screen."""
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         page.get_by_text("Worked for", exact=False).last.click()
         page.get_by_text("Called 1 tool", exact=False).last.click()
         page.get_by_text("Set reminder:", exact=False).last.click()

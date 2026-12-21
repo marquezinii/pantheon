@@ -37,7 +37,7 @@ def mock_http_url(
         port = listener.getsockname()[1]
     url = f"http://127.0.0.1:{port}"
     env = os.environ.copy()
-    for name in ("OMNIGENT_REPRO_ATTEMPT_DIR", "OMNIGENT_REPRO_EVIDENCE_ROOT"):
+    for name in ("PANTHEON_REPRO_ATTEMPT_DIR", "PANTHEON_REPRO_EVIDENCE_ROOT"):
         env.pop(name, None)
     with log_path.open("w") as log:
         process = subprocess.Popen(

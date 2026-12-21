@@ -15,8 +15,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.host import databricks_credential as dc
-from omnigent.host.identity import HOST_TOKEN_ENV_VAR
+from pantheon.host import databricks_credential as dc
+from pantheon.host.identity import HOST_TOKEN_ENV_VAR
 from tests._helpers.polling import poll_until
 
 
@@ -55,8 +55,8 @@ def _credential_env(tmp_path: Path) -> dict[str, str]:
         "IS_SANDBOX": "1",
         HOST_TOKEN_ENV_VAR: "host-tok",
         "DATABRICKS_CONFIG_FILE": str(tmp_path / ".databrickscfg"),
-        "OMNIGENT_CONFIG_HOME": str(tmp_path / "config"),
-        "OMNIGENT_DATA_DIR": str(tmp_path / "data"),
+        "PANTHEON_CONFIG_HOME": str(tmp_path / "config"),
+        "PANTHEON_DATA_DIR": str(tmp_path / "data"),
     }
 
 
@@ -91,13 +91,13 @@ def test_writes_host_only_profile_and_sets_env(
     assert dc.configure_host_databricks("https://omni.example/", "host-1") is True
     # Broker hit with the host token header, generic provider-keyed URL.
     assert seen["url"] == "https://omni.example/v1/hosts/host-1/credentials/databricks"
-    assert seen["headers"]["X-Omnigent-Host-Token"] == "host-tok"
+    assert seen["headers"]["X-Pantheon-Host-Token"] == "host-tok"
     # Profile written with only the host (trailing slash stripped) — no token.
     cfg = configparser.ConfigParser()
     cfg.read(tmp_path / ".databrickscfg")
-    assert cfg["omnigent"]["host"] == "https://ws.example"
-    assert "token" not in cfg["omnigent"]
-    assert os.environ["DATABRICKS_CONFIG_PROFILE"] == "omnigent"
+    assert cfg["pantheon"]["host"] == "https://ws.example"
+    assert "token" not in cfg["pantheon"]
+    assert os.environ["DATABRICKS_CONFIG_PROFILE"] == "pantheon"
 
 
 def test_bearer_is_never_persisted_to_disk(
@@ -142,7 +142,7 @@ def test_sidecar_records_broker_coords_privately(
             (
                 status,
                 capsys.readouterr().out,
-                seen.get("headers", {}).get("X-Omnigent-Host-Token"),
+                seen.get("headers", {}).get("X-Pantheon-Host-Token"),
             )
         )
 
@@ -194,7 +194,7 @@ def test_cli_reads_complete_sidecar_during_host_reconfiguration(
 
     class BrokerHandler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
-            identity = self.headers.get("X-Omnigent-Host-Token")
+            identity = self.headers.get("X-Pantheon-Host-Token")
             received.append((self.path, identity))
             body = json.dumps(
                 {"connected": True, "token": f"bearer-{identity}", "workspace_host": workspace}
@@ -217,8 +217,8 @@ def test_cli_reads_complete_sidecar_during_host_reconfiguration(
 import os
 import sys
 from pathlib import Path
-from omnigent.host import databricks_credential as dc
-from omnigent.host.identity import HOST_TOKEN_ENV_VAR
+from pantheon.host import databricks_credential as dc
+from pantheon.host.identity import HOST_TOKEN_ENV_VAR
 
 server, marker = sys.argv[1:]
 assert dc.configure_host_databricks(server, "host")
@@ -241,7 +241,7 @@ assert dc.configure_host_databricks(server, "host")
             [
                 sys.executable,
                 "-m",
-                "omnigent.host.databricks_credential",
+                "pantheon.host.databricks_credential",
                 "token",
                 "--coords",
                 str(sidecar),
@@ -307,7 +307,7 @@ def test_preserves_existing_profiles(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     cfg.read(cfg_path)
     assert cfg["other"]["host"] == "https://keep.example"  # untouched
     assert cfg["other"]["token"] == "keep"
-    assert cfg["omnigent"]["host"] == "https://ws.example"
+    assert cfg["pantheon"]["host"] == "https://ws.example"
 
 
 def test_replaces_stale_token_from_older_build(
@@ -315,13 +315,13 @@ def test_replaces_stale_token_from_older_build(
 ) -> None:
     # An older build wrote a static token; the new write must drop it.
     cfg_path = tmp_path / ".databrickscfg"
-    cfg_path.write_text("[omnigent]\nhost = https://old.example\ntoken = stale\n")
+    cfg_path.write_text("[pantheon]\nhost = https://old.example\ntoken = stale\n")
     _connected(monkeypatch)
     assert dc.configure_host_databricks("https://omni.example", "h") is True
     cfg = configparser.ConfigParser()
     cfg.read(cfg_path)
-    assert cfg["omnigent"]["host"] == "https://ws.example"
-    assert "token" not in cfg["omnigent"]
+    assert cfg["pantheon"]["host"] == "https://ws.example"
+    assert "token" not in cfg["pantheon"]
     assert "stale" not in cfg_path.read_text()
 
 
@@ -340,7 +340,7 @@ def test_noop_without_host_token(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_noop_off_sandbox(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Local-host safety: a connected owner running ``omnigent host`` on a laptop
+    """Local-host safety: a connected owner running ``pantheon host`` on a laptop
     (no IS_SANDBOX) must not get their real ~/.databrickscfg written. This is an
     auto-applied sandbox integration — it no-ops entirely off a managed sandbox,
     even with a valid host token and a connected broker, and never hits the broker."""
@@ -378,7 +378,7 @@ def test_broker_token_command_bakes_sidecar_path_for_the_connected_workspace(
     # Trailing-slash-insensitive match against the connected workspace host.
     cmd = dc.broker_token_command("https://ws.example/")
     assert cmd is not None
-    assert "python3 -m omnigent.host.databricks_credential token" in cmd
+    assert "python3 -m pantheon.host.databricks_credential token" in cmd
     assert str(tmp_path / dc._SIDECAR_NAME) in cmd
 
 
@@ -531,14 +531,14 @@ def test_api_key_auth_precludes_broker(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     from types import SimpleNamespace
 
-    from omnigent.spec.types import ApiKeyAuth, DatabricksAuth
+    from pantheon.spec.types import ApiKeyAuth, DatabricksAuth
 
     key_spec = SimpleNamespace(executor=SimpleNamespace(auth=ApiKeyAuth(api_key="sk-x")))
     dbx_spec = SimpleNamespace(executor=SimpleNamespace(auth=DatabricksAuth(profile="p")))
     bare_spec = SimpleNamespace(executor=SimpleNamespace(auth=None))
 
     # No global auth configured: only a spec-level key precludes.
-    monkeypatch.setattr("omnigent.runtime.workflow._load_global_auth", lambda: None)
+    monkeypatch.setattr("pantheon.runtime.workflow._load_global_auth", lambda: None)
     assert dc.api_key_auth_precludes_broker(key_spec) is True
     assert dc.api_key_auth_precludes_broker(dbx_spec) is False
     assert dc.api_key_auth_precludes_broker(bare_spec) is False
@@ -547,7 +547,7 @@ def test_api_key_auth_precludes_broker(monkeypatch: pytest.MonkeyPatch) -> None:
     # A GLOBAL ApiKeyAuth must also preclude the broker — including in the spec
     # branch when the spec declares no auth of its own (the reroute bug this guards).
     monkeypatch.setattr(
-        "omnigent.runtime.workflow._load_global_auth", lambda: ApiKeyAuth(api_key="sk-g")
+        "pantheon.runtime.workflow._load_global_auth", lambda: ApiKeyAuth(api_key="sk-g")
     )
     assert dc.api_key_auth_precludes_broker(None) is True
     assert dc.api_key_auth_precludes_broker(bare_spec) is True
@@ -673,7 +673,7 @@ def test_token_cli_retries_outage_but_preserves_rejection(
 
     class BrokerHandler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
-            received.append((self.path, self.headers.get("X-Omnigent-Host-Token")))
+            received.append((self.path, self.headers.get("X-Pantheon-Host-Token")))
             status = initial_status if len(received) == 1 else 200
             payload = (
                 {"connected": True, "token": "synthetic-bearer", "workspace_host": workspace}
@@ -710,7 +710,7 @@ def test_token_cli_retries_outage_but_preserves_rejection(
             [
                 sys.executable,
                 "-m",
-                "omnigent.host.databricks_credential",
+                "pantheon.host.databricks_credential",
                 "token",
                 "--coords",
                 str(sidecar),

@@ -31,7 +31,7 @@ describe("useTerminalThemeMode", () => {
     const { result } = renderHook(() => useTerminalThemeMode());
     act(() => writeTerminalThemeMode("dark"));
     act(() => {
-      applyImportedSettings({ version: 1, settings: { "omnigent:terminal-theme": "light" } });
+      applyImportedSettings({ version: 1, settings: { "pantheon:terminal-theme": "light" } });
     });
     expect(result.current).toBe("light");
     // A reader mounted after the import, such as a reopened Settings page, agrees.

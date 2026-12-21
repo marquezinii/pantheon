@@ -11,12 +11,12 @@ const {
   IDENTITY_END,
 } = require("../src/arcaIdentity");
 
-const SERVER = "https://account.databricks.com/omnigent?o=123";
+const SERVER = "https://account.databricks.com/pantheon?o=123";
 const HOST = "a".repeat(32);
 const identity = { serverUrl: arcaTarget(SERVER), hostId: HOST };
 const daemon = {
-  target: "https://account.databricks.com/api/2.0/omnigent",
-  server_url: "https://account.databricks.com/api/2.0/omnigent",
+  target: "https://account.databricks.com/api/2.0/pantheon",
+  server_url: "https://account.databricks.com/api/2.0/pantheon",
   mode: "server",
   process: "online",
   host_status: "online",
@@ -31,13 +31,13 @@ describe("Arca daemon identity", () => {
     assert.deepEqual(readArcaIdentity(output([daemon]), SERVER), identity);
     assert.notEqual(arcaTarget(SERVER), arcaTarget(SERVER.replace("123", "456")));
     assert.equal(
-      arcaTarget("https://account.databricks.com/api/2.0/omnigent/?o=123"),
+      arcaTarget("https://account.databricks.com/api/2.0/pantheon/?o=123"),
       arcaTarget(SERVER),
     );
   });
 
   it("accepts a daemon the CLI matched to the selected workspace through another URL", () => {
-    const workspaceHost = "https://dbc-1.cloud.databricks.com/api/2.0/omnigent";
+    const workspaceHost = "https://dbc-1.cloud.databricks.com/api/2.0/pantheon";
     const sameWorkspace = {
       ...daemon,
       target: workspaceHost,
@@ -50,7 +50,7 @@ describe("Arca daemon identity", () => {
   it("accepts a daemon target with the requested or a sign-in-resolved ?o=, never another one", () => {
     const withOrg = (org) => ({ ...daemon, target: `${daemon.target}?o=${org}` });
     assert.deepEqual(readArcaIdentity(output([withOrg("123")]), SERVER), identity);
-    const unscoped = "https://account.databricks.com/omnigent";
+    const unscoped = "https://account.databricks.com/pantheon";
     assert.deepEqual(readArcaIdentity(output([withOrg("999")]), unscoped), {
       serverUrl: arcaTarget(unscoped),
       hostId: HOST,
@@ -62,15 +62,15 @@ describe("Arca daemon identity", () => {
     for (const rows of [
       [],
       [daemon, daemon],
-      [{ ...daemon, target: "https://other.databricks.com/api/2.0/omnigent" }],
+      [{ ...daemon, target: "https://other.databricks.com/api/2.0/pantheon" }],
       [
         {
           ...daemon,
-          target: "https://other.databricks.com/api/2.0/omnigent",
-          same_workspace_as: "https://another.databricks.com/api/2.0/omnigent",
+          target: "https://other.databricks.com/api/2.0/pantheon",
+          same_workspace_as: "https://another.databricks.com/api/2.0/pantheon",
         },
       ],
-      [{ ...daemon, server_url: "https://other.databricks.com/api/2.0/omnigent" }],
+      [{ ...daemon, server_url: "https://other.databricks.com/api/2.0/pantheon" }],
       [{ ...daemon, process: "offline" }],
       [{ ...daemon, host_status: "offline" }],
       [{ ...daemon, error: "not authenticated" }],

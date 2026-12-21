@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -24,11 +24,11 @@ _REPO = Path(__file__).resolve().parents[2]
 _SERVER_BOOTSTRAP = """
 import os
 import sys
-from omnigent.server.routes import runner_tunnel
+from pantheon.server.routes import runner_tunnel
 runner_tunnel.PING_INTERVAL_S = 0.1
 runner_tunnel.PING_MISS_THRESHOLD = 50
 sys.argv.extend(["--config", os.environ["E2E_SERVER_CONFIG"]])
-from omnigent.cli import main
+from pantheon.cli import main
 main()
 """
 _RUNNER_BOOTSTRAP = """
@@ -37,9 +37,9 @@ import os
 import threading
 import time
 from pathlib import Path
-import omnigent.spec
+import pantheon.spec
 
-original_load = omnigent.spec.load
+original_load = pantheon.spec.load
 gate = Path(os.environ["E2E_BUNDLE_GATE"])
 
 def load_with_gate(source, *args, **kwargs):
@@ -47,7 +47,7 @@ def load_with_gate(source, *args, **kwargs):
         gate.with_suffix(".entered").write_text(json.dumps({
             "pid": os.getpid(),
             "thread": threading.current_thread().name,
-            "source_file": omnigent.spec.__file__,
+            "source_file": pantheon.spec.__file__,
         }))
         deadline = time.monotonic() + 30
         while not gate.with_suffix(".release").exists():
@@ -56,8 +56,8 @@ def load_with_gate(source, *args, **kwargs):
             time.sleep(0.01)
     return original_load(source, *args, **kwargs)
 
-omnigent.spec.load = load_with_gate
-from omnigent.runner._entry import main
+pantheon.spec.load = load_with_gate
+from pantheon.runner._entry import main
 main()
 """
 
@@ -108,13 +108,13 @@ def test_cold_bundle_load_keeps_tunnel_heartbeats_and_completes_turn(
         stack.start_runner(
             cwd=_REPO,
             bootstrap=_RUNNER_BOOTSTRAP,
-            env={"E2E_BUNDLE_GATE": str(gate), "OMNIGENT_RUNNER_ZYGOTE": "0"},
+            env={"E2E_BUNDLE_GATE": str(gate), "PANTHEON_RUNNER_ZYGOTE": "0"},
         )
         with httpx.Client(
             base_url=stack.base_url,
             headers={
-                "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                "x-omnigent-background-session-titles": "off",
+                "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
+                "x-pantheon-background-session-titles": "off",
             },
             trust_env=False,
             timeout=30,

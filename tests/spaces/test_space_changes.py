@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-import omnigent.spaces.changes as changes_module
-from omnigent.spaces.changes import ChangeLog
-from omnigent.spaces.documents import ImmutableDocumentStore, StoreLimits
-from omnigent.spaces.service import SpaceService, SpaceViewer
-from omnigent.stores.space_store import Conflict, NotFound, SpaceFiles
-from omnigent.stores.space_store.local import LocalSpaceStore
+import pantheon.spaces.changes as changes_module
+from pantheon.spaces.changes import ChangeLog
+from pantheon.spaces.documents import ImmutableDocumentStore, StoreLimits
+from pantheon.spaces.service import SpaceService, SpaceViewer
+from pantheon.stores.space_store import Conflict, NotFound, SpaceFiles
+from pantheon.stores.space_store.local import LocalSpaceStore
 from tests.spaces.conftest import ON_EACH_STORE, READ, Fixture, person
 from tests.spaces.test_space_viewer_scope import call, publish
 
@@ -453,7 +453,7 @@ def test_a_damaged_change_entry_does_not_fail_a_committed_write(
 def _fail_local_links(monkeypatch: pytest.MonkeyPatch, failure: Exception, marker: str) -> None:
     """Fail the local store's commits — its file links — into paths holding
     *marker*; every other link goes through."""
-    import omnigent.stores.space_store.local as local_module
+    import pantheon.stores.space_store.local as local_module
 
     real_link = local_module.os.link
 
@@ -540,7 +540,7 @@ def test_an_index_retirement_deletes_a_fixed_window_by_number(spaces: Fixture) -
     and store: the committed generation survives, exactly the four before it
     go by number — older leftovers stay until the space's own deletion — and
     nothing lists the index root."""
-    from omnigent.spaces.constraints import ConstraintGuard
+    from pantheon.spaces.constraints import ConstraintGuard
 
     app = spaces.service(1).create("Rules")
     files = spaces.store.space_files(app["id"])

@@ -76,7 +76,7 @@ import { useHostWorktrees } from "@/hooks/useHostWorktrees";
 import type { HostWorktree } from "@/hooks/useHostWorktrees";
 import { NewChatLandingScreen, resetLandingDraft } from "./NewChatDialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 
 // A project-driven visit (`?project=` resolved to a first-class project id)
 // creates the session WITH `project_id`: the server files it atomically and
@@ -85,7 +85,7 @@ import { setOmnigentHostConfig } from "@/lib/host";
 // move, the legacy paths (label-only, plain visits), and the saved start.
 const navigateMock = vi.fn();
 
-const RECENT_KEY = "omnigent:recent-workspaces";
+const RECENT_KEY = "pantheon:recent-workspaces";
 const RECENT_WORKSPACE = "/Users/corey/universe/src/foo";
 const REPO = "/Users/corey/projects/alpha";
 const EXISTING_WORKTREE = "/Users/corey/worktrees/alpha-feature";
@@ -352,7 +352,7 @@ async function submitAndReadBody(
 }
 
 beforeEach(() => {
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
   vi.clearAllMocks();
   navigateMock.mockReset();
   vi.mocked(authenticatedFetch).mockReset();
@@ -444,7 +444,7 @@ describe("NewChatLandingScreen project-aware create (first-class project_id)", (
 
   it("keeps a non-project visit explicit and adds only the create token label", async () => {
     searchParams = new URLSearchParams("");
-    localStorage.setItem("omnigent:last-agent-id", "ag_hello");
+    localStorage.setItem("pantheon:last-agent-id", "ag_hello");
     renderLanding();
     await waitFor(() =>
       expect(screen.getByTestId("new-chat-landing-workspace-chip").textContent).toContain("foo"),
@@ -456,7 +456,7 @@ describe("NewChatLandingScreen project-aware create (first-class project_id)", (
     expect(body.host_id).toBe("host_1");
     expect(body.workspace).toBe(RECENT_WORKSPACE);
     expect(body.labels).toEqual({
-      "omnigent.client_create_token": expect.stringMatching(/^[0-9a-f]{32}$/),
+      "pantheon.client_create_token": expect.stringMatching(/^[0-9a-f]{32}$/),
       ...composerContextToLabels({
         workingDirectory: { kind: "selected", path: RECENT_WORKSPACE },
         worktree: { kind: "none" },
@@ -933,7 +933,7 @@ describe("NewChatLandingScreen Add Agent destinations", () => {
   ] as const)(
     "%s controls connected-host and new-sandbox choices",
     async (policy, showsOtherHost, showsSandbox) => {
-      setOmnigentHostConfig({ docsLinks: { newSandbox: "Set up managed sandboxes" } });
+      setPantheonHostConfig({ docsLinks: { newSandbox: "Set up managed sandboxes" } });
       searchParams = new URLSearchParams("sibling=source");
       vi.mocked(useHosts).mockReturnValue({
         data: [host(), host({ host_id: "host_2", name: "build-server" })],

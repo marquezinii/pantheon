@@ -75,7 +75,7 @@ def test_sidebar_card_names_the_creating_session(
     tmp_path: Path,
 ) -> None:
     """The worker's card names its creator while open and archived, and hides it once deleted."""
-    if os.environ.get("OMNIGENT_REPRO_SERVER_URL"):
+    if os.environ.get("PANTHEON_REPRO_SERVER_URL"):
         pytest.fail("This test owns its host and runners; run it outside verify-env run.")
     mock_url = isolated_mock_llm_server_url
     with _hosted_stack(tmp_path) as hosted:

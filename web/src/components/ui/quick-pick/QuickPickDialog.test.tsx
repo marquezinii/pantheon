@@ -168,18 +168,18 @@ describe("QuickPickDialog in the iOS app", () => {
     (document.querySelector("[data-quick-pick-dialog]") as HTMLElement | null)?.style;
 
   it("hangs from near the top of the visible viewport, not its middle", () => {
-    vi.stubGlobal("omnigentNative", { kind: "ios" });
+    vi.stubGlobal("pantheonNative", { kind: "ios" });
     onTestFinished(() => {
       vi.unstubAllGlobals();
     });
     render(<Picker />);
-    expect(contentStyle()?.top).toContain("var(--omnigent-viewport-height, 100lvh) * 0.12");
+    expect(contentStyle()?.top).toContain("var(--pantheon-viewport-height, 100lvh) * 0.12");
     expect(contentStyle()?.top).not.toContain("/ 2");
-    expect(contentStyle()?.maxHeight).toContain("var(--omnigent-safe-bottom, 0px)");
+    expect(contentStyle()?.maxHeight).toContain("var(--pantheon-safe-bottom, 0px)");
   });
 
   it("lets the caller's geometry win, as a full-screen sheet needs", () => {
-    vi.stubGlobal("omnigentNative", { kind: "ios" });
+    vi.stubGlobal("pantheonNative", { kind: "ios" });
     onTestFinished(() => {
       vi.unstubAllGlobals();
     });

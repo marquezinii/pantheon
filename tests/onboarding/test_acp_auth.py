@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.onboarding.acp_auth import (
+from pantheon.onboarding.acp_auth import (
     acp_agents,
     acp_agents_settings,
     shadowed_builtin_acp_rows,
 )
 
 
-def test_omnigent_mcp_round_trips_only_when_disabled() -> None:
+def test_pantheon_mcp_round_trips_only_when_disabled() -> None:
     entries = acp_agents(
         {
             "acp": {
@@ -17,7 +17,7 @@ def test_omnigent_mcp_round_trips_only_when_disabled() -> None:
                     {
                         "name": "OpenClaw",
                         "command": "openclaw acp --url https://gateway --token token",
-                        "omnigent_mcp": False,
+                        "pantheon_mcp": False,
                     },
                     {
                         "name": "Goose",
@@ -30,14 +30,14 @@ def test_omnigent_mcp_round_trips_only_when_disabled() -> None:
         }
     )
 
-    assert [entry.omnigent_mcp for entry in entries] == [False, True]
+    assert [entry.pantheon_mcp for entry in entries] == [False, True]
     assert acp_agents_settings(entries) == {
         "acp": {
             "agents": [
                 {
                     "name": "OpenClaw",
                     "command": "openclaw acp --url https://gateway --token token",
-                    "omnigent_mcp": False,
+                    "pantheon_mcp": False,
                 },
                 {
                     "name": "Goose",
@@ -51,8 +51,8 @@ def test_omnigent_mcp_round_trips_only_when_disabled() -> None:
 
 
 @pytest.mark.parametrize("value", ["false", None, 0, 1])
-def test_omnigent_mcp_requires_boolean(value: object) -> None:
-    with pytest.raises(ValueError, match="omnigent_mcp must be a boolean"):
+def test_pantheon_mcp_requires_boolean(value: object) -> None:
+    with pytest.raises(ValueError, match="pantheon_mcp must be a boolean"):
         acp_agents(
             {
                 "acp": {
@@ -60,7 +60,7 @@ def test_omnigent_mcp_requires_boolean(value: object) -> None:
                         {
                             "name": "OpenClaw",
                             "command": "openclaw acp",
-                            "omnigent_mcp": value,
+                            "pantheon_mcp": value,
                         }
                     ]
                 }
@@ -164,7 +164,7 @@ def test_shadowed_builtin_acp_rows_empty_without_config() -> None:
 
 def test_acp_agents_workspace_file_mentions_parsing_and_map() -> None:
     """``workspace_file_mentions`` defaults to False, validates booleans, and serializes."""
-    from omnigent.onboarding.acp_auth import acp_agents, acp_file_mentions_map
+    from pantheon.onboarding.acp_auth import acp_agents, acp_file_mentions_map
 
     cfg = {
         "acp": {

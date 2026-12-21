@@ -7,16 +7,16 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.harnesses.claude_native.bridge import (
+from pantheon.harnesses.claude_native import bridge as claude_native_bridge
+from pantheon.harnesses.claude_native.bridge import (
     _TMUX_FILE,
     bridge_dir_for_conversation_id,
     read_tmux_target,
     write_tmux_target,
 )
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.runner.native.orchestration import _readvertise_live_claude_tmux_target
-from omnigent.terminals import TerminalRegistry
+from pantheon.inner.terminal import TerminalInstance
+from pantheon.runner.native.orchestration import _readvertise_live_claude_tmux_target
+from pantheon.terminals import TerminalRegistry
 from tests.runner.conftest import _runner_client
 from tests.runner.test_app_sessions_native_session_change_heal import (
     _open_claude_native_session,

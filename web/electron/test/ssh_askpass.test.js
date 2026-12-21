@@ -240,7 +240,7 @@ describe("createAskpass", () => {
       const script = execFile(
         askpass.env.SSH_ASKPASS,
         ["password: "],
-        { env: { ...process.env, ...askpass.env, OMNIGENT_SSH_ASKPASS_APP_PID: String(app.pid) } },
+        { env: { ...process.env, ...askpass.env, PANTHEON_SSH_ASKPASS_APP_PID: String(app.pid) } },
         (error, stdout) => exit.done?.({ code: error ? (error.code ?? 1) : 0, stdout }),
       );
       t.after(() => script.kill("SIGKILL"));
@@ -284,7 +284,7 @@ describe("createAskpass", () => {
       // Sequential by design: each caller is refused before the next.
       // oxlint-disable-next-line no-await-in-loop
       const result = await askLikeSsh(askpass.env, "password: ", {
-        OMNIGENT_SSH_ASKPASS_TOKEN: token,
+        PANTHEON_SSH_ASKPASS_TOKEN: token,
       });
       assert.deepEqual(result, { code: 1, stdout: "" });
     }

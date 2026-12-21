@@ -33,7 +33,7 @@ vi.mock("@/pullRequestPage/pullRequestPageRoute", async (importOriginal) => ({
 }));
 vi.mock("@/lib/host", async (importOriginal) => ({
   ...(await importOriginal<typeof HostModule>()),
-  getOmnigentServerIdentity: () => "https://server-a.example.com",
+  getPantheonServerIdentity: () => "https://server-a.example.com",
 }));
 
 import { PullRequestLabels } from "../newPullRequestPage/shell/PullRequestLabels";

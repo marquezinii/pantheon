@@ -10,7 +10,7 @@ import logging
 import pytest
 from websockets.asyncio.server import ServerConnection, serve
 
-from omnigent.harnesses.codex_native.app_server import CodexAppServerClient
+from pantheon.harnesses.codex_native.app_server import CodexAppServerClient
 
 #: Seconds within which a waiting event consumer must settle once its
 #: connection is gone. Generous against CI jitter, tiny against a hang.
@@ -130,7 +130,7 @@ async def test_server_side_close_logs_code_and_reason(
     caplog: pytest.LogCaptureFixture, code: int, reason: str
 ) -> None:
     """A socket the app-server closes is logged with why; our own close() is not."""
-    caplog.set_level(logging.WARNING, logger="omnigent.harnesses.codex_native.app_server")
+    caplog.set_level(logging.WARNING, logger="pantheon.harnesses.codex_native.app_server")
     async with serve(_serve_probe_scenario, "127.0.0.1", 0) as server:
         port = server.sockets[0].getsockname()[1]
         client = CodexAppServerClient(ws_url=f"ws://127.0.0.1:{port}")
@@ -171,7 +171,7 @@ async def test_reader_failure_is_not_logged_as_a_socket_close(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A malformed message ends the stream with its real cause, not "closed code=None"."""
-    caplog.set_level(logging.WARNING, logger="omnigent.harnesses.codex_native.app_server")
+    caplog.set_level(logging.WARNING, logger="pantheon.harnesses.codex_native.app_server")
     async with serve(_serve_probe_scenario, "127.0.0.1", 0) as server:
         port = server.sockets[0].getsockname()[1]
         client = CodexAppServerClient(ws_url=f"ws://127.0.0.1:{port}")

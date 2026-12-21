@@ -18,15 +18,15 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent.inner import kimi_executor, kimi_harness
-from omnigent.inner.executor import (
+from pantheon.inner import kimi_executor, kimi_harness
+from pantheon.inner.executor import (
     ExecutorError,
     TextChunk,
     ToolCallComplete,
     ToolCallRequest,
     TurnComplete,
 )
-from omnigent.inner.kimi_executor import (
+from pantheon.inner.kimi_executor import (
     _SESSION_RESUME_RE,
     KimiExecutor,
     _latest_user_text,
@@ -34,9 +34,9 @@ from omnigent.inner.kimi_executor import (
     _resolve_kimi_binary,
     _resolve_skills_dirs,
 )
-from omnigent.planes.routes import iter_effective_routes
-from omnigent.runtime.harnesses import _HARNESS_MODULES
-from omnigent.spec._omnigent_compat import OMNIGENT_HARNESS_ALIASES, OMNIGENT_HARNESSES
+from pantheon.planes.routes import iter_effective_routes
+from pantheon.runtime.harnesses import _HARNESS_MODULES
+from pantheon.spec._pantheon_compat import PANTHEON_HARNESS_ALIASES, PANTHEON_HARNESSES
 
 # ---------------------------------------------------------------------------
 # Registry / allowlist
@@ -44,17 +44,17 @@ from omnigent.spec._omnigent_compat import OMNIGENT_HARNESS_ALIASES, OMNIGENT_HA
 
 
 def test_kimi_in_module_registry() -> None:
-    assert _HARNESS_MODULES.get("kimi") == "omnigent.inner.kimi_harness"
-    assert _HARNESS_MODULES.get("kimi-code") == "omnigent.inner.kimi_harness"
+    assert _HARNESS_MODULES.get("kimi") == "pantheon.inner.kimi_harness"
+    assert _HARNESS_MODULES.get("kimi-code") == "pantheon.inner.kimi_harness"
 
 
-def test_kimi_in_omnigent_harnesses_allowlist() -> None:
-    assert "kimi" in OMNIGENT_HARNESSES
-    assert "kimi-code" in OMNIGENT_HARNESS_ALIASES
+def test_kimi_in_pantheon_harnesses_allowlist() -> None:
+    assert "kimi" in PANTHEON_HARNESSES
+    assert "kimi-code" in PANTHEON_HARNESS_ALIASES
 
 
 def test_kimi_canonical_alias_resolution() -> None:
-    from omnigent.harness_aliases import canonicalize_harness
+    from pantheon.harness_aliases import canonicalize_harness
 
     assert canonicalize_harness("kimi-code") == "kimi"
     assert canonicalize_harness("kimi") == "kimi"
@@ -76,7 +76,7 @@ def test_executor_factory_reads_env_vars(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("HARNESS_KIMI_MODEL", "kimi-k2-turbo")
     monkeypatch.setenv("HARNESS_KIMI_CWD", "/tmp/kimi-cwd")
     monkeypatch.setenv("HARNESS_KIMI_PATH", "/custom/bin/kimi")
-    monkeypatch.delenv("OMNIGENT_KIMI_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_KIMI_PATH", raising=False)
     monkeypatch.setenv("HARNESS_KIMI_PLAN", "yes")
     monkeypatch.setenv("HARNESS_KIMI_CONTINUE_LAST", "true")
     monkeypatch.setenv("HARNESS_KIMI_SKILLS_DIRS", json.dumps(["/a", "/b"]))
@@ -87,7 +87,7 @@ def test_executor_factory_reads_env_vars(monkeypatch: pytest.MonkeyPatch) -> Non
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.kimi_harness.KimiExecutor.__init__",
+        "pantheon.inner.kimi_harness.KimiExecutor.__init__",
         _fake_init,
     ):
         kimi_harness._build_kimi_executor()
@@ -110,9 +110,9 @@ def test_executor_factory_defaults_when_env_unset(monkeypatch: pytest.MonkeyPatc
         "HARNESS_KIMI_SKILLS_DIRS",
         # Cleared too: cwd now falls back to it, so a dev with it exported
         # mustn't flip this default-path assertion.
-        "OMNIGENT_RUNNER_WORKSPACE",
+        "PANTHEON_RUNNER_WORKSPACE",
         # Canonical path env var — would shadow the legacy HARNESS_* delenv above.
-        "OMNIGENT_KIMI_PATH",
+        "PANTHEON_KIMI_PATH",
     ):
         monkeypatch.delenv(var, raising=False)
 
@@ -122,7 +122,7 @@ def test_executor_factory_defaults_when_env_unset(monkeypatch: pytest.MonkeyPatc
         captured.update(kwargs)
 
     with patch(
-        "omnigent.inner.kimi_harness.KimiExecutor.__init__",
+        "pantheon.inner.kimi_harness.KimiExecutor.__init__",
         _fake_init,
     ):
         kimi_harness._build_kimi_executor()
@@ -138,7 +138,7 @@ def test_executor_factory_defaults_when_env_unset(monkeypatch: pytest.MonkeyPatc
 def test_executor_factory_falls_back_to_runner_workspace_cwd(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """With no HARNESS_KIMI_CWD, kimi runs in OMNIGENT_RUNNER_WORKSPACE — the
+    """With no HARNESS_KIMI_CWD, kimi runs in PANTHEON_RUNNER_WORKSPACE — the
     session workspace the user launched in — not the runner's /tmp cwd.
 
     Regression: kimi lacked the workspace fallback the other SDK harnesses have,
@@ -146,11 +146,11 @@ def test_executor_factory_falls_back_to_runner_workspace_cwd(
     /tmp launcher dir. An explicit HARNESS_KIMI_CWD still wins over the fallback.
     """
     monkeypatch.delenv("HARNESS_KIMI_CWD", raising=False)
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", "/home/me/project")
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", "/home/me/project")
 
     captured: dict[str, Any] = {}
     with patch(
-        "omnigent.inner.kimi_harness.KimiExecutor.__init__",
+        "pantheon.inner.kimi_harness.KimiExecutor.__init__",
         lambda self, **kwargs: captured.update(kwargs),
     ):
         kimi_harness._build_kimi_executor()
@@ -160,7 +160,7 @@ def test_executor_factory_falls_back_to_runner_workspace_cwd(
     monkeypatch.setenv("HARNESS_KIMI_CWD", "/tmp/explicit")
     captured.clear()
     with patch(
-        "omnigent.inner.kimi_harness.KimiExecutor.__init__",
+        "pantheon.inner.kimi_harness.KimiExecutor.__init__",
         lambda self, **kwargs: captured.update(kwargs),
     ):
         kimi_harness._build_kimi_executor()
@@ -192,20 +192,20 @@ def test_parse_truthy(value: str | None, expected: bool) -> None:
 
 
 def test_resolve_kimi_binary_default(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("OMNIGENT_KIMI_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_KIMI_PATH", raising=False)
     monkeypatch.delenv("HARNESS_KIMI_PATH", raising=False)
     assert _resolve_kimi_binary() == "kimi"
 
 
 def test_resolve_kimi_binary_explicit_override(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Canonical OMNIGENT_KIMI_PATH wins.
-    monkeypatch.setenv("OMNIGENT_KIMI_PATH", "/opt/bin/kimi")
+    # Canonical PANTHEON_KIMI_PATH wins.
+    monkeypatch.setenv("PANTHEON_KIMI_PATH", "/opt/bin/kimi")
     assert _resolve_kimi_binary() == "/opt/bin/kimi"
 
 
 def test_resolve_kimi_binary_legacy_override(monkeypatch: pytest.MonkeyPatch) -> None:
     # Deprecated HARNESS_KIMI_PATH still honored as a fallback.
-    monkeypatch.delenv("OMNIGENT_KIMI_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_KIMI_PATH", raising=False)
     monkeypatch.setenv("HARNESS_KIMI_PATH", "/legacy/bin/kimi")
     assert _resolve_kimi_binary() == "/legacy/bin/kimi"
 
@@ -245,7 +245,7 @@ def test_latest_user_text_drops_image_blocks_with_warning(
 ) -> None:
     import logging
 
-    caplog.set_level(logging.WARNING, logger="omnigent.inner.kimi_executor")
+    caplog.set_level(logging.WARNING, logger="pantheon.inner.kimi_executor")
     messages = [
         {
             "role": "user",
@@ -426,7 +426,7 @@ def test_translate_event_meta_captures_session_id() -> None:
             "command": "kimi -r session_abc123",
         }
     )
-    assert events == []  # meta events yield no Omnigent-visible events
+    assert events == []  # meta events yield no Pantheon-visible events
     assert ex._session_id == "session_abc123"
 
 
@@ -666,7 +666,7 @@ def test_run_turn_passes_generous_stream_limit(monkeypatch: pytest.MonkeyPatch) 
 
 def test_sandbox_launch_path_bare_binary_when_no_sandbox() -> None:
     """No os_env (or sandbox=none) → spawn the bare binary, never a launcher."""
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     assert KimiExecutor(binary_path="kimi")._sandbox_launch_path(()) == "kimi"
 
@@ -682,8 +682,8 @@ def test_sandbox_launch_path_wraps_when_sandbox_requested(
 ) -> None:
     """A spec requesting confinement routes the binary through the platform
     sandbox launcher so kimi's in-process tools run jailed."""
-    from omnigent.inner import sandbox as sandbox_mod
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner import sandbox as sandbox_mod
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     class _ActivePolicy:
         active = True
@@ -933,7 +933,7 @@ def test_run_turn_missing_wire_log_reports_no_usage(
     and the extraction recovers once the log appears on a later turn."""
     import logging
 
-    caplog.set_level(logging.WARNING, logger="omnigent.inner.kimi_executor")
+    caplog.set_level(logging.WARNING, logger="pantheon.inner.kimi_executor")
     (tmp_path / "sessions").mkdir()
     events, ex = _run_stubbed_turn(monkeypatch, tmp_path, session_id="session_missing-1")
     turn = next(e for e in events if isinstance(e, TurnComplete))
@@ -1037,7 +1037,7 @@ def test_run_turn_malformed_wire_rows_are_skipped_whole(
 
     import logging
 
-    caplog.set_level(logging.WARNING, logger="omnigent.inner.kimi_executor")
+    caplog.set_level(logging.WARNING, logger="pantheon.inner.kimi_executor")
     events, _ex = _run_stubbed_turn(
         monkeypatch, tmp_path, session_id="session_mal-1", on_spawn=_write_mixed
     )
@@ -1307,9 +1307,9 @@ def test_sum_wire_usage_unreadable_file_logs_once(
     """An unreadable wire log reports no usage and leaves one diagnostic."""
     import logging
 
-    from omnigent.inner.kimi_executor import _sum_wire_usage
+    from pantheon.inner.kimi_executor import _sum_wire_usage
 
-    caplog.set_level(logging.WARNING, logger="omnigent.inner.kimi_executor")
+    caplog.set_level(logging.WARNING, logger="pantheon.inner.kimi_executor")
     unreadable = tmp_path / "wire.jsonl"
     unreadable.mkdir()  # opening a directory as a file raises OSError
 
@@ -1321,7 +1321,7 @@ def test_sum_wire_usage_unreadable_file_logs_once(
 
 
 def test_sum_wire_usage_counts_valid_final_row_without_newline(tmp_path: Path) -> None:
-    from omnigent.inner.kimi_executor import _sum_wire_usage
+    from pantheon.inner.kimi_executor import _sum_wire_usage
 
     wire = tmp_path / "wire.jsonl"
     row = _usage_row(input_other=7, output=2, time_ms=10)
@@ -1340,7 +1340,7 @@ def test_sum_wire_usage_counts_valid_final_row_without_newline(tmp_path: Path) -
 def test_sum_wire_usage_clears_stale_request_at_nonbillable_boundary(
     tmp_path: Path, boundary: str
 ) -> None:
-    from omnigent.inner.kimi_executor import _sum_wire_usage
+    from pantheon.inner.kimi_executor import _sum_wire_usage
 
     stale_request = {
         "type": "llm.request",
@@ -1443,7 +1443,7 @@ def test_run_turn_warns_once_when_tools_declared(
     """
     import logging
 
-    caplog.set_level(logging.WARNING, logger="omnigent.inner.kimi_executor")
+    caplog.set_level(logging.WARNING, logger="pantheon.inner.kimi_executor")
 
     def _make_fake() -> _FakeProcess:
         return _FakeProcess(

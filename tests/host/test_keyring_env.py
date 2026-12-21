@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.cli import _build_host_daemon_env
-from omnigent.host.connect import _build_runner_env
-from omnigent.inner.os_env import build_helper_env
-from omnigent.inner.sandbox import SandboxPolicy
+from pantheon.cli import _build_host_daemon_env
+from pantheon.host.connect import _build_runner_env
+from pantheon.inner.os_env import build_helper_env
+from pantheon.inner.sandbox import SandboxPolicy
 
 _BACKEND_SOURCE = """\
 import json
@@ -27,7 +27,7 @@ class FileKeyring(KeyringBackend):
 
     @property
     def path(self):
-        return Path(os.environ['OMNIGENT_CONFIG_HOME']) / 'test-keyring.json'
+        return Path(os.environ['PANTHEON_CONFIG_HOME']) / 'test-keyring.json'
 
     def get_password(self, service, username):
         return json.loads(self.path.read_text()).get(service, {}).get(username)
@@ -47,7 +47,7 @@ def test_pinned_keyring_secret_resolves_in_runner(
     env = {
         "PATH": os.defpath,
         "HOME": str(tmp_path),
-        "OMNIGENT_CONFIG_HOME": str(tmp_path),
+        "PANTHEON_CONFIG_HOME": str(tmp_path),
         "PYTHONPATH": os.pathsep.join(map(str, source_paths)),
         "PYTHON_KEYRING_BACKEND": "test_keyring_backend.FileKeyring",
     }
@@ -55,7 +55,7 @@ def test_pinned_keyring_secret_resolves_in_runner(
         [
             sys.executable,
             "-c",
-            "from omnigent.onboarding.secrets import store_secret; "
+            "from pantheon.onboarding.secrets import store_secret; "
             "store_secret('test-provider', 'dummy-provider-key')",
         ],
         env=env,
@@ -82,7 +82,7 @@ def test_pinned_keyring_secret_resolves_in_runner(
             "-c",
             "import keyring.core; "
             "assert keyring.core.load_env() is not None, 'missing keyring selector'; "
-            "from omnigent.onboarding.provider_config import resolve_secret; "
+            "from pantheon.onboarding.provider_config import resolve_secret; "
             "assert resolve_secret('keychain:test-provider') == 'dummy-provider-key'",
         ],
         env=runner_env,

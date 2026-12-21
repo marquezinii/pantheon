@@ -11,8 +11,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as codex_native_forwarder
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native import forwarder as codex_native_forwarder
+from pantheon.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     read_bridge_state,
     write_bridge_state,
@@ -278,10 +278,10 @@ def _transcript_posts(
     session_id: str,
 ) -> list[dict[str, Any]]:
     """
-    Filter Omnigent posts to the ``external_conversation_item`` events for one session.
+    Filter Pantheon posts to the ``external_conversation_item`` events for one session.
 
-    :param posted: All captured Omnigent posts as ``(path, body)`` tuples.
-    :param session_id: Omnigent session id to filter for.
+    :param posted: All captured Pantheon posts as ``(path, body)`` tuples.
+    :param session_id: Pantheon session id to filter for.
     :returns: List of ``external_conversation_item`` body dicts.
     """
     return [
@@ -297,10 +297,10 @@ def _registration_posts(
     parent_session_id: str,
 ) -> list[dict[str, Any]]:
     """
-    Filter Omnigent posts to the ``external_codex_subagent_start`` events for a parent.
+    Filter Pantheon posts to the ``external_codex_subagent_start`` events for a parent.
 
-    :param posted: All captured Omnigent posts as ``(path, body)`` tuples.
-    :param parent_session_id: Parent Omnigent session id to filter for.
+    :param posted: All captured Pantheon posts as ``(path, body)`` tuples.
+    :param parent_session_id: Parent Pantheon session id to filter for.
     :returns: List of ``external_codex_subagent_start`` body dicts.
     """
     return [
@@ -311,15 +311,15 @@ def _registration_posts(
     ]
 
 
-def _make_omnigent_handler(
+def _make_pantheon_handler(
     posted: list[tuple[str, dict[str, Any]]],
     child_session_id: str = "conv_child",
 ) -> Callable[[httpx.Request], httpx.Response]:
     """
-    Build an Omnigent ``MockTransport`` handler that registers a child session on demand.
+    Build an Pantheon ``MockTransport`` handler that registers a child session on demand.
 
-    :param posted: Mutable list collecting all captured Omnigent requests.
-    :param child_session_id: Omnigent child session id to return for
+    :param posted: Mutable list collecting all captured Pantheon requests.
+    :param child_session_id: Pantheon child session id to return for
         ``external_codex_subagent_start`` events.
     :returns: Request handler for ``httpx.MockTransport``.
     """
@@ -329,7 +329,7 @@ def _make_omnigent_handler(
         Capture the request and return the appropriate mock response.
 
         :param request: Incoming HTTP request.
-        :returns: Mock Omnigent response.
+        :returns: Mock Pantheon response.
         """
         body = json.loads(request.content)
         posted.append((request.url.path, body))
@@ -390,7 +390,7 @@ def test_forwarder_dedupes_replay_and_live_child_item(
             app_server_url=str(tmp_path / "app-server.sock"),
             thread_id="thread_parent",
             client=codex_client,  # type: ignore[arg-type]
-            ap_transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            ap_transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         )
 
     asyncio.run(run())
@@ -457,13 +457,13 @@ def test_forwarder_registers_subagent_activity_before_child_events(
             app_server_url=str(tmp_path / "app-server.sock"),
             thread_id="thread_parent",
             client=codex_client,  # type: ignore[arg-type]
-            ap_transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            ap_transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         )
 
     asyncio.run(run())
 
     registrations = _registration_posts(posted, "conv_parent")
-    assert registrations, "subAgentActivity(kind=started) must create an Omnigent child session"
+    assert registrations, "subAgentActivity(kind=started) must create an Pantheon child session"
     assert registrations[0]["data"]["thread_id"] == "thread_child"
     child_posts = _transcript_posts(posted, "conv_child")
     assert [post["data"]["item_data"]["content"][0]["text"] for post in child_posts] == [
@@ -516,7 +516,7 @@ def _run_forwarder(
             app_server_url=str(tmp_path / "app-server.sock"),
             thread_id="thread_parent",
             client=codex_client,  # type: ignore[arg-type]
-            ap_transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            ap_transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         )
 
     asyncio.run(run())
@@ -702,7 +702,7 @@ def test_forwarder_child_usage_excludes_inherited_totals_across_restart(
             app_server_url=str(tmp_path / "app-server.sock"),
             thread_id="thread_parent",
             client=codex_client,  # type: ignore[arg-type]
-            ap_transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            ap_transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         )
 
     asyncio.run(
@@ -829,7 +829,7 @@ def test_forwarder_does_not_double_write_stable_id_item_delivered_twice(
 ) -> None:
     """
     A child item with a stable ``id`` posted twice in the same turn is
-    written to Omnigent only once.
+    written to Pantheon only once.
 
     This is the primary stable-id dedup case: the same ``item/completed``
     event may arrive once from the backfill replay and once live. The
@@ -864,7 +864,7 @@ def test_forwarder_does_not_double_write_stable_id_item_delivered_twice(
         """
         async with httpx.AsyncClient(
             base_url="http://127.0.0.1:8000",
-            transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         ) as client:
             uc = codex_native_forwarder._SessionUsageCoalescer(client, "conv_parent")
             for _ in range(2):
@@ -896,12 +896,12 @@ def test_forwarder_child_thread_started_does_not_rotate_parent_session(
 ) -> None:
     """
     A ``thread/started`` event from a Codex AgentControl child does not
-    rotate the parent Omnigent session.
+    rotate the parent Pantheon session.
 
     Native ``/clear`` starts a new top-level thread and must rotate.
     Child threads also emit ``thread/started`` when they begin — those
     events carry ``source.subAgent.thread_spawn`` and must be ignored
-    by the rotation check, otherwise the parent's Omnigent session would be
+    by the rotation check, otherwise the parent's Pantheon session would be
     replaced every time a child starts.
 
     The test fails if ``_maybe_rotate_session_on_thread_started`` returns
@@ -937,7 +937,7 @@ def test_forwarder_child_thread_started_does_not_rotate_parent_session(
         """
         async with httpx.AsyncClient(
             base_url="http://127.0.0.1:8000",
-            transport=httpx.MockTransport(_make_omnigent_handler(ap_posts)),
+            transport=httpx.MockTransport(_make_pantheon_handler(ap_posts)),
         ) as ap_client:
             target = codex_native_forwarder._ForwarderTarget(
                 session_id="conv_parent",
@@ -963,7 +963,7 @@ def test_forwarder_child_thread_started_does_not_rotate_parent_session(
         "Expected child thread/started to NOT rotate the parent session; "
         "it rotated. _thread_started_is_subagent guard is missing or broken."
     )
-    # No Omnigent calls should have been made during rotation detection.
+    # No Pantheon calls should have been made during rotation detection.
     assert ap_posts == []
 
 
@@ -972,7 +972,7 @@ def test_forwarder_routes_live_child_items_to_child_session(
 ) -> None:
     """
     Live ``item/completed`` events for a known child thread are routed
-    to the child Omnigent session, not the parent.
+    to the child Pantheon session, not the parent.
 
     Once a child thread is registered in ``forwarder_state.subagents_by_thread``,
     the routing layer must direct any event carrying the child's ``threadId``
@@ -995,7 +995,7 @@ def test_forwarder_routes_live_child_items_to_child_session(
         """
         async with httpx.AsyncClient(
             base_url="http://127.0.0.1:8000",
-            transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         ) as client:
             await codex_native_forwarder._handle_event(
                 client,
@@ -1049,7 +1049,7 @@ def test_forwarder_collab_item_started_registers_child_before_completed(
         """
         async with httpx.AsyncClient(
             base_url="http://127.0.0.1:8000",
-            transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         ) as client:
             await codex_native_forwarder._handle_event(
                 client,
@@ -1184,7 +1184,7 @@ def test_forwarder_resolves_child_thread_elicitation_on_child_session(
     A child-thread elicitation resolves on the child session, not the parent.
 
     When a collab child thread raises an elicitation, the approval card is
-    published on the child Omnigent session (``route_session_id``). Codex's
+    published on the child Pantheon session (``route_session_id``). Codex's
     ``serverRequest/resolved`` must clear it on that same child session;
     resolving on the parent leaves the child's card stuck for any web user
     watching the child.
@@ -1212,7 +1212,7 @@ def test_forwarder_resolves_child_thread_elicitation_on_child_session(
         Hold the child hook open; record the session path other events post to.
 
         :param request: HTTP request sent by the forwarder.
-        :returns: Omnigent event response for non-hook posts.
+        :returns: Pantheon event response for non-hook posts.
         """
         if request.url.path.endswith("/hooks/codex-elicitation-request"):
             hook_started.set()
@@ -1310,14 +1310,14 @@ def _deliver_parent_events(
     :param state: Forwarder state shared across the events.
     :param bridge_dir: Parent bridge directory.
     :param events: App-server notifications in delivery order.
-    :param posted: List collecting every Omnigent post as ``(path, body)``.
+    :param posted: List collecting every Pantheon post as ``(path, body)``.
     :returns: None.
     """
 
     async def run() -> None:
         async with httpx.AsyncClient(
             base_url="http://127.0.0.1:8000",
-            transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         ) as client:
             try:
                 for event in events:
@@ -1469,7 +1469,7 @@ async def test_forwarder_in_flight_parent_snapshot_cannot_overwrite_the_child_st
 ) -> None:
     posted: list[tuple[str, dict[str, Any]]] = []
     state, bridge_dir = _snapshot_test_state(tmp_path, monkeypatch)
-    handler = _make_omnigent_handler(posted)
+    handler = _make_pantheon_handler(posted)
     snapshot_started = asyncio.Event()
     release_snapshot = asyncio.Event()
     child_started = asyncio.Event()
@@ -1706,7 +1706,7 @@ def test_forwarder_backfilled_status_does_not_overwrite_live_child_turn(
     async def run() -> None:
         async with httpx.AsyncClient(
             base_url="http://127.0.0.1:8000",
-            transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         ) as client:
 
             def handle(event: dict[str, Any]) -> Any:
@@ -1746,7 +1746,7 @@ def test_forwarder_resumed_model_does_not_overwrite_live_child_settings(
     async def run() -> None:
         async with httpx.AsyncClient(
             base_url="http://127.0.0.1:8000",
-            transport=httpx.MockTransport(_make_omnigent_handler(posted)),
+            transport=httpx.MockTransport(_make_pantheon_handler(posted)),
         ) as client:
 
             def handle(event: dict[str, Any]) -> Any:

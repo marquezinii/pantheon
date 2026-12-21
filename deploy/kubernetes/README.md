@@ -1,11 +1,11 @@
-# Omnigent on Kubernetes
+# Pantheon on Kubernetes
 
 To try multiple server replicas, see the [NGINX example](multi_replica/README.md).
 It explains how browser requests reach the server connected to each host and
 includes a local test that replaces the server pods during an active session.
 The manifests below deploy a single server replica.
 
-Deploy Omnigent to any Kubernetes cluster using Kustomize. The manifests pull
+Deploy Pantheon to any Kubernetes cluster using Kustomize. The manifests pull
 the prebuilt image and set up a persistent volume and health checks. They also
 include an Ingress so you can serve the app over HTTPS at a public web address,
 but that part is optional — it only matters when people need to reach the server
@@ -16,7 +16,7 @@ port-forward` (see [Verify the deployment](#verify-the-deployment)).
 ## What gets provisioned
 
 - **Deployment** — single-replica pod running
-  `ghcr.io/omnigent-ai/omnigent-server`, served on port 8000.
+  `ghcr.io/marquezinii/pantheon-server`, served on port 8000.
 - **Service** — ClusterIP on port 80 → 8000.
 - **Ingress** *(optional)* — serves the app over HTTPS at a public web address,
   using cert-manager for the certificate. Skip it if the server isn't going on
@@ -98,7 +98,7 @@ TLS is affected).
 
 ## Release features
 
-Override feature defaults with comma-separated names in `OMNIGENT_FEATURES`:
+Override feature defaults with comma-separated names in `PANTHEON_FEATURES`:
 a name enables, `-name` disables, and empty uses defaults. Set the value in
 `base/configmap.yaml`, apply your
 Kustomize target, and restart the Deployment so every pod receives one fresh
@@ -106,8 +106,8 @@ startup snapshot:
 
 ```bash
 kubectl kustomize deploy/kubernetes/base/ | kubectl apply -f -
-kubectl rollout restart deployment/omnigent
-kubectl rollout status deployment/omnigent
+kubectl rollout restart deployment/pantheon
+kubectl rollout status deployment/pantheon
 ```
 
 Use the same restart after adding `-feature_name` for rollback. Runner
@@ -124,12 +124,12 @@ Use this path when you have a managed Postgres (RDS, Cloud SQL, Neon, etc.).
 
    ```bash
    # deploy/kubernetes/base/secret.yaml
-   DATABASE_URL: "postgresql+psycopg://user:pass@your-db-host:5432/omnigent"
-   OMNIGENT_ACCOUNTS_COOKIE_SECRET: "$(openssl rand -hex 32)"
+   DATABASE_URL: "postgresql+psycopg://user:pass@your-db-host:5432/pantheon"
+   PANTHEON_ACCOUNTS_COOKIE_SECRET: "$(openssl rand -hex 32)"
    ```
 
 2. **Set your domain** *(skip if you're not using the Ingress)* — replace
-   `omnigent.example.com` in `base/ingress.yaml` with your domain, and make sure
+   `pantheon.example.com` in `base/ingress.yaml` with your domain, and make sure
    the `letsencrypt-prod` ClusterIssuer exists (see
    [Create a cert-manager issuer](#create-a-cert-manager-issuer)).
 
@@ -155,8 +155,8 @@ with its own 10 Gi PVC. Good for dev/testing clusters.
 
    ```bash
    POSTGRES_PASSWORD: "<strong-password>"
-   DATABASE_URL: "postgresql+psycopg://omnigent:<strong-password>@postgres:5432/omnigent"
-   OMNIGENT_ACCOUNTS_COOKIE_SECRET: "$(openssl rand -hex 32)"
+   DATABASE_URL: "postgresql+psycopg://pantheon:<strong-password>@postgres:5432/pantheon"
+   PANTHEON_ACCOUNTS_COOKIE_SECRET: "$(openssl rand -hex 32)"
    ```
 
 2. **Set your domain** *(skip if you're not using the Ingress)* — edit the
@@ -187,17 +187,17 @@ CRD when the gateway uses a Kubernetes compute driver.
    ```yaml
    sandbox:
      provider: openshell
-     server_url: https://omnigent.example.com
+     server_url: https://pantheon.example.com
      openshell:
-       image: registry.example.com/omnigent-host-openshell:latest
+       image: registry.example.com/pantheon-host-openshell:latest
    ```
 
 2. **Edit secrets** — in `overlays/openshell/secret-patch.yaml`, set the
    database URL, cookie secret, and the LLM API keys your harness needs:
 
    ```bash
-   DATABASE_URL: "postgresql+psycopg://omnigent:<password>@your-db-host:5432/omnigent"
-   OMNIGENT_ACCOUNTS_COOKIE_SECRET: "$(openssl rand -hex 32)"
+   DATABASE_URL: "postgresql+psycopg://pantheon:<password>@your-db-host:5432/pantheon"
+   PANTHEON_ACCOUNTS_COOKIE_SECRET: "$(openssl rand -hex 32)"
    ANTHROPIC_API_KEY: "sk-ant-..."
    ```
 
@@ -206,7 +206,7 @@ CRD when the gateway uses a Kubernetes compute driver.
 
    ```bash
    gw=~/.config/openshell/gateways/<gateway-name>
-   kubectl -n omnigent create secret generic openshell-gateway-config \
+   kubectl -n pantheon create secret generic openshell-gateway-config \
      --from-file=metadata.json=$gw/metadata.json \
      --from-file=ca.crt=$gw/mtls/ca.crt \
      --from-file=tls.crt=$gw/mtls/tls.crt \
@@ -251,7 +251,7 @@ by default — compatible with OpenShift's `restricted-v2` SCC out of the box.
 
 ```bash
 # from the repo root
-docker build -t omnigent-server:ubi -f deploy/docker/Dockerfile.ubi .
+docker build -t pantheon-server:ubi -f deploy/docker/Dockerfile.ubi .
 ```
 
 Then reference the image in the OpenShift overlay by patching the Deployment
@@ -266,7 +266,7 @@ SecurityContext. No ingress controller or cert-manager add-ons needed.
 1. **Edit the secret** in `base/secret.yaml` (same as the external-database
    path above).
 
-2. **Set your route hostname** — replace `omnigent.apps.example.com` in
+2. **Set your route hostname** — replace `pantheon.apps.example.com` in
    `overlays/openshift/route.yaml` with your cluster's apps domain.
 
 3. **Apply:**
@@ -288,16 +288,16 @@ kubectl kustomize deploy/kubernetes/overlays/openshift-postgres/ | oc apply -f -
 
 The `overlays/sandbox-runners/` overlay turns on the **`kubernetes`** managed
 sandbox provider: a `host_type: managed` session spawns one runner Pod that runs
-`omnigent host` as its entrypoint and dials back over the launch-token tunnel. It
+`pantheon host` as its entrypoint and dials back over the launch-token tunnel. It
 adds a dedicated runner namespace, a least-privilege server SA (scoped Pod +
 Secret rights, **no `pods/exec`**), and the `sandbox:` server config. The
-overlay swaps in the official `omnigent-server-kubernetes` image variant, which
+overlay swaps in the official `pantheon-server-kubernetes` image variant, which
 adds the `kubernetes` client extra the provider imports (the base server image
 omits it). See `overlays/sandbox-runners/README.md` for the full guide.
 
 ```bash
 kubectl apply -k deploy/kubernetes/overlays/sandbox-runners
-# then create the omnigent-creds harness Secret (see the overlay README)
+# then create the pantheon-creds harness Secret (see the overlay README)
 ```
 
 **Credentials & auth** — two separate concerns, don't conflate:
@@ -306,7 +306,7 @@ kubectl apply -k deploy/kubernetes/overlays/sandbox-runners
   the built-in `accounts` mode refuses the per-session runner dial-back (`403`),
   a framework-level limit shared by all sandbox providers — see [Auth](../README.md#auth).
 - **Model keys** (`ANTHROPIC_API_KEY` / `CLAUDE_CODE_OAUTH_TOKEN` / `OPENAI_API_KEY`
-  / `GIT_TOKEN` / …) ride the `omnigent-creds` Secret projected into every runner Pod.
+  / `GIT_TOKEN` / …) ride the `pantheon-creds` Secret projected into every runner Pod.
 
 Both are detailed in
 [`overlays/sandbox-runners/README.md`](overlays/sandbox-runners/README.md#server-auth-managed-hosts).
@@ -330,15 +330,15 @@ kubectl apply -f deploy/kubernetes/overlays/argocd/application.yaml
 
 # 2. Wait for ArgoCD to create the runner namespace (up to 3 min without a webhook):
 kubectl wait --for=jsonpath='{.status.phase}'=Active \
-  namespace/omnigent-sandboxes --timeout=300s
+  namespace/pantheon-sandboxes --timeout=300s
 
 # 3. Create the harness-credentials Secret (see sandbox-runners README):
-kubectl create secret generic omnigent-creds -n omnigent-sandboxes \
+kubectl create secret generic pantheon-creds -n pantheon-sandboxes \
   --from-literal=ANTHROPIC_API_KEY=sk-ant-... \
   --from-literal=OPENAI_API_KEY=sk-...
 ```
 
-For production, manage `omnigent-creds` with
+For production, manage `pantheon-creds` with
 [sealed-secrets](https://github.com/bitnami-labs/sealed-secrets) or
 [external-secrets](https://external-secrets.io/). See
 [`overlays/argocd/README.md`](overlays/argocd/README.md) for the full guide.
@@ -348,12 +348,12 @@ For production, manage `omnigent-creds` with
 Check the rollout and reach the server without a public domain:
 
 ```bash
-kubectl get pods -n omnigent          # omnigent (and, with the overlay, postgres) → Running
-kubectl rollout status deploy/omnigent -n omnigent
-kubectl logs -n omnigent deploy/omnigent          # server logs
+kubectl get pods -n pantheon          # pantheon (and, with the overlay, postgres) → Running
+kubectl rollout status deploy/pantheon -n pantheon
+kubectl logs -n pantheon deploy/pantheon          # server logs
 
 # Port-forward the Service and open the app locally:
-kubectl port-forward -n omnigent svc/omnigent 8000:80
+kubectl port-forward -n pantheon svc/pantheon 8000:80
 # → http://localhost:8000   (health check: curl localhost:8000/health → {"status":"ok"})
 ```
 
@@ -362,7 +362,7 @@ pod may restart once if the liveness probe fires during that window (see
 [Resource sizing](#resource-sizing)).
 
 To test the Ingress itself instead of port-forwarding, point its hostname at a
-domain that already resolves to localhost — `omnigent.localtest.me` or
+domain that already resolves to localhost — `pantheon.localtest.me` or
 `<node-ip>.sslip.io` — use the self-signed issuer above, and reach it through the
 ingress controller's published port.
 
@@ -372,8 +372,8 @@ The server is the control plane — agents run on **hosts** that register with i
 A brand-new deployment has none, so connect at least one machine:
 
 ```bash
-omnigent login https://omnigent.example.com          # authenticate the CLI
-omnigent host  --server https://omnigent.example.com # register this machine
+pantheon login https://pantheon.example.com          # authenticate the CLI
+pantheon host  --server https://pantheon.example.com # register this machine
 ```
 
 The host then appears in the web UI when you start a new chat. See the
@@ -386,17 +386,17 @@ box; use this only to delegate authentication to an external OIDC provider. Add
 OIDC env vars to the secret:
 
 ```bash
-kubectl create secret generic omnigent-oidc -n omnigent \
-  --from-literal=OMNIGENT_AUTH_PROVIDER=oidc \
-  --from-literal=OMNIGENT_OIDC_ISSUER=https://github.com \
-  --from-literal=OMNIGENT_OIDC_CLIENT_ID=<client-id> \
-  --from-literal=OMNIGENT_OIDC_CLIENT_SECRET=<client-secret> \
-  --from-literal=OMNIGENT_OIDC_REDIRECT_URI=https://omnigent.example.com/auth/callback \
-  --from-literal=OMNIGENT_OIDC_COOKIE_SECRET=$(openssl rand -hex 32)
+kubectl create secret generic pantheon-oidc -n pantheon \
+  --from-literal=PANTHEON_AUTH_PROVIDER=oidc \
+  --from-literal=PANTHEON_OIDC_ISSUER=https://github.com \
+  --from-literal=PANTHEON_OIDC_CLIENT_ID=<client-id> \
+  --from-literal=PANTHEON_OIDC_CLIENT_SECRET=<client-secret> \
+  --from-literal=PANTHEON_OIDC_REDIRECT_URI=https://pantheon.example.com/auth/callback \
+  --from-literal=PANTHEON_OIDC_COOKIE_SECRET=$(openssl rand -hex 32)
 ```
 
-Then add `envFrom: [{secretRef: {name: omnigent-oidc}}]` to the Deployment
-container spec (or merge the values into `omnigent-secrets`).
+Then add `envFrom: [{secretRef: {name: pantheon-oidc}}]` to the Deployment
+container spec (or merge the values into `pantheon-secrets`).
 
 ## Resource sizing
 

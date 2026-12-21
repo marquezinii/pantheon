@@ -23,19 +23,19 @@ import httpx
 import pytest
 
 from dev.repro_env.runtime import write_model_config
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native.bridge import (
     CODEX_STARTUP_PENDING_CODE,
     read_bridge_startup_failure,
     read_bridge_state,
 )
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.native_session import create_native_session
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests.e2e.conftest import set_fallback_mock_llm
 
 _REPO = Path(__file__).resolve().parents[2]
 _MODEL = "gpt-5.4-mini"
-_STRICT_READ = {"X-Omnigent-Codex-Goal-Read": "strict"}
+_STRICT_READ = {"X-Pantheon-Codex-Goal-Read": "strict"}
 # Faster than the web's 5 s poll so the short startup window is sampled many times.
 _POLL_INTERVAL_S = 0.1
 _STRICT_EVERY = 5
@@ -134,7 +134,7 @@ def _body(response: httpx.Response) -> object:
 
 def _bridge_dir(stack: ServerRunner, session_id: str) -> Path:
     digest = hashlib.sha256(session_id.encode()).hexdigest()[:32]
-    return stack.runner_home / ".omnigent" / "codex-native" / digest
+    return stack.runner_home / ".pantheon" / "codex-native" / digest
 
 
 @contextlib.contextmanager
@@ -154,11 +154,11 @@ def _codex_stack(
         if key in {"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     }
     native_env = {
-        "OMNIGENT_CONFIG_HOME": str(config),
+        "PANTHEON_CONFIG_HOME": str(config),
         "CODEX_HOME": str(tmp_path / "codex-config"),
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_SKIP_WEB_UI": "true",
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_WEB_UI": "true",
         "TERM": "xterm-256color",
     }
     Path(native_env["CODEX_HOME"]).mkdir()
@@ -169,7 +169,7 @@ def _codex_stack(
             tmp_path / "stack",
             server_cwd=_REPO,
             base_env=base_env,
-            server_env={**native_env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": None},
+            server_env={**native_env, "PANTHEON_RUNNER_TUNNEL_TOKEN": None},
             poll_interval=0.1,
         ) as stack,
         httpx.Client(
@@ -177,8 +177,8 @@ def _codex_stack(
             trust_env=False,
             timeout=90,
             headers={
-                "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                "x-omnigent-background-session-titles": "off",
+                "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
+                "x-pantheon-background-session-titles": "off",
             },
         ) as client,
     ):

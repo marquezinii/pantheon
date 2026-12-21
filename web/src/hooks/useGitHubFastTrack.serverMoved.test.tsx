@@ -17,7 +17,7 @@ vi.mock("@/lib/identity", async (importOriginal) => ({
 }));
 vi.mock("@/lib/host", async (importOriginal) => ({
   ...(await importOriginal<typeof HostModule>()),
-  getOmnigentServerIdentity: () => state.server,
+  getPantheonServerIdentity: () => state.server,
 }));
 vi.mock("@/lib/basePath", async (importOriginal) => ({
   ...(await importOriginal<typeof BasePathModule>()),
@@ -36,12 +36,12 @@ const ACCOUNT = { host: "github.com", login: "octo" };
 afterEach(() => {
   resetReadPathServerForTests();
   state.server = "https://server-a.example.com";
-  delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop;
 });
 
 it("reads as unsupported once the server moves, and sends the shell nothing", async () => {
   const githubQuery = vi.fn(async () => ({ ok: true, data: { login: "octo" } }));
-  (window as unknown as { omnigentDesktop: unknown }).omnigentDesktop = {
+  (window as unknown as { pantheonDesktop: unknown }).pantheonDesktop = {
     kind: "electron",
     githubQuery,
     getDesktopFeatures: async () => ({

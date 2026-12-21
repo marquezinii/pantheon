@@ -629,15 +629,15 @@ function ProjectMarkdownLink({
   children,
   node: _node,
   ...props
-}: ComponentPropsWithoutRef<"a"> & { node?: unknown; "data-omnigent-file"?: string }) {
+}: ComponentPropsWithoutRef<"a"> & { node?: unknown; "data-pantheon-file"?: string }) {
   const project = useContext(ProjectFileScopeContext);
-  const target = props["data-omnigent-file"] ?? href;
-  if (!target || (props["data-omnigent-file"] && !/^\/[^?#]*v1\/projects\//i.test(target)))
+  const target = props["data-pantheon-file"] ?? href;
+  if (!target || (props["data-pantheon-file"] && !/^\/[^?#]*v1\/projects\//i.test(target)))
     return <span>{children}</span>;
   return (
     <WorkspaceFileLink
       {...props}
-      data-omnigent-file={undefined}
+      data-pantheon-file={undefined}
       href={target}
       onClick={(event) => {
         if (!isViewerLinkActivation(event, event.currentTarget)) return;

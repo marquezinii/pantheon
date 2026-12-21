@@ -19,31 +19,31 @@ from fastapi import FastAPI
 from sqlalchemy import event as sqlalchemy_event
 from sqlalchemy import func, select
 
-from omnigent.db.db_models import INBOX_MAX_STORED_BYTES, SqlInboxItem
-from omnigent.db.envelope import seal
-from omnigent.db.utils import get_or_create_engine
-from omnigent.runner.identity import (
+from pantheon.db.db_models import INBOX_MAX_STORED_BYTES, SqlInboxItem
+from pantheon.db.envelope import seal
+from pantheon.db.utils import get_or_create_engine
+from pantheon.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_OWNER, UnifiedAuthProvider
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.routes.inbox_items import (
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_OWNER, UnifiedAuthProvider
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.routes.inbox_items import (
     MAX_FEEDBACK_CHARS,
     MAX_ITEMS_PER_SESSION,
     _item_json,
 )
-from omnigent.spec.types import ToolGroupsConfig
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.inbox_item_store import InboxItemTooLargeError
-from omnigent.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
+from pantheon.spec.types import ToolGroupsConfig
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.inbox_item_store import InboxItemTooLargeError
+from pantheon.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
 from tests._helpers.statements import recorded_statements
 from tests.debug_log_helpers import capture_debug_rows
 
@@ -115,7 +115,7 @@ def _app(
             stores.conversations.storage_location
         ),
         feature_flags=resolve_feature_flags(
-            {"OMNIGENT_FEATURES": "" if enabled else "-user_inbox"}
+            {"PANTHEON_FEATURES": "" if enabled else "-user_inbox"}
         ),
         **extra,
     )
@@ -701,7 +701,7 @@ async def test_inbox_poll_reuses_the_unread_page_before_merging_statuses(
     ):
         assert (await client.get(url, params=params)).json()["unread_count"] == 3, params
 
-    monkeypatch.setattr("omnigent.server.routes.inbox_items.UNREAD_COUNT_LIMIT", 2)
+    monkeypatch.setattr("pantheon.server.routes.inbox_items.UNREAD_COUNT_LIMIT", 2)
     with recorded_statements(db_uri) as statements:
         all_items = (await client.get(url)).json()
     assert (all_items["unread_count"], all_items["unread_count_capped"]) == (2, True)
@@ -920,7 +920,7 @@ async def test_telemetry_failure_does_not_change_successful_writes(
             attempted.append((record.event_name, record.attributes.get("operation")))
             raise RuntimeError("telemetry unavailable")
 
-    logger = logging.getLogger("omnigent.server.routes.inbox_items")
+    logger = logging.getLogger("pantheon.server.routes.inbox_items")
     previous_level = logger.level
     handler = Unavailable()
     logger.addHandler(handler)
@@ -964,7 +964,7 @@ async def test_telemetry_failure_does_not_change_successful_writes(
 async def test_mark_read_continues_from_the_cursor(
     client: httpx.AsyncClient, stores: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.server.routes.inbox_items.MARK_READ_BATCH_LIMIT", 1)
+    monkeypatch.setattr("pantheon.server.routes.inbox_items.MARK_READ_BATCH_LIMIT", 1)
     headers = _from(_session(stores))
     for n in range(2):
         await client.post("/v1/inbox/items", json=_body(topic=f"t{n}"), headers=headers)

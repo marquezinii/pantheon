@@ -4,7 +4,7 @@ import * as Slot from "radix-ui/slot";
 
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { usePantheonAnalytics } from "@/lib/analytics";
 
 // The pressed-state nudge uses the `transform` property (not translate-y-px)
 // so it composes with `translate`-based positioning: a caller centering the
@@ -90,7 +90,7 @@ const Button = React.forwardRef<
   ref,
 ) {
   const Comp = asChild ? Slot.Root : "button";
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = usePantheonAnalytics();
   const handleClick = componentId
     ? (e: React.MouseEvent<HTMLButtonElement>) => {
         trackClick(componentId, "button");

@@ -22,10 +22,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.kimi_native.bridge import _kimi_tui_ready, write_tmux_target
-from omnigent.inner import kimi_native_executor
-from omnigent.inner.executor import ExecutorError, TurnComplete
-from omnigent.inner.kimi_native_executor import KimiNativeExecutor
+from pantheon.harnesses.kimi_native.bridge import _kimi_tui_ready, write_tmux_target
+from pantheon.inner import kimi_native_executor
+from pantheon.inner.executor import ExecutorError, TurnComplete
+from pantheon.inner.kimi_native_executor import KimiNativeExecutor
 from tests._helpers.polling import poll_until
 
 _READY_TIMEOUT_S = 2.0

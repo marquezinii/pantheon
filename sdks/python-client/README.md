@@ -1,20 +1,20 @@
-# omnigent-client
+# pantheon-client
 
-Python client SDK for the [omnigent](https://github.com/omnigent-ai/omnigent)
+Python client SDK for the [pantheon](https://github.com/marquezinii/pantheon)
 server API.
 
-`omnigent-client` is a typed client for driving omnigent sessions over the
+`pantheon-client` is a typed client for driving pantheon sessions over the
 server's HTTP + SSE API — creating sessions, sending turns, and streaming
 responses. It shares the `StreamEvent` / `SessionStreamEventType` types that the
 server emits, so streamed envelopes are validated against a single source of
 truth.
 
-It is released in lockstep with the core `omnigent` package at a matching
+It is released in lockstep with the core `pantheon` package at a matching
 version:
 
 ```bash
-pip install omnigent-client
+pip install pantheon-client
 ```
 
-See the [omnigent repository](https://github.com/omnigent-ai/omnigent) for full
+See the [pantheon repository](https://github.com/marquezinii/pantheon) for full
 documentation.

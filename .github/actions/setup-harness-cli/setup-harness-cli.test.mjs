@@ -39,8 +39,8 @@ test("resolver uses isolated versioned cache and install paths", async () => {
   });
 
   assert.equal(resolved.cacheKey, "harness-cli-v1-npm-codex-Linux-X64-0.140.0-alpha.1-unlocked");
-  assert.equal(resolved.cachePath, "/runner/temp/omnigent-harness-cache/codex/0.140.0-alpha.1/Linux-X64");
-  assert.equal(resolved.installPath, "/runner/temp/omnigent-harness-clis/codex/0.140.0-alpha.1");
+  assert.equal(resolved.cachePath, "/runner/temp/pantheon-harness-cache/codex/0.140.0-alpha.1/Linux-X64");
+  assert.equal(resolved.installPath, "/runner/temp/pantheon-harness-clis/codex/0.140.0-alpha.1");
 });
 
 test("resolver keys default npm caches by committed lock digest", async () => {

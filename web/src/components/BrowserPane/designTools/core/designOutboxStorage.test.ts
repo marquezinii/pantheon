@@ -58,7 +58,7 @@ const initial = useChatStore.getState();
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("omnigent-design-outbox", 1);
+    const request = indexedDB.open("pantheon-design-outbox", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("requests", { keyPath: "id" });
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -116,7 +116,7 @@ type LockTask = (lock: { name: string } | null) => unknown;
 
 /** Web Locks as windows share them: exclusive per name; `ifAvailable` doesn't wait. */
 function installLocks(openTabs: string[] = [], server = thisServer()) {
-  const held = new Set(openTabs.map((tab) => `omnigent-design-outbox-page:${server}#${tab}`));
+  const held = new Set(openTabs.map((tab) => `pantheon-design-outbox-page:${server}#${tab}`));
   const tails = new Map<string, Promise<unknown>>();
   Object.defineProperty(navigator, "locks", {
     configurable: true,
@@ -277,7 +277,7 @@ describe("design outbox storage", () => {
     await deleteRequest("gone");
     await otherTab;
     expect(await savedIds()).toEqual(["theirs"]);
-    expect(localStorage.getItem("omnigent.designOutbox.saved")).toBe("1");
+    expect(localStorage.getItem("pantheon.designOutbox.saved")).toBe("1");
   });
 
   it("asks before leaving while a sent request's saved copy isn't deleted yet", async () => {
@@ -443,7 +443,7 @@ describe("design outbox storage", () => {
     expect((await page.adoptSavedRequests("alice")).map((saved) => saved.id)).toEqual([
       "left_here",
     ]);
-    expect(held).toContain(`omnigent-design-outbox-page:${thisServer()}#${page.thisTab()}`);
+    expect(held).toContain(`pantheon-design-outbox-page:${thisServer()}#${page.thisTab()}`);
   });
 
   it("leaves requests saved for another server on this origin to that server", async () => {

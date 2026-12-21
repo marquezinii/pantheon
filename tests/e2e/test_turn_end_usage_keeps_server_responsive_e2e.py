@@ -34,7 +34,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.loop_responsiveness import ResponsivenessProbe, assert_responsive, rest_probe
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -57,7 +57,7 @@ from sqlalchemy.engine import Engine
 
 _DELAY_FILE = os.environ["E2E_USAGE_STORE_DELAY_FILE"]
 _HITS_FILE = os.environ["E2E_USAGE_STORE_HITS_FILE"]
-_SLOW = re.compile(r"\\bFROM agents\\b|\\bomnigent_conversation_metadata\\b", re.IGNORECASE)
+_SLOW = re.compile(r"\\bFROM agents\\b|\\bpantheon_conversation_metadata\\b", re.IGNORECASE)
 
 
 @event.listens_for(Engine, "before_cursor_execute")
@@ -74,7 +74,7 @@ def _slow_usage_store(conn, cursor, statement, parameters, context, executemany)
     time.sleep(seconds)
 
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -97,7 +97,7 @@ def _openai_agents_session(
         "name": model,
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": model,
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "mock-key", "base_url": f"{mock_url}/v1"},
@@ -107,7 +107,7 @@ def _openai_agents_session(
         client.post,
         "/v1/sessions",
         bundle_files({"config.yaml": yaml.safe_dump(config).encode()}),
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     created.raise_for_status()
     session_id = created.json()["session_id"]

@@ -21,12 +21,12 @@ describe("inboxFilterPreferences", () => {
 
   it("falls back to the default for an unknown stored value", () => {
     // A tab this build doesn't render would leave the viewer on an empty list.
-    localStorage.setItem("omnigent:inbox-filter", "mentions");
+    localStorage.setItem("pantheon:inbox-filter", "mentions");
     expect(readInboxFilter()).toBe("all");
   });
 
   it("falls back to the default for the removed Unread tab", () => {
-    localStorage.setItem("omnigent:inbox-filter", "unread");
+    localStorage.setItem("pantheon:inbox-filter", "unread");
     expect(readInboxFilter()).toBe("all");
   });
 

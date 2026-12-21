@@ -1,10 +1,10 @@
 # The `devin-native` harness
 
-`omnigent devin` wraps the resident **Devin CLI** TUI (Cognition) in a
-runner-owned tmux pane and mirrors it into an Omnigent conversation.
+`pantheon devin` wraps the resident **Devin CLI** TUI (Cognition) in a
+runner-owned tmux pane and mirrors it into an Pantheon conversation.
 
 It **replaces** Devin's built-in ACP harness. That row (`devin-acp`, and the
-`omnigent.inner.devin` dialect behind it) was **removed in 0.14**: the id is
+`pantheon.inner.devin` dialect behind it) was **removed in 0.14**: the id is
 aliased onto `devin-native`, so a session, bundle or `--harness devin-acp`
 script that still names it resolves onto the native wrap instead of failing.
 Nothing that worked is lost — the ACP path never warm-resumed (`COLD_ONLY`, no
@@ -17,7 +17,7 @@ canonicalizes to `acp` and runs the generic executor from the user's own config.
 | `devin-acp` (removed 0.14) | was `devin acp` through the generic ACP executor | Id aliased onto `devin-native` so old references still resolve |
 
 The bare spelling `devin` canonicalizes to `devin-native` (as `opencode` does to
-`opencode-native`), so `--harness devin` and `omnigent devin` both land on the
+`opencode-native`), so `--harness devin` and `pantheon devin` both land on the
 native wrap; the ACP path keeps its own id, `--harness devin-acp`. A
 user-configured `acp:devin` agent is unaffected. Known break (accepted): a
 session persisted before this cutover with harness `devin` (which meant ACP
@@ -25,9 +25,9 @@ then) resumes on the native wrap, not ACP.
 
     curl -fsSL https://cli.devin.ai/install.sh | bash
     devin auth login
-    omnigent devin
+    pantheon devin
 
-Omnigent stores no Devin credential — the CLI writes its own credential file and
+Pantheon stores no Devin credential — the CLI writes its own credential file and
 reads it back at spawn. `devin auth status` is a real probe (exit 0 only while
 logged in), so `omni setup` reports the live auth state rather than guessing.
 
@@ -39,24 +39,24 @@ native harnesses have to reconstruct:
 
 | Field | What it gives us |
 |---|---|
-| `prompt_id` | The turn id — used directly as the Omnigent `response_id` |
+| `prompt_id` | The turn id — used directly as the Pantheon `response_id` |
 | `tool_use_id` | Pairs `PreToolUse` with its `PostToolUse`, so tool cards match their output with no ordering heuristic |
 | `last_assistant_message` (on `Stop`) | The assistant bubble, with no transcript parsing |
 
 So the mirror is hook-driven. Three channels meet in a per-session **bridge
-directory** (`omnigent/devin_native_bridge.py`):
+directory** (`pantheon/devin_native_bridge.py`):
 
 ```
       web UI ──inject_user_message()──▶ tmux paste-buffer ──▶ devin TUI
                                                                   │
                                                           lifecycle hooks
                                                                   ▼
-                                                    omnigent/devin_native_hook.py
+                                                    pantheon/devin_native_hook.py
                                                        │                    │
                                         hooks.jsonl ◀──┘                    └──▶ POST /policies/evaluate
                                              │                                   POST /hooks/permission-request
                                              ▼
-                              omnigent/devin_native_forwarder.py
+                              pantheon/devin_native_forwarder.py
                                              │
                                              ▼
                                 POST /v1/sessions/{id}/events
@@ -72,7 +72,7 @@ cumulative tokens → `external_session_usage`).
 Devin reads hooks from its user config, and `--config <path>` overrides where
 that config lives. Rather than writing `.devin/hooks.v1.json` into the user's
 checkout (a tracked file), `write_devin_session_config()` merges the user's own
-`~/.config/devin/config.json` with an Omnigent `hooks` block into a
+`~/.config/devin/config.json` with an Pantheon `hooks` block into a
 session-scoped file inside the bridge dir. The user's theme, permissions and MCP
 preferences survive, the repo stays clean, and the hooks die with the session.
 Project-level `.devin/config.json` still applies on top, because `--config`
@@ -82,20 +82,20 @@ replaces only the *user* config.
 
 Two independent gates, matching `claude-native`:
 
-* **Omnigent policy** — `UserPromptSubmit` (request), `PreToolUse` (tool call)
+* **Pantheon policy** — `UserPromptSubmit` (request), `PreToolUse` (tool call)
   and `PostToolUse` (tool result) POST to
   `/v1/sessions/{id}/policies/evaluate`. The shared
-  `omnigent/native_policy_hook.py` seam owns the translation, including
+  `pantheon/native_policy_hook.py` seam owns the translation, including
   fail-closed defaults, so Devin behaves exactly like claude-native and
   codex-native here. An ASK verdict is resolved server-side (the POST parks
   until a human answers) and returns a hard ALLOW/DENY.
 * **Devin's own consent prompt** — `PermissionRequest` is republished as an
-  Omnigent elicitation, so the approval card renders in Chat instead of being
+  Pantheon elicitation, so the approval card renders in Chat instead of being
   stranded in a pane nobody is watching. A timeout or unreachable server emits
   nothing, which Devin reads as "no opinion" and falls back to its own TUI
   prompt (fail-ask).
 * **Questions** — Devin's `ask_user_question` tool fires `PreToolUse`, even in
-  bypass mode. After policy evaluation, Omnigent shows the questions in Chat
+  bypass mode. After policy evaluation, Pantheon shows the questions in Chat
   and Inbox and returns selected options or custom text through the hook's
   `updatedInput`. If the question-form request fails or times out, Devin opens
   its terminal picker. Policy failures still deny the tool.
@@ -110,15 +110,15 @@ the hook normalizes that before calling the shared seam.
 ## Model and effort
 
 Devin has **no `--effort` flag**: effort is a suffix on the model id
-(`claude-opus-5-xhigh`). Omnigent keeps model and effort as separate axes and
+(`claude-opus-5-xhigh`). Pantheon keeps model and effort as separate axes and
 recombines them at launch via `resolve_devin_launch_model()`, which validates the
 pair against `devin models list --format json`. A family with no such rung (e.g.
 `gemini-3.8-flash` has no `max`) falls back to the bare family slug, which Devin
 resolves to its own default variant — so a mismatched pair costs effort, not the
 session.
 
-    omnigent devin --model opus --effort xhigh     # -> --model claude-opus-5-xhigh
-    omnigent devin --model gemini --effort max     # -> --model gemini-3.8-flash
+    pantheon devin --model opus --effort xhigh     # -> --model claude-opus-5-xhigh
+    pantheon devin --model gemini --effort max     # -> --model gemini-3.8-flash
 
 The picker lists model *families* (48 of them) rather than the ~400 raw variants,
 with each family's real effort rungs attached. The same composition runs for a
@@ -176,10 +176,10 @@ the executor declares `supports_live_message_queue()`.
 
 | File | Role |
 |---|---|
-| `omnigent/harnesses/devin_native/main.py` | CLI launcher, model/effort discovery, daemon+runner plumbing |
-| `omnigent/harnesses/devin_native/bridge.py` | Bridge dir, session config + hook registration, tmux inject/interrupt |
-| `omnigent/harnesses/devin_native/hook.py` | Lifecycle-hook subprocess: record, policy, elicitation |
-| `omnigent/harnesses/devin_native/forwarder.py` | `hooks.jsonl` + ATIF → Omnigent conversation items |
-| `omnigent/inner/devin_native_executor.py` | Web turn → tmux injection, `/model` switch |
-| `omnigent/inner/devin_native_harness.py` | `harness: devin-native` FastAPI app |
-| `omnigent/runner/native/orchestration.py` | `_auto_create_devin_terminal` / `_launch_devin` |
+| `pantheon/harnesses/devin_native/main.py` | CLI launcher, model/effort discovery, daemon+runner plumbing |
+| `pantheon/harnesses/devin_native/bridge.py` | Bridge dir, session config + hook registration, tmux inject/interrupt |
+| `pantheon/harnesses/devin_native/hook.py` | Lifecycle-hook subprocess: record, policy, elicitation |
+| `pantheon/harnesses/devin_native/forwarder.py` | `hooks.jsonl` + ATIF → Pantheon conversation items |
+| `pantheon/inner/devin_native_executor.py` | Web turn → tmux injection, `/model` switch |
+| `pantheon/inner/devin_native_harness.py` | `harness: devin-native` FastAPI app |
+| `pantheon/runner/native/orchestration.py` | `_auto_create_devin_terminal` / `_launch_devin` |

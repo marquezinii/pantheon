@@ -1,6 +1,6 @@
 """E2E regression test for Codex bridge retention after unclean death.
 
-Per-session codex-native directories under ``~/.omnigent/codex-native/`` are
+Per-session codex-native directories under ``~/.pantheon/codex-native/`` are
 created when a host-bound ``codex-native-ui`` session launches. A session whose
 host/runner dies uncleanly leaves bridge credentials, sockets, and hook state
 behind alongside the ``codex-home`` rollout that Codex needs to resume the
@@ -14,7 +14,7 @@ survives intact, then age its activity and restart again to verify expiration.
 
 Run::
 
-    OMNIGENT_E2E_CODEX_NATIVE=1 \
+    PANTHEON_E2E_CODEX_NATIVE=1 \
     .venv/bin/python -m pytest tests/e2e/test_codex_native_dir_gc_e2e.py -v
 """
 
@@ -32,8 +32,8 @@ import httpx
 import psutil
 import pytest
 
-from omnigent.harnesses.codex_native import bridge as codex_native_bridge
-from omnigent.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
+from pantheon.harnesses.codex_native import bridge as codex_native_bridge
+from pantheon.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests.e2e.helpers import POLL_INTERVAL_S
 
@@ -48,7 +48,7 @@ def _spawn_host_daemon(
     live_server: str,
 ) -> subprocess.Popen[bytes]:
     """
-    Spawn an ``omnigent host`` daemon bound to the test server.
+    Spawn an ``pantheon host`` daemon bound to the test server.
 
     :param home_dir: Isolated home containing only this test's bridge state.
     :param log_path: File that captures the daemon's stderr.
@@ -59,7 +59,7 @@ def _spawn_host_daemon(
     env = os.environ.copy()
     codex_home_source = env.get("CODEX_HOME") or str(Path.home() / ".codex")
     env["HOME"] = str(home_dir)
-    env["OMNIGENT_DATA_DIR"] = str(home_dir / ".omnigent")
+    env["PANTHEON_DATA_DIR"] = str(home_dir / ".pantheon")
     env["CODEX_HOME"] = codex_home_source
     env["PYTHONPATH"] = f"{repo_root}{os.pathsep}{env.get('PYTHONPATH', '')}"
     with open(log_path, "w") as log_fh:
@@ -67,7 +67,7 @@ def _spawn_host_daemon(
             [
                 runner_executable(),
                 "-m",
-                "omnigent.host._daemon_entry",
+                "pantheon.host._daemon_entry",
                 "--server",
                 live_server,
             ],
@@ -176,9 +176,9 @@ def _expire_codex_bridge_activity(bridge_dir: Path) -> None:
 
 
 @pytest.mark.skipif(
-    os.environ.get("OMNIGENT_E2E_CODEX_NATIVE") != "1" or shutil.which("codex") is None,
+    os.environ.get("PANTHEON_E2E_CODEX_NATIVE") != "1" or shutil.which("codex") is None,
     reason=(
-        "codex-native dir GC e2e needs `codex` on PATH and OMNIGENT_E2E_CODEX_NATIVE=1 to run"
+        "codex-native dir GC e2e needs `codex` on PATH and PANTHEON_E2E_CODEX_NATIVE=1 to run"
     ),
 )
 def test_host_restart_retains_recent_codex_bridge_then_reclaims_it(
@@ -191,7 +191,7 @@ def test_host_restart_retains_recent_codex_bridge_then_reclaims_it(
     An unclean host death retains recent state and later reclaims it whole.
 
     Journey: connect host -> create a codex-native session (its per-session
-    dir appears under ``~/.omnigent/codex-native/``) -> SIGKILL the host
+    dir appears under ``~/.pantheon/codex-native/``) -> SIGKILL the host
     daemon and its runner tree (crash) -> restart the host -> the recent bridge
     remains intact -> crash again, age it past retention, and restart -> the
     old bridge is removed wholesale.
@@ -203,7 +203,7 @@ def test_host_restart_retains_recent_codex_bridge_then_reclaims_it(
     monkeypatch.setattr(
         codex_native_bridge,
         "_BRIDGE_ROOT",
-        home_dir / ".omnigent" / "codex-native",
+        home_dir / ".pantheon" / "codex-native",
     )
 
     daemon_a_log = tmp_path / "host-daemon-a.log"
@@ -234,7 +234,7 @@ def test_host_restart_retains_recent_codex_bridge_then_reclaims_it(
 
         # The runner prepares the per-session bridge dir (keyed on the
         # session id unless rotated — a fresh session is un-rotated) under
-        # ~/.omnigent/codex-native/<sha256(session_id)[:32]>.
+        # ~/.pantheon/codex-native/<sha256(session_id)[:32]>.
         session_dir = codex_native_bridge.bridge_dir_for_bridge_id(session_id)
         deadline = time.monotonic() + 120.0
         while time.monotonic() < deadline and not session_dir.is_dir():

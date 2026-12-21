@@ -24,7 +24,7 @@ writers run the owner-preserving version. The existing ticket-filter migration
 and writers already require these columns. Run `just dev` from this checkout,
 using the shared local database. Use an existing project and ticket. Handoffs
 default off: only after the writer rollout below, the operator includes
-`factory_owner_handoffs` alongside `factory` in `OMNIGENT_FEATURES`. It is a
+`factory_owner_handoffs` alongside `factory` in `PANTHEON_FEATURES`. It is a
 server flag, not a browser override or project setting.
 
 Inspect Owner and open its picker without changing any grant. Only existing

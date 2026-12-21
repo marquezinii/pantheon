@@ -12,8 +12,8 @@ from unittest import mock
 
 import httpx
 
-from omnigent.session_import import local as local_module
-from omnigent.session_import.errors import ImportErrorCode, import_code_is_retryable
+from pantheon.session_import import local as local_module
+from pantheon.session_import.errors import ImportErrorCode, import_code_is_retryable
 from tests._helpers.import_host_harness import (
     HOST_ID,
     ImportPatchTestCase,

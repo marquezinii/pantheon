@@ -1,5 +1,5 @@
 import type { FeatureKey, ServerInfo } from "./capabilities";
-import { getOmnigentServerIdentity } from "./host";
+import { getPantheonServerIdentity } from "./host";
 
 export interface OverridableUiFeature {
   feature: FeatureKey;
@@ -102,22 +102,22 @@ export const OVERRIDABLE_UI_FEATURES: readonly OverridableUiFeature[] = [
 
 /**
  * Features that take another's override, as they follow it on the server:
- * `pull_request_open_in_omnigent` comes with Pull Requests v2. Each mirrors a server `follows`;
+ * `pull_request_open_in_pantheon` comes with Pull Requests v2. Each mirrors a server `follows`;
  * a server test checks.
  */
 export const UI_FEATURE_FOLLOWS: Readonly<Partial<Record<FeatureKey, FeatureKey>>> = {
-  pull_request_open_in_omnigent: "pull_requests_v2",
+  pull_request_open_in_pantheon: "pull_requests_v2",
 };
 
 export type UiFeatureOverrides = Readonly<Partial<Record<FeatureKey, boolean>>>;
 const OVERRIDABLE = new Set<string>(OVERRIDABLE_UI_FEATURES.map(({ feature }) => feature));
-const STORAGE_PREFIX = "omnigent:ui-feature-overrides:v1:";
+const STORAGE_PREFIX = "pantheon:ui-feature-overrides:v1:";
 // Read once per page load: every change reloads the page.
 const cache = new Map<string, UiFeatureOverrides | null>();
 
 function storageKey(): string | null {
   if (typeof window === "undefined") return null;
-  const server = getOmnigentServerIdentity();
+  const server = getPantheonServerIdentity();
   return server ? `${STORAGE_PREFIX}${JSON.stringify(server)}` : null;
 }
 

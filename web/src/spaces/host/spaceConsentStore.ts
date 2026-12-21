@@ -23,7 +23,7 @@ interface RememberedEntry {
 
 type RememberedMap = Record<string, RememberedEntry>;
 
-const STORAGE_KEY = "omnigent.spaces.consent.v1";
+const STORAGE_KEY = "pantheon.spaces.consent.v1";
 const MAX_ENTRIES = 200;
 
 // JSON keeps ids that contain separators from colliding.

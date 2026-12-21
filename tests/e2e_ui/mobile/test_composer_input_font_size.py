@@ -77,7 +77,7 @@ def test_composer_input_font_setting_and_alignment(
     base_url, session_id = seeded_session
     mobile = width < 1181
     page.set_viewport_size({"width": width, "height": 844})
-    page.add_init_script(f"localStorage.setItem('omnigent:ui-font-size', '{font_size}')")
+    page.add_init_script(f"localStorage.setItem('pantheon:ui-font-size', '{font_size}')")
     if native:
         page.add_init_script(_IOS_SHELL_INIT_SCRIPT)
     quotes = ["First point to discuss.", "Second point to discuss."]

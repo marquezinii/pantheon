@@ -23,7 +23,7 @@ const {
 } = require("../src/macChrome");
 
 const FAKE_CHROME = path.join(__dirname, "fixtures", "fakeChrome.js");
-const SERVER = "https://omnigent.example.com";
+const SERVER = "https://pantheon.example.com";
 const USER = "user@example.com";
 const owners = [];
 
@@ -885,7 +885,7 @@ describe("macChrome — idle stop", () => {
 describe("macChrome — paths and profiles", () => {
   it("names profile directories readably and without collisions", () => {
     assert.equal(profilePathPart(SERVER), profilePathPart(SERVER));
-    assert.match(profilePathPart(SERVER), /^omnigent\.example\.com-[0-9a-f]{10}$/);
+    assert.match(profilePathPart(SERVER), /^pantheon\.example\.com-[0-9a-f]{10}$/);
     assert.match(profilePathPart("../../etc"), /^etc-[0-9a-f]{10}$/);
     assert.notEqual(profilePathPart("a/b"), profilePathPart("a-b"));
     assert.throws(() => profilePathPart(""), TypeError);

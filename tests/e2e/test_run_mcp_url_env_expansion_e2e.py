@@ -1,9 +1,9 @@
-"""``omnigent run ./folder`` must upload MCP ``${VAR}`` references resolved.
+"""``pantheon run ./folder`` must upload MCP ``${VAR}`` references resolved.
 
 Journey: an agent folder declares an MCP server whose ``url`` (sidecar
 ``tools/mcp/*.yaml`` or inline ``tools.<name>: {type: mcp}``) or stdio ``env``
 reads from the user's environment. The user exports the variables and launches
-``omnigent run ./company-knowledge/ -p "..."``; the runner must connect to the
+``pantheon run ./company-knowledge/ -p "..."``; the runner must connect to the
 resolved server so the model can call its tools.
 
 Usage::
@@ -30,7 +30,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.testing.process_reaper import reap_leaked_omnigent_processes
+from pantheon.testing.process_reaper import reap_leaked_pantheon_processes
 from tests._helpers.live_server import find_free_port
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests, reset_mock_llm
 
@@ -50,7 +50,7 @@ _REGION = "eu-west-1"
 # bring-up and a single mocked tool round-trip (~30s observed).
 _RUN_TIMEOUT_S = 240
 
-_SESSION_LINE_RE = re.compile(r"Omnigent session: (?P<base>https?://[^/\s]+)/c/(?P<sid>[0-9a-f]+)")
+_SESSION_LINE_RE = re.compile(r"Pantheon session: (?P<base>https?://[^/\s]+)/c/(?P<sid>[0-9a-f]+)")
 _PROXY_VARS = frozenset({"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"})
 
 
@@ -100,7 +100,7 @@ def _write_agent_folder(
         "spec_version": 1,
         "name": _AGENT_NAME,
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": "gpt-4o",
             "config": {"harness": "openai-agents"},
             "auth": {
@@ -142,20 +142,20 @@ def _run_env(home: Path, mock_llm_server_url: str, *, mcp_base_url: str | None) 
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith(("OMNIGENT_", "DATABRICKS_"))
+        if not key.startswith(("PANTHEON_", "DATABRICKS_"))
         and key.upper() not in _PROXY_VARS
         and key != "RUNNER_SERVER_URL"
     }
-    config_home = home / ".omnigent"
+    config_home = home / ".pantheon"
     config_home.mkdir(parents=True)
     (config_home / "config.yaml").write_text("auto_open_conversation: false\n")
     pythonpath = [str(_REPO_ROOT), *[p for p in env.get("PYTHONPATH", "").split(os.pathsep) if p]]
     env.update(
         {
             "HOME": str(home),
-            "OMNIGENT_CONFIG_HOME": str(config_home),
-            "OMNIGENT_DATA_DIR": str(config_home),
-            "OMNIGENT_SKIP_ONBOARD": "1",
+            "PANTHEON_CONFIG_HOME": str(config_home),
+            "PANTHEON_DATA_DIR": str(config_home),
+            "PANTHEON_SKIP_ONBOARD": "1",
             "OPENAI_API_KEY": "mock-key",
             "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
             "NO_PROXY": "127.0.0.1,localhost",
@@ -172,20 +172,20 @@ def _run_env(home: Path, mock_llm_server_url: str, *, mcp_base_url: str | None) 
 
 
 @contextlib.contextmanager
-def _local_omnigent(env: dict[str, str], cwd: Path) -> Iterator[None]:
+def _local_pantheon(env: dict[str, str], cwd: Path) -> Iterator[None]:
     """Reap this test's detached runtime even when the turn fails."""
     try:
         yield
     finally:
-        _, survivors = reap_leaked_omnigent_processes(env["OMNIGENT_DATA_DIR"])
+        _, survivors = reap_leaked_pantheon_processes(env["PANTHEON_DATA_DIR"])
         assert not survivors, f"MCP fixture runtime survived cleanup: {survivors}"
 
 
-def _omnigent_run(
+def _pantheon_run(
     agent_dir: Path, env: dict[str, str], prompt: str
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-m", "omnigent", "run", f"./{agent_dir.name}/", "-p", prompt],
+        [sys.executable, "-m", "pantheon", "run", f"./{agent_dir.name}/", "-p", prompt],
         capture_output=True,
         text=True,
         env=env,
@@ -198,7 +198,7 @@ def _omnigent_run(
 def _uploaded_mcp_server(stderr: str) -> dict[str, Any]:
     """Read the server-side view of the session's uploaded ``pipeshub`` declaration."""
     match = _SESSION_LINE_RE.search(stderr)
-    assert match is not None, f"`omnigent run` never announced a session:\n{stderr[-3000:]}"
+    assert match is not None, f"`pantheon run` never announced a session:\n{stderr[-3000:]}"
     resp = httpx.get(
         f"{match['base']}/v1/sessions/{match['sid']}/agent/mcp-servers",
         timeout=10.0,
@@ -257,8 +257,8 @@ def _drive_echo_journey(
         tmp_path, layout=layout, mock_llm_server_url=mock_llm_server_url, url=url
     )
     env = _run_env(tmp_path / "home", mock_llm_server_url, mcp_base_url=echo_mcp_base_url)
-    with _local_omnigent(env, tmp_path):
-        result = _omnigent_run(agent_dir, env, f"{token} look up {probe} in pipeshub")
+    with _local_pantheon(env, tmp_path):
+        result = _pantheon_run(agent_dir, env, f"{token} look up {probe} in pipeshub")
         uploaded = _uploaded_mcp_server(result.stderr)
     tools, outputs = _model_view(mock_llm_server_url, token)
     return result, uploaded, tools, outputs
@@ -275,7 +275,7 @@ def _assert_pipeshub_echo_worked(
 ) -> None:
     combined = result.stdout + result.stderr
     assert uploaded["url"] == expected_url, (
-        f"`omnigent run` uploaded the {layout} MCP url unresolved: the session's "
+        f"`pantheon run` uploaded the {layout} MCP url unresolved: the session's "
         f"{_SERVER_NAME!r} server declares url {uploaded['url']!r} instead of "
         f"{expected_url!r}.\n{combined[-3000:]}"
     )
@@ -364,8 +364,8 @@ def test_run_uploads_inline_stdio_mcp_env_resolved(
         tmp_path, layout="inline-stdio", mock_llm_server_url=mock_llm_server_url
     )
     env = _run_env(tmp_path / "home", mock_llm_server_url, mcp_base_url=None)
-    with _local_omnigent(env, tmp_path):
-        result = _omnigent_run(agent_dir, env, f"{token} which pipeshub region is configured?")
+    with _local_pantheon(env, tmp_path):
+        result = _pantheon_run(agent_dir, env, f"{token} which pipeshub region is configured?")
     combined = result.stdout + result.stderr
     tools, outputs = _model_view(mock_llm_server_url, token)
     assert f"{_SERVER_NAME}__read_env" in tools, (
@@ -373,7 +373,7 @@ def test_run_uploads_inline_stdio_mcp_env_resolved(
         f"{combined[-3000:]}"
     )
     assert f"set:{_REGION}" in "".join(outputs), (
-        f"the {_SERVER_NAME} MCP process saw {_REGION_VAR} unresolved: `omnigent run` "
+        f"the {_SERVER_NAME} MCP process saw {_REGION_VAR} unresolved: `pantheon run` "
         f"uploaded the inline env literally. tool outputs={outputs}\n{combined[-3000:]}"
     )
 
@@ -390,11 +390,11 @@ def test_run_refuses_launch_when_mcp_url_var_missing(
         url=f"${{{_URL_VAR}}}/mcp",
     )
     env = _run_env(tmp_path / "home", mock_llm_server_url, mcp_base_url=None)
-    with _local_omnigent(env, tmp_path):
-        result = _omnigent_run(agent_dir, env, "look up anything in pipeshub")
+    with _local_pantheon(env, tmp_path):
+        result = _pantheon_run(agent_dir, env, "look up anything in pipeshub")
     combined = result.stdout + result.stderr
     assert result.returncode != 0 and "Unresolved environment variable" in combined, (
-        f"`omnigent run` did not report the missing {_URL_VAR} (exit {result.returncode}):\n"
+        f"`pantheon run` did not report the missing {_URL_VAR} (exit {result.returncode}):\n"
         f"{combined[-3000:]}"
     )
     assert _SESSION_LINE_RE.search(result.stderr) is None, (

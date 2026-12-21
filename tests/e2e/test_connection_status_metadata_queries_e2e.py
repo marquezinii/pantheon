@@ -8,8 +8,8 @@ from pathlib import Path
 import httpx
 from sqlalchemy import insert
 
-from omnigent.db.db_models import SqlConnection
-from omnigent.db.utils import get_or_create_engine
+from pantheon.db.db_models import SqlConnection
+from pantheon.db.utils import get_or_create_engine
 from tests._helpers.live_server import isolated_local_server
 from tests._helpers.otlp import OtlpTraceCollector
 
@@ -24,10 +24,10 @@ def test_connection_status_reads_metadata_and_preserves_disconnect(tmp_path: Pat
             server_root,
             env={
                 **collector.exporter_env(),
-                "OMNIGENT_CREDENTIAL_KMS_KEY_ID": "alias/test-connections",
-                "OMNIGENT_GITHUB_APP_CLIENT_ID": "test-client",
-                "OMNIGENT_GITHUB_APP_CLIENT_SECRET": "test-only-value",
-                "OMNIGENT_GITHUB_APP_REDIRECT_URI": "https://example.test/callback",
+                "PANTHEON_CREDENTIAL_KMS_KEY_ID": "alias/test-connections",
+                "PANTHEON_GITHUB_APP_CLIENT_ID": "test-client",
+                "PANTHEON_GITHUB_APP_CLIENT_SECRET": "test-only-value",
+                "PANTHEON_GITHUB_APP_REDIRECT_URI": "https://example.test/callback",
             },
         ) as base_url,
         httpx.Client(base_url=base_url, trust_env=False, timeout=30) as client,

@@ -34,7 +34,7 @@ describe("layout by viewport width", () => {
     ["a wide desktop app window", 1280, true, false],
   ])("picks the layout for %s", (_name, width, desktopApp, mobile) => {
     mockViewportWidth(width);
-    if (desktopApp) vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+    if (desktopApp) vi.stubGlobal("pantheonDesktop", { kind: "electron" });
 
     expect(renderHook(() => useIsMobileViewport()).result.current).toBe(mobile);
     expect(isDesktopLayout()).toBe(!mobile);

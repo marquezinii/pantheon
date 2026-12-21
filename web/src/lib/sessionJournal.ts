@@ -63,7 +63,7 @@ export interface JournalEntry {
   created_at: number;
   scheduled_task_run_id: string | null;
   step: string | null;
-  author: { type: "agent" | "omnigent" };
+  author: { type: "agent" | "pantheon" };
   kind: JournalEntryKind;
   content: Record<string, unknown>;
   /** The saved workflow a plan runs or was saved as, and the entries written under it; absent from older servers. */

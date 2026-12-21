@@ -16,7 +16,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 from playwright.async_api import Route, async_playwright, expect
 
-from omnigent.host.git_worktree import WorktreeError, list_worktrees
+from pantheon.host.git_worktree import WorktreeError, list_worktrees
 from tests._helpers.polling import poll_until_async
 from tests.e2e_ui.start_session.test_start_session import (
     _HOST_ID,
@@ -71,7 +71,7 @@ async def _drive_workspace_switch(
             await page.route(_WORKTREES_RE, probe_worktrees)
             recent = json.dumps({_HOST_ID: [str(repo), str(plain)]})
             await page.add_init_script(
-                f"localStorage.setItem('omnigent:recent-workspaces', JSON.stringify({recent}))"
+                f"localStorage.setItem('pantheon:recent-workspaces', JSON.stringify({recent}))"
             )
 
             if project_defaults:

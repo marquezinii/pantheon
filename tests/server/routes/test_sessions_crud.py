@@ -25,22 +25,22 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import update
 
-from omnigent.db.db_models import SqlConversation
-from omnigent.db.utils import generate_agent_id, get_or_create_engine, make_managed_session_maker
-from omnigent.entities import USER_SESSION_TITLE_MAX_CHARS, Conversation
-from omnigent.entities.pagination import PagedList
-from omnigent.harnesses.opencode_native.app_server import OpenCodeNativeServer
-from omnigent.runner import create_runner_app
-from omnigent.runtime import pending_inputs
-from omnigent.server.routes import sessions as sessions_module
-from omnigent.server.startup_inputs import SENT_AT_LABEL
-from omnigent.spec.types import AgentSpec
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.db.db_models import SqlConversation
+from pantheon.db.utils import generate_agent_id, get_or_create_engine, make_managed_session_maker
+from pantheon.entities import USER_SESSION_TITLE_MAX_CHARS, Conversation
+from pantheon.entities.pagination import PagedList
+from pantheon.harnesses.opencode_native.app_server import OpenCodeNativeServer
+from pantheon.runner import create_runner_app
+from pantheon.runtime import pending_inputs
+from pantheon.server.routes import sessions as sessions_module
+from pantheon.server.startup_inputs import SENT_AT_LABEL
+from pantheon.spec.types import AgentSpec
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store import SIDE_CHAT_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.telemetry.surface import CLIENT_SURFACE_LABEL_KEY
+from pantheon.telemetry.surface import CLIENT_SURFACE_LABEL_KEY
 from tests._helpers.statements import recorded_statements
 from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient
 from tests.runner.helpers import NullServerClient
@@ -80,7 +80,7 @@ async def test_creating_client_surface_survives_create_child_and_fork(
     db_uri: str,
 ) -> None:
     store = SqlAlchemyConversationStore(db_uri)
-    client.headers["X-Omnigent-Client"] = "desktop"
+    client.headers["X-Pantheon-Client"] = "desktop"
     agent = await create_test_agent(client, name="client-surface")
     source = store.get_conversation(agent["_session_id"])
     assert source is not None
@@ -94,7 +94,7 @@ async def test_creating_client_surface_survives_create_child_and_fork(
     assert source.labels[CLIENT_SURFACE_LABEL_KEY] == "desktop"
 
     # A backend spawn's HTTP transport must not turn its desktop parent into CLI traffic.
-    del client.headers["X-Omnigent-Client"]
+    del client.headers["X-Pantheon-Client"]
     child = await client.post(
         "/v1/sessions", json={"agent_id": agent["id"], "parent_session_id": source_id}
     )
@@ -104,7 +104,7 @@ async def test_creating_client_surface_survives_create_child_and_fork(
     assert child_row.labels[CLIENT_SURFACE_LABEL_KEY] == "desktop"
 
     fork = await client.post(
-        f"/v1/sessions/{source_id}/fork", json={}, headers={"X-Omnigent-Client": "web"}
+        f"/v1/sessions/{source_id}/fork", json={}, headers={"X-Pantheon-Client": "web"}
     )
     assert fork.status_code == 201, fork.text
     fork_row = store.get_conversation(fork.json()["id"])
@@ -123,7 +123,7 @@ async def test_failed_child_create_is_released_from_its_runner(
 
     A seeded child fails after its ``initial_items`` were dispatched to that runner.
     """
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     store = SqlAlchemyConversationStore(db_uri)
     agent = await create_test_agent(client, name="released-child")
@@ -171,26 +171,26 @@ async def test_native_clear_replacement_keeps_creating_surface(
     db_uri: str,
 ) -> None:
     """A runner-side ``/clear`` replacement keeps the desktop session's surface."""
-    from omnigent.native._native_supersession import clear_replacement_create_body
-    from omnigent.telemetry.request_headers import client_user_agent
+    from pantheon.native._native_supersession import clear_replacement_create_body
+    from pantheon.telemetry.request_headers import client_user_agent
 
     store = SqlAlchemyConversationStore(db_uri)
-    client.headers["X-Omnigent-Client"] = "desktop"
+    client.headers["X-Pantheon-Client"] = "desktop"
     agent = await create_test_agent(client, name="clear-surface")
     old = (await client.get(f"/v1/sessions/{agent['_session_id']}")).json()
     assert old["labels"][CLIENT_SURFACE_LABEL_KEY] == "desktop"
-    del client.headers["X-Omnigent-Client"]
+    del client.headers["X-Pantheon-Client"]
 
     # The hook copies the old labels and posts from the runner's environment.
     body = clear_replacement_create_body(old, agent_id=agent["id"], labels=dict(old["labels"]))
-    runner_ua = {"User-Agent": client_user_agent().replace("omnigent-cli/", "omnigent-runner/")}
+    runner_ua = {"User-Agent": client_user_agent().replace("pantheon-cli/", "pantheon-runner/")}
     response = await client.post("/v1/sessions", json=body, headers=runner_ua)
     assert response.status_code == 201, response.text
     replacement = store.get_conversation(response.json()["id"])
     assert replacement is not None
     assert replacement.labels[CLIENT_SURFACE_LABEL_KEY] == "desktop"
 
-    # A non-Omnigent caller can't claim a surface through the body label; curl is main's web.
+    # A non-Pantheon caller can't claim a surface through the body label; curl is main's web.
     response = await client.post("/v1/sessions", json=body, headers={"User-Agent": "curl/8"})
     assert response.status_code == 201, response.text
     scripted = store.get_conversation(response.json()["id"])
@@ -205,18 +205,18 @@ async def test_internal_fork_keeps_source_surface(
     source_surface: str,
 ) -> None:
     """A TUI ``/fork`` from the runner keeps the source's surface."""
-    from omnigent.telemetry.request_headers import client_user_agent
+    from pantheon.telemetry.request_headers import client_user_agent
 
     store = SqlAlchemyConversationStore(db_uri)
-    client.headers["X-Omnigent-Client"] = source_surface
+    client.headers["X-Pantheon-Client"] = source_surface
     agent = await create_test_agent(client, name="fork-surface")
     source_id = agent["_session_id"]
     source = store.get_conversation(source_id)
     assert source is not None
     assert source.labels[CLIENT_SURFACE_LABEL_KEY] == source_surface
-    del client.headers["X-Omnigent-Client"]
+    del client.headers["X-Pantheon-Client"]
 
-    runner_ua = {"User-Agent": client_user_agent().replace("omnigent-cli/", "omnigent-runner/")}
+    runner_ua = {"User-Agent": client_user_agent().replace("pantheon-cli/", "pantheon-runner/")}
     fork = await client.post(f"/v1/sessions/{source_id}/fork", json={}, headers=runner_ua)
     assert fork.status_code == 201, fork.text
     fork_row = store.get_conversation(fork.json()["id"])
@@ -236,20 +236,20 @@ async def test_internal_fork_keeps_source_surface(
 # origin/main's gateway name for a session created by each request shape with no
 # originating session. Every shape here must still get it.
 MAIN_GATEWAY_BY_REQUEST_SHAPE = [
-    ("omnigent-runner/0.22.0 python-httpx/0.28.1", "omnigent-cli"),
-    ("omnigent-host/0.22.0 python-httpx/0.28.1", "omnigent-cli"),
-    ("omnigent-harness/0.22.0 (claude-sdk) python-httpx/0.28.1", "omnigent-cli"),
-    ("omnigent-cli/0.22.0 python-httpx/0.28.1", "omnigent-cli"),
-    ("omnigent-client/0.22.0 python-httpx/0.28.1", "omnigent-cli"),
-    ("omnigent-slack/0.1.0 python-httpx/0.28.1", "omnigent-cli"),
-    ("python-httpx/0.28.1", "omnigent-cli"),
-    ("python-requests/2.32.3", "omnigent-cli"),
-    ("Python-urllib/3.12", "omnigent-web"),
-    ("curl/7.68.0", "omnigent-web"),
-    ("node", "omnigent-web"),
-    ("Bun/1.3.11", "omnigent-web"),
-    ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/124.0 Safari/537.36", "omnigent-web"),
-    ("Mozilla/5.0 (Macintosh) Electron/31.0.0", "omnigent-desktop"),
+    ("pantheon-runner/0.22.0 python-httpx/0.28.1", "pantheon-cli"),
+    ("pantheon-host/0.22.0 python-httpx/0.28.1", "pantheon-cli"),
+    ("pantheon-harness/0.22.0 (claude-sdk) python-httpx/0.28.1", "pantheon-cli"),
+    ("pantheon-cli/0.22.0 python-httpx/0.28.1", "pantheon-cli"),
+    ("pantheon-client/0.22.0 python-httpx/0.28.1", "pantheon-cli"),
+    ("pantheon-slack/0.1.0 python-httpx/0.28.1", "pantheon-cli"),
+    ("python-httpx/0.28.1", "pantheon-cli"),
+    ("python-requests/2.32.3", "pantheon-cli"),
+    ("Python-urllib/3.12", "pantheon-web"),
+    ("curl/7.68.0", "pantheon-web"),
+    ("node", "pantheon-web"),
+    ("Bun/1.3.11", "pantheon-web"),
+    ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/124.0 Safari/537.36", "pantheon-web"),
+    ("Mozilla/5.0 (Macintosh) Electron/31.0.0", "pantheon-desktop"),
 ]
 
 
@@ -272,7 +272,7 @@ async def test_session_gateway_name_matches_main_per_request_shape(
     Also holds when the session's label reaches a runner that predates the sdk and
     slack surfaces, so a mixed-version deployment keeps main's attribution.
     """
-    from omnigent.databricks_ai_gateway import CLIENT_SURFACES_HEADER, gateway_attribution_headers
+    from pantheon.databricks_ai_gateway import CLIENT_SURFACES_HEADER, gateway_attribution_headers
 
     store = SqlAlchemyConversationStore(db_uri)
     agent = await create_test_agent(client, name="gateway-shape")
@@ -400,7 +400,7 @@ def distinct_store_clock(monkeypatch: pytest.MonkeyPatch) -> None:
     """Give each store write a later timestamp so list order never rests on tie-breaks."""
     ticks = itertools.count(int(time.time()))
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: next(ticks)
+        "pantheon.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: next(ticks)
     )
 
 
@@ -494,7 +494,7 @@ async def test_list_sessions_side_chat_reread_is_bounded(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Side chats beyond the re-read budget give a short page that resumes from last_id."""
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     monkeypatch.setattr(routes_core, "_SIDE_CHAT_PAGE_REREADS", 1)
     visible = _seed_sessions_behind_side_chats(db_uri, visible_count=2, side_chat_count=6)
@@ -519,7 +519,7 @@ async def test_list_sessions_side_chat_reread_is_bounded(
 
 def test_side_chat_reread_keeps_earlier_read_when_wider_read_overfills() -> None:
     """A wider read that writes overfilled leaves the earlier read's rows and cursor together."""
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     def conversation(conversation_id: str, *, side_chat: bool = False) -> Conversation:
         labels = {SIDE_CHAT_LABEL_KEY: "1"} if side_chat else {}
@@ -557,7 +557,7 @@ def test_side_chat_reread_keeps_earlier_read_when_wider_read_overfills() -> None
 
 def test_side_chat_reread_skipped_when_page_hides_no_side_chats() -> None:
     """A short page with more rows that hid no side chats is read exactly once."""
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     def conversation(conversation_id: str, *, side_chat: bool = False) -> Conversation:
         labels = {SIDE_CHAT_LABEL_KEY: "1"} if side_chat else {}
@@ -590,7 +590,7 @@ def test_side_chat_reread_skipped_when_page_hides_no_side_chats() -> None:
 
 def test_side_chat_reread_skipped_when_store_returns_short_page() -> None:
     """A store-bounded page with a side chat is read exactly once."""
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     def conversation(conversation_id: str, *, side_chat: bool = False) -> Conversation:
         labels = {SIDE_CHAT_LABEL_KEY: "1"} if side_chat else {}
@@ -622,7 +622,7 @@ def test_side_chat_reread_skipped_when_store_returns_short_page() -> None:
 
 def test_side_chat_reread_stops_when_wider_read_hides_no_new_side_chats() -> None:
     """A wider read that comes back short without new side chats ends the re-reads."""
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     def conversation(conversation_id: str, *, side_chat: bool = False) -> Conversation:
         labels = {SIDE_CHAT_LABEL_KEY: "1"} if side_chat else {}
@@ -859,7 +859,7 @@ async def test_get_session_reads_owner_grant_after_agent_row_failure(
     def failing_get(self: SqlAlchemyAgentStore, agent_id: str | list[str]) -> None:
         _failing_statement(db_uri)
 
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     monkeypatch.setattr(SqlAlchemyAgentStore, "get_many", failing_get)
     monkeypatch.setattr(SqlAlchemyAgentStore, "get", failing_get)
@@ -884,8 +884,8 @@ async def test_list_sessions_recovers_between_batches_after_pull_request_read_fa
     second batch's grant read after the failure; on PostgreSQL it succeeds only
     because the failure was rolled back.
     """
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.stores.session_pull_request_store import SessionPullRequestStore
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.stores.session_pull_request_store import SessionPullRequestStore
 
     first_id = await _create_owned_session(auth_client)
     second_id = await _create_owned_session(auth_client)
@@ -942,8 +942,8 @@ async def test_delete_session_survives_blob_delete_failure(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A failing attachment blob delete is logged; the session is still deleted."""
-    from omnigent.stores.artifact_store.local import LocalArtifactStore
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.artifact_store.local import LocalArtifactStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
     file_store = SqlAlchemyFileStore(db_uri)
     file_ids = [
@@ -985,8 +985,8 @@ async def test_delete_session_removes_sub_agent_files(
     while a blob another session still shares, as a fork's row does, stays.
     One-row batches and one-child pages make the cleanup cross both bounds.
     """
-    from omnigent.server.routes._sessions import helpers as session_helpers
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.server.routes._sessions import helpers as session_helpers
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
     monkeypatch.setattr(session_helpers, "_SESSION_FILE_DELETE_BATCH_SIZE", 1)
     monkeypatch.setattr(session_helpers, "_DESCENDANT_PAGE_SIZE", 1)
@@ -1042,7 +1042,7 @@ async def test_delete_session_keeps_cleaning_files_after_a_sub_agent_failure(
 
     The failing sub-agent is listed first, so the healthy one is cleaned after it.
     """
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
     conv_store = SqlAlchemyConversationStore(db_uri)
     file_store = SqlAlchemyFileStore(db_uri)
@@ -1106,7 +1106,7 @@ async def test_delete_session_keeps_the_session_when_its_file_rows_cannot_be_del
     tmp_path: Path,
 ) -> None:
     """A store failure on the session's own file rows fails the delete, keeping it to retry."""
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
     resp = await client.post(
         f"/v1/sessions/{session_id}/resources/files",
@@ -1140,8 +1140,8 @@ async def test_delete_session_checks_blobs_only_once_its_rows_are_gone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Shared-blob checks wait for the session's last batch, so none scans its own rows."""
-    from omnigent.server.routes._sessions import helpers as session_helpers
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.server.routes._sessions import helpers as session_helpers
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
     monkeypatch.setattr(session_helpers, "_SESSION_FILE_DELETE_BATCH_SIZE", 1)
     file_store = SqlAlchemyFileStore(db_uri)
@@ -1176,7 +1176,7 @@ async def test_delete_session_cleans_other_branches_when_one_cannot_be_listed(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A sub-agent whose children can't be listed is still cleaned, and so are its siblings."""
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 
     conv_store = SqlAlchemyConversationStore(db_uri)
     file_store = SqlAlchemyFileStore(db_uri)
@@ -1671,7 +1671,7 @@ async def test_patch_session_empty_project_removes_label(
     assert "omni_project" not in conv.labels
 
 
-# ── Pinned session label (omnigent.pinned) ───────────────────────────
+# ── Pinned session label (pantheon.pinned) ───────────────────────────
 
 
 async def test_patch_session_pins_and_unpins(
@@ -1679,11 +1679,11 @@ async def test_patch_session_pins_and_unpins(
     session_id: str,
     db_uri: str,
 ) -> None:
-    """PATCH with the canonical ``labels: {"omnigent.pinned": <pin-time>}`` pins
+    """PATCH with the canonical ``labels: {"pantheon.pinned": <pin-time>}`` pins
     the session for the CALLER: the server rewrites it to the per-user key
-    ``omnigent.pinned.<user>`` in storage (so it doesn't pin for others), and an
+    ``pantheon.pinned.<user>`` in storage (so it doesn't pin for others), and an
     empty value deletes that per-user key (unpin)."""
-    from omnigent.stores.conversation_store import pinned_label_key
+    from pantheon.stores.conversation_store import pinned_label_key
 
     conv_store = SqlAlchemyConversationStore(db_uri)
     # No auth header on this client ⇒ the single-user ``local`` identity.
@@ -1691,7 +1691,7 @@ async def test_patch_session_pins_and_unpins(
 
     resp = await client.patch(
         f"/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.pinned": "1721760000000"}},
+        json={"labels": {"pantheon.pinned": "1721760000000"}},
         headers={"Content-Type": "application/json"},
     )
     assert resp.status_code == 200
@@ -1699,14 +1699,14 @@ async def test_patch_session_pins_and_unpins(
     assert conv is not None
     # Stored under the per-user key, NOT the bare canonical key.
     assert conv.labels.get(user_key) == "1721760000000"
-    assert "omnigent.pinned" not in conv.labels
+    assert "pantheon.pinned" not in conv.labels
     # …but the response collapses it back to the canonical key for the caller.
-    assert resp.json()["labels"].get("omnigent.pinned") == "1721760000000"
+    assert resp.json()["labels"].get("pantheon.pinned") == "1721760000000"
 
     # Unpin: empty string clears the per-user key.
     resp = await client.patch(
         f"/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.pinned": ""}},
+        json={"labels": {"pantheon.pinned": ""}},
         headers={"Content-Type": "application/json"},
     )
     assert resp.status_code == 200
@@ -1723,7 +1723,7 @@ async def test_archiving_clears_the_callers_pin(
     """Archiving a session drops the caller's own pin: a pinned row shouldn't
     linger if the session is later unarchived. Only the requester's per-user key
     is cleared."""
-    from omnigent.stores.conversation_store import pinned_label_key
+    from pantheon.stores.conversation_store import pinned_label_key
 
     conv_store = SqlAlchemyConversationStore(db_uri)
     user_key = pinned_label_key(None)
@@ -1731,7 +1731,7 @@ async def test_archiving_clears_the_callers_pin(
     # Pin, then archive.
     resp = await client.patch(
         f"/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.pinned": "1721760000000"}},
+        json={"labels": {"pantheon.pinned": "1721760000000"}},
         headers={"Content-Type": "application/json"},
     )
     assert resp.status_code == 200
@@ -1764,14 +1764,14 @@ async def test_archiving_wins_over_a_same_request_pin(
     """A single PATCH carrying both ``archived: true`` and a pin is
     contradictory; archive is authoritative. The pin-clear runs after the label
     upsert, so the session ends up archived and unpinned, not re-pinned."""
-    from omnigent.stores.conversation_store import pinned_label_key
+    from pantheon.stores.conversation_store import pinned_label_key
 
     conv_store = SqlAlchemyConversationStore(db_uri)
     user_key = pinned_label_key(None)
 
     resp = await client.patch(
         f"/v1/sessions/{session_id}",
-        json={"archived": True, "labels": {"omnigent.pinned": "1721760000000"}},
+        json={"archived": True, "labels": {"pantheon.pinned": "1721760000000"}},
         headers={"Content-Type": "application/json"},
     )
     assert resp.status_code == 200
@@ -1781,7 +1781,7 @@ async def test_archiving_wins_over_a_same_request_pin(
     assert user_key not in conv.labels
 
 
-@pytest.mark.parametrize("prefix", ["omnigent.pinned", "omnigent.muted"])
+@pytest.mark.parametrize("prefix", ["pantheon.pinned", "pantheon.muted"])
 async def test_patch_rejects_client_supplied_per_user_pin_key(
     client: httpx.AsyncClient,
     session_id: str,
@@ -1817,13 +1817,13 @@ async def test_session_created_muted_is_muted_for_its_creator_alone(
     create_from: str,
 ) -> None:
     """Both create routes accept the mute a PATCH accepts, and scope it the same way."""
-    from omnigent.server.auth import LEVEL_READ
-    from omnigent.stores.conversation_store import muted_label_key
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.server.auth import LEVEL_READ
+    from pantheon.stores.conversation_store import muted_label_key
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
     from tests._helpers.session import post_session_bundle
     from tests.server.helpers import build_agent_bundle
 
-    labels = {"omnigent.muted": "1", "team": "integrations"}
+    labels = {"pantheon.muted": "1", "team": "integrations"}
     created = await post_session_bundle(
         auth_client.post,
         "/v1/sessions",
@@ -1842,34 +1842,34 @@ async def test_session_created_muted_is_muted_for_its_creator_alone(
         )
         assert created.status_code == 201, created.text
         session_id = created.json()["id"]
-        assert created.json()["labels"]["omnigent.muted"] == "1"
+        assert created.json()["labels"]["pantheon.muted"] == "1"
 
     conv = SqlAlchemyConversationStore(db_uri).get_conversation(session_id)
     assert conv is not None
     # Stored under the creator's own key, as a PATCH stores it, and the other label is kept.
     assert conv.labels[muted_label_key("owner@example.test")] == "1"
-    assert "omnigent.muted" not in conv.labels
+    assert "pantheon.muted" not in conv.labels
     assert conv.labels["team"] == "integrations"
 
     owner_view = await auth_client.get(f"/v1/sessions/{session_id}", headers=_OWNER)
-    assert owner_view.json()["labels"]["omnigent.muted"] == "1"
+    assert owner_view.json()["labels"]["pantheon.muted"] == "1"
     listed = await auth_client.get("/v1/sessions", headers=_OWNER)
     row = next(row for row in listed.json()["data"] if row["id"] == session_id)
-    assert row["labels"]["omnigent.muted"] == "1"
+    assert row["labels"]["pantheon.muted"] == "1"
 
     # Someone the session is later shared with does not find it muted.
     SqlAlchemyPermissionStore(db_uri).ensure_user("bob@example.test")
     SqlAlchemyPermissionStore(db_uri).grant("bob@example.test", session_id, LEVEL_READ)
     other_view = await auth_client.get(f"/v1/sessions/{session_id}", headers=_OTHER_VIEWER)
     assert other_view.status_code == 200, other_view.text
-    assert "omnigent.muted" not in other_view.json()["labels"]
+    assert "pantheon.muted" not in other_view.json()["labels"]
 
     # Unmuting is the PATCH the web app already sends.
     unmuted = await auth_client.patch(
-        f"/v1/sessions/{session_id}", json={"labels": {"omnigent.muted": ""}}, headers=_OWNER
+        f"/v1/sessions/{session_id}", json={"labels": {"pantheon.muted": ""}}, headers=_OWNER
     )
     assert unmuted.status_code == 200, unmuted.text
-    assert "omnigent.muted" not in unmuted.json()["labels"]
+    assert "pantheon.muted" not in unmuted.json()["labels"]
 
 
 @pytest.mark.parametrize("value", ["", None], ids=["empty", "absent"])
@@ -1880,14 +1880,14 @@ async def test_session_created_without_a_mute_is_not_muted(
 ) -> None:
     """An empty mute, which is how a PATCH unmutes, leaves a new session unmuted."""
     agent = await create_test_agent(client, name="unmuted-create")
-    labels = {} if value is None else {"omnigent.muted": value}
+    labels = {} if value is None else {"pantheon.muted": value}
 
     created = await client.post("/v1/sessions", json={"agent_id": agent["id"], "labels": labels})
 
     assert created.status_code == 201, created.text
     conv = SqlAlchemyConversationStore(db_uri).get_conversation(created.json()["id"])
     assert conv is not None
-    assert not [key for key in conv.labels if key.startswith("omnigent.muted")]
+    assert not [key for key in conv.labels if key.startswith("pantheon.muted")]
 
 
 async def test_native_clear_replacement_of_a_muted_session_stays_muted(
@@ -1895,12 +1895,12 @@ async def test_native_clear_replacement_of_a_muted_session_stays_muted(
     db_uri: str,
 ) -> None:
     """A ``/clear`` continues the session, and copies its labels into a create request."""
-    from omnigent.native._native_supersession import clear_replacement_create_body
-    from omnigent.stores.conversation_store import muted_label_key
+    from pantheon.native._native_supersession import clear_replacement_create_body
+    from pantheon.stores.conversation_store import muted_label_key
 
     agent = await create_test_agent(client, name="clear-muted")
     muted = await client.patch(
-        f"/v1/sessions/{agent['_session_id']}", json={"labels": {"omnigent.muted": "1"}}
+        f"/v1/sessions/{agent['_session_id']}", json={"labels": {"pantheon.muted": "1"}}
     )
     assert muted.status_code == 200, muted.text
     old = (await client.get(f"/v1/sessions/{agent['_session_id']}")).json()
@@ -1912,7 +1912,7 @@ async def test_native_clear_replacement_of_a_muted_session_stays_muted(
     replacement = SqlAlchemyConversationStore(db_uri).get_conversation(response.json()["id"])
     assert replacement is not None
     assert replacement.labels[muted_label_key(None)] == "1"
-    assert "omnigent.muted" not in replacement.labels
+    assert "pantheon.muted" not in replacement.labels
 
 
 async def test_native_clear_replacement_drops_the_send_time_label(
@@ -1920,7 +1920,7 @@ async def test_native_clear_replacement_drops_the_send_time_label(
     db_uri: str,
 ) -> None:
     """A ``/clear`` snapshot hides the send time; a create still carrying one succeeds."""
-    from omnigent.native._native_supersession import clear_replacement_create_body
+    from pantheon.native._native_supersession import clear_replacement_create_body
 
     store = SqlAlchemyConversationStore(db_uri)
     agent = await create_test_agent(client, name="clear-send-time")
@@ -1954,7 +1954,7 @@ async def test_create_rejects_client_supplied_per_user_mute_key(
 
     created = await client.post(
         "/v1/sessions",
-        json={"agent_id": agent["id"], "labels": {"omnigent.muted.bob@example.com": "1"}},
+        json={"agent_id": agent["id"], "labels": {"pantheon.muted.bob@example.com": "1"}},
     )
 
     assert created.status_code == 400, created.text
@@ -1965,7 +1965,7 @@ async def test_patch_rejects_client_supplied_sandbox_labels(
     session_id: str,
     db_uri: str,
 ) -> None:
-    """The ``omnigent.sandbox.*`` namespace is server-internal — the server
+    """The ``pantheon.sandbox.*`` namespace is server-internal — the server
     writes these labels (e.g. the repository a relaunch re-clones) and re-reads
     them to rebuild the runner's workspace. A client seed would forge that
     reconstruction state (e.g. redirect the relaunch clone), so every key under
@@ -1974,9 +1974,9 @@ async def test_patch_rejects_client_supplied_sandbox_labels(
     conv_store = SqlAlchemyConversationStore(db_uri)
 
     for key in (
-        "omnigent.sandbox.agent",
-        "omnigent.sandbox.repo",
-        "omnigent.sandbox.future",
+        "pantheon.sandbox.agent",
+        "pantheon.sandbox.repo",
+        "pantheon.sandbox.future",
     ):
         resp = await client.patch(
             f"/v1/sessions/{session_id}",
@@ -1996,10 +1996,10 @@ async def test_client_cannot_write_the_side_chat_anchor_label(
     db_uri: str,
     via: str,
 ) -> None:
-    """``omnigent.side_chat.source_response_id`` places a side chat's link under a
+    """``pantheon.side_chat.source_response_id`` places a side chat's link under a
     parent response; the server stamps it when it forks, so a client write is
     rejected and nothing persisted."""
-    from omnigent.stores.conversation_store import SIDE_CHAT_SOURCE_RESPONSE_LABEL_KEY
+    from pantheon.stores.conversation_store import SIDE_CHAT_SOURCE_RESPONSE_LABEL_KEY
 
     labels = {SIDE_CHAT_SOURCE_RESPONSE_LABEL_KEY: "resp_forged"}
     conv_store = SqlAlchemyConversationStore(db_uri)
@@ -2020,7 +2020,7 @@ async def test_patch_rejects_client_supplied_side_chat_thread_id_label(
     session_id: str,
     db_uri: str,
 ) -> None:
-    """``omnigent.codex_native.subagent_thread_id`` records the Codex thread a
+    """``pantheon.codex_native.subagent_thread_id`` records the Codex thread a
     ``/side`` child forwards follow-up turns onto. The server writes it and later
     re-reads the child's own copy to drive ``turn/start``, so a client seed would
     redirect another session's follow-up into an attacker-chosen thread. It must
@@ -2029,13 +2029,13 @@ async def test_patch_rejects_client_supplied_side_chat_thread_id_label(
 
     resp = await client.patch(
         f"/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.codex_native.subagent_thread_id": "thread_evil"}},
+        json={"labels": {"pantheon.codex_native.subagent_thread_id": "thread_evil"}},
         headers={"Content-Type": "application/json"},
     )
     assert resp.status_code == 400
     conv = conv_store.get_conversation(session_id)
     assert conv is not None
-    assert "omnigent.codex_native.subagent_thread_id" not in conv.labels
+    assert "pantheon.codex_native.subagent_thread_id" not in conv.labels
 
 
 async def test_patch_rejects_client_supplied_startup_send_time_label(
@@ -2043,7 +2043,7 @@ async def test_patch_rejects_client_supplied_startup_send_time_label(
     session_id: str,
     db_uri: str,
 ) -> None:
-    """``omnigent.startup.sent`` records when a saved input was last sent, and the drain
+    """``pantheon.startup.sent`` records when a saved input was last sent, and the drain
     holds later inputs behind it. A client seed could hold a session's queue, so the
     label must be rejected and nothing persisted."""
     conv_store = SqlAlchemyConversationStore(db_uri)
@@ -2064,11 +2064,11 @@ async def test_patch_rejects_client_supplied_archived_at_label(
     session_id: str,
     db_uri: str,
 ) -> None:
-    """``omnigent.archived_at`` is stamped by the server on the archive
+    """``pantheon.archived_at`` is stamped by the server on the archive
     transition only. A client write would forge the retention clock (including
     on shared sessions the caller does not own), so it must be rejected and
     nothing persisted."""
-    from omnigent.stores.conversation_store import ARCHIVED_AT_LABEL_KEY
+    from pantheon.stores.conversation_store import ARCHIVED_AT_LABEL_KEY
 
     conv_store = SqlAlchemyConversationStore(db_uri)
 
@@ -2090,7 +2090,7 @@ async def test_list_sessions_pinned_filter(
 ) -> None:
     """``?pinned=true`` returns only sessions the CALLER pinned — matched by
     their per-user key. Another user's pin on a session does not surface."""
-    from omnigent.stores.conversation_store import pinned_label_key
+    from pantheon.stores.conversation_store import pinned_label_key
 
     agent_store = SqlAlchemyAgentStore(db_uri)
     conv_store = SqlAlchemyConversationStore(db_uri)
@@ -2116,10 +2116,10 @@ async def test_list_sessions_pinned_filter(
 @pytest.mark.parametrize(
     "label_key",
     [
-        "omnigent.git.worktree_root_sha256",
-        "omnigent.scheduled_task_worktree_source_sha256",
+        "pantheon.git.worktree_root_sha256",
+        "pantheon.scheduled_task_worktree_source_sha256",
         # Deleting a session with this label deletes the automation it names.
-        "omnigent.scheduled_task_source",
+        "pantheon.scheduled_task_source",
     ],
 )
 async def test_patch_rejects_forged_server_owned_labels(

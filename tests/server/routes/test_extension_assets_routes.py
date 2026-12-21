@@ -6,13 +6,13 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from omnigent.errors import OmnigentError
-from omnigent.extensions import EXTENSION_API_VERSION, ExtensionEntrypoints, ExtensionManifest
-from omnigent.extensions.api import ExtensionPluginState
-from omnigent.extensions.assets import ASSET_SCRIPT, ASSET_STYLES, resolve_bundle
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.routes.extension_assets import create_extension_assets_router
-from omnigent.server.routes.extensions import create_extensions_router
+from pantheon.errors import PantheonError
+from pantheon.extensions import EXTENSION_API_VERSION, ExtensionEntrypoints, ExtensionManifest
+from pantheon.extensions.api import ExtensionPluginState
+from pantheon.extensions.assets import ASSET_SCRIPT, ASSET_STYLES, resolve_bundle
+from pantheon.server.auth import UnifiedAuthProvider
+from pantheon.server.routes.extension_assets import create_extension_assets_router
+from pantheon.server.routes.extensions import create_extensions_router
 
 
 def _manifest(css: bool = True) -> ExtensionManifest:
@@ -21,7 +21,7 @@ def _manifest(css: bool = True) -> ExtensionManifest:
         display_name="Assets",
         distribution="acme-assets",
         version="1.0.0",
-        requires_omnigent=">=0.11,<1",
+        requires_pantheon=">=0.11,<1",
         extension_api=EXTENSION_API_VERSION,
         entrypoints=ExtensionEntrypoints(
             browser="dist/extension.js",
@@ -42,8 +42,8 @@ def _bundle(tmp_path: Path, *, js: bytes = b"console.log('ok')", css: bool = Tru
 def _app(bundle, *, auth=False) -> FastAPI:
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(_request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def handle_error(_request: Request, exc: PantheonError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"error": exc.message})
 
     provider = UnifiedAuthProvider(source="header", local_single_user=False) if auth else None
@@ -139,8 +139,8 @@ async def test_rejected_extension_has_no_asset_surface(tmp_path: Path) -> None:
     )
     app = FastAPI()
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(_request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def handle_error(_request: Request, exc: PantheonError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"error": exc.message})
 
     app.include_router(create_extension_assets_router({}), prefix="/v1")

@@ -27,7 +27,7 @@ _SLOW_SETUP_S = 15.0
 _NOTIFY_DEADLINE_S = 10.0
 _MAX_CREATE_S = 12.0
 _ACCESS_LINE = re.compile(
-    r'"POST /v1/sessions HTTP/1\.1" (\d{3}) [^"]*?([0-9.]+)ms rid=\S+ ua="omnigent-runner/'
+    r'"POST /v1/sessions HTTP/1\.1" (\d{3}) [^"]*?([0-9.]+)ms rid=\S+ ua="pantheon-runner/'
 )
 # Test environment only: the host's runners load this, so their session-setup route waits
 # _SLOW_SETUP_S before it runs and then logs whether it succeeded.
@@ -67,7 +67,7 @@ _SLOW_SETUP_SITECUSTOMIZE = textwrap.dedent(
                 scope.get("type") == "http"
                 and scope.get("method") == "POST"
                 and path == "/v1/sessions"
-                and "omnigent.runner.app" in sys.modules
+                and "pantheon.runner.app" in sys.modules
             ):
                 import asyncio
                 import json
@@ -134,13 +134,13 @@ def test_sub_agent_create_returns_by_its_runner_notify_deadline(
     mock = isolated_mock_llm_server_url
     config = tmp_path / "config"
     write_model_config(config, mock, "claude-sonnet-4-20250514", "gpt-4o")
-    allowed = {"PATH", "LANG", "TMPDIR", "OMNIGENT_HARNESS_TMP_PARENT"}
+    allowed = {"PATH", "LANG", "TMPDIR", "PANTHEON_HARNESS_TMP_PARENT"}
     base_env = {k: v for k, v in os.environ.items() if k in allowed}
     env = {
-        "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_AUTH_PROVIDER": "header",
-        "OMNIGENT_LOCAL_SINGLE_USER": "1",
+        "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_AUTH_PROVIDER": "header",
+        "PANTHEON_LOCAL_SINGLE_USER": "1",
     }
     stub = tmp_path / "slow-runner-setup"
     stub.mkdir()
@@ -161,14 +161,14 @@ def test_sub_agent_create_returns_by_its_runner_notify_deadline(
     with server_runner(
         tmp_path / "stack",
         server_cwd=_REPO,
-        server_env={**env, "OMNIGENT_CONFIG_HOME": str(config)},
+        server_env={**env, "PANTHEON_CONFIG_HOME": str(config)},
         base_env=base_env,
     ) as stack:
         stack.start_host(
             env={
                 **env,
                 "PYTHONPATH": str(stub),
-                "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "E2E_RUNNER_SETUP_DELAY_S,E2E_RUNNER_SETUP_LOG",
+                "PANTHEON_RUNNER_ENV_PASSTHROUGH": "E2E_RUNNER_SETUP_DELAY_S,E2E_RUNNER_SETUP_LOG",
                 "E2E_RUNNER_SETUP_DELAY_S": str(_SLOW_SETUP_S),
                 "E2E_RUNNER_SETUP_LOG": str(setup_log),
             },
@@ -278,7 +278,7 @@ def test_sub_agent_create_returns_by_its_runner_notify_deadline(
             assert len(turn_requests()) == answered_with, turn_requests()
             child_items = json.loads(child_transcript)
 
-        logs = sorted((stack.server_home / ".omnigent" / "logs" / "server").glob("server-*.log"))
+        logs = sorted((stack.server_home / ".pantheon" / "logs" / "server").glob("server-*.log"))
         creates = [
             (int(match.group(1)), float(match.group(2)) / 1000)
             for log in logs

@@ -1220,7 +1220,7 @@ describe("chatStore — switchTo", () => {
     "a reopened tab sends follow-ups to the server while a ready startup has saved inputs (%#)",
     async (pendingInputs, durable) => {
       seedSession("conv_native", []);
-      sessionLabels.set("conv_native", { "omnigent.startup": "ready" });
+      sessionLabels.set("conv_native", { "pantheon.startup": "ready" });
       seedPendingInputs("conv_native", pendingInputs);
 
       await useChatStore.getState().switchTo("conv_native");
@@ -1317,7 +1317,7 @@ describe("chatStore — switchTo", () => {
   // ``isNativeTerminalSession`` gates the optimistic-bubble clear; the companion
   // ``nativeVendorOwnsModel`` hides the composer model/effort chip for native
   // wrappers whose model is chosen inside the vendor TUI (qwen/goose/pi/cursor/
-  // opencode) — claude/codex keep it (they expose an Omnigent model picker).
+  // opencode) — claude/codex keep it (they expose an Pantheon model picker).
   it.each([
     ["claude-code-native-ui", true, false],
     ["codex-native-ui", true, false],
@@ -1339,7 +1339,7 @@ describe("chatStore — switchTo", () => {
             status: "idle",
             created_at: 0,
             items: [],
-            labels: wrapper === null ? {} : { "omnigent.wrapper": wrapper },
+            labels: wrapper === null ? {} : { "pantheon.wrapper": wrapper },
           });
         }
         return defaultFetchHandler(input, init);
@@ -1873,7 +1873,7 @@ describe("chatStore — switchTo", () => {
           status: "idle",
           created_at: 0,
           items: [],
-          labels: { "omnigent.wrapper": "claude-code-native-ui" },
+          labels: { "pantheon.wrapper": "claude-code-native-ui" },
           reasoning_effort: path.endsWith("conv_eff_a") ? "high" : "low",
         });
       }
@@ -2130,7 +2130,7 @@ describe("chatStore — switchTo", () => {
             status: "failed",
             created_at: 0,
             items: [],
-            labels: { "omnigent.startup": "failed" },
+            labels: { "pantheon.startup": "failed" },
             pending_elicitations: [],
             pending_inputs: [],
             failed_inputs: [{ pending_id: "pending_first", content: [lost] }],

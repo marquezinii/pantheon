@@ -133,7 +133,7 @@ describe("useGoalState", () => {
     const fetch = vi
       .spyOn(identity, "authenticatedFetch")
       .mockImplementation(async (_url, init) =>
-        new Headers(init?.headers).get("X-Omnigent-Codex-Goal-Read") === "strict"
+        new Headers(init?.headers).get("X-Pantheon-Codex-Goal-Read") === "strict"
           ? Response.json(
               { error: "codex_native_goal_failed", detail: "runner unavailable" },
               { status: 503 },
@@ -158,7 +158,7 @@ describe("useGoalState", () => {
       expect(result.current.goal).toBeNull();
       expect(
         fetch.mock.calls.map(([, init]) =>
-          new Headers(init?.headers).get("X-Omnigent-Codex-Goal-Read"),
+          new Headers(init?.headers).get("X-Pantheon-Codex-Goal-Read"),
         ),
       ).toEqual([null, "strict", null]);
     } finally {
@@ -531,7 +531,7 @@ describe("useGoalState", () => {
         "/v1/sessions/conv/codex_goal",
         expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
-      expect(new Headers(fetch.mock.calls[2][1]?.headers).has("X-Omnigent-Codex-Goal-Read")).toBe(
+      expect(new Headers(fetch.mock.calls[2][1]?.headers).has("X-Pantheon-Codex-Goal-Read")).toBe(
         false,
       );
     } finally {

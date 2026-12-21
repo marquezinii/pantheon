@@ -19,20 +19,20 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from omnigent.inner.codex_executor import (
+from pantheon.inner.codex_executor import (
     CodexExecutor,
     _CodexAppServerSession,
     _databricks_codex_config_overrides,
     write_codex_config_overrides,
 )
-from omnigent.inner.executor import ExecutorConfig, TurnComplete
-from omnigent.inner.genie_executor import (
+from pantheon.inner.executor import ExecutorConfig, TurnComplete
+from pantheon.inner.genie_executor import (
     GENIE_HOME_DIR_NAME,
     GENIE_HOME_ENV_VAR,
     GenieExecutor,
     _find_genie_cli,
 )
-from omnigent.server.schemas import ElicitationRequestParams, ElicitationResult
+from pantheon.server.schemas import ElicitationRequestParams, ElicitationResult
 
 # What ``genie`` onboarding writes: a Databricks provider on the genie-cli route
 # and no model (genie's catalog picks it).
@@ -71,7 +71,7 @@ def _write_skill(root: Path, name: str) -> None:
 def _genie_executor(**overrides: object) -> GenieExecutor:
     """Build a GenieExecutor with the genie binary resolution stubbed."""
     with patch(
-        "omnigent.inner.genie_executor._find_genie_cli",
+        "pantheon.inner.genie_executor._find_genie_cli",
         return_value="/usr/bin/genie",
     ):
         return GenieExecutor(**overrides)  # type: ignore[arg-type]
@@ -88,22 +88,22 @@ class TestGenieExecutor:
 
     def test_resolves_genie_binary(self) -> None:
         with patch(
-            "omnigent.inner.genie_executor._find_genie_cli",
+            "pantheon.inner.genie_executor._find_genie_cli",
             return_value="/opt/genie",
         ):
             ex = GenieExecutor()
         assert ex._codex_path == "/opt/genie"
 
     def test_missing_binary_raises_with_genie_hint(self) -> None:
-        with patch("omnigent.inner.genie_executor._find_genie_cli", return_value=None):
-            with pytest.raises(ImportError, match="OMNIGENT_GENIE_PATH"):
+        with patch("pantheon.inner.genie_executor._find_genie_cli", return_value=None):
+            with pytest.raises(ImportError, match="PANTHEON_GENIE_PATH"):
                 GenieExecutor()
 
     def test_find_genie_cli_uses_genie_name_and_env(self) -> None:
-        with patch("omnigent.inner.genie_executor.resolve_cli_binary") as resolve:
+        with patch("pantheon.inner.genie_executor.resolve_cli_binary") as resolve:
             resolve.return_value = "/usr/bin/genie"
             assert _find_genie_cli() == "/usr/bin/genie"
-        resolve.assert_called_once_with("genie", env_var="OMNIGENT_GENIE_PATH")
+        resolve.assert_called_once_with("genie", env_var="PANTHEON_GENIE_PATH")
 
     def test_sets_no_model_provider_or_gateway(self) -> None:
         # Genie bills and routes through its own provider and model; a caller
@@ -218,11 +218,11 @@ async def _start_session(
     session._request = AsyncMock(return_value={"result": {}})
     with (
         patch(
-            "omnigent.inner.codex_executor._create_subprocess_exec",
+            "pantheon.inner.codex_executor._create_subprocess_exec",
             new=_fake_create_subprocess_exec,
         ),
         patch(
-            "omnigent.inner.codex_executor._codex_home_config_source_from_env",
+            "pantheon.inner.codex_executor._codex_home_config_source_from_env",
             return_value=source_home,
         ),
     ):
@@ -313,7 +313,7 @@ class TestConfigOverridesInFile:
         assert config["profiles"] == tomllib.loads(_SELECTED_GENIE_CONFIG)["profiles"]
         assert "mcp_servers" not in config
         if keeps_selection:
-            # Nothing else gives genie its model: Omnigent drops per-turn picks.
+            # Nothing else gives genie its model: Pantheon drops per-turn picks.
             assert (config["model"], config["profile"]) == ("genie-code-cli-primary", "work")
         else:
             assert "model" not in config
@@ -519,15 +519,15 @@ class TestWriteCodexConfigOverrides:
 
 class TestGenieRegistration:
     def test_registered_as_valid_harness(self) -> None:
-        from omnigent import harness_plugins as hp
+        from pantheon import harness_plugins as hp
 
         assert "genie" in hp.valid_harnesses()
-        assert hp.harness_modules()["genie"] == "omnigent.inner.genie_harness"
+        assert hp.harness_modules()["genie"] == "pantheon.inner.genie_harness"
 
     def test_owns_its_credential_and_model(self) -> None:
-        from omnigent import harness_plugins as hp
-        from omnigent.harness_availability import CODEX_CANONICAL_HARNESSES
-        from omnigent.onboarding.provider_config import (
+        from pantheon import harness_plugins as hp
+        from pantheon.harness_availability import CODEX_CANONICAL_HARNESSES
+        from pantheon.onboarding.provider_config import (
             _HARNESS_FAMILY,
             harness_owns_its_credential,
         )

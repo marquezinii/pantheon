@@ -170,7 +170,7 @@ def test_folded_tables_stay_reachable_inside_the_fold(
     reachable.
     """
     chat = chat_session_contract
-    page.add_init_script("localStorage.setItem('omnigent:fold-assistant-narration', 'true')")
+    page.add_init_script("localStorage.setItem('pantheon:fold-assistant-narration', 'true')")
     response_id = "table-fold-response"
     chronological = [
         message_item("table-fold-user", "user", "Summarize the run.", response_id=response_id),

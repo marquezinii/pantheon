@@ -30,11 +30,11 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent.entities import Conversation, ConversationItem
-from omnigent.server.routes._sessions.common import _llm_response_denied_turns
-from omnigent.server.routes._sessions.helpers import _evaluate_output_policy, _flush_relay_text
-from omnigent.stores.conversation_store import DeliveryClaim
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.entities import Conversation, ConversationItem
+from pantheon.server.routes._sessions.common import _llm_response_denied_turns
+from pantheon.server.routes._sessions.helpers import _evaluate_output_policy, _flush_relay_text
+from pantheon.stores.conversation_store import DeliveryClaim
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from tests.budgets import budget
@@ -164,10 +164,10 @@ async def test_flush_evaluates_response_phase_at_terminal() -> None:
 
     with (
         patch(
-            "omnigent.server.routes._sessions.helpers._evaluate_output_policy",
+            "pantheon.server.routes._sessions.helpers._evaluate_output_policy",
             _fake_output_policy,
         ),
-        patch("omnigent.runtime._globals._agent_store", object()),
+        patch("pantheon.runtime._globals._agent_store", object()),
     ):
         await _flush_relay_text(
             store,  # type: ignore[arg-type]
@@ -195,7 +195,7 @@ async def test_empty_flush_skips_response_phase(text_acc: list[str], turn_final:
     store = _FakeConversationStore()
 
     with patch(
-        "omnigent.server.routes._sessions.helpers._relay_response_policy_deny_reason",
+        "pantheon.server.routes._sessions.helpers._relay_response_policy_deny_reason",
     ) as evaluate:
         await _flush_relay_text(
             store,  # type: ignore[arg-type]
@@ -221,10 +221,10 @@ async def test_flush_response_phase_allow_persists_unmodified() -> None:
 
     with (
         patch(
-            "omnigent.server.routes._sessions.helpers._evaluate_output_policy",
+            "pantheon.server.routes._sessions.helpers._evaluate_output_policy",
             _allow,
         ),
-        patch("omnigent.runtime._globals._agent_store", object()),
+        patch("pantheon.runtime._globals._agent_store", object()),
     ):
         await _flush_relay_text(
             store,  # type: ignore[arg-type]
@@ -251,10 +251,10 @@ async def test_flush_response_phase_failure_fails_open() -> None:
 
     with (
         patch(
-            "omnigent.server.routes._sessions.helpers._evaluate_output_policy",
+            "pantheon.server.routes._sessions.helpers._evaluate_output_policy",
             _boom,
         ),
-        patch("omnigent.runtime._globals._agent_store", object()),
+        patch("pantheon.runtime._globals._agent_store", object()),
     ):
         await _flush_relay_text(
             store,  # type: ignore[arg-type]
@@ -335,7 +335,7 @@ async def test_flush_persist_failure_leaves_buffer_for_retry() -> None:
     store = _FailingStore()
     text_acc = [_DENIED_TEXT]
 
-    with patch("omnigent.server.routes._sessions.helpers._publish_policy_deny"):
+    with patch("pantheon.server.routes._sessions.helpers._publish_policy_deny"):
         await _flush_relay_text(
             store,  # type: ignore[arg-type]
             "conv_retry_1",
@@ -389,11 +389,11 @@ async def test_response_phase_deny_survives_persist_failure_retry() -> None:
 
     with (
         patch(
-            "omnigent.server.routes._sessions.helpers._evaluate_output_policy",
+            "pantheon.server.routes._sessions.helpers._evaluate_output_policy",
             _deny_once_then_allow,
         ),
-        patch("omnigent.runtime._globals._agent_store", object()),
-        patch("omnigent.server.routes._sessions.helpers._publish_policy_deny"),
+        patch("pantheon.runtime._globals._agent_store", object()),
+        patch("pantheon.server.routes._sessions.helpers._publish_policy_deny"),
     ):
         # First flush: DENY computed, persist fails — buffer must now
         # hold the sentinel.
@@ -441,11 +441,11 @@ async def test_mid_turn_boundary_flush_gates_response_phase() -> None:
 
     with (
         patch(
-            "omnigent.server.routes._sessions.helpers._evaluate_output_policy",
+            "pantheon.server.routes._sessions.helpers._evaluate_output_policy",
             _deny,
         ),
-        patch("omnigent.runtime._globals._agent_store", object()),
-        patch("omnigent.server.routes._sessions.helpers._publish_policy_deny"),
+        patch("pantheon.runtime._globals._agent_store", object()),
+        patch("pantheon.server.routes._sessions.helpers._publish_policy_deny"),
     ):
         # Same call shape the relay's function_call-boundary flush uses.
         await _flush_relay_text(
@@ -465,8 +465,8 @@ async def test_mid_turn_boundary_flush_gates_response_phase() -> None:
 @pytest.mark.parametrize("outcome", ["completed", "failed", "cancelled", "incomplete"])
 async def test_relay_only_completed_text_is_final(db_uri: str, outcome: str) -> None:
     """Unsuccessful turns still gate their text without triggering final-response actions."""
-    from omnigent.runtime import session_stream
-    from omnigent.server.routes._sessions.orchestration import _relay_runner_stream_once
+    from pantheon.runtime import session_stream
+    from pantheon.server.routes._sessions.orchestration import _relay_runner_stream_once
 
     store = SqlAlchemyConversationStore(db_uri)
     session_id = store.create_conversation().id
@@ -482,7 +482,7 @@ async def test_relay_only_completed_text_is_final(db_uri: str, outcome: str) -> 
 
     try:
         with patch(
-            "omnigent.server.routes._sessions.helpers._relay_response_policy_deny_reason",
+            "pantheon.server.routes._sessions.helpers._relay_response_policy_deny_reason",
             return_value="output gated",
         ) as evaluate:
             await _relay_runner_stream_once(session_id, runner, store)  # type: ignore[arg-type]
@@ -506,8 +506,8 @@ async def test_relay_consumes_deny_marker_and_persists_sentinel(db_uri: str) -> 
     denied text — and the marker is consumed so it cannot bleed into a
     later turn.
     """
-    from omnigent.runtime import session_stream
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import session_stream
+    from pantheon.server.routes import sessions as sessions_module
 
     sessions_module._runner_relay_tasks.clear()
     store = SqlAlchemyConversationStore(db_uri)
@@ -577,8 +577,8 @@ async def test_relay_teardown_clears_stranded_deny_marker(db_uri: str) -> None:
     design (an enforcement decision must never be silently evicted), so
     its leak-safety rides the relay's done-callback cleanup.
     """
-    from omnigent.runtime import session_stream
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import session_stream
+    from pantheon.server.routes import sessions as sessions_module
 
     sessions_module._runner_relay_tasks.clear()
     store = SqlAlchemyConversationStore(db_uri)
@@ -617,9 +617,9 @@ async def test_output_policy_deny_names_the_deciding_policy(reason: object, show
     """The output-policy verdict and sentinel body name the policy that denied."""
     from types import SimpleNamespace
 
-    from omnigent.policies.types import PolicyAction, PolicyResult
-    from omnigent.server.routes._sessions import helpers
-    from omnigent.server.schemas import SessionEventInput
+    from pantheon.policies.types import PolicyAction, PolicyResult
+    from pantheon.server.routes._sessions import helpers
+    from pantheon.server.schemas import SessionEventInput
 
     class _Engine:
         async def evaluate(self, ctx: Any, **_kwargs: object) -> PolicyResult:

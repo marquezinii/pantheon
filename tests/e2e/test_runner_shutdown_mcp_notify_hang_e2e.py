@@ -127,7 +127,7 @@ def hermes_runner_rig(
     hermes_stub.write_text(_HERMES_STUB)
     hermes_stub.chmod(0o755)
 
-    env = {"OMNIGENT_CONFIG_HOME": str(config_home)}
+    env = {"PANTHEON_CONFIG_HOME": str(config_home)}
     with server_runner(
         work,
         server_cwd=_REPO_ROOT,
@@ -140,10 +140,10 @@ def hermes_runner_rig(
             cwd=_REPO_ROOT,
             env={
                 **env,
-                "OMNIGENT_HERMES_PATH": str(hermes_stub),
+                "PANTHEON_HERMES_PATH": str(hermes_stub),
                 "HERMES_STUB_STATE_DIR": str(state_dir),
                 # Preserve cwd fallback with no runner-wide filesystem registry.
-                "OMNIGENT_RUNNER_WORKSPACE": None,
+                "PANTHEON_RUNNER_WORKSPACE": None,
             },
         )
         assert stack.runner is not None
@@ -183,7 +183,7 @@ def test_runner_shuts_down_gracefully_while_tools_changed_notify_pending(
     # scheduled and mid-poll) once the stub CLI reports its PID.
     assert _wait_for(pid_file.exists, _TURN_START_TIMEOUT_S), (
         f"stub hermes CLI never started a turn within {_TURN_START_TIMEOUT_S:.0f}s — "
-        "check the harness wrap booted (OMNIGENT_HERMES_PATH resolution / runner log)"
+        "check the harness wrap booted (PANTHEON_HERMES_PATH resolution / runner log)"
     )
 
     # SIGTERM while the readiness poll is in flight, then time the exit.

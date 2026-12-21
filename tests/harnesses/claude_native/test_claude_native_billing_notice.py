@@ -16,7 +16,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge
+from pantheon.harnesses.claude_native import bridge
 
 _RULE = "─" * 80
 _BODY = """\
@@ -259,7 +259,7 @@ def test_background_ack_cannot_race_harness_process(
     script = """\
 import sys
 from pathlib import Path
-from omnigent.harnesses.claude_native.bridge import _serialize_bridge_injection
+from pantheon.harnesses.claude_native.bridge import _serialize_bridge_injection
 
 @_serialize_bridge_injection
 def deliver(bridge_dir):
@@ -295,7 +295,7 @@ def _held_injection_lock(bridge_dir: Path, holder: str) -> Iterator[None]:
     script = """\
 import sys
 from pathlib import Path
-from omnigent.harnesses.claude_native.bridge import _bridge_injection_file_lock
+from pantheon.harnesses.claude_native.bridge import _bridge_injection_file_lock
 
 with _bridge_injection_file_lock(Path(sys.argv[1])):
     Path(sys.argv[2]).touch()

@@ -1,15 +1,15 @@
 """CLI e2e: Pi must enable thinking for reasoning-capable gateway models.
 
-Drives the reported user journey through the *real* ``omnigent pi`` CLI under a
+Drives the reported user journey through the *real* ``pantheon pi`` CLI under a
 pseudo-TTY (pexpect), rendering the TUI with ``pyte``:
 
-1. Configure ``~/.omnigent/config.yaml`` with a ``kind: databricks`` provider
+1. Configure ``~/.pantheon/config.yaml`` with a ``kind: databricks`` provider
    whose profile points at a local mock of the Unity Catalog model-services
    listing. The listing serves authentic ``system.ai.*`` ids on their real
    surfaces (Claude on Anthropic Messages, GPT on OpenAI Responses, Gemini and
    DeepSeek on chat completions); a seeded MLflow catalog cache marks all of
    them reasoning-capable.
-2. Launch a pi-native session (``omnigent pi``) and read the footer for the
+2. Launch a pi-native session (``pantheon pi``) and read the footer for the
    Claude model Pi boots with (the control).
 3. ``/model`` -> pick the GPT model -> read the footer; repeat for Gemini.
 
@@ -138,12 +138,12 @@ def write_fake_home(home: Path, workspace_url: str) -> None:
     """Seed *home* with the Databricks provider config and catalog cache.
 
     Only ``HOME`` reaches the daemon-spawned runner, so every file lives under
-    the default locations: ``~/.omnigent/config.yaml``, ``~/.databrickscfg``
+    the default locations: ``~/.pantheon/config.yaml``, ``~/.databrickscfg``
     and the MLflow catalog cache under ``~/.cache``.
     """
-    from omnigent.onboarding import providers as catalog_providers
+    from pantheon.onboarding import providers as catalog_providers
 
-    config_home = home / ".omnigent"
+    config_home = home / ".pantheon"
     config_home.mkdir(parents=True, exist_ok=True)
     (config_home / "config.yaml").write_text(
         "auto_open_conversation: false\n"
@@ -188,7 +188,7 @@ def write_fake_home(home: Path, workspace_url: str) -> None:
         }
         | {"databricks-llama-4-maverick": row(False)},
     }
-    cache_path = home / ".cache" / "omnigent" / "model-catalog" / "databricks.json"
+    cache_path = home / ".cache" / "pantheon" / "model-catalog" / "databricks.json"
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache_path.write_text(
         json.dumps(
@@ -204,12 +204,12 @@ def write_fake_home(home: Path, workspace_url: str) -> None:
 
 
 def cli_env(home: Path) -> dict[str, str]:
-    """Environment for ``omnigent pi`` so the spawned runner uses *home*."""
+    """Environment for ``pantheon pi`` so the spawned runner uses *home*."""
     env = {
         **os.environ,
         "HOME": str(home),
-        "OMNIGENT_CONFIG_HOME": str(home / ".omnigent"),
-        "OMNIGENT_SKIP_ONBOARD": "1",
+        "PANTHEON_CONFIG_HOME": str(home / ".pantheon"),
+        "PANTHEON_SKIP_ONBOARD": "1",
         "PYTHONPATH": os.pathsep.join(
             str(p)
             for p in (
@@ -225,8 +225,8 @@ def cli_env(home: Path) -> dict[str, str]:
     # The test suite disables catalog lookups; the runner must read the seeded
     # cache. Ambient Databricks credentials would shadow the fake profile.
     for key in (
-        "OMNIGENT_CONFIG",
-        "OMNIGENT_DISABLE_CATALOG_LOOKUP",
+        "PANTHEON_CONFIG",
+        "PANTHEON_DISABLE_CATALOG_LOOKUP",
         "XDG_CACHE_HOME",
         "DATABRICKS_CONFIG_FILE",
         "DATABRICKS_CONFIG_PROFILE",
@@ -237,9 +237,9 @@ def cli_env(home: Path) -> dict[str, str]:
     return env
 
 
-def omnigent_bin() -> Path:
-    path = Path(sys.executable).parent / "omnigent"
-    assert path.exists(), f"omnigent CLI not found at {path}"
+def pantheon_bin() -> Path:
+    path = Path(sys.executable).parent / "pantheon"
+    assert path.exists(), f"pantheon CLI not found at {path}"
     return path
 
 
@@ -252,7 +252,7 @@ def stop_local_server(env: dict[str, str]) -> None:
 
 
 class PiTui:
-    """Render the ``omnigent pi`` PTY stream and wait for screen states."""
+    """Render the ``pantheon pi`` PTY stream and wait for screen states."""
 
     def __init__(self, process: Any) -> None:
         self.process = process
@@ -277,7 +277,7 @@ class PiTui:
             try:
                 self._pump()
             except pexpect.EOF:
-                pytest.fail(f"omnigent pi exited before {what}:\n{self.text()}")
+                pytest.fail(f"pantheon pi exited before {what}:\n{self.text()}")
             rendered = self.text()
             if predicate(rendered):
                 return rendered
@@ -288,7 +288,7 @@ class PiTui:
 
 
 def _footer_shows(model: str) -> Callable[[str], bool]:
-    pattern = re.compile(r"\(omnigent(?:-[a-z]+)?\)\s+" + re.escape(model))
+    pattern = re.compile(r"\(pantheon(?:-[a-z]+)?\)\s+" + re.escape(model))
     return lambda text: pattern.search(text) is not None
 
 
@@ -332,7 +332,7 @@ def read_footer_thinking(tui: PiTui, model: str, *, settle: float = 8.0) -> str 
         try:
             tui._pump()
         except pexpect.EOF:
-            pytest.fail(f"omnigent pi exited while reading the footer for {model}:\n{tui.text()}")
+            pytest.fail(f"pantheon pi exited while reading the footer for {model}:\n{tui.text()}")
         level = footer_thinking_level(tui.text(), model)
         if level is not None:
             return level
@@ -361,7 +361,7 @@ def test_pi_native_gateway_reasoning_models_offer_thinking_levels(
     env = cli_env(pi_home)
     server_url = pi_cli_server(env)
     dump_dir = (
-        Path(os.environ.get("OMNIGENT_E2E_RECORD_DIR") or pi_home.parent) / "pi-thinking-screens"
+        Path(os.environ.get("PANTHEON_E2E_RECORD_DIR") or pi_home.parent) / "pi-thinking-screens"
     )
     dump_dir.mkdir(parents=True, exist_ok=True)
     # An empty workspace: project resources such as .agents/skills make Pi ask for trust.
@@ -369,7 +369,7 @@ def test_pi_native_gateway_reasoning_models_offer_thinking_levels(
     workspace.mkdir(exist_ok=True)
 
     child = pexpect.spawn(
-        str(omnigent_bin()),
+        str(pantheon_bin()),
         ["pi", "--server", server_url],
         cwd=str(workspace),
         env=env,

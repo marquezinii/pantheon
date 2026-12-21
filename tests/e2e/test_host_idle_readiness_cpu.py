@@ -13,7 +13,7 @@ the 5s interval and the daemon burns up to a full core while completely
 idle.
 
 This drives the real user journey: start a real server, connect a real
-host daemon (``omnigent.host._daemon_entry --server <url>``) whose
+host daemon (``pantheon.host._daemon_entry --server <url>``) whose
 environment carries an artificially long PATH (thousands of empty
 directories — the portable stand-in for "each PATH stat is expensive"),
 let the tunnel establish, and measure the daemon's CPU consumption over

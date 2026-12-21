@@ -8,7 +8,7 @@ from copy import deepcopy
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as fwd
+from pantheon.harnesses.codex_native import forwarder as fwd
 
 
 class _FlakyElicitationClient:
@@ -352,7 +352,7 @@ def rate_limit_waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: The waits the helper took, in order.
     """
-    from omnigent.util import http_retry
+    from pantheon.util import http_retry
 
     now = [0.0]
     waits: list[float] = []

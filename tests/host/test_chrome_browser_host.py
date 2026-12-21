@@ -26,10 +26,10 @@ import pytest
 import yaml
 from click.testing import CliRunner
 
-from omnigent.cli import cli as cli_group
-from omnigent.cli_diagnostics import suppresses_recovery_hint
-from omnigent.host import chrome_browser_host as chrome_browser_host_module
-from omnigent.host.chrome_browser_host import (
+from pantheon.cli import cli as cli_group
+from pantheon.cli_diagnostics import suppresses_recovery_hint
+from pantheon.host import chrome_browser_host as chrome_browser_host_module
+from pantheon.host.chrome_browser_host import (
     ChromeBrowserHost,
     ChromeBrowserInUseError,
     ChromeBrowserMode,
@@ -40,10 +40,10 @@ from omnigent.host.chrome_browser_host import (
     save_profile_setup,
     saved_profile_setup,
 )
-from omnigent.host.daemon_lifecycle import HostDaemonRecord, write_daemon_record
-from omnigent.process_logging import DATA_DIR_ENV_VAR
-from omnigent.runner import chrome_browser as chrome_browser_module
-from omnigent.runner.chrome_browser import (
+from pantheon.host.daemon_lifecycle import HostDaemonRecord, write_daemon_record
+from pantheon.process_logging import DATA_DIR_ENV_VAR
+from pantheon.runner import chrome_browser as chrome_browser_module
+from pantheon.runner.chrome_browser import (
     CHROME_BROWSER_CDP_URL_ENV,
     CHROME_BROWSER_LOOPBACK_HELD_ENV,
     WS_CLOSE_CHROME_BROWSER_UNREACHABLE,
@@ -52,7 +52,7 @@ from omnigent.runner.chrome_browser import (
     connect_cdp,
     resolve_browser_websocket_url,
 )
-from omnigent.runner.chrome_browser_state import (
+from pantheon.runner.chrome_browser_state import (
     CHROME_BROWSER_STATE_FILE_ENV,
     ChromeBrowserSetup,
     ChromeBrowserState,
@@ -336,7 +336,7 @@ async def test_a_second_host_on_the_machine_leaves_the_first_hosts_chrome_alone(
     config.write_text("host:\n  chrome_browser: host\n")
     environ: dict[str, str] = {}
 
-    with pytest.raises(ChromeProfileInUseError, match="Another Omnigent host"):
+    with pytest.raises(ChromeProfileInUseError, match="Another Pantheon host"):
         configure_chrome_browser_host(
             tmp_path, config_path=config, requested=False, environ=environ
         )
@@ -397,8 +397,8 @@ async def test_a_hold_during_startup_stops_the_launch_without_waiting_it_out(
 _SIGNALLED_HOST = """
 import asyncio, sys, time
 from pathlib import Path
-from omnigent.host import crash_reporting
-from omnigent.host.chrome_browser_host import ChromeBrowserHost, chrome_command
+from pantheon.host import crash_reporting
+from pantheon.host.chrome_browser_host import ChromeBrowserHost, chrome_command
 
 def command(_binary, **kwargs):
     return [sys.executable, sys.argv[2], *chrome_command("chrome", **kwargs)[1:]]
@@ -879,11 +879,11 @@ def test_host_reset_chrome_browser_flag_runs_on_its_own(
 def test_the_saved_profile_setup_lives_under_host_and_keeps_the_rest_of_config_yaml(
     tmp_path: Path,
 ) -> None:
-    from omnigent.runner.chrome_browser_profile import ChromeBrowserProfileSetup
+    from pantheon.runner.chrome_browser_profile import ChromeBrowserProfileSetup
 
     config = tmp_path / "config.yaml"
     config.write_text(
-        "server: https://omnigent.example.com\nhost:\n  chrome_browser: host\n  name: laptop\n",
+        "server: https://pantheon.example.com\nhost:\n  chrome_browser: host\n  name: laptop\n",
         encoding="utf-8",
     )
     setting = ChromeBrowserProfileSetup(
@@ -897,7 +897,7 @@ def test_the_saved_profile_setup_lives_under_host_and_keeps_the_rest_of_config_y
 
     assert saved_profile_setup(config) == setting
     saved = yaml.safe_load(config.read_text(encoding="utf-8"))
-    assert saved["server"] == "https://omnigent.example.com"
+    assert saved["server"] == "https://pantheon.example.com"
     assert (saved["host"]["chrome_browser"], saved["host"]["name"]) == ("host", "laptop")
     # Matching defaults stay out, so the saved value reads like the setting's JSON.
     assert "needs_setup_match" not in saved["host"]["chrome_browser_profile_setup"]
@@ -931,7 +931,7 @@ async def test_a_launch_failure_the_state_file_cant_record_still_reaches_the_swi
     squatter.bind(("127.0.0.1", chrome_host.port))
     squatter.listen()
     try:
-        with caplog.at_level(logging.WARNING, logger="omnigent.host.chrome_browser_host"):
+        with caplog.at_level(logging.WARNING, logger="pantheon.host.chrome_browser_host"):
             await chrome_host.start()
             error = await chrome_host.first_launch_error(timeout=budget(10))
             assert error is not None and "in use by another program" in error
@@ -952,7 +952,7 @@ async def test_a_launch_failure_the_state_file_cant_record_still_reaches_the_swi
 async def test_chrome_keeps_running_when_its_start_cant_be_recorded(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.host import chrome_browser_host
+    from pantheon.host import chrome_browser_host
 
     real_update_state = chrome_browser_host.update_state
 

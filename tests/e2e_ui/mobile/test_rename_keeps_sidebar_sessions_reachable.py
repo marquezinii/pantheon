@@ -7,7 +7,7 @@ inline edit field focuses, raising the soft keyboard) -> touch-scroll the list
 
 The iOS app is a thin native shell (WKWebView) over this same server-served
 SPA, so the journey is driven on the web lane at a phone viewport with the
-suite's standard ``window.omnigentNative = {kind: "ios"}`` bridge stub (the
+suite's standard ``window.pantheonNative = {kind: "ios"}`` bridge stub (the
 feature-detection path ``test_ios_switcher_in_header.py`` uses). The one
 environmental input a browser cannot produce by itself -- the soft keyboard --
 is simulated exactly the way WebKit publishes it to the page: the
@@ -58,11 +58,11 @@ _FILLER_COUNT = 22
 _LIST_SELECTOR = 'aside[aria-label="Conversations"] nav.overflow-y-auto'
 
 # Minimal stand-in for the iOS WKWebView bridge (``web/ios``'s injected
-# ``window.omnigentNative``), mirroring test_ios_switcher_in_header.py. Runs
+# ``window.pantheonNative``), mirroring test_ios_switcher_in_header.py. Runs
 # before any app script so ``isIOSShell()`` sees the iOS shell and the SPA
 # applies its iOS-native chrome + keyboard handling.
 _IOS_SHELL_INIT_SCRIPT = """
-window.omnigentNative = {
+window.pantheonNative = {
   kind: "ios",
   setBadgeCount: function () {},
   notify: function () { return Promise.resolve(false); },
@@ -195,7 +195,7 @@ def _new_phone_context(browser: Browser) -> BrowserContext:
     directly.
     """
     ctx_kwargs: dict = {"viewport": _VIEWPORT, "has_touch": True, "is_mobile": True}
-    record_dir = os.environ.get("OMNIGENT_E2E_RECORD_DIR")
+    record_dir = os.environ.get("PANTHEON_E2E_RECORD_DIR")
     if record_dir:
         ctx_kwargs["record_video_dir"] = record_dir
     return browser.new_context(**ctx_kwargs)

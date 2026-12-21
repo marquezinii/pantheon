@@ -1,11 +1,11 @@
 # Session journal
 
 Workflows and journals are on by default in 0.25. Add `-workflows` to the server's
-`OMNIGENT_FEATURES` and restart the server to disable their APIs, UI and agent
+`PANTHEON_FEATURES` and restart the server to disable their APIs, UI and agent
 tools. The server's flag also controls tool discovery on separate hosts.
 Disabling it leaves saved workflows and journal entries intact.
 
-Every Omnigent session has a **journal**: an append-only record of the plan its
+Every Pantheon session has a **journal**: an append-only record of the plan its
 agent follows, where each step stands, and the notes the agent keeps. The agent
 reads it to pick up where it left off, after a restart, a context compaction or
 the next automation run. People follow its plan in the session's **Tasks** tab.
@@ -27,7 +27,7 @@ write hidden checkpoints; copied references point to the fork's own entries.
 
 | Kind     | Written by | Fields                                                                       |
 | -------- | ---------- | ---------------------------------------------------------------------------- |
-| `plan`   | agent      | `name`, `steps` (the whole graph), `version` (set by Omnigent), `source`     |
+| `plan`   | agent      | `name`, `steps` (the whole graph), `version` (set by Pantheon), `source`     |
 | `status` | agent      | `status` (`started`, `done`, `needs_input` or `failed`) and `text`, for one step |
 | `note`   | agent      | `body`: Markdown whose first line is the summary                             |
 
@@ -70,14 +70,14 @@ survives the runner restarting. The agent cancels it when the run finishes,
 waits only on you, or is stopped. Native Claude Code and Codex run the journal,
 timer and `sys_workflow_*` tools without their own permission prompt or auto-mode
 check, since a timer's turn has no one to answer either; Claude Code's plan mode
-still asks, and explicit approval settings and Omnigent's policies still apply to
+still asks, and explicit approval settings and Pantheon's policies still apply to
 them.
 
 A status belongs to a step ID within a run, not to a plan version. Replanning
 or saving the plan keeps that progress. Starting another invocation resets it;
 the task list reads the run boundary even when it predates the loaded page.
 
-Omnigent records a stable `graph_revision` ID in plan content when step IDs or
+Pantheon records a stable `graph_revision` ID in plan content when step IDs or
 dependencies change, or a new invocation starts. Statuses record that revision,
 and saving unchanged steps keeps it, so saves and forks preserve completion.
 Older plans can omit this metadata or carry `null` when the revision is unknown.
@@ -156,7 +156,7 @@ description in the composer, for example:
 /workflow Cut p95 latency of GET /orders 20%; one change per step; open a PR.
 ```
 
-`/workflow` is a skill Omnigent ships to every agent with the journal tools. The
+`/workflow` is a skill Pantheon ships to every agent with the journal tools. The
 agent turns the description into a plan, works through it, and records each
 step's status as it goes; the Tasks tab shows the plan's steps the moment it's
 written. The agent uses the request and journal to resume unfinished work, add
@@ -169,7 +169,7 @@ to run a workflow, including an automation's configured request, authorizes
 the actions it clearly calls for within that scope and existing permissions;
 the agent does not request fresh approval for each step. Explicitly requested
 plan reviews still pause for approval. You can steer or stop it in chat at
-any time. An agent's own skill named `workflow` takes precedence over Omnigent's.
+any time. An agent's own skill named `workflow` takes precedence over Pantheon's.
 
 Pending external work stays `started` while the agent monitors it. Recoverable
 failures get bounded retries or an authorized fallback, with checks to avoid
@@ -271,8 +271,8 @@ agent continues independent tasks. It passes these constraints to every worker,
 including nested workers, so they report blockers instead of waiting for you.
 
 The journal API enforces this using the session's existing server-owned
-`omnigent.scheduled_task_origin` and `omnigent.scheduled_task_run` labels.
-It follows sub-agent parent links and `omnigent.created_by_session_id` links
+`pantheon.scheduled_task_origin` and `pantheon.scheduled_task_run` labels.
+It follows sub-agent parent links and `pantheon.created_by_session_id` links
 for independent workers, including nested workers. No new unattended flag is
 needed, and the restriction applies while that automation provenance remains.
 An automation's saved source session alone does not identify an unattended run.
@@ -298,7 +298,7 @@ runs of your own workflows link to their workflow or offer actions. A run there 
 called workflow's own page, says **Started by** and links to the session that
 started it. A session's Tasks tab shows the same list for its current run when
 that run follows a saved workflow, for anyone who can read the session. The
-links follow the `omnigent.created_by_session_id` label and session family of
+links follow the `pantheon.created_by_session_id` label and session family of
 the sessions `sys_session_create` starts on a host or sandbox, so they need the
 default `sibling_sessions` feature. Child sessions, and sessions started in
 another project, aren't listed.
@@ -307,8 +307,8 @@ another project, aren't listed.
 
 An automation's prompt asks the agent to read its journal first, write a plan if
 the session has none, and write a status for each step it worked on before its
-final reply. Before each run's prompt, Omnigent labels the session with the run
-(`omnigent.scheduled_task_run`), so the entries written during the run carry its
+final reply. Before each run's prompt, Pantheon labels the session with the run
+(`pantheon.scheduled_task_run`), so the entries written during the run carry its
 ID. A run of an automation that starts from a session copies the session's
 history but not its journal, so the run plans its own work. See
 [Automations](AUTOMATIONS.md).
@@ -350,7 +350,7 @@ runs again, here and in a run's graph; when only those tasks are left, the chat
 preview names the failure
 ("Failed: Run the tests"). While the agent works, a running task's menu has
 **Stop**, which asks the main agent to stop the workflow's background tasks,
-subagents and other Omnigent sessions. Each worker is told to stop its own
+subagents and other Pantheon sessions. Each worker is told to stop its own
 tasks, agents and sessions recursively. The main agent verifies the stop,
 preserves results and records what remains; it reports anything it could not
 stop. This is a message requesting coordinated cleanup; the composer's Stop
@@ -361,7 +361,7 @@ with tasks the agent could still run says "Stopped" ("Run ended" after an
 automation run), so it never looks about to run. Then a play button at the top,
 beside "Updated …", asks the agent to continue the plan from where it left off.
 Continue, Run and Retry also ask it to resume or restart needed background
-tasks, agents and Omnigent sessions recursively, checking their state to avoid
+tasks, agents and Pantheon sessions recursively, checking their state to avoid
 duplicating live or completed work. The header's Stop remains available while
 background tasks or child agents run after the main turn ends. Once pressed, it
 shows a disabled **Stopping…** until the session stops working, then the play
@@ -427,7 +427,7 @@ tab fetches whatever it missed, and while the stream is down it checks every
 | Method | Path                       | Notes                                                                                                                                                                                                           |
 | ------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET`  | `/v1/sessions/{id}/journal` | Read access. `limit` (1–1000), `order` (`asc` or `desc`), `after` and `before` (entry IDs, as for conversation items), `kind`, `step`. Returns a list page. `kind=plan&order=desc&limit=1` is the current plan. |
-| `POST` | `/v1/sessions/{id}/journal` | Written by the session's runner for its agent's tools; the call must carry `X-Omnigent-Orchestration-Source` naming the session.                                                                                |
+| `POST` | `/v1/sessions/{id}/journal` | Written by the session's runner for its agent's tools; the call must carry `X-Pantheon-Orchestration-Source` naming the session.                                                                                |
 
 `POST /v1/sessions/{id}/journal/input-requests` asks the user for
 `sys_workflow_request_input`; like the append, only the session's runner calls
@@ -503,7 +503,7 @@ workflows or grants. Rotating credentials preserves workflows.
 ## Usage telemetry
 
 Workflow events use the same server-side structured debug-log sink as automation
-events (`omnigent.server.scheduled.telemetry`). Configure that sink as for the
+events (`pantheon.server.scheduled.telemetry`). Configure that sink as for the
 rest of the server; there is no separate analytics client or database migration.
 UI, API and agent tools all reach these server write boundaries. Delivery is
 best effort and logging failures never fail an accepted write.

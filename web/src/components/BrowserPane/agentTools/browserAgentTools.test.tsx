@@ -32,11 +32,11 @@ beforeEach(() => {
   window.localStorage.clear();
   supportsBrowser.mockReturnValue(true);
   // A desktop app with the tools: it keeps the tabs in main.
-  Object.assign(window, { omnigentDesktop: { browserTabs: vi.fn(async () => ({ ok: true })) } });
+  Object.assign(window, { pantheonDesktop: { browserTabs: vi.fn(async () => ({ ok: true })) } });
 });
 
 afterEach(() => {
-  delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
 });
 
 describe("browser agent tools preference", () => {
@@ -47,7 +47,7 @@ describe("browser agent tools preference", () => {
 
   it("stays off once turned off, so sessions get the trusted click and type only", () => {
     writeBrowserAgentToolsEnabled(false);
-    expect(window.localStorage.getItem("omnigent:browser-agent-tools")).toBe("off");
+    expect(window.localStorage.getItem("pantheon:browser-agent-tools")).toBe("off");
     expect(readBrowserAgentToolsEnabled()).toBe(false);
     expect(browserAgentToolsRequestHeaders()).toEqual({ [BROWSER_AGENT_TOOLS_HEADER]: "trusted" });
   });
@@ -62,9 +62,9 @@ describe("browser agent tools preference", () => {
 
   it("sends nothing from a desktop app without the tools, or a plain browser", () => {
     writeBrowserAgentToolsEnabled(true);
-    Object.assign(window, { omnigentDesktop: { browserPerformAction: vi.fn() } });
+    Object.assign(window, { pantheonDesktop: { browserPerformAction: vi.fn() } });
     expect(browserAgentToolsRequestHeaders()).toEqual({});
-    delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+    delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
     expect(backgroundSessionTitlesRequestHeaders()).toEqual({});
   });
 });
@@ -173,7 +173,7 @@ describe("BrowserAgentToolsSettingsGroup", () => {
 
   it("can't be turned on in a desktop app without the tools, and says to update it", () => {
     writeBrowserAgentToolsEnabled(true);
-    Object.assign(window, { omnigentDesktop: { browserPerformAction: vi.fn() } });
+    Object.assign(window, { pantheonDesktop: { browserPerformAction: vi.fn() } });
     renderInRouter(<BrowserAgentToolsSettingsGroup />);
     const toggle = screen.getByRole("switch", { name: "Advanced browser tools for agents" });
     expect(toggle).toHaveAttribute("aria-checked", "false");
@@ -183,7 +183,7 @@ describe("BrowserAgentToolsSettingsGroup", () => {
 
   it("gives the tabs back to each window when turned off", () => {
     const browserTabs = vi.fn(async () => ({ ok: true }));
-    Object.assign(window, { omnigentDesktop: { browserTabs } });
+    Object.assign(window, { pantheonDesktop: { browserTabs } });
     writeBrowserAgentToolsEnabled(true);
     renderInRouter(<BrowserAgentToolsSettingsGroup />);
     fireEvent.click(screen.getByRole("switch", { name: "Advanced browser tools for agents" }));

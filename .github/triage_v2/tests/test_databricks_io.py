@@ -35,8 +35,8 @@ from issue_prioritization.pipeline import ClassificationFailure, PipelineMode, P
 
 @pytest.fixture(autouse=True)
 def isolated_ci_attribution(monkeypatch):
-    monkeypatch.delenv("OMNIGENT_CI_PIPELINE", raising=False)
-    monkeypatch.delenv("OMNIGENT_CI_CONTEXT", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_PIPELINE", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_CONTEXT", raising=False)
 
 
 def test_dry_run_artifact_contains_complete_mutation_plan(tmp_path) -> None:
@@ -88,7 +88,7 @@ def test_dry_run_artifact_contains_complete_mutation_plan(tmp_path) -> None:
     }
     assert payload[0]["labels_add"] == ["P1-high", "comp:db"]
     assert payload[0]["labels_remove"] == ["P2-medium", "severity:S2"]
-    assert "<!-- omnigent-issue-prioritization-v2" in payload[0]["comment"]
+    assert "<!-- pantheon-issue-prioritization-v2" in payload[0]["comment"]
     assert "**Bot assessment:** High impact" in payload[0]["comment"]
     assert "**Priority:** `P1-high`" in payload[0]["comment"]
     metadata = json.loads((tmp_path / "preview" / "run.json").read_text())
@@ -211,7 +211,7 @@ def test_serving_classifier_rejects_empty_response() -> None:
 
 @pytest.mark.parametrize("pipeline", ["issue-triage", "needs-info-response"])
 def test_ci_classifier_sends_authenticated_tagged_gateway_request(monkeypatch, pipeline):
-    monkeypatch.setenv("OMNIGENT_CI_PIPELINE", pipeline)
+    monkeypatch.setenv("PANTHEON_CI_PIPELINE", pipeline)
     monkeypatch.setenv("GITHUB_RUN_ID", "123")
     requests_sent = []
     classification = {

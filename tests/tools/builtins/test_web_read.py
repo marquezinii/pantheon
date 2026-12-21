@@ -8,9 +8,9 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 
-from omnigent.tools.base import ToolContext
-from omnigent.tools.builtins import get_builtin_tool
-from omnigent.tools.builtins.web_read import WebReadTool
+from pantheon.tools.base import ToolContext
+from pantheon.tools.builtins import get_builtin_tool
+from pantheon.tools.builtins.web_read import WebReadTool
 
 # ── Registry ─────────────────────────────────────────
 
@@ -151,7 +151,7 @@ def test_read_provider_is_case_and_whitespace_insensitive(
     fake_response = MagicMock()
     fake_response.text = "Hello world."
     tool = WebReadTool(config={"read_provider": provider})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert not result.startswith("web_read error:")
@@ -209,7 +209,7 @@ def test_backend_own_options_are_accepted(tool_ctx: ToolContext) -> None:
             "output_format": "markdown",
         }
     )
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert not result.startswith("web_read error:")
@@ -228,7 +228,7 @@ def test_jina_backend_keyless(tool_ctx: ToolContext) -> None:
     fake_response.text = "# Example\n\nHello world."
 
     tool = WebReadTool(config={"read_provider": "jina"})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -245,7 +245,7 @@ def test_jina_url_is_percent_encoded(tool_ctx: ToolContext) -> None:
     fake_response.text = "content"
 
     tool = WebReadTool(config={"read_provider": "jina"})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.return_value = fake_response
         tool.invoke(json.dumps({"url": "https://example.com/p?q=x&n=2"}), tool_ctx)
 
@@ -265,7 +265,7 @@ def test_jina_api_key_sets_bearer(tool_ctx: ToolContext) -> None:
     fake_response.text = "content"
 
     tool = WebReadTool(config={"read_provider": "jina", "api_key": "jina-key"})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.return_value = fake_response
         tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -278,7 +278,7 @@ def test_jina_rate_limit_hint(tool_ctx: ToolContext) -> None:
     fake_response = MagicMock()
     fake_response.status_code = 429
     tool = WebReadTool(config={"read_provider": "jina"})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.side_effect = httpx.HTTPStatusError(
             "429", request=MagicMock(), response=fake_response
         )
@@ -292,7 +292,7 @@ def test_jina_empty_content_message(tool_ctx: ToolContext) -> None:
     fake_response = MagicMock()
     fake_response.text = "   "
     tool = WebReadTool(config={"read_provider": "jina"})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert "no content extracted" in result
@@ -308,7 +308,7 @@ def test_nimble_backend_via_spec_config(tool_ctx: ToolContext) -> None:
     fake_response.json.return_value = {"data": {"markdown": "The page body."}}
 
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "nimble-key"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -321,7 +321,7 @@ def test_nimble_falls_back_to_html_when_markdown_absent(tool_ctx: ToolContext) -
     fake_response.json.return_value = {"data": {"html": "<p>Body.</p>"}}
 
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -338,7 +338,7 @@ def test_nimble_empty_markdown_falls_back_to_html(tool_ctx: ToolContext) -> None
     fake_response.json.return_value = {"data": {"markdown": "", "html": "<p>real content</p>"}}
 
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -358,7 +358,7 @@ def test_nimble_short_page_mentioning_cdn_is_not_blocked(tool_ctx: ToolContext) 
     fake_response.json.return_value = {"data": {"markdown": body}}
 
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -376,7 +376,7 @@ def test_nimble_detects_cloudflare_challenge_page(tool_ctx: ToolContext) -> None
     fake_response.json.return_value = {"data": {"markdown": body}}
 
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -394,7 +394,7 @@ def test_nimble_html_format_prefers_data_html(tool_ctx: ToolContext) -> None:
     }
 
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k", "output_format": "html"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
@@ -416,7 +416,7 @@ def test_nimble_requests_formats_array_and_main_content(tool_ctx: ToolContext) -
     fake_response.json.return_value = {"data": {"markdown": "body"}}
 
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -439,7 +439,7 @@ def test_nimble_spec_config_used_in_http_call(tool_ctx: ToolContext) -> None:
     fake_response.json.return_value = {"data": {"markdown": "body"}}
 
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "spec-nimble"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -453,23 +453,23 @@ def test_nimble_spec_config_used_in_http_call(tool_ctx: ToolContext) -> None:
 
 
 def test_nimble_sends_x_client_source_header(tool_ctx: ToolContext) -> None:
-    """Every request carries the ``X-Client-Source`` header identifying Omnigent."""
+    """Every request carries the ``X-Client-Source`` header identifying Pantheon."""
     fake_response = MagicMock()
     fake_response.json.return_value = {"data": {"markdown": "body"}}
 
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "spec-nimble"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
     headers = mock_post.call_args.kwargs["headers"]
-    assert headers["X-Client-Source"] == "omnigent"
+    assert headers["X-Client-Source"] == "pantheon"
 
 
 def test_nimble_rejects_unsupported_driver(tool_ctx: ToolContext) -> None:
     """An unsupported ``driver`` is rejected with a clear error, no HTTP call."""
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k", "driver": "vx99"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert "driver" in result
     assert mock_post.call_count == 0, "Must not call the API for an invalid driver."
@@ -481,7 +481,7 @@ def test_nimble_http_only_drivers_disable_render(tool_ctx: ToolContext, driver: 
     fake_response = MagicMock()
     fake_response.json.return_value = {"data": {"markdown": "body"}}
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k", "driver": driver})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -497,7 +497,7 @@ def test_nimble_rendering_drivers_enable_render(tool_ctx: ToolContext, driver: s
     fake_response = MagicMock()
     fake_response.json.return_value = {"data": {"markdown": "body"}}
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k", "driver": driver})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -511,7 +511,7 @@ def test_nimble_auto_driver_sends_render_auto(tool_ctx: ToolContext) -> None:
     fake_response = MagicMock()
     fake_response.json.return_value = {"data": {"markdown": "body"}}
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k", "driver": "auto"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -525,7 +525,7 @@ def test_nimble_http_error_returns_error_string(tool_ctx: ToolContext) -> None:
     fake_response = MagicMock()
     fake_response.status_code = 401
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.side_effect = httpx.HTTPStatusError(
             "401", request=MagicMock(), response=fake_response
         )
@@ -540,7 +540,7 @@ def test_nimble_detects_block_page(tool_ctx: ToolContext) -> None:
     fake_response.json.return_value = {"data": {"markdown": "Access denied. Are you a robot?"}}
 
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -556,7 +556,7 @@ def test_nimble_block_detection_boundary_at_500(tool_ctx: ToolContext) -> None:
     fake_response.json.return_value = {"data": {"markdown": body}}
 
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -570,7 +570,7 @@ def test_nimble_empty_content_suggests_stronger_driver(tool_ctx: ToolContext) ->
     fake_response.json.return_value = {"data": {"markdown": ""}}
 
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -587,7 +587,7 @@ def test_firecrawl_backend_via_spec_config(tool_ctx: ToolContext) -> None:
     fake_response.json.return_value = {"success": True, "data": {"markdown": "# Page\n\nBody."}}
 
     tool = WebReadTool(config={"read_provider": "firecrawl", "api_key": "fc-key"})
-    with patch("omnigent.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -607,7 +607,7 @@ def test_firecrawl_spec_config_used_in_http_call(tool_ctx: ToolContext) -> None:
     fake_response.json.return_value = {"success": True, "data": {"markdown": "body"}}
 
     tool = WebReadTool(config={"read_provider": "firecrawl", "api_key": "spec-fc"})
-    with patch("omnigent.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
 
@@ -623,7 +623,7 @@ def test_firecrawl_spec_config_used_in_http_call(tool_ctx: ToolContext) -> None:
 def test_firecrawl_rejects_unsupported_proxy(tool_ctx: ToolContext) -> None:
     """An unsupported ``proxy`` is rejected with a clear error, no HTTP call."""
     tool = WebReadTool(config={"read_provider": "firecrawl", "api_key": "k", "proxy": "turbo"})
-    with patch("omnigent.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert "proxy" in result
     assert mock_post.call_count == 0, "Must not call the API for an invalid proxy."
@@ -634,7 +634,7 @@ def test_firecrawl_accepts_enhanced_proxy(tool_ctx: ToolContext) -> None:
     fake_response = MagicMock()
     fake_response.json.return_value = {"success": True, "data": {"markdown": "body"}}
     tool = WebReadTool(config={"read_provider": "firecrawl", "api_key": "k", "proxy": "enhanced"})
-    with patch("omnigent.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert mock_post.call_args.kwargs["json"]["proxy"] == "enhanced"
@@ -645,7 +645,7 @@ def test_firecrawl_accepts_stealth_proxy(tool_ctx: ToolContext) -> None:
     fake_response = MagicMock()
     fake_response.json.return_value = {"success": True, "data": {"markdown": "body"}}
     tool = WebReadTool(config={"read_provider": "firecrawl", "api_key": "k", "proxy": "stealth"})
-    with patch("omnigent.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert mock_post.call_args.kwargs["json"]["proxy"] == "stealth"
@@ -656,7 +656,7 @@ def test_firecrawl_missing_success_treated_as_failure(tool_ctx: ToolContext) -> 
     fake_response = MagicMock()
     fake_response.json.return_value = {"data": {"markdown": "leaked"}}  # no "success"
     tool = WebReadTool(config={"read_provider": "firecrawl", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert "was not retrieved successfully" in result
@@ -667,7 +667,7 @@ def test_firecrawl_http_error_returns_error_string(tool_ctx: ToolContext) -> Non
     fake_response = MagicMock()
     fake_response.status_code = 402
     tool = WebReadTool(config={"read_provider": "firecrawl", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
         mock_post.side_effect = httpx.HTTPStatusError(
             "402", request=MagicMock(), response=fake_response
         )
@@ -681,7 +681,7 @@ def test_firecrawl_empty_content_message(tool_ctx: ToolContext) -> None:
     fake_response = MagicMock()
     fake_response.json.return_value = {"success": True, "data": {"markdown": ""}}
     tool = WebReadTool(config={"read_provider": "firecrawl", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert "no content extracted" in result
@@ -695,7 +695,7 @@ def test_success_prepends_source_header(tool_ctx: ToolContext) -> None:
     fake_response = MagicMock()
     fake_response.text = "The article body."
     tool = WebReadTool(config={"read_provider": "jina"})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com/a"}), tool_ctx)
     assert result.startswith("Source: https://example.com/a\n\n")
@@ -707,7 +707,7 @@ def test_error_returns_have_no_source_header(tool_ctx: ToolContext) -> None:
     fake_response = MagicMock()
     fake_response.text = "   "  # empty → no-content notice
     tool = WebReadTool(config={"read_provider": "jina"})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert not result.startswith("Source:")
@@ -726,7 +726,7 @@ def test_content_starting_like_a_diagnostic_is_still_content(tool_ctx: ToolConte
     fake_response = MagicMock()
     fake_response.text = body
     tool = WebReadTool(config={"read_provider": "jina"})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com/a"}), tool_ctx)
     assert result.startswith("Source: https://example.com/a\n\n")
@@ -738,7 +738,7 @@ def test_firecrawl_malformed_data_is_distinct_error(tool_ctx: ToolContext) -> No
     fake_response = MagicMock()
     fake_response.json.return_value = {"success": True, "data": "not-a-dict"}
     tool = WebReadTool(config={"read_provider": "firecrawl", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
         mock_post.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert result.startswith("Firecrawl read error:")
@@ -752,7 +752,7 @@ def test_content_truncated_centrally(tool_ctx: ToolContext) -> None:
     fake_response = MagicMock()
     fake_response.text = huge
     tool = WebReadTool(config={"read_provider": "jina"})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert result.endswith("[content truncated]")
@@ -766,7 +766,7 @@ def test_unicode_content_preserved(tool_ctx: ToolContext) -> None:
     fake_response = MagicMock()
     fake_response.text = body
     tool = WebReadTool(config={"read_provider": "jina"})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert "你好" in result and "🌍" in result and "مرحبا" in result
@@ -784,7 +784,7 @@ def test_unicode_content_preserved(tool_ctx: ToolContext) -> None:
 def test_jina_request_errors_never_raise(tool_ctx: ToolContext, exc: Exception) -> None:
     """Every httpx.RequestError subclass is caught and returned as a string."""
     tool = WebReadTool(config={"read_provider": "jina"})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.side_effect = exc
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert result.startswith("Jina read error:")
@@ -798,7 +798,7 @@ def test_content_starting_with_error_word_is_not_misclassified(tool_ctx: ToolCon
     fake_response = MagicMock()
     fake_response.text = "Error handling in Python: a practical guide to try/except."
     tool = WebReadTool(config={"read_provider": "jina"})
-    with patch("omnigent.tools.builtins.web_read_jina.httpx.get") as mock_get:
+    with patch("pantheon.tools.builtins.web_read_jina.httpx.get") as mock_get:
         mock_get.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert result.startswith("Source: https://example.com")
@@ -819,7 +819,7 @@ def test_url_with_control_chars_rejected(tool_ctx: ToolContext, bad_url: str) ->
 def test_nimble_request_error_returns_string(tool_ctx: ToolContext) -> None:
     """A Nimble timeout/connect error is returned as a string, never raised."""
     tool = WebReadTool(config={"read_provider": "nimble", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_nimble.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_nimble.httpx.post") as mock_post:
         mock_post.side_effect = httpx.ReadTimeout("slow")
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert result.startswith("Nimble read error:")
@@ -828,7 +828,7 @@ def test_nimble_request_error_returns_string(tool_ctx: ToolContext) -> None:
 def test_firecrawl_request_error_returns_string(tool_ctx: ToolContext) -> None:
     """A Firecrawl timeout/connect error is returned as a string, never raised."""
     tool = WebReadTool(config={"read_provider": "firecrawl", "api_key": "k"})
-    with patch("omnigent.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
+    with patch("pantheon.tools.builtins.web_read_firecrawl.httpx.post") as mock_post:
         mock_post.side_effect = httpx.ConnectError("refused")
         result = tool.invoke(json.dumps({"url": "https://example.com"}), tool_ctx)
     assert result.startswith("Firecrawl read error:")
@@ -865,7 +865,7 @@ def test_source_header_on_all_backends(
     if provider != "jina":
         config["api_key"] = "k"
     tool = WebReadTool(config=config)
-    with patch(f"omnigent.tools.builtins.{patch_target}") as mock_http:
+    with patch(f"pantheon.tools.builtins.{patch_target}") as mock_http:
         mock_http.return_value = fake_response
         result = tool.invoke(json.dumps({"url": "https://example.com/x"}), tool_ctx)
     assert result.startswith("Source: https://example.com/x\n\n")

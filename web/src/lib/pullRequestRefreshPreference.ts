@@ -13,7 +13,7 @@ export const PULL_REQUEST_REFRESH_CHOICES = ["standard", "faster"] as const;
 
 export type PullRequestRefreshChoice = (typeof PULL_REQUEST_REFRESH_CHOICES)[number];
 
-export const PULL_REQUEST_REFRESH_STORAGE_KEY = "omnigent:pull-request-refresh";
+export const PULL_REQUEST_REFRESH_STORAGE_KEY = "pantheon:pull-request-refresh";
 
 export const pullRequestRefreshPreference = createStoredChoicePreference<PullRequestRefreshChoice>(
   PULL_REQUEST_REFRESH_STORAGE_KEY,

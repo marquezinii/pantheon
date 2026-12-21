@@ -32,13 +32,13 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.server.scheduled import fire as fire_mod
-from omnigent.server.scheduled.dispatch_scheduler import StartupLease
-from omnigent.server.scheduled.fire import ClaimedRunExecutor, FireDeps
-from omnigent.server.scheduled.schedule import next_scheduled_time, timer_rule
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.server.scheduled import fire as fire_mod
+from pantheon.server.scheduled.dispatch_scheduler import StartupLease
+from pantheon.server.scheduled.fire import ClaimedRunExecutor, FireDeps
+from pantheon.server.scheduled.schedule import next_scheduled_time, timer_rule
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests.server.helpers import create_session_for_agent as _create_session
 from tests.server.helpers import create_test_agent
 from tests.server.helpers import policy_tool_call_request as _tool_call_request
@@ -48,7 +48,7 @@ pytestmark = pytest.mark.asyncio
 
 POLICY_REGISTRY = [
     {
-        "handler": "omnigent.policies.function.make_fixed_action_callable",
+        "handler": "pantheon.policies.function.make_fixed_action_callable",
         "kind": "factory",
     }
 ]
@@ -56,7 +56,7 @@ POLICY_REGISTRY = [
 
 @pytest.fixture(autouse=True)
 def _register_test_policy_handlers() -> Iterator[None]:
-    from omnigent.policies.registry import load_registry
+    from pantheon.policies.registry import load_registry
 
     # HTTP uploads accept custom policies only when the server registers them.
     load_registry([__name__])
@@ -64,7 +64,7 @@ def _register_test_policy_handlers() -> Iterator[None]:
     load_registry()
 
 
-_MAKE_FIXED = "omnigent.policies.function.make_fixed_action_callable"
+_MAKE_FIXED = "pantheon.policies.function.make_fixed_action_callable"
 
 
 # ── Helpers ─────────────────────────────────────────────────
@@ -259,7 +259,7 @@ async def test_request_phase_policies_check_a_timers_wake(
     reason: str | None,
 ) -> None:
     """A timer's wake meets the session's REQUEST-phase policies before reaching a runner."""
-    from omnigent.server.routes import sessions
+    from pantheon.server.routes import sessions
 
     policy_action = "allow" if action == "error" else action
     arguments: dict[str, object] = {"action": policy_action, "on_phases": ["request"]}

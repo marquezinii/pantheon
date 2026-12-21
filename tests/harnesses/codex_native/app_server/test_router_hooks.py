@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.harnesses.codex_native.app_server import (
     trust_all_codex_hooks,
     trust_codex_router_hooks,
 )
@@ -31,7 +31,7 @@ from tests.harnesses.codex_native.app_server._support import (
 # and would leave them untrusted (a silent fail-open on the spawn gate).
 
 _ROUTER_GATE_COMMAND = (
-    "/venv/bin/python -m omnigent.inner.hook_scripts.codex_router_hook "
+    "/venv/bin/python -m pantheon.inner.hook_scripts.codex_router_hook "
     "route-subagent --bridge-dir /b --harness codex-native"
 )
 
@@ -97,7 +97,7 @@ async def test_trust_step_covers_router_hooks_when_routing_armed(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """The startup trust step trusts the routing hooks alongside the policy hook."""
-    from omnigent.inner.codex_executor import CODEX_ROUTER_DIR_ENV_VAR
+    from pantheon.inner.codex_executor import CODEX_ROUTER_DIR_ENV_VAR
 
     client = _FakeCodexClient(
         hooks=[
@@ -113,13 +113,13 @@ async def test_trust_step_covers_router_hooks_when_routing_armed(
         return None
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.CodexAppServerClient.connect", _fake_connect
+        "pantheon.harnesses.codex_native.app_server.CodexAppServerClient.connect", _fake_connect
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.CodexAppServerClient.close", _fake_close
+        "pantheon.harnesses.codex_native.app_server.CodexAppServerClient.close", _fake_close
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.CodexAppServerClient.request",
+        "pantheon.harnesses.codex_native.app_server.CodexAppServerClient.request",
         lambda self, method, params: client.request(method, params),
     )
 
@@ -136,7 +136,7 @@ async def test_trust_step_covers_router_hooks_when_routing_armed(
 
 async def test_trust_all_codex_hooks_trusts_user_hooks() -> None:
     """
-    The runner-owned trust-all pass covers user hooks, not just Omnigent's.
+    The runner-owned trust-all pass covers user hooks, not just Pantheon's.
 
     Codex ignores ``--dangerously-bypass-hook-trust`` for the startup
     review screen on a persistent ``resume``; persisting trust for the
@@ -195,10 +195,10 @@ async def test_trust_step_trusts_user_hooks_only_when_trust_all_enabled(
         return None
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.CodexAppServerClient.connect", _fake_connect
+        "pantheon.harnesses.codex_native.app_server.CodexAppServerClient.connect", _fake_connect
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.CodexAppServerClient.close", _fake_close
+        "pantheon.harnesses.codex_native.app_server.CodexAppServerClient.close", _fake_close
     )
 
     for trust_all, expected in ((True, {"policy", "theirs"}), (False, {"policy"})):
@@ -209,7 +209,7 @@ async def test_trust_step_trusts_user_hooks_only_when_trust_all_enabled(
             ]
         )
         monkeypatch.setattr(
-            "omnigent.harnesses.codex_native.app_server.CodexAppServerClient.request",
+            "pantheon.harnesses.codex_native.app_server.CodexAppServerClient.request",
             lambda self, method, params, _c=client: _c.request(method, params),
         )
         server = _test_app_server(
@@ -229,10 +229,10 @@ async def test_policy_hook_command_runs_python_isolated() -> None:
 
     Same silent fail-open as the routing hooks: codex runs hooks with the
     session workspace as cwd, so without isolation a workspace containing an
-    ``omnigent`` directory shadows the installed package and the policy gate
+    ``pantheon`` directory shadows the installed package and the policy gate
     dies on an import error codex never reports.
     """
-    from omnigent.harnesses.codex_native.app_server import _codex_policy_hook_command
+    from pantheon.harnesses.codex_native.app_server import _codex_policy_hook_command
 
     command = _codex_policy_hook_command(Path("/b"), "/venv/bin/python")
-    assert "/venv/bin/python -I -m omnigent.harnesses.codex_native.hook evaluate-policy" in command
+    assert "/venv/bin/python -I -m pantheon.harnesses.codex_native.hook evaluate-policy" in command

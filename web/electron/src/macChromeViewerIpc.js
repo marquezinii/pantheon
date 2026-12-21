@@ -17,16 +17,16 @@ const {
 } = require("./macChromeSignIns");
 const { createOktaVerifyOpener } = require("./oktaVerify");
 
-const VIEWER_PORT_MESSAGE = "omnigent:mac-chrome-viewer-port";
+const VIEWER_PORT_MESSAGE = "pantheon:mac-chrome-viewer-port";
 const MAC_CHROME_VIEWER_CHANNELS = Object.freeze({
-  attach: "omnigent:mac-chrome:viewer-attach",
-  signInStatus: "omnigent:mac-chrome:sign-in-status",
-  signInStart: "omnigent:mac-chrome:sign-in-start",
-  signInCancel: "omnigent:mac-chrome:sign-in-cancel",
-  copyPreview: "omnigent:mac-chrome:copy-sign-ins-preview",
-  copy: "omnigent:mac-chrome:copy-sign-ins",
-  reset: "omnigent:mac-chrome:reset",
-  openOktaVerify: "omnigent:mac-chrome:open-okta-verify",
+  attach: "pantheon:mac-chrome:viewer-attach",
+  signInStatus: "pantheon:mac-chrome:sign-in-status",
+  signInStart: "pantheon:mac-chrome:sign-in-start",
+  signInCancel: "pantheon:mac-chrome:sign-in-cancel",
+  copyPreview: "pantheon:mac-chrome:copy-sign-ins-preview",
+  copy: "pantheon:mac-chrome:copy-sign-ins",
+  reset: "pantheon:mac-chrome:reset",
+  openOktaVerify: "pantheon:mac-chrome:open-okta-verify",
 });
 // Panes per Chrome; each holds a page session and a screencast.
 const MAX_VIEWERS_PER_CHROME = 16;
@@ -71,11 +71,11 @@ async function askToCopySignIns(
           defaultId: 0,
           cancelId: 0,
           noLink: true,
-          message: `Copy ${cookieCount} sign-in cookies from your Chrome to Omnigent's Chrome?`,
+          message: `Copy ${cookieCount} sign-in cookies from your Chrome to Pantheon's Chrome?`,
           detail:
             `From the Google Chrome profile "${profileName}", for ${siteSummary(sites)}. ` +
             "Sessions you let use this Mac's Chrome can then use these sites as you. " +
-            "macOS may ask whether Omnigent may use Chrome's key in your Keychain.",
+            "macOS may ask whether Pantheon may use Chrome's key in your Keychain.",
         };
   const parent = parentWindow && !parentWindow.isDestroyed?.() ? parentWindow : null;
   const { response } = parent

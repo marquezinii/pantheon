@@ -2,7 +2,7 @@
 
 Customers own sandbox configuration and authorization in their provider plugin.
 Users choose an approved profile when starting or cloning a managed session.
-Omnigent stores the provider/profile revision and trusted execution identity.
+Pantheon stores the provider/profile revision and trusted execution identity.
 
 ## Sub-features
 
@@ -31,8 +31,8 @@ Omnigent stores the provider/profile revision and trusted execution identity.
 
 ## Driving it with the repro environment
 
-Preconditions: read [Verify Omnigent](skills/verify-omnigent/SKILL.md). Enable
-`OMNIGENT_FEATURES=sandbox_profiles` and configure a provider with
+Preconditions: read [Verify Pantheon](skills/verify-pantheon/SKILL.md). Enable
+`PANTHEON_FEATURES=sandbox_profiles` and configure a provider with
 `manages_profiles = True`. The example uses a customer-owned local catalog.
 Build this checkout with `pnpm --filter web run build` first.
 
@@ -43,7 +43,7 @@ per-user desktop/mobile choices, clone, denied/omitted selection, revocation,
 provider outage and absent Settings. It needs no cluster or runner.
 
 ```sh
-OMNIGENT_SANDBOX_PROFILE_EVIDENCE_DIR=/tmp/sandbox-profile-proof \
+PANTHEON_SANDBOX_PROFILE_EVIDENCE_DIR=/tmp/sandbox-profile-proof \
   .venv/bin/python -m pytest tests/e2e_ui/onboarding/test_sandbox_profiles.py \
   --ui-skip-build --video=on --screenshot=on --reruns 0 \
   --output=/tmp/sandbox-profile-proof/playwright
@@ -105,7 +105,7 @@ integration evidence separately; the browser test does not exercise them.
   runner session cannot detach. Host and profile mismatches remain blocked.
   claude-sdk `/clear` continues in an empty fork (authorized like `/fork`) bound
   to the source's host, workspace and live runner. It stays in the same sandbox,
-  so it keeps the source's `omnigent.sandbox.*` labels: a relaunch re-clones
+  so it keeps the source's `pantheon.sandbox.*` labels: a relaunch re-clones
   the same repositories and routes by the same host id. No history or files
   are copied, and a fork that cannot be bound is deleted again.
   claude-sdk and Claude Code native `/rewind` continue the same way, in a fork

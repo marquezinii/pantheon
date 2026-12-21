@@ -456,7 +456,7 @@ export function findElJs(args) {
 
 /**
  * The page script for a standard action. With `live`, type checks
- * `omnigentLive()` (main's deadline check, in scope) after each step page code
+ * `pantheonLive()` (main's deadline check, in scope) after each step page code
  * can run in; the default output stays byte-for-byte what older apps send.
  */
 export function buildBrowserActionScript(action, args = {}, { live = false } = {}) {
@@ -501,7 +501,7 @@ export function buildBrowserActionScript(action, args = {}, { live = false } = {
     );
   }
   const text = args.text;
-  const check = live ? "omnigentLive(); " : "";
+  const check = live ? "pantheonLive(); " : "";
   return (
     `(() => { ${findElJs(args)} ` +
     `el.focus(); ${check}` +

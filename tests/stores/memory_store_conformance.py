@@ -13,9 +13,9 @@ import string
 
 import pytest
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.stores.memory_store import (
+from pantheon.db.db_models import workspace_scope
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.stores.memory_store import (
     MAX_ACTOR_ID_LENGTH,
     MAX_CONTENT_BYTES,
     MAX_PAGE_SIZE,
@@ -132,7 +132,7 @@ class MemoryStoreConformance:
 
     def test_list_page_size_is_bounded(self, store: MemoryStore) -> None:
         for page_size in (0, MAX_PAGE_SIZE + 1):
-            with pytest.raises(OmnigentError) as excinfo:
+            with pytest.raises(PantheonError) as excinfo:
                 store.list(ALICE, page_size=page_size)
             assert excinfo.value.code == ErrorCode.INVALID_INPUT
 
@@ -147,7 +147,7 @@ class MemoryStoreConformance:
             lambda: store.delete(actor, "/a"),
         ]
         for call in calls:
-            with pytest.raises(OmnigentError) as excinfo:
+            with pytest.raises(PantheonError) as excinfo:
                 call()
             assert excinfo.value.code == ErrorCode.INVALID_INPUT
 
@@ -176,7 +176,7 @@ class MemoryStoreConformance:
         ],
     )
     def test_malformed_paths_are_rejected(self, store: MemoryStore, path: str) -> None:
-        with pytest.raises(OmnigentError) as excinfo:
+        with pytest.raises(PantheonError) as excinfo:
             store.write(ALICE, path, "x")
         assert excinfo.value.code == ErrorCode.INVALID_INPUT
 
@@ -194,7 +194,7 @@ class MemoryStoreConformance:
         # "é" is two UTF-8 bytes: the limit counts bytes, not characters.
         multibyte = "é" * (MAX_CONTENT_BYTES // 2 + 1)
         for content in ("", "   ", "x" * (MAX_CONTENT_BYTES + 1), multibyte):
-            with pytest.raises(OmnigentError) as excinfo:
+            with pytest.raises(PantheonError) as excinfo:
                 store.write(ALICE, "/a", content)
             assert excinfo.value.code == ErrorCode.INVALID_INPUT
 
@@ -241,13 +241,13 @@ class SearchableMemoryStoreConformance(MemoryStoreConformance):
     def test_search_without_a_usable_actor_fails_closed(
         self, store: MemoryStore, actor: MemoryActor
     ) -> None:
-        with pytest.raises(OmnigentError) as excinfo:
+        with pytest.raises(PantheonError) as excinfo:
             store.search(actor, "x")
         assert excinfo.value.code == ErrorCode.INVALID_INPUT
 
     def test_search_limit_is_bounded(self, store: MemoryStore) -> None:
         for limit in (0, MAX_SEARCH_LIMIT + 1):
-            with pytest.raises(OmnigentError) as excinfo:
+            with pytest.raises(PantheonError) as excinfo:
                 store.search(ALICE, "x", limit=limit)
             assert excinfo.value.code == ErrorCode.INVALID_INPUT
 

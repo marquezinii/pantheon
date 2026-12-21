@@ -10,18 +10,18 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.db.utils import generate_agent_id
-from omnigent.entities import Conversation
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.host.frames import CAP_CODEX_SIDE_CHAT_RESUME
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ
-from omnigent.server.routes import sessions
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.routes.sessions import routes_events
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.db.utils import generate_agent_id
+from pantheon.entities import Conversation
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.host.frames import CAP_CODEX_SIDE_CHAT_RESUME
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_OWNER, LEVEL_READ
+from pantheon.server.routes import sessions
+from pantheon.server.routes._sessions import orchestration
+from pantheon.server.routes.sessions import routes_events
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.budgets import budget
 from tests.server.helpers import create_test_agent
 
@@ -173,10 +173,10 @@ async def test_native_side_chat_resume_revalidates_runner_after_parent_initializ
     store.set_labels(
         side.id,
         {
-            "omnigent.wrapper": "codex-native-ui-subagent",
-            "omnigent.codex_native.agent_nickname": "Side chat",
-            "omnigent.codex_native.subagent_thread_id": "thread-side",
-            **({"omnigent.closed": "true"} if closed else {}),
+            "pantheon.wrapper": "codex-native-ui-subagent",
+            "pantheon.codex_native.agent_nickname": "Side chat",
+            "pantheon.codex_native.subagent_thread_id": "thread-side",
+            **({"pantheon.closed": "true"} if closed else {}),
         },
     )
     side = store.get_conversation(side.id)
@@ -240,9 +240,9 @@ async def test_native_side_chat_resume_revalidates_runner_after_parent_initializ
     if succeeds:
         recovered = await routes_events._resume_codex_side_chat(**kwargs)
         assert recovered.runner_id == expected_runner_id
-        assert "omnigent.closed" not in recovered.labels
+        assert "pantheon.closed" not in recovered.labels
     else:
-        with pytest.raises(OmnigentError) as raised:
+        with pytest.raises(PantheonError) as raised:
             await routes_events._resume_codex_side_chat(**kwargs)
         assert raised.value.code == (
             ErrorCode.CONFLICT
@@ -250,7 +250,7 @@ async def test_native_side_chat_resume_revalidates_runner_after_parent_initializ
             else ErrorCode.RUNNER_UNAVAILABLE
         )
         saved = store.get_conversation(side.id)
-        assert (saved.labels.get("omnigent.closed") == "true") == (state != "legacy-mismatched")
+        assert (saved.labels.get("pantheon.closed") == "true") == (state != "legacy-mismatched")
         if state == "legacy-mismatched":
             assert saved.runner_id == "runner-stale"
     if state in ("live", "legacy-reappeared", "legacy-closed", "legacy-mismatched"):
@@ -277,7 +277,7 @@ async def test_native_side_chat_resume_revalidates_runner_after_parent_initializ
         recovered = await routes_events._resume_codex_side_chat(**kwargs)
 
         assert recovered.runner_id == "runner-first"
-        assert "omnigent.closed" not in recovered.labels
+        assert "pantheon.closed" not in recovered.labels
         assert first_runner.post.await_count == 2
         assert first_runner.post.await_args == first_runner.post.await_args_list[0]
 
@@ -425,9 +425,9 @@ async def test_side_chat_recovery_gates_on_source_edit_access_at_the_routes(
         store.set_labels(
             side.id,
             {
-                "omnigent.wrapper": "codex-native-ui-subagent",
-                "omnigent.codex_native.agent_nickname": "Side chat",
-                "omnigent.codex_native.subagent_thread_id": "thread-side",
+                "pantheon.wrapper": "codex-native-ui-subagent",
+                "pantheon.codex_native.agent_nickname": "Side chat",
+                "pantheon.codex_native.subagent_thread_id": "thread-side",
             },
         )
     else:
@@ -542,7 +542,7 @@ async def test_side_chat_recovery_gates_on_source_edit_access_at_the_routes(
         monkeypatch.setattr(routes_events, "_recover_retry_session", AsyncMock())
         runner.post.return_value = httpx.Response(200, json={"resumed": True})
         for event in (message, {"type": "retry_session", "data": {}}):
-            store.set_labels(side.id, {"omnigent.closed": "true"})
+            store.set_labels(side.id, {"pantheon.closed": "true"})
             runner.post.reset_mock()
 
             reopened = await auth_client.post(
@@ -555,7 +555,7 @@ async def test_side_chat_recovery_gates_on_source_edit_access_at_the_routes(
             ensure.assert_not_awaited()
             saved = store.get_conversation(side.id)
             assert saved.runner_id == "runner-shared"
-            assert "omnigent.closed" not in saved.labels
+            assert "pantheon.closed" not in saved.labels
             forwarded = [call.kwargs["json"] for call in runner.post.await_args_list]
             assert forwarded[0] == {
                 "type": "codex_side_chat_resume",
@@ -603,7 +603,7 @@ async def test_side_chat_recovery_errors_reach_both_routes(
 
     monkeypatch.setattr(routes_events, "ensure_runner_connected", AsyncMock(side_effect=_ensure))
     monkeypatch.setattr(sessions, "_get_runner_client", AsyncMock(return_value=None))
-    recover = AsyncMock(side_effect=OmnigentError("recovery refused", code=code))
+    recover = AsyncMock(side_effect=PantheonError("recovery refused", code=code))
     monkeypatch.setattr(routes_events, "_recover_side_chat_runner_via_source", recover)
 
     message = {
@@ -651,7 +651,7 @@ async def test_resume_single_flight_is_shared_only_within_one_caller(
         started[user_id].set()
         await release[user_id].wait()
         if user_id == _OTHER:
-            raise OmnigentError(
+            raise PantheonError(
                 "No runner is available to recover this session.",
                 code=ErrorCode.RUNNER_UNAVAILABLE,
             )
@@ -692,7 +692,7 @@ async def test_resume_single_flight_is_shared_only_within_one_caller(
         assert (await owner)["recovery"] == "runner_relaunched"
         assert (await joiner)["recovery"] == "runner_relaunched"
         release[_OTHER].set()
-        with pytest.raises(OmnigentError) as raised:
+        with pytest.raises(PantheonError) as raised:
             await editor
         assert raised.value.code == ErrorCode.RUNNER_UNAVAILABLE
     finally:
@@ -741,7 +741,7 @@ async def test_side_chat_recovery_requires_ownership_of_source_runner(
         )
         assert client is runner_client
     else:
-        with pytest.raises(OmnigentError) as raised:
+        with pytest.raises(PantheonError) as raised:
             await _recover(
                 store, unbound, user_id=caller, permission_store=permissions, runner_router=router
             )
@@ -765,7 +765,7 @@ async def test_side_chat_recovery_redirects_when_source_host_is_on_another_repli
     ensure = AsyncMock()
     monkeypatch.setattr(orchestration, "ensure_runner_connected", ensure)
 
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(PantheonError) as raised:
         await _recover(store, side, runner_router=router)
 
     assert raised.value.code == ErrorCode.WRONG_REPLICA

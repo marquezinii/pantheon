@@ -1,10 +1,10 @@
 "use strict";
 
-/** macOS Managed Preferences key in the ai.omnigent.desktop domain. */
+/** macOS Managed Preferences key in the ai.pantheon.desktop domain. */
 const SERVER_URLS_KEY = "serverUrls";
 
 /** Optional query parameter on a serverUrls entry naming that server. */
-const SERVER_NAME_PARAM = "omnigentServerName";
+const SERVER_NAME_PARAM = "pantheonServerName";
 
 /**
  * Managed Preferences key gating managed features (e.g. the Arca

@@ -1,17 +1,17 @@
 [package]
-name = "omnigent"
-description = "Omnigent: a native desktop app where AI models work together as an engineering team"
+name = "pantheon"
+description = "Pantheon: a native desktop app where AI models work together as an engineering team"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
 [[bin]]
-name = "omnigent"
+name = "pantheon"
 path = "src/main.rs"
 
 [dependencies]
-omnigent-engine.workspace = true
+pantheon-engine.workspace = true
 anyhow.workspace = true
 chrono.workspace = true
 serde_json.workspace = true

@@ -1,4 +1,4 @@
-"""Tests for ``omnigent claude|codex --project``: filing a new session in a named project."""
+"""Tests for ``pantheon claude|codex --project``: filing a new session in a named project."""
 
 from __future__ import annotations
 
@@ -13,16 +13,16 @@ import pytest
 import respx
 from click.testing import CliRunner
 
-from omnigent.cli import _require_project_aware_session_create, cli
+from pantheon.cli import _require_project_aware_session_create, cli
 
 _BASE = "http://localhost:6767"
 _HOST_ID = "host_abc123"
 _PROJECT_ID = "proj_factory"
 _LAUNCHERS = [
-    ("claude", "omnigent.harnesses.claude_native.main.run_claude_native"),
-    ("codex", "omnigent.harnesses.codex_native.main.run_codex_native"),
+    ("claude", "pantheon.harnesses.claude_native.main.run_claude_native"),
+    ("codex", "pantheon.harnesses.codex_native.main.run_codex_native"),
 ]
-# Native flags that still start a new Omnigent session, so they pass through unchanged.
+# Native flags that still start a new Pantheon session, so they pass through unchanged.
 _PASS_THROUGH_ARGS = {
     "claude": ["--continue", "--session-id", "123e4567-e89b-12d3-a456-426614174000"],
     "codex": ["--search"],
@@ -33,15 +33,15 @@ _PASS_THROUGH_ARGS = {
 def launch_env(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     """Point both launchers at a fake backend and capture what each would launch."""
     captured: dict[str, Any] = {}
-    monkeypatch.setattr("omnigent.cli._load_effective_config", dict)
-    monkeypatch.setattr("omnigent.cli._ensure_backend", lambda _server: _BASE)
-    monkeypatch.setattr("omnigent.cli._ensure_host_daemon", lambda _server: False)
+    monkeypatch.setattr("pantheon.cli._load_effective_config", dict)
+    monkeypatch.setattr("pantheon.cli._ensure_backend", lambda _server: _BASE)
+    monkeypatch.setattr("pantheon.cli._ensure_host_daemon", lambda _server: False)
     monkeypatch.setattr(
-        "omnigent.host.identity.load_or_create_host_identity",
+        "pantheon.host.identity.load_or_create_host_identity",
         lambda: type("_Id", (), {"host_id": _HOST_ID})(),
     )
-    monkeypatch.setattr("omnigent.smart_routing_cli.local_gateway_inference", dict)
-    monkeypatch.setenv("OMNIGENT_REMOTE_AUTH_TOKEN", "test-token")
+    monkeypatch.setattr("pantheon.smart_routing_cli.local_gateway_inference", dict)
+    monkeypatch.setenv("PANTHEON_REMOTE_AUTH_TOKEN", "test-token")
     for _command, launcher in _LAUNCHERS:
         monkeypatch.setattr(launcher, lambda **kwargs: captured.update(kwargs))
     return captured
@@ -115,7 +115,7 @@ def test_a_missing_project_is_created_and_announced(
     assert result.exit_code == 0, result.output
     assert json.loads(created.calls.last.request.content) == {"name": "factory workers"}
     assert launch_env["project_id"] == _PROJECT_ID
-    assert "omnigent: created project 'factory workers'." in result.stderr
+    assert "pantheon: created project 'factory workers'." in result.stderr
 
 
 @respx.mock
@@ -150,7 +150,7 @@ def test_without_project_nothing_is_resolved(
     command: str, launcher: str, launch_env: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "omnigent.cli._resolve_launch_project_id",
+        "pantheon.cli._resolve_launch_project_id",
         lambda **_: pytest.fail("a launch without --project must not resolve a project"),
     )
 
@@ -173,7 +173,7 @@ def test_project_with_a_resume_is_rejected_before_the_backend(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "omnigent.cli._ensure_backend",
+        "pantheon.cli._ensure_backend",
         lambda *_: pytest.fail("invalid args must not start the backend"),
     )
 
@@ -197,7 +197,7 @@ def test_an_invalid_project_name_is_rejected_before_the_backend(
     command: str, name: str, message: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        "omnigent.cli._ensure_backend",
+        "pantheon.cli._ensure_backend",
         lambda *_: pytest.fail("invalid args must not start the backend"),
     )
 
@@ -248,7 +248,7 @@ def test_smart_routing_files_the_armed_session_in_the_project(
     [
         (
             httpx.Response(200, json={"version": "0.21.0"}),
-            "This Omnigent server (0.21.0) can't file new sessions in a project",
+            "This Pantheon server (0.21.0) can't file new sessions in a project",
         ),
         (httpx.Response(500, text="unavailable"), "Could not use project 'factory workers'"),
     ],
@@ -306,7 +306,7 @@ async def test_a_project_aware_server_version_is_accepted(reported: str) -> None
 @pytest.mark.parametrize(
     ("payload", "message"),
     [
-        ({"version": "0.21.0"}, "This Omnigent server (0.21.0) can't file new sessions"),
+        ({"version": "0.21.0"}, "This Pantheon server (0.21.0) can't file new sessions"),
         ({"version": "0.22.0.dev20261110"}, "needs server 0.22.0 or later"),
         ({}, "this server reported None"),
         ({"version": "unknown"}, "this server reported 'unknown'"),

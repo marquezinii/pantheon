@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.terminals import query_replies
-from omnigent.terminals.query_replies import answered_queries, tmux_answered_queries
+from pantheon.terminals import query_replies
+from pantheon.terminals.query_replies import answered_queries, tmux_answered_queries
 
 _HAS_TMUX = shutil.which("tmux") is not None
 _DA1_REPLY = b"\x1b[?1;2c"

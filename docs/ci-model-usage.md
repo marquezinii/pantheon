@@ -40,7 +40,7 @@ they start. Deployed applications and scheduled Databricks jobs are separate
 consumers and are not labeled with the workflow that deployed them.
 
 This is source-level coverage, not evidence that every workflow has run against
-the gateway. Workflows that select an older checkout or install Omnigent from
+the gateway. Workflows that select an older checkout or install Pantheon from
 PyPI need a revision/release containing the runtime support. Historical flake
 reproductions remain runnable; revisions predating attribution emit a warning
 and their usage remains untagged. The corresponding
@@ -48,20 +48,20 @@ internal-repository rollout has its own inventory and release dependencies.
 
 ## Enable attribution in another CI job
 
-Set `OMNIGENT_CI_PIPELINE` to a stable identifier such as `resolve` in the job that
-runs Omnigent. Repository, workflow file, run ID, attempt, and job come from the
+Set `PANTHEON_CI_PIPELINE` to a stable identifier such as `resolve` in the job that
+runs Pantheon. Repository, workflow file, run ID, attempt, and job come from the
 GitHub environment. Optional context is supplied through:
 
-- `OMNIGENT_CI_PR_NUMBER` and `OMNIGENT_CI_REVIEWED_SHA`.
-- `OMNIGENT_CI_SOURCE_SESSION_ID`, when the originating session is known. Do not
+- `PANTHEON_CI_PR_NUMBER` and `PANTHEON_CI_REVIEWED_SHA`.
+- `PANTHEON_CI_SOURCE_SESSION_ID`, when the originating session is known. Do not
   substitute an individual reviewer or worker's session ID.
 
 The shared gateway helper merges these tags with existing request tags. Native
 Codex, Claude, and Pi configuration and the OpenAI Agents SDK use this helper.
 Filtered agent subprocesses inherit only the known attribution fields through
-`OMNIGENT_CI_CONTEXT`; credentials are not part of that context. In remote
+`PANTHEON_CI_CONTEXT`; credentials are not part of that context. In remote
 deployments, pass the context to the process that actually makes model calls.
-Other repositories need a version of Omnigent containing this support and must
+Other repositories need a version of Pantheon containing this support and must
 opt their jobs in. Raw HTTP clients need the request header explicitly.
 
 File-configured clients also need CI provider configuration: Qwen uses

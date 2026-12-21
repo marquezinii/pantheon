@@ -65,7 +65,7 @@ describe("splitPullRequestRefs", () => {
       [`${PULL_REQUEST_REF_HREF_PREFIX}1234`, `${PULL_REQUEST_REF_HREF_PREFIX}5678`],
     ],
     ["PR #1234: done", [`${PULL_REQUEST_REF_HREF_PREFIX}1234`]],
-    ["omnigent-ai/omnigent#9882", [`${PULL_REQUEST_REF_HREF_PREFIX}omnigent-ai/omnigent/9882`]],
+    ["marquezinii/pantheon#9882", [`${PULL_REQUEST_REF_HREF_PREFIX}marquezinii/pantheon/9882`]],
     ["octocat/hello-world#5", [`${PULL_REQUEST_REF_HREF_PREFIX}octocat/hello-world/5`]],
     ["octo-org/.github#12", [`${PULL_REQUEST_REF_HREF_PREFIX}octo-org/.github/12`]],
     // A managed user's login is the user's name, `_`, and the enterprise's short code.
@@ -454,7 +454,7 @@ describe("parsePullRequestRefHref", () => {
     });
     for (const href of [
       undefined,
-      "#omnigent-file",
+      "#pantheon-file",
       `${PULL_REQUEST_REF_HREF_PREFIX}012`,
       `${PULL_REQUEST_REF_HREF_PREFIX}a/b/c/12`,
       `${PULL_REQUEST_REF_HREF_PREFIX}a/../12`,
@@ -465,7 +465,7 @@ describe("parsePullRequestRefHref", () => {
       `${PULL_REQUEST_REF_HREF_PREFIX}a_b_c/app/12`,
       "https://github.com/acme/app/pull/12",
       // A hand-written fragment can't forge a parked reference.
-      "#omnigent-pr-1234",
+      "#pantheon-pr-1234",
     ]) {
       expect(parsePullRequestRefHref(href)).toBeNull();
     }

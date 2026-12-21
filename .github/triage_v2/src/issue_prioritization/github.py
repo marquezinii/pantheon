@@ -23,7 +23,7 @@ from issue_prioritization.mutations import (
 )
 from issue_prioritization.pipeline import PipelineRun
 
-DUPLICATE_COMMENT_MARKER = "<!-- omnigent-duplicate-check -->"
+DUPLICATE_COMMENT_MARKER = "<!-- pantheon-duplicate-check -->"
 
 
 class GitHubNotFound(RuntimeError):

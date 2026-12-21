@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.sandbox.build_tools import CacheError, ToolFile, ToolRelease, prepare_tool_cache
+from pantheon.sandbox.build_tools import CacheError, ToolFile, ToolRelease, prepare_tool_cache
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Build-tool cache targets Linux")
 

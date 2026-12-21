@@ -28,7 +28,7 @@ function setup() {
     getRegistryForEvent: () => registry,
   });
   const navigate = (url, opts) =>
-    handlers.get("omnigent:browser-open-or-navigate")({}, { conversationId: "v", url, opts });
+    handlers.get("pantheon:browser-open-or-navigate")({}, { conversationId: "v", url, opts });
   return { registry, pending, navigate };
 }
 

@@ -27,7 +27,7 @@ LOCK_REV3 = textwrap.dedent("""\
     wheels = [{ url = "https://files.pythonhosted.org/anyio.whl", hash = "sha256:b" }]
 
     [[package]]
-    name = "omnigent"
+    name = "pantheon"
     version = "0.1.0"
     source = { editable = "." }
 
@@ -102,7 +102,7 @@ def test_lock_revision_reads_the_header_and_defaults_to_the_first_format(script)
 
 
 def test_anchor_is_a_registry_package_locked_once(script):
-    # Not ``omnigent`` (editable) and not ``protobuf`` (two versions): forcing one
+    # Not ``pantheon`` (editable) and not ``protobuf`` (two versions): forcing one
     # of two locked versions could move the other fork.
     assert script.anchor_package(LOCK_REV3) == "anyio==4.14.2"
 

@@ -15,16 +15,16 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from omnigent.harnesses.antigravity_native.credentials import databricks_token_source
-from omnigent.harnesses.antigravity_native.gateway import (
+from pantheon.harnesses.antigravity_native.credentials import databricks_token_source
+from pantheon.harnesses.antigravity_native.gateway import (
     GeminiDatabricksGateway,
     agy_model_names,
     resolve_model,
     run,
     wrap_agy_gateway_launch,
 )
-from omnigent.inner.credential_proxy import DatabricksProfileTokenProvider
-from omnigent.onboarding.provider_config import (
+from pantheon.inner.credential_proxy import DatabricksProfileTokenProvider
+from pantheon.onboarding.provider_config import (
     default_provider_for_harness,
     load_providers,
     provider_families,
@@ -80,21 +80,21 @@ def test_agy_model_names_use_google_ids_that_resolve_back() -> None:
 def test_wrapper_is_scoped_to_resolved_launch() -> None:
     args = ["/test/agy", "--conversation", "existing"]
     assert wrap_agy_gateway_launch(args, {}) == args
-    env = {"OMNIGENT_AGY_DATABRICKS_PROFILE": "gateway-test"}
+    env = {"PANTHEON_AGY_DATABRICKS_PROFILE": "gateway-test"}
     wrapped = wrap_agy_gateway_launch(args, env)
     assert wrapped[-len(args) :] == args
     assert wrapped[wrapped.index("--profile") + 1] == "gateway-test"
-    assert "OMNIGENT_AGY_DATABRICKS_PROFILE" not in env
+    assert "PANTHEON_AGY_DATABRICKS_PROFILE" not in env
 
 
-@pytest.mark.parametrize("shadow", ["omnigent", "httpx"])
+@pytest.mark.parametrize("shadow", ["pantheon", "httpx"])
 def test_supervisor_uses_installed_packages_from_workspace(tmp_path: Path, shadow: str) -> None:
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     marker = workspace / "workspace-package-imported"
     shadow_file = workspace / f"{shadow}.py"
-    if shadow == "omnigent":
-        shadow_file = workspace / "omnigent/__init__.py"
+    if shadow == "pantheon":
+        shadow_file = workspace / "pantheon/__init__.py"
         shadow_file.parent.mkdir()
     shadow_file.write_text(
         "from pathlib import Path\nPath('workspace-package-imported').touch()\n"
@@ -145,7 +145,7 @@ def test_supervisor_uses_installed_packages_from_workspace(tmp_path: Path, shado
     env["DATABRICKS_CONFIG_PROFILE"] = "wrong-profile"
     argv = wrap_agy_gateway_launch(
         [sys.executable, str(child), str(workspace)],
-        {"OMNIGENT_AGY_DATABRICKS_PROFILE": "supervisor-test"},
+        {"PANTHEON_AGY_DATABRICKS_PROFILE": "supervisor-test"},
     )
     with ThreadingHTTPServer(("127.0.0.1", 0), ModelsHandler) as upstream:
         env.update(enable_https(upstream, tmp_path / "tls"))
@@ -304,7 +304,7 @@ def test_selected_cli_oauth_profile_reaches_cli_with_isolated_environment(
 def test_selected_databricks_profile_never_falls_back(
     monkeypatch: pytest.MonkeyPatch, profile_workspace, invalid: str
 ) -> None:
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
 
     cfg, host, _ = profile_workspace
     monkeypatch.setenv("DATABRICKS_HOST", host)
@@ -317,19 +317,19 @@ def test_selected_databricks_profile_never_falls_back(
         + ("token = selected-token\n" if invalid != "tokenless" else "")
     )
     if invalid in {"missing", "hostless"}:
-        with pytest.raises(OmnigentError):
+        with pytest.raises(PantheonError):
             databricks_token_source("selected")
         return
     source = databricks_token_source("selected")
     if invalid == "changed-host":
         cfg.write_text(cfg.read_text().replace(host, host + "/other-workspace"))
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         source.resolve()
 
 
 @pytest.mark.asyncio
 async def test_supervisor_closes_gateway_when_real_child_exits(monkeypatch, tmp_path) -> None:
-    import omnigent.harnesses.antigravity_native.gateway as gateway_module
+    import pantheon.harnesses.antigravity_native.gateway as gateway_module
 
     source = SimpleNamespace(
         workspace_url="https://workspace.example",
@@ -348,7 +348,7 @@ async def test_supervisor_closes_gateway_when_real_child_exits(monkeypatch, tmp_
     )
     monkeypatch.setenv("DATABRICKS_TOKEN", "private-ambient-token")
     monkeypatch.setenv("DATABRICKS_CLIENT_SECRET", "private-ambient-secret")
-    monkeypatch.setenv("OMNIGENT_DATABRICKS_TOKEN", "private-ambient-omni-token")
+    monkeypatch.setenv("PANTHEON_DATABRICKS_TOKEN", "private-ambient-omni-token")
     # Inherited gateway settings would send agy elsewhere or leak headers.
     monkeypatch.setenv("AGY_LLM_GATEWAY_PROXY_URL", "http://proxy.example:3128")
     monkeypatch.setenv("AGY_LLM_GATEWAY_HEADERS", '{"x-private": "value"}')
@@ -356,7 +356,7 @@ async def test_supervisor_closes_gateway_when_real_child_exits(monkeypatch, tmp_
     child_code = """
 import os, sys, urllib.request, urllib.error
 from pathlib import Path
-assert not any(key.startswith(('DATABRICKS_', 'OMNIGENT_DATABRICKS_')) for key in os.environ)
+assert not any(key.startswith(('DATABRICKS_', 'PANTHEON_DATABRICKS_')) for key in os.environ)
 url = os.environ['GOOGLE_GEMINI_BASE_URL']
 Path(sys.argv[1]).write_text(url)
 key = os.environ['GEMINI_API_KEY']
@@ -517,16 +517,16 @@ async def test_proxy_preserves_tool_payload_stream_and_refreshes_token(
 def test_databricks_rejects_unsafe_workspace_before_authentication(monkeypatch, tmp_path, host):
     from unittest.mock import Mock
 
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
 
     cfg = tmp_path / "databrickscfg"
     cfg.write_text(f"[selected]\nhost = {host}\ntoken = fake-token\nauth_type = pat\n")
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg))
     authenticate = Mock()
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.databricks_auth.ProfileAuthConfig", authenticate
+        "pantheon.harnesses.antigravity_native.databricks_auth.ProfileAuthConfig", authenticate
     )
-    with pytest.raises(OmnigentError, match="HTTPS"):
+    with pytest.raises(PantheonError, match="HTTPS"):
         databricks_token_source("selected")
     authenticate.assert_not_called()
 
@@ -534,7 +534,7 @@ def test_databricks_rejects_unsafe_workspace_before_authentication(monkeypatch, 
 def test_auth_process_rejects_profile_changed_to_http_before_sdk(monkeypatch, tmp_path):
     from unittest.mock import Mock
 
-    from omnigent.harnesses.antigravity_native.databricks_auth import main
+    from pantheon.harnesses.antigravity_native.databricks_auth import main
 
     cfg = tmp_path / "databrickscfg"
     cfg.write_text("[selected]\nhost = http://workspace.example\ntoken = fake-token\n")
@@ -543,7 +543,7 @@ def test_auth_process_rejects_profile_changed_to_http_before_sdk(monkeypatch, tm
         sys, "argv", ["auth", "--profile", "selected", "--host", "https://workspace.example"]
     )
     authenticate = Mock(return_value=("http://workspace.example", "fake-token"))
-    monkeypatch.setattr("omnigent.inner.databricks_token._sdk_bearer", authenticate)
+    monkeypatch.setattr("pantheon.inner.databricks_token._sdk_bearer", authenticate)
     assert main() == 1
     authenticate.assert_not_called()
 
@@ -584,12 +584,12 @@ async def test_gateway_failure_is_sanitized(failure, caplog):
 
 @pytest.mark.parametrize("expected_error", [False, True])
 def test_gateway_startup_failure_is_sanitized(monkeypatch, capsys, expected_error):
-    from omnigent.errors import OmnigentError
-    from omnigent.harnesses.antigravity_native import gateway
+    from pantheon.errors import PantheonError
+    from pantheon.harnesses.antigravity_native import gateway
 
     async def fail(*args):
         if expected_error:
-            raise OmnigentError("Run omni setup to repair the selected profile.")
+            raise PantheonError("Run omni setup to repair the selected profile.")
         raise ValueError("private-startup-token https://private-workspace.example")
 
     monkeypatch.setattr(gateway, "run", fail)
@@ -619,7 +619,7 @@ def test_gateway_startup_failure_is_sanitized(monkeypatch, capsys, expected_erro
 def test_gateway_startup_failure_names_http_cause(
     monkeypatch, capsys, status, location, hint, wrap
 ):
-    from omnigent.harnesses.antigravity_native import gateway
+    from pantheon.harnesses.antigravity_native import gateway
 
     def fail(*args, **kwargs):
         request = httpx.Request(
@@ -651,7 +651,7 @@ def test_gateway_startup_failure_names_http_cause(
 def test_gateway_startup_without_models_does_not_launch_child(monkeypatch, capsys):
     from unittest.mock import AsyncMock
 
-    from omnigent.harnesses.antigravity_native import gateway
+    from pantheon.harnesses.antigravity_native import gateway
 
     source = SimpleNamespace(
         workspace_url="https://workspace.example", workspace_id=None, resolve=lambda: "token"

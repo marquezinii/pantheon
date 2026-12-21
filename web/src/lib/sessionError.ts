@@ -112,7 +112,7 @@ export function latestActivityIsError(blocks: readonly AnyBlock[]): boolean | un
 }
 
 /** Server-maintained latest-activity error: "error", "disconnected" or "" (absent means none). */
-export const LATEST_ACTIVITY_ERROR_LABEL_KEY = "omnigent.latest_activity_error";
+export const LATEST_ACTIVITY_ERROR_LABEL_KEY = "pantheon.latest_activity_error";
 
 /**
  * Map the server's latest-activity label to the sidebar badge. A disconnect stops

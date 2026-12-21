@@ -17,9 +17,9 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.harnesses.antigravity_native.interactions import agy_elicitation_id
-from omnigent.harnesses.antigravity_native.steps import PendingInteraction, pending_interaction
-from omnigent.server.routes._antigravity_elicitation import to_elicitation_params
+from pantheon.harnesses.antigravity_native.interactions import agy_elicitation_id
+from pantheon.harnesses.antigravity_native.steps import PendingInteraction, pending_interaction
+from pantheon.server.routes._antigravity_elicitation import to_elicitation_params
 
 _APPROVAL_CARD = '[data-testid="approval-card"]'
 _CARD_TIMEOUT_MS = 15_000

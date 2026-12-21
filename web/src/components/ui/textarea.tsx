@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { usePantheonAnalytics } from "@/lib/analytics";
 
 // Forwards its ref, so callers can place the caret or insert text, as Markdown editing does.
 const Textarea = React.forwardRef<
@@ -13,7 +13,7 @@ const Textarea = React.forwardRef<
     componentId?: string;
   }
 >(function Textarea({ className, componentId, onChange, ...props }, ref) {
-  const { trackValueChange } = useOmnigentAnalytics();
+  const { trackValueChange } = usePantheonAnalytics();
   const handleChange = componentId
     ? (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         trackValueChange(componentId, "textarea");

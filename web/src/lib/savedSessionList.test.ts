@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Conversation } from "@/hooks/useConversations";
 import type * as HostModule from "./host";
-import { getOmnigentPersistSessionList, setOmnigentHostConfig } from "./host";
+import { getPantheonPersistSessionList, setPantheonHostConfig } from "./host";
 import {
   readSavedSessionList,
   SAVED_SESSION_LIST_MAX_AGE_MS,
@@ -23,7 +23,7 @@ import {
 const server = vi.hoisted(() => ({ identity: "server-a" as string | null, apiBase: "" }));
 vi.mock("./host", async (importOriginal) => ({
   ...(await importOriginal<typeof HostModule>()),
-  getOmnigentServerIdentity: () => server.identity,
+  getPantheonServerIdentity: () => server.identity,
 }));
 vi.mock("./basePath", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -48,7 +48,7 @@ function listData(rows: Conversation[]): ScopeCacheData {
 const savedIds = (userId = "alice") => readSavedSessionList(userId)?.map((saved) => saved.id);
 const savedListKeys = () =>
   Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)!).filter(
-    (key) => key.startsWith("omnigent:session-list:v1:"),
+    (key) => key.startsWith("pantheon:session-list:v1:"),
   );
 const pageHidden = () => window.dispatchEvent(new Event("pagehide"));
 
@@ -68,7 +68,7 @@ beforeEach(() => {
 afterEach(() => {
   stops.splice(0).forEach((stop) => stop());
   client.clear();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
   vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
@@ -319,11 +319,11 @@ describe("reading a saved list", () => {
 
 describe("turning saving off", () => {
   it("is on unless the host explicitly turns it off", () => {
-    expect(getOmnigentPersistSessionList()).toBe(true);
-    setOmnigentHostConfig({ persistSessionList: true });
-    expect(getOmnigentPersistSessionList()).toBe(true);
-    setOmnigentHostConfig({ persistSessionList: false });
-    expect(getOmnigentPersistSessionList()).toBe(false);
+    expect(getPantheonPersistSessionList()).toBe(true);
+    setPantheonHostConfig({ persistSessionList: true });
+    expect(getPantheonPersistSessionList()).toBe(true);
+    setPantheonHostConfig({ persistSessionList: false });
+    expect(getPantheonPersistSessionList()).toBe(false);
   });
 
   it("removes saved lists and neither reads nor writes when the host turns it off", () => {
@@ -332,7 +332,7 @@ describe("turning saving off", () => {
     pageHidden();
     stops.pop()?.();
     localStorage.setItem("unrelated", "kept");
-    setOmnigentHostConfig({ persistSessionList: false });
+    setPantheonHostConfig({ persistSessionList: false });
     expect(readSavedSessionList("alice")).toBeNull();
     startSaving();
     expect(localStorage.length).toBe(1);
@@ -348,7 +348,7 @@ describe("turning saving off", () => {
     client.setQueryData(LIST_KEY, listData([row("a")]));
     pageHidden();
     client.setQueryData(LIST_KEY, listData([row("b")]));
-    setOmnigentHostConfig({ persistSessionList: false });
+    setPantheonHostConfig({ persistSessionList: false });
     vi.advanceTimersByTime(SAVED_SESSION_LIST_WRITE_DELAY_MS);
     expect(savedListKeys()).toEqual([]);
   });

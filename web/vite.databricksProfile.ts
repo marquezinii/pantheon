@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 
 // `databricks auth token --host` fails when several profiles share a host, even
-// though `?o=<org-id>` names one workspace. Like omnigent's Python resolver
+// though `?o=<org-id>` names one workspace. Like pantheon's Python resolver
 // (`_prefer_profiles_for_workspace`), pick the profile pinned to that workspace.
 export function profileForWorkspace(
   configText: string,

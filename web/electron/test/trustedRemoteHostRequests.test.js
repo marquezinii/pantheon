@@ -51,7 +51,7 @@ describe("trusted remote host requests", () => {
       false,
     );
     assert.equal(approvals, 1);
-    assert.match(requests.hint(SERVER, HOST), /restart Omnigent/);
+    assert.match(requests.hint(SERVER, HOST), /restart Pantheon/);
     assert.equal(requests.hint(SERVER, "other-host"), null);
     trusted = true;
     assert.equal(

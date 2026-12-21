@@ -1,6 +1,6 @@
 """A bot restart mid-turn must not leave a Slack thread misleadingly stuck.
 
-A bot restart (deploy, crash, rollout) runs ``SlackOmnigentService.shutdown()``
+A bot restart (deploy, crash, rollout) runs ``SlackPantheonService.shutdown()``
 — the teardown ``app.run``'s finally invokes — which cancels every in-flight
 turn task. A thread whose turn was mid-flight must not be left in a permanently
 misleading state:
@@ -26,7 +26,7 @@ build and become the regression guard once the fix lands.
 
 Same harness as ``test_service.py`` / ``test_integration.py``: the real
 service + real ``SQLiteStore``, a recording Slack client from ``fakes``, and
-an in-file Omnigent client whose turn hangs mid-flight (the moment a restart
+an in-file Pantheon client whose turn hangs mid-flight (the moment a restart
 interrupts).
 """
 
@@ -38,14 +38,14 @@ from pathlib import Path
 from typing import Any
 
 from fakes import RecordingSlackClient
-from omnigent_slack.models import ThreadKey, UserConfig
-from omnigent_slack.omnigent import SessionActivity, SessionInfo
-from omnigent_slack.service import _ACK_TEXT, SlackOmnigentService
-from omnigent_slack.store import SQLiteStore
+from pantheon_slack.models import ThreadKey, UserConfig
+from pantheon_slack.pantheon import SessionActivity, SessionInfo
+from pantheon_slack.service import _ACK_TEXT, SlackPantheonService
+from pantheon_slack.store import SQLiteStore
 
 
-class HangingOmnigentClient:
-    """An Omnigent client whose turn never finishes within the test.
+class HangingPantheonClient:
+    """An Pantheon client whose turn never finishes within the test.
 
     ``run_turn`` signals ``turn_underway`` then blocks forever — the turn is
     mid-flight when the bot process shuts down, exactly the state a deploy
@@ -96,7 +96,7 @@ class HangingOmnigentClient:
         yield {}  # pragma: no cover - the turn is cancelled before any event
 
 
-class CompletingOmnigentClient(HangingOmnigentClient):
+class CompletingPantheonClient(HangingPantheonClient):
     """A turn that streams a short answer and finishes cleanly."""
 
     async def run_turn(
@@ -114,7 +114,7 @@ class CompletingOmnigentClient(HangingOmnigentClient):
         yield {"type": "response.completed", "response": {"status": "completed"}}
 
 
-class ForeignTurnReplayingClient(HangingOmnigentClient):
+class ForeignTurnReplayingClient(HangingPantheonClient):
     """Simulates attaching to a session that is busy with ANOTHER surface's turn.
 
     Mirrors the server's session-wide event stream: connecting to a busy
@@ -145,10 +145,10 @@ class ForeignTurnReplayingClient(HangingOmnigentClient):
 class _Pool:
     """Returns the same client for every server URL (see test_service.FakePool)."""
 
-    def __init__(self, client: HangingOmnigentClient) -> None:
+    def __init__(self, client: HangingPantheonClient) -> None:
         self._client = client
 
-    async def get(self, server_url: str, user_id: str = "") -> HangingOmnigentClient:
+    async def get(self, server_url: str, user_id: str = "") -> HangingPantheonClient:
         return self._client
 
 
@@ -184,12 +184,12 @@ async def _store(tmp_path: Path) -> SQLiteStore:
     return store
 
 
-def _service(store: SQLiteStore, omnigent: HangingOmnigentClient) -> SlackOmnigentService:
-    return SlackOmnigentService(
+def _service(store: SQLiteStore, pantheon: HangingPantheonClient) -> SlackPantheonService:
+    return SlackPantheonService(
         store=store,
-        pool=_Pool(omnigent),  # type: ignore[arg-type]
+        pool=_Pool(pantheon),  # type: ignore[arg-type]
         setup=_Setup(),  # type: ignore[arg-type]
-        server_url="http://omnigent.test",
+        server_url="http://pantheon.test",
     )
 
 
@@ -213,8 +213,8 @@ async def _restart_mid_turn(tmp_path: Path, slack: RecordingSlackClient) -> SQLi
             host_type="external",
         ),
     )
-    omnigent = HangingOmnigentClient()
-    service = _service(store, omnigent)
+    pantheon = HangingPantheonClient()
+    service = _service(store, pantheon)
 
     await service.handle_app_mention(
         body={"team_id": "T1", "event_id": "Ev1"},
@@ -222,8 +222,8 @@ async def _restart_mid_turn(tmp_path: Path, slack: RecordingSlackClient) -> SQLi
         client=slack,
         context={"bot_user_id": "B1"},
     )
-    await asyncio.wait_for(omnigent.turn_underway.wait(), timeout=5)
-    assert omnigent.turns == [("conv_1", "summarize the build")]
+    await asyncio.wait_for(pantheon.turn_underway.wait(), timeout=5)
+    assert pantheon.turns == [("conv_1", "summarize the build")]
     assert slack.acks, "precondition: the Working-on-it ack was posted before the restart"
 
     # The deploy/restart teardown (app.run's finally) while the turn is mid-flight.
@@ -275,8 +275,8 @@ async def test_follow_up_after_restart_is_not_deflected_as_still_working(
 
     # The bot process comes back up: a fresh service on the SAME persisted
     # store, with the abandoned turn's session still reported busy server-side.
-    omnigent = HangingOmnigentClient(route_status="running")
-    service = _service(store, omnigent)
+    pantheon = HangingPantheonClient(route_status="running")
+    service = _service(store, pantheon)
 
     posts_before = len(slack.posts)
     ephemerals_before = len(slack.ephemerals)
@@ -301,7 +301,7 @@ async def test_follow_up_after_restart_is_not_deflected_as_still_working(
     # The follow-up must produce SOME reaction (a turn, a post, or a notice) —
     # guards against this test passing vacuously if the event were dropped.
     reacted = (
-        bool(omnigent.turns)
+        bool(pantheon.turns)
         or len(slack.posts) > posts_before
         or len(slack.ephemerals) > ephemerals_before
     )
@@ -319,7 +319,7 @@ async def test_follow_up_after_restart_is_not_deflected_as_still_working(
         "Follow-up in a restart-abandoned thread must get the honest "
         f"'previous message died with my restart' notice (ephemerals: {notices})"
     )
-    assert not omnigent.turns, (
+    assert not pantheon.turns, (
         "Follow-up was run into the still-busy session: the marker cannot prove "
         "the running response is the abandoned Slack turn, and attaching a Slack "
         "renderer to the session-wide stream can replay another surface's output "
@@ -344,8 +344,8 @@ async def test_recovery_never_replays_a_foreign_turn_into_slack(tmp_path: Path) 
 
     # The bot comes back; the session is busy with the owner's WEB turn, whose
     # distinctive text is what the session-wide stream would deliver.
-    omnigent = ForeignTurnReplayingClient(route_status="running")
-    service = _service(store, omnigent)
+    pantheon = ForeignTurnReplayingClient(route_status="running")
+    service = _service(store, pantheon)
 
     await service.handle_app_mention(
         body={"team_id": "T1", "event_id": "Ev2"},
@@ -364,7 +364,7 @@ async def test_recovery_never_replays_a_foreign_turn_into_slack(tmp_path: Path) 
     # would actually land in ``slack.posts`` before the assertions.
     await asyncio.sleep(0.05)
 
-    assert not omnigent.turns, (
+    assert not pantheon.turns, (
         "the follow-up was submitted into a busy session the bot cannot prove it owns"
     )
     leaked = [
@@ -404,8 +404,8 @@ async def test_clean_turn_clears_the_marker_so_busy_elsewhere_still_deflects(
             host_type="external",
         ),
     )
-    omnigent = CompletingOmnigentClient()
-    service = _service(store, omnigent)
+    pantheon = CompletingPantheonClient()
+    service = _service(store, pantheon)
     await service.handle_app_mention(
         body={"team_id": "T1", "event_id": "Ev1"},
         event={"channel": "C1", "ts": "100.1", "user": "U1", "text": "<@B1> summarize the build"},
@@ -416,7 +416,7 @@ async def test_clean_turn_clears_the_marker_so_busy_elsewhere_still_deflects(
     # The turn runs in the background: wait until it has mapped the thread and
     # finished — a clean end must leave the inflight marker cleared.
     key = ThreadKey(team_id="T1", channel_id="C1", thread_ts="100.1")
-    await asyncio.wait_for(omnigent.turn_underway.wait(), timeout=5)
+    await asyncio.wait_for(pantheon.turn_underway.wait(), timeout=5)
     deadline = asyncio.get_running_loop().time() + 5
     while True:
         record = await store.get_session(key)
@@ -428,7 +428,7 @@ async def test_clean_turn_clears_the_marker_so_busy_elsewhere_still_deflects(
         await asyncio.sleep(0.01)
 
     # Same store, new process, session busy from elsewhere: deflect as before.
-    follow = HangingOmnigentClient(route_status="running")
+    follow = HangingPantheonClient(route_status="running")
     service = _service(store, follow)
     await service.handle_app_mention(
         body={"team_id": "T1", "event_id": "Ev2"},
@@ -461,8 +461,8 @@ async def test_pending_elicitation_still_deflects_after_restart(tmp_path: Path) 
     slack = RecordingSlackClient()
     store = await _restart_mid_turn(tmp_path, slack)
 
-    omnigent = HangingOmnigentClient(route_status="running", pending_action=True)
-    service = _service(store, omnigent)
+    pantheon = HangingPantheonClient(route_status="running", pending_action=True)
+    service = _service(store, pantheon)
     await service.handle_app_mention(
         body={"team_id": "T1", "event_id": "Ev2"},
         event={
@@ -476,7 +476,7 @@ async def test_pending_elicitation_still_deflects_after_restart(tmp_path: Path) 
         client=slack,
         context={"bot_user_id": "B1"},
     )
-    assert not omnigent.turns, "a parked session must not get a new turn run over it"
+    assert not pantheon.turns, "a parked session must not get a new turn run over it"
     notices = [str(e.get("text", "")) for e in slack.ephemerals]
     assert any("waiting on your response" in text for text in notices), (
         f"expected the needs-action deflection (ephemerals: {notices})"

@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from omnigent.runtime.prompt import build_instructions
-from omnigent.spec import load
+from pantheon.runtime.prompt import build_instructions
+from pantheon.spec import load
 
 _RESOLVE_AGENT = Path(__file__).resolve().parents[2] / "dev" / "resolve-agent"
 
@@ -69,7 +69,7 @@ def test_resolve_agent_stages_the_ci_bundle_inside_the_worktree() -> None:
     instructions = _resolve_procedures()
     normalized = " ".join(instructions.split())
 
-    assert ".omnigent/repro-bundle" in normalized
+    assert ".pantheon/repro-bundle" in normalized
     assert "file tools are worktree-scoped" in normalized
     assert "`/tmp` or `$RUNNER_TEMP`" in normalized
 
@@ -291,7 +291,7 @@ def test_cli_recording_covers_message_only_changes() -> None:
         "record the real command and its output, even if only an error message changes"
         in normalized
     )
-    assert "run `omnigent host` with an expired login" in normalized
+    assert "run `pantheon host` with an expired login" in normalized
     assert "A missing before-clip is not a reason to skip the after-clip" in normalized
 
 
@@ -345,8 +345,8 @@ def test_resolve_delegates_review_remediation_to_the_shared_skill() -> None:
 
 def test_resolve_agent_bundle_ships_the_shared_skills(tmp_path: Path) -> None:
     """Linked shared skills reach the server as files, with one copy of the review helper."""
-    from omnigent.cli import _bundle
-    from omnigent.spec.tar_utils import extract_safe
+    from pantheon.cli import _bundle
+    from pantheon.spec.tar_utils import extract_safe
 
     shared = _RESOLVE_AGENT.parent / "agent-skills"
     extracted = tmp_path / "bundle"

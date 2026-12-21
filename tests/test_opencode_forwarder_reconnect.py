@@ -13,15 +13,15 @@ from typing import Any
 
 import httpx
 
-import omnigent.harnesses.opencode_native.forwarder as fwd_mod
-from omnigent.harnesses.opencode_native.client import OpenCodeEvent
+import pantheon.harnesses.opencode_native.forwarder as fwd_mod
+from pantheon.harnesses.opencode_native.client import OpenCodeEvent
 from tests.opencode_v2_fixtures import load_messages
 
 _SESSION = "ses_reconnect"
 
 
 class _RecordingServerClient:
-    """httpx-shaped stub recording Omnigent event POSTs."""
+    """httpx-shaped stub recording Pantheon event POSTs."""
 
     def __init__(self) -> None:
         self.posts: list[tuple[str, dict[str, Any]]] = []

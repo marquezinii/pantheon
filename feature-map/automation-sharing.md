@@ -5,7 +5,7 @@ run's session is then shared with them, and a continue-session automation keeps
 its one session's sharing in step with the automation's list. The session's own
 share dialog warns its owner when an automation manages that session's sharing.
 The people it is shared with see it read-only on the Automations page, and its
-runs' sessions in their own Omnigent Automation folder.
+runs' sessions in their own Pantheon Automation folder.
 
 ## Sub-features
 
@@ -41,7 +41,7 @@ runs' sessions in their own Omnigent Automation folder.
   automation, deleting it or changing its sharing refreshes the warning.
 - `sharing-off`: with sharing off on the server, Share stays visible but disabled
   on the detail page and in the row menus, with the session Share's tooltip
-  (Sharing has been disabled for this Omnigent server.), and a session's link
+  (Sharing has been disabled for this Pantheon server.), and a session's link
   does not open the automation's share dialog.
 - `legacy-automation`: when the server reports `shareable: false` for an
   automation, such as one created before its store could keep grants, Share stays
@@ -95,7 +95,7 @@ runs' sessions in their own Omnigent Automation folder.
 - `sidebar-folder`: with Archived off and Owner → Me selected (alone or with
   Others), or with Archived on and both owners selected, another user's run
   session shared with the viewer, or a session
-  launched from a run's session tree, sits in the viewer's Omnigent Automation
+  launched from a run's session tree, sits in the viewer's Pantheon Automation
   folder instead of Shared with me, wherever its owner filed it. Its row stays
   on one line with the people icon owners see on a shared session; hovering it
   reads Shared with you. A fork of a run's session stays under Shared with
@@ -144,7 +144,7 @@ runs' sessions in their own Omnigent Automation folder.
   and the Shared with me tab, or follow `/tasks?view=shared`. Select a card to
   open its read-only page.
 - **Sidebar folder:** as that person, select Me in the sidebar's Owner menu
-  (alone or with Others) and expand Omnigent Automation.
+  (alone or with Others) and expand Pantheon Automation.
 - **Mobile web / managed embedded:** the same page, row menu and dialog, under the
   host's mount path.
 - **⌘K on the list:** with `quick_pick_palette` on, open Automations, press
@@ -175,7 +175,7 @@ uses, because the session Share button is disabled on a local server.
   `web/src/components/scheduled/ScheduledTaskRow.test.tsx`,
   `web/src/lib/scheduledTasksApi.test.ts`, `web/src/shell/sidebarNav.test.ts`
   (automation runs shared with the viewer) and `web/src/shell/Sidebar.test.tsx`
-  (the Omnigent Automation folder tests). Run them with `pnpm exec vitest run`
+  (the Pantheon Automation folder tests). Run them with `pnpm exec vitest run`
   from `web/`.
 - **Server contract:** in
   `tests/server/integration/test_scheduled_tasks_routes.py`, the tests
@@ -199,7 +199,7 @@ uses, because the session Share button is disabled on a local server.
   and choose Share. Add bob: he appears as Viewer, and the dialog offers no role
   picker or General access. Add `__public__`: the refusal appears under the form.
   Remove bob. Repeat from the row's ⋯ menu and right-click menu. With sharing off
-  (`OMNIGENT_SHARING_MODE=off`), Share is disabled with its tooltip in both places.
+  (`PANTHEON_SHARING_MODE=off`), Share is disabled with its tooltip in both places.
 - **Managed-session warning, manually:** as alice, create a continue-session
   automation, run it once and share it with bob. Open that run's session and
   choose Share: the warning names the automation. Follow its name; the
@@ -210,7 +210,7 @@ uses, because the session Share button is disabled on a local server.
   bob, open Automations → Shared with me: the card says Shared by alice, and
   its menu's actions are disabled with their tooltips. Open it: the page is
   read-only with the run listed, without the session cost alice's page shows.
-  In the sidebar, select both Me and Others under Owner: the run's session is in Omnigent
+  In the sidebar, select both Me and Others under Owner: the run's session is in Pantheon
   Automation with alice on its row, and bob, who has no such project, sees the
   folder anyway. Uncheck Others under Owner: the run stays in that folder, and no other
   session alice shared lists. Fork that session as bob: the fork is bob's own
@@ -242,7 +242,7 @@ uses, because the session Share button is disabled on a local server.
   that session: the server checks no session's permissions to list runs.
 - Groups come from the permission store's `caller_principals`; the built-in
   store has no groups, so a grant to a group reaches nobody there.
-- The sidebar only places shared runs it has loaded: the Omnigent Automation
+- The sidebar only places shared runs it has loaded: the Pantheon Automation
   folder's own page fetch is the viewer's sessions, so shared runs further down
   list with Me and Others selected appear as it loads. Me alone fetches nothing for
   them: it places runs from the shared sessions already loaded for the inbox,

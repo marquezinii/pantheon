@@ -265,8 +265,8 @@ describe("markConversationUnread", () => {
     const toasts: string[] = [];
     const onToast = (e: Event) =>
       toasts.push(String((e as CustomEvent<{ content: unknown }>).detail.content));
-    window.addEventListener("omnigent:toast", onToast);
-    onTestFinished(() => window.removeEventListener("omnigent:toast", onToast));
+    window.addEventListener("pantheon:toast", onToast);
+    onTestFinished(() => window.removeEventListener("pantheon:toast", onToast));
     authFetch.mockResolvedValue({ ok: false, status: 429, json: async () => ({}) });
 
     mod.markConversationSeen("conv-2", 6_000);
@@ -555,7 +555,7 @@ describe("cross-device read-state (server revisions)", () => {
   function revisionResponse(revision: number): Response {
     return new Response(null, {
       status: 204,
-      headers: { "X-Omnigent-Read-State-Revision": String(revision) },
+      headers: { "X-Pantheon-Read-State-Revision": String(revision) },
     });
   }
 
@@ -711,14 +711,14 @@ describe("cross-device read-state (server revisions)", () => {
       "returns a malformed revision header",
       new Response(null, {
         status: 204,
-        headers: { "X-Omnigent-Read-State-Revision": "not-a-revision" },
+        headers: { "X-Pantheon-Read-State-Revision": "not-a-revision" },
       }),
     ],
     [
       "returns an unsafe revision header",
       new Response(null, {
         status: 204,
-        headers: { "X-Omnigent-Read-State-Revision": "9007199254740992" },
+        headers: { "X-Pantheon-Read-State-Revision": "9007199254740992" },
       }),
     ],
   ])(
@@ -769,13 +769,13 @@ describe("cross-device read-state (server revisions)", () => {
     mod.markConversationRead("conv-1", 6_000);
     await settlePuts();
 
-    const stored = JSON.parse(localStorage.getItem("omnigent.readState.v1") ?? "{}") as {
+    const stored = JSON.parse(localStorage.getItem("pantheon.readState.v1") ?? "{}") as {
       lastSeen: Record<string, number>;
       revisions: Record<string, unknown>;
     };
     stored.lastSeen["conv-2"] = 6_000;
     stored.revisions["conv-2"] = "invalid";
-    localStorage.setItem("omnigent.readState.v1", JSON.stringify(stored));
+    localStorage.setItem("pantheon.readState.v1", JSON.stringify(stored));
 
     // The serving replica still holds the older unread write.
     const reloaded = await reloadKeepingStorage();
@@ -808,7 +808,7 @@ describe("cross-device read-state (server revisions)", () => {
     authFetch.mockResolvedValue(
       new Response(null, {
         status: 503,
-        headers: { "X-Omnigent-Read-State-Revision": "9" },
+        headers: { "X-Pantheon-Read-State-Revision": "9" },
       }),
     );
     mod.markConversationUnread("conv-1", 5_000);

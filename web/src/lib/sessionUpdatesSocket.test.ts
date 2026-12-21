@@ -177,7 +177,7 @@ describe("sessionUpdatesSocket heartbeat watchdog", () => {
 
   it("routes an OSS WebSocket by the same host key after reconnecting", async () => {
     vi.resetModules();
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     const { resolveModalHost, setSessionHost } = await import("./sessionHost");
     const { sessionUpdatesSocket: socket } = await import("./sessionUpdatesSocket");
     setSessionHost("sess_oss", "host_oss");
@@ -185,7 +185,7 @@ describe("sessionUpdatesSocket heartbeat watchdog", () => {
     try {
       socket.start();
       const first = latestWs();
-      expect(new URL(first.url).searchParams.get("omnigent_slice_key")).toBe("host_oss");
+      expect(new URL(first.url).searchParams.get("pantheon_slice_key")).toBe("host_oss");
       first.open();
       first.close();
       vi.advanceTimersByTime(RECONNECT_CEILING_MS);
@@ -199,13 +199,13 @@ describe("sessionUpdatesSocket heartbeat watchdog", () => {
 
   it("moves an open socket onto the modal host once it resolves", async () => {
     vi.resetModules();
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     const { resolveModalHost, setSessionHost } = await import("./sessionHost");
     const { sessionUpdatesSocket: socket } = await import("./sessionUpdatesSocket");
     try {
       socket.start();
       const first = latestWs();
-      const clientKey = new URL(first.url).searchParams.get("omnigent_slice_key");
+      const clientKey = new URL(first.url).searchParams.get("pantheon_slice_key");
       expect(clientKey).toMatch(/^[0-9a-f]{32}$/);
       first.open();
       socket.setWatched(["sess_open"]);
@@ -220,7 +220,7 @@ describe("sessionUpdatesSocket heartbeat watchdog", () => {
       const second = latestWs();
       expect(second).not.toBe(first);
       expect(first.closeCount).toBe(1);
-      expect(new URL(second.url).searchParams.get("omnigent_slice_key")).toBe("host_oss");
+      expect(new URL(second.url).searchParams.get("pantheon_slice_key")).toBe("host_oss");
       second.open();
       expect(second.sent.at(-1)).toEqual({ type: "watch", session_ids: ["sess_open"] });
     } finally {
@@ -231,7 +231,7 @@ describe("sessionUpdatesSocket heartbeat watchdog", () => {
 
   it("replaces a socket that is still connecting when the modal host resolves", async () => {
     vi.resetModules();
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     const { resolveModalHost, setSessionHost } = await import("./sessionHost");
     const { sessionUpdatesSocket: socket } = await import("./sessionUpdatesSocket");
     try {
@@ -258,7 +258,7 @@ describe("sessionUpdatesSocket heartbeat watchdog", () => {
 
   it("keeps session backoff when the modal host resolves during a pending retry", async () => {
     vi.resetModules();
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     const { resolveModalHost } = await import("./sessionHost");
     const { sessionUpdatesSocket: socket } = await import("./sessionUpdatesSocket");
     vi.spyOn(Math, "random").mockReturnValue(0);
@@ -272,7 +272,7 @@ describe("sessionUpdatesSocket heartbeat watchdog", () => {
       socket.refreshRouting();
       vi.advanceTimersByTime(RECONNECT_BASE_MS);
       const retry = latestWs();
-      expect(new URL(retry.url).searchParams.get("omnigent_slice_key")).toBe("host");
+      expect(new URL(retry.url).searchParams.get("pantheon_slice_key")).toBe("host");
 
       retry.close(1006);
       // With minimum jitter the third failure waits twice the base delay.
@@ -288,14 +288,14 @@ describe("sessionUpdatesSocket heartbeat watchdog", () => {
 
   it("routes by the per-client key when no modal host was picked", async () => {
     vi.resetModules();
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     const { resolveModalHost } = await import("./sessionHost");
     const { sessionUpdatesSocket: socket } = await import("./sessionUpdatesSocket");
     resolveModalHost([]);
     try {
       socket.start();
       const first = latestWs();
-      expect(new URL(first.url).searchParams.get("omnigent_slice_key")).toMatch(/^[0-9a-f]{32}$/);
+      expect(new URL(first.url).searchParams.get("pantheon_slice_key")).toMatch(/^[0-9a-f]{32}$/);
       first.open();
       first.close();
       vi.advanceTimersByTime(RECONNECT_CEILING_MS);
@@ -750,7 +750,7 @@ describe("sharing the updates socket between tabs", () => {
     vi.resetModules();
     const host = await import("./host");
     if (webSocketQuery !== "") {
-      host.setOmnigentHostConfig({
+      host.setPantheonHostConfig({
         resolveWebSocketUrl: (path) =>
           `wss://embed.example${path}${path.includes("?") ? "&" : "?"}${webSocketQuery}`,
       });
@@ -823,7 +823,7 @@ describe("sharing the updates socket between tabs", () => {
       if (projectUpdates) {
         const url = new URL(current.url);
         expect(url.pathname).toBe("/v1/projects/second/factory/updates");
-        expect(url.search).toBe("?omnigent_slice_key=second");
+        expect(url.search).toBe("?pantheon_slice_key=second");
         current.open();
         expect(current.sent).toEqual([{ type: "watch", session_ids: [], tickets: [ticket] }]);
       }
@@ -995,7 +995,7 @@ describe("sharing the updates socket between tabs", () => {
   });
 
   it("groups tabs by endpoint and routing key, never by a host's token", async () => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     async function namesFor(query: string, hostId: string): Promise<string[]> {
       stubBrowser(true);
       const { sessionUpdatesSocket: socket } = await loadTab(query);

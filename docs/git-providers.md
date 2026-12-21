@@ -24,15 +24,15 @@ host downgrade protection, separate from server/host wire compatibility.
 
 ## Add an installed provider
 
-Install a Python package in the Omnigent host environment with an entry point:
+Install a Python package in the Pantheon host environment with an entry point:
 
 ```toml
-[project.entry-points."omnigent.git_providers"]
+[project.entry-points."pantheon.git_providers"]
 example = "example_forge:PROVIDER"
 ```
 
 The entry point exposes a descriptor object or a zero-argument factory returning
-one. Use the `GitProvider` protocol in `omnigent.git_providers` as the contract:
+one. Use the `GitProvider` protocol in `pantheon.git_providers` as the contract:
 
 - A stable lowercase `id`, a `display_name`, and `default_hosts`.
 - `matches_host(host, instances)`, `parse_remote_url(url, instances)`, and
@@ -46,7 +46,7 @@ A provider can supply `request_name` (such as `"merge request"`) and
 `number_prefix` (such as `"!"`) for shared UI labels. The defaults are
 `"pull request"` and `"#"`.
 
-Discovery runs once per process. Restart Omnigent after installing a provider.
+Discovery runs once per process. Restart Pantheon after installing a provider.
 Built-in IDs cannot be overridden. Duplicate IDs, invalid descriptors, and
 broken imports are logged and skipped so other providers remain available.
 
@@ -58,8 +58,8 @@ others. Selecting a particular request reads that request independently of the
 checkout, and removing a request prevents discovery from adding it again.
 
 Providers should recognize their public hosts and the instances in their CLI's
-existing login configuration without requiring Omnigent settings.
-`OMNIGENT_GIT_PROVIDER_<ID>_HOSTS` optionally adds comma-separated instances.
+existing login configuration without requiring Pantheon settings.
+`PANTHEON_GIT_PROVIDER_<ID>_HOSTS` optionally adds comma-separated instances.
 Providers decide how those instances map to their URLs and authentication.
 GitHub also recognizes `GH_HOST` and the signed-in hosts in the gh CLI config.
 Existing GitHub Enterprise pull request URLs retain their parsing behavior.

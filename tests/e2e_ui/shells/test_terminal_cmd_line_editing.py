@@ -356,8 +356,8 @@ def test_option_right_moves_forward_a_word_on_macos(
 
 
 def _capture_shell_both_schemes(page: Page, name: str) -> None:
-    """Save the shell as ``name``-light/-dark.png under OMNIGENT_E2E_CAPTURES, when it's set."""
-    target = os.environ.get("OMNIGENT_E2E_CAPTURES")
+    """Save the shell as ``name``-light/-dark.png under PANTHEON_E2E_CAPTURES, when it's set."""
+    target = os.environ.get("PANTHEON_E2E_CAPTURES")
     if not target:
         return
     shell = (

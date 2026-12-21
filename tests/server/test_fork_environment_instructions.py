@@ -9,24 +9,24 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.runner import session_instructions as runner_instructions
-from omnigent.runner.session_init_protocol import (
+from pantheon.entities import Conversation
+from pantheon.runner import session_instructions as runner_instructions
+from pantheon.runner.session_init_protocol import (
     SESSION_INIT_PAYLOAD_KEY,
     parse_runner_session_init_envelope,
 )
-from omnigent.server import session_instructions
-from omnigent.server.fork_environment_instructions import (
+from pantheon.server import session_instructions
+from pantheon.server.fork_environment_instructions import (
     FORK_ENVIRONMENT_INSTRUCTIONS,
     ForkEnvironmentInstructionsProvider,
 )
-from omnigent.stores.conversation_store import (
+from pantheon.stores.conversation_store import (
     FORK_SOURCE_LABEL_KEY,
     SIDE_CHAT_LABEL_KEY,
     SIDE_CHAT_SOURCE_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
 from tests.server.test_factory_instructions import _app_without_factory, _init_body, _launch_text
 
 
@@ -191,7 +191,7 @@ async def test_the_server_sends_the_guidance_to_a_fork_s_native_launch(
     async def no_memory(*_args: object, workspace: object = None) -> str:
         return ""
 
-    monkeypatch.setattr("omnigent.runner.native.orchestration.memory_startup_guidance", no_memory)
+    monkeypatch.setattr("pantheon.runner.native.orchestration.memory_startup_guidance", no_memory)
     monkeypatch.setattr(runner_instructions, "_latest", {})
     # The initializer needs the agent and runner a bound session has.
     moved, in_place = (

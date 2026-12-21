@@ -13,29 +13,29 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.entities.conversation import RUNTIME_MESSAGE_ORIGIN
-from omnigent.harnesses.claude_native.bridge import read_transcript_items_since
-from omnigent.harnesses.claude_native.forwarder import _external_conversation_item_event
-from omnigent.harnesses.claude_native.main import _claude_transcript_records_from_session_items
-from omnigent.inner.claude_native_executor import _content_to_text
-from omnigent.inner.native_attachments import framework_notices, framework_text_notice_block
-from omnigent.runner.app import _prompt_wait_expired_failure
-from omnigent.runtime import pending_inputs
-from omnigent.runtime.prompt import (
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.entities.conversation import RUNTIME_MESSAGE_ORIGIN
+from pantheon.harnesses.claude_native.bridge import read_transcript_items_since
+from pantheon.harnesses.claude_native.forwarder import _external_conversation_item_event
+from pantheon.harnesses.claude_native.main import _claude_transcript_records_from_session_items
+from pantheon.inner.claude_native_executor import _content_to_text
+from pantheon.inner.native_attachments import framework_notices, framework_text_notice_block
+from pantheon.runner.app import _prompt_wait_expired_failure
+from pantheon.runtime import pending_inputs
+from pantheon.runtime.prompt import (
     sender_notice,
 )
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.message_sender import runner_message_content, session_sender_context
-from omnigent.server.routes._sessions.orchestration import (
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.message_sender import runner_message_content, session_sender_context
+from pantheon.server.routes._sessions.orchestration import (
     _dispatch_session_event_to_runner_impl,
     _forward_event_to_runner,
     _persist_external_conversation_item,
     _settle_input_only_failure,
 )
-from omnigent.server.schemas import SessionEventInput
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.server.schemas import SessionEventInput
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.server.test_factory_access import _app, _set_opt_in
 from tests.server.test_project_access_provider import ALICE, BOB, _seed_session
@@ -108,7 +108,7 @@ async def test_delivery_names_the_sender_without_changing_typed_text(
     text: str,
 ) -> None:
     app, store, conv, runner, sent = sender_session
-    app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": features})
+    app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": features})
     if not in_project:
         _set_opt_in(db_uri, conv.project_id, enabled=False)
     conv.harness_override = harness
@@ -194,7 +194,7 @@ async def test_retry_does_not_persist_derived_context(
 ) -> None:
     _app, store, conv, runner, sent = sender_session
     conv.harness_override = "openai-agents"
-    from omnigent.stores.session_journal_store import SessionJournalStore
+    from pantheon.stores.session_journal_store import SessionJournalStore
 
     run_id = None
     if workflow_run:
@@ -291,7 +291,7 @@ async def test_history_gate_adds_zero_statements_while_off_and_no_per_message_qu
 ) -> None:
     app, store, conv, _runner, _sent = sender_session
     store.update_conversation(conv.id, harness_override="openai-agents")
-    app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "-factory"})
+    app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "-factory"})
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://server"
     ) as client:
@@ -312,7 +312,7 @@ async def test_history_gate_adds_zero_statements_while_off_and_no_per_message_qu
         assert off.status_code == ordinary.status_code == 200
         assert off.json() == ordinary.json()
         assert disabled == baseline
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
         counts = []
         for total in (1, 20):
             store.append(
@@ -497,7 +497,7 @@ async def test_undelivered_claude_native_message_stores_the_typed_text(
 def test_queued_prompt_never_takes_another_prompts_context(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from omnigent.harnesses.claude_native import hook
+    from pantheon.harnesses.claude_native import hook
 
     (tmp_path / "pending_framework_context.prompt").write_text("from bob", encoding="utf-8")
     (tmp_path / "pending_framework_context.txt").write_text(sender_notice(BOB), encoding="utf-8")
@@ -517,9 +517,9 @@ def test_queued_prompt_never_takes_another_prompts_context(
 async def test_claude_native_names_the_sender_only_on_idle_turns(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.inner import claude_native_executor
-    from omnigent.inner.claude_native_executor import ClaudeNativeExecutor
-    from omnigent.server.message_sender import claude_native_content_with_sender
+    from pantheon.inner import claude_native_executor
+    from pantheon.inner.claude_native_executor import ClaudeNativeExecutor
+    from pantheon.server.message_sender import claude_native_content_with_sender
 
     typed_text: list[str] = []
     contexts: list[str | None] = []
@@ -530,7 +530,7 @@ async def test_claude_native_names_the_sender_only_on_idle_turns(
         contexts.append(context.read_text(encoding="utf-8") if context.exists() else None)
 
     monkeypatch.setattr(claude_native_executor, "inject_user_message", type_into_terminal)
-    from omnigent.runtime.harnesses._executor_adapter import (
+    from pantheon.runtime.harnesses._executor_adapter import (
         _join_text_blocks,
         _normalize_message_content,
     )
@@ -552,11 +552,11 @@ async def test_claude_native_names_the_sender_only_on_idle_turns(
 async def test_runtime_origin_is_stamped_reserved_and_retry_safe(
     sender_session: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-    from omnigent.server.auth import LEVEL_EDIT
-    from omnigent.server.routes import sessions as sessions_mod
-    from omnigent.server.routes.sessions import routes_events as events_mod
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+    from pantheon.server.auth import LEVEL_EDIT
+    from pantheon.server.routes import sessions as sessions_mod
+    from pantheon.server.routes.sessions import routes_events as events_mod
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
     from tests.server.helpers import create_test_session
 
     app, store, conv, runner, sent = sender_session
@@ -625,12 +625,12 @@ async def test_runtime_origin_is_stamped_reserved_and_retry_safe(
         assert clash.status_code == 409, clash.text
         # The retry is forwarded under the original item, so the runner dedupes it too.
         assert [event["persisted_item_id"] for event in sent][:1] == [upgrade]
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "-factory"})
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "-factory"})
         assert (await client.post(posts, json=wake("b" * 32), headers=as_runner)).is_success
         assert (await client.post(posts, json=wake("d" * 32), headers=as_runner)).is_success
         assert (await client.post(posts, json=claimed)).is_success
         # Factory back on: history names every stored author, the off-flag claim included.
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
         store.update_conversation(session, harness_override="openai-agents")
         history = (await client.get(f"/v1/sessions/{session}/items")).json()["data"]
     replayed = [row for row in history if row.get("role") == "user" and row.get("created_by")]
@@ -745,7 +745,7 @@ def test_stored_snapshots_cannot_carry_a_sender_notice(
     item_type: str, data: dict[str, Any]
 ) -> None:
     # Compaction snapshots and native items replay as stored, so none may hold a notice.
-    from omnigent.entities.conversation import parse_item_data
+    from pantheon.entities.conversation import parse_item_data
 
     with pytest.raises(ValueError, match="reserved"):
         parse_item_data(item_type, data)
@@ -754,7 +754,7 @@ def test_stored_snapshots_cannot_carry_a_sender_notice(
 # A fresh Claude SDK session replays history: only this turn's sender may be named,
 # not every earlier person's, or the model would read Alice as the current sender.
 def test_claude_sdk_names_only_this_turns_sender() -> None:
-    from omnigent.inner.claude_sdk_executor import _current_turn_notices
+    from pantheon.inner.claude_sdk_executor import _current_turn_notices
 
     alice = runner_message_content([{"type": "input_text", "text": "first"}], ALICE, "claude-sdk")
     bob = runner_message_content([{"type": "input_text", "text": "second"}], BOB, "claude-sdk")
@@ -770,8 +770,8 @@ def test_claude_sdk_names_only_this_turns_sender() -> None:
 # blocks, so a notice there would fail the whole turn.
 @pytest.mark.parametrize("harness", ["pi", "codex", "copilot", "cursor", "antigravity"])
 def test_harnesses_without_notice_support_get_the_message_as_typed(harness: str) -> None:
-    from omnigent.inner.pi_executor import _split_pi_prompt
-    from omnigent.runtime.harnesses._executor_adapter import _normalize_message_content
+    from pantheon.inner.pi_executor import _split_pi_prompt
+    from pantheon.runtime.harnesses._executor_adapter import _normalize_message_content
 
     typed = [{"type": "input_text", "text": "ship it"}]
     delivered = runner_message_content(typed, BOB, harness)
@@ -795,7 +795,7 @@ def test_claude_sdk_spelling_with_underscore_still_names_the_sender() -> None:
 # A /compact control ends the Claude SDK prompt window; a notice from before it
 # must not reach the turn after it.
 def test_claude_sdk_notices_stop_at_compact() -> None:
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor, _current_turn_notices
+    from pantheon.inner.claude_sdk_executor import ClaudeSDKExecutor, _current_turn_notices
 
     alice = runner_message_content([{"type": "input_text", "text": "before"}], ALICE, "claude-sdk")
     compact = runner_message_content(

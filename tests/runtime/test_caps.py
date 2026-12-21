@@ -1,4 +1,4 @@
-"""Tests for omnigent.runtime.caps."""
+"""Tests for pantheon.runtime.caps."""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ from unittest.mock import Mock, sentinel
 
 import pytest
 
-from omnigent import runtime, terminals
-from omnigent.runtime import _globals
-from omnigent.runtime.caps import RuntimeCaps
-from omnigent.spec.types import ExecutorSpec
+from pantheon import runtime, terminals
+from pantheon.runtime import _globals
+from pantheon.runtime.caps import RuntimeCaps
+from pantheon.spec.types import ExecutorSpec
 
 
 class _ObservedLock:
@@ -184,14 +184,14 @@ def test_runner_caps_path_imports_no_db() -> None:
     Runs in a subprocess so the check observes a pristine interpreter.
     """
     code = (
-        "from omnigent.runtime import get_caps, set_remote_routing_available; "
+        "from pantheon.runtime import get_caps, set_remote_routing_available; "
         "get_caps(); "
         "set_remote_routing_available(True); "
         "import sys; "
         "heavy = [m for m in sys.modules "
         "if m == 'sqlalchemy' or m.startswith('sqlalchemy.') "
-        "or m == 'omnigent.db' or m.startswith('omnigent.db.') "
-        "or m.startswith('omnigent.server')]; "
+        "or m == 'pantheon.db' or m.startswith('pantheon.db.') "
+        "or m.startswith('pantheon.server')]; "
         "assert not heavy, f'runner caps path imported {heavy}'"
     )
     subprocess.run([sys.executable, "-c", code], check=True)

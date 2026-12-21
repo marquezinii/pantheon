@@ -32,7 +32,7 @@ import type { AgentBundleInput, MCPServerInput } from "@/lib/agentBundle";
  */
 const DEFAULT_HARNESS = Object.keys(BRAIN_HARNESS_LABELS)[0];
 
-/** The server's rule for agent names (`omnigent/spec/validator.py`). */
+/** The server's rule for agent names (`pantheon/spec/validator.py`). */
 const AGENT_NAME_PATTERN = /^[a-zA-Z0-9_-]+$/;
 
 /** A single MCP server row in the form. */

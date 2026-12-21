@@ -72,7 +72,7 @@ function isMacChromeBridge(value: unknown): value is MacChromeBridge {
 
 export function macChromeBridge(): MacChromeBridge | null {
   if (typeof window === "undefined") return null;
-  const desktop = (window as { omnigentDesktop?: { macChrome?: unknown } }).omnigentDesktop;
+  const desktop = (window as { pantheonDesktop?: { macChrome?: unknown } }).pantheonDesktop;
   const candidate = desktop?.macChrome;
   return isMacChromeBridge(candidate) ? candidate : null;
 }

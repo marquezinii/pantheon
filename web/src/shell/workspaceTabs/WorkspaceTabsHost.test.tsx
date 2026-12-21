@@ -108,7 +108,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop;
   resetWorkspaceTabsSessionsForTests();
   window.localStorage.clear();
 });
@@ -225,7 +225,7 @@ describe("WorkspaceTabsHost", () => {
   describe("a focused browser page's app chords", () => {
     function desktopBridge() {
       const browserSetForwardedChords = vi.fn().mockResolvedValue({ ok: true });
-      (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = {
+      (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = {
         kind: "electron",
         browserSetForwardedChords,
         onBrowserForwardedInput: () => () => {},

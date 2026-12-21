@@ -17,14 +17,14 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.server.helpers import build_agent_bundle, create_test_agent
 
 pytestmark = pytest.mark.asyncio
@@ -38,12 +38,12 @@ ADMIN = "root@example.com"
 def _multi_user(monkeypatch: pytest.MonkeyPatch) -> None:
     """Force multi-user semantics for the owner gate.
 
-    The shared test harness sets ``OMNIGENT_LOCAL_SINGLE_USER`` (loopback
+    The shared test harness sets ``PANTHEON_LOCAL_SINGLE_USER`` (loopback
     single-user), which intentionally bypasses the owner check because there
     is no second identity. These tests model a deployed multi-user server, so
     turn the marker off for the modules that read it.
     """
-    from omnigent.server.routes import _auth_helpers
+    from pantheon.server.routes import _auth_helpers
 
     monkeypatch.setattr(_auth_helpers, "local_single_user_enabled", lambda: False)
 
@@ -51,7 +51,7 @@ def _multi_user(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture()
 def auth_app(runtime_init: None, db_uri: str, tmp_path: Path) -> FastAPI:
     """App with a permission store + header auth provider enabled."""
-    from omnigent.server.auth import UnifiedAuthProvider
+    from pantheon.server.auth import UnifiedAuthProvider
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
@@ -129,8 +129,8 @@ async def test_owner_can_update_bundle_and_mcp(auth_client: httpx.AsyncClient) -
     [
         {"terminal_launch_args": []},
         {"permission_mode": "default"},
-        {"labels": {"omnigent.codex_native.bypass_sandbox": "1"}},
-        {"labels": {"omnigent.codex_native.bypass_sandbox": "0"}},
+        {"labels": {"pantheon.codex_native.bypass_sandbox": "1"}},
+        {"labels": {"pantheon.codex_native.bypass_sandbox": "0"}},
     ],
     ids=["launch-args", "permission-mode", "sandbox-bypass", "sandbox-enforced"],
 )
@@ -158,7 +158,7 @@ async def test_only_owner_can_update_terminal_launch_args(
     assert response.status_code == 200, response.text
     assert response.json()["terminal_launch_args"] == ["--verbose"]
     assert response.json()["title"] == "Owner title"
-    assert "omnigent.codex_native.bypass_sandbox" not in response.json()["labels"]
+    assert "pantheon.codex_native.bypass_sandbox" not in response.json()["labels"]
     response = await auth_client.patch(path, json={"title": "Changed title"}, headers=shared)
     assert response.status_code == (403 if level == LEVEL_READ else 200), response.text
     response = await auth_client.patch(
@@ -174,12 +174,12 @@ async def test_only_owner_can_update_terminal_launch_args(
     for value in ("1", "0"):
         response = await auth_client.patch(
             path,
-            json={"labels": {"omnigent.codex_native.bypass_sandbox": value}},
+            json={"labels": {"pantheon.codex_native.bypass_sandbox": value}},
             headers=owner,
         )
         assert response.status_code == 200, response.text
         response = await auth_client.get(path, headers=owner)
-        assert response.json()["labels"]["omnigent.codex_native.bypass_sandbox"] == value
+        assert response.json()["labels"]["pantheon.codex_native.bypass_sandbox"] == value
 
 
 @pytest.mark.parametrize(
@@ -192,7 +192,7 @@ async def test_only_owner_can_change_codex_approval_mode(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Approval mode needs ownership even in a mixed PATCH on a Codex session."""
-    from omnigent.server.routes._sessions.helpers import _RunnerForwardResult
+    from pantheon.server.routes._sessions.helpers import _RunnerForwardResult
 
     forwarded: list[dict[str, object]] = []
 
@@ -202,7 +202,7 @@ async def test_only_owner_can_change_codex_approval_mode(
 
     # Isolate the external runner; keep authorization, persistence, and mode confirmation real.
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._forward_session_change_to_runner", forward
+        "pantheon.server.routes.sessions._forward_session_change_to_runner", forward
     )
     agent = await create_test_agent(auth_client, name="shared-approval", user=ALICE)
     session_id = agent["_session_id"]
@@ -211,14 +211,14 @@ async def test_only_owner_can_change_codex_approval_mode(
     # create route does for its built-in agent.
     SqlAlchemyConversationStore(db_uri).set_labels(
         session_id,
-        {"omnigent.ui": "terminal", "omnigent.wrapper": "codex-native-ui"},
+        {"pantheon.ui": "terminal", "pantheon.wrapper": "codex-native-ui"},
     )
     await _share_editor(auth_client, session_id, ALICE, BOB, level)
     owner = {"X-Forwarded-Email": ALICE}
     shared = {"X-Forwarded-Email": BOB}
     before = await auth_client.get(path, headers=owner)
     assert before.status_code == 200, before.text
-    assert before.json()["labels"]["omnigent.wrapper"] == "codex-native-ui"
+    assert before.json()["labels"]["pantheon.wrapper"] == "codex-native-ui"
     original_title = before.json()["title"]
 
     response = await auth_client.patch(
@@ -231,7 +231,7 @@ async def test_only_owner_can_change_codex_approval_mode(
     after_denial = await auth_client.get(path, headers=owner)
     assert after_denial.status_code == 200, after_denial.text
     assert after_denial.json()["title"] == original_title
-    assert "omnigent.codex_native.approval_mode" not in after_denial.json()["labels"]
+    assert "pantheon.codex_native.approval_mode" not in after_denial.json()["labels"]
     assert forwarded == []
 
     owner_update = await auth_client.patch(
@@ -241,7 +241,7 @@ async def test_only_owner_can_change_codex_approval_mode(
     )
     assert owner_update.status_code == 200, owner_update.text
     assert owner_update.json()["title"] == "Owner title"
-    assert owner_update.json()["labels"]["omnigent.codex_native.approval_mode"] == "full-access"
+    assert owner_update.json()["labels"]["pantheon.codex_native.approval_mode"] == "full-access"
     assert forwarded == [{"type": "codex_approval_mode_change", "approval_mode": "full-access"}]
 
 
@@ -445,7 +445,7 @@ async def test_legacy_null_owner_is_admin_only(
     """
     import sqlalchemy as sa
 
-    from omnigent.db.utils import get_or_create_engine
+    from pantheon.db.utils import get_or_create_engine
 
     agent = await create_test_agent(auth_client, name="legacy-agent", user=ALICE)
     alice_session = agent["_session_id"]

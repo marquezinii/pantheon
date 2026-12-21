@@ -155,10 +155,10 @@ describe("the window's allowance", () => {
 describe("formatRowReadAhead", () => {
   it("names the trigger and what it did, and nothing about the pull request", () => {
     expect(formatRowReadAhead({ trigger: "pointer", outcome: "started", reads: 2 })).toBe(
-      "[omnigent] pull request row read ahead trigger=pointer outcome=started reads=2",
+      "[pantheon] pull request row read ahead trigger=pointer outcome=started reads=2",
     );
     expect(formatRowReadAhead({ trigger: "keyboard", outcome: "capped", reads: 0 })).toBe(
-      "[omnigent] pull request row read ahead trigger=keyboard outcome=capped reads=0",
+      "[pantheon] pull request row read ahead trigger=keyboard outcome=capped reads=0",
     );
   });
 });

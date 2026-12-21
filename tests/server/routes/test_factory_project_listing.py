@@ -12,9 +12,9 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.server.feature_flags import Feature, FeatureFlags
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.server.feature_flags import Feature, FeatureFlags
 from tests._helpers.statements import recorded_statements
 from tests.server.test_factory_lifecycle import FACTORY_TABLES
 from tests.server.test_project_access_provider import _PROVIDER_METHODS, ALICE, _build_app

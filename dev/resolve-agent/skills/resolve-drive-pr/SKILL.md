@@ -25,7 +25,7 @@ A draft proposal with an unresolved design choice follows `resolve-publish`'s
 incomplete handoff exception. Do not enter this readiness loop or promote the
 draft just to satisfy `review_cycle.py`.
 
-When `.omnigent/pr-gate.json` exists, use the checked-publication commands in
+When `.pantheon/pr-gate.json` exists, use the checked-publication commands in
 `resolve-publish` for all PR writes, including replies to findings. CI's
 instructions govern reviewer outages and review budgets. Do not use the direct
 write, approval, fork takeover, or token-recovery recipes in this mode.
@@ -54,7 +54,7 @@ head automatically.
 fix commits freely. On the **review path** the PR is someone else's; whether you
 can land a fix depends on where its branch lives:
 
-- **In-repo PR branch** (the head branch is on `omnigent-ai/omnigent`, not a fork)
+- **In-repo PR branch** (the head branch is on `marquezinii/pantheon`, not a fork)
   → you have write access. Push fixes the same as the author path, then re-check.
   Say in your review comments that you pushed, so the author isn't surprised.
 - **Fork PR** (the head branch is on a contributor's fork, `head.repo.fork ==
@@ -63,11 +63,11 @@ can land a fix depends on where its branch lives:
   `maintainerCanModify`, `headRepositoryOwner`, `headRepository`, and
   `headRefName` from `gh pr view`.
   - If `maintainerCanModify` is true and
-    `git config --get omnigent.forkPushTokenFile` names a readable file, preserve
+    `git config --get pantheon.forkPushTokenFile` names a readable file, preserve
     the contributor's branch. Keep the App token exported as `GH_TOKEN` for all
     visible actions. For the push only, use CI's credential-isolating helper:
     ```bash
-    omnigent-push-fork --repo <owner>/<repo> --branch <head-branch>
+    pantheon-push-fork --repo <owner>/<repo> --branch <head-branch>
     ```
     The helper uses `GIT_ASKPASS`, clears the checkout's App-token extraheader
     only for that push, and keeps the maintainer token out of command arguments,

@@ -38,7 +38,7 @@ def _open_file_tabs(
     ]
     encoded_state = json.dumps(json.dumps(state))
     page.add_init_script(
-        f"localStorage.setItem('omnigent:session-workspace-state', {encoded_state});"
+        f"localStorage.setItem('pantheon:session-workspace-state', {encoded_state});"
     )
     page.set_viewport_size({"width": 1800, "height": 1000})
     page.goto(f"{seeded_session.contract.base_url}/c/{seeded_session.session_id}")
@@ -110,7 +110,7 @@ def test_workspace_tab_overflow(page: Page, seeded_session: BrowserSession, widt
     expect(page.get_by_role("menuitem", name=paths[0], exact=True)).to_have_attribute(
         "aria-current", "true"
     )
-    page.screenshot(path=f"/tmp/omnigent-tab-picker-{width}.png")
+    page.screenshot(path=f"/tmp/pantheon-tab-picker-{width}.png")
     page.get_by_role("menuitem", name=paths[-1], exact=True).click()
     expect(page.locator('[data-testid="file-viewer"]:visible')).to_contain_text(
         f"Panel {len(paths) - 1}"
@@ -132,7 +132,7 @@ def test_workspace_tab_overflow(page: Page, seeded_session: BrowserSession, widt
             return visibleWidth >= Math.min(a.width, v.width) - 1;
         }"""
     )
-    page.screenshot(path=f"/tmp/omnigent-tabs-{width}.png")
+    page.screenshot(path=f"/tmp/pantheon-tabs-{width}.png")
 
     # Resize through fullscreen and back with the last tab selected.
     toolbar.get_by_role("button", name="Full screen", exact=True).click()

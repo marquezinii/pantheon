@@ -2,9 +2,9 @@
 
 Only Responses replies are mocked. The installed Codex binary supplies the
 catalog, runs its app-server and TUI, and sends the recorded HTTP requests.
-Set ``OMNIGENT_TEST_CODEX_STANDARD_MODEL`` to change the low..xhigh model,
-``OMNIGENT_TEST_CODEX_EXTENDED_MODEL`` for max/ultra, and
-``OMNIGENT_TEST_CODEX_SWITCH_MODEL`` for a different default effort.
+Set ``PANTHEON_TEST_CODEX_STANDARD_MODEL`` to change the low..xhigh model,
+``PANTHEON_TEST_CODEX_EXTENDED_MODEL`` for max/ultra, and
+``PANTHEON_TEST_CODEX_SWITCH_MODEL`` for a different default effort.
 All replies stay on the local mock server, including with these overrides.
 Run with ``uv run --no-sync pytest tests/e2e/test_codex_native_supported_efforts_e2e.py -v -s``.
 """
@@ -31,8 +31,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native.app_server import client_for_transport
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_native.app_server import client_for_transport
+from pantheon.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     read_bridge_state,
     read_bridge_state_result,
@@ -42,9 +42,9 @@ from tests._helpers.native_session import create_native_session
 from tests._helpers.server_runner import ServerRunner, server_runner
 
 # Keep capability roles explicit: substituting a model must preserve the assertions.
-_STANDARD_MODEL = os.environ.get("OMNIGENT_TEST_CODEX_STANDARD_MODEL", "gpt-5.5")
-_EXTENDED_MODEL = os.environ.get("OMNIGENT_TEST_CODEX_EXTENDED_MODEL", "gpt-6-sol")
-_SWITCH_MODEL = os.environ.get("OMNIGENT_TEST_CODEX_SWITCH_MODEL", "gpt-5.6-sol")
+_STANDARD_MODEL = os.environ.get("PANTHEON_TEST_CODEX_STANDARD_MODEL", "gpt-5.5")
+_EXTENDED_MODEL = os.environ.get("PANTHEON_TEST_CODEX_EXTENDED_MODEL", "gpt-6-sol")
+_SWITCH_MODEL = os.environ.get("PANTHEON_TEST_CODEX_SWITCH_MODEL", "gpt-5.6-sol")
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -59,7 +59,7 @@ def test_terminal_only_work_survives_runner_inactivity(codex_effort_rig: _Rig) -
         rig.stack.runner = None
         rig.stack.start_runner(cwd=_REPO_ROOT, env=rig.runner_env)
         session.ensure_terminal(rig)
-        runner_log = max((rig.stack.runner_home / ".omnigent/logs/runner").glob("*.log"))
+        runner_log = max((rig.stack.runner_home / ".pantheon/logs/runner").glob("*.log"))
         assert "Runner session initialization started" not in runner_log.read_text()
         marker = f"TERMINAL_ONLY_{uuid.uuid4().hex}"
         _json(rig.model.post("/mock/reset"))
@@ -334,9 +334,9 @@ class _Rig:
             if any(
                 os.environ.get(name) == model
                 for name in (
-                    "OMNIGENT_TEST_CODEX_STANDARD_MODEL",
-                    "OMNIGENT_TEST_CODEX_EXTENDED_MODEL",
-                    "OMNIGENT_TEST_CODEX_SWITCH_MODEL",
+                    "PANTHEON_TEST_CODEX_STANDARD_MODEL",
+                    "PANTHEON_TEST_CODEX_EXTENDED_MODEL",
+                    "PANTHEON_TEST_CODEX_SWITCH_MODEL",
                 )
             ):
                 pytest.fail(
@@ -383,7 +383,7 @@ def codex_effort_rig(
         if key in {"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     }
     env = {
-        "OMNIGENT_CONFIG_HOME": str(config),
+        "PANTHEON_CONFIG_HOME": str(config),
         "CODEX_HOME": str(source),
         "TERM": "xterm-256color",
     }
@@ -481,7 +481,7 @@ def _session(rig: _Rig, model: str, effort: str, *, inherited: bool = False) -> 
     )
     session_id = created["session_id"]
     bridge_id = hashlib.sha256(session_id.encode()).hexdigest()[:32]
-    bridge = rig.stack.runner_home / ".omnigent" / "codex-native" / bridge_id
+    bridge = rig.stack.runner_home / ".pantheon" / "codex-native" / bridge_id
     try:
         _json(rig.api.patch(f"/v1/sessions/{session_id}", json={"runner_id": rig.stack.runner_id}))
         session = _Session(session_id, bridge, {})
@@ -876,7 +876,7 @@ def test_fresh_terminal_turn_reports_running_before_first_model_output(
                 json={"key": _STANDARD_MODEL, "responses": [{"text": marker, "block": True}] * 12},
             )
         )
-        logs = rig.stack.runner_home / ".omnigent/logs/runner"
+        logs = rig.stack.runner_home / ".pantheon/logs/runner"
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             if any(

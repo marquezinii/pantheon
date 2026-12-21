@@ -18,16 +18,16 @@ import yaml
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
-from omnigent.db.account_authority import account_authority_scope
-from omnigent.db.utils import builtin_agent_id
-from omnigent.planes.routes import iter_effective_routes, original_route
-from omnigent.runner.policy import RunnerToolPolicyGate
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import proactive_agent
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.app import _ensure_default_agents, _ensure_extra_builtin_agents, create_app
-from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-from omnigent.server.proactive_agent import (
+from pantheon.db.account_authority import account_authority_scope
+from pantheon.db.utils import builtin_agent_id
+from pantheon.planes.routes import iter_effective_routes, original_route
+from pantheon.runner.policy import RunnerToolPolicyGate
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import proactive_agent
+from pantheon.server.accounts_store import SqlAlchemyAccountStore
+from pantheon.server.app import _ensure_default_agents, _ensure_extra_builtin_agents, create_app
+from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+from pantheon.server.proactive_agent import (
     PROACTIVE_AGENT_ID,
     PROACTIVE_AGENT_NAME,
     TIMEZONE_HEADER,
@@ -35,18 +35,18 @@ from omnigent.server.proactive_agent import (
     proactive_task_id,
     request_timezone,
 )
-from omnigent.server.scheduled.scheduler import ScheduledTaskScheduler
-from omnigent.server.seeded_agents import SEEDED_AGENTS_ENV
-from omnigent.spec import load
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-from omnigent.tools.builtins.spaces import SPACE_TOOL_NAMES
+from pantheon.server.scheduled.scheduler import ScheduledTaskScheduler
+from pantheon.server.seeded_agents import SEEDED_AGENTS_ENV
+from pantheon.spec import load
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.tools.builtins.spaces import SPACE_TOOL_NAMES
 from tests.budgets import budget
 from tests.server.helpers import FakeSandboxLauncher
 
@@ -152,7 +152,7 @@ def test_seeded_outside_the_seeded_agents_allowlist(
         agents, artifacts, AgentCache(artifact_store=artifacts, cache_dir=tmp_path / "cache")
     )
 
-    # Not an OMNIGENT_SEEDED_AGENTS suppression; GET /v1/agents hides it separately.
+    # Not an PANTHEON_SEEDED_AGENTS suppression; GET /v1/agents hides it separately.
     assert PROACTIVE_AGENT_NAME not in suppressed
     agent = agents.get(PROACTIVE_AGENT_ID)
     assert agent is not None and agent.name == PROACTIVE_AGENT_NAME
@@ -177,7 +177,7 @@ def test_an_extra_built_in_cannot_take_the_name(
 ) -> None:
     extra = tmp_path / f"{PROACTIVE_AGENT_NAME}.yaml"
     extra.write_text("name: proactive\ninstructions: An operator's agent.\n")
-    monkeypatch.setenv("OMNIGENT_BUILTIN_AGENT_DIRS", str(extra))
+    monkeypatch.setenv("PANTHEON_BUILTIN_AGENT_DIRS", str(extra))
     artifacts = LocalArtifactStore(str(tmp_path / "artifacts"))
     agents = SqlAlchemyAgentStore(db_uri)
 
@@ -389,8 +389,8 @@ _RECIPIENT = "bob@example.com"
 async def sharing_client(db_uri: str, tmp_path: Path) -> AsyncIterator[httpx.AsyncClient]:
     # A permission store takes the automation sharing routes past their 403 (it
     # needs signed-in users), and workflows take run steps past theirs.
-    from omnigent.server.auth import UnifiedAuthProvider
-    from omnigent.server.feature_flags import resolve_feature_flags
+    from pantheon.server.auth import UnifiedAuthProvider
+    from pantheon.server.feature_flags import resolve_feature_flags
 
     app = _app(
         db_uri,
@@ -398,7 +398,7 @@ async def sharing_client(db_uri: str, tmp_path: Path) -> AsyncIterator[httpx.Asy
         enabled=True,
         auth_provider=UnifiedAuthProvider(source="header", local_single_user=False),
         permission_store=SqlAlchemyPermissionStore(db_uri),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": "workflows"}),
+        feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": "workflows"}),
     )
     app.state.seed_builtin_agents()
     async with httpx.AsyncClient(

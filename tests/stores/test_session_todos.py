@@ -6,9 +6,9 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from sqlalchemy import update
 
-from omnigent.db.db_models import SqlConversationMetadata, current_workspace_id, workspace_scope
-from omnigent.native.session_todos import validate_session_todos
-from omnigent.stores.conversation_store import sqlalchemy_store as store_module
+from pantheon.db.db_models import SqlConversationMetadata, current_workspace_id, workspace_scope
+from pantheon.native.session_todos import validate_session_todos
+from pantheon.stores.conversation_store import sqlalchemy_store as store_module
 from tests._helpers.statements import recorded_statements
 
 TODOS = [{"content": "Verify the example", "status": "in_progress", "activeForm": "Verifying"}]
@@ -113,7 +113,7 @@ def test_session_state_writes_read_only_the_shared_state(conversation_store, wri
     assert len(reads) == len(writes) == 1
     for column in SqlConversationMetadata.__table__.columns:
         if column.name not in {"workspace_id", "id", "session_state"}:
-            assert not re.search(rf"omnigent_conversation_metadata\.{column.name}\b", reads[0])
+            assert not re.search(rf"pantheon_conversation_metadata\.{column.name}\b", reads[0])
     if conversation_store._meta_supports_for_update:
         assert "FOR UPDATE" in reads[0]
 

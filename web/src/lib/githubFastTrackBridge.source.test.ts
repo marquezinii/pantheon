@@ -130,7 +130,7 @@ function bypasses(source: string, allowed: ReadonlySet<string> = new Set()): str
       if (FORBIDDEN_EXPORTS.has(use[1]!) && !allowed.has(use[1]!)) found.push(`imports ${use[1]}`);
     }
   }
-  if (/\bomnigentDesktop\b/.test(code)) {
+  if (/\bpantheonDesktop\b/.test(code)) {
     for (const member of FORBIDDEN_MEMBERS) {
       if (allowed.has(member)) continue;
       if (new RegExp(String.raw`\b${member}\b`).test(code))
@@ -215,7 +215,7 @@ describe("calls to this Mac's shell for pull requests", () => {
       bypasses(`import * as bridge from "@/lib/nativeBridge";\nbridge.githubFastTrackQuery("x");`),
     ).toEqual(["imports githubFastTrackQuery"]);
     expect(
-      bypasses(`const api = (window as any).omnigentDesktop;\napi.codeHostQuery({});`),
+      bypasses(`const api = (window as any).pantheonDesktop;\napi.codeHostQuery({});`),
     ).toEqual(["reads codeHostQuery off the window"]);
   });
 
@@ -226,6 +226,6 @@ describe("calls to this Mac's shell for pull requests", () => {
         `import { type CodeHostQueryRequest, featureFlagBridge } from "@/lib/nativeBridge";`,
       ),
     ).toEqual([]);
-    expect(bypasses(`const tabs = (window as any).omnigentDesktop?.browserTabs;`)).toEqual([]);
+    expect(bypasses(`const tabs = (window as any).pantheonDesktop?.browserTabs;`)).toEqual([]);
   });
 });

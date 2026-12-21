@@ -9,7 +9,7 @@ import {
   onBrowserFlagDefinitionsChange,
 } from "@/lib/browserFlagDefinitions";
 
-export const BROWSER_FLAG_OVERRIDES_KEY = "omnigent.browserFeatureFlagOverrides.v1";
+export const BROWSER_FLAG_OVERRIDES_KEY = "pantheon.browserFeatureFlagOverrides.v1";
 
 /** The choices this browser made, by flag name; a flag that isn't listed is Automatic. */
 export type BrowserFlagOverrides = Readonly<Record<string, boolean>>;

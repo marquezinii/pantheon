@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // Sessions here were created with the advanced browser tools.
 vi.mock("@/lib/sessionsApi", () => ({
-  getSessionSlim: async (id: string) => ({ id, labels: { "omnigent.browser_agent_tools": "on" } }),
+  getSessionSlim: async (id: string) => ({ id, labels: { "pantheon.browser_agent_tools": "on" } }),
 }));
 import { emitBrowserActionRequest } from "@/lib/browserActionBus";
 import { writeOpenLinksInApp } from "@/lib/linkOpenPreferences";
@@ -44,13 +44,13 @@ beforeEach(() => {
     // Main's answers to actions (here, check_page: the page is one agents may open).
     browserPerformAction: vi.fn().mockResolvedValue({ ok: true, result: "{}" }),
   };
-  Object.assign(window, { omnigentDesktop: desktop });
+  Object.assign(window, { pantheonDesktop: desktop });
 });
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  Reflect.deleteProperty(window, "omnigentDesktop");
+  Reflect.deleteProperty(window, "pantheonDesktop");
 });
 
 /** Run a browser_tabs (or other) action as the relay does, with `dispatch`

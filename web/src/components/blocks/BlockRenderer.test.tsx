@@ -200,7 +200,7 @@ describe("BlockRenderer dispatch", () => {
           "Required terminal exited unexpectedly; the session runtime is no longer available.",
           "Terminal diagnostics:",
           "terminal: required-runtime:main",
-          "Last captured terminal output: unavailable. The process exited before Omnigent captured a pane snapshot.",
+          "Last captured terminal output: unavailable. The process exited before Pantheon captured a pane snapshot.",
         ].join("\n"),
       },
     ];
@@ -1441,7 +1441,7 @@ describe("BlockRenderer dispatch", () => {
       kind: "tool",
       itemId: "fc_message",
       execution: {
-        name: "mcp__omnigent__sys_session_message",
+        name: "mcp__pantheon__sys_session_message",
         arguments: { session_id: "s_worker", message: "Reproduce the bug.\n\nList the carts." },
         argsSummary: "",
         callId: "c_message",

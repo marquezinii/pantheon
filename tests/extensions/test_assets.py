@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.extensions import EXTENSION_API_VERSION, ExtensionEntrypoints, ExtensionManifest
-from omnigent.extensions.api import ExtensionPluginState
-from omnigent.extensions.assets import (
+from pantheon.extensions import EXTENSION_API_VERSION, ExtensionEntrypoints, ExtensionManifest
+from pantheon.extensions.api import ExtensionPluginState
+from pantheon.extensions.assets import (
     ASSET_SCRIPT,
     ASSET_STYLES,
     ExtensionAssetError,
@@ -32,7 +32,7 @@ def _manifest(
         display_name="Assets",
         distribution="acme-assets",
         version="1.0.0",
-        requires_omnigent=">=0.11,<1",
+        requires_pantheon=">=0.11,<1",
         extension_api=EXTENSION_API_VERSION,
         entrypoints=ExtensionEntrypoints(browser=browser, browser_css=css),
     )

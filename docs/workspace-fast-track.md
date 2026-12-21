@@ -1,11 +1,11 @@
 # Workspace fast track
 
 The file viewer and the Files tree can read a session's workspace through the
-workspace API (`omnigent/api/workspace/v1alpha1/workspace.proto`) instead of the
+workspace API (`pantheon/api/workspace/v1alpha1/workspace.proto`) instead of the
 REST file routes: file reads (`ReadFile`) and directory listings
 (`ListDirectory`, including the checks for files mentioned in chat). The
 session's host answers every call with one implementation
-(`omnigent/host/workspace_service.py`), whichever route carried it. Its listings
+(`pantheon/host/workspace_service.py`), whichever route carried it. Its listings
 match the runner's REST listings; `tests/runner/test_environment_filesystem.py`
 compares them.
 
@@ -58,7 +58,7 @@ when it can:
 | `ResolveRepositoryContext` | `git` | Remotes leave only as host, owner and repository |
 
 The Git it runs goes through one hardened runner
-(`omnigent/host/workspace_git/runner.py`): a clean environment, configuration
+(`pantheon/host/workspace_git/runner.py`): a clean environment, configuration
 that turns off hooks, fsmonitor, filters, external diff and transports, one
 deadline per call, at most 4 Git processes per host and 2 per repository,
 capped output, and its process group killed and reaped however the call ends.
@@ -72,9 +72,9 @@ scope that is a link or a special file is refused.
 
 | Where       | What                                                                                                    |
 | ----------- | ------------------------------------------------------------------------------------------------------- |
-| Server      | `OMNIGENT_FEATURES=workspace_direct_access,workspace_api_server_access`                                 |
-| Server      | `omnigent[workspace-api]`, for the server API route only. `omnigent[databricks]` includes it.           |
-| Hosts       | `omnigent[workspace-api]`, or `omnigent[databricks]`. A host with it always opens its workspace socket. |
+| Server      | `PANTHEON_FEATURES=workspace_direct_access,workspace_api_server_access`                                 |
+| Server      | `pantheon[workspace-api]`, for the server API route only. `pantheon[databricks]` includes it.           |
+| Hosts       | `pantheon[workspace-api]`, or `pantheon[databricks]`. A host with it always opens its workspace socket. |
 | Desktop app | A release with the workspace socket bridge. Older shells fall back to the server routes.                |
 
 Both flags are off by default and appear in `/v1/info`, which is how the page
@@ -84,7 +84,7 @@ expires, up to five minutes later. Turn off `workspace_api_server_access` to
 stop the server workspace API route. Only `workspace_direct_access` governs
 direct-access tokens.
 
-`omnigent[workspace-api]` adds `connectrpc` and its HTTP client, `pyqwest`.
+`pantheon[workspace-api]` adds `connectrpc` and its HTTP client, `pyqwest`.
 On Linux older than glibc 2.28, `pyqwest` has no prebuilt wheel and builds from
 source with Rust.
 
@@ -95,10 +95,10 @@ source with Rust.
    and only when the host advertises a socket. It returns the host id, the
    socket path on the host's machine and a token valid for five minutes.
 2. The page hands the call to the desktop shell
-   (`window.omnigentDesktop.workspaceSocketRequest`), because pages can't open
+   (`window.pantheonDesktop.workspaceSocketRequest`), because pages can't open
    Unix sockets.
 3. Electron main (`web/electron/src/workspaceSocket.js`) sends it:
-   - to a socket on this machine, if it is `omnigent-workspace-*/workspace.sock`
+   - to a socket on this machine, if it is `pantheon-workspace-*/workspace.sock`
      in a directory only this user can enter;
    - otherwise over SSH (`web/electron/src/workspaceSshForwards.js`), to the
      destination recorded for the host. Main keeps one shared, prompt-free
@@ -153,7 +153,7 @@ source with Rust.
 ## Checking it
 
 - `curl -s <server>/v1/info` lists both flags under `features`.
-- On the host's machine, `ls -d "${TMPDIR:-/tmp}"/omnigent-workspace-*` shows
+- On the host's machine, `ls -d "${TMPDIR:-/tmp}"/pantheon-workspace-*` shows
   the socket directory.
 - In the desktop app's DevTools, open a file. A direct read shows one
   `POST …/workspace/direct-access` and no file request; calls to the desktop
@@ -166,7 +166,7 @@ source with Rust.
 | `ReadFile` instead of a direct read | Direct failed. Electron main logs why in its console. |
 | `not a workspace socket on this machine` in main's log | The host is on another machine, and it has no record and no SSH alias |
 | `SSH alias not allowed or not verified` in main's log | The user chose "Not now", or the alias didn't reach the host |
-| `ReadFile` answers `unimplemented` | The host lacks `omnigent[workspace-api]` or predates the workspace API |
+| `ReadFile` answers `unimplemented` | The host lacks `pantheon[workspace-api]` or predates the workspace API |
 
 ## Not covered yet
 

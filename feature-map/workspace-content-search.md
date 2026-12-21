@@ -20,7 +20,7 @@ Filename search remains in Files.
 - `navigate`: open a result at its line and return to the preserved search;
   switching conversations restores each conversation's query, options and results.
 - `states`: initial, searching, no matches, errors and partial results.
-- `gate`: on by default; `OMNIGENT_FEATURES=-workspace_content_search` hides it.
+- `gate`: on by default; `PANTHEON_FEATURES=-workspace_content_search` hides it.
 
 ## How to get to it (user POV)
 
@@ -58,7 +58,7 @@ Filename search remains in Files.
 Preconditions: leave `workspace_content_search` enabled (the default) on the test
 server, install `rg` on the runner's PATH, and use a session with
 filesystem access and a connected runner. Follow the
-[verification skill](skills/verify-omnigent/SKILL.md).
+[verification skill](skills/verify-pantheon/SKILL.md).
 
 For the tab and picker, put a distinctive phrase on a known line of a
 workspace text file. Search for the phrase, click its result, and confirm that
@@ -80,7 +80,7 @@ File was already open on another query. Press **Open in Search** (Cmd/Ctrl+Enter
 and confirm the sidebar's Search page shows the same search. Select only blank
 lines and confirm the row is gone. Where the session can't search text, confirm
 the menu leaves the row out and keeps its other rows.
-Restart the test server with `OMNIGENT_FEATURES=-workspace_content_search` and
+Restart the test server with `PANTHEON_FEATURES=-workspace_content_search` and
 reload: the tab, picker entry and shortcut should be unavailable.
 
 - Browser navigation through the tab, picker and search shortcut:

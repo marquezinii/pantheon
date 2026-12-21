@@ -95,7 +95,7 @@ for (const copy of [
     const confirm = document.getElementById("confirm");
     const command = document.getElementById("command");
     events.Init({
-      serverUrl: "https://account.databricks.com/omnigent?o=123",
+      serverUrl: "https://account.databricks.com/pantheon?o=123",
       command: "host command",
       reason: copy.reason,
     });
@@ -460,7 +460,7 @@ describe("arca connect console flow", () => {
 
   it("does not share another workspace's in-flight identity", async () => {
     const { world, flow } = flowHarness();
-    const server = "https://account.databricks.com/omnigent?o=123";
+    const server = "https://account.databricks.com/pantheon?o=123";
     const first = flow.run(null, server);
     const win = world.windows[0];
     world.sendFrom(win, "arca-connect:confirm");
@@ -476,7 +476,7 @@ describe("arca connect console flow", () => {
 
   it("signs in under the Connect consent, then retries the identical target only once", async () => {
     const { world, flow } = flowHarness();
-    const url = "https://account.databricks.com/omnigent?o=123";
+    const url = "https://account.databricks.com/pantheon?o=123";
     const result = flow.run(null, url);
     const win = world.windows[0];
     world.ipc.emit("arca-connect:confirm", { sender: { id: 9999 } });
@@ -509,7 +509,7 @@ describe("arca connect console flow", () => {
 
   it("shows a failed sign-in and doesn't retry the host", async () => {
     const { world, flow } = flowHarness();
-    const result = flow.run(null, "https://account.databricks.com/omnigent?o=123");
+    const result = flow.run(null, "https://account.databricks.com/pantheon?o=123");
     const win = world.windows[0];
     world.sendFrom(win, "arca-connect:confirm");
     world.connects[0].finish({ ok: false, authError: true });
@@ -525,7 +525,7 @@ describe("arca connect console flow", () => {
 
   it("cancels remote login without starting a host after a late successful exit", async () => {
     const { world, flow } = flowHarness();
-    const result = flow.run(null, "https://account.databricks.com/omnigent?o=123");
+    const result = flow.run(null, "https://account.databricks.com/pantheon?o=123");
     const win = world.windows[0];
     world.sendFrom(win, "arca-connect:confirm");
     world.connects[0].finish({ ok: false, authError: true });

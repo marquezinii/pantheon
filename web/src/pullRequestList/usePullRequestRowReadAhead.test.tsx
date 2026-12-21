@@ -176,7 +176,7 @@ describe("usePullRequestRowReadAhead", () => {
     await settle();
     expect(asked.toSorted()).toEqual(["files", "patch"]);
     expect(lines).toEqual([
-      "[omnigent] pull request row read ahead trigger=pointer outcome=started reads=2",
+      "[pantheon] pull request row read ahead trigger=pointer outcome=started reads=2",
     ]);
 
     const seen: { files?: unknown; patch?: unknown } = {};
@@ -201,7 +201,7 @@ describe("usePullRequestRowReadAhead", () => {
     await settle();
     expect(asked).toHaveLength(2);
     expect(lines).toEqual([
-      "[omnigent] pull request row read ahead trigger=keyboard outcome=started reads=2",
+      "[pantheon] pull request row read ahead trigger=keyboard outcome=started reads=2",
     ]);
   });
 
@@ -224,7 +224,7 @@ describe("usePullRequestRowReadAhead", () => {
     await settle();
     expect(asked.toSorted()).toEqual(["files", "patch"]);
     expect(lines).toEqual([
-      "[omnigent] pull request row read ahead trigger=pointer outcome=started reads=2",
+      "[pantheon] pull request row read ahead trigger=pointer outcome=started reads=2",
     ]);
   });
 
@@ -276,8 +276,8 @@ describe("usePullRequestRowReadAhead", () => {
     act(() => lists.b!.pointerEnter(OTHER));
     await settle();
     expect(lines).toEqual([
-      "[omnigent] pull request row read ahead trigger=pointer outcome=started reads=2",
-      "[omnigent] pull request row read ahead trigger=pointer outcome=capped reads=0",
+      "[pantheon] pull request row read ahead trigger=pointer outcome=started reads=2",
+      "[pantheon] pull request row read ahead trigger=pointer outcome=capped reads=0",
     ]);
     expect(asked.toSorted()).toEqual(["files", "patch"]);
   });
@@ -321,7 +321,7 @@ describe("usePullRequestRowReadAhead", () => {
     await settle();
     // Held: nothing goes to the host, and the rest takes none of the window's allowance.
     expect(lines.at(-1)).toBe(
-      "[omnigent] pull request row read ahead trigger=pointer outcome=held reads=0",
+      "[pantheon] pull request row read ahead trigger=pointer outcome=held reads=0",
     );
     expect(asked.filter((request) => request.endsWith(`:${OTHER}`))).toEqual([]);
     for (let index = 0; index < ROW_READ_AHEAD_PER_MINUTE - 1; index += 1) {

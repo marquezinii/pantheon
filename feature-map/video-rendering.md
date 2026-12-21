@@ -39,7 +39,7 @@ Preconditions: build this checkout and install its Playwright Chromium. The brow
 - Unsaved edits remain guarded while the workspace is hidden: `tests/browser_ui/files/test_hidden_file_navigation.py::test_hidden_workspace_guards_unsaved_markdown_navigation`.
 - Remote recording, with zero requests before Play: `tests/browser_ui/files/test_video_rendering.py::test_remote_recording_playback`.
 - Failed download: `tests/browser_ui/files/test_video_rendering.py::test_recording_download_failure`.
-- Run `uv run --no-sync pytest tests/browser_ui/files/test_video_rendering.py --browser-ui-skip-build --video=on --output=/tmp/omnigent-video-evidence`.
+- Run `uv run --no-sync pytest tests/browser_ui/files/test_video_rendering.py --browser-ui-skip-build --video=on --output=/tmp/pantheon-video-evidence`.
 - Component checks cover retry, unsupported codecs, cancellation, and object URL cleanup: `pnpm --filter web test src/components/VideoPlayer.test.tsx src/lib/video.test.ts src/components/blocks/ChatMarkdown.fileLinks.test.tsx`.
 - Human check: with a runner online, save a real `demo.mp4` or `demo.webm` in its workspace. Ask the agent to reply with a Markdown link labeled `Screen recording` targeting `demo.webm`. Play, pause, seek, enter fullscreen, and download. Open the same recording from both Explore and Changes. Repeat in the embedded UI and on a mobile device.
 

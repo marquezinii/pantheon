@@ -1,4 +1,4 @@
-"""Tests for :mod:`omnigent.runtime.filesystem_registry`.
+"""Tests for :mod:`pantheon.runtime.filesystem_registry`.
 
 Covers the ``list_changed_files`` merge logic for :class:`AgentEditFilesystemRegistry`
 — specifically the invariant that a file first created in a session keeps status
@@ -22,8 +22,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.runtime import filesystem_registry
-from omnigent.runtime.filesystem_registry import (
+from pantheon.runtime import filesystem_registry
+from pantheon.runtime.filesystem_registry import (
     _CURSOR_PLUMBING_PATHS,
     AgentEditFilesystemRegistry,
     GitFilesystemRegistry,
@@ -166,7 +166,7 @@ def test_ephemeral_files_are_suppressed(registry: AgentEditFilesystemRegistry) -
 
     assert sorted(paths) == [".cursor/rules/style.md", "real_file.md"], (
         f"Expected only the real files, got {paths}. "
-        "Ephemeral artifacts and Omnigent's .cursor plumbing must be suppressed."
+        "Ephemeral artifacts and Pantheon's .cursor plumbing must be suppressed."
     )
     for f in hidden:
         assert registry.get_changed_file(conv_id, f) is None, f
@@ -701,9 +701,9 @@ def test_git_changed_files_suppress_ephemeral_files(tmp_path: Path) -> None:
 
 def test_cursor_plumbing_allowlist_matches_the_launchers(tmp_path: Path, monkeypatch) -> None:
     """The hidden paths are exactly the files the Cursor launchers write into a workspace."""
-    from omnigent.harnesses.cursor_native import bridge
-    from omnigent.inner.cursor_executor import _write_cursor_hooks
-    from omnigent.native import native_policy_hook
+    from pantheon.harnesses.cursor_native import bridge
+    from pantheon.inner.cursor_executor import _write_cursor_hooks
+    from pantheon.native import native_policy_hook
 
     # Stub the launchers' side effects outside the workspace: the relay token
     # dir, the real ~/.cursor config, and credential discovery for the hook wrapper.
@@ -719,7 +719,7 @@ def test_cursor_plumbing_allowlist_matches_the_launchers(tmp_path: Path, monkeyp
     workspace.mkdir()
     bridge.write_mcp_config(workspace, tmp_path / "bridge")
     bridge.write_hooks_config(workspace, tmp_path / "bridge")
-    _write_cursor_hooks(str(workspace), "/opt/omnigent/hook.py", "http://127.0.0.1:6767", "conv_1")
+    _write_cursor_hooks(str(workspace), "/opt/pantheon/hook.py", "http://127.0.0.1:6767", "conv_1")
 
     written = {p.relative_to(workspace).as_posix() for p in workspace.rglob("*") if p.is_file()}
     assert written == _CURSOR_PLUMBING_PATHS, (
@@ -741,7 +741,7 @@ def test_git_list_changed_files_raises_on_timeout(tmp_path: Path, monkeypatch) -
     def _raise_timeout(*_args, **_kwargs):
         raise subprocess.TimeoutExpired(cmd="git status", timeout=5)
 
-    monkeypatch.setattr("omnigent.runtime.filesystem_registry.subprocess.run", _raise_timeout)
+    monkeypatch.setattr("pantheon.runtime.filesystem_registry.subprocess.run", _raise_timeout)
 
     reg = GitFilesystemRegistry(watch_path=tmp_path, git_root=tmp_path)
     with pytest.raises(GitStatusUnavailable, match="timed out"):
@@ -765,7 +765,7 @@ def test_git_list_changed_files_raises_on_nonzero_exit(tmp_path: Path, monkeypat
             stderr=b"fatal: detected dubious ownership in repository",
         )
 
-    monkeypatch.setattr("omnigent.runtime.filesystem_registry.subprocess.run", _nonzero)
+    monkeypatch.setattr("pantheon.runtime.filesystem_registry.subprocess.run", _nonzero)
 
     reg = GitFilesystemRegistry(watch_path=tmp_path, git_root=tmp_path)
     with pytest.raises(GitStatusUnavailable, match="exited 128"):
@@ -785,7 +785,7 @@ def test_git_get_changed_file_raises_on_timeout(tmp_path: Path, monkeypatch) -> 
     def _raise_timeout(*_args, **_kwargs):
         raise subprocess.TimeoutExpired(cmd="git status", timeout=5)
 
-    monkeypatch.setattr("omnigent.runtime.filesystem_registry.subprocess.run", _raise_timeout)
+    monkeypatch.setattr("pantheon.runtime.filesystem_registry.subprocess.run", _raise_timeout)
 
     reg = GitFilesystemRegistry(watch_path=tmp_path, git_root=tmp_path)
     with pytest.raises(GitStatusUnavailable, match="timed out"):
@@ -805,7 +805,7 @@ def test_git_get_changed_file_raises_on_nonzero_exit(tmp_path: Path, monkeypatch
             stderr=b"fatal: detected dubious ownership in repository",
         )
 
-    monkeypatch.setattr("omnigent.runtime.filesystem_registry.subprocess.run", _nonzero)
+    monkeypatch.setattr("pantheon.runtime.filesystem_registry.subprocess.run", _nonzero)
 
     reg = GitFilesystemRegistry(watch_path=tmp_path, git_root=tmp_path)
     with pytest.raises(GitStatusUnavailable, match="exited 128"):
@@ -903,7 +903,7 @@ def _record_git_status_calls(monkeypatch) -> list[list[str]]:
             calls.append(list(argv))
         return real_run(argv, *args, **kwargs)
 
-    monkeypatch.setattr("omnigent.runtime.filesystem_registry.subprocess.run", _record)
+    monkeypatch.setattr("pantheon.runtime.filesystem_registry.subprocess.run", _record)
     return calls
 
 
@@ -1038,10 +1038,10 @@ def test_git_list_changed_files_expands_new_dirs_in_subdir_workspace(
     (tmp_path / "elsewhere" / "new").mkdir(parents=True)
     (tmp_path / "elsewhere" / "new" / "file.txt").write_text("outside\n")
     monkeypatch.setattr(
-        "omnigent.runtime.filesystem_registry._MAXIMUM_EXPANDED_DIRECTORIES", expansion_cap
+        "pantheon.runtime.filesystem_registry._MAXIMUM_EXPANDED_DIRECTORIES", expansion_cap
     )
     monkeypatch.setattr(
-        "omnigent.runtime.filesystem_registry._MAXIMUM_EXPANDED_PATHSPEC_CHARACTERS",
+        "pantheon.runtime.filesystem_registry._MAXIMUM_EXPANDED_PATHSPEC_CHARACTERS",
         character_budget,
         raising=False,
     )
@@ -1254,7 +1254,7 @@ def test_git_list_changed_files_raises_when_the_expansion_fails(
             return subprocess.CompletedProcess(argv, 128, b"", b"fatal: expansion broke")
         return real_run(argv, *args, **kwargs)
 
-    monkeypatch.setattr("omnigent.runtime.filesystem_registry.subprocess.run", _fail_expansion)
+    monkeypatch.setattr("pantheon.runtime.filesystem_registry.subprocess.run", _fail_expansion)
     reg = GitFilesystemRegistry(watch_path=tmp_path, git_root=tmp_path)
 
     # The client message names the exit code; raw stderr stays in the warning log.
@@ -1309,14 +1309,14 @@ def test_git_timeout_seconds_default_and_env_override(monkeypatch) -> None:
     → default, a valid positive value → that value, and invalid/non-positive
     values fall back to the default rather than raising or disabling the cap.
     """
-    monkeypatch.delenv("OMNIGENT_GIT_STATUS_TIMEOUT_SECONDS", raising=False)
+    monkeypatch.delenv("PANTHEON_GIT_STATUS_TIMEOUT_SECONDS", raising=False)
     assert _git_timeout_seconds() == pytest.approx(30.0)
 
-    monkeypatch.setenv("OMNIGENT_GIT_STATUS_TIMEOUT_SECONDS", "90")
+    monkeypatch.setenv("PANTHEON_GIT_STATUS_TIMEOUT_SECONDS", "90")
     assert _git_timeout_seconds() == pytest.approx(90.0)
 
     for bad in ("not-a-number", "0", "-5", ""):
-        monkeypatch.setenv("OMNIGENT_GIT_STATUS_TIMEOUT_SECONDS", bad)
+        monkeypatch.setenv("PANTHEON_GIT_STATUS_TIMEOUT_SECONDS", bad)
         assert _git_timeout_seconds() == pytest.approx(30.0), (
             f"Expected fallback to default for invalid value {bad!r}."
         )
@@ -1330,7 +1330,7 @@ def test_git_list_changed_files_honors_env_timeout(tmp_path: Path, monkeypatch) 
     """
     env = _git_env()
     subprocess.run(["git", "init"], cwd=tmp_path, check=True, capture_output=True, env=env)
-    monkeypatch.setenv("OMNIGENT_GIT_STATUS_TIMEOUT_SECONDS", "42")
+    monkeypatch.setenv("PANTHEON_GIT_STATUS_TIMEOUT_SECONDS", "42")
 
     seen: dict[str, float | None] = {}
 
@@ -1338,7 +1338,7 @@ def test_git_list_changed_files_honors_env_timeout(tmp_path: Path, monkeypatch) 
         seen["timeout"] = kwargs.get("timeout")
         return subprocess.CompletedProcess(args="git", returncode=0, stdout=b"", stderr=b"")
 
-    monkeypatch.setattr("omnigent.runtime.filesystem_registry.subprocess.run", _capture)
+    monkeypatch.setattr("pantheon.runtime.filesystem_registry.subprocess.run", _capture)
 
     reg = GitFilesystemRegistry(watch_path=tmp_path, git_root=tmp_path)
     reg.list_changed_files("any-conv", limit=100)
@@ -1417,7 +1417,7 @@ def test_git_list_changed_files_scopes_git_reads_to_workspace_subdir(
             git_reads.append(list(argv))
         return real_run(argv, *args, **kwargs)
 
-    monkeypatch.setattr("omnigent.runtime.filesystem_registry.subprocess.run", _record)
+    monkeypatch.setattr("pantheon.runtime.filesystem_registry.subprocess.run", _record)
 
     reg = GitFilesystemRegistry(watch_path=workspace, git_root=tmp_path)
     records = {r["path"]: r for r in reg.list_changed_files("any-conv", limit=100)}
@@ -1481,7 +1481,7 @@ def test_git_list_changed_files_shows_workspace_side_of_cross_boundary_renames(
 
 def test_git_common_dir_resolves_linked_worktree(tmp_path: Path) -> None:
     """Resolve the shared Git directory for a linked worktree."""
-    from omnigent.runtime.filesystem_registry import _git_common_dir
+    from pantheon.runtime.filesystem_registry import _git_common_dir
 
     common_dir = tmp_path / "repo" / ".git"
     worktree_git_dir = common_dir / "worktrees" / "feature"
@@ -1655,7 +1655,7 @@ def test_create_filesystem_registry_bogus_git_dir(tmp_path: Path) -> None:
     """
     bogus_home = tmp_path / "home"
     (bogus_home / ".git").mkdir(parents=True)
-    (bogus_home / ".git" / "omnigent-untracked-cache.lock").write_text("", encoding="utf-8")
+    (bogus_home / ".git" / "pantheon-untracked-cache.lock").write_text("", encoding="utf-8")
     workspace = bogus_home / "project"
     workspace.mkdir()
     registry = create_filesystem_registry(workspace)
@@ -2022,17 +2022,17 @@ def test_multi_repo_discovery_bounds_fail_without_partial_results(
         lambda *_args: pytest.fail("discovery must finish before running Git")
     )
     with monkeypatch.context() as patches:
-        patches.setattr("omnigent.runtime.filesystem_registry.time.monotonic", lambda: 0)
+        patches.setattr("pantheon.runtime.filesystem_registry.time.monotonic", lambda: 0)
         if boundary == "entries":
             entry = SimpleNamespace(name="file.txt", is_dir=lambda **_: False)
             patches.setattr(
-                "omnigent.runtime.filesystem_registry.os.scandir",
+                "pantheon.runtime.filesystem_registry.os.scandir",
                 lambda _: nullcontext(iter([entry] * 65_537)),
             )
         elif boundary == "time":
             clock = iter([0, 0.251])
             patches.setattr(
-                "omnigent.runtime.filesystem_registry.time.monotonic", lambda: next(clock)
+                "pantheon.runtime.filesystem_registry.time.monotonic", lambda: next(clock)
             )
         with pytest.raises(GitStatusUnavailable, match=r"discovery limit|32 repositories"):
             reader.list_changed_files("session", limit=100)
@@ -2046,7 +2046,7 @@ def test_large_parent_preserves_loose_files_and_discovers_late_repositories(
     reader = MultiRepositoryFilesystemRegistry(tmp_path).with_git_runner(_trusted_test_git)
     reader.record_change("notes.txt", "deleted", "session")
     with monkeypatch.context() as patches:
-        patches.setattr("omnigent.runtime.filesystem_registry.time.monotonic", lambda: 0)
+        patches.setattr("pantheon.runtime.filesystem_registry.time.monotonic", lambda: 0)
         assert [r["path"] for r in reader.list_changed_files("session", limit=100)] == [
             "notes.txt"
         ]
@@ -2417,7 +2417,7 @@ def test_git_untracked_lines_read_past_short_reads(tmp_path: Path, monkeypatch) 
 def test_git_untracked_lines_reserve_reads_before_they_start(tmp_path: Path, monkeypatch) -> None:
     """Failed and grown reads still spend their allowance, so the budget bounds every byte read."""
     monkeypatch.setattr(
-        "omnigent.runtime.filesystem_registry._UNTRACKED_LINES_MAX_TOTAL_BYTES", 20
+        "pantheon.runtime.filesystem_registry._UNTRACKED_LINES_MAX_TOTAL_BYTES", 20
     )
     paths = ["grown.txt", *(f"fails_{index}.txt" for index in range(4))]
     for path in paths:
@@ -2446,7 +2446,7 @@ def test_multi_repo_untracked_lines_share_one_budget_newest_first(
     tmp_path: Path, monkeypatch
 ) -> None:
     """Repositories share the listing's budget, spent on the newest file first."""
-    monkeypatch.setattr("omnigent.runtime.filesystem_registry._UNTRACKED_LINES_MAX_FILES", 1)
+    monkeypatch.setattr("pantheon.runtime.filesystem_registry._UNTRACKED_LINES_MAX_FILES", 1)
     for age, name in enumerate(("beta", "alpha")):
         repo = tmp_path / name
         repo.mkdir()
@@ -2464,11 +2464,11 @@ def test_multi_repo_untracked_lines_share_one_budget_newest_first(
 
 def test_git_untracked_lines_stop_at_the_caps(tmp_path: Path, monkeypatch) -> None:
     """Newest files are read first; per-file, total and file-count caps yield ``None``."""
-    monkeypatch.setattr("omnigent.runtime.filesystem_registry._UNTRACKED_LINES_MAX_FILE_BYTES", 10)
+    monkeypatch.setattr("pantheon.runtime.filesystem_registry._UNTRACKED_LINES_MAX_FILE_BYTES", 10)
     monkeypatch.setattr(
-        "omnigent.runtime.filesystem_registry._UNTRACKED_LINES_MAX_TOTAL_BYTES", 15
+        "pantheon.runtime.filesystem_registry._UNTRACKED_LINES_MAX_TOTAL_BYTES", 15
     )
-    monkeypatch.setattr("omnigent.runtime.filesystem_registry._UNTRACKED_LINES_MAX_FILES", 2)
+    monkeypatch.setattr("pantheon.runtime.filesystem_registry._UNTRACKED_LINES_MAX_FILES", 2)
     _init_git_with_commit(tmp_path, "committed.py", "x\n")
     # Newest first: over the per-file cap, read, over the remaining total
     # budget, read, then past the file-count cap.
@@ -2550,7 +2550,7 @@ def test_git_line_counts_numstat_failure_degrades_but_status_intact(
             raise subprocess.TimeoutExpired(cmd="git diff --numstat", timeout=5)
         return real_run(argv, *args, **kwargs)
 
-    monkeypatch.setattr("omnigent.runtime.filesystem_registry.subprocess.run", _fail_numstat)
+    monkeypatch.setattr("pantheon.runtime.filesystem_registry.subprocess.run", _fail_numstat)
 
     [rec] = reg.list_changed_files("any-conv", limit=100)
     assert rec["status"] == "modified"
@@ -2655,7 +2655,7 @@ def partial_clone_missing_tree(
     """A sparse checkout with a missing tree object and a configured remote."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    monkeypatch.delenv("OMNIGENT_GIT_READS_ALLOW_FETCH", raising=False)
+    monkeypatch.delenv("PANTHEON_GIT_READS_ALLOW_FETCH", raising=False)
     marker = tmp_path / "upload-pack-ran"
     upload_pack = tmp_path / "upload-pack.sh"
     upload_pack.write_text(f"#!/bin/sh\necho ran > '{marker}'\nexit 1\n")
@@ -2710,7 +2710,7 @@ def test_operator_switch_lets_reads_fetch_again(
 ) -> None:
     """The opt-out allows the configured remote to run."""
     repo, marker = partial_clone_missing_tree
-    monkeypatch.setenv("OMNIGENT_GIT_READS_ALLOW_FETCH", "1")
+    monkeypatch.setenv("PANTHEON_GIT_READS_ALLOW_FETCH", "1")
 
     GitFilesystemRegistry(repo, repo).list_tracked_files()
 
@@ -2734,10 +2734,10 @@ def test_the_transport_restriction_alone_stops_the_fetch(
 
 def test_the_no_fetch_opt_out_reaches_spawned_runners() -> None:
     """The host filters a runner's env through an allowlist; the opt-out must pass it."""
-    from omnigent.host.connect import _build_runner_env
+    from pantheon.host.connect import _build_runner_env
 
     env = _build_runner_env(
-        {"OMNIGENT_GIT_READS_ALLOW_FETCH": "1"},
+        {"PANTHEON_GIT_READS_ALLOW_FETCH": "1"},
         server_url="https://example.com",
         runner_id="runner_git_reads",
         binding_token="binding-token",
@@ -2745,7 +2745,7 @@ def test_the_no_fetch_opt_out_reaches_spawned_runners() -> None:
         parent_pid=123,
     )
 
-    assert env["OMNIGENT_GIT_READS_ALLOW_FETCH"] == "1"
+    assert env["PANTHEON_GIT_READS_ALLOW_FETCH"] == "1"
 
 
 @pytest.fixture
@@ -2756,7 +2756,7 @@ def blobless_clone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    monkeypatch.delenv("OMNIGENT_GIT_READS_ALLOW_FETCH", raising=False)
+    monkeypatch.delenv("PANTHEON_GIT_READS_ALLOW_FETCH", raising=False)
     server = tmp_path / "server"
     server.mkdir()
     (server / "a.txt").write_text("".join(f"{n}\n" for n in range(50)))
@@ -2816,7 +2816,7 @@ def _modified_submodule_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     """A repository whose submodule ``sub`` has a new commit checked out."""
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    monkeypatch.delenv("OMNIGENT_GIT_READS_ALLOW_FETCH", raising=False)
+    monkeypatch.delenv("PANTHEON_GIT_READS_ALLOW_FETCH", raising=False)
     commit = ("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q")
     library = tmp_path / "library"
     library.mkdir()
@@ -2893,7 +2893,7 @@ def test_a_moved_submodule_in_a_blobless_clone_is_told_apart_from_a_missing_blob
     # only the gitlink is no baseline.
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    monkeypatch.delenv("OMNIGENT_GIT_READS_ALLOW_FETCH", raising=False)
+    monkeypatch.delenv("PANTHEON_GIT_READS_ALLOW_FETCH", raising=False)
     commit = ("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q")
     server = tmp_path / "server"
     server.mkdir()
@@ -3018,7 +3018,7 @@ def test_get_changed_file_reason_has_no_git_output(git_failure_workspace: Path) 
 
 
 def test_a_failed_registry_status_gets_the_same_fixed_reason(tmp_path: Path) -> None:
-    from omnigent.host.workspace_git.runner import GitProblem as filesystem_registry_git_problem
+    from pantheon.host.workspace_git.runner import GitProblem as filesystem_registry_git_problem
 
     if shutil.which("git") is None:
         pytest.skip("git is not installed")
@@ -3062,10 +3062,10 @@ def test_registry_verbose_git_errors_are_opt_in(
         return subprocess.CompletedProcess(args, 128, stdout=b"", stderr=b"fatal: sample detail\n")
 
     registry = GitFilesystemRegistry(tmp_path, tmp_path, run_git=run_git)
-    monkeypatch.delenv("OMNIGENT_GIT_READS_VERBOSE_ERRORS", raising=False)
+    monkeypatch.delenv("PANTHEON_GIT_READS_VERBOSE_ERRORS", raising=False)
     with pytest.raises(GitStatusUnavailable, match=r"^git status exited 128$"):
         registry.get_changed_file("conversation", "tracked.txt")
-    monkeypatch.setenv("OMNIGENT_GIT_READS_VERBOSE_ERRORS", "1")
+    monkeypatch.setenv("PANTHEON_GIT_READS_VERBOSE_ERRORS", "1")
     with pytest.raises(
         GitStatusUnavailable, match=r"^git status exited 128: fatal: sample detail$"
     ):

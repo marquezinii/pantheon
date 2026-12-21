@@ -310,15 +310,15 @@ function defaultFetchHandler(input: RequestInfo | URL, init?: RequestInit): Resp
       }
     }
     if ("collaboration_mode" in body && typeof body.collaboration_mode === "string") {
-      labels["omnigent.codex_native.collaboration_mode"] = body.collaboration_mode;
+      labels["pantheon.codex_native.collaboration_mode"] = body.collaboration_mode;
       sessionLabels.set(sessionId, labels);
     }
     if ("approval_mode" in body && typeof body.approval_mode === "string") {
-      labels["omnigent.codex_native.approval_mode"] = body.approval_mode;
+      labels["pantheon.codex_native.approval_mode"] = body.approval_mode;
       sessionLabels.set(sessionId, labels);
     }
     if ("permission_mode" in body && typeof body.permission_mode === "string") {
-      labels["omnigent.claude_native.permission_mode"] = body.permission_mode;
+      labels["pantheon.claude_native.permission_mode"] = body.permission_mode;
       sessionLabels.set(sessionId, labels);
     }
     return mockResponse({

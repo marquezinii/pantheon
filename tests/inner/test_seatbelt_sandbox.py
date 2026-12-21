@@ -34,9 +34,9 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.sandbox import SandboxPolicy, with_denied_unix_sockets
-from omnigent.inner.seatbelt_sandbox import (
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.sandbox import SandboxPolicy, with_denied_unix_sockets
+from pantheon.inner.seatbelt_sandbox import (
     _DEFAULT_CWD_ALLOW_HIDDEN,
     _DEFAULT_READ_SUBPATHS,
     _SANDBOX_EXEC_PATH,
@@ -238,7 +238,7 @@ def test_resolve_warns_when_cwd_allow_hidden_exposes_git(
         type="caller_process",
         sandbox=OSEnvSandboxSpec(type="darwin_seatbelt", cwd_allow_hidden=allow_hidden),
     )
-    with caplog.at_level("WARNING", logger="omnigent.inner.seatbelt_sandbox"):
+    with caplog.at_level("WARNING", logger="pantheon.inner.seatbelt_sandbox"):
         _make_backend().resolve(spec, Path.cwd())
     assert any(".git" in record.message for record in caplog.records) is warns
 
@@ -274,7 +274,7 @@ def test_resolve_raises_on_non_darwin() -> None:
         type="caller_process",
         sandbox=OSEnvSandboxSpec(type="darwin_seatbelt"),
     )
-    with patch("omnigent.inner.seatbelt_sandbox.sys.platform", "linux"):
+    with patch("pantheon.inner.seatbelt_sandbox.sys.platform", "linux"):
         with pytest.raises(OSError, match="only available on macOS"):
             backend.resolve(spec, Path.cwd())
 
@@ -291,8 +291,8 @@ def test_resolve_raises_when_sandbox_exec_missing() -> None:
         type="caller_process",
         sandbox=OSEnvSandboxSpec(type="darwin_seatbelt"),
     )
-    with patch("omnigent.inner.seatbelt_sandbox.sys.platform", "darwin"):
-        with patch("omnigent.inner.seatbelt_sandbox.shutil.which", return_value=None):
+    with patch("pantheon.inner.seatbelt_sandbox.sys.platform", "darwin"):
+        with patch("pantheon.inner.seatbelt_sandbox.shutil.which", return_value=None):
             with pytest.raises(OSError, match="sandbox-exec"):
                 backend.resolve(spec, Path.cwd())
 
@@ -344,7 +344,7 @@ def _safe_helper_argv(tmp_path: Path) -> list[str]:
         # ``/Users`` (macOS dev).
         interpreter.write_text("#!/usr/bin/env python3\n")
         interpreter.chmod(0o755)
-    return [str(interpreter), "-m", "omnigent.inner.os_env", "helper", "X"]
+    return [str(interpreter), "-m", "pantheon.inner.os_env", "helper", "X"]
 
 
 def test_wrap_launcher_argv_starts_with_sandbox_exec_and_appends_inner_argv(
@@ -566,7 +566,7 @@ def test_profile_scratch_tmpdir_gets_read_and_write_allows(tmp_path: Path) -> No
     import tempfile
 
     sys_tmp = Path(tempfile.gettempdir())
-    scratch = sys_tmp / "omnigent-test-scratch"
+    scratch = sys_tmp / "pantheon-test-scratch"
     policy = _make_policy(tmp_path, write_roots=[scratch])
     profile = _build_profile(policy, tmp_path.resolve(strict=False))
     canonical_scratch = str(scratch.resolve(strict=False))
@@ -724,7 +724,7 @@ def test_profile_network_section_for_active_egress_emits_narrow_allows(
     import tempfile
 
     sys_tmp = Path(tempfile.gettempdir())
-    scratch = sys_tmp / "omnigent-egress-test-scratch"
+    scratch = sys_tmp / "pantheon-egress-test-scratch"
     socket_path = scratch / ".egress.sock"
     policy = _make_policy(
         tmp_path,
@@ -1027,7 +1027,7 @@ def test_ensure_executable_visible_does_not_widen_when_venv_is_under_cwd() -> No
     """
     cwd = Path("/Users/me/proj")
     venv_python = cwd / ".venv" / "bin" / "python3"
-    argv = [str(venv_python), "-m", "omnigent.inner.os_env", "helper"]
+    argv = [str(venv_python), "-m", "pantheon.inner.os_env", "helper"]
     extras = _ensure_executable_visible(argv, cwd)
     assert extras == [], (
         f"Got extra_read_paths={extras!r} for a venv UNDER cwd; "
@@ -1084,7 +1084,7 @@ def test_helper_boots_when_cwd_lives_under_home_regression() -> None:
         pytest.skip("sandbox-exec not on PATH")
 
     home = Path.home()
-    cwd = home / f".omnigent-realpath-regression-{uuid.uuid4().hex}"
+    cwd = home / f".pantheon-realpath-regression-{uuid.uuid4().hex}"
     (cwd / ".venv" / "bin").mkdir(parents=True)
     try:
         # Symlink the test runner's interpreter under cwd. To
@@ -1199,7 +1199,7 @@ def test_helper_boots_when_interpreter_lives_under_home_uv_layout(
         pytest.skip("sandbox-exec not on PATH")
 
     home = Path.home()
-    fake_install_root = home / f".omnigent-uv-layout-regression-{uuid.uuid4().hex}"
+    fake_install_root = home / f".pantheon-uv-layout-regression-{uuid.uuid4().hex}"
     (fake_install_root / "bin").mkdir(parents=True)
     # ``lib/python<X>.<Y>`` is the marker the shape detector keys
     # off; the directory can be empty for the detection check.
@@ -1298,7 +1298,7 @@ def test_sibling_cannot_read_process_arguments(tmp_path: Path, argument_selector
     victim_directory.mkdir()
     sibling_directory = tmp_path / "sibling"
     sibling_directory.mkdir()
-    capability = "http://omnigent:synthetic-proxy-capability@127.0.0.1:1"
+    capability = "http://pantheon:synthetic-proxy-capability@127.0.0.1:1"
     capability_file = victim_directory / "proxy-capability"
     capability_file.write_text(capability)
     capability_file.chmod(0o600)
@@ -1327,7 +1327,7 @@ def test_sibling_cannot_read_process_arguments(tmp_path: Path, argument_selector
                 status = library.sysctl(mib, len(selectors), buffer,
                     ctypes.byref(size), None, 0)
                 result[name] = {'status': status, 'errno': ctypes.get_errno(),
-                    'has_capability': b'HTTPS_PROXY=http://omnigent:synthetic-proxy-capability@'
+                    'has_capability': b'HTTPS_PROXY=http://pantheon:synthetic-proxy-capability@'
                         in buffer.raw[:size.value] if status == 0 else False}
             try:
                 Path(sys.argv[3]).read_bytes()
@@ -1391,11 +1391,11 @@ def test_ensure_executable_visible_two_hop_proxy_finds_cpython_install_root(
     """
     Regression for uv tool-install two-hop symlink layout (issue #3237).
 
-    ``uv tool install omnigent`` creates:
-      ~/.local/share/uv/tools/omnigent/bin/python  →  (proxy symlink)
+    ``uv tool install pantheon`` creates:
+      ~/.local/share/uv/tools/pantheon/bin/python  →  (proxy symlink)
           ~/.local/share/uv/python/cpython-3.12.X-.../bin/python3.12
 
-    The LITERAL path grandparent (``tools/omnigent/``) has no CPython
+    The LITERAL path grandparent (``tools/pantheon/``) has no CPython
     ``lib/`` markers.  The RESOLVED target grandparent
     (``cpython-3.12.X-.../``) does.  Pre-fix, ``_interpreter_install_root``
     was called only on the literal path, returned ``None``, and
@@ -1413,14 +1413,14 @@ def test_ensure_executable_visible_two_hop_proxy_finds_cpython_install_root(
     # Layer 1 — CPython install root (the real target).  Lives under HOME
     # so topmost ancestor is in _UNSAFE_WIDEN_ANCESTORS and the narrow-
     # fallback path is exercised.
-    cpython_root = home / f".omnigent-test-cpython-{uuid.uuid4().hex}"
+    cpython_root = home / f".pantheon-test-cpython-{uuid.uuid4().hex}"
     (cpython_root / "bin").mkdir(parents=True)
     py_major_minor = f"python{sys.version_info[0]}.{sys.version_info[1]}"
     (cpython_root / "lib" / py_major_minor).mkdir(parents=True)
 
     # Layer 2 — tool-venv proxy root (no CPython markers — this is the
     # layout that causes the literal-path check to return None).
-    tool_root = home / f".omnigent-test-tool-{uuid.uuid4().hex}"
+    tool_root = home / f".pantheon-test-tool-{uuid.uuid4().hex}"
     (tool_root / "bin").mkdir(parents=True)
     # Deliberately no lib/python* here.
 
@@ -1732,10 +1732,10 @@ def test_ensure_executable_visible_falls_back_to_install_root_for_uv_layout(
     # ``/tmp/...``. Either way the topmost is a real path on disk.
     topmost_str = "/" + str(install_root).lstrip("/").split("/", 1)[0]
     with patch(
-        "omnigent.inner.seatbelt_sandbox._UNSAFE_WIDEN_ANCESTORS",
+        "pantheon.inner.seatbelt_sandbox._UNSAFE_WIDEN_ANCESTORS",
         frozenset({topmost_str}),
     ):
-        with caplog.at_level("WARNING", logger="omnigent.inner.seatbelt_sandbox"):
+        with caplog.at_level("WARNING", logger="pantheon.inner.seatbelt_sandbox"):
             extras = _ensure_executable_visible(argv, cwd)
 
     assert extras, (
@@ -1797,7 +1797,7 @@ def test_ensure_executable_visible_still_raises_for_non_python_home_layouts(
 
     topmost_str = "/" + str(fake_root).lstrip("/").split("/", 1)[0]
     with patch(
-        "omnigent.inner.seatbelt_sandbox._UNSAFE_WIDEN_ANCESTORS",
+        "pantheon.inner.seatbelt_sandbox._UNSAFE_WIDEN_ANCESTORS",
         frozenset({topmost_str}),
     ):
         with pytest.raises(OSError) as exc:
@@ -1831,7 +1831,7 @@ def test_h4_resolve_root_does_not_expand_env_vars_and_warns(
     emitted so over-broad expansions stand out in logs.
     """
     monkeypatch.setenv("LOG_DIR", "/")
-    with caplog.at_level("WARNING", logger="omnigent.inner.seatbelt_sandbox"):
+    with caplog.at_level("WARNING", logger="pantheon.inner.seatbelt_sandbox"):
         resolved = _resolve_root(tmp_path, "$LOG_DIR/audit")
     # The literal ``$LOG_DIR`` survives — resolved path ends with
     # the unexpanded segment, NOT with ``/audit`` rooted at ``/``.
@@ -1857,7 +1857,7 @@ def test_l5_resolve_root_warns_on_broad_paths(
     ``/var``, …). Not blocked — some legitimate agents need a wide
     grant — but the warning makes the choice auditable in logs.
     """
-    with caplog.at_level("WARNING", logger="omnigent.inner.seatbelt_sandbox"):
+    with caplog.at_level("WARNING", logger="pantheon.inner.seatbelt_sandbox"):
         _resolve_root(tmp_path, "/")
     assert any("near-unrestricted" in record.message for record in caplog.records), (
         "Resolver should warn when a spec path resolves to a "
@@ -2080,7 +2080,7 @@ def test_m7_resolve_warns_when_cwd_allow_hidden_contains_sensitive_dotfile(
             cwd_allow_hidden=[".aws", ".ssh", ".venv"],
         ),
     )
-    with caplog.at_level("WARNING", logger="omnigent.inner.seatbelt_sandbox"):
+    with caplog.at_level("WARNING", logger="pantheon.inner.seatbelt_sandbox"):
         backend.resolve(spec, Path.cwd())
     msgs = " ".join(record.message for record in caplog.records)
     assert ".aws" in msgs and ".ssh" in msgs, (
@@ -2496,7 +2496,7 @@ def test_framework_write_root_dotfiles_not_masked(tmp_path: Path) -> None:
     reset every egress connection. A genuine user write root is still
     scanned.
     """
-    from omnigent.inner.sandbox import with_additional_write_roots
+    from pantheon.inner.sandbox import with_additional_write_roots
 
     cwd = tmp_path / "work"
     cwd.mkdir()
@@ -2538,7 +2538,7 @@ def _uv_style_layout(base: Path) -> tuple[Path, Path, Path]:
     """
     Stage uv's tool-venv → versionless-hop → real-install layout.
 
-    Mirrors what ``uv tool install omnigent`` produces: the tool
+    Mirrors what ``uv tool install pantheon`` produces: the tool
     venv's ``bin/python`` symlinks to a path that traverses the
     version-floating ``cpython-3.12`` directory symlink before
     landing on the real ``cpython-3.12.13`` install. Both roots get
@@ -2556,7 +2556,7 @@ def _uv_style_layout(base: Path) -> tuple[Path, Path, Path]:
     real_exe.chmod(0o755)
     versionless = base / ".local" / "share" / "uv" / "python" / "cpython-3.12-macos"
     versionless.symlink_to("cpython-3.12.13-macos")
-    tool_root = base / ".local" / "share" / "uv" / "tools" / "omnigent"
+    tool_root = base / ".local" / "share" / "uv" / "tools" / "pantheon"
     (tool_root / "bin").mkdir(parents=True)
     (tool_root / "lib" / "python3.12").mkdir(parents=True)
     tool_exe = tool_root / "bin" / "python"
@@ -2581,7 +2581,7 @@ def test_wrap_launcher_argv_grants_uv_versionless_hop_literal(tmp_path: Path) ->
     backend = _make_backend()
     policy = _make_policy(cwd, allow_hidden=[".venv"])
     argv = backend.wrap_launcher_argv(
-        [str(tool_exe), "-m", "omnigent.inner.os_env", "helper", "X"], policy, cwd
+        [str(tool_exe), "-m", "pantheon.inner.os_env", "helper", "X"], policy, cwd
     )
     profile = Path(argv[2]).read_text()
 
@@ -2694,10 +2694,10 @@ def test_wrap_launcher_argv_target_with_unsafe_parent_degrades_not_raises(
     backend = _make_backend()
     policy = _make_policy(cwd, allow_hidden=[".venv"])
     with patch(
-        "omnigent.inner.seatbelt_sandbox._UNSAFE_WIDEN_ANCESTORS",
+        "pantheon.inner.seatbelt_sandbox._UNSAFE_WIDEN_ANCESTORS",
         frozenset({str(fake_home)}),
     ):
-        with caplog.at_level("WARNING", logger="omnigent.inner.seatbelt_sandbox"):
+        with caplog.at_level("WARNING", logger="pantheon.inner.seatbelt_sandbox"):
             argv = backend.wrap_launcher_argv(
                 _safe_helper_argv(cwd), policy, cwd, target=str(binary)
             )
@@ -2772,7 +2772,7 @@ def test_run_launcher_spawn_wrap_private_tmpdir_boots_under_seatbelt(
     import subprocess
     import tempfile
 
-    from omnigent.inner.sandbox import _project_root, create_exec_launcher
+    from pantheon.inner.sandbox import _project_root, create_exec_launcher
 
     if _shutil.which("sandbox-exec") is None:
         pytest.skip("sandbox-exec not on PATH")
@@ -2799,7 +2799,7 @@ def test_run_launcher_spawn_wrap_private_tmpdir_boots_under_seatbelt(
     # would silently fall back to it and mask the bug.) ``.venv`` allowed
     # so the dotfile mask doesn't fight the interpreter symlink
     # convention. The project root is a read root so the inline re-exec
-    # can import ``omnigent.inner`` — in production that import is
+    # can import ``pantheon.inner`` — in production that import is
     # covered by the interpreter install-root grant or by cwd; here cwd
     # is pytest's tmp_path, so grant it explicitly.
     policy = _make_policy(

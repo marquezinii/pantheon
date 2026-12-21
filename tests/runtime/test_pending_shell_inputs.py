@@ -4,7 +4,7 @@ from collections.abc import Iterator
 
 import pytest
 
-from omnigent.runtime import pending_inputs
+from pantheon.runtime import pending_inputs
 
 
 @pytest.fixture(autouse=True)

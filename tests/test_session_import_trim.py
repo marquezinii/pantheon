@@ -12,22 +12,22 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from omnigent.entities import (
+from pantheon.entities import (
     CompactionData,
     ErrorData,
     MessageData,
     NewConversationItem,
     parse_item_data,
 )
-from omnigent.server.routes import imports as imports_module
-from omnigent.session_import import local as local_module
-from omnigent.session_import.local import (
+from pantheon.server.routes import imports as imports_module
+from pantheon.session_import import local as local_module
+from pantheon.session_import.local import (
     IMPORT_MAX_ITEMS,
     IMPORT_TRIMMED_NOTICE_CODE,
     cap_import_items,
     load_local_session,
 )
-from omnigent.session_import.models import SessionReadBudgetError, from_last_compaction
+from pantheon.session_import.models import SessionReadBudgetError, from_last_compaction
 from tests._helpers.claude_compaction import claude_record, retained_compaction_transcript
 
 _CLAUDE_ID = "a1b2c3d4-1234-5678-9abc-def012345670"

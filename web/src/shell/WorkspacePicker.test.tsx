@@ -195,10 +195,10 @@ describe("normalizeTypedPath", () => {
   });
 
   it("expands a tilde-prefixed path against the resolved home", () => {
-    // The user from the bug report typed "~/omnigent"
+    // The user from the bug report typed "~/pantheon"
     // and nothing happened. Now the picker expands it
     // client-side using the resolved home dir.
-    expect(normalizeTypedPath("~/omnigent", "/Users/corey")).toBe("/Users/corey/omnigent");
+    expect(normalizeTypedPath("~/pantheon", "/Users/corey")).toBe("/Users/corey/pantheon");
   });
 
   it("expands a bare tilde to the resolved home", () => {
@@ -294,8 +294,8 @@ describe("resolveWorkspacePath", () => {
     // The reported bug: a "~/…" workspace reads like a real directory but the
     // server never expands ~. Resolving it against home makes it directly
     // submittable without opening the tree browser.
-    expect(resolveWorkspacePath("~/git/omnigent", "/Users/alice")).toBe(
-      "/Users/alice/git/omnigent",
+    expect(resolveWorkspacePath("~/git/pantheon", "/Users/alice")).toBe(
+      "/Users/alice/git/pantheon",
     );
     expect(resolveWorkspacePath("~", "/Users/alice")).toBe("/Users/alice");
   });
@@ -317,7 +317,7 @@ describe("resolveWorkspacePath", () => {
   it("stays null for a tilde path until home resolves, and for unusable input", () => {
     // Home not yet known → the submit stays gated rather than launching a
     // literal "~/…" the server can't use.
-    expect(resolveWorkspacePath("~/git/omnigent", null)).toBeNull();
+    expect(resolveWorkspacePath("~/git/pantheon", null)).toBeNull();
     expect(resolveWorkspacePath("relative/dir", "/Users/alice")).toBeNull();
     expect(resolveWorkspacePath("", "/Users/alice")).toBeNull();
   });
@@ -882,7 +882,7 @@ describe("WorkspacePicker on this machine", () => {
     useDesktopHostIdMock.mockReturnValue("host_local");
     chooseDirectory.mockReset();
     getPathForFile.mockReset();
-    vi.stubGlobal("omnigentDesktop", { kind: "electron", chooseDirectory, getPathForFile });
+    vi.stubGlobal("pantheonDesktop", { kind: "electron", chooseDirectory, getPathForFile });
   });
 
   afterEach(() => {
@@ -953,7 +953,7 @@ describe("WorkspacePicker on this machine", () => {
     // Not default-prevented: the picker didn't claim the drop.
     expect(drop("/Users/corey/projects/app", true)).toBe(true);
 
-    vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+    vi.stubGlobal("pantheonDesktop", { kind: "electron" });
     rerender(
       <WorkspacePicker
         hostId="host_local"

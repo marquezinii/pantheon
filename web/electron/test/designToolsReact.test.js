@@ -39,7 +39,7 @@ afterEach(() => clearInterval(alive));
  * about, and steps out from the heading to its <main>. `hang` never answers.
  */
 // Like the real one, loading it again changes nothing.
-const BRIDGE = `window.omnigentReact || Object.defineProperty(window, "omnigentReact", { value: { version: 1,
+const BRIDGE = `window.pantheonReact || Object.defineProperty(window, "pantheonReact", { value: { version: 1,
   describe: async (el, options) => window.hang ? new Promise(() => {}) : ({
     components: [el.id === "app" ? "App" : "Heading"],
     ...(options && options.brief ? {} : { source: { file: "src/" + el.tagName.toLowerCase() + ".tsx", line: 3 } }),
@@ -98,7 +98,7 @@ function reactPage({ prod = false, react = true, ...options } = {}) {
 const keyOfHeading = async (t) => JSON.parse((await t.ask("hitTest", { x: 1, y: 1 })).result).key;
 // Each lookup marks the element with an attribute of its own (a prefix and the lookup's mark).
 const marked = (el) =>
-  el.getAttributeNames().some((name) => name.startsWith("data-omnigent-react"));
+  el.getAttributeNames().some((name) => name.startsWith("data-pantheon-react"));
 const marks = (t) => [...t.window.document.querySelectorAll("*")].filter(marked).length;
 const NULL = { ok: true, result: "null" };
 
@@ -113,7 +113,7 @@ describe("design tools: React, in the page's own world", () => {
       enclosing: true,
     });
     assert.equal(marks(t), 0, "the element's crossing mark is gone");
-    assert.equal(t.window.omnigentReact, undefined, "the bridge isn't in the tools' world");
+    assert.equal(t.window.pantheonReact, undefined, "the bridge isn't in the tools' world");
     await t.ask("react", { target: { key } });
     assert.equal(
       t.webContents.pageCodes.filter((code) => code === BRIDGE).length,
@@ -121,8 +121,8 @@ describe("design tools: React, in the page's own world", () => {
       "loaded once",
     );
     // React's world never sees the tools' scripts, nor the tools' world React's.
-    assert.ok(t.webContents.codes.every((code) => !code.includes("omnigentReact")));
-    assert.ok(t.webContents.pageCodes.every((code) => !code.includes("omnigentElementByKey")));
+    assert.ok(t.webContents.codes.every((code) => !code.includes("pantheonReact")));
+    assert.ok(t.webContents.pageCodes.every((code) => !code.includes("pantheonElementByKey")));
   });
 
   it("says nothing, and loads nothing, without React or on a production build", async () => {

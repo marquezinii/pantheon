@@ -7,7 +7,7 @@ import {
   writeRichMarkdownPath,
 } from "./markdownDiffPreference";
 
-const STORAGE_KEY = "omnigent.diffReview.richMarkdownFiles";
+const STORAGE_KEY = "pantheon.diffReview.richMarkdownFiles";
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -14,7 +14,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.inner.native_attachments import (
+from pantheon.inner.native_attachments import (
     ATTACHMENT_MARKER_STRIP_PATTERN,
     CAP_FILESYSTEM_ATTACHMENT_DELIVERY,
     CAP_FILESYSTEM_ATTACHMENTS,
@@ -57,7 +57,7 @@ def test_resize_alias_copy_failure_leaves_no_partial_cache(
         raise OSError("disk full")
 
     with monkeypatch.context() as patch:
-        patch.setattr("omnigent.inner.native_attachments.shutil.copyfile", fail_copy)
+        patch.setattr("pantheon.inner.native_attachments.shutil.copyfile", fail_copy)
         assert codex_resize_metadata_path(path, dimensions) == path
     assert list(tmp_path.iterdir()) == [path]
     alias = codex_resize_metadata_path(path, dimensions)
@@ -193,7 +193,7 @@ def test_materialize_attachment_unresolved_file_id_logs_error(
     """
     block = {"type": "input_image", "file_id": "file_unresolved"}
 
-    with caplog.at_level(logging.ERROR, logger="omnigent.inner.native_attachments"):
+    with caplog.at_level(logging.ERROR, logger="pantheon.inner.native_attachments"):
         path = materialize_attachment(block, tmp_path)
 
     assert path is None
@@ -446,8 +446,8 @@ def test_attachment_cache_isolates_sessions_and_leaves_git_workspace_clean(
     """Uploads from two sessions stay separate and never dirty the checkout."""
     import subprocess
 
-    storage = tmp_path / "omnigent"
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(storage))
+    storage = tmp_path / "pantheon"
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(storage))
     workspace = tmp_path / "repo"
     workspace.mkdir()
     subprocess.run(["git", "init", "--quiet", str(workspace)], check=True)
@@ -464,14 +464,14 @@ def test_attachment_cache_isolates_sessions_and_leaves_git_workspace_clean(
     assert status == ""
 
 
-def test_attachment_cache_defaults_to_omnigent_folder(
+def test_attachment_cache_defaults_to_pantheon_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The default storage location is independent of the working directory."""
-    monkeypatch.delenv("OMNIGENT_DATA_DIR")
+    monkeypatch.delenv("PANTHEON_DATA_DIR")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     assert (
-        attachment_cache_dir(tmp_path / "bridge").parent == tmp_path / ".omnigent" / "attachments"
+        attachment_cache_dir(tmp_path / "bridge").parent == tmp_path / ".pantheon" / "attachments"
     )
 
 
@@ -484,7 +484,7 @@ def test_workspace_attachment_lands_in_uploads_folder_and_leaves_git_clean(tmp_p
     path = materialize_workspace_attachment("../../export.csv", b"a,b\n1,2\n", tmp_path)
 
     assert path is not None
-    assert path == tmp_path / ".omnigent" / "uploads" / "export.csv"
+    assert path == tmp_path / ".pantheon" / "uploads" / "export.csv"
     assert path.read_bytes() == b"a,b\n1,2\n"
     assert path.stat().st_mode & 0o111 == 0
     assert materialize_workspace_attachment("export.csv", b"a,b\n1,2\n", tmp_path) == path
@@ -511,7 +511,7 @@ def test_workspace_attachment_is_refused_when_its_gitignore_cannot_be_placed(
     tmp_path: Path, occupant: str
 ) -> None:
     """An uploads folder whose .gitignore isn't ours gets no upload, so git stays clean."""
-    uploads = tmp_path / ".omnigent" / "uploads"
+    uploads = tmp_path / ".pantheon" / "uploads"
     uploads.mkdir(parents=True)
     if occupant == "symlink":
         (uploads / ".gitignore").symlink_to(tmp_path / "elsewhere")
@@ -545,13 +545,13 @@ def test_unnamed_workspace_attachment_keeps_one_name_per_content(tmp_path: Path)
     assert materialize_workspace_attachment(None, b"other", tmp_path) != first
 
 
-def test_workspace_attachment_refuses_symlinked_omnigent_dir(tmp_path: Path) -> None:
+def test_workspace_attachment_refuses_symlinked_pantheon_dir(tmp_path: Path) -> None:
     """A repository cannot redirect the upload through a planted symlink."""
     workspace = tmp_path / "repo"
     workspace.mkdir()
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
-    (workspace / ".omnigent").symlink_to(elsewhere, target_is_directory=True)
+    (workspace / ".pantheon").symlink_to(elsewhere, target_is_directory=True)
 
     assert materialize_workspace_attachment("export.csv", b"data", workspace) is None
     assert list(elsewhere.iterdir()) == []
@@ -577,7 +577,7 @@ def test_workspace_attachment_leaves_a_hardlinked_file_untouched(
     tool = tmp_path / "tool"
     tool.write_bytes(raw)
     tool.chmod(mode)
-    uploads = tmp_path / "repo" / ".omnigent" / "uploads"
+    uploads = tmp_path / "repo" / ".pantheon" / "uploads"
     uploads.mkdir(parents=True)
     os.link(tool, uploads / linked_name)
 
@@ -606,13 +606,13 @@ def test_attachments_are_not_written_without_no_follow_primitives(
 
     assert materialize_attachment(_zip_block(), tmp_path / "bridge") is None
     assert materialize_workspace_attachment("export.csv", b"a,b\n", tmp_path) is None
-    assert not (tmp_path / ".omnigent").exists()
+    assert not (tmp_path / ".pantheon").exists()
 
 
 def test_workspace_attachment_reference_line_opens_with_the_attached_marker() -> None:
     """The reference keeps the marker shape transcript consumers strip."""
     line = workspace_attachment_reference_line(
-        Path("/repo/.omnigent/uploads/a.csv"),
+        Path("/repo/.pantheon/uploads/a.csv"),
         filename="a[1].csv",
         media_type="text/csv",
         size_bytes=1_048_576,
@@ -682,12 +682,12 @@ async def test_re_resolution_takes_the_filename_from_stored_metadata() -> None:
 )
 async def test_native_file_delivery(key: str, tmp_path: Path) -> None:
     """File-path adapters expose uploaded MP4 bytes through the existing renderer."""
-    from omnigent.inner.native_attachments import (
+    from pantheon.inner.native_attachments import (
         FILESYSTEM_ATTACHMENT_UPLOAD_HARNESSES,
     )
 
     assert f"{key}-native" in FILESYSTEM_ATTACHMENT_UPLOAD_HARNESSES
-    render = importlib.import_module(f"omnigent.inner.{key}_native_executor")._content_to_text
+    render = importlib.import_module(f"pantheon.inner.{key}_native_executor")._content_to_text
     bridge = tmp_path / key
     body = b"synthetic video bytes"
     client = _FakeFileClient(
@@ -849,7 +849,7 @@ async def test_re_resolution_carries_the_recorded_delivery(
 
 def test_client_server_filesystem_extension_parity() -> None:
     """Client and server default to the same filesystem attachment extensions."""
-    from omnigent.inner.native_attachments import DEFAULT_FILESYSTEM_ATTACHMENT_EXTENSIONS
+    from pantheon.inner.native_attachments import DEFAULT_FILESYSTEM_ATTACHMENT_EXTENSIONS
 
     ts_path = Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "attachments.ts"
     if not ts_path.exists():

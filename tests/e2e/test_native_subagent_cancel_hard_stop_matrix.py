@@ -26,13 +26,13 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent._wrapper_labels import (
+from pantheon._wrapper_labels import (
     CLAUDE_NATIVE_WRAPPER_VALUE,
     CURSOR_NATIVE_WRAPPER_VALUE,
     WRAPPER_LABEL_KEY,
 )
-from omnigent.runner import subagent_work
-from omnigent.runner.tool_dispatch import execute_tool
+from pantheon.runner import subagent_work
+from pantheon.runner.tool_dispatch import execute_tool
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -251,7 +251,7 @@ async def test_cancel_failed_uniform_stop_harness_sends_stop_session(
     On unfixed ``main`` the result is cached ``{'status': 'failed'}`` with no
     stop attempt.
     """
-    monkeypatch.setattr("omnigent.runtime.get_terminal_registry", lambda: _LivePaneRegistry())
+    monkeypatch.setattr("pantheon.runtime.get_terminal_registry", lambda: _LivePaneRegistry())
     parent_id = f"conv_parent_failed_{wrapper_label}"
     child_id = f"conv_child_failed_{wrapper_label}"
     subagent_work.register_subagent_work(
@@ -336,7 +336,7 @@ async def test_cancel_failed_live_pane_503_is_unconfirmed(
     error against a live pane. Neither case may collapse into a cached
     terminal status.
     """
-    monkeypatch.setattr("omnigent.runtime.get_terminal_registry", lambda: _LivePaneRegistry())
+    monkeypatch.setattr("pantheon.runtime.get_terminal_registry", lambda: _LivePaneRegistry())
     parent_id = f"conv_parent_failed_503_{wrapper_label}"
     child_id = f"conv_child_failed_503_{wrapper_label}"
     subagent_work.register_subagent_work(

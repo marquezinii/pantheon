@@ -13,10 +13,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import github_resource as github
-from omnigent.runner import github_review_threads as review_threads
-from omnigent.runner.git_providers import ReviewerRef
-from omnigent.runner.session_prs import PullRequestRef
+from pantheon.runner import github_resource as github
+from pantheon.runner import github_review_threads as review_threads
+from pantheon.runner.git_providers import ReviewerRef
+from pantheon.runner.session_prs import PullRequestRef
 
 PR = PullRequestRef.from_url("https://github.com/example-org/example-repo/pull/17")
 HEAD, BASE = "a" * 40, "b" * 40

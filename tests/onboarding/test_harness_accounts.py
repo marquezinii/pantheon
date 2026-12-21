@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent import harness_accounts as account_types
-from omnigent.inner import _proc
-from omnigent.onboarding import harness_accounts, harness_login
-from omnigent.onboarding.opencode_auth import OpenCodeAuthSummary
+from pantheon import harness_accounts as account_types
+from pantheon.inner import _proc
+from pantheon.onboarding import harness_accounts, harness_login
+from pantheon.onboarding.opencode_auth import OpenCodeAuthSummary
 from tests._helpers.polling import poll_until
 
 

@@ -51,7 +51,7 @@ export function createSpaceGestureGate({
       focusedAtTime = now();
     }
   };
-  // Chrome fires no focusin on the frame element when a click moves focus into the frame; Omnigent's
+  // Chrome fires no focusin on the frame element when a click moves focus into the frame; Pantheon's
   // window only loses focus, with the frame already its active element. Element blur events do not
   // bubble, so this non-capturing listener hears only the window's own.
   const view = ownerDocument.defaultView;
@@ -62,7 +62,7 @@ export function createSpaceGestureGate({
       focusedAtTime = now();
     }
   };
-  // Untrusted events count too: only Omnigent's own scripts can dispatch them in its document,
+  // Untrusted events count too: only Pantheon's own scripts can dispatch them in its document,
   // and counting them only makes the gate stricter.
   const onHostGesture = () => {
     sequence += 1;

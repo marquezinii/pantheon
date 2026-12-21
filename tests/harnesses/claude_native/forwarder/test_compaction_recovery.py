@@ -10,13 +10,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
+import pantheon.harnesses.claude_native.forwarder as forwarder
+from pantheon.harnesses.claude_native.bridge import (
     ClaudeTranscriptItem,
     TranscriptReadResult,
     record_hook_event,
 )
-from omnigent.util.http_retry import RateLimitGate
+from pantheon.util.http_retry import RateLimitGate
 from tests.harnesses.claude_native.forwarder._support import (
     _get_recorded_request,
     _start_recording_server,
@@ -59,7 +59,7 @@ async def test_persist_native_compaction_item_posts_compaction_event(tmp_path: P
 
     with (
         patch(
-            "omnigent.harnesses.claude_native.forwarder.read_claude_session_id",
+            "pantheon.harnesses.claude_native.forwarder.read_claude_session_id",
             return_value="claude-uuid-1",
         ),
         patch(
@@ -125,7 +125,7 @@ async def test_persist_native_compaction_item_empty_items_uses_fallback(tmp_path
 
     with (
         patch(
-            "omnigent.harnesses.claude_native.forwarder.read_claude_session_id",
+            "pantheon.harnesses.claude_native.forwarder.read_claude_session_id",
             return_value="claude-uuid-empty-items",
         ),
         patch("claude_agent_sdk.get_session_messages", return_value=[fake_msg]),
@@ -193,7 +193,7 @@ async def test_compaction_completed_triggers_persist(tmp_path: Path) -> None:
 
     persist_mock = AsyncMock(side_effect=_persist_side_effect)
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item",
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item",
         persist_mock,
     ):
         task = asyncio.create_task(
@@ -267,7 +267,7 @@ async def test_compaction_in_progress_does_not_persist(tmp_path: Path) -> None:
     server, thread, base_url = _start_recording_server()
     persist_mock = AsyncMock()
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item",
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item",
         persist_mock,
     ):
         task = asyncio.create_task(
@@ -348,7 +348,7 @@ async def test_missing_compact_session_start_still_persists_from_transcript(
 
     persist = _persist_mock()
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
     ):
         handled = await forwarder._handle_compact_summary_item(
             AsyncMock(),
@@ -386,7 +386,7 @@ async def test_normal_hook_after_transcript_does_not_double_persist(tmp_path: Pa
 
     persist = _persist_mock()
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
     ):
         # Transcript path persists first.
         await forwarder._handle_compact_summary_item(
@@ -429,7 +429,7 @@ async def test_failed_boundary_post_is_retried_not_consumed(tmp_path: Path) -> N
     )
 
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", failing
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", failing
     ):
         handled = await forwarder._handle_compact_summary_item(
             AsyncMock(),
@@ -473,7 +473,7 @@ async def test_restart_reattach_does_not_repersist_completed_boundary(tmp_path: 
 
     persist = _persist_mock()
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
     ):
         handled = await forwarder._handle_compact_summary_item(
             AsyncMock(),
@@ -500,7 +500,7 @@ async def test_repeated_compactions_persist_distinct_boundaries(tmp_path: Path) 
     persist = _persist_mock()
 
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
     ):
         # First compaction.
         await forwarder._note_precompact(
@@ -546,7 +546,7 @@ async def test_historical_summary_without_pending_is_skipped(tmp_path: Path) -> 
 
     persist = _persist_mock()
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
     ):
         handled = await forwarder._handle_compact_summary_item(
             AsyncMock(),
@@ -579,9 +579,9 @@ async def test_ambiguous_boundary_post_marks_persisted(
         bridge_dir, claude_session_id="claude-1", transcript_path=None
     )
 
-    monkeypatch.setattr("omnigent.util.http_retry.random.random", lambda: 1.0)
+    monkeypatch.setattr("pantheon.util.http_retry.random.random", lambda: 1.0)
     now = [100.0]
-    monkeypatch.setattr("omnigent.util.http_retry._clock", lambda: now[0])
+    monkeypatch.setattr("pantheon.util.http_retry._clock", lambda: now[0])
     gate = RateLimitGate()
     # Two rate-limited posts before the boundary post, whose wait has run out.
     gate.record_rate_limit(httpx.Response(429))
@@ -591,10 +591,10 @@ async def test_ambiguous_boundary_post_marks_persisted(
 
     with (
         patch(
-            "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", ambiguous
+            "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", ambiguous
         ),
         patch(
-            "omnigent.harnesses.claude_native.forwarder.post_may_have_been_delivered",
+            "pantheon.harnesses.claude_native.forwarder.post_may_have_been_delivered",
             return_value=True,
         ),
     ):
@@ -651,7 +651,7 @@ async def test_precompact_and_summary_same_poll_persists_boundary(tmp_path: Path
     # The summary in the same poll now finds the token and persists once.
     persist = _persist_mock()
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
     ):
         handled = await forwarder._handle_compact_summary_item(
             AsyncMock(),
@@ -762,7 +762,7 @@ async def test_completion_hook_after_transcript_persist_is_absorbed(tmp_path: Pa
 
     persist = _persist_mock()
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
     ):
         # Transcript path persists the boundary; arms expect_completion_ack.
         await forwarder._handle_compact_summary_item(
@@ -805,7 +805,7 @@ async def test_precompact_miss_is_counted_and_warned(tmp_path: Path) -> None:
 
     persist = _persist_mock()
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
     ):
         handled = await forwarder._handle_compact_summary_item(
             AsyncMock(),
@@ -826,7 +826,7 @@ async def test_precompact_miss_is_counted_and_warned(tmp_path: Path) -> None:
         forwarder.CompactionForwardState(pending=None, last_seq=1, persisted_seqs=(1,)),
     )
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
     ):
         await forwarder._handle_compact_summary_item(
             AsyncMock(),
@@ -866,7 +866,7 @@ async def test_stale_completion_ack_does_not_swallow_a_later_boundary(
 
     persist = _persist_mock()
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", persist
     ):
         # Compaction A persists via the transcript path → arms the ack for A's seq.
         await forwarder._handle_compact_summary_item(
@@ -972,7 +972,7 @@ async def test_standalone_hook_persist_failure_holds_cursor_for_retry(
         # The best-effort spinner status post is orthogonal to the durable
         # persist under test; stub it so the client mock stays quiet.
         with patch(
-            "omnigent.harnesses.claude_native.forwarder._post_external_compaction_status",
+            "pantheon.harnesses.claude_native.forwarder._post_external_compaction_status",
             AsyncMock(return_value=None),
         ):
             return await forwarder._forward_available_status_events(
@@ -990,7 +990,7 @@ async def test_standalone_hook_persist_failure_holds_cursor_for_retry(
     # Poll 1: persist fails → cursor is held BEFORE the compaction hook record,
     # a pending token is minted, and no boundary is marked persisted.
     with patch(
-        "omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", failing
+        "pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", failing
     ):
         after_fail = await _run_once(start_state)
     assert failing.await_count == 1
@@ -1003,7 +1003,7 @@ async def test_standalone_hook_persist_failure_holds_cursor_for_retry(
     # Poll 2 (retry): the same hook record is re-seen; the persist succeeds and
     # re-consumes the SAME seq (idempotent), marking exactly one boundary.
     ok = _persist_mock()
-    with patch("omnigent.harnesses.claude_native.forwarder._persist_native_compaction_item", ok):
+    with patch("pantheon.harnesses.claude_native.forwarder._persist_native_compaction_item", ok):
         after_ok = await _run_once(after_fail)
     assert ok.await_count == 1
     persisted = forwarder._read_compaction_state(bridge_dir)

@@ -7,10 +7,10 @@ import shutil
 
 import pytest
 
-from omnigent.harnesses.pi_native.model_scope import ScopableModel, scope_models
+from pantheon.harnesses.pi_native.model_scope import ScopableModel, scope_models
 
 pytestmark = pytest.mark.skipif(
-    shutil.which(os.environ.get("OMNIGENT_PI_PATH", "pi")) is None or shutil.which("node") is None,
+    shutil.which(os.environ.get("PANTHEON_PI_PATH", "pi")) is None or shutil.which("node") is None,
     reason="requires the installed Pi resolver and Node",
 )
 

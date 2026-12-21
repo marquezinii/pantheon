@@ -15,7 +15,7 @@ const announceSupport = vi.fn();
 let getDesktopFeatures: ReturnType<typeof vi.fn>;
 
 function stubShell(shell: Record<string, unknown> | undefined): void {
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = shell;
+  (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = shell;
 }
 
 /** Lets every pending promise callback run, however many hops the shell's answer takes. */

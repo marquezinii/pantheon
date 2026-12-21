@@ -107,7 +107,7 @@ describe("isSurfaceFrontmost", () => {
 // as their only selection affordance, following the frontmost signal.
 describe("serverSwitcherHiddenForSurface", () => {
   function setIOSBridge(withServerPicker: boolean): void {
-    (window as unknown as Record<string, unknown>).omnigentNative = {
+    (window as unknown as Record<string, unknown>).pantheonNative = {
       kind: "ios",
       setBadgeCount: () => {},
       notify: () => Promise.resolve(false),
@@ -123,7 +123,7 @@ describe("serverSwitcherHiddenForSurface", () => {
   }
 
   afterEach(() => {
-    delete (window as unknown as Record<string, unknown>).omnigentNative;
+    delete (window as unknown as Record<string, unknown>).pantheonNative;
   });
 
   it("keeps the pill hidden over a frontmost surface on a shell with the sidebar picker", () => {

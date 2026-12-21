@@ -35,8 +35,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native.bridge import prepare_bridge_dir, record_hook_event
-from omnigent.harnesses.claude_native.forwarder import forward_claude_transcript_to_session
+from pantheon.harnesses.claude_native.bridge import prepare_bridge_dir, record_hook_event
+from pantheon.harnesses.claude_native.forwarder import forward_claude_transcript_to_session
 from tests._helpers.native_session import create_native_session
 
 _ITEMS = 3
@@ -50,7 +50,7 @@ _DELIVERY_TIMEOUT_S = 90.0
 _CLOCK_SLACK_S = 0.05
 _EVENTS_PATH = re.compile(r"^/v1/sessions/([^/?]+)/events")
 _HOP_HEADERS = {"connection", "keep-alive", "transfer-encoding", "content-length", "host"}
-_FORWARDER_LOGGER = "omnigent.harnesses.claude_native.forwarder"
+_FORWARDER_LOGGER = "pantheon.harnesses.claude_native.forwarder"
 _ITEM_FAILURE = "Failed to forward Claude transcript item"
 
 

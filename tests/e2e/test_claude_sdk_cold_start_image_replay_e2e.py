@@ -14,9 +14,9 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from omnigent.inner import claude_compaction
-from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-from omnigent.inner.executor import ExecutorError, Message, TurnComplete
+from pantheon.inner import claude_compaction
+from pantheon.inner.claude_sdk_executor import ClaudeSDKExecutor
+from pantheon.inner.executor import ExecutorError, Message, TurnComplete
 from tests.e2e.conftest import configure_mock_llm
 
 pytestmark = pytest.mark.skipif(shutil.which("claude") is None, reason="needs the claude CLI")
@@ -72,7 +72,7 @@ async def run_cold_start_turn(
     monkeypatch.setenv("ANTHROPIC_BASE_URL", mock_llm_server_url)
     monkeypatch.setenv("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1")
     # The CLI sandbox can't see an editable checkout outside the workspace; it isn't under test.
-    monkeypatch.setenv("OMNIGENT_CLAUDE_SDK_NO_SANDBOX", "1")
+    monkeypatch.setenv("PANTHEON_CLAUDE_SDK_NO_SANDBOX", "1")
     messages = image_history(uid, image_count)
     messages.append({"role": "user", "content": f"Reply. {token}", "session_id": uid})
     executor = ClaudeSDKExecutor(

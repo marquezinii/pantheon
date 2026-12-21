@@ -17,24 +17,24 @@ import pytest
 from sqlalchemy import update
 from starlette.requests import HTTPConnection, Request
 
-from omnigent.db.db_models import SqlConversation, current_workspace_id
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.runner.identity import (
+from pantheon.db.db_models import SqlConversation, current_workspace_id
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ, RESERVED_USER_LOCAL, UnifiedAuthProvider
-from omnigent.server.routes import _agent_origin
-from omnigent.server.routes._agent_origin import (
+from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ, RESERVED_USER_LOCAL, UnifiedAuthProvider
+from pantheon.server.routes import _agent_origin
+from pantheon.server.routes._agent_origin import (
     AgentOrigin,
     require_agent_origin,
     resolve_agent_origin,
 )
-from omnigent.server.session_orchestration import require_owned_session
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.server.session_orchestration import require_owned_session
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests.factory.test_notifications import _Board
 
 _ALICE = "alice@example.com"
@@ -262,7 +262,7 @@ def test_require_agent_origin_refuses_what_does_not_verify(
     if expected is None or expected == SOURCE:
         assert call() == (ids["source"] if expected else None)
     else:
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(PantheonError) as refused:
             call()
         assert (refused.value.message, refused.value.code) == (
             f"Agent changes require {expected}",
@@ -299,15 +299,15 @@ async def test_forwarding_preserves_agent_origin(
     from fastapi import FastAPI
     from starlette.responses import JSONResponse
 
-    from omnigent.planes.listeners import install_forwarding
-    from omnigent.planes.supervisor import ChildTransport
-    from omnigent.server.accounts_config import AccountsConfig
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.server.app import BasePathMiddleware, _normalize_base_path
-    from omnigent.server.auth import AccountAuthenticationMiddleware
-    from omnigent.server.feature_flags import resolve_feature_flags
-    from omnigent.server.oidc import mint_session_token
-    from omnigent.server.routes._auth_helpers import require_user
+    from pantheon.planes.listeners import install_forwarding
+    from pantheon.planes.supervisor import ChildTransport
+    from pantheon.server.accounts_config import AccountsConfig
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.server.app import BasePathMiddleware, _normalize_base_path
+    from pantheon.server.auth import AccountAuthenticationMiddleware
+    from pantheon.server.feature_flags import resolve_feature_flags
+    from pantheon.server.oidc import mint_session_token
+    from pantheon.server.routes._auth_helpers import require_user
 
     # Real signed credentials and generation checks keep transport auth distinct from caller auth.
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -334,7 +334,7 @@ async def test_forwarding_preserves_agent_origin(
         request.addfinalizer(board.factory.close)
         project.state.factory = board.factory
         board.factory.ticket_writes_enabled = True
-    project.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+    project.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
 
     @project.get("/v1/projects")
     @project.get("/v1/projects/project/factory")
@@ -345,12 +345,12 @@ async def test_forwarding_preserves_agent_origin(
                 request, action="Read settings", owner=owner, **arguments
             )
             return {"session": result, "caller": owner}
-        except OmnigentError as exc:
+        except PantheonError as exc:
             return JSONResponse({"detail": exc.message}, status_code=exc.http_status)
 
     routes = tuple(project.routes[-2:])
     normalized = _normalize_base_path(prefix)
-    monkeypatch.setenv("OMNIGENT_WEB_BASE_PATH", prefix)
+    monkeypatch.setenv("PANTHEON_WEB_BASE_PATH", prefix)
     project.state.base_path = normalized
     public = FastAPI()
     public.state.base_path = normalized
@@ -391,8 +391,8 @@ async def test_forwarding_preserves_agent_origin(
         headers["Authorization"] = "Bearer " + credential
     headers.update(
         {
-            "X-Omnigent-Plane-Peer": '["127.0.0.1",1234]',
-            "X-Omnigent-Plane-Token": "public-spoof",
+            "X-Pantheon-Plane-Peer": '["127.0.0.1",1234]',
+            "X-Pantheon-Plane-Token": "public-spoof",
         }
     )
     path = normalized + relative_path
@@ -425,12 +425,12 @@ async def test_forwarding_preserves_agent_origin(
         if caller == "owner" and loopback and not prefix:
             # Real project wiring must reject the transport token before caller authorization.
             forged = dict(headers, Authorization="Bearer invalid-caller-credential")
-            forged["X-Omnigent-Plane-Token"] = "wrong"
+            forged["X-Pantheon-Plane-Token"] = "wrong"
             response = await client.get(path, headers=forged)
             assert response.status_code == 401 and response.content == b""
         # A valid token without an original peer must not invent loopback privileges.
-        unknown = {key: value for key, value in headers.items() if key != "X-Omnigent-Plane-Peer"}
-        unknown["X-Omnigent-Plane-Token"] = "plane-test-token"
+        unknown = {key: value for key, value in headers.items() if key != "X-Pantheon-Plane-Peer"}
+        unknown["X-Pantheon-Plane-Token"] = "plane-test-token"
         expected_unknown = 401 if caller in {"missing", "invalid"} else 403
         assert (await client.get(path, headers=unknown)).status_code == expected_unknown
 
@@ -440,9 +440,9 @@ async def test_private_transport_rejects_forged_credentials_and_malformed_peers(
     import httpx
     from fastapi import FastAPI
 
-    from omnigent.planes.api import PLANE_TOKEN_HEADER
-    from omnigent.planes.forwarding import PLANE_PEER_HEADER, ProjectRoutesOnly
-    from omnigent.planes.handlers import SharedTokenAuth
+    from pantheon.planes.api import PLANE_TOKEN_HEADER
+    from pantheon.planes.forwarding import PLANE_PEER_HEADER, ProjectRoutesOnly
+    from pantheon.planes.handlers import SharedTokenAuth
 
     app = FastAPI()
 
@@ -620,7 +620,7 @@ def test_require_agent_origin_refuses_an_archived_named_source(
     connection, arguments, ids = arrange(Case("archived-named"), db_uri)
     arguments["conversation_store"].update_conversation(ids["source"], archived=True)
 
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         require_agent_origin(connection, action="Inbox posts", required=required, **arguments)
     assert (refused.value.message, refused.value.code) == (
         "Inbox posts require an owned source session",
@@ -706,7 +706,7 @@ def test_token_origins_memoize_ancestor_reads(
                 .values(parent_conversation_id=_UNKNOWN if ancestry == "missing" else node.id)
             )
     if not verified:
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(PantheonError) as refused:
             require_owned_session(node.id, _ALICE, conversations, permissions)
         assert (refused.value.message, refused.value.code) == (
             "Session is not owned or available",

@@ -1,5 +1,5 @@
 import { withBasePath } from "@/lib/basePath";
-import { getOmnigentTransformShareLink } from "@/lib/host";
+import { getPantheonTransformShareLink } from "@/lib/host";
 
 function fileShareParams(filePath: string): URLSearchParams {
   return new URLSearchParams({ file: filePath, fullscreen: "1" });
@@ -11,7 +11,7 @@ export function getSessionSharePath(sessionId: string, filePath?: string): strin
 }
 
 /**
- * The absolute URL people outside Omnigent use to open an app *path*, with *params* in
+ * The absolute URL people outside Pantheon use to open an app *path*, with *params* in
  * its query.
  *
  * The basename-rebased path goes through the host's `transformShareLink` in the embed,
@@ -29,7 +29,7 @@ export function getShareableAppLink(
   params?: URLSearchParams,
 ): string {
   const rebased = rebasePath(path);
-  const transform = getOmnigentTransformShareLink();
+  const transform = getPantheonTransformShareLink();
   const fallbackLink = `${window.location.origin}${withBasePath(rebased)}`;
   const link = transform ? transform(rebased) : fallbackLink;
 
@@ -48,7 +48,7 @@ export function getShareableAppLink(
 }
 
 /**
- * The absolute URL people outside Omnigent use to open a session.
+ * The absolute URL people outside Pantheon use to open a session.
  *
  * @param sessionId - The session to link, e.g. `"conv_123"`.
  * @param rebasePath - The active `useRebasePath()` primitive.

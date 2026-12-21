@@ -12,7 +12,7 @@ import {
 const APP = { id: "app-1", name: 'Team "board"' };
 
 function parse(path: string): URL {
-  return new URL(path, "https://omnigent.example.com");
+  return new URL(path, "https://pantheon.example.com");
 }
 
 describe("space pages", () => {

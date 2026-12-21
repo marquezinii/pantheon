@@ -206,7 +206,7 @@ def test_sticky_scroll_turns_off_from_the_palette_while_the_file_is_open(
     run_palette_command(page, "sticky scroll", "Sticky scroll")
     page.get_by_role("dialog").get_by_role("option", name="Off").click()
     expect(pinned).to_have_count(0)
-    saved = page.evaluate("localStorage.getItem('omnigent:file-view-preferences')")
+    saved = page.evaluate("localStorage.getItem('pantheon:file-view-preferences')")
     assert '"stickyScroll":false' in saved, saved
 
     # After a reload the saved choice pins nothing, however deep the text scrolls: the line

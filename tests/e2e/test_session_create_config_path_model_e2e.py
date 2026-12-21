@@ -56,11 +56,11 @@ def test_config_path_child_runs_requested_model_and_effort(tmp_path, isolated_mo
     write_model_config(config, mock, "claude-sonnet-4-20250514", "gpt-4o")
     base_env = {k: v for k, v in os.environ.items() if k in {"PATH", "LANG", "TMPDIR"}}
     env = {
-        "OMNIGENT_CONFIG_HOME": str(config),
-        "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_AUTH_PROVIDER": "header",
-        "OMNIGENT_LOCAL_SINGLE_USER": "1",
+        "PANTHEON_CONFIG_HOME": str(config),
+        "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_AUTH_PROVIDER": "header",
+        "PANTHEON_LOCAL_SINGLE_USER": "1",
     }
     with server_runner(
         tmp_path / "stack", server_cwd=_REPO, server_env=env, base_env=base_env

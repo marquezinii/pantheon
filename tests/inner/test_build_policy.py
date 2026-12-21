@@ -12,18 +12,18 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.sandbox.build_oci_guard import (
+from pantheon.sandbox.build_oci_guard import (
     _RUNC_SHA256,
     _RUNC_SIZE,
     _open_runtime,
     guard_arguments,
 )
-from omnigent.sandbox.build_policy import (
+from pantheon.sandbox.build_policy import (
     daemon_configuration,
     harden_oci_spec,
     harden_payload_process,
 )
-from omnigent.sandbox.build_tools import PINNED_RELEASES
+from pantheon.sandbox.build_tools import PINNED_RELEASES
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Build policy targets Linux")
 

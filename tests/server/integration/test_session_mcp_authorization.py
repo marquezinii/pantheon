@@ -13,21 +13,21 @@ import pytest
 import yaml
 from fastapi import FastAPI
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
     LEVEL_READ,
     UnifiedAuthProvider,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.util import ssrf
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.util import ssrf
 
 pytestmark = pytest.mark.asyncio
 
@@ -55,7 +55,7 @@ def app(
     permission_store: SqlAlchemyPermissionStore,
 ) -> FastAPI:
     """Use real session permissions and the deployed server's strict header auth."""
-    monkeypatch.delenv("OMNIGENT_LOCAL_SINGLE_USER", raising=False)
+    monkeypatch.delenv("PANTHEON_LOCAL_SINGLE_USER", raising=False)
 
     def resolve_test_host(
         host: str, *_args: object, **_kwargs: object
@@ -166,7 +166,7 @@ async def test_mcp_crud_requires_owner(
 ) -> None:
     """All collaborators may read MCPs; only owners may create, replace, or delete."""
     if transport == "stdio":
-        monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
+        monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "1")
     session_id, headers = await _create_session(client, db_uri, _bundle(), level)
     url = f"/v1/sessions/{session_id}/agent/mcp-servers"
     config = _mcp_config(transport)
@@ -370,7 +370,7 @@ async def test_live_mcp_reads_need_read_and_controls_need_edit(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Readers may see live MCP status; reconnecting or toggling a server needs edit access."""
-    from omnigent.server.routes import session_mcp_servers
+    from pantheon.server.routes import session_mcp_servers
 
     forwarded: list[str] = []
 
@@ -401,7 +401,7 @@ async def test_live_mcp_toggle_reuses_authorized_conversation_for_routing(
     db_uri: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
+    from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
 
     session_id, headers = await _create_session(client, db_uri, _bundle(), LEVEL_OWNER)
     store = SqlAlchemyConversationStore(db_uri)
@@ -456,7 +456,7 @@ async def test_live_mcp_rejects_oversized_runner_responses(
     monkeypatch: pytest.MonkeyPatch,
     oversize: str,
 ) -> None:
-    from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
+    from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
 
     session_id, headers = await _create_session(client, db_uri, _bundle(), LEVEL_OWNER)
     assert SqlAlchemyConversationStore(db_uri).set_runner_id(session_id, "runner-test")
@@ -527,10 +527,10 @@ async def test_live_mcp_forwards_persisted_inventory_overflow(
     from contextlib import asynccontextmanager
     from types import SimpleNamespace
 
-    from omnigent.harnesses.claude_native import mcp_controls
-    from omnigent.runner import claude_native_mcp_controls as controls_module
-    from omnigent.runner.live_mcp_routes import register_live_mcp_routes
-    from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
+    from pantheon.harnesses.claude_native import mcp_controls
+    from pantheon.runner import claude_native_mcp_controls as controls_module
+    from pantheon.runner.live_mcp_routes import register_live_mcp_routes
+    from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir(mode=0o700)
@@ -538,8 +538,8 @@ async def test_live_mcp_forwards_persisted_inventory_overflow(
     workspace.mkdir()
     config_dir = tmp_path / "config"
     config_dir.mkdir()
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
     mcp_controls.record_mcp_launch_context(
         bridge_dir,
         cwd=workspace,

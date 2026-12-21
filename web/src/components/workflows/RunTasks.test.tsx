@@ -64,7 +64,7 @@ describe("RunPlanButton", () => {
       "plan_1",
     );
     expect(api.sendUserMessage.mock.calls[0]![1]).toContain("Resume or restart");
-    expect(api.sendUserMessage.mock.calls[0]![1]).toContain("Omnigent sessions");
+    expect(api.sendUserMessage.mock.calls[0]![1]).toContain("Pantheon sessions");
     expect(api.sendUserMessage.mock.calls[0]![1]).toContain("recursively");
     expect(api.interrupt).not.toHaveBeenCalled();
   });
@@ -82,7 +82,7 @@ describe("RunPlanButton", () => {
       ),
     );
     const message = api.sendUserMessage.mock.calls[0]![1] as string;
-    expect(message).toContain("background tasks, subagents, and other Omnigent sessions");
+    expect(message).toContain("background tasks, subagents, and other Pantheon sessions");
     expect(message).toContain("recursively");
     expect(message).toContain("verify");
     expect(api.interrupt).not.toHaveBeenCalled();

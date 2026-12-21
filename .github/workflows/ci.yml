@@ -46,7 +46,7 @@ permissions:
 
 env:
   # No web SPA build during `uv sync`; this job never serves the bundle.
-  OMNIGENT_SKIP_WEB_UI: "true"
+  PANTHEON_SKIP_WEB_UI: "true"
   UV_INDEX_URL: https://pypi.org/simple
   PIP_INDEX_URL: https://pypi.org/simple
 
@@ -125,13 +125,13 @@ jobs:
       # pinned CLI only in the lanes that run them.
       - name: Install Codex CLI
         if: matrix.group == 'misc' || matrix.group == 'misc-core' || matrix.group == 'harnesses' || matrix.group == 'inner-rest'
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: codex
 
       - name: Install Pi CLI
         if: matrix.group == 'inner-rest'
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: pi
 
@@ -169,7 +169,7 @@ jobs:
           from openshell._proto import openshell_pb2, openshell_pb2_grpc
           from kubernetes import client, config
           from kubernetes.stream import stream
-          from omnigent.onboarding.sandboxes import kubernetes, openshell
+          from pantheon.onboarding.sandboxes import kubernetes, openshell
 
           openshell._ensure_sdk()
           kubernetes._ensure_sdk()
@@ -181,18 +181,18 @@ jobs:
           PYTHONFAULTHANDLER: "1"
           DEPENDENCY: ${{ needs.scope.outputs.dependency }}
           PYTEST_PROGRESS_LOG_DIR: artifacts/progress
-          OMNIGENT_TOKEN_USAGE_JSON: artifacts/tokens-${{ matrix.group }}.json
+          PANTHEON_TOKEN_USAGE_JSON: artifacts/tokens-${{ matrix.group }}.json
           # Outside the repo: coverage.py's transient `.coverage.*` files
           # under the ro-bound cwd raced the sandbox's dotfile masker. Staged
           # back into artifacts/ below for the coverage-report job.
-          COVERAGE_FILE: ${{ runner.temp }}/omnigent-coverage/.coverage.${{ matrix.group }}
+          COVERAGE_FILE: ${{ runner.temp }}/pantheon-coverage/.coverage.${{ matrix.group }}
           # sysmon: the default C-trace coverage backend pushed the heaviest
           # shard past its timeout; only line coverage is collected.
           COVERAGE_CORE: sysmon
           # Multiplies the tests' hang-guard waits (tests.budgets.budget).
           # A shared runner under -n 4+ can stall an event loop past a 1s
           # budget; local runs keep the unscaled default and fail fast.
-          OMNIGENT_TEST_TIMEOUT_SCALE: "4"
+          PANTHEON_TEST_TIMEOUT_SCALE: "4"
         run: |
           mkdir -p artifacts artifacts/progress "$(dirname "$COVERAGE_FILE")"
           # matrix.paths is unquoted on purpose: it word-splits into pytest args.
@@ -205,14 +205,14 @@ jobs:
               --dist=${{ matrix.dist || 'loadfile' }} \
               --timeout=300 \
               --junitxml=artifacts/pytest-${{ matrix.group }}.xml \
-              --cov=omnigent --cov-report= \
+              --cov=pantheon --cov-report= \
               -v --tb=long --showlocals --log-level=INFO -r a \
               || { rc=$?; [ "$rc" -eq 5 ] && [ "$DEPENDENCY" != "true" ] && echo "::notice::No tests collected in this shard; treating as a pass." || exit "$rc"; }
 
       - name: Test installed sandbox profile example
         if: ${{ !cancelled() && matrix.group == 'server-rest' }}
         run: |
-          trap 'uv pip uninstall --python .venv/bin/python omnigent-sandbox-profile-example' EXIT
+          trap 'uv pip uninstall --python .venv/bin/python pantheon-sandbox-profile-example' EXIT
           uv pip install --python .venv/bin/python --no-deps -e examples/sandbox-profile-provider
           uv run --no-sync pytest examples/sandbox-profile-provider/tests -q --reruns 0
 
@@ -220,7 +220,7 @@ jobs:
         if: always()
         shell: bash
         run: |
-          cov_file="${{ runner.temp }}/omnigent-coverage/.coverage.${{ matrix.group }}"
+          cov_file="${{ runner.temp }}/pantheon-coverage/.coverage.${{ matrix.group }}"
           if [[ -f "$cov_file" ]]; then
             cp "$cov_file" "artifacts/.coverage.${{ matrix.group }}"
           else
@@ -264,7 +264,7 @@ jobs:
           node-version: "22"
 
       - name: Install Claude CLI
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: claude
 
@@ -280,13 +280,13 @@ jobs:
 
       - name: Test real CLI skill and child execution paths
         env:
-          OMNIGENT_CLAUDE_CLI_E2E: "1"
+          PANTHEON_CLAUDE_CLI_E2E: "1"
         run: |
           set -euo pipefail
           mkdir -p artifacts
           uv run --no-sync pytest -q -rs --reruns 0 --timeout=180 \
             tests/inner/test_claude_worker_containment.py \
-            -k 'test_real_cli_bash_tool_round_trip_and_inline_skill_finish or test_sdk_real_cli_bash_policy_runs_before_execution or test_each_cli_execution_path_inherits_the_sandbox or test_bound_host_proc_does_not_expose_synthetic_parent or test_session_terminal_runs_real_cli_with_automatic_model_access or (test_omnigent_run_cli_with_contained_claude and (os-shell-roundtrip or terminal-roundtrip))' \
+            -k 'test_real_cli_bash_tool_round_trip_and_inline_skill_finish or test_sdk_real_cli_bash_policy_runs_before_execution or test_each_cli_execution_path_inherits_the_sandbox or test_bound_host_proc_does_not_expose_synthetic_parent or test_session_terminal_runs_real_cli_with_automatic_model_access or (test_pantheon_run_cli_with_contained_claude and (os-shell-roundtrip or terminal-roundtrip))' \
             --junitxml=artifacts/claude-containment.xml
           python - <<'PYTHON'
           from pathlib import Path
@@ -337,7 +337,7 @@ jobs:
           node-version: "22"
 
       - name: Install Claude CLI
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: claude
 
@@ -346,7 +346,7 @@ jobs:
 
       - name: Test Seatbelt containment and standalone shell ownership
         env:
-          OMNIGENT_CLAUDE_CLI_E2E: "1"
+          PANTHEON_CLAUDE_CLI_E2E: "1"
         run: |
           set -euo pipefail
           test -x /usr/bin/sandbox-exec
@@ -379,9 +379,9 @@ jobs:
 
       - name: Measure macOS shell startup
         run: |
-          uv run --no-sync python -m dev.benchmarks.omnigent.shell_request \
+          uv run --no-sync python -m dev.benchmarks.pantheon.shell_request \
             --backend none --iterations 5 --output artifacts/shell-latency-none.json
-          uv run --no-sync python -m dev.benchmarks.omnigent.shell_request \
+          uv run --no-sync python -m dev.benchmarks.pantheon.shell_request \
             --backend darwin_seatbelt --iterations 5 --output artifacts/shell-latency-seatbelt.json
 
       - name: Upload Seatbelt test report
@@ -405,8 +405,8 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_PASSWORD: omnigent
-          POSTGRES_DB: omnigent_root
+          POSTGRES_PASSWORD: pantheon
+          POSTGRES_DB: pantheon_root
         ports:
           - 5432:5432
         options: >-
@@ -426,7 +426,7 @@ jobs:
         run: uv sync --locked --extra all --group test --extra databricks
       - name: Run store, DB and beta store tests against PostgreSQL
         env:
-          OMNIGENT_TEST_DB_URI: postgresql+psycopg://postgres:omnigent@localhost:5432/omnigent_root
+          PANTHEON_TEST_DB_URI: postgresql+psycopg://postgres:pantheon@localhost:5432/pantheon_root
         run: |
           uv run pytest tests/stores tests/db tests/factory/test_beta_*.py tests/factory/test_mysql_index_hints.py tests/server/test_plane_processes.py tests/factory/test_ticket_journeys.py tests/server/test_forwarded_turn_caps.py \
             -m "not databricks" \
@@ -487,8 +487,8 @@ jobs:
         run: uv sync --locked --extra all --extra cockroachdb --group test
       - name: Run store + DB tests against CockroachDB
         env:
-          OMNIGENT_TEST_DB_URI: cockroachdb+psycopg://root@localhost:${{ matrix.crdb_port }}/defaultdb?sslmode=disable
-          OMNIGENT_TEST_CRDB_VERSION: ${{ matrix.crdb_version }}
+          PANTHEON_TEST_DB_URI: cockroachdb+psycopg://root@localhost:${{ matrix.crdb_port }}/defaultdb?sslmode=disable
+          PANTHEON_TEST_CRDB_VERSION: ${{ matrix.crdb_version }}
         run: |
           uv run pytest tests/stores tests/db \
             -m "${{ matrix.markexpr || 'not databricks' }}" \
@@ -514,12 +514,12 @@ jobs:
       mysql:
         image: mysql:8.0
         env:
-          MYSQL_ROOT_PASSWORD: omnigent
-          MYSQL_DATABASE: omnigent_root
+          MYSQL_ROOT_PASSWORD: pantheon
+          MYSQL_DATABASE: pantheon_root
         ports:
           - 3306:3306
         options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1 -u root -pomnigent"
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -u root -ppantheon"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -537,7 +537,7 @@ jobs:
         run: uv sync --locked --extra all --group test --extra databricks && uv pip install mysqlclient
       - name: Run store, DB and beta store tests against MySQL
         env:
-          OMNIGENT_TEST_DB_URI: mysql+mysqldb://root:omnigent@127.0.0.1:3306/omnigent_root
+          PANTHEON_TEST_DB_URI: mysql+mysqldb://root:pantheon@127.0.0.1:3306/pantheon_root
         run: |
           uv run pytest tests/stores tests/db tests/factory/test_beta_*.py tests/factory/test_mysql_index_hints.py \
             -m "not databricks" \
@@ -619,7 +619,7 @@ jobs:
           cache: ""
 
       - name: Install codex CLI
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: codex
 

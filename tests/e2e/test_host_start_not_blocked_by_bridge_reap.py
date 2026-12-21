@@ -1,6 +1,6 @@
 """Regression: host startup must not block on the orphan bridge-dir reap.
 
-The user-observable journey is: run ``omnigent host`` on a machine that has
+The user-observable journey is: run ``pantheon host`` on a machine that has
 accumulated stale native-harness bridge dirs (left by prior runners that died
 uncleanly) and wait for the host to come online. On a box with many leftover
 bridge dirs the host takes a long time to register, because
@@ -29,8 +29,8 @@ import threading
 
 import pytest
 
-from omnigent.host.connect import HostProcess
-from omnigent.host.identity import HostIdentity
+from pantheon.host.connect import HostProcess
+from pantheon.host.identity import HostIdentity
 
 
 async def test_host_start_does_not_block_on_orphan_bridge_reap(
@@ -38,11 +38,11 @@ async def test_host_start_does_not_block_on_orphan_bridge_reap(
 ) -> None:
     """The orphan bridge-dir sweep must not gate the host's registration.
 
-    A slow ``reap_orphaned_native_bridge_dirs`` must not delay ``omnigent
+    A slow ``reap_orphaned_native_bridge_dirs`` must not delay ``pantheon
     host`` coming online. Asserts the host reaches its connect attempt while
     the sweep is still in flight.
     """
-    monkeypatch.setattr("omnigent.host.connect._RECONNECT_BASE_S", 0.0)
+    monkeypatch.setattr("pantheon.host.connect._RECONNECT_BASE_S", 0.0)
 
     connect_reached = asyncio.Event()
 
@@ -65,7 +65,7 @@ async def test_host_start_does_not_block_on_orphan_bridge_reap(
         return 0
 
     monkeypatch.setattr(
-        "omnigent.native.native_bridge_common.reap_orphaned_native_bridge_dirs",
+        "pantheon.native.native_bridge_common.reap_orphaned_native_bridge_dirs",
         _blocking_sweep,
     )
 

@@ -215,7 +215,7 @@ import { isAdminViewEnabled, setAdminViewEnabled } from "@/lib/adminView";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
 import { isFeatureEnabled } from "@/lib/capabilities";
 import { isBootFallbackInfo } from "@/lib/bootCapabilities";
-import { useOmnigentAnalytics, useOmnigentPageView } from "@/lib/analytics";
+import { usePantheonAnalytics, usePantheonPageView } from "@/lib/analytics";
 import {
   type Conversation,
   useArchiveConversation,
@@ -407,7 +407,7 @@ import {
   writeCustomTheme,
 } from "@/lib/customTheme";
 import { useHostTheme } from "@/lib/embedded";
-import { getOmnigentThemeSettingsUrl } from "@/lib/host";
+import { getPantheonThemeSettingsUrl } from "@/lib/host";
 import {
   applyImportedSettings,
   collectSettings,
@@ -493,7 +493,7 @@ export function SettingsPage() {
   // Per-section page view: `settings.appearance`, `settings.account`, etc. The
   // hook re-keys on pathname, so switching sections re-fires under the new id.
   // `section` is a closed SettingsSectionId union (no PII / unbounded values).
-  useOmnigentPageView(`settings.${section}`);
+  usePantheonPageView(`settings.${section}`);
 
   // Members / Policies are admin-only management surfaces that own their full
   // layout (their own PageScroll + admin gating), so they render directly —
@@ -684,7 +684,7 @@ function ModeControl() {
   const { theme, setTheme } = useTheme();
   const mode = normalizeThemeMode(theme);
   const followsHost = useHostTheme() !== undefined;
-  const themeSettingsUrl = followsHost ? getOmnigentThemeSettingsUrl() : undefined;
+  const themeSettingsUrl = followsHost ? getPantheonThemeSettingsUrl() : undefined;
   return (
     <SettingsItem entry={THEME_MODE_ENTRY} className="flex items-center justify-between gap-4">
       <div className="flex-1">
@@ -993,7 +993,7 @@ function ColorThemeControl() {
       : selectedPalette!;
   const paletteDescription =
     selection === "custom"
-      ? `Based on ${PALETTES.find((palette) => palette.id === customTheme.basePalette)?.label ?? "Omnigent"}`
+      ? `Based on ${PALETTES.find((palette) => palette.id === customTheme.basePalette)?.label ?? "Pantheon"}`
       : selectedPalette?.blurb;
 
   return (
@@ -1372,20 +1372,20 @@ function AppearanceSection() {
     if (typeof window !== "undefined") {
       try {
         for (const key of [
-          "omnigent:ui-font-size",
-          "omnigent:ui-font-family",
-          "omnigent:code-font-size",
-          "omnigent:code-font-family",
-          "omnigent:code-font-weight",
+          "pantheon:ui-font-size",
+          "pantheon:ui-font-family",
+          "pantheon:code-font-size",
+          "pantheon:code-font-family",
+          "pantheon:code-font-weight",
           CODE_BLOCK_WORD_WRAP_STORAGE_KEY,
-          "omnigent:terminal-theme",
-          "omnigent:ui-theme-palette",
-          "omnigent:custom-theme",
-          "omnigent:default-transcript-view",
-          "omnigent:default-workspace-panel",
-          "omnigent:default-workspace-tab",
+          "pantheon:terminal-theme",
+          "pantheon:ui-theme-palette",
+          "pantheon:custom-theme",
+          "pantheon:default-transcript-view",
+          "pantheon:default-workspace-panel",
+          "pantheon:default-workspace-tab",
           PINNED_WORKSPACE_TABS_STORAGE_KEY,
-          "omnigent:hide-unconfigured-harnesses",
+          "pantheon:hide-unconfigured-harnesses",
           FOLD_ASSISTANT_NARRATION_STORAGE_KEY,
           PROJECT_FOLDER_COLLAPSE_STORAGE_KEY,
           PROJECT_FOLDER_PAGE_SIZE_STORAGE_KEY,
@@ -1441,7 +1441,7 @@ function AppearanceSection() {
   };
 
   return (
-    <Section title="Appearance" description="Choose how Omnigent looks on this device.">
+    <Section title="Appearance" description="Choose how Pantheon looks on this device.">
       <div className="flex flex-col gap-6">
         <div key={resetKey} className="flex flex-col gap-6">
           <SettingsGroup title="Theme" testId="settings-group-theme">
@@ -1592,7 +1592,7 @@ function AppearanceSection() {
           <DialogHeader>
             <DialogTitle>Import settings</DialogTitle>
             <DialogDescription>
-              Choose an exported Omnigent settings file to apply. This will overwrite your current
+              Choose an exported Pantheon settings file to apply. This will overwrite your current
               appearance and preference settings.
             </DialogDescription>
           </DialogHeader>
@@ -1630,7 +1630,7 @@ function GitSection() {
   const info = useServerInfo();
   const archiveWorktreeCleanup = info !== "loading" && info.archive_worktree_cleanup === true;
   return (
-    <Section title="Git" description="Configure how Omnigent works with Git.">
+    <Section title="Git" description="Configure how Pantheon works with Git.">
       <SettingsGroup title="Worktrees" testId="settings-group-worktrees">
         <AlwaysUseWorktreeControl />
         <div className="mt-4 border-t border-border pt-4">
@@ -2229,7 +2229,7 @@ function PullRequestOpenDestinationControl() {
 }
 
 /**
- * Where omnigent opens a page for the user, with the Chrome browser on: chat links and the
+ * Where pantheon opens a page for the user, with the Chrome browser on: chat links and the
  * workspace's new browser tab. A plain browser has no in-app browser, so it offers two choices,
  * and a choice this build can't use shows as the one it falls back to.
  */
@@ -2495,7 +2495,7 @@ function GeneralSection() {
   const pullRequestsV2 = usePullRequestsV2();
   const githubReadBudget = isFeatureEnabled(info, "github_read_budget");
   return (
-    <Section title="General" description="Configure general Omnigent behavior.">
+    <Section title="General" description="Configure general Pantheon behavior.">
       <div className="flex flex-col gap-6">
         <SettingsGroup title="Composer" testId="settings-group-composer">
           <ComposerSendShortcutControl />
@@ -2977,7 +2977,7 @@ function StepperButton({
   componentId?: string;
   children: ReactNode;
 }) {
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = usePantheonAnalytics();
   const owned = useSettingsOwnership();
   return (
     <button
@@ -3009,7 +3009,7 @@ function ShortcutsSection() {
 }
 
 /**
- * Desktop-only: shows which Omnigent CLI binary the shell resolved
+ * Desktop-only: shows which Pantheon CLI binary the shell resolved
  * (auto-detected or a custom override). Read-only — setting a custom path is
  * done on the connect/setup screen (the trusted surface that allows free-text
  * entry); the SPA exposes no path setter. A safe "reset to auto-detected" stays
@@ -3043,7 +3043,7 @@ function LocalCliSection() {
   return (
     <Section
       title="Local CLI"
-      description="Run a local server and connect this machine as a runner with the Omnigent CLI."
+      description="Run a local server and connect this machine as a runner with the Pantheon CLI."
     >
       <SettingsGroup title="CLI status">
         {status === null ? (
@@ -3077,7 +3077,7 @@ function LocalCliSection() {
             ) : (
               <div className="flex flex-col gap-2">
                 <p className="text-sm text-muted-foreground">
-                  Install the Omnigent CLI, then set its path from the connect screen:
+                  Install the Pantheon CLI, then set its path from the connect screen:
                 </p>
                 {status.installCommand && (
                   <code className="block overflow-x-auto rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
@@ -3594,7 +3594,7 @@ function ImportSection() {
   return (
     <Section
       title="Import sessions"
-      description="Import existing agent sessions from your machine into Omnigent. Sessions that have already been imported will be skipped."
+      description="Import existing agent sessions from your machine into Pantheon. Sessions that have already been imported will be skipped."
     >
       <div className="flex flex-col gap-3">
         <h2 className="text-ui font-medium">Import from a machine</h2>

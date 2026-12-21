@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge
+from pantheon.harnesses.claude_native import bridge
 from tests._helpers.polling import poll_until
 
 pytestmark = [

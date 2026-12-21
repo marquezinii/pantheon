@@ -249,7 +249,7 @@ def seeded_html_sessions(
 def _open_html_artifact(page: Page, base_url: str, session_id: str) -> int:
     """Open plan.html from the Files panel, scroll to step 25, and return the offset."""
     # The autouse baseline opens the panel only for tests that take ``page`` directly.
-    page.add_init_script("window.localStorage.setItem('omnigent:default-workspace-panel', 'open')")
+    page.add_init_script("window.localStorage.setItem('pantheon:default-workspace-panel', 'open')")
     page.goto(f"{base_url}/c/{session_id}?view=explore")
     rail = page.get_by_role("complementary", name="Workspace")
     row = rail.get_by_role("button", name=re.compile(r"plan\.html")).first

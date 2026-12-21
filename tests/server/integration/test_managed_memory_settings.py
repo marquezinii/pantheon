@@ -15,48 +15,48 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session
 from starlette.testclient import TestClient
 
-from omnigent import cli as omnigent_cli
-from omnigent.automations_availability import USER_INBOX_HEADER
-from omnigent.db.account_authority import account_checks_scope
-from omnigent.db.db_models import SqlSessionPermission, workspace_scope
-from omnigent.db.preference_rows import upsert_preference_row
-from omnigent.db.utils import get_or_create_engine
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.memory_availability import (
+from pantheon import cli as pantheon_cli
+from pantheon.automations_availability import USER_INBOX_HEADER
+from pantheon.db.account_authority import account_checks_scope
+from pantheon.db.db_models import SqlSessionPermission, workspace_scope
+from pantheon.db.preference_rows import upsert_preference_row
+from pantheon.db.utils import get_or_create_engine
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.memory_availability import (
     MEMORY_HEADER,
     MEMORY_OPT_OUT_HEADER,
     MEMORY_PREFERENCE_HEADER,
     without_memory_tools,
 )
-from omnigent.runner._entry import _load_agent_spec_bundle
-from omnigent.runner.identity import (
+from pantheon.runner._entry import _load_agent_spec_bundle
+from pantheon.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.runner.native.orchestration import (
+from pantheon.runner.native.orchestration import (
     _claude_auto_memory_env,
     _codex_own_memory_launch,
     _session_memory_opted_out,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import app as upstream_app
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.feature_flags import FEATURES_ENV_VAR, Feature, resolve_feature_flags
-from omnigent.server.graceful_shutdown import ShutdownSignalingServer
-from omnigent.server.routes.memory import create_memory_router
-from omnigent.server.routes.sessions.routes_agent import register_agent_routes
-from omnigent.server.routes.user_settings import create_user_settings_router
-from omnigent.spec.types import AgentSpec
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.memory_store.hindsight_store import HindsightMemoryStore
-from omnigent.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.user_settings_store import UserSettingsStore
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import app as upstream_app
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
+from pantheon.server.feature_flags import FEATURES_ENV_VAR, Feature, resolve_feature_flags
+from pantheon.server.graceful_shutdown import ShutdownSignalingServer
+from pantheon.server.routes.memory import create_memory_router
+from pantheon.server.routes.sessions.routes_agent import register_agent_routes
+from pantheon.server.routes.user_settings import create_user_settings_router
+from pantheon.spec.types import AgentSpec
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.memory_store.hindsight_store import HindsightMemoryStore
+from pantheon.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.user_settings_store import UserSettingsStore
 from tests._helpers.statements import recorded_statements
 from tests.stores.fake_hindsight import FakeHindsight
 
@@ -86,7 +86,7 @@ def memory_settings_server(tmp_path, request):
         bundle = io.BytesIO()
         config = b"name: memory-test\nprompt: hello\nexecutor:\n  harness: claude-sdk\n"
         with tarfile.open(fileobj=bundle, mode="w:gz") as archive:
-            member = tarfile.TarInfo("omnigent.yaml")
+            member = tarfile.TarInfo("pantheon.yaml")
             member.size = len(config)
             archive.addfile(member, io.BytesIO(config))
         artifacts.put("test-bundle", bundle.getvalue())
@@ -183,11 +183,11 @@ def test_memory_choice_defaults_on_persists_and_is_user_workspace_isolated(memor
 
 
 def test_standalone_cli_wires_memory_preference(tmp_path, monkeypatch):
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
-    monkeypatch.setenv("OMNIGENT_FEATURES", "memory")
-    monkeypatch.setenv("OMNIGENT_AUTH_PROVIDER", "header")
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "1")
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_FEATURES", "memory")
+    monkeypatch.setenv("PANTHEON_AUTH_PROVIDER", "header")
+    monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "1")
     apps = []
     factory_kwargs = {}
     create_app = upstream_app.create_app
@@ -203,7 +203,7 @@ def test_standalone_cli_wires_memory_preference(tmp_path, monkeypatch):
     monkeypatch.setattr(ShutdownSignalingServer, "run", capture_server)
     db_uri = f"sqlite:///{tmp_path / 'standalone.db'}"
     result = CliRunner().invoke(
-        omnigent_cli.cli,
+        pantheon_cli.cli,
         [
             "server",
             "--database-uri",
@@ -265,7 +265,7 @@ def test_unexpected_saved_memory_choice_does_not_enable_memory(memory_settings_s
 def test_memory_choice_requires_auth_and_rejects_caller_supplied_identity(memory_settings_server):
     server = memory_settings_server
     path = "/v1/settings/managed-memory"
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         TestClient(server.app).get(path)
     assert error.value.code == ErrorCode.UNAUTHORIZED
     for body in [
@@ -363,7 +363,7 @@ def test_memory_owner_scan_is_bounded_and_overflow_fails_closed(memory_settings_
     bounded_owner = server.conversations.get_session_owner_bounded(server.session_id)
     assert bounded_owner.user_id is None
     assert bounded_owner.complete is False
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         server.client.get(path, headers=server.runner_headers)
     assert error.value.code == ErrorCode.FORBIDDEN
     with recorded_statements(server.metadata) as statements:
@@ -398,7 +398,7 @@ def test_saved_opt_out_blocks_each_agent_operation(memory_settings_server, metho
     http = server.client
 
     assert http.put("/v1/settings/managed-memory", json={"enabled": False}).status_code == 200
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         getattr(http, method)(path, headers=server.runner_headers, **kwargs)
     assert error.value.code == ErrorCode.FORBIDDEN
     assert "disabled in your settings" in str(error.value)
@@ -412,7 +412,7 @@ def test_batch_delete_rejects_agent_calls_before_authorization_scan(memory_setti
     for enabled in (True, False):
         assert http.put("/v1/settings/managed-memory", json={"enabled": enabled}).is_success
         with recorded_statements(server.metadata) as statements:
-            with pytest.raises(OmnigentError) as error:
+            with pytest.raises(PantheonError) as error:
                 http.post(path, json={"paths": ["/note"]}, headers=server.runner_headers)
         assert error.value.code == ErrorCode.FORBIDDEN
         assert not any("session_permissions" in statement.lower() for statement in statements)
@@ -429,7 +429,7 @@ def test_opt_out_preserves_direct_management_and_live_reenable(memory_settings_s
     http.put("/v1/memory/entry", json={"path": "/note", "content": "remembered"})
     assert http.get("/v1/memory/entries", headers=server.runner_headers).status_code == 200
     http.put("/v1/settings/managed-memory", json={"enabled": False})
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         http.get("/v1/memory/entries", headers=server.runner_headers)
     assert error.value.code == ErrorCode.FORBIDDEN
     assert http.get("/v1/memory/entries").json()["entries"][0]["path"] == "/note"
@@ -562,7 +562,7 @@ def test_missing_settings_store_does_not_query_preferences(memory_settings_serve
     assert http.put("/v1/settings/managed-memory", json={"enabled": False}).status_code == 200
     server.app.state.user_settings_store = None
     with recorded_statements(server.metadata) as statements:
-        with pytest.raises(OmnigentError) as error:
+        with pytest.raises(PantheonError) as error:
             http.get("/v1/settings/managed-memory")
         assert error.value.code == ErrorCode.NOT_FOUND
         response = http.get(f"/v1/sessions/{server.session_id}/agent/contents")

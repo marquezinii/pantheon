@@ -17,8 +17,8 @@ import {
   writeUiFontSizePx,
 } from "./uiFontPreferences";
 
-const STORAGE_KEY = "omnigent:ui-font-size";
-const FAMILY_STORAGE_KEY = "omnigent:ui-font-family";
+const STORAGE_KEY = "pantheon:ui-font-size";
+const FAMILY_STORAGE_KEY = "pantheon:ui-font-family";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -45,7 +45,7 @@ describe("uiFontPreferences", () => {
 
   it("keeps the desktop default in a desktop app window narrower than md", () => {
     vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({ matches: true }));
-    vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+    vi.stubGlobal("pantheonDesktop", { kind: "electron" });
     expect(readUiFontSizePx()).toBe(UI_FONT_SIZE_DEFAULT);
     expect(readAppliedUiFontSizePx()).toBe(UI_FONT_SIZE_DEFAULT);
   });
@@ -130,7 +130,7 @@ describe("uiFontPreferences", () => {
   });
 
   it("applies onto the embed scope root when embedded, not the document root", () => {
-    // Embedded, the scoped `.omnigent-app` redefines the font tokens locally, so
+    // Embedded, the scoped `.pantheon-app` redefines the font tokens locally, so
     // a value set on <html> is shadowed for the subtree — it must land on the
     // scope root instead.
     const scope = document.createElement("div");

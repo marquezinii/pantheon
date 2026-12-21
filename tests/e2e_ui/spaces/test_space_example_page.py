@@ -20,7 +20,7 @@ import httpx
 import pytest
 from playwright.sync_api import FrameLocator, Page, expect
 
-from omnigent.spec.skill_sources import FRAMEWORK_SKILLS_DIR
+from pantheon.spec.skill_sources import FRAMEWORK_SKILLS_DIR
 from tests._helpers.polling import poll_until
 
 EXAMPLE_PAGE = FRAMEWORK_SKILLS_DIR / "space" / "references" / "example-page.html"

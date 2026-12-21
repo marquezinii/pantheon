@@ -11,22 +11,22 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.entities.scheduled_task import ScheduledTask
-from omnigent.server.scheduled import dispatch_scheduler
-from omnigent.server.scheduled.dispatch_scheduler import (
+from pantheon.entities.scheduled_task import ScheduledTask
+from pantheon.server.scheduled import dispatch_scheduler
+from pantheon.server.scheduled.dispatch_scheduler import (
     TRIGGER_POLL_SECONDS,
     PersistentTaskScheduler,
     ScheduledTaskDispatchHooks,
 )
-from omnigent.server.scheduled.fire import build_busy_until
-from omnigent.server.scheduled.schedule import fire_offset_seconds, is_trigger_automation
-from omnigent.stores.scheduled_task_store import sqlalchemy_store
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.server.scheduled.fire import build_busy_until
+from pantheon.server.scheduled.schedule import fire_offset_seconds, is_trigger_automation
+from pantheon.stores.scheduled_task_store import sqlalchemy_store
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests.server.scheduled.test_scheduler import FakeClock
 
 _CREATED_AT = 1_800_000_000
 _WINDOW_S = 120
-_TRIGGER_PROMPT = "This automation watches Jira and starts one Omnigent session per new item."
+_TRIGGER_PROMPT = "This automation watches Jira and starts one Pantheon session per new item."
 
 
 @pytest.fixture

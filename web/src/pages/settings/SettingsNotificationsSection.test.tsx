@@ -23,15 +23,15 @@ const ipcInvoke = vi.fn<(channel: string, ...args: unknown[]) => Promise<unknown
 
 function installNotificationPreload(): void {
   Object.assign(window, {
-    omnigentDesktop: {
+    pantheonDesktop: {
       kind: "electron",
-      getNotificationSettings: () => ipcInvoke("omnigent:get-notification-settings"),
+      getNotificationSettings: () => ipcInvoke("pantheon:get-notification-settings"),
       setNotificationSettings: (patch: NativeNotificationSettingsPatch) =>
-        ipcInvoke("omnigent:set-notification-settings", patch),
+        ipcInvoke("pantheon:set-notification-settings", patch),
       previewNotificationSound: (name: string) =>
-        ipcInvoke("omnigent:preview-notification-sound", name),
-      openNotificationSettings: () => ipcInvoke("omnigent:open-notification-settings"),
-      notify: (params: unknown) => ipcInvoke("omnigent:notify", params),
+        ipcInvoke("pantheon:preview-notification-sound", name),
+      openNotificationSettings: () => ipcInvoke("pantheon:open-notification-settings"),
+      notify: (params: unknown) => ipcInvoke("pantheon:notify", params),
       onNotificationModeChanged: (callback: (mode: "when-away" | "always") => void) => {
         modeChanged = callback;
         return () => {
@@ -49,16 +49,16 @@ beforeEach(() => {
   ipcInvoke.mockReset();
   ipcInvoke.mockImplementation(async (channel, input) => {
     switch (channel) {
-      case "omnigent:get-notification-settings":
+      case "pantheon:get-notification-settings":
         return { ...settings, sounds: [...settings.sounds] };
-      case "omnigent:set-notification-settings":
+      case "pantheon:set-notification-settings":
         if (rejectSave) throw new Error("IPC failed");
         if (!input || typeof input !== "object" || Array.isArray(input)) {
           throw new Error("invalid test IPC patch");
         }
         settings = { ...settings, ...input };
         return { ...settings, sounds: [...settings.sounds] };
-      case "omnigent:notify":
+      case "pantheon:notify":
         return true;
       default:
         return undefined;
@@ -69,7 +69,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  Reflect.deleteProperty(window, "omnigentDesktop");
+  Reflect.deleteProperty(window, "pantheonDesktop");
 });
 
 it("loads saved controls, saves Always, and refreshes changes from another window", async () => {
@@ -78,7 +78,7 @@ it("loads saved controls, saves Always, and refreshes changes from another windo
   expect(always).not.toBeChecked();
   fireEvent.click(always);
   await waitFor(() => expect(always).toBeChecked());
-  expect(ipcInvoke).toHaveBeenCalledWith("omnigent:set-notification-settings", { mode: "always" });
+  expect(ipcInvoke).toHaveBeenCalledWith("pantheon:set-notification-settings", { mode: "always" });
 
   settings = { ...settings, mode: "when-away" };
   await act(async () => modeChanged?.("when-away"));
@@ -94,17 +94,17 @@ it("selects and previews a sound while sound is off, then enables sound", async 
   await user.click(screen.getByRole("combobox", { name: "Notification sound" }));
   await user.click(screen.getByRole("option", { name: "Ping" }));
   await waitFor(() =>
-    expect(ipcInvoke).toHaveBeenCalledWith("omnigent:set-notification-settings", {
+    expect(ipcInvoke).toHaveBeenCalledWith("pantheon:set-notification-settings", {
       soundName: "Ping",
     }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Preview sound" }));
   await waitFor(() =>
-    expect(ipcInvoke).toHaveBeenCalledWith("omnigent:preview-notification-sound", "Ping"),
+    expect(ipcInvoke).toHaveBeenCalledWith("pantheon:preview-notification-sound", "Ping"),
   );
   fireEvent.click(toggle);
   await waitFor(() => expect(toggle).toBeChecked());
-  expect(ipcInvoke).toHaveBeenCalledWith("omnigent:set-notification-settings", {
+  expect(ipcInvoke).toHaveBeenCalledWith("pantheon:set-notification-settings", {
     soundEnabled: true,
   });
 });
@@ -115,12 +115,12 @@ it("sends a test notification and opens system settings", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Send test notification" }));
   expect(await screen.findByRole("status")).toHaveTextContent("Test sent");
   expect(ipcInvoke).toHaveBeenCalledWith(
-    "omnigent:notify",
+    "pantheon:notify",
     expect.objectContaining({ navigatePath: "/settings/notifications" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "Open macOS notification settings" }));
   await waitFor(() =>
-    expect(ipcInvoke).toHaveBeenCalledWith("omnigent:open-notification-settings"),
+    expect(ipcInvoke).toHaveBeenCalledWith("pantheon:open-notification-settings"),
   );
 });
 
@@ -134,8 +134,8 @@ it("keeps the saved selection and reports a failed native save", async () => {
 });
 
 it("explains an older shell without showing working-looking controls", async () => {
-  Object.assign(window, { omnigentDesktop: { kind: "electron" } });
+  Object.assign(window, { pantheonDesktop: { kind: "electron" } });
   render(<SettingsNotificationsSection />, { wrapper: MemoryRouter });
-  expect(await screen.findByText(/up-to-date Omnigent desktop app/)).toBeInTheDocument();
+  expect(await screen.findByText(/up-to-date Pantheon desktop app/)).toBeInTheDocument();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
 });

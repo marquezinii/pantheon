@@ -1,10 +1,10 @@
 """
-Tests for :mod:`omnigent.resume_dispatch` — the top-level
-``omnigent resume`` dispatcher.
+Tests for :mod:`pantheon.resume_dispatch` — the top-level
+``pantheon resume`` dispatcher.
 
 The dispatcher's job is to translate the user's "take me back to
 where I was" intent into the right wrapper call. The two important
-properties under test are (a) we always preserve the Omnigent
+properties under test are (a) we always preserve the Pantheon
 conversation id end-to-end (no new id minted on resume) and (b)
 claude-native conversations route to ``run_claude_native``,
 everything else surfaces a clear redirect hint.
@@ -19,7 +19,7 @@ import click
 import httpx
 import pytest
 
-from omnigent import resume_dispatch
+from pantheon import resume_dispatch
 
 
 @pytest.fixture(autouse=True)
@@ -36,7 +36,7 @@ def ensured_backends(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         ensured.append(server)
         return server
 
-    monkeypatch.setattr("omnigent.cli._ensure_backend", _ensure)
+    monkeypatch.setattr("pantheon.cli._ensure_backend", _ensure)
     return ensured
 
 
@@ -45,12 +45,12 @@ def ensured_backends(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 def test_run_resume_picker_form_requires_server() -> None:
     """
-    ``omnigent resume`` (no conv id, no --server) must fail loud.
+    ``pantheon resume`` (no conv id, no --server) must fail loud.
 
     Without ``target`` we'd open the cross-agent picker; without
-    ``--server`` we have no Omnigent endpoint to query. Starting an
+    ``--server`` we have no Pantheon endpoint to query. Starting an
     empty local server just for the picker would race with any
-    other ``omnigent`` process the user has running, so we
+    other ``pantheon`` process the user has running, so we
     redirect via UsageError instead of silently doing it.
     """
     with pytest.raises(click.UsageError) as excinfo:
@@ -85,7 +85,7 @@ def test_run_resume_picker_cancel_exits_cleanly(monkeypatch: pytest.MonkeyPatch)
         invoked.append("run_claude_native")
 
     monkeypatch.setattr(
-        "omnigent.harnesses.claude_native.main.run_claude_native",
+        "pantheon.harnesses.claude_native.main.run_claude_native",
         _fail_if_called,
     )
 
@@ -108,11 +108,11 @@ def test_dispatch_by_runtime_claude_native_remote_routes_to_wrapper(
     """
     Remote claude-native conv ⇒ ``run_claude_native(server=..., session_id=conv_id)``.
 
-    The Omnigent conv id MUST be preserved as ``session_id`` (the
+    The Pantheon conv id MUST be preserved as ``session_id`` (the
     wrapper's resume kwarg). A bug that passed ``None`` would mint a
     fresh session and the user would lose their prior context.
     Also asserts ``server`` carries through so the wrapper hits the
-    right Omnigent server, and that the host daemon the wrapper attaches
+    right Pantheon server, and that the host daemon the wrapper attaches
     through is ensured before the wrapper runs.
     """
     monkeypatch.setattr(
@@ -132,14 +132,14 @@ def test_dispatch_by_runtime_claude_native_remote_routes_to_wrapper(
         captured.update(kwargs)
         ensured_when_run.extend(ensured_backends)
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.main.run_claude_native", _capture)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.main.run_claude_native", _capture)
 
     resume_dispatch._dispatch_by_runtime(
         target="4e92b5a0c0ee6db3f874f9c4a3f855a5",
         server="https://example.com/",  # trailing slash — must be normalized
     )
 
-    # session_id preserves the Omnigent conv id end-to-end.
+    # session_id preserves the Pantheon conv id end-to-end.
     assert captured["session_id"] == "4e92b5a0c0ee6db3f874f9c4a3f855a5"
     # Trailing slash stripped — the wrapper expects a bare base URL.
     assert captured["server"] == "https://example.com"
@@ -156,7 +156,7 @@ def test_dispatch_by_runtime_opencode_native_routes_to_wrapper(
 
     Regression for the seam's coverage expansion: the old hand-written
     ``if native_agent.key == "<x>"`` chain covered 10 harnesses but *not*
-    ``opencode``, so an opencode-native resume fell through to the Omnigent
+    ``opencode``, so an opencode-native resume fell through to the Pantheon
     REPL and double-posted each turn (the same latent bug the chat-redirect
     path had). Routing through ``resolve_hook_for_key`` covers all 11; this
     pins that opencode now reaches its wrapper.
@@ -176,7 +176,7 @@ def test_dispatch_by_runtime_opencode_native_routes_to_wrapper(
         """
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.harnesses.opencode_native.main.run_opencode_native", _capture)
+    monkeypatch.setattr("pantheon.harnesses.opencode_native.main.run_opencode_native", _capture)
 
     resume_dispatch._dispatch_by_runtime(
         target="4e92b5a0c0ee6db3f874f9c4a3f855a5",
@@ -194,7 +194,7 @@ def test_dispatch_by_runtime_codex_native_remote_routes_to_wrapper(
     """
     Remote codex-native conv ⇒ ``run_codex_native(server=..., session_id=conv_id)``.
 
-    The Omnigent conv id must be preserved exactly like the
+    The Pantheon conv id must be preserved exactly like the
     claude-native path, but the runtime-specific passthrough kwarg is
     ``codex_args``.
     """
@@ -213,7 +213,7 @@ def test_dispatch_by_runtime_codex_native_remote_routes_to_wrapper(
         """
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.harnesses.codex_native.main.run_codex_native", _capture)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.main.run_codex_native", _capture)
 
     resume_dispatch._dispatch_by_runtime(
         target="4e92b5a0c0ee6db3f874f9c4a3f855a5",
@@ -250,7 +250,7 @@ def test_dispatch_by_runtime_codex_native_local_routes_to_wrapper(
         """
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.harnesses.codex_native.main.run_codex_native", _capture)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.main.run_codex_native", _capture)
 
     resume_dispatch._dispatch_by_runtime(
         target="415c9954e2fe4b9276083a4d2c66f689",
@@ -276,7 +276,7 @@ def test_dispatch_by_runtime_kiro_native_remote_routes_to_wrapper(
     def _capture(**kwargs: Any) -> None:
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.harnesses.kiro_native.main.run_kiro_native", _capture)
+    monkeypatch.setattr("pantheon.harnesses.kiro_native.main.run_kiro_native", _capture)
 
     resume_dispatch._dispatch_by_runtime(
         target="823dbd1aab969b5a813fac59bb977a77",
@@ -294,7 +294,7 @@ def test_dispatch_by_runtime_antigravity_native_remote_routes_to_wrapper(
     """
     Remote antigravity-native conv ⇒ ``run_antigravity_native(server=..., session_id=...)``.
 
-    The Omnigent conv id must be preserved exactly like the codex/claude
+    The Pantheon conv id must be preserved exactly like the codex/claude
     paths, but the runtime-specific passthrough kwarg is
     ``antigravity_args``.
 
@@ -318,7 +318,7 @@ def test_dispatch_by_runtime_antigravity_native_remote_routes_to_wrapper(
         captured.update(kwargs)
 
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.main.run_antigravity_native", _capture
+        "pantheon.harnesses.antigravity_native.main.run_antigravity_native", _capture
     )
 
     resume_dispatch._dispatch_by_runtime(
@@ -357,7 +357,7 @@ def test_dispatch_by_runtime_antigravity_native_local_routes_to_wrapper(
         captured.update(kwargs)
 
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.main.run_antigravity_native", _capture
+        "pantheon.harnesses.antigravity_native.main.run_antigravity_native", _capture
     )
 
     resume_dispatch._dispatch_by_runtime(
@@ -396,7 +396,7 @@ def test_dispatch_by_runtime_claude_native_local_still_routes_to_wrapper(
         """
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.main.run_claude_native", _capture)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.main.run_claude_native", _capture)
 
     resume_dispatch._dispatch_by_runtime(
         target="64a784c3aa907d1774f44313546947c6",
@@ -442,7 +442,7 @@ def test_dispatch_by_runtime_accepts_id_with_paste_punctuation(
         """Record the kwargs ``run_codex_native`` was called with."""
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.harnesses.codex_native.main.run_codex_native", _capture)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.main.run_codex_native", _capture)
 
     resume_dispatch._dispatch_by_runtime(target=pasted, server=None)
 
@@ -500,7 +500,7 @@ def test_dispatch_by_runtime_legacy_prefixed_id_canonicalized_to_bare_hex(
         """Record the kwargs ``run_codex_native`` was called with."""
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.harnesses.codex_native.main.run_codex_native", _capture)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.main.run_codex_native", _capture)
 
     resume_dispatch._dispatch_by_runtime(
         target="conv_415c9954e2fe4b9276083a4d2c66f689",
@@ -535,7 +535,7 @@ def test_dispatch_by_runtime_remote_forwards_non_uuid_id(
         """Record the kwargs ``run_claude_native`` was called with."""
         captured.update(kwargs)
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.main.run_claude_native", _capture)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.main.run_claude_native", _capture)
 
     resume_dispatch._dispatch_by_runtime(
         target="2048200000527758",
@@ -551,7 +551,7 @@ def test_dispatch_by_runtime_non_wrapper_local_raises_with_hint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    Local non-wrapper conv surfaces the ``omnigent run --resume`` hint.
+    Local non-wrapper conv surfaces the ``pantheon run --resume`` hint.
 
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
@@ -570,7 +570,7 @@ def test_dispatch_by_runtime_non_wrapper_local_raises_with_hint(
 
     msg = excinfo.value.message
     assert "11dc2163ab84c5afa09348998a2b6690" in msg
-    assert "omnigent run --resume" in msg
+    assert "pantheon run --resume" in msg
     assert "<agent.yaml>" in msg
 
 
@@ -579,14 +579,14 @@ def test_read_wrapper_label_local_reads_persistent_store(
     tmp_path: Path,
 ) -> None:
     """
-    Local dispatch classifies sessions from ``~/.omnigent/chat.db``.
+    Local dispatch classifies sessions from ``~/.pantheon/chat.db``.
 
     :param monkeypatch: Pytest monkeypatch fixture.
-    :param tmp_path: Temporary persistent Omnigent directory.
+    :param tmp_path: Temporary persistent Pantheon directory.
     :returns: None.
     """
-    import omnigent.chat as chat_mod
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    import pantheon.chat as chat_mod
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
 
@@ -597,9 +597,9 @@ def test_read_wrapper_label_local_reads_persistent_store(
         agent_name="codex-native-ui",
         agent_bundle_location="12c8c7631b209d1027416b4bf7604999/bundle",
         agent_description=None,
-        labels={"omnigent.wrapper": "codex-native-ui"},
+        labels={"pantheon.wrapper": "codex-native-ui"},
     )
-    monkeypatch.setattr(chat_mod, "_omnigent_persistent_dir", lambda: tmp_path)
+    monkeypatch.setattr(chat_mod, "_pantheon_persistent_dir", lambda: tmp_path)
 
     result = resume_dispatch._read_wrapper_label_local(conv_id=created.conversation.id)
 
@@ -611,7 +611,7 @@ def test_dispatch_by_runtime_non_claude_native_remote_raises_with_hint(
 ) -> None:
     """
     Remote non-claude-native conv ⇒ ``ClickException`` with a
-    copy-pasteable ``omnigent run --resume`` hint.
+    copy-pasteable ``pantheon run --resume`` hint.
 
     The hint MUST include both the conv id and the original
     ``--server`` URL so the user's next attempt works without
@@ -630,7 +630,7 @@ def test_dispatch_by_runtime_non_claude_native_remote_raises_with_hint(
         del kwargs
         raise AssertionError("run_claude_native invoked on non-claude conv")
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.main.run_claude_native", _fail_if_called)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.main.run_claude_native", _fail_if_called)
 
     with pytest.raises(click.ClickException) as excinfo:
         resume_dispatch._dispatch_by_runtime(
@@ -640,7 +640,7 @@ def test_dispatch_by_runtime_non_claude_native_remote_raises_with_hint(
     msg = excinfo.value.message
     # All three load-bearing pieces of the hint must appear.
     assert "12b8fd5b4413ededb99560e847b32b0e" in msg
-    assert "omnigent run --resume" in msg
+    assert "pantheon run --resume" in msg
     assert "https://example.com" in msg
 
 
@@ -674,13 +674,13 @@ def test_read_wrapper_label_remote_returns_label_when_present(
                 "agent_id": "880b5afda28ad55ff74cbeb9b5fc67fb",
                 "status": "idle",
                 "created_at": 1,
-                "labels": {"omnigent.wrapper": "claude-code-native-ui"},
+                "labels": {"pantheon.wrapper": "claude-code-native-ui"},
             },
         )
 
     monkeypatch.setattr(httpx, "get", _fake_get)
     monkeypatch.setattr(
-        "omnigent.chat._remote_headers",
+        "pantheon.chat._remote_headers",
         lambda *, server_url, host_id=None: {},
     )
 
@@ -695,7 +695,7 @@ def test_read_wrapper_label_remote_returns_none_when_label_missing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    A conv with no ``omnigent.wrapper`` label returns ``None``, which
+    A conv with no ``pantheon.wrapper`` label returns ``None``, which
     the caller treats as "not claude-native" (the right call — wrappers
     stamp their label on every session they own; absence means a
     different runtime).
@@ -717,7 +717,7 @@ def test_read_wrapper_label_remote_returns_none_when_label_missing(
 
     monkeypatch.setattr(httpx, "get", _fake_get)
     monkeypatch.setattr(
-        "omnigent.chat._remote_headers",
+        "pantheon.chat._remote_headers",
         lambda *, server_url, host_id=None: {},
     )
 
@@ -746,7 +746,7 @@ def test_read_wrapper_label_remote_raises_on_404(
 
     monkeypatch.setattr(httpx, "get", _fake_get)
     monkeypatch.setattr(
-        "omnigent.chat._remote_headers",
+        "pantheon.chat._remote_headers",
         lambda *, server_url, host_id=None: {},
     )
 
@@ -766,7 +766,7 @@ def test_resolve_current_user_id_returns_user_id(monkeypatch: pytest.MonkeyPatch
     """
     Happy path: ``GET /v1/me`` answers 200 with a ``user_id`` → return it.
 
-    The cross-agent picker feeds this to its owner filter so ``omnigent
+    The cross-agent picker feeds this to its owner filter so ``pantheon
     resume`` lists only the caller's own sessions.
     """
 

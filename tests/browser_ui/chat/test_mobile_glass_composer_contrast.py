@@ -51,7 +51,7 @@ def _serve_workspace_screenshots(chat: ChatSessionContract) -> None:
         route.fulfill(
             status=200,
             content_type="application/json",
-            headers={"X-Omnigent-File-Scope": "workspace"},
+            headers={"X-Pantheon-File-Scope": "workspace"},
             body=json.dumps(
                 {
                     "object": "session.environment.filesystem.file_content",

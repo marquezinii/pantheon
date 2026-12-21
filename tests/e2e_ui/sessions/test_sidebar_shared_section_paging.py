@@ -32,7 +32,7 @@ from tests.e2e_ui.collaboration._multi_user_server import (
 from tests.e2e_ui.sessions._sidebar_helpers import choose_session_filter
 
 # Read access (1) is the least a grant gives. Mirrors LEVEL_READ in
-# omnigent/server/auth.py.
+# pantheon/server/auth.py.
 _LEVEL_READ = 1
 
 # The sidebar requests 30 sessions per page (``sessionPageSize`` in

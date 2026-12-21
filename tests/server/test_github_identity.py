@@ -12,9 +12,9 @@ import asyncio
 
 import httpx
 
-from omnigent.db.utils import now_epoch
-from omnigent.server import github_identity as gi
-from omnigent.server.github_app import GitHubAppError, GitHubTokenSet
+from pantheon.db.utils import now_epoch
+from pantheon.server import github_identity as gi
+from pantheon.server.github_app import GitHubAppError, GitHubTokenSet
 
 
 class _Conn:

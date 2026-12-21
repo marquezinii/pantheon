@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.native.permission_modes import (
+from pantheon.native.permission_modes import (
     APPROVAL_SKIPPING_PERMISSION_MODES,
     PERMISSION_LAUNCH_ARGS,
     PERMISSION_MODE_CONCEPTS,

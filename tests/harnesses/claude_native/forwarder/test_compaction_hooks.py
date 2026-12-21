@@ -9,8 +9,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-from omnigent.harnesses.claude_native.bridge import (
+import pantheon.harnesses.claude_native.forwarder as forwarder
+from pantheon.harnesses.claude_native.bridge import (
     record_hook_event,
 )
 from tests.harnesses.claude_native.forwarder._support import (
@@ -28,12 +28,12 @@ async def test_forwarder_posts_compaction_in_progress_on_precompact_hook(
     Claude Code's ``PreCompact`` hook surfaces as ``in_progress``.
 
     Claude compacts its own context in the terminal (manual ``/compact``
-    or automatic overflow); the Omnigent server never runs the compaction for
+    or automatic overflow); the Pantheon server never runs the compaction for
     a claude-native session. Without forwarding ``PreCompact``, the web
     UI gets no signal while Claude compacts — the gap the user reported
     (the summary flushes in with no "Compacting…" spinner). The
     forwarder maps it to ``external_compaction_status: in_progress`` so
-    Omnigent can publish the spinner SSE.
+    Pantheon can publish the spinner SSE.
     """
     bridge_dir = tmp_path / "bridge"
     transcript_path = tmp_path / "session.jsonl"

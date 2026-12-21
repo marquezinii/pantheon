@@ -92,7 +92,7 @@ function startPage({
   }[] = [];
   const requests: { action: string; params: Record<string, unknown>; writesBefore: number }[] = [];
   const requestOptions: ({ idempotencyKey?: string } | undefined)[] = [];
-  /** Omnigent's report of the sessions waiting for the viewer, and each Answer it was asked for. */
+  /** Pantheon's report of the sessions waiting for the viewer, and each Answer it was asked for. */
   const pendingInput = {
     listener: null as
       ((items: { sessionId: string }[], change: { answeredSessionIds: string[] }) => void) | null,

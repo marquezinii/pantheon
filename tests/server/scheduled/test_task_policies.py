@@ -8,11 +8,11 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.entities.scheduled_task import ScheduledTaskPolicy
-from omnigent.errors import OmnigentError
-from omnigent.server.scheduled import task_policies
-from omnigent.server.scheduled.task_policies import (
+from pantheon.entities import Conversation
+from pantheon.entities.scheduled_task import ScheduledTaskPolicy
+from pantheon.errors import PantheonError
+from pantheon.server.scheduled import task_policies
+from pantheon.server.scheduled.task_policies import (
     TaskPoliciesNotSet,
     TaskPolicyConflict,
     keep_task_policies_on_session,
@@ -22,21 +22,21 @@ from omnigent.server.scheduled.task_policies import (
     sync_task_policies,
     task_policy_id,
 )
-from omnigent.stores import policy_store as policy_store_module
-from omnigent.stores.conversation_store import (
+from pantheon.stores import policy_store as policy_store_module
+from pantheon.stores.conversation_store import (
     SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
     SCHEDULED_TASK_LAUNCH_LABEL_KEY,
     SCHEDULED_TASK_ORIGIN_LABEL_KEY,
     SCHEDULED_TASK_POLICIES_CLEARED,
     SCHEDULED_TASK_POLICIES_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.policy_store import SessionPolicyLimitExceeded
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.policy_store import SessionPolicyLimitExceeded
+from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
-_ASK = "omnigent.policies.builtins.safety.ask_on_os_tools"
-_BLOCK = "omnigent.policies.builtins.safety.block_skills"
+_ASK = "pantheon.policies.builtins.safety.ask_on_os_tools"
+_BLOCK = "pantheon.policies.builtins.safety.block_skills"
 _TASK_ID = "0123456789abcdef0123456789abcdef"
 _ASK_POLICY = ScheduledTaskPolicy("ask", _ASK)
 _BLOCK_POLICY = ScheduledTaskPolicy("no_deploy", _BLOCK, {"blocked": ["deploy"]})
@@ -492,7 +492,7 @@ async def test_while_the_feature_is_off_a_guarded_session_launches_nothing_and_r
     launched = conversations.create_conversation().id
     stores = {"conversation_store": conversations, "policy_store": _NeverRead()}
 
-    with pytest.raises(OmnigentError, match="turned off"):
+    with pytest.raises(PantheonError, match="turned off"):
         await set_launched_session_policies(
             tree(_GUARDED_RUN_LABELS), launched, enabled=False, **stores
         )
@@ -504,7 +504,7 @@ async def test_while_the_feature_is_off_a_guarded_session_launches_nothing_and_r
     # A launcher whose root could not be read may be guarded, so it launches nothing
     # either, whatever the feature says.
     for enabled in (False, True):
-        with pytest.raises(OmnigentError, match="was not started"):
+        with pytest.raises(PantheonError, match="was not started"):
             await set_launched_session_policies(
                 RuntimeError("down"), launched, enabled=enabled, **stores
             )

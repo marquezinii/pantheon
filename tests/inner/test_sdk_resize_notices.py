@@ -9,13 +9,13 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-from omnigent.inner.native_attachments import FRAMEWORK_NOTICE_BLOCK_TYPE
-from omnigent.inner.openai_agents_sdk_executor import OpenAIAgentsSDKExecutor
-from omnigent.runner.app_support import _resolve_forwarded_message_content
-from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
-from omnigent.runtime.harnesses._scaffold import TurnContext
-from omnigent.server.schemas import CreateResponseRequest
+from pantheon.inner.claude_sdk_executor import ClaudeSDKExecutor
+from pantheon.inner.native_attachments import FRAMEWORK_NOTICE_BLOCK_TYPE
+from pantheon.inner.openai_agents_sdk_executor import OpenAIAgentsSDKExecutor
+from pantheon.runner.app_support import _resolve_forwarded_message_content
+from pantheon.runtime.harnesses._executor_adapter import ExecutorAdapter
+from pantheon.runtime.harnesses._scaffold import TurnContext
+from pantheon.server.schemas import CreateResponseRequest
 from tests.inner.test_openai_agents_sdk_executor import (
     _fake_agents_sdk,
     _FakeResult,
@@ -71,14 +71,14 @@ async def test_runner_upload_notices_reach_sdk_on_fresh_and_reused_sessions(
         monkeypatch.setattr(_FakeRunner, "next_results", [])
         monkeypatch.setattr(_FakeRunner, "next_result", _FakeResult([], final_output="done"))
         monkeypatch.setattr(
-            "omnigent.inner.openai_agents_sdk_executor._ensure_agents_sdk", _fake_agents_sdk
+            "pantheon.inner.openai_agents_sdk_executor._ensure_agents_sdk", _fake_agents_sdk
         )
         executor = OpenAIAgentsSDKExecutor(client=object(), model="test-model")
     else:
         sdk = SimpleNamespace(**vars(claude_agent_sdk))
         sdk.ClaudeSDKClient = Client
         sdk.ResultMessage = Result
-        monkeypatch.setattr("omnigent.inner.claude_sdk_executor._ensure_sdk", lambda: sdk)
+        monkeypatch.setattr("pantheon.inner.claude_sdk_executor._ensure_sdk", lambda: sdk)
         executor = ClaudeSDKExecutor()
 
     async def allow_policy(*args, **kwargs):
@@ -86,7 +86,7 @@ async def test_runner_upload_notices_reach_sdk_on_fresh_and_reused_sessions(
 
     executor._policy_evaluator = allow_policy
     monkeypatch.setattr(
-        "omnigent.runtime.harnesses._executor_adapter.is_tracing_enabled", lambda: False
+        "pantheon.runtime.harnesses._executor_adapter.is_tracing_enabled", lambda: False
     )
     adapter = ExecutorAdapter(lambda: executor, session_key="session")
     history = []
@@ -166,9 +166,9 @@ async def test_runner_upload_notices_reach_sdk_on_fresh_and_reused_sessions(
 async def test_recovery_notice_reaches_sdk_after_assistant_and_tool_history(
     tmp_path: Path,
 ) -> None:
-    from omnigent.inner.claude_sdk_executor import _current_turn_notices
-    from omnigent.runtime.harnesses._executor_adapter import _translate_input_to_messages
-    from omnigent.runtime.host_restart import HOST_UNKNOWN_NOTICE, HostRestartNotices
+    from pantheon.inner.claude_sdk_executor import _current_turn_notices
+    from pantheon.runtime.harnesses._executor_adapter import _translate_input_to_messages
+    from pantheon.runtime.host_restart import HOST_UNKNOWN_NOTICE, HostRestartNotices
 
     notices = HostRestartNotices(tmp_path, host_id=None, boot_id="boot-now")
     await notices.initialized("example-session", harness="claude-sdk", has_prior_turns=True)

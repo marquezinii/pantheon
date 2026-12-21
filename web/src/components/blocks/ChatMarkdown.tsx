@@ -389,7 +389,7 @@ function PullRequestLinkLabel({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * The in-app chat path for an `omnigent://<host>/c/<id>` link to the server this
+ * The in-app chat path for an `pantheon://<host>/c/<id>` link to the server this
  * page is on, or null. Links to other servers keep their deep-link href.
  */
 function currentServerSessionPath(href: unknown): string | null {
@@ -1091,11 +1091,11 @@ function ZoomableMarkdownImage({
 /** Same pink as the composer's mention tokens, so a tag looks alike before and after send. */
 const MENTION_PILL_CLASS =
   "inline-flex max-w-full items-center gap-1 rounded-[4px] bg-brand-accent/10 px-1 align-baseline text-[0.95em] leading-snug text-brand-accent no-underline ring-2 ring-brand-accent/10 hover:bg-brand-accent/20";
-const PERSON_MENTION_ATTRIBUTE = "data-omnigent-person-mention";
-const PERSON_MENTION_TITLE_PREFIX = "omnigent-person-mention:";
+const PERSON_MENTION_ATTRIBUTE = "data-pantheon-person-mention";
+const PERSON_MENTION_TITLE_PREFIX = "pantheon-person-mention:";
 const NO_PERSON_MENTIONS: readonly PersonMentionForm[] = [];
 const NO_ROLE_MENTIONS: readonly RoleMentionForm[] = [];
-const ROLE_MENTION_ATTRIBUTE = "data-omnigent-role-mention";
+const ROLE_MENTION_ATTRIBUTE = "data-pantheon-role-mention";
 type TicketMentionForm = PersonMentionForm & { roleId?: string | null };
 
 /** A tagged file in a sent message; opens it like a workspace file link. */

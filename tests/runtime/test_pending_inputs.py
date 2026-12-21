@@ -1,5 +1,5 @@
 """
-Unit tests for :mod:`omnigent.runtime.pending_inputs`.
+Unit tests for :mod:`pantheon.runtime.pending_inputs`.
 
 The pending-inputs index holds web-composer user messages on
 native-terminal sessions that haven't yet round-tripped back through
@@ -31,7 +31,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.runtime import pending_inputs
+from pantheon.runtime import pending_inputs
 
 
 def test_unknown_delivery_stage_is_observable_without_overwriting_state(

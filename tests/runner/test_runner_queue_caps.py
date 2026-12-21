@@ -16,9 +16,9 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runner import app as runner_app
-from omnigent.runner import bounded_queue, create_runner_app, subagent_work, tool_dispatch
-from omnigent.runner.subagent_recovery import build_subagent_recovery
+from pantheon.runner import app as runner_app
+from pantheon.runner import bounded_queue, create_runner_app, subagent_work, tool_dispatch
+from pantheon.runner.subagent_recovery import build_subagent_recovery
 from tests.runner.conftest import (
     _FakeProcessManager,
     _runner_client,
@@ -26,7 +26,7 @@ from tests.runner.conftest import (
 )
 from tests.runner.helpers import NullServerClient
 
-_BOUNDED_LOGGER = "omnigent.runner.bounded_queue"
+_BOUNDED_LOGGER = "pantheon.runner.bounded_queue"
 
 
 def _completed_entry(parent_session_id: str, index: int) -> subagent_work._SubagentWorkEntry:
@@ -166,7 +166,7 @@ def test_forgetting_a_session_restarts_its_drop_count(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """After a session's queues are torn down, its next drop is counted from one again."""
-    from omnigent.runner.bounded_queue import forget_bounded_queue_drops
+    from pantheon.runner.bounded_queue import forget_bounded_queue_drops
 
     monkeypatch.setattr(subagent_work, "INBOX_CAP", 1)
     parent_session_id = f"conv_{uuid.uuid4().hex}"
@@ -300,7 +300,7 @@ async def test_evicted_subagent_completions_release_their_work_entries(
         assert subagent_work.get_subagent_work(child_session_ids[2]) is not None
 
         # A watcher inbox item at capacity evicts child 2's completion, releasing its work entry.
-        from omnigent.runner import watch as runner_watch
+        from pantheon.runner import watch as runner_watch
 
         monkeypatch.setattr(runner_watch, "INBOX_CAP", 2)
         for item in retained:

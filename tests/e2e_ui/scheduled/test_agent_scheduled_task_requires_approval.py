@@ -21,7 +21,7 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
+from pantheon.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
 from tests.e2e_ui.conftest import (
     _create_bundled_session,
     _ensure_runner_online,
@@ -43,7 +43,7 @@ _UPDATE_REPLY = "Paused the automation."
 _BROWSER_TIMEZONE = "America/Los_Angeles"
 _TURN_TIMEOUT_MS = 90_000
 _RECORD_HOLD_MS = 2_500
-_DEFAULT_PROJECT = "Omnigent Automation"
+_DEFAULT_PROJECT = "Pantheon Automation"
 
 _AGENT_YAML = """\
 spec_version: 1
@@ -140,7 +140,7 @@ def _resolve_approval(page: Page, reply: str, *, approve: bool) -> None:
 
 def _hold(page: Page) -> None:
     """Keep the asserted state on screen while the journey is being recorded."""
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         page.wait_for_timeout(_RECORD_HOLD_MS)
 
 

@@ -24,7 +24,7 @@ const deps = desktopDepsAvailable();
 const RECORD_DIR = path.join(__dirname, "recordings", "image-copy-context-menu");
 
 /** Same interpreter the harness uses for the server + mock LLM. */
-const PYTHON = process.env.OMNIGENT_PYTHON || "python3";
+const PYTHON = process.env.PANTHEON_PYTHON || "python3";
 
 const PNG_NAME = "preview-image.png";
 // A real 480x320 PNG (indigo checker + white disc) so the preview shows an
@@ -141,7 +141,7 @@ describe(
         PYTHON,
         [
           "-c",
-          "import sys; from omnigent.runner.identity import token_bound_runner_id; " +
+          "import sys; from pantheon.runner.identity import token_bound_runner_id; " +
             "print(token_bound_runner_id(sys.argv[1]))",
           binding,
         ],
@@ -151,28 +151,28 @@ describe(
       runnerId = idOut.stdout.trim();
 
       server = await spawnServer(tmpDir, {
-        env: () => ({ OMNIGENT_RUNNER_TUNNEL_TOKEN: binding }),
+        env: () => ({ PANTHEON_RUNNER_TUNNEL_TOKEN: binding }),
       });
 
       // Strip ambient runner/host env (same reason as the harness), then set
-      // exactly the vars a sibling runner needs. OMNIGENT_RUNNER_OS_ENV_ROOT
+      // exactly the vars a sibling runner needs. PANTHEON_RUNNER_OS_ENV_ROOT
       // pins per-session workspaces under our scratch dir so the test can put a
       // real PNG into the session's working directory.
       const cleanEnv = Object.fromEntries(
         Object.entries(process.env).filter(
-          ([key]) => !key.startsWith("OMNIGENT_RUNNER_") && !key.startsWith("OMNIGENT_HOST_"),
+          ([key]) => !key.startsWith("PANTHEON_RUNNER_") && !key.startsWith("PANTHEON_HOST_"),
         ),
       );
       runnerOut = fs.openSync(path.join(tmpDir, "runner.log"), "w");
-      runnerProc = spawn(PYTHON, ["-m", "omnigent.runner._entry"], {
+      runnerProc = spawn(PYTHON, ["-m", "pantheon.runner._entry"], {
         env: {
           ...cleanEnv,
           PYTHONPATH: PYTHON_PATH,
-          OMNIGENT_RUNNER_ID: runnerId,
-          OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN: binding,
-          OMNIGENT_RUNNER_PARENT_PID: String(process.pid),
+          PANTHEON_RUNNER_ID: runnerId,
+          PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN: binding,
+          PANTHEON_RUNNER_PARENT_PID: String(process.pid),
           RUNNER_SERVER_URL: server.serverUrl,
-          OMNIGENT_RUNNER_OS_ENV_ROOT: osEnvRoot,
+          PANTHEON_RUNNER_OS_ENV_ROOT: osEnvRoot,
           OPENAI_BASE_URL: `${server.mockUrl}/v1`,
           OPENAI_API_KEY: "mock-key",
         },
@@ -218,7 +218,7 @@ describe(
       { timeout: 240_000 },
       async () => {
         // Seed a runner-bound session, then drop a real PNG into its working
-        // directory (OMNIGENT_RUNNER_OS_ENV_ROOT/<sid>/workspace — the runner's
+        // directory (PANTHEON_RUNNER_OS_ENV_ROOT/<sid>/workspace — the runner's
         // per-session default when no runner workspace is set).
         const seeded = spawnSync(PYTHON, ["-c", SEED_SESSION_PY, server.serverUrl, runnerId], {
           env: { ...process.env, PYTHONPATH: PYTHON_PATH },

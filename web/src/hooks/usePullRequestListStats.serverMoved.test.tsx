@@ -17,7 +17,7 @@ vi.mock("@/lib/identity", async (importOriginal) => ({
 }));
 vi.mock("@/lib/host", async (importOriginal) => ({
   ...(await importOriginal<typeof HostModule>()),
-  getOmnigentServerIdentity: () => state.server,
+  getPantheonServerIdentity: () => state.server,
 }));
 vi.mock("@/lib/basePath", async (importOriginal) => ({
   ...(await importOriginal<typeof BasePathModule>()),
@@ -74,7 +74,7 @@ afterEach(() => {
   resetGitHubFastTrackServerForTests();
   state.server = "https://server-a.example.com";
   state.hostRead.mockReset();
-  delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop;
 });
 
 it("reads no stats on this Mac after the server moves, and keeps reading through the host", async () => {
@@ -82,7 +82,7 @@ it("reads no stats on this Mac after the server moves, and keeps reading through
     ok: true,
     data: { reader: "octo", pull_requests: [entry("acme/app", 1)] },
   }));
-  (window as unknown as { omnigentDesktop: unknown }).omnigentDesktop = {
+  (window as unknown as { pantheonDesktop: unknown }).pantheonDesktop = {
     kind: "electron",
     getDesktopFeatures: async () => ({
       githubFastTrack: true,

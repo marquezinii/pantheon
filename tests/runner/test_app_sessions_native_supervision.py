@@ -13,13 +13,13 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.harnesses.claude_native.bridge import (
+from pantheon.harnesses.claude_native import bridge as claude_native_bridge
+from pantheon.harnesses.claude_native.bridge import (
     bridge_dir_for_conversation_id,
 )
-from omnigent.runner import app as runner_app
-from omnigent.runner import create_runner_app, subagent_work, tool_dispatch
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from pantheon.runner import app as runner_app
+from pantheon.runner import create_runner_app, subagent_work, tool_dispatch
+from pantheon.spec.types import AgentSpec, ExecutorSpec
 from tests._helpers.polling import poll_until_async
 from tests._helpers.providers import isolate_provider_resolution
 from tests.runner.conftest import (
@@ -45,7 +45,7 @@ async def test_background_cancellation_records_request_and_state(
     gate = asyncio.Event()
     app, _pm, harness = _build_interrupt_app(gate)
     conv_id = "cancellation-evidence-session"
-    caplog.set_level(logging.INFO, logger="omnigent.runner.app")
+    caplog.set_level(logging.INFO, logger="pantheon.runner.app")
 
     async with _runner_client(app) as client:
         response = await client.post(
@@ -114,7 +114,7 @@ async def test_interrupt_inserts_cancellation_items_in_history() -> None:
     """
     import asyncio as _aio
 
-    from omnigent.runner.app import _session_histories_ref
+    from pantheon.runner.app import _session_histories_ref
 
     gate = _aio.Event()
     app, _pm, _hc = _build_interrupt_app(gate)
@@ -226,7 +226,7 @@ async def test_interrupt_cancel_floor_finalizes_stuck_turn() -> None:
     """
     import asyncio as _aio
 
-    from omnigent.runner.app import _session_histories_ref
+    from pantheon.runner.app import _session_histories_ref
 
     gate = _aio.Event()  # never set — only the floor's task-cancel can end the turn
     app, _pm, _hc = _build_interrupt_app(gate)
@@ -281,7 +281,7 @@ async def test_stop_session_cancels_inprocess_turn() -> None:
     """
     import asyncio as _aio
 
-    from omnigent.runner.app import _session_histories_ref
+    from pantheon.runner.app import _session_histories_ref
 
     gate = _aio.Event()  # never set
     app, _pm, _hc = _build_interrupt_app(gate)
@@ -332,7 +332,7 @@ async def test_cancel_relays_terminal_the_harness_sends_after_acknowledging(
     The in-process harness acknowledges an interrupt once its executor stops and
     streams the terminal, which carries the turn's usage, just afterwards.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     usage = {"input_tokens": 50, "output_tokens": 25, "total_tokens": 75}
     gate = asyncio.Event()
@@ -410,7 +410,7 @@ async def test_interrupt_during_setup_phase_recovers_stuck_turn() -> None:
     """
     import asyncio as _aio
 
-    from omnigent.runner.app import _session_histories_ref
+    from pantheon.runner.app import _session_histories_ref
 
     resolver_gate = _aio.Event()  # released only in teardown → spec resolution blocks
     resolver_entered = _aio.Event()
@@ -503,7 +503,7 @@ async def test_interrupt_marker_instructs_model_to_disregard_abandoned_request()
     """
     import asyncio as _aio
 
-    from omnigent.runner.app import _session_histories_ref
+    from pantheon.runner.app import _session_histories_ref
 
     gate = _aio.Event()
     app, _pm, _hc = _build_interrupt_app(gate)
@@ -574,13 +574,13 @@ async def test_external_session_status_idle_delivers_forwarded_native_output_to_
     """
     Native idle status completes sub-agent work with AP-forwarded output.
 
-    Native harness transcript items are persisted by Omnigent server, so the
+    Native harness transcript items are persisted by Pantheon server, so the
     runner's local history can be empty or stale. A forwarded
     ``data.output`` value must be used for the parent inbox instead of
     falling back to the runner-local history.
     """
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.tool_dispatch import execute_tool
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.tool_dispatch import execute_tool
 
     parent_id = "d4cfd8ebd7ef0ae6f6f0c4310d2df7ce"
     child_id = "66a84f142181a489d004f744cc76c67b"
@@ -658,7 +658,7 @@ async def test_external_session_status_running_fans_out_child_busy_to_parent() -
     a ``session.child_session.updated`` delta with ``busy=True``; otherwise
     Nessie's Agents rail has no durable "Working" signal for native children.
     """
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
     parent_id = "d72e6c2c5866b0f946739fa5a9f964f7"
     child_id = "8c9f35bc1cb0566b101c59941a576689"
@@ -734,7 +734,7 @@ async def test_external_status_sequence_coalesces_duplicates_but_emits_task_stat
     ``idle`` → ``failed`` sequence must still update ``current_task_status``
     from ``"completed"`` to ``"failed"`` even though both edges are non-busy.
     """
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
     parent_id = "75115d379fc444a3731a92c930150c8e"
     child_id = "2d88f6c2b566daadfb256052a0ee5abe"
@@ -833,7 +833,7 @@ async def test_external_status_idle_fans_out_forwarded_output_preview_to_parent(
     value forwarded by AP; otherwise the Agents rail can replace the real
     native reply with stale runner-local text while clearing the spinner.
     """
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
     parent_id = "83676fab214be9a9ba799712c450e385"
     child_id = "ffa0293c16d5a9e5e6c362846277c631"
@@ -901,13 +901,13 @@ async def test_external_status_idle_without_output_omits_stale_history_preview()
     """
     Native child ``idle`` without forwarded output omits stale local text.
 
-    If Omnigent has no authoritative native transcript text to forward, the parent
+    If Pantheon has no authoritative native transcript text to forward, the parent
     rail and parent inbox must not fall back to runner-local history: native
     runner history may be stale because the terminal forwarder owns
     persistence. The inbox receives an explicit empty result so the parent can
     still observe completion without fabricated output.
     """
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
 
     parent_id = "1dc34bd0fea39227de4779abc14c4b74"
     child_id = "f7423fb08cf726ea957c2f907d85edbd"
@@ -1876,7 +1876,7 @@ async def test_parent_idle_with_stuck_wake_flag_posts_recovery_wake(
     child_b = "06bc724cd3a9b5ee75c95a057a561cfb"
     child_c = "8cc1d911d72dee40ec6956d369f0b55a"
     session_inbox: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
-    from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
+    from pantheon.runtime.harnesses.process_manager import HarnessProcessManager
 
     # Real intake distinguishes a needed recovery episode from a transport replay.
     receiver = create_runner_app(
@@ -2685,7 +2685,7 @@ async def test_replayed_idle_status_after_inbox_drain_is_acknowledged() -> None:
     sees an already-delivered ack instead of a false ``missing_work_entry``
     503 for a still-known child session.
     """
-    from omnigent.runner.tool_dispatch import execute_tool
+    from pantheon.runner.tool_dispatch import execute_tool
 
     parent_id = "fde99284fcd969bcadb10a80290e6dc5"
     child_id = "6ce8004b6fc222e4a2794d177dc55042"
@@ -2861,8 +2861,8 @@ async def test_events_interrupt_on_native_session_injects_escape_without_marker(
     user bubble is back; if a synthesized idle reappears in 3, the
     watcher desync bug is back.
     """
-    from omnigent.runner.app import _session_event_queues_ref, _session_histories_ref
-    from omnigent.spec.types import ExecutorSpec
+    from pantheon.runner.app import _session_event_queues_ref, _session_histories_ref
+    from pantheon.spec.types import ExecutorSpec
 
     captured_inject: list[Any] = []
 
@@ -2872,14 +2872,14 @@ async def test_events_interrupt_on_native_session_injects_escape_without_marker(
 
     monkeypatch.setattr(claude_native_bridge, "inject_interrupt", _fake_inject)
 
-    # Native spec: executor.type="omnigent" + config.harness="claude-native"
+    # Native spec: executor.type="pantheon" + config.harness="claude-native"
     # is the canonical shape the runner reads at session start to
     # populate _session_spec_cache; _session_harness_name reads it
     # back at interrupt time to pick the right dispatch branch.
     native_spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "claude-native"}),
     )
 
     app, _ = await _build_app_for_spec(native_spec)
@@ -2989,7 +2989,7 @@ async def test_events_interrupt_on_native_session_injects_escape_without_marker(
         # own running/idle edges.
         ("claude-native", []),
         # codex-native may use the runner's running edge so the thread
-        # shows work as soon as Omnigent accepts the turn, but must not use the
+        # shows work as soon as Pantheon accepts the turn, but must not use the
         # runner's idle edge because the injection task completes before
         # the user-visible Codex turn.
         ("codex-native", ["running"]),
@@ -3018,7 +3018,7 @@ async def test_message_turn_lifecycle_status_suppressed_for_terminal_backed_harn
     represent the user-visible model turn. For claude-native, the runner
     turn is only a pane-injection task, so its ``running`` and ``idle`` edges
     are both suppressed. For codex-native, the runner's ``running`` edge is a
-    useful immediate signal that Omnigent accepted the turn, but its ``idle`` edge
+    useful immediate signal that Pantheon accepted the turn, but its ``idle`` edge
     is invalid because the injection task finishes before Codex is done.
 
     Drives the real ``POST /events`` message path and waits for the
@@ -3032,24 +3032,24 @@ async def test_message_turn_lifecycle_status_suppressed_for_terminal_backed_harn
         on the session stream, e.g. ``["running", "idle"]``.
     :returns: None.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     isolate_provider_resolution(monkeypatch, tmp_path / "config")
     session_id = uuid.uuid4().hex
     spec = AgentSpec(
         spec_version=1,
         name="t",
-        # executor.type="omnigent" + config.harness=<harness> is the
+        # executor.type="pantheon" + config.harness=<harness> is the
         # canonical shape the runner reads at session start to populate
         # _session_spec_cache; _session_harness_name reads it back to
         # decide whether a PTY watcher owns this session's status.
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": harness}),
     )
     browser_labels: list[object] = []
-    relay_labels = {"omnigent.test/source": "first-turn-fallback"}
+    relay_labels = {"pantheon.test/source": "first-turn-fallback"}
     if harness == "antigravity-native":
-        from omnigent.harnesses.antigravity_native import bridge as agy_bridge
-        from omnigent.tools import browser_agent_tools
+        from pantheon.harnesses.antigravity_native import bridge as agy_bridge
+        from pantheon.tools import browser_agent_tools
 
         async def labels(**_kwargs: Any) -> dict[str, str]:
             return relay_labels
@@ -3163,8 +3163,8 @@ async def test_events_interrupt_on_native_session_503_skips_cleanup_when_inject_
     refactor the responsibility lives on the runner, so the
     invariant is pinned here.
     """
-    from omnigent.runner.app import _session_event_queues_ref, _session_histories_ref
-    from omnigent.spec.types import ExecutorSpec
+    from pantheon.runner.app import _session_event_queues_ref, _session_histories_ref
+    from pantheon.spec.types import ExecutorSpec
 
     def _fake_inject(bridge_dir: Any, *, timeout_s: float) -> None:
         """Simulate the bridge-not-ready path."""
@@ -3176,7 +3176,7 @@ async def test_events_interrupt_on_native_session_503_skips_cleanup_when_inject_
     native_spec = AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "claude-native"}),
     )
 
     app, _ = await _build_app_for_spec(native_spec)

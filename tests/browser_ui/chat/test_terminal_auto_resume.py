@@ -43,7 +43,7 @@ def test_terminal_view_recovers_on_open(
     artifacts = Path(output_path)
     chat.harness = "codex-native"
     chat.update_session(
-        labels={"omnigent.ui": "terminal", "omnigent.wrapper": "codex-native-ui"},
+        labels={"pantheon.ui": "terminal", "pantheon.wrapper": "codex-native-ui"},
         runner_online=not cached_terminal,
         host_online=True,
     )
@@ -88,7 +88,7 @@ def test_terminal_view_recovers_on_open(
             socket.send(b"Terminal reconnected.\r\n$ ")
 
     contract.websocket("**/resources/terminals/terminal_codex_main/attach*", attach)
-    page.add_init_script("localStorage.setItem('omnigent:default-transcript-view', 'chat')")
+    page.add_init_script("localStorage.setItem('pantheon:default-transcript-view', 'chat')")
     page.set_viewport_size({"width": 390 if entry == "mobile" else 1440, "height": 900})
 
     with ExitStack() as stack:
@@ -114,7 +114,7 @@ def test_terminal_view_recovers_on_open(
             page.goto(chat.url)
             page.evaluate(
                 """ids => localStorage.setItem(
-                  `omnigent:session-grids:${location.origin}:local`,
+                  `pantheon:session-grids:${location.origin}:local`,
                   JSON.stringify([{id: 'recovery', layout: {axis: 'columns', children: ids}}]))""",
                 [chat.session_id, other.session_id],
             )

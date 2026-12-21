@@ -80,7 +80,7 @@ import {
   hasSessionDraft,
   setSessionDraft,
 } from "@/lib/sessionDrafts";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { useSandboxAutoWake } from "@/hooks/useSandboxAutoWake";
 import { wakeSandboxSession } from "@/hooks/useSessionReconnect";
 import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
@@ -185,7 +185,7 @@ const { composerGitStatusArgsSpy, composerGitStatusSnapshot } = vi.hoisted(() =>
     isWorktree: null as boolean | null,
     worktreePath: null as string | null,
     creationBranch: null as string | null,
-    repoNameWithOwner: "omnigent-ai/omnigent" as string | null,
+    repoNameWithOwner: "marquezinii/pantheon" as string | null,
     githubState: "ready" as "loading" | "ready" | "unknown",
     prCount: 0,
     prNumber: null as number | null,
@@ -217,7 +217,7 @@ function setComposerGitStatus(overrides: Record<string, unknown> = {}) {
       isWorktree: null,
       worktreePath: null,
       creationBranch: null,
-      repoNameWithOwner: "omnigent-ai/omnigent",
+      repoNameWithOwner: "marquezinii/pantheon",
       githubState: "ready",
       prCount: 0,
       prNumber: null,
@@ -1048,14 +1048,14 @@ function PrewarmWakeListener({ sessionId }: { sessionId: string }) {
 describe("Composer sandbox prewarm", () => {
   beforeEach(() => {
     clearSessionDrafts();
-    localStorage.removeItem("omnigent:prompt-history:conv_prewarm");
+    localStorage.removeItem("pantheon:prompt-history:conv_prewarm");
     useChatStore.setState({ conversationId: "conv_prewarm" });
   });
 
   afterEach(() => {
     cleanup();
     clearSessionDrafts();
-    localStorage.removeItem("omnigent:prompt-history:conv_prewarm");
+    localStorage.removeItem("pantheon:prompt-history:conv_prewarm");
     vi.restoreAllMocks();
   });
 
@@ -1063,7 +1063,7 @@ describe("Composer sandbox prewarm", () => {
     const retry = vi.spyOn(sessionsApi, "retrySession").mockResolvedValue({ queued: false });
     setSessionDraft("conv_prewarm", { text: "A saved draft from yesterday", files: [] });
     localStorage.setItem(
-      "omnigent:prompt-history:conv_prewarm",
+      "pantheon:prompt-history:conv_prewarm",
       JSON.stringify(["An older prompt in this session"]),
     );
     render(
@@ -1674,7 +1674,7 @@ describe("Composer send shortcut", () => {
   it("sends on plain Enter in a desktop app window narrower than the mobile breakpoint", () => {
     // The desktop app keeps the desktop layout when narrow, so Enter stays the send key.
     const restoreViewport = forceMobileViewport();
-    vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+    vi.stubGlobal("pantheonDesktop", { kind: "electron" });
     const onSend = vi.fn();
     try {
       render(<Composer {...composerProps({ onSend })} />);
@@ -2100,7 +2100,7 @@ describe("Composer slash-command menu", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    setOmnigentHostConfig({});
+    setPantheonHostConfig({});
   });
 
   it("completes /new with Tab and navigates on Enter without sending", () => {
@@ -2555,7 +2555,7 @@ describe("Composer slash-command menu", () => {
       if (remount) {
         expect(getSessionDraft("conv_test")).toBeUndefined();
         expect(
-          JSON.parse(sessionStorage.getItem("omnigent.sessionDrafts") ?? "{}"),
+          JSON.parse(sessionStorage.getItem("pantheon.sessionDrafts") ?? "{}"),
         ).not.toHaveProperty("conv_test");
         renderSessionComposer("claude-sdk", savesTimers);
       } else {
@@ -2587,7 +2587,7 @@ describe("Composer slash-command menu", () => {
     expect(sendPrompt).toHaveBeenCalledExactlyOnceWith("conv_test", "check deploy");
     expect(textarea()).toHaveValue("");
     expect(getSessionDraft("conv_test")).toBeUndefined();
-    expect(JSON.parse(sessionStorage.getItem("omnigent.sessionDrafts") ?? "{}")).not.toHaveProperty(
+    expect(JSON.parse(sessionStorage.getItem("pantheon.sessionDrafts") ?? "{}")).not.toHaveProperty(
       "conv_test",
     );
   });
@@ -3006,7 +3006,7 @@ describe("Composer slash-command menu", () => {
   it("Enter sends a normal (non-slash) message and reports the send to analytics", () => {
     const onSend = vi.fn();
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     render(<Composer {...composerProps({ onSend })} />);
     const ta = textarea();
     fireEvent.change(ta, { target: { value: "hello there" } });
@@ -3024,7 +3024,7 @@ describe("Composer slash-command menu", () => {
   it("Enter on an empty composer neither sends nor reports a send", () => {
     const onSend = vi.fn();
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     render(<Composer {...composerProps({ onSend })} />);
 
     // Empty draft: the Send button is disabled, so a click can't fire the
@@ -3053,13 +3053,13 @@ describe("Composer slash-command menu", () => {
     const onSend = vi.fn();
     render(<Composer {...composerProps({ onSend })} />);
     const ta = textarea();
-    fireEvent.change(ta, { target: { value: "omnigent" } });
+    fireEvent.change(ta, { target: { value: "pantheon" } });
 
     fireEvent.keyDown(ta, { key: "Enter", keyCode: 229 });
     expect(onSend).not.toHaveBeenCalled();
 
     fireEvent.keyDown(ta, { key: "Enter" });
-    expect(onSend).toHaveBeenCalledWith("omnigent", undefined);
+    expect(onSend).toHaveBeenCalledWith("pantheon", undefined);
   });
 
   it("ArrowDown moves the highlight to the next match", () => {
@@ -3524,7 +3524,7 @@ describe("Composer slash-command submit routing", () => {
     // isNativeWrapper without showModels → showModel false: native wrappers
     // need an explicit picker-backed propagation path. Without one, /model
     // must NOT fire setModel — it falls through to a plaintext message.
-    // Terminal-first SDK sessions (embedded Omnigent REPL terminal) keep the
+    // Terminal-first SDK sessions (embedded Pantheon REPL terminal) keep the
     // in-process routing.
     const setModel = vi.fn().mockResolvedValue(true);
     useChatStore.setState({ setModel });
@@ -3916,7 +3916,7 @@ describe("Composer cached model labels", () => {
   beforeEach(() => {
     localStorage.clear();
     composerSessionSnapshot.hostId = scope.hostId;
-    vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue("server-a");
+    vi.spyOn(host, "getPantheonServerIdentity").mockReturnValue("server-a");
     vi.spyOn(identity, "getCurrentUserId").mockReturnValue("user-a");
     setComposerState({
       conversationId: scope.sessionId,
@@ -4650,7 +4650,7 @@ describe("Composer shared visible controls", () => {
     [
       "the tabs sidebar, which shows the PR in its own tab",
       true,
-      ["https://github.com/omnigent-ai/omnigent/pull/42"],
+      ["https://github.com/marquezinii/pantheon/pull/42"],
     ],
   ])("opens a lone PR's link in %s", (_, shows, args) => {
     tabsSidebar.shows = shows;
@@ -4660,9 +4660,9 @@ describe("Composer shared visible controls", () => {
       prNumber: 42,
       prs: [
         {
-          url: "https://github.com/omnigent-ai/omnigent/pull/42",
+          url: "https://github.com/marquezinii/pantheon/pull/42",
           host: "github.com",
-          repository: "omnigent-ai/omnigent",
+          repository: "marquezinii/pantheon",
           number: 42,
           relationship: "created",
           title: "Add the tabs sidebar",
@@ -4683,7 +4683,7 @@ describe("Composer shared visible controls", () => {
       isWorktree: true,
       worktreePath: "/home/alice/repo-wt/feature",
       githubState: "ready",
-      repoNameWithOwner: "omnigent-ai/omnigent",
+      repoNameWithOwner: "marquezinii/pantheon",
       prCount: 1,
       prNumber: 42,
     });
@@ -4697,7 +4697,7 @@ describe("Composer shared visible controls", () => {
       isWorktree: true,
       worktreePath: "/home/alice/repo-wt/feature",
       githubState: "ready",
-      repoNameWithOwner: "omnigent-ai/omnigent",
+      repoNameWithOwner: "marquezinii/pantheon",
       prCount: 0,
       prNumber: null,
     });
@@ -4742,7 +4742,7 @@ describe("Composer shared visible controls", () => {
       isWorktree: true,
       worktreePath: "/home/alice/repo-wt/feature",
       githubState: "ready",
-      repoNameWithOwner: "omnigent-ai/omnigent",
+      repoNameWithOwner: "marquezinii/pantheon",
       prCount: 1,
       prNumber: 42,
     });
@@ -5639,7 +5639,7 @@ describe("Composer effort slash-command visibility", () => {
     expect(screen.getByTestId("slash-menu-item-model")).toBeInTheDocument();
     unmount();
 
-    // Terminal-first SDK session (embedded Omnigent REPL terminal, no
+    // Terminal-first SDK session (embedded Pantheon REPL terminal, no
     // native wrapper) → still an in-process harness, /model stays offered.
     const { unmount: unmountSdk } = render(
       <Composer {...composerProps({ isTerminalFirst: true })} />,
@@ -6447,7 +6447,7 @@ describe("Composer MCP status command", () => {
       data: [
         { name: "docs", harness: "claude", transport: "stdio", scope: "user" },
         { name: "search", harness: "claude", plugin: "tools", transport: "http", scope: "user" },
-        // Turned off in Omnigent's Settings, so Claude Code never loaded it.
+        // Turned off in Pantheon's Settings, so Claude Code never loaded it.
         { name: "mail", harness: "claude", transport: "http", scope: "user", enabled: false },
       ] satisfies UseHarnessInventoryModule.HostMcpServer[],
       isLoading: false,
@@ -8356,7 +8356,7 @@ describe("Composer reply quotes", () => {
       text: "Answer to keep",
     };
     localStorage.setItem(
-      "omnigent:prompt-history:conv_test",
+      "pantheon:prompt-history:conv_test",
       JSON.stringify([{ text: serializeReplyDraft(replyDraft), replyDraft }]),
     );
     render(<Composer {...composerProps()} />);
@@ -8371,7 +8371,7 @@ describe("Composer reply quotes", () => {
   });
 
   it("exits history recall on the first manual text edit", () => {
-    localStorage.setItem("omnigent:prompt-history:conv_test", JSON.stringify(["Older prompt"]));
+    localStorage.setItem("pantheon:prompt-history:conv_test", JSON.stringify(["Older prompt"]));
     render(<Composer {...composerProps()} />);
     fireEvent.keyDown(textarea(), { key: "ArrowUp" });
     expect(textarea()).toHaveValue("Older prompt");
@@ -9230,7 +9230,7 @@ describe("Composer side-chat entry points", () => {
   afterEach(() => {
     cleanup();
     composerSessionSnapshot.sideChatAllowed = null;
-    setOmnigentHostConfig({});
+    setPantheonHostConfig({});
     vi.restoreAllMocks();
   });
 
@@ -9238,7 +9238,7 @@ describe("Composer side-chat entry points", () => {
     "ignores repeated /side submissions until creation settles (%s)",
     async (outcome) => {
       const analytics = vi.fn();
-      setOmnigentHostConfig({ analytics });
+      setPantheonHostConfig({ analytics });
       let finishCreation!: () => void;
       const creation = new Promise<{ childSessionId: string }>((resolve, reject) => {
         finishCreation = () => {
@@ -10618,7 +10618,7 @@ describe("Composer — editing queued messages", () => {
     // Drop the prompt-history keys these tests seeded.
     for (let i = window.localStorage.length - 1; i >= 0; i--) {
       const key = window.localStorage.key(i);
-      if (key?.startsWith("omnigent:prompt-history")) window.localStorage.removeItem(key);
+      if (key?.startsWith("pantheon:prompt-history")) window.localStorage.removeItem(key);
     }
   });
 
@@ -10877,11 +10877,11 @@ describe("Composer — editing a sent message", () => {
       queuedMessages: [],
     });
     toasts.length = 0;
-    window.addEventListener("omnigent:toast", recordToast);
+    window.addEventListener("pantheon:toast", recordToast);
   });
 
   afterEach(() => {
-    window.removeEventListener("omnigent:toast", recordToast);
+    window.removeEventListener("pantheon:toast", recordToast);
     cleanup();
   });
 
@@ -12753,8 +12753,8 @@ describe("Composer /model list in the CodeMirror editor", () => {
 
   it("a Send click on bare /model refocuses the editor and emits no send telemetry", async () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
-    onTestFinished(() => setOmnigentHostConfig({}));
+    setPantheonHostConfig({ analytics });
+    onTestFinished(() => setPantheonHostConfig({}));
     const { editor } = await renderModelComposer();
     type(editor, "/model");
     act(() => composerTargetOf(editor)?.blur());
@@ -12768,10 +12768,10 @@ describe("Composer /model list in the CodeMirror editor", () => {
 
   it("Shift+arrows never browse history while the recalled draft holds the list open", async () => {
     localStorage.setItem(
-      `omnigent:prompt-history:${modelConv}`,
+      `pantheon:prompt-history:${modelConv}`,
       JSON.stringify(["An older prompt", "/model sonnet"]),
     );
-    onTestFinished(() => localStorage.removeItem(`omnigent:prompt-history:${modelConv}`));
+    onTestFinished(() => localStorage.removeItem(`pantheon:prompt-history:${modelConv}`));
     const { editor } = await renderModelComposer();
     // Recalling a prompt whose text is the command itself opens the list over the recall.
     fireEvent.keyDown(editor, { key: "ArrowUp" });
@@ -13136,7 +13136,7 @@ describe("Composer reply quotes in the CodeMirror editor", () => {
       text: "Answer",
     };
     localStorage.setItem(
-      "omnigent:prompt-history:conv_cm_quotes",
+      "pantheon:prompt-history:conv_cm_quotes",
       JSON.stringify(["Older prompt", { text: serializeReplyDraft(replyDraft), replyDraft }]),
     );
     await renderEditor();

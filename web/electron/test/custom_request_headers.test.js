@@ -13,7 +13,7 @@ const {
 } = require("../src/custom_request_headers");
 const { registerLocalhostCors } = require("../src/localhost_cors");
 
-const SERVER = "https://omnigent.example.test";
+const SERVER = "https://pantheon.example.test";
 
 describe("validateCustomRequestHeaders", () => {
   it("trims names and values and drops blank rows", () => {
@@ -132,7 +132,7 @@ describe("savedCustomRequestHeaders", () => {
 describe("requestTargetOrigin", () => {
   it("maps a socket to the origin of the page that opens it", () => {
     assert.equal(requestTargetOrigin(`${SERVER}/v1/sessions`), SERVER);
-    assert.equal(requestTargetOrigin("wss://omnigent.example.test/v1/stream"), SERVER);
+    assert.equal(requestTargetOrigin("wss://pantheon.example.test/v1/stream"), SERVER);
     assert.equal(requestTargetOrigin("ws://localhost:6767/v1/stream"), "http://localhost:6767");
     assert.equal(requestTargetOrigin("file:///app/setup/index.html"), null);
     assert.equal(requestTargetOrigin("not a url"), null);
@@ -163,7 +163,7 @@ describe("createCustomRequestHeadersHook", () => {
   });
 
   it("adds them to the server's WebSocket handshake", () => {
-    assert.deepEqual(hook()({ url: "wss://omnigent.example.test/v1/stream", requestHeaders: {} }), {
+    assert.deepEqual(hook()({ url: "wss://pantheon.example.test/v1/stream", requestHeaders: {} }), {
       "X-Route-Selector": "instance-7",
     });
   });
@@ -181,8 +181,8 @@ describe("createCustomRequestHeadersHook", () => {
   it("leaves requests to any other site untouched", () => {
     for (const url of [
       "https://third-party.example.test/script.js",
-      "https://omnigent.example.test.attacker.example/",
-      "http://omnigent.example.test/v1/sessions",
+      "https://pantheon.example.test.attacker.example/",
+      "http://pantheon.example.test/v1/sessions",
       "http://localhost:8080/callback",
     ]) {
       assert.equal(hook()({ url, requestHeaders: {} }), null, url);

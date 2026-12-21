@@ -23,7 +23,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runtime import pending_elicitations, session_stream
+from pantheon.runtime import pending_elicitations, session_stream
 from tests.server.helpers import create_test_agent
 from tests.server.helpers import policy_tool_call_request as _tool_call_request
 
@@ -32,7 +32,7 @@ pytestmark = pytest.mark.asyncio
 
 POLICY_REGISTRY = [
     {
-        "handler": "omnigent.policies.function.make_fixed_action_callable",
+        "handler": "pantheon.policies.function.make_fixed_action_callable",
         "kind": "factory",
     }
 ]
@@ -40,7 +40,7 @@ POLICY_REGISTRY = [
 
 @pytest.fixture(autouse=True)
 def _register_test_policy_handlers() -> Iterator[None]:
-    from omnigent.policies.registry import load_registry
+    from pantheon.policies.registry import load_registry
 
     # HTTP uploads accept custom policies only when the server registers them.
     load_registry([__name__])
@@ -56,7 +56,7 @@ _INPUT_ASK_GUARDRAILS: dict[str, Any] = {
             "type": "function",
             "on": ["request"],
             "function": {
-                "path": "omnigent.policies.function.make_fixed_action_callable",
+                "path": "pantheon.policies.function.make_fixed_action_callable",
                 "arguments": {
                     "action": "ask",
                     "reason": "Confirm this message before processing.",
@@ -73,7 +73,7 @@ _TOOL_CALL_ASK_GUARDRAILS: dict[str, Any] = {
             "type": "function",
             "on": ["tool_call"],
             "function": {
-                "path": "omnigent.policies.function.make_fixed_action_callable",
+                "path": "pantheon.policies.function.make_fixed_action_callable",
                 "arguments": {
                     "action": "ask",
                     "reason": "Approve this tool call.",

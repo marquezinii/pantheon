@@ -23,13 +23,13 @@ from tests.e2e_ui.collaboration._multi_user_server import (
 from tests.e2e_ui.sessions._sidebar_helpers import choose_session_filter, open_session_filters
 
 # Edit access (2): enough to share a session with a non-owner. Mirrors
-# LEVEL_EDIT in omnigent/server/auth.py.
+# LEVEL_EDIT in pantheon/server/auth.py.
 _LEVEL_EDIT = 2
 
 _FILTER = '[data-testid="session-filter"]'
 
 # Where the sidebar persists the pick (see web/src/lib/sessionFilterPreferences.ts).
-_STORAGE_KEY = "omnigent:sidebar-owner:v2"
+_STORAGE_KEY = "pantheon:sidebar-owner:v2"
 
 
 def _create_session(server: MultiUserServer, *, owner_email: str, title: str) -> str:

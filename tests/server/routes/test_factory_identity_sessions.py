@@ -20,50 +20,50 @@ import sqlalchemy as sa
 from fastapi import FastAPI, Request
 from sqlalchemy.exc import SQLAlchemyError
 
-from omnigent._wrapper_labels import WRAPPER_LABEL_KEY
-from omnigent.db.db_models import current_workspace_id
-from omnigent.entities.conversation import MessageData
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.identity_store import (
+from pantheon._wrapper_labels import WRAPPER_LABEL_KEY
+from pantheon.db.db_models import current_workspace_id
+from pantheon.entities.conversation import MessageData
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory.identity_store import (
     LEAD_IDENTITY_UUID,
     SqlAlchemyProjectIdentityStore,
     identity_key,
 )
-from omnigent.factory.instructions import FactoryInstructionsProvider
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.role_agents import role_agent_id
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.session_overlay import (
+from pantheon.factory.instructions import FactoryInstructionsProvider
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.role_agents import role_agent_id
+from pantheon.factory.runtime import FactoryRuntime
+from pantheon.factory.session_overlay import (
     identity_create_fields,
     identity_launch_label_updates,
     identity_session_launch_window,
 )
-from omnigent.native.native_coding_agents import (
+from pantheon.native.native_coding_agents import (
     CLAUDE_NATIVE_AGENT_NAME,
     CLAUDE_NATIVE_CODING_AGENT,
     CODEX_NATIVE_AGENT_NAME,
     CODEX_NATIVE_CODING_AGENT,
 )
-from omnigent.native.permission_modes import (
+from pantheon.native.permission_modes import (
     APPROVAL_SKIPPING_PERMISSION_MODES,
     PERMISSION_LAUNCH_ARGS,
 )
-from omnigent.planes.api import (
+from pantheon.planes.api import (
     DELEGATED_ROLE_SESSION_PATH,
     PLANE_API_VERSION,
     ROLE_SESSION_PATH,
     RoleSessionRequest,
 )
-from omnigent.planes.handlers import SharedTokenAuth, create_session_plane_app
-from omnigent.planes.http_client import HttpRoleSessions
-from omnigent.runner.identity import (
+from pantheon.planes.handlers import SharedTokenAuth, create_session_plane_app
+from pantheon.planes.http_client import HttpRoleSessions
+from pantheon.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
@@ -71,13 +71,13 @@ from omnigent.server.auth import (
     RESERVED_USER_LOCAL,
     UnifiedAuthProvider,
 )
-from omnigent.server.feature_flags import Feature, FeatureFlags, resolve_feature_flags
-from omnigent.server.runner_session_init import RunnerSessionInitializer
-from omnigent.server.schemas import ProjectSessionCreateRequest
-from omnigent.server.session_instructions import register_session_instructions_provider
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import (
+from pantheon.server.feature_flags import Feature, FeatureFlags, resolve_feature_flags
+from pantheon.server.runner_session_init import RunnerSessionInitializer
+from pantheon.server.schemas import ProjectSessionCreateRequest
+from pantheon.server.session_instructions import register_session_instructions_provider
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store import (
     ARCHIVED_AT_LABEL_KEY,
     AUTO_COMPACT_WINDOW_LABEL_KEY,
     CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY,
@@ -89,13 +89,13 @@ from omnigent.stores.conversation_store import (
     SIDE_CHAT_SOURCE_LABEL_KEY,
     auto_compact_window_from_labels,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.access import DefaultProjectAccessProvider
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.access import DefaultProjectAccessProvider
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.session import bundle_files
 from tests._helpers.statements import is_write_statement, recorded_statements
@@ -147,7 +147,7 @@ PARENT_AGENT_IDS = (NATIVE_PARENT_AGENT_ID, SDK_PARENT_AGENT_ID)
 
 def _native_copy_id(project_id: str, identity_id: str, native_agent_name: str) -> str:
     """The id of a role's automatic copy of a native default, which its sessions run."""
-    from omnigent.factory.role_agents import native_copy_id
+    from pantheon.factory.role_agents import native_copy_id
 
     return native_copy_id(project_id, identity_key(identity_id) or identity_id, native_agent_name)
 
@@ -206,7 +206,7 @@ async def client_for(runtime_init: None, db_uri: str, tmp_path: Path) -> AsyncIt
             if authenticated
             else None,
             account_store=account_store,
-            feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": features}),
+            feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": features}),
             plane=plane,
             mount_factory_gateway=mount_factory_gateway,
             space_store=space_store,
@@ -258,8 +258,8 @@ async def test_role_creation_starts_once_with_the_creators_authority(
     client_for: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, form: str, actor: str
 ) -> None:
     # This route grid catches elevation and revocation between committed create and Start.
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.factory.share_provider import SqlProjectShareProvider
+    from pantheon.db.utils import get_or_create_engine
+    from pantheon.factory.share_provider import SqlProjectShareProvider
 
     client = client_for("factory")
     app = client._transport.app
@@ -435,9 +435,9 @@ async def test_a_role_start_posts_the_current_window_to_its_runner(
     The start stores no window label, as a session from before the label existed has none,
     so the window must come from the current override.
     """
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
-    monkeypatch.setattr("omnigent.factory.runtime.identity_launch_labels", lambda _settings: {})
+    monkeypatch.setattr("pantheon.factory.runtime.identity_launch_labels", lambda _settings: {})
     client = client_for("factory")
     project_id, identity_id = await _project_with_identity(client, db_uri, factory_on=True)
     SqlAlchemyProjectIdentityStore(db_uri).update_identity(
@@ -480,8 +480,8 @@ async def test_a_terminal_ensure_forwards_only_the_servers_window(
     client_for: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, case: str
 ) -> None:
     """The terminal ensure proxies the server's window, never a client's, only for a role."""
-    from omnigent.server.routes.sessions import routes_resources
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.server.routes.sessions import routes_resources
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     client = client_for("factory")
     project_id, identity_id = await _project_with_identity(client, db_uri, factory_on=True)
@@ -585,8 +585,8 @@ async def test_launch_window_is_none_only_for_a_closed_gate(
     if case == "disabled-owner":
         monkeypatch.setattr(factory, "_enabled_for", lambda owner_id: False)
     if case == "no-lead":
-        from omnigent.db.db_models import SqlProjectIdentity
-        from omnigent.db.utils import get_or_create_engine
+        from pantheon.db.db_models import SqlProjectIdentity
+        from pantheon.db.utils import get_or_create_engine
 
         with get_or_create_engine(db_uri).begin() as connection:
             connection.execute(
@@ -731,8 +731,8 @@ async def test_role_setup_and_boot_select_the_same_harness(
 ) -> None:
     from unittest.mock import patch
 
-    from omnigent.native.native_coding_agents import native_coding_agent_for_harness
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.native.native_coding_agents import native_coding_agent_for_harness
+    from pantheon.server.routes._sessions import orchestration
 
     child = name == "sdk-parent"
     agent_id = SDK_PARENT_AGENT_ID if child else IDENTITY_AGENT_ID
@@ -784,7 +784,7 @@ async def test_role_setup_and_boot_select_the_same_harness(
         return
     assert setup.call_args.args[-1] == session["harness"] == expected
     native = native_coding_agent_for_harness(expected)
-    assert session["labels"].get("omnigent.wrapper") == (native.wrapper_label if native else None)
+    assert session["labels"].get("pantheon.wrapper") == (native.wrapper_label if native else None)
 
 
 async def test_with_the_flag_off_the_identity_is_ignored_without_a_factory_query(
@@ -952,7 +952,7 @@ async def test_overrides_map_onto_create_fields_the_request_left_open(
     expected: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("omnigent.factory.session_overlay.uuid.uuid4", lambda: uuid.UUID(int=1))
+    monkeypatch.setattr("pantheon.factory.session_overlay.uuid.uuid4", lambda: uuid.UUID(int=1))
     assert identity_create_fields(overrides, explicit=explicit) == expected
 
 
@@ -1009,7 +1009,7 @@ async def test_a_role_launch_label_update_keeps_only_the_window_label() -> None:
 async def test_identity_launch_args_and_approval_skipping_modes_are_refused(
     overrides: dict[str, Any],
 ) -> None:
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         identity_create_fields(overrides, explicit=set())
 
 
@@ -1088,7 +1088,7 @@ def _virtual_late_start_clock(
     Only sleeps in a role-start finisher are virtual. A delay that would pass the join
     window raises TimeoutError, as the finisher's own timeout does.
     """
-    from omnigent.factory import runtime
+    from pantheon.factory import runtime
 
     real_sleep = asyncio.sleep
     delays: list[float] = []
@@ -1230,7 +1230,7 @@ async def test_role_start_claim_survives_concurrency_and_an_unfinished_create(
     claimed = None
     if state.startswith("placed-lead-"):
         # Absent local tunnels can mean a healthy remote role or a stopped managed sandbox.
-        from omnigent.host.frames import (
+        from pantheon.host.frames import (
             HostLaunchRunnerFrame,
             HostRunnerStatusFrame,
             decode_host_frame,
@@ -1261,7 +1261,7 @@ async def test_role_start_claim_survives_concurrency_and_an_unfinished_create(
         assert started.status_code == 200, started.text
         session_id = started.json()["session_id"]
         if state == "placed-lead-managed-offline":
-            from omnigent.server.managed_hosts import (
+            from pantheon.server.managed_hosts import (
                 ManagedSandboxConfig,
                 ManagedSandboxDeployment,
             )
@@ -1304,7 +1304,7 @@ async def test_role_start_claim_survives_concurrency_and_an_unfinished_create(
             register_test_runner(remote, "remote-lead-runner", owner=ALICE)
             assert app.state.host_registry.get(host_id) is None
             if not split_plane:
-                from omnigent.server.routes import _host_launch
+                from pantheon.server.routes import _host_launch
 
                 monkeypatch.setattr(_host_launch, "_host_sharded", True)
                 assert app.state.runner_router.host_is_on_another_replica(host_id)
@@ -1343,7 +1343,7 @@ async def test_role_start_claim_survives_concurrency_and_an_unfinished_create(
         return
     if state.startswith("deadline-"):
         # A delayed host reply must still end in adoption or safe disposal without another start.
-        from omnigent.factory import identity_sessions, runtime
+        from pantheon.factory import identity_sessions, runtime
         from tests._helpers.polling import poll_until_async
         from tests.server.routes.test_factory_identity_routes import _alice_host
 
@@ -1482,7 +1482,7 @@ async def test_role_start_claim_survives_concurrency_and_an_unfinished_create(
         return
     if state.endswith("-before-bind") or state in {"deleted-after-bind", "old-claim-deleted"}:
         # Binding and lifecycle cleanup converge in either commit order.
-        from omnigent.db.query_context import current_query_name
+        from pantheon.db.query_context import current_query_name
 
         old_claim = None
         if state == "old-claim-deleted":
@@ -1517,7 +1517,7 @@ async def test_role_start_claim_survives_concurrency_and_an_unfinished_create(
                     f"/v1/sessions/{candidate.id}", headers=HEADERS, json={"archived": True}
                 )
             elif state == "closed-before-bind":
-                store.set_labels(candidate.id, {"omnigent.closed": "true"})
+                store.set_labels(candidate.id, {"pantheon.closed": "true"})
             elif state == "moved-before-bind":
                 store.set_conversation_project(candidate.id, None)
             elif state == "unlabelled-before-bind":
@@ -1556,8 +1556,8 @@ async def test_role_start_claim_survives_concurrency_and_an_unfinished_create(
         return
     if state.startswith("shared-"):
         # A successor between the two real claims must not destroy either caller's session.
-        from omnigent.db.query_context import current_query_name
-        from omnigent.db.utils import get_or_create_engine
+        from pantheon.db.query_context import current_query_name
+        from pantheon.db.utils import get_or_create_engine
 
         store = SqlAlchemyConversationStore(db_uri)
         successor = store.create_conversation(
@@ -1657,7 +1657,7 @@ async def test_role_start_claim_survives_concurrency_and_an_unfinished_create(
                     metadata_delete = next(
                         i
                         for i, sql in enumerate(deletion_queries)
-                        if "delete from omnigent_conversation_metadata where" in sql.lower()
+                        if "delete from pantheon_conversation_metadata where" in sql.lower()
                     )
                     assert ap_delete < metadata_delete
                 assert state == "deleted-project-off" or not [
@@ -1752,8 +1752,8 @@ async def test_role_start_claim_survives_concurrency_and_an_unfinished_create(
     role = next(item for item in before.json()["data"] if item["id"] == identity_id)
     assert "starting" not in role
     assert len([sql for sql in reads if "from conversations " in sql.lower()]) <= 1
-    from omnigent.db.query_context import current_query_name
-    from omnigent.db.utils import get_or_create_engine
+    from pantheon.db.query_context import current_query_name
+    from pantheon.db.utils import get_or_create_engine
 
     prepared = threading.Barrier(2)
     operations = []
@@ -1894,7 +1894,7 @@ async def test_internal_role_create_owns_sessions_and_never_binds_a_role(
         fields=fields,
     )
     if case == "shutdown":
-        from omnigent.server.routes.sessions import routes_core
+        from pantheon.server.routes.sessions import routes_core
         from tests.server.routes.test_factory_identity_routes import _alice_host
 
         detached_before = set(routes_core._unattended_work)
@@ -1926,7 +1926,7 @@ async def test_internal_role_create_owns_sessions_and_never_binds_a_role(
                     with pytest.raises(asyncio.CancelledError):
                         await creating
                 assert not conversations.list_conversations(limit=10).data
-                with pytest.raises(OmnigentError):
+                with pytest.raises(PantheonError):
                     await app.state.role_sessions.create(hosted)
             finally:
                 release.set()
@@ -1937,12 +1937,12 @@ async def test_internal_role_create_owns_sessions_and_never_binds_a_role(
         from opentelemetry.sdk.metrics import MeterProvider
         from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 
-        from omnigent.planes import inprocess
+        from pantheon.planes import inprocess
 
         monkeypatch.setattr(inprocess, "_ROLE_START_LIMIT", 1)
         reader = InMemoryMetricReader()
         provider = MeterProvider(metric_readers=[reader])
-        monkeypatch.setenv("OMNIGENT_TELEMETRY_ENABLED", "1")
+        monkeypatch.setenv("PANTHEON_TELEMETRY_ENABLED", "1")
         monkeypatch.setattr(metrics, "get_meter", provider.get_meter)
         try:
             first = await app.state.role_sessions.create(body)
@@ -1962,7 +1962,7 @@ async def test_internal_role_create_owns_sessions_and_never_binds_a_role(
                     for resource in data.resource_metrics
                     for scope in resource.scope_metrics
                     for metric in scope.metrics
-                    if metric.name == "omnigent.planes.role_sessions.kept"
+                    if metric.name == "pantheon.planes.role_sessions.kept"
                     for point in metric.data.data_points
                 )
                 == 2
@@ -1972,7 +1972,7 @@ async def test_internal_role_create_owns_sessions_and_never_binds_a_role(
         return
     if case in {"changed-model", "changed-bundle"}:
         # A retained unbound create joins unchanged settings, but never a changed model or bundle.
-        from omnigent.db.query_context import current_query_name
+        from pantheon.db.query_context import current_query_name
 
         projects = SqlAlchemyProjectStore(db_uri)
         project = projects.get(project_id, user_id=ALICE)
@@ -2062,7 +2062,7 @@ async def test_internal_role_create_owns_sessions_and_never_binds_a_role(
         return
     if case.startswith("limit-"):
         # Bounded caching must admit completed-key eviction without interrupting a shared create.
-        from omnigent.planes import inprocess
+        from pantheon.planes import inprocess
         from tests.server.routes.test_factory_identity_routes import _alice_host
 
         monkeypatch.setattr(inprocess, "_ROLE_START_LIMIT", 2 if case == "limit-completed" else 1)
@@ -2105,7 +2105,7 @@ async def test_internal_role_create_owns_sessions_and_never_binds_a_role(
                             while not worktrees:
                                 await asyncio.sleep(0)
                         joining = asyncio.create_task(app.state.role_sessions.create(hosted))
-                        with pytest.raises(OmnigentError) as error:
+                        with pytest.raises(PantheonError) as error:
                             await asyncio.wait_for(
                                 app.state.role_sessions.create(
                                     hosted.model_copy(
@@ -2131,8 +2131,8 @@ async def test_internal_role_create_owns_sessions_and_never_binds_a_role(
         )
         return
     if case == "stored-decode":
-        from omnigent.db.db_models import SqlConversation
-        from omnigent.db.utils import get_or_create_engine
+        from pantheon.db.db_models import SqlConversation
+        from pantheon.db.utils import get_or_create_engine
 
         session_id = (await app.state.role_sessions.create(body)).session_id
 
@@ -2149,11 +2149,11 @@ async def test_internal_role_create_owns_sessions_and_never_binds_a_role(
     with recorded_statements(db_uri) as statements:
         if case not in {"ready", "owner-enabled"}:
             error_type = (
-                ValueError if case == "stored-decode" and form == "inprocess" else OmnigentError
+                ValueError if case == "stored-decode" and form == "inprocess" else PantheonError
             )
             with pytest.raises(error_type) as error:
                 await app.state.role_sessions.create(body)
-            if isinstance(error.value, OmnigentError):
+            if isinstance(error.value, PantheonError):
                 assert (
                     error.value.code
                     == {
@@ -2217,11 +2217,11 @@ async def test_role_session_golden_requests_and_replies(client_for: Any, db_uri:
                 response = await raw.post(
                     "/internal/v1/role-sessions",
                     json={**wire, "future_optional": True},
-                    headers={"X-Omnigent-Plane-Token": "role-test-token", "X-Workspace-Id": "999"},
+                    headers={"X-Pantheon-Plane-Token": "role-test-token", "X-Workspace-Id": "999"},
                 )
                 assert response.status_code == 200, response.text
                 assert {**response.json(), "session_id": "<allocated>"} == reply
-                assert response.headers["X-Omnigent-Plane-Api"] == PLANE_API_VERSION
+                assert response.headers["X-Pantheon-Plane-Api"] == PLANE_API_VERSION
                 retried = await client.create(body)
                 assert retried.session_id == response.json()["session_id"] and retried.joined
             assert not [sql for sql in statements if "project_identities" in sql.lower()]
@@ -2232,7 +2232,7 @@ async def test_role_claim_materializes_artifacts_before_its_transaction(
     client_for: Any, db_uri: str, tmp_path: Path, changed: str | None
 ) -> None:
     # Cold artifact reads expose lock-held network I/O that warm-cache journeys conceal.
-    from omnigent.db.query_context import current_query_name
+    from pantheon.db.query_context import current_query_name
 
     client = client_for("factory")
     app = client._transport.app
@@ -2331,9 +2331,9 @@ async def test_http_role_create_preserves_revoked_account_authority(
     client_for: Any, db_uri: str, captured: str | None, phase: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # An independently scoped receiver must reject authority revoked while HTTP is delayed.
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.db.db_models import SqlUser
-    from omnigent.db.utils import get_or_create_engine
+    from pantheon.db.account_authority import account_authority_scope
+    from pantheon.db.db_models import SqlUser
+    from pantheon.db.utils import get_or_create_engine
 
     client = client_for("factory")
     app = client._transport.app
@@ -2375,14 +2375,14 @@ async def test_http_role_create_preserves_revoked_account_authority(
         from opentelemetry.sdk.metrics import MeterProvider
         from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 
-        from omnigent.db.query_context import current_query_name
-        from omnigent.factory.access import FactoryCaller
-        from omnigent.factory.identity_sessions import start_identity_session
+        from pantheon.db.query_context import current_query_name
+        from pantheon.factory.access import FactoryCaller
+        from pantheon.factory.identity_sessions import start_identity_session
 
         _use_role_form(client, phase.removeprefix("adopt-"))
         reader = InMemoryMetricReader()
         provider = MeterProvider(metric_readers=[reader])
-        monkeypatch.setenv("OMNIGENT_TELEMETRY_ENABLED", "1")
+        monkeypatch.setenv("PANTHEON_TELEMETRY_ENABLED", "1")
         monkeypatch.setattr(metrics, "get_meter", provider.get_meter)
         rotated = False
 
@@ -2407,7 +2407,7 @@ async def test_http_role_create_preserves_revoked_account_authority(
             project = SqlAlchemyProjectStore(db_uri).get(project_id, user_id=ALICE)
             assert project is not None
             caller = FactoryCaller(ALICE, project, LEVEL_MANAGE)
-            with account_authority_scope(ALICE, old), pytest.raises(OmnigentError) as rejection:
+            with account_authority_scope(ALICE, old), pytest.raises(PantheonError) as rejection:
                 await start_identity_session(context, app.state.factory, caller, identity_id)
             assert rejection.value.code == ErrorCode.UNAUTHORIZED and rotated
             assert (
@@ -2429,7 +2429,7 @@ async def test_http_role_create_preserves_revoked_account_authority(
                     for resource in data.resource_metrics
                     for scope in resource.scope_metrics
                     for metric in scope.metrics
-                    if metric.name == "omnigent.planes.role_sessions.kept"
+                    if metric.name == "pantheon.planes.role_sessions.kept"
                     for point in metric.data.data_points
                 )
                 if data is not None
@@ -2443,7 +2443,7 @@ async def test_http_role_create_preserves_revoked_account_authority(
     async with HttpRoleSessions(token="role-test-token", transport=RevokedInTransit()) as plane:
         primed = None
         if phase == "after-create":
-            from omnigent.db.query_context import current_query_name
+            from pantheon.db.query_context import current_query_name
 
             rotated = False
 
@@ -2460,7 +2460,7 @@ async def test_http_role_create_preserves_revoked_account_authority(
 
             sa.event.listen(sa.orm.Session, "after_commit", rotate_after_ready)
             try:
-                with account_authority_scope(ALICE, old), pytest.raises(OmnigentError) as error:
+                with account_authority_scope(ALICE, old), pytest.raises(PantheonError) as error:
                     await plane.create(body)
                 assert error.value.code == ErrorCode.UNAUTHORIZED and rotated
                 rows = (
@@ -2489,7 +2489,7 @@ async def test_http_role_create_preserves_revoked_account_authority(
                 connection.execute(
                     sa.update(SqlUser).where(SqlUser.id == ALICE).values(account_generation=new)
                 )
-            with account_authority_scope(ALICE, old), pytest.raises(OmnigentError) as error:
+            with account_authority_scope(ALICE, old), pytest.raises(PantheonError) as error:
                 await asyncio.to_thread(
                     identities.set_active_session,
                     project_id,
@@ -2500,7 +2500,7 @@ async def test_http_role_create_preserves_revoked_account_authority(
             assert error.value.code == ErrorCode.UNAUTHORIZED
             assert identities.get_identity(project_id, identity_id).active_session_id is None
             return
-        with account_authority_scope(ALICE, old), pytest.raises(OmnigentError) as error:
+        with account_authority_scope(ALICE, old), pytest.raises(PantheonError) as error:
             await plane.create(body)
         assert error.value.code == ErrorCode.UNAUTHORIZED
         assert identities.get_identity(project_id, identity_id).active_session_id is None
@@ -2510,7 +2510,7 @@ async def test_http_role_create_preserves_revoked_account_authority(
             )
             return
         assert SqlAlchemyConversationStore(db_uri).list_conversations(limit=1).data == []
-        from omnigent.db.db_models import SqlSessionPermission
+        from pantheon.db.db_models import SqlSessionPermission
 
         with engine.connect() as connection:
             assert (
@@ -2534,7 +2534,7 @@ async def test_http_role_create_routes_to_the_saved_host(
     client_for: Any, db_uri: str, routing: str
 ) -> None:
     # Separate replica registries expose loss of structured host-affinity recovery.
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
     from tests.server.routes.test_factory_identity_routes import _alice_host
 
     left, right = client_for("factory"), client_for("factory")
@@ -2548,10 +2548,10 @@ async def test_http_role_create_routes_to_the_saved_host(
 
         class RoutedPlane(httpx.AsyncBaseTransport):
             async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
-                key = request.headers.get(OMNIGENT_SLICE_KEY_HEADER)
+                key = request.headers.get(PANTHEON_SLICE_KEY_HEADER)
                 keys.append(key)
                 if routing == "changed" and len(keys) == 1:
-                    del request.headers[OMNIGENT_SLICE_KEY_HEADER]
+                    del request.headers[PANTHEON_SLICE_KEY_HEADER]
                     target = apps[0]
                 else:
                     on_host = key is None if routing == "unkeyed" else key == host_id
@@ -2574,8 +2574,8 @@ async def test_http_role_create_routes_to_the_saved_host(
                 "/internal/v1/role-sessions",
                 json=body.model_dump(),
                 headers={
-                    "X-Omnigent-Plane-Token": "role-test-token",
-                    OMNIGENT_SLICE_KEY_HEADER: host_id,
+                    "X-Pantheon-Plane-Token": "role-test-token",
+                    PANTHEON_SLICE_KEY_HEADER: host_id,
                 },
             )
         assert refusal.status_code == 400, refusal.text
@@ -2605,9 +2605,9 @@ async def test_the_owner_starts_an_identity_session_in_person_and_later_starts_r
     _use_role_form(client, form)
     project_id, identity_id = await _project_with_identity(client, db_uri, factory_on=True)
     conversations = SqlAlchemyConversationStore(db_uri)
-    headers = {**HEADERS, "X-Omnigent-Client": surface}
+    headers = {**HEADERS, "X-Pantheon-Client": surface}
     if browser_tools is not None:
-        headers["X-Omnigent-Browser-Agent-Tools"] = f" {browser_tools.upper()} "
+        headers["X-Pantheon-Browser-Agent-Tools"] = f" {browser_tools.upper()} "
     started = await _start(client, project_id, identity_id, headers)
     assert started.status_code == 200, started.text
     assert started.json()["created"] is True and started.json()["identity_id"] == identity_id
@@ -2615,8 +2615,8 @@ async def test_the_owner_starts_an_identity_session_in_person_and_later_starts_r
     assert session is not None and session.title == "Reviewer"
     assert (session.agent_id, session.workspace) == (IDENTITY_AGENT_ID, "/work/reviewer")
     assert session.labels[PROJECT_IDENTITY_LABEL_KEY] == identity_id
-    from omnigent.telemetry.surface import CLIENT_SURFACE_LABEL_KEY
-    from omnigent.tools.browser_agent_tools import (
+    from pantheon.telemetry.surface import CLIENT_SURFACE_LABEL_KEY
+    from pantheon.tools.browser_agent_tools import (
         BROWSER_AGENT_TOOLS_LABEL,
         browser_agent_tools_turn_flag,
     )
@@ -2677,8 +2677,8 @@ async def test_lead_lifecycle_actor_grid(
     client_for: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, form: str, actor: str
 ) -> None:
     # This real-store security grid guards authority, revocation and provenance across both planes.
-    from omnigent.factory.share_provider import SqlProjectShareProvider
-    from omnigent.session_level_cap import TURN_LEVEL_CAP_LABEL
+    from pantheon.factory.share_provider import SqlProjectShareProvider
+    from pantheon.session_level_cap import TURN_LEVEL_CAP_LABEL
 
     client = client_for("factory")
     app = client._transport.app
@@ -2705,7 +2705,7 @@ async def test_lead_lifecycle_actor_grid(
             )
     elif actor == "manager-agent":
         headers = _from_agent(db_uri, BOB)
-    headers = {**headers, "X-Omnigent-Browser-Agent-Tools": "on"}
+    headers = {**headers, "X-Pantheon-Browser-Agent-Tools": "on"}
     url = f"/v1/projects/{project_id}/identities/orchestrator/session"
     manager = actor in {"manager", "manager-default-agent", "manager-empty-object"}
     allowed = actor == "owner" or manager
@@ -2767,7 +2767,7 @@ async def test_lead_lifecycle_actor_grid(
             "/work/p",
         )
         assert session.labels.get(FACTORY_STARTED_BY_LABEL_KEY) == (BOB if manager else None)
-        assert session.labels.get("omnigent.browser_agent_tools") == (None if manager else "on")
+        assert session.labels.get("pantheon.browser_agent_tools") == (None if manager else "on")
         resumed = await client.post(url, headers=headers)
         assert resumed.json() == {**response.json(), "created": False}
         if phase == "start":
@@ -2936,12 +2936,12 @@ async def test_manager_start_preserves_actor_authority_across_the_plane(
     # A fresh receiver context guards loss of the initiating Manager's revoked generation.
     from contextvars import Context
 
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.db.db_models import SqlUser
-    from omnigent.db.query_context import current_query_name
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.factory.access import FactoryAuthority, FactoryCaller
-    from omnigent.factory.identity_sessions import start_identity_session
+    from pantheon.db.account_authority import account_authority_scope
+    from pantheon.db.db_models import SqlUser
+    from pantheon.db.query_context import current_query_name
+    from pantheon.db.utils import get_or_create_engine
+    from pantheon.factory.access import FactoryAuthority, FactoryCaller
+    from pantheon.factory.identity_sessions import start_identity_session
 
     client = client_for("factory")
     app = client._transport.app
@@ -2969,7 +2969,7 @@ async def test_manager_start_preserves_actor_authority_across_the_plane(
                     return httpx.Response(
                         404,
                         json={"code": "not_found", "message": "Plane route not found"},
-                        headers={"X-Omnigent-Plane-Api": PLANE_API_VERSION},
+                        headers={"X-Pantheon-Plane-Api": PLANE_API_VERSION},
                     )
                 # Model the old receiver's extra="ignore" wire contract.
                 fields = json.loads(request.content)
@@ -2994,7 +2994,7 @@ async def test_manager_start_preserves_actor_authority_across_the_plane(
             request = Request({"type": "http", "app": app, "headers": []})
             with (
                 account_authority_scope(BOB, "manager-before"),
-                pytest.raises(OmnigentError) as refused,
+                pytest.raises(PantheonError) as refused,
             ):
                 await start_identity_session(
                     request,
@@ -3096,7 +3096,7 @@ async def test_manager_start_preserves_actor_authority_across_the_plane(
     try:
         with (
             account_authority_scope(BOB, "manager-before"),
-            pytest.raises(OmnigentError) as refused,
+            pytest.raises(PantheonError) as refused,
         ):
             await start_identity_session(
                 request,
@@ -3214,7 +3214,7 @@ async def test_the_server_create_for_a_person_refuses_a_runners_request(client_f
         }
     )
     body = ProjectSessionCreateRequest(project_id="0" * 32, title="Anything")
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         await app.state.session_create(request, ALICE, body)
     assert refused.value.code == ErrorCode.FORBIDDEN
 
@@ -3381,7 +3381,7 @@ async def test_a_closed_session_is_replaced_like_an_archived_one(
     client = client_for("factory")
     project_id, identity_id = await _project_with_identity(client, db_uri, factory_on=True)
     first = (await _start(client, project_id, identity_id)).json()["session_id"]
-    SqlAlchemyConversationStore(db_uri).set_labels(first, {"omnigent.closed": "true"})
+    SqlAlchemyConversationStore(db_uri).set_labels(first, {"pantheon.closed": "true"})
     replaced = (await _start(client, project_id, identity_id)).json()
     assert replaced["created"] is True and replaced["session_id"] != first
     identity = SqlAlchemyProjectIdentityStore(db_uri).get_identity(project_id, identity_id)
@@ -3480,7 +3480,7 @@ async def test_no_sub_agent_that_skips_approval_runs_as_an_identity(
     careful = await start_as("careful", HEADERS)
     assert careful.status_code == 201, careful.text
 
-    from omnigent.factory.role_launch import role_relaunch_args
+    from pantheon.factory.role_launch import role_relaunch_args
 
     role_session = careful.json()
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -3507,7 +3507,7 @@ async def test_no_sub_agent_that_skips_approval_runs_as_an_identity(
         assert refused.status_code == 400 and "launch args" in refused.text, refused.text
     assert {row.id for row in conversations.list_conversations(limit=100).data} == before
     if parent == NATIVE_PARENT_AGENT_ID:
-        from omnigent.server.routes._sessions import orchestration
+        from pantheon.server.routes._sessions import orchestration
 
         snapshot = orchestration._get_session_snapshot
         creation_agent_reads = []
@@ -3531,7 +3531,7 @@ async def test_no_sub_agent_that_skips_approval_runs_as_an_identity(
             ("factory", "default_native", automatic, 36, named),
         ):
             client._transport.app.state.feature_flags = resolve_feature_flags(
-                {"OMNIGENT_FEATURES": features}
+                {"PANTHEON_FEATURES": features}
             )
             with recorded_statements(db_uri, own_work_only=True) as statements:
                 worker = await client.post(
@@ -3618,13 +3618,13 @@ async def test_a_sub_agent_the_spec_doesnt_declare_is_refused(
     client_for: Any, db_uri: str
 ) -> None:
     """Session create answers 404 for it first; the rule fails closed on its own too."""
-    from omnigent.factory.agent_rules import require_agent_keeps_approval
+    from pantheon.factory.agent_rules import require_agent_keeps_approval
 
     factory = client_for("factory")._transport.app.state.factory
     parent = SqlAlchemyAgentStore(db_uri).get(SDK_PARENT_AGENT_ID)
     assert parent is not None
     require_agent_keeps_approval(factory, parent, "Reviewer", sub_agent_name="careful")
-    with pytest.raises(OmnigentError, match="Couldn't find the sub-agent 'missing'"):
+    with pytest.raises(PantheonError, match="Couldn't find the sub-agent 'missing'"):
         require_agent_keeps_approval(factory, parent, "Reviewer", sub_agent_name="missing")
 
 
@@ -3700,7 +3700,7 @@ async def test_two_servers_racing_to_start_an_identity_keep_one_session(
     project_id, identity_id = await _project_with_identity(first, db_uri, factory_on=True)
     if race_kind in {"identity", "identity-success"}:
         # A role start waits for a public winner to commit or roll back.
-        from omnigent.db.query_context import current_query_name
+        from pantheon.db.query_context import current_query_name
 
         prepared, create_allowed = threading.Event(), threading.Event()
         granting, fail_grant, redirecting = threading.Event(), threading.Event(), threading.Event()
@@ -3727,7 +3727,7 @@ async def test_two_servers_racing_to_start_an_identity_keep_one_session(
                 granting.set()
                 assert fail_grant.wait(10)
                 if race_kind == "identity":
-                    raise OmnigentError("Owner grant failed", code=ErrorCode.CONFLICT)
+                    raise PantheonError("Owner grant failed", code=ErrorCode.CONFLICT)
 
         monkeypatch.setattr(FactoryRuntime, "wait_identity_session_ready", observe_redirect)
         sa.event.listen(sa.orm.Session, "after_commit", hold_snapshot)
@@ -3784,8 +3784,8 @@ async def test_two_servers_racing_to_start_an_identity_keep_one_session(
     if race_kind == "identity-deleted":
         from unittest.mock import AsyncMock, Mock
 
-        from omnigent.server.routes import sessions
-        from omnigent.server.routes._sessions import orchestration
+        from pantheon.server.routes import sessions
+        from pantheon.server.routes._sessions import orchestration
 
         conversations = SqlAlchemyConversationStore(db_uri)
         identities = SqlAlchemyProjectIdentityStore(db_uri)
@@ -3829,7 +3829,7 @@ async def test_two_servers_racing_to_start_an_identity_keep_one_session(
             operation.assert_not_called()
         return
     if race_kind in {"abandoned", "slow-winner", "archived-winner", "archived-finalized"}:
-        from omnigent.factory import runtime as runtime_module
+        from pantheon.factory import runtime as runtime_module
 
         conversations = SqlAlchemyConversationStore(db_uri)
         identities = SqlAlchemyProjectIdentityStore(db_uri)
@@ -3919,7 +3919,7 @@ async def test_two_servers_racing_to_start_an_identity_keep_one_session(
         assert current.active_session_id == recovered.json()["id"] != abandoned.id
         retired = conversations.get_conversation(abandoned.id)
         assert retired is None if original is not None else retired.archived
-        with pytest.raises(OmnigentError, match="expired"):
+        with pytest.raises(PantheonError, match="expired"):
             first._transport.app.state.factory.finish_identity_session_start(abandoned.id)
         [item] = conversations.list_items(current.active_session_id).data
         assert item.data.content == [
@@ -3966,7 +3966,7 @@ async def test_two_servers_racing_to_start_an_identity_keep_one_session(
             session = SqlAlchemyConversationStore(db_uri).get_conversation(session_id)
             if session is not None and session.title == "race-winner":
                 assert redirecting.wait(10)
-                raise OmnigentError("Owner grant failed", code=ErrorCode.CONFLICT)
+                raise PantheonError("Owner grant failed", code=ErrorCode.CONFLICT)
             return grant(self, user_id, session_id, *args, **kwargs)
 
         monkeypatch.setattr(FactoryRuntime, "wait_identity_session_ready", observe_redirect)
@@ -3989,7 +3989,7 @@ async def test_two_servers_racing_to_start_an_identity_keep_one_session(
     common = {"project_id": project_id, "project_identity_id": identity_id}
     losing_body = {**common, "initial_items": [_message("From the second")]}
     if race_kind in {"input", "input-after-connect"}:
-        from omnigent.server.startup_inputs import ManagedStartupInputs
+        from pantheon.server.startup_inputs import ManagedStartupInputs
 
         app = second._transport.app
         app.state.startup_inputs = ManagedStartupInputs(
@@ -4066,8 +4066,8 @@ async def test_two_servers_racing_to_start_an_identity_keep_one_session(
         else ["From the first server"]
     )
     if race_kind in {"input", "input-after-connect"}:
-        from omnigent.db.query_context import current_query_name
-        from omnigent.server.startup_inputs import initial_input_id
+        from pantheon.db.query_context import current_query_name
+        from pantheon.server.startup_inputs import initial_input_id
         from tests._helpers.polling import poll_until_async
 
         [pending] = conversations.list_pending_inputs(winner)
@@ -4075,7 +4075,7 @@ async def test_two_servers_racing_to_start_an_identity_keep_one_session(
         assert pending.created_by == ALICE
         app = first._transport.app
         app.state.feature_flags = resolve_feature_flags(
-            {"OMNIGENT_FEATURES": "factory,saved_message_delivery"}
+            {"PANTHEON_FEATURES": "factory,saved_message_delivery"}
         )
         inputs = ManagedStartupInputs(conversations, app.state.host_registry)
         sent = []
@@ -4170,7 +4170,7 @@ async def test_a_delete_between_the_row_and_label_reads_is_not_a_ready_session(
         assert await asyncio.to_thread(at_label_read.wait, budget(10))
         assert await SqlAlchemyConversationStore(db_uri).delete_conversation(winner.id)
         deleted.set()
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(PantheonError) as refused:
             await waiting
     finally:
         deleted.set()
@@ -4184,7 +4184,7 @@ async def test_a_delete_between_the_row_and_label_reads_is_not_a_ready_session(
 
 def _online_host(app: FastAPI, monkeypatch: pytest.MonkeyPatch, *, owner: str = ALICE) -> str:
     """A host that answers workspace checks and launches."""
-    from omnigent.host.frames import HostRunnerStatusFrame, decode_host_frame
+    from pantheon.host.frames import HostRunnerStatusFrame, decode_host_frame
     from tests.server.helpers import register_test_runner
     from tests.server.integration.test_session_orchestration import _answer_workspace_and_launch
     from tests.server.integration.test_sessions_permissions import _register_online_host
@@ -4208,12 +4208,12 @@ def _online_host(app: FastAPI, monkeypatch: pytest.MonkeyPatch, *, owner: str = 
 async def test_an_identity_session_takes_no_mode_from_whoever_starts_it(
     client_for: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch, creator: str
 ) -> None:
-    from omnigent.server.scheduled.harness_settings import note_unrecorded_legacy_run_session
-    from omnigent.stores.conversation_store import (
+    from pantheon.server.scheduled.harness_settings import note_unrecorded_legacy_run_session
+    from pantheon.stores.conversation_store import (
         SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
         SCHEDULED_TASK_ORIGIN_LABEL_KEY,
     )
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     client = client_for("factory")
     app = client._transport.app
@@ -4423,7 +4423,7 @@ async def test_default_agent_checks_modes_until_suppressed(
     )
     assert incompatible.status_code == 400 and "claude-native" in incompatible.text
     client._transport.app.state.suppressed_agent_names = {CLAUDE_NATIVE_AGENT_NAME}
-    with caplog.at_level("INFO", logger="omnigent.factory.identities"):
+    with caplog.at_level("INFO", logger="pantheon.factory.identities"):
         unavailable = (await client.get(url, headers=HEADERS)).json()
     assert any(
         record.levelname == "INFO"
@@ -4576,7 +4576,7 @@ async def test_a_role_whose_agent_bundle_is_unreadable_refuses_a_changed_mode(
 ) -> None:
     from unittest.mock import Mock, patch
 
-    from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
+    from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
 
     client = client_for("factory")
     cache = client._transport.app.state.factory.agent_cache
@@ -4634,7 +4634,7 @@ async def test_a_role_whose_agent_bundle_is_unreadable_refuses_a_changed_mode(
     if cached:
         cache.load_spec(BROKEN_AGENT_ID, f"{BROKEN_AGENT_ID}/bundle")
     if bundle == "derive-error":
-        from omnigent.factory import identities
+        from pantheon.factory import identities
 
         monkeypatch.setattr(
             identities,
@@ -4815,7 +4815,7 @@ async def test_an_identity_session_keeps_its_role_mode_when_asked_for_automatic_
 async def test_no_identity_session_skips_approval_even_when_its_owner_asks_in_person(
     client_for: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.routes._sessions.common import _CLAUDE_NATIVE_PERMISSION_MODE_LABEL_KEY
+    from pantheon.server.routes._sessions.common import _CLAUDE_NATIVE_PERMISSION_MODE_LABEL_KEY
 
     safe_specs = (
         (uuid.uuid4().hex, "claude-native", "plan"),
@@ -4863,7 +4863,7 @@ async def test_no_identity_session_skips_approval_even_when_its_owner_asks_in_pe
                 project_id, identity_id, None, expected=session.id
             )
     # Final role-mode validation finishes before any worktree request reaches the host.
-    from omnigent.host.frames import HostStatFrame, decode_host_frame
+    from pantheon.host.frames import HostStatFrame, decode_host_frame
 
     app = client._transport.app
     host_id = _online_host(app, monkeypatch)
@@ -5289,7 +5289,7 @@ async def test_factory_child_keeps_default_when_parent_mode_is_not_inherited(
     if mode == "plan":
         # A live switch takes precedence over the earlier automatic launch.
         store.update_conversation(parent, terminal_launch_args=["--permission-mode", "auto"])
-        store.set_labels(parent, {"omnigent.claude_native.permission_mode": "plan"})
+        store.set_labels(parent, {"pantheon.claude_native.permission_mode": "plan"})
     with recorded_statements(db_uri) as statements:
         if path == "bundle":
             bundle = build_agent_bundle("worker", executor={"config": {"harness": child_harness}})
@@ -5343,8 +5343,8 @@ async def test_factory_scheduled_run_keeps_agent_permission_mode(
     role_copy: bool,
     expected: str,
 ) -> None:
-    from omnigent.entities import NewConversationItem
-    from omnigent.server.scheduled import fire
+    from pantheon.entities import NewConversationItem
+    from pantheon.server.scheduled import fire
     from tests.server.integration.test_session_orchestration import _upload_native_worker
     from tests.server.scheduled.test_fire import FakeScheduledTaskStore, _deps, _task
 
@@ -5557,7 +5557,7 @@ async def test_uploaded_child_uses_the_project_owners_factory_flag(
         assert _application_statement_count(statements) == 24
         assert (
             sum(
-                "FROM omnigent_conversation_metadata LEFT OUTER JOIN agents" in sql
+                "FROM pantheon_conversation_metadata LEFT OUTER JOIN agents" in sql
                 for sql in statements
             )
             == 1
@@ -5578,7 +5578,7 @@ async def test_uploaded_child_uses_the_project_owners_factory_flag(
 async def test_unfiled_creator_permission_inheritance_reuses_resolved_lineage(
     client_for: Any, db_uri: str
 ) -> None:
-    from omnigent.host.frames import HostRunnerStatusFrame, decode_host_frame
+    from pantheon.host.frames import HostRunnerStatusFrame, decode_host_frame
     from tests.server.helpers import register_test_runner
     from tests.server.integration.test_session_orchestration import (
         _answer_workspace_and_launch,
@@ -5745,7 +5745,7 @@ async def test_a_role_session_never_switches_to_a_mode_that_skips_approval(
     if not native:
         assert (len(validation_agent_reads), len(loop_agent_reads)) == (0, 0)
     if native:
-        from omnigent.server.routes._sessions.common import (
+        from pantheon.server.routes._sessions.common import (
             _CLAUDE_NATIVE_PERMISSION_MODE_LABEL_KEY,
         )
 
@@ -5783,8 +5783,8 @@ async def test_a_role_session_never_switches_to_a_mode_that_skips_approval(
     assert refused.status_code == 400, refused.text
 
     if native:
-        from omnigent.factory.role_launch import ROLE_CONTINUATION_SOURCE_LABEL_KEY
-        from omnigent.native._native_supersession import clear_replacement_create_body
+        from pantheon.factory.role_launch import ROLE_CONTINUATION_SOURCE_LABEL_KEY
+        from pantheon.native._native_supersession import clear_replacement_create_body
 
         conversations = SqlAlchemyConversationStore(db_uri)
         identities = client._transport.app.state.factory.identities
@@ -5798,7 +5798,7 @@ async def test_a_role_session_never_switches_to_a_mode_that_skips_approval(
             )
             snapshot = (await client.get(role, headers=HEADERS)).json()
             labels = dict(snapshot["labels"])
-            labels.setdefault("omnigent.claude_native.bridge_id", old_id)
+            labels.setdefault("pantheon.claude_native.bridge_id", old_id)
             replacement = clear_replacement_create_body(
                 snapshot, agent_id=snapshot["agent_id"], labels=labels
             )
@@ -5881,7 +5881,7 @@ async def test_a_role_session_never_switches_to_a_mode_that_skips_approval(
         monkeypatch.setattr(
             client._transport.app.state,
             "feature_flags",
-            resolve_feature_flags({"OMNIGENT_FEATURES": ""}),
+            resolve_feature_flags({"PANTHEON_FEATURES": ""}),
         )
         refused = await client.put(
             f"{role}/agent",
@@ -6009,9 +6009,9 @@ async def test_role_clear_and_rewind_transfer_the_active_identity_before_handoff
     command: str,
     failure: str | None,
 ) -> None:
-    from omnigent.entities import NewConversationItem
-    from omnigent.factory.instructions import FactoryInstructionsProvider
-    from omnigent.server import session_instructions
+    from pantheon.entities import NewConversationItem
+    from pantheon.factory.instructions import FactoryInstructionsProvider
+    from pantheon.server import session_instructions
     from tests.server.integration._session_continuation import _RUNNER_ID, install_live_runner
 
     client = client_for("factory")
@@ -6055,7 +6055,7 @@ async def test_role_clear_and_rewind_transfer_the_active_identity_before_handoff
 
         def grant_source_only(self: Any, user: str, session: str, level: int) -> Any:
             if session != source_id:
-                raise OmnigentError("grant failed", code=ErrorCode.INTERNAL_ERROR)
+                raise PantheonError("grant failed", code=ErrorCode.INTERNAL_ERROR)
             return grant(self, user, session, level)
 
         monkeypatch.setattr(SqlAlchemyPermissionStore, "grant", grant_source_only)
@@ -6193,7 +6193,7 @@ async def test_role_starts_and_deleted_claims_keep_deployment_session_ids(
         assert stored_id is not None
         store = factory.conversation_store
         assert store is not None
-        from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+        from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
         SqlAlchemyConversationStore(db_uri).create_conversation(
             conversation_id=stored_id,
@@ -6330,8 +6330,8 @@ async def test_role_default_agent_matches_the_target_hosts_harnesses(
     app = client._transport.app
     launches: list[dict[str, Any]] = []
     if managed:
-        from omnigent.server.managed_hosts import parse_sandbox_config
-        from omnigent.server.routes.sessions import routes_core
+        from pantheon.server.managed_hosts import parse_sandbox_config
+        from pantheon.server.routes.sessions import routes_core
 
         app.state.sandbox_config = parse_sandbox_config(
             {
@@ -6472,7 +6472,7 @@ async def test_a_sandbox_role_without_a_default_agent_requests_agent_selection(
     placement: dict[str, str],
 ) -> None:
     """A sandbox role's missing default is repaired by agent selection, not host connection."""
-    from omnigent.native.native_coding_agents import NATIVE_CODING_AGENTS
+    from pantheon.native.native_coding_agents import NATIVE_CODING_AGENTS
 
     client = client_for("factory")
     app = client._transport.app
@@ -6737,13 +6737,13 @@ async def test_a_role_in_a_sandbox_project_launches_its_own_sandbox(
 ) -> None:
     from unittest.mock import Mock
 
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-    from omnigent.entities import NewConversationItem
-    from omnigent.planes.api import RoleSessionReply
-    from omnigent.server.managed_hosts import parse_sandbox_config
-    from omnigent.server.routes import _host_launch
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.stores.conversation_store import STARTUP_LABEL
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
+    from pantheon.entities import NewConversationItem
+    from pantheon.planes.api import RoleSessionReply
+    from pantheon.server.managed_hosts import parse_sandbox_config
+    from pantheon.server.routes import _host_launch
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.stores.conversation_store import STARTUP_LABEL
 
     client = client_for("factory")
     app = client._transport.app
@@ -6795,7 +6795,7 @@ async def test_a_role_in_a_sandbox_project_launches_its_own_sandbox(
         _use_role_form(client, "http")
     slice_key = "a" * 32
     if placement.startswith("sharded-keyed-"):
-        headers[OMNIGENT_SLICE_KEY_HEADER] = slice_key
+        headers[PANTHEON_SLICE_KEY_HEADER] = slice_key
     create = app.state.role_sessions.create
     bind = Mock(wraps=identities.set_active_session)
     monkeypatch.setattr(identities, "set_active_session", bind)
@@ -6909,7 +6909,7 @@ async def test_a_role_in_a_sandbox_project_launches_its_own_sandbox(
             return candidates[-1]
 
         async def refuse(request):
-            raise OmnigentError("Account authority is unavailable", code=ErrorCode.UNAUTHORIZED)
+            raise PantheonError("Account authority is unavailable", code=ErrorCode.UNAUTHORIZED)
 
         monkeypatch.setattr(app.state, "session_create", create_without_bind)
         monkeypatch.setattr(app.state.role_sessions, "_validate_authority", refuse)
@@ -6975,7 +6975,7 @@ async def test_a_role_in_a_sandbox_project_launches_its_own_sandbox(
             tuple(repository.values())
         ]
         assert launch["provider"] == "daytona"
-        if OMNIGENT_SLICE_KEY_HEADER in headers:
+        if PANTHEON_SLICE_KEY_HEADER in headers:
             assert launch["host_id"]
             assert launch["host_id"] != slice_key
         else:
@@ -7022,12 +7022,12 @@ async def test_restart_stopped_role_sandbox(
 ) -> None:
     from unittest.mock import AsyncMock, Mock
 
-    from omnigent.server import managed_hosts
-    from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-    from omnigent.server.routes import sessions
-    from omnigent.server.routes._sessions import helpers, orchestration
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.stores.conversation_store import ROLE_LAUNCH_WITHDRAWN_LABEL_KEY, STARTUP_LABEL
+    from pantheon.server import managed_hosts
+    from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+    from pantheon.server.routes import sessions
+    from pantheon.server.routes._sessions import helpers, orchestration
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.stores.conversation_store import ROLE_LAUNCH_WITHDRAWN_LABEL_KEY, STARTUP_LABEL
     from tests.server.helpers import FakeSandboxLauncher
     from tests.server.test_managed_hosts import _registering_host
 
@@ -7085,7 +7085,7 @@ async def test_restart_stopped_role_sandbox(
     )
 
     if state == "factory-off":
-        from omnigent.factory import identity_sessions
+        from pantheon.factory import identity_sessions
 
         wait = AsyncMock(wraps=identity_sessions.wait_for_local_role_starts)
         lookup = Mock(wraps=orchestration._stopped_role_sandbox)
@@ -7177,7 +7177,7 @@ async def test_restart_stopped_role_sandbox(
     if state == "split-db":
         store.set_labels(old.id, {marker: old.host_id})
     if state == "expired":
-        from omnigent.stores import host_store
+        from pantheon.stores import host_store
 
         heartbeat = hosts.get_host(old.host_id).updated_at
         expired = heartbeat + host_store.HOST_LIVENESS_TTL_S + 1
@@ -7194,7 +7194,7 @@ async def test_restart_stopped_role_sandbox(
 
     monkeypatch.setattr(launcher, "terminate", terminate)
     if state.startswith("cancel-reuse"):
-        from omnigent.host.frames import HostLaunchRunnerFrame, decode_host_frame
+        from pantheon.host.frames import HostLaunchRunnerFrame, decode_host_frame
         from tests.server.helpers import install_recording_runner, register_test_runner
         from tests.server.integration.test_session_orchestration import (
             _answer_workspace_and_launch,
@@ -7291,7 +7291,7 @@ async def test_restart_stopped_role_sandbox(
         assert new.labels.get(STARTUP_LABEL) != "failed"
         return
     if state in {"healthy", "adoption-timeout"}:
-        from omnigent.factory import identity_sessions
+        from pantheon.factory import identity_sessions
 
         reads = Mock(wraps=store.get_conversation)
         monkeypatch.setattr(store, "get_conversation", reads)
@@ -7699,7 +7699,7 @@ async def test_a_native_default_that_cannot_be_copied_runs_by_reference(
 ) -> None:
     """A native default whose copy would load differently is run as it is, and the role
     stays without an agent of its own, as before roles had copies."""
-    from omnigent.factory import role_agents
+    from pantheon.factory import role_agents
 
     monkeypatch.setattr(role_agents, "_loads_like_the_copy", lambda bundle: False)
     client = client_for("factory")
@@ -7761,7 +7761,7 @@ async def test_a_host_change_during_a_copy_never_runs_the_new_hosts_native_by_re
     artifact boundary. The role then runs its copy of the new host's default, or the
     start is refused with a retryable conflict, and never runs that default by reference
     while the role holds the old copy."""
-    from omnigent.factory import role_agents
+    from pantheon.factory import role_agents
 
     codex_agent_id = uuid.uuid4().hex
     monkeypatch.setitem(
@@ -7775,7 +7775,7 @@ async def test_a_host_change_during_a_copy_never_runs_the_new_hosts_native_by_re
     host_claude = _online_host(app, monkeypatch)
     # A second online host of the owner's: host names are unique per owner, so it is
     # registered by hand rather than through the helper that names every host alike.
-    from omnigent.host.frames import HostHelloFrame
+    from pantheon.host.frames import HostHelloFrame
 
     host_codex = uuid.uuid4().hex
     app.state.host_store.upsert_on_connect(
@@ -7818,7 +7818,7 @@ async def test_a_host_change_during_a_copy_never_runs_the_new_hosts_native_by_re
     monkeypatch.setattr(role_agents, "copy_agent_bundle", copy_at_the_boundary)
     # Each host's default is resolved once per start: a refresh after a claim resolves only a
     # host the start has not yet seen.
-    from omnigent.factory import identity_sessions
+    from pantheon.factory import identity_sessions
 
     resolutions: list[str] = []
     resolve_default = identity_sessions.default_project_agent
@@ -7853,7 +7853,7 @@ async def test_a_role_on_its_copy_of_the_canonical_native_default_starts_again(
     copy, with no conflict and no agent writes after its first start."""
     import re
 
-    from omnigent.db.utils import builtin_agent_id
+    from pantheon.db.utils import builtin_agent_id
 
     canonical = builtin_agent_id(CLAUDE_NATIVE_AGENT_NAME)
     monkeypatch.delitem(AGENT_SPECS, NATIVE_AGENT_ID)
@@ -7913,7 +7913,7 @@ async def test_a_named_native_copy_survives_a_later_default_change(
     """A role's copy of a named default that is a canonical native agent is that default's
     copy: once the default is replaced or removed it stays on the role, reads as a
     choice, and is not redirected to another agent or to the host's native default."""
-    from omnigent.db.utils import builtin_agent_id
+    from pantheon.db.utils import builtin_agent_id
 
     canonical = builtin_agent_id(CLAUDE_NATIVE_AGENT_NAME)
     monkeypatch.delitem(AGENT_SPECS, NATIVE_AGENT_ID)
@@ -7994,7 +7994,7 @@ async def test_an_automatic_copy_cannot_be_chosen_explicitly(
         ALICE,
         configured_harnesses={"claude-native": "binary-missing", "codex-native": True},
     )
-    from omnigent.host.frames import HostHelloFrame
+    from pantheon.host.frames import HostHelloFrame
 
     app.state.host_registry.register(
         codex_host,
@@ -8077,7 +8077,7 @@ async def test_an_automatic_copy_cannot_be_chosen_explicitly(
 
 def _codex_only_host(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> str:
     """An online host of Alice's that has only Codex: Claude's binary is missing."""
-    from omnigent.host.frames import HostHelloFrame
+    from pantheon.host.frames import HostHelloFrame
 
     host_id = uuid.uuid4().hex
     app.state.host_store.upsert_on_connect(
@@ -8192,11 +8192,11 @@ async def test_an_explicit_or_named_copy_still_validates_against_its_own_harness
 async def test_a_retained_copy_is_judged_while_no_native_default_resolves(
     client_for: Any, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Restarting with OMNIGENT_SEEDED_AGENTS="" suppresses the native names, so no host
+    """Restarting with PANTHEON_SEEDED_AGENTS="" suppresses the native names, so no host
     default resolves, but the role's project-scoped Claude copy stays usable and its
     next Start keeps running it. The views and the permission edit must judge that same
     copy, not report the role as unavailable."""
-    from omnigent.native.native_coding_agents import NATIVE_CODING_AGENTS
+    from pantheon.native.native_coding_agents import NATIVE_CODING_AGENTS
 
     client = client_for("factory")
     app = client._transport.app
@@ -8217,7 +8217,7 @@ async def test_a_retained_copy_is_judged_while_no_native_default_resolves(
     assert await store.delete_conversation(started.json()["session_id"])
 
     # The seeder keeps the native rows but suppresses their names from default selection,
-    # which is what OMNIGENT_SEEDED_AGENTS="" does to the host default.
+    # which is what PANTHEON_SEEDED_AGENTS="" does to the host default.
     app.state.suppressed_agent_names = frozenset(
         native.agent_name for native in NATIVE_CODING_AGENTS
     )
@@ -8326,7 +8326,7 @@ async def test_an_automatic_copy_is_named_as_the_unset_role_it_inherits(
     """A role's placement label reads the same to the owner and to a Manager before its first
     start and after it claims its automatic copy: the copy is named as the unset role it
     inherits from, the host's default, as before roles had copies."""
-    from omnigent.factory.identity_store import identity_key
+    from pantheon.factory.identity_store import identity_key
 
     client = client_for("factory")
     app = client._transport.app

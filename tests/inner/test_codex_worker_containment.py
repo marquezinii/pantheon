@@ -14,23 +14,23 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omnigent.inner.codex_executor import _CodexAppServerSession
-from omnigent.inner.codex_worker import (
+from pantheon.inner.codex_executor import _CodexAppServerSession
+from pantheon.inner.codex_worker import (
     _BROKERED_AUTH_SECRET_ENV,
     BROKERED_CODEX_ENV,
     CODEX_GATEWAY_TOKEN_ENV,
     prepare_codex_catalog_probe,
     prepare_codex_worker,
 )
-from omnigent.inner.datamodel import (
+from pantheon.inner.datamodel import (
     CredentialProxyEntry,
     CredentialProxySpec,
     CredentialSourceSpec,
     OSEnvSandboxSpec,
     OSEnvSpec,
 )
-from omnigent.inner.model_signer import SignerReadiness
-from omnigent.inner.sandbox import (
+from pantheon.inner.model_signer import SignerReadiness
+from pantheon.inner.sandbox import (
     HarnessSandboxPreparationError,
     SandboxPolicy,
     with_additional_write_roots,
@@ -84,9 +84,9 @@ def test_active_sandbox_preflights_before_creating_launcher(
     worker_env = {"PATH": os.environ["PATH"], "CODEX_HOME": str(codex_home)}
     original_env = dict(worker_env)
 
-    monkeypatch.setattr("omnigent.inner.codex_worker.resolve_sandbox", resolve)
-    monkeypatch.setattr("omnigent.inner.codex_worker.get_backend", Mock(return_value=backend))
-    monkeypatch.setattr("omnigent.inner.codex_worker.create_exec_launcher", create_launcher)
+    monkeypatch.setattr("pantheon.inner.codex_worker.resolve_sandbox", resolve)
+    monkeypatch.setattr("pantheon.inner.codex_worker.get_backend", Mock(return_value=backend))
+    monkeypatch.setattr("pantheon.inner.codex_worker.create_exec_launcher", create_launcher)
 
     with pytest.raises(HarnessSandboxPreparationError) as failure:
         prepare_codex_worker(
@@ -150,9 +150,9 @@ def test_successful_active_sandbox_returns_owned_launcher(
 
     policy = _active_policy(tmp_path)
     policy.allow_network = allow_network
-    monkeypatch.setattr("omnigent.inner.codex_worker.resolve_sandbox", Mock(return_value=policy))
-    monkeypatch.setattr("omnigent.inner.codex_worker.get_backend", Mock(return_value=backend))
-    monkeypatch.setattr("omnigent.inner.codex_worker.create_exec_launcher", _create_launcher)
+    monkeypatch.setattr("pantheon.inner.codex_worker.resolve_sandbox", Mock(return_value=policy))
+    monkeypatch.setattr("pantheon.inner.codex_worker.get_backend", Mock(return_value=backend))
+    monkeypatch.setattr("pantheon.inner.codex_worker.create_exec_launcher", _create_launcher)
 
     worker = prepare_codex_worker(
         codex_path=str(codex),
@@ -199,11 +199,11 @@ def test_worker_grants_only_selected_skills_directory_read_only(
     backend.wrap_launcher_argv.return_value = ["/usr/bin/sandbox-exec", str(codex)]
     create_launcher = Mock(return_value=str(launcher))
     monkeypatch.setattr(
-        "omnigent.inner.codex_worker.resolve_sandbox",
+        "pantheon.inner.codex_worker.resolve_sandbox",
         Mock(return_value=_active_policy(workspace)),
     )
-    monkeypatch.setattr("omnigent.inner.codex_worker.get_backend", Mock(return_value=backend))
-    monkeypatch.setattr("omnigent.inner.codex_worker.create_exec_launcher", create_launcher)
+    monkeypatch.setattr("pantheon.inner.codex_worker.get_backend", Mock(return_value=backend))
+    monkeypatch.setattr("pantheon.inner.codex_worker.create_exec_launcher", create_launcher)
 
     worker = prepare_codex_worker(
         codex_path=str(codex),
@@ -267,9 +267,9 @@ def test_brokered_catalog_probe_is_network_denied(
         resolve.side_effect = diagnostic
     elif failure_stage == "launcher":
         create_launcher.side_effect = diagnostic
-    monkeypatch.setattr("omnigent.inner.codex_worker.resolve_sandbox", resolve)
-    monkeypatch.setattr("omnigent.inner.codex_worker.get_backend", Mock(return_value=backend))
-    monkeypatch.setattr("omnigent.inner.codex_worker.create_exec_launcher", create_launcher)
+    monkeypatch.setattr("pantheon.inner.codex_worker.resolve_sandbox", resolve)
+    monkeypatch.setattr("pantheon.inner.codex_worker.get_backend", Mock(return_value=backend))
+    monkeypatch.setattr("pantheon.inner.codex_worker.create_exec_launcher", create_launcher)
 
     if failure_stage != "success":
         with pytest.raises(HarnessSandboxPreparationError) as failure:
@@ -343,13 +343,13 @@ def test_non_signer_egress_rules_route_only_through_owned_proxy(
     start_proxy = Mock(return_value=handle)
     policy = _active_policy(tmp_path)
     monkeypatch.setattr(
-        "omnigent.inner.codex_worker.resolve_sandbox",
+        "pantheon.inner.codex_worker.resolve_sandbox",
         Mock(return_value=policy),
     )
-    monkeypatch.setattr("omnigent.inner.codex_worker.get_backend", Mock(return_value=backend))
-    monkeypatch.setattr("omnigent.inner.codex_worker.create_exec_launcher", _create_launcher)
-    monkeypatch.setattr("omnigent.inner.codex_worker.create_private_tmpdir", _create_tmpdir)
-    monkeypatch.setattr("omnigent.inner.codex_worker.start_egress_proxy", start_proxy)
+    monkeypatch.setattr("pantheon.inner.codex_worker.get_backend", Mock(return_value=backend))
+    monkeypatch.setattr("pantheon.inner.codex_worker.create_exec_launcher", _create_launcher)
+    monkeypatch.setattr("pantheon.inner.codex_worker.create_private_tmpdir", _create_tmpdir)
+    monkeypatch.setattr("pantheon.inner.codex_worker.start_egress_proxy", start_proxy)
     worker_env = {"PATH": os.environ["PATH"], "CODEX_HOME": str(codex_home)}
 
     worker = prepare_codex_worker(
@@ -432,14 +432,14 @@ def test_brokered_gateway_rewrites_only_parent_secret(
     policy.credential_proxy = credentials
     backend = Mock()
     backend.wrap_launcher_argv.return_value = ["/usr/bin/sandbox-exec", str(codex)]
-    monkeypatch.setattr("omnigent.inner.codex_worker.resolve_sandbox", lambda *_: policy)
-    monkeypatch.setattr("omnigent.inner.codex_worker.get_backend", lambda *_: backend)
+    monkeypatch.setattr("pantheon.inner.codex_worker.resolve_sandbox", lambda *_: policy)
+    monkeypatch.setattr("pantheon.inner.codex_worker.get_backend", lambda *_: backend)
     monkeypatch.setattr(
-        "omnigent.inner.codex_worker.create_exec_launcher", lambda *_, **_kwargs: str(launcher)
+        "pantheon.inner.codex_worker.create_exec_launcher", lambda *_, **_kwargs: str(launcher)
     )
-    monkeypatch.setattr("omnigent.inner.codex_worker.create_private_tmpdir", lambda: egress_dir)
+    monkeypatch.setattr("pantheon.inner.codex_worker.create_private_tmpdir", lambda: egress_dir)
     start_proxy = Mock(return_value=proxy)
-    monkeypatch.setattr("omnigent.inner.codex_worker.start_egress_proxy", start_proxy)
+    monkeypatch.setattr("pantheon.inner.codex_worker.start_egress_proxy", start_proxy)
     worker_env = {
         "PATH": os.environ["PATH"],
         "CODEX_HOME": str(codex_home),
@@ -556,16 +556,16 @@ def test_egress_setup_rolls_back_before_return(
     original_env = dict(worker_env)
 
     monkeypatch.setattr(
-        "omnigent.inner.codex_worker.resolve_sandbox",
+        "pantheon.inner.codex_worker.resolve_sandbox",
         Mock(return_value=_active_policy(tmp_path)),
     )
-    monkeypatch.setattr("omnigent.inner.codex_worker.get_backend", Mock(return_value=backend))
-    monkeypatch.setattr("omnigent.inner.codex_worker.create_exec_launcher", create_launcher)
-    monkeypatch.setattr("omnigent.inner.codex_worker.create_private_tmpdir", create_tmpdir)
-    monkeypatch.setattr("omnigent.inner.codex_worker.with_additional_write_roots", _write_roots)
-    monkeypatch.setattr("omnigent.inner.codex_worker.start_egress_proxy", start_proxy)
+    monkeypatch.setattr("pantheon.inner.codex_worker.get_backend", Mock(return_value=backend))
+    monkeypatch.setattr("pantheon.inner.codex_worker.create_exec_launcher", create_launcher)
+    monkeypatch.setattr("pantheon.inner.codex_worker.create_private_tmpdir", create_tmpdir)
+    monkeypatch.setattr("pantheon.inner.codex_worker.with_additional_write_roots", _write_roots)
+    monkeypatch.setattr("pantheon.inner.codex_worker.start_egress_proxy", start_proxy)
     monkeypatch.setattr(
-        "omnigent.inner.codex_worker.prepare_credential_proxy_runtime", prepare_credentials
+        "pantheon.inner.codex_worker.prepare_credential_proxy_runtime", prepare_credentials
     )
 
     expected_error = OSError if failure_stage == "credential" else HarnessSandboxPreparationError
@@ -627,10 +627,10 @@ def test_worker_rejects_unsupported_credentials_before_side_effects(
     create_tmpdir = Mock()
     resolve_policy = Mock(return_value=_active_policy(tmp_path))
 
-    monkeypatch.setattr("omnigent.inner.codex_worker.resolve_sandbox", resolve_policy)
-    monkeypatch.setattr("omnigent.inner.codex_worker.create_private_tmpdir", create_tmpdir)
-    monkeypatch.setattr("omnigent.inner.codex_worker.start_egress_proxy", start_proxy)
-    monkeypatch.setattr("omnigent.inner.codex_worker.create_exec_launcher", create_launcher)
+    monkeypatch.setattr("pantheon.inner.codex_worker.resolve_sandbox", resolve_policy)
+    monkeypatch.setattr("pantheon.inner.codex_worker.create_private_tmpdir", create_tmpdir)
+    monkeypatch.setattr("pantheon.inner.codex_worker.start_egress_proxy", start_proxy)
+    monkeypatch.setattr("pantheon.inner.codex_worker.create_exec_launcher", create_launcher)
     worker_env = {"PATH": os.environ["PATH"]}
     if brokered_gateway:
         worker_env[BROKERED_CODEX_ENV] = "1"
@@ -696,11 +696,11 @@ def test_signer_readiness_adds_only_relay_and_public_ca(
         return str(launcher)
 
     monkeypatch.setattr(
-        "omnigent.inner.codex_worker.resolve_sandbox",
+        "pantheon.inner.codex_worker.resolve_sandbox",
         Mock(return_value=_active_policy(tmp_path)),
     )
-    monkeypatch.setattr("omnigent.inner.codex_worker.get_backend", Mock(return_value=backend))
-    monkeypatch.setattr("omnigent.inner.codex_worker.create_exec_launcher", _create_launcher)
+    monkeypatch.setattr("pantheon.inner.codex_worker.get_backend", Mock(return_value=backend))
+    monkeypatch.setattr("pantheon.inner.codex_worker.create_exec_launcher", _create_launcher)
     secret_env = {
         name: f"host-secret-{index}" for index, name in enumerate(_BROKERED_AUTH_SECRET_ENV)
     }
@@ -836,20 +836,20 @@ async def test_session_containment_failure_prevents_worker_spawn(
     spawn = AsyncMock()
     if failure == "preparation":
         monkeypatch.setattr(
-            "omnigent.inner.codex_executor.prepare_codex_worker",
+            "pantheon.inner.codex_executor.prepare_codex_worker",
             Mock(side_effect=OSError("containment failed")),
         )
     elif failure == "unavailable-backend":
         monkeypatch.setattr(
-            "omnigent.inner.codex_worker.resolve_sandbox",
+            "pantheon.inner.codex_worker.resolve_sandbox",
             Mock(side_effect=OSError("sandbox unavailable")),
         )
-    monkeypatch.setattr("omnigent.inner.codex_executor._create_subprocess_exec", spawn)
+    monkeypatch.setattr("pantheon.inner.codex_executor._create_subprocess_exec", spawn)
     populate_home = Mock()
-    monkeypatch.setattr("omnigent.inner.codex_executor._populate_codex_home_config", populate_home)
+    monkeypatch.setattr("pantheon.inner.codex_executor._populate_codex_home_config", populate_home)
     provider_prepare = AsyncMock()
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.prepare_codex_provider_config",
+        "pantheon.harnesses.codex_native.app_server.prepare_codex_provider_config",
         provider_prepare,
     )
 
@@ -885,7 +885,7 @@ async def test_session_containment_failure_prevents_worker_spawn(
     if failure.startswith("cwd"):
         monkeypatch.setattr(Path, "resolve", resolve_cwd)
         prepare_worker = Mock()
-        monkeypatch.setattr("omnigent.inner.codex_executor.prepare_codex_worker", prepare_worker)
+        monkeypatch.setattr("pantheon.inner.codex_executor.prepare_codex_worker", prepare_worker)
 
     with pytest.raises(error_type, match=message) as raised:
         await session.start()
@@ -927,11 +927,11 @@ async def test_session_spawns_owned_launcher_and_releases_it(
     prepare_worker = Mock(return_value=worker)
     populate_home = Mock()
     populate_skills = Mock()
-    monkeypatch.setattr("omnigent.inner.codex_executor.prepare_codex_worker", prepare_worker)
-    monkeypatch.setattr("omnigent.inner.codex_executor._create_subprocess_exec", spawn)
-    monkeypatch.setattr("omnigent.inner.codex_executor._populate_codex_home_config", populate_home)
+    monkeypatch.setattr("pantheon.inner.codex_executor.prepare_codex_worker", prepare_worker)
+    monkeypatch.setattr("pantheon.inner.codex_executor._create_subprocess_exec", spawn)
+    monkeypatch.setattr("pantheon.inner.codex_executor._populate_codex_home_config", populate_home)
     monkeypatch.setattr(
-        "omnigent.inner.codex_executor.populate_codex_skills_from_bundle", populate_skills
+        "pantheon.inner.codex_executor.populate_codex_skills_from_bundle", populate_skills
     )
     worker_env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path / "host-home")}
     if brokered_gateway:
@@ -987,14 +987,14 @@ async def test_spawn_failure_releases_launcher_and_private_home(
 ) -> None:
     worker = Mock(launch_path="/private/sandbox-launcher", sandboxed=True)
     monkeypatch.setattr(
-        "omnigent.inner.codex_executor.prepare_codex_worker",
+        "pantheon.inner.codex_executor.prepare_codex_worker",
         Mock(return_value=worker),
     )
     monkeypatch.setattr(
-        "omnigent.inner.codex_executor._create_subprocess_exec",
+        "pantheon.inner.codex_executor._create_subprocess_exec",
         AsyncMock(side_effect=OSError("spawn failed")),
     )
-    monkeypatch.setattr("omnigent.inner.codex_executor._populate_codex_home_config", Mock())
+    monkeypatch.setattr("pantheon.inner.codex_executor._populate_codex_home_config", Mock())
     session = _CodexAppServerSession(
         codex_path="/bin/echo",
         cwd=str(tmp_path),
@@ -1058,7 +1058,7 @@ async def test_nested_codex_sandbox_is_disabled_only_after_confirmation() -> Non
 @pytest.mark.skipif(sys.platform != "darwin", reason="requires macOS Seatbelt")
 def test_real_seatbelt_worker_cannot_write_outside_grants(tmp_path: Path) -> None:
     codex = tmp_path / "codex"
-    probe_name = f".omnigent-codex-worker-probe-{uuid.uuid4().hex}"
+    probe_name = f".pantheon-codex-worker-probe-{uuid.uuid4().hex}"
     forbidden = Path.home() / probe_name
     codex.write_text(
         f'#!/bin/sh\nif touch "$HOME/{probe_name}" 2>/dev/null; then exit 91; fi\nexit 0\n',
@@ -1114,7 +1114,7 @@ def test_real_seatbelt_worker_reads_only_public_signer_state_and_relay_network(
     ca_bundle.write_text("PUBLIC CA", encoding="utf-8")
     private_marker = signer_private / "bearer-token"
     private_marker.write_text("PRIVATE SIGNER TOKEN", encoding="utf-8")
-    host_marker = Path.home() / f".omnigent-host-credential-{unique}"
+    host_marker = Path.home() / f".pantheon-host-credential-{unique}"
     host_marker.write_text("HOST CREDENTIAL", encoding="utf-8")
 
     unix_listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

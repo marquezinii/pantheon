@@ -23,13 +23,13 @@ from typing import Any
 import pytest
 from sqlalchemy import event
 
-from omnigent.entities import Conversation
-from omnigent.policies.schema import SESSION_COST_ASK_APPROVED_STATE_KEY
-from omnigent.policies.types import EvaluationContext
-from omnigent.runtime.policies import builder
-from omnigent.runtime.policies.builder import build_policy_engine
-from omnigent.runtime.policies.engine import PolicyEngine
-from omnigent.spec.types import (
+from pantheon.entities import Conversation
+from pantheon.policies.schema import SESSION_COST_ASK_APPROVED_STATE_KEY
+from pantheon.policies.types import EvaluationContext
+from pantheon.runtime.policies import builder
+from pantheon.runtime.policies.builder import build_policy_engine
+from pantheon.runtime.policies.engine import PolicyEngine
+from pantheon.spec.types import (
     AgentSpec,
     FunctionPolicySpec,
     FunctionRef,
@@ -38,10 +38,10 @@ from omnigent.spec.types import (
     Phase,
     PolicyAction,
 )
-from omnigent.stores.conversation_store import PagedList, SpawnTreeUsage
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store import PagedList, SpawnTreeUsage
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
-_COST = "omnigent.policies.builtins.cost"
+_COST = "pantheon.policies.builtins.cost"
 
 
 class _FullRowsStore(SqlAlchemyConversationStore):

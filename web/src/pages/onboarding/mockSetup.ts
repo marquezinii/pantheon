@@ -1,4 +1,4 @@
-// Dev-only mock of the Electron `omnigentSetup` bridge, so the four desktop
+// Dev-only mock of the Electron `pantheonSetup` bridge, so the four desktop
 // onboarding variants (new/returning × MDM/no-MDM) are reachable in a plain
 // `vite dev` browser — no Electron, no macOS Managed Preferences, no `defaults`.
 //
@@ -11,7 +11,7 @@
 //   mock=1                        enable the mock (required)
 //   managed=<url>,<url>           MDM-preset servers (comma-separated)
 //   recents=<url>,<url>           recent servers (comma-separated)
-//   installed=1                   omnigent CLI already installed
+//   installed=1                   pantheon CLI already installed
 //   returning=1                   connected before (implied by recents=)
 //   localRunning=1                local server already up ("Open" vs "Start")
 //   remote=1                      offer the remote environment on the runner step
@@ -94,10 +94,10 @@ export function maybeMockSetup(params: URLSearchParams): ServerSelectorV2Setup |
       // stream finishes — so the warm-up beat shows an empty terminal first.
       return new Promise<{ ok: boolean; error?: string }>((resolve) => {
         const lines = [
-          "Installing uv (required by the Omnigent installer)…",
-          "Installing the Omnigent CLI…",
-          "uv tool install --force --python 3.12 omnigent",
-          "Installed omnigent",
+          "Installing uv (required by the Pantheon installer)…",
+          "Installing the Pantheon CLI…",
+          "uv tool install --force --python 3.12 pantheon",
+          "Installed pantheon",
         ];
         let i = 0;
         const timer = setInterval(() => {
@@ -129,7 +129,7 @@ export function maybeMockSetup(params: URLSearchParams): ServerSelectorV2Setup |
               "Host is running",
             ]
           : [
-              `$ omnigent host --server ${url}`,
+              `$ pantheon host --server ${url}`,
               "Signing in to the server if needed…",
               "Connected this laptop.",
             ];

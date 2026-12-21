@@ -22,7 +22,7 @@ _COMMAND_BRIDGE = """
 (() => {
   const routed = %s;
   window.__menuCommand = null;
-  Object.assign(window.omnigentDesktop, {
+  Object.assign(window.pantheonDesktop, {
     onDesktopCommand(callback) {
       window.__menuCommand = (command) => callback({ command, browserViewId: null });
       return () => {};

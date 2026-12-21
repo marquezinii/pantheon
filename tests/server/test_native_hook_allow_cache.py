@@ -10,11 +10,11 @@ import cachetools
 import click
 import pytest
 
-from omnigent.cli import _parse_native_hook_allow_cache_seconds
-from omnigent.db.workspace_cache import WorkspaceScopedCache
-from omnigent.runtime.caps import RuntimeCaps
-from omnigent.runtime.policies import builder
-from omnigent.server.routes.sessions.routes_hooks import _no_policy_allow_body
+from pantheon.cli import _parse_native_hook_allow_cache_seconds
+from pantheon.db.workspace_cache import WorkspaceScopedCache
+from pantheon.runtime.caps import RuntimeCaps
+from pantheon.runtime.policies import builder
+from pantheon.server.routes.sessions.routes_hooks import _no_policy_allow_body
 
 _SESSION_ID = "4f5c2c3a1b6d4e0f9a8b7c6d5e4f3a2b"
 
@@ -80,7 +80,7 @@ def test_cache_window_counts_from_the_policy_list_reads(db_uri: str) -> None:
 
     :param db_uri: Per-test SQLite URI from the root conftest.
     """
-    from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+    from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
 
     store = SqlAlchemyPolicyStore(db_uri)
     assert builder._load_default_policy_specs(store) == []
@@ -103,7 +103,7 @@ def test_sub_agent_window_counts_from_the_root_policy_list(db_uri: str) -> None:
 
     :param db_uri: Per-test SQLite URI from the root conftest.
     """
-    from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+    from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
 
     store = SqlAlchemyPolicyStore(db_uri)
     root_id = "9a1b2c3d4e5f60718293a4b5c6d7e8f9"

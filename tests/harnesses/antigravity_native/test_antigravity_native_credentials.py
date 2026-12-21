@@ -8,31 +8,31 @@ from pathlib import Path
 import pytest
 import yaml
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.harnesses.antigravity_native.bridge import ensure_agy_feedback_survey_disabled
-from omnigent.harnesses.antigravity_native.credentials import (
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.harnesses.antigravity_native.bridge import ensure_agy_feedback_survey_disabled
+from pantheon.harnesses.antigravity_native.credentials import (
     antigravity_credentials_ready,
     resolve_antigravity_credentials,
 )
-from omnigent.harnesses.antigravity_native.launch import build_agy_launch
-from omnigent.onboarding import secrets
-from omnigent.onboarding.configure_models import build_gateway_provider_entry
-from omnigent.onboarding.gemini_gateway import GEMINI_API_BASE_URL, validate_gemini_base_url
+from pantheon.harnesses.antigravity_native.launch import build_agy_launch
+from pantheon.onboarding import secrets
+from pantheon.onboarding.configure_models import build_gateway_provider_entry
+from pantheon.onboarding.gemini_gateway import GEMINI_API_BASE_URL, validate_gemini_base_url
 
 
 @pytest.fixture(autouse=True)
 def isolated_credentials(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DISABLE_KEYRING", "1")
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DISABLE_KEYRING", "1")
     for key in ("GEMINI_API_KEY", "ANTIGRAVITY_API_KEY", "GOOGLE_GEMINI_BASE_URL"):
         monkeypatch.delenv(key, raising=False)
-        monkeypatch.delenv(f"OMNIGENT_{key}", raising=False)
+        monkeypatch.delenv(f"PANTHEON_{key}", raising=False)
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.launch.agy_binary_path", lambda: "/test/agy"
+        "pantheon.harnesses.antigravity_native.launch.agy_binary_path", lambda: "/test/agy"
     )
-    monkeypatch.setattr("omnigent.onboarding.gemini_auth.gemini_login_detected", lambda: False)
+    monkeypatch.setattr("pantheon.onboarding.gemini_auth.gemini_login_detected", lambda: False)
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.launch.gemini_auth_has_credential", lambda: False
+        "pantheon.harnesses.antigravity_native.launch.gemini_auth_has_credential", lambda: False
     )
 
 
@@ -94,9 +94,9 @@ def test_missing_selected_secret_never_falls_back_to_ambient_or_oauth(
 ) -> None:
     save_provider(tmp_path)
     monkeypatch.setenv("GEMINI_API_KEY", "ambient-key")
-    monkeypatch.setattr("omnigent.onboarding.gemini_auth.gemini_login_detected", lambda: True)
+    monkeypatch.setattr("pantheon.onboarding.gemini_auth.gemini_login_detected", lambda: True)
     assert not antigravity_credentials_ready()
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         build_agy_launch(conversation_id=None, model=None, resume=False)
 
 
@@ -104,7 +104,7 @@ def test_missing_selected_secret_never_falls_back_to_ambient_or_oauth(
     "harness", ["antigravity-native", "native-antigravity", "agy-native", "native-agy"]
 )
 def test_host_setup_hint_preserves_saved_credential_error(tmp_path, harness):
-    from omnigent.onboarding.harness_install import harness_setup_hint
+    from pantheon.onboarding.harness_install import harness_setup_hint
 
     save_provider(tmp_path)
     hint = harness_setup_hint(harness)
@@ -151,7 +151,7 @@ def test_legacy_setup_key_is_usable_by_native_agy(tmp_path: Path, monkeypatch) -
     assert credentials.base_url == GEMINI_API_BASE_URL
 
 
-@pytest.mark.parametrize("prefix", ["", "OMNIGENT_"])
+@pytest.mark.parametrize("prefix", ["", "PANTHEON_"])
 def test_ambient_gateway(monkeypatch: pytest.MonkeyPatch, prefix: str) -> None:
     monkeypatch.setenv(prefix + "GEMINI_API_KEY", "ambient-fake")
     monkeypatch.setenv(prefix + "GOOGLE_GEMINI_BASE_URL", "https://ambient.example/gemini/")
@@ -161,7 +161,7 @@ def test_ambient_gateway(monkeypatch: pytest.MonkeyPatch, prefix: str) -> None:
 def test_oauth_fallback_removes_bridge_owned_gemini_provider(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr("omnigent.onboarding.gemini_auth.gemini_login_detected", lambda: True)
+    monkeypatch.setattr("pantheon.onboarding.gemini_auth.gemini_login_detected", lambda: True)
     assert antigravity_credentials_ready()
     assert resolve_antigravity_credentials() is None
     ensure_agy_feedback_survey_disabled(tmp_path, launch_env={"GEMINI_API_KEY": "fake"})
@@ -186,7 +186,7 @@ def test_oauth_fallback_removes_bridge_owned_gemini_provider(
     ],
 )
 def test_invalid_gateway_url_is_actionable_and_does_not_echo_secrets(url: str) -> None:
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         validate_gemini_base_url(url)
     assert "secret" not in str(exc.value)
 
@@ -214,7 +214,7 @@ def test_incompatible_saved_gateway_blocks_launch_without_ambient_fallback(
     (tmp_path / "config.yaml").write_text(yaml.safe_dump({"providers": {"gateway": entry}}))
     secrets.store_secret("gateway", "configured-key")
     monkeypatch.setenv("GEMINI_API_KEY", "ambient-key")
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         build_agy_launch(conversation_id=None, model=None, resume=False)
     assert not antigravity_credentials_ready()
 
@@ -230,7 +230,7 @@ def test_agy_cli_reports_invalid_credentials_without_crash_reporting(
 ) -> None:
     from click.testing import CliRunner
 
-    from omnigent.cli import cli
+    from pantheon.cli import cli
 
     save_provider(tmp_path)
     if not missing_key:
@@ -240,19 +240,19 @@ def test_agy_cli_reports_invalid_credentials_without_crash_reporting(
         )
         (tmp_path / "config.yaml").write_text(yaml.safe_dump(config))
         secrets.store_secret("gateway", "fake-key")
-    monkeypatch.setattr("omnigent.cli._ensure_backend", lambda _: "http://127.0.0.1:1")
+    monkeypatch.setattr("pantheon.cli._ensure_backend", lambda _: "http://127.0.0.1:1")
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.main.agy_binary_path", lambda: "agy"
+        "pantheon.harnesses.antigravity_native.main.agy_binary_path", lambda: "agy"
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.main._preflight_local_tools", lambda: None
+        "pantheon.harnesses.antigravity_native.main._preflight_local_tools", lambda: None
     )
     result = CliRunner().invoke(cli, ["agy"])
     assert result.exit_code == 1
     assert "Error:" in result.output
     assert ("setup --no-internal-beta" if missing_key else "OpenAI Responses") in result.output
     assert "Traceback" not in result.output
-    assert not isinstance(result.exception, OmnigentError)
+    assert not isinstance(result.exception, PantheonError)
 
 
 @pytest.mark.parametrize("kind", ["gateway", "local"])
@@ -261,7 +261,7 @@ def test_agy_cli_reports_invalid_credentials_without_crash_reporting(
 def test_upgrade_of_existing_gemini_block_preserves_other_defaults(
     monkeypatch, tmp_path, kind, compatible, legacy_key
 ):
-    from omnigent.onboarding.provider_config import (
+    from pantheon.onboarding.provider_config import (
         default_provider_for_harness,
         set_default_provider,
     )
@@ -287,7 +287,7 @@ def test_upgrade_of_existing_gemini_block_preserves_other_defaults(
     path = tmp_path / "config.yaml"
     path.write_text(yaml.safe_dump(config))
     before = path.read_bytes()
-    monkeypatch.setattr("omnigent.onboarding.gemini_auth.gemini_login_detected", lambda: True)
+    monkeypatch.setattr("pantheon.onboarding.gemini_auth.gemini_login_detected", lambda: True)
     assert default_provider_for_harness(config, "native-codex").name == "existing"
     assert default_provider_for_harness(config, "antigravity-native") is None
     assert antigravity_credentials_ready()
@@ -307,7 +307,7 @@ def test_upgrade_of_existing_gemini_block_preserves_other_defaults(
         _, env = build_agy_launch(conversation_id=None, model=None, resume=False)
         assert env["GOOGLE_GEMINI_BASE_URL"] == "https://gateway.example/gemini"
     else:
-        with pytest.raises(OmnigentError, match="OpenAI Responses"):
+        with pytest.raises(PantheonError, match="OpenAI Responses"):
             build_agy_launch(conversation_id=None, model=None, resume=False)
     assert path.read_bytes() == before
     # Remove only Gemini's default to recover OAuth without changing Codex routing.
@@ -330,7 +330,7 @@ def test_cli_and_readiness_handle_malformed_databricks_profile(
 ):
     from click.testing import CliRunner
 
-    from omnigent.cli import cli
+    from pantheon.cli import cli
 
     profile = tmp_path / "databrickscfg"
     profile.write_text(profile_text)
@@ -350,38 +350,38 @@ def test_cli_and_readiness_handle_malformed_databricks_profile(
         )
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.main.agy_binary_path", lambda: "agy"
+        "pantheon.harnesses.antigravity_native.main.agy_binary_path", lambda: "agy"
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.main._preflight_local_tools", lambda: None
+        "pantheon.harnesses.antigravity_native.main._preflight_local_tools", lambda: None
     )
-    monkeypatch.setattr("omnigent.cli._ensure_backend", lambda _: "http://127.0.0.1:1")
+    monkeypatch.setattr("pantheon.cli._ensure_backend", lambda _: "http://127.0.0.1:1")
     result = CliRunner().invoke(cli, ["agy"])
     assert result.exit_code == 1
     assert "Repair" in result.output
     assert "profile" in result.output
     assert "Traceback" not in result.output
     assert "private-malformed-secret" not in result.output
-    assert not isinstance(result.exception, OmnigentError)
+    assert not isinstance(result.exception, PantheonError)
     assert not antigravity_credentials_ready()
 
 
 @pytest.mark.parametrize(
     "error",
     [
-        OmnigentError("private-error-marker", code=ErrorCode.INTERNAL_ERROR),
+        PantheonError("private-error-marker", code=ErrorCode.INTERNAL_ERROR),
         OSError("private-error-marker"),
         ValueError("private-error-marker"),
     ],
 )
 def test_host_setup_hint_falls_back_for_unexpected_credential_error(monkeypatch, error):
-    from omnigent.onboarding.harness_install import harness_setup_hint
+    from pantheon.onboarding.harness_install import harness_setup_hint
 
     def fail():
         raise error
 
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.credentials.resolve_antigravity_credentials", fail
+        "pantheon.harnesses.antigravity_native.credentials.resolve_antigravity_credentials", fail
     )
     hint = harness_setup_hint("antigravity-native")
     assert "private-error-marker" not in hint

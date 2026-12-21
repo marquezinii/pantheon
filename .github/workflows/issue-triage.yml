@@ -1,6 +1,6 @@
 name: Issue Triage
 
-# AI-powered triage for new issues via Omnigent.
+# AI-powered triage for new issues via Pantheon.
 # Implements Stage 2 of the issue triage proposal (designs/issue-triage-proposal.md).
 #
 # Architecture (prompt injection resistant):
@@ -62,8 +62,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  OMNIGENT_CI_PIPELINE: issue-triage
-  OMNIGENT_SKIP_WEB_UI: "true"
+  PANTHEON_CI_PIPELINE: issue-triage
+  PANTHEON_SKIP_WEB_UI: "true"
   UV_INDEX_URL: https://pypi.org/simple
   PIP_INDEX_URL: https://pypi.org/simple
   CLOSE_DUPLICATE_ISSUES: ${{ vars.ISSUE_TRIAGE_CLOSE_DUPLICATES || 'false' }}
@@ -234,7 +234,7 @@ jobs:
 
       - name: Install Claude Code CLI
         if: steps.creds.outputs.available == 'true'
-        uses: omnigent-ai/omnigent/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
+        uses: marquezinii/pantheon/.github/actions/setup-harness-cli@75d817057138bd2cf5cd5af1cd954fdaca12e03d
         with:
           harness: claude
 
@@ -260,17 +260,17 @@ jobs:
           "
           echo "DATABRICKS_BEARER=${LLM_API_KEY}" >> "$GITHUB_ENV"
 
-      - name: Write Omnigent provider config
+      - name: Write Pantheon provider config
         if: steps.creds.outputs.available == 'true'
         env:
           GATEWAY_BASE_URL: ${{ secrets.GATEWAY_BASE_URL }}
-          OMNIGENT_AGENT_MODEL: ${{ vars.OMNIGENT_CI_FAST_ANTHROPIC_MODEL }}
+          PANTHEON_AGENT_MODEL: ${{ vars.PANTHEON_CI_FAST_ANTHROPIC_MODEL }}
         run: |
-          : "${OMNIGENT_AGENT_MODEL:?Set OMNIGENT_CI_FAST_ANTHROPIC_MODEL}"
-          mkdir -p "$HOME/.omnigent"
+          : "${PANTHEON_AGENT_MODEL:?Set PANTHEON_CI_FAST_ANTHROPIC_MODEL}"
+          mkdir -p "$HOME/.pantheon"
           python3 -c "
           import pathlib, os, json
-          from omnigent.databricks_ai_gateway import ci_gateway_base_url, ci_request_tags
+          from pantheon.databricks_ai_gateway import ci_gateway_base_url, ci_request_tags
           if not ci_request_tags(strict=True).get('pipeline'):
               raise ValueError('CI pipeline is required')
           gw = os.environ['GATEWAY_BASE_URL']
@@ -283,12 +283,12 @@ jobs:
                       'anthropic': {
                           'base_url': ci_gateway_base_url(gw, 'anthropic'),
                           'api_key_ref': 'env:LLM_API_KEY',
-                          'models': {'default': os.environ['OMNIGENT_AGENT_MODEL']},
+                          'models': {'default': os.environ['PANTHEON_AGENT_MODEL']},
                       },
                   }
               }
           }
-          pathlib.Path.home().joinpath('.omnigent', 'config.yaml').write_text(
+          pathlib.Path.home().joinpath('.pantheon', 'config.yaml').write_text(
               json.dumps(cfg, indent=2)
           )
           "
@@ -359,7 +359,7 @@ jobs:
 
           echo "::stop-commands::$stop_token"
           set +e
-          uv run omnigent run .github/triage/ \
+          uv run pantheon run .github/triage/ \
             -p "$prompt" \
             --no-session \
             2>triage-stderr.log \
@@ -643,7 +643,7 @@ jobs:
           post_duplicate_comment=$(jq -r '.post_duplicate_comment' /tmp/triage_result.json)
           comment_id=$(gh api --paginate \
             "repos/$REPO/issues/$ISSUE_NUMBER/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- omnigent-duplicate-check -->"))) | .id' \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- pantheon-duplicate-check -->"))) | .id' \
             | sed -n '1p')
           if [ "$post_duplicate_comment" != "true" ]; then
             echo "Not commenting. The comment that would have been posted:"

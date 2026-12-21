@@ -16,8 +16,8 @@ from typing import Any
 
 import pytest
 
-import omnigent.git_providers.github as github_provider
-from omnigent.runner import (
+import pantheon.git_providers.github as github_provider
+from pantheon.runner import (
     github_lifecycle,
     github_merge_queue,
     github_pending_reviews,
@@ -25,10 +25,10 @@ from omnigent.runner import (
     github_reviews,
     github_stack,
 )
-from omnigent.runner import github_resource as github
-from omnigent.runner.git_providers import ReviewerRef
-from omnigent.runner.git_providers.github import PULL_REQUESTS
-from omnigent.runner.session_prs import PullRequestRef
+from pantheon.runner import github_resource as github
+from pantheon.runner.git_providers import ReviewerRef
+from pantheon.runner.git_providers.github import PULL_REQUESTS
+from pantheon.runner.session_prs import PullRequestRef
 from tests.runner.helpers import gh_argument_hosts
 
 UNKNOWN_HOST = "pr-host.example"
@@ -70,7 +70,7 @@ def gh_starts(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[GhSta
         "GITHUB_ENTERPRISE_TOKEN",
         "GH_HOST",
         "GH_REPO",
-        "OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS",
+        "PANTHEON_GIT_PROVIDER_GITHUB_HOSTS",
         "XDG_CONFIG_HOME",
     ):
         monkeypatch.delenv(name, raising=False)
@@ -239,7 +239,7 @@ def _known_by(how: str, monkeypatch: pytest.MonkeyPatch) -> None:
     if how == "gh-host":
         monkeypatch.setenv("GH_HOST", KNOWN_HOST)
     elif how == "configured":
-        monkeypatch.setenv("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", KNOWN_HOST)
+        monkeypatch.setenv("PANTHEON_GIT_PROVIDER_GITHUB_HOSTS", KNOWN_HOST)
     else:
         hosts_file = Path(github_provider.gh_config_dir()) / "hosts.yml"
         hosts_file.write_text(f"{KNOWN_HOST}:\n    user: alice\n", encoding="utf-8")
@@ -344,7 +344,7 @@ def test_lookalike_hosts_are_unknown(
 ) -> None:
     monkeypatch.setenv("GH_ENTERPRISE_TOKEN", ENVIRONMENT_TOKEN)
     monkeypatch.setenv("GH_HOST", KNOWN_HOST)
-    monkeypatch.setenv("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", "tenant.ghe.com")
+    monkeypatch.setenv("PANTHEON_GIT_PROVIDER_GITHUB_HOSTS", "tenant.ghe.com")
     (Path(github_provider.gh_config_dir()) / "hosts.yml").write_text(
         "github.com:\n    user: alice\nghe.example:\n    user: alice\n", encoding="utf-8"
     )
@@ -380,8 +380,8 @@ def test_pull_request_urls_that_hide_or_disguise_their_host_never_parse(url: str
         ("GH_HOST", "ghe.example."),
         ("GH_HOST", "ghe.example:8443"),
         ("GH_HOST", "ghé.example"),
-        ("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", "ghe.example."),
-        ("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", "ghe.example:8443"),
+        ("PANTHEON_GIT_PROVIDER_GITHUB_HOSTS", "ghe.example."),
+        ("PANTHEON_GIT_PROVIDER_GITHUB_HOSTS", "ghe.example:8443"),
         ("hosts.yml", "ghe.example."),
         ("hosts.yml", "ghe.example:8443"),
         ("hosts.yml", "[2001:db8::1]"),
@@ -431,7 +431,7 @@ def _conversation_reads(starts: GhStarts) -> list[list[str]]:
 def test_a_conversation_refresh_never_follows_gh_to_another_host(
     monkeypatch: pytest.MonkeyPatch, gh_starts: GhStarts, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", "ghe-a.example,ghe-b.example")
+    monkeypatch.setenv("PANTHEON_GIT_PROVIDER_GITHUB_HOSTS", "ghe-a.example,ghe-b.example")
     monkeypatch.setattr(github._config, "github_account_preference", lambda _key: "alice")
     gh_starts.answers[("pr", "view")] = _pr_view_answer(_pr_url("ghe-b.example"))
     reference = PullRequestRef.from_url(_pr_url("ghe-a.example"))

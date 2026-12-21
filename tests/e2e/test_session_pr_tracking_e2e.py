@@ -17,10 +17,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native import bridge
-from omnigent.native.tool_observer_hook import hook_settings
-from omnigent.runner.session_prs import SessionPrRegistry
-from omnigent.workspace_fs import WorkspaceReader
+from pantheon.harnesses.claude_native import bridge
+from pantheon.native.tool_observer_hook import hook_settings
+from pantheon.runner.session_prs import SessionPrRegistry
+from pantheon.workspace_fs import WorkspaceReader
 from tests._helpers.polling import poll_until_async
 
 
@@ -28,8 +28,8 @@ from tests._helpers.polling import poll_until_async
 async def test_native_session_tracks_prs_across_repositories(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, harness: str
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setattr(bridge, "_TRUSTED_PARENT", tmp_path)
     monkeypatch.setattr(bridge, "_BRIDGE_ROOT", tmp_path / "bridges")
     binary = tmp_path / "bin"
@@ -91,7 +91,7 @@ async def test_native_session_tracks_prs_across_repositories(
         loop=asyncio.get_running_loop(),
         session_id="conv_owned",
     )
-    hook = hook_settings(bridge_dir, sys.executable, f"omnigent.harnesses.{harness}.hook")
+    hook = hook_settings(bridge_dir, sys.executable, f"pantheon.harnesses.{harness}.hook")
     command = ["/bin/sh", "-c", str(hook["command"])]
     try:
         shell_command = (

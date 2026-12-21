@@ -2,7 +2,7 @@
 // show; the scheduler coalesces what's due into one call per session host at a time, cold-fills
 // what was never seen and revalidates the rest, within 6 calls a minute per reader across tabs.
 
-import { PullRequestListField } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import { PullRequestListField } from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 import {
   automaticReadsAllowed,
   automaticReadsResumeAt,
@@ -62,7 +62,7 @@ export const UNRESOLVED_STRIKES = 3;
 const FORWARDED_TTL_MS = 2 * RATE_WINDOW_MS;
 /** A cold fill that failed or was deferred is tried again no sooner than this. */
 const COLD_RETRY_MS = 60_000;
-export const SCHEDULER_CHANNEL = "omnigent-pr-metadata-scheduler";
+export const SCHEDULER_CHANNEL = "pantheon-pr-metadata-scheduler";
 /** Wants made within this long of each other go in one pass, as a page first paints. */
 export const FIRST_COALESCE_MS = 50;
 /** And within this long, after the first pass. */
@@ -554,7 +554,7 @@ export class PullRequestMetadataScheduler {
   private async tryLead(): Promise<boolean> {
     const locks = this.options.locks;
     if (!locks || this.role !== "forwarder") return this.role !== "forwarder";
-    const release = await locks.tryAcquire(`omnigent-pr-metadata:${this.namespace}`);
+    const release = await locks.tryAcquire(`pantheon-pr-metadata:${this.namespace}`);
     if (!release) return false;
     if (this.closed) {
       release();

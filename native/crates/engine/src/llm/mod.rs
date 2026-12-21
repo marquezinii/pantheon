@@ -59,7 +59,7 @@ pub fn http_client() -> reqwest::Client {
     reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(20))
         .timeout(Duration::from_secs(600))
-        .user_agent(concat!("Omnigent/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Pantheon/", env!("CARGO_PKG_VERSION")))
         .build()
         .expect("HTTP client")
 }

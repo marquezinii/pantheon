@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { getOmnigentServerIdentity } from "./host";
+import { getPantheonServerIdentity } from "./host";
 import { getCurrentUserId } from "./identity";
 import {
   modelCatalogCacheKey,
@@ -9,7 +9,7 @@ import {
   writeModelCatalogCache,
 } from "./modelCatalogCache";
 
-vi.mock("./host", () => ({ getOmnigentServerIdentity: vi.fn() }));
+vi.mock("./host", () => ({ getPantheonServerIdentity: vi.fn() }));
 vi.mock("./identity", () => ({ getCurrentUserId: vi.fn() }));
 const models = [
   {
@@ -23,11 +23,11 @@ const key = () => modelCatalogCacheKey("sandbox", "company", "codex-native", "ag
 
 beforeEach(() => {
   localStorage.clear();
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+  vi.mocked(getPantheonServerIdentity).mockReturnValue("server-a");
   vi.mocked(getCurrentUserId).mockReturnValue("alice");
 });
 afterEach(() => {
-  document.cookie = "omnigent_admin_view=; Max-Age=0; Path=/";
+  document.cookie = "pantheon_admin_view=; Max-Age=0; Path=/";
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
@@ -52,9 +52,9 @@ it.each(["server", "user", "target", "kind", "harness", "agent", "view"])(
   "isolates catalogs by %s",
   (dimension) => {
     writeModelCatalogCache(key(), models, true);
-    if (dimension === "server") vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-b");
+    if (dimension === "server") vi.mocked(getPantheonServerIdentity).mockReturnValue("server-b");
     if (dimension === "user") vi.mocked(getCurrentUserId).mockReturnValue("bob");
-    if (dimension === "view") document.cookie = "omnigent_admin_view=off; Path=/";
+    if (dimension === "view") document.cookie = "pantheon_admin_view=off; Path=/";
     const other = modelCatalogCacheKey(
       dimension === "kind" ? "host" : "sandbox",
       dimension === "target" ? "other-provider" : "company",
@@ -99,7 +99,7 @@ it("does not persist catalogs with an unresolved server or user", () => {
   expect(key()).toBeNull();
   writeModelCatalogCache(key(), models, true);
   vi.mocked(getCurrentUserId).mockReturnValue("alice");
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue(null);
+  vi.mocked(getPantheonServerIdentity).mockReturnValue(null);
   expect(key()).toBeNull();
   expect(localStorage.length).toBe(0);
 });
@@ -152,11 +152,11 @@ it("keeps session catalogs apart from previews and other agents, for a week", ()
   const now = Date.now();
   const sessionKey = sandboxSessionCatalogKey("company", "codex-native", "ag_1");
   writeModelCatalogCache(sessionKey, models, false);
-  document.cookie = "omnigent_admin_view=off; Path=/";
+  document.cookie = "pantheon_admin_view=off; Path=/";
   expect(
     readModelCatalogCache(sandboxSessionCatalogKey("company", "codex-native", "ag_1")),
   ).toBeNull();
-  document.cookie = "omnigent_admin_view=; Max-Age=0; Path=/";
+  document.cookie = "pantheon_admin_view=; Max-Age=0; Path=/";
   expect(readModelCatalogCache(key())).toBeNull();
   expect(
     readModelCatalogCache(sandboxSessionCatalogKey("company", "claude-native", "ag_1")),
@@ -178,11 +178,11 @@ it("keeps session catalogs apart from previews and other agents, for a week", ()
   vi.mocked(getCurrentUserId).mockReturnValue("bob");
   expect(sandboxSessionCatalogKey("company", "codex-native", "ag_1")).not.toBe(sessionKey);
   vi.mocked(getCurrentUserId).mockReturnValue("alice");
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-b");
+  vi.mocked(getPantheonServerIdentity).mockReturnValue("server-b");
   expect(sandboxSessionCatalogKey("company", "codex-native", "ag_1")).not.toBe(sessionKey);
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue(null);
+  vi.mocked(getPantheonServerIdentity).mockReturnValue(null);
   expect(sandboxSessionCatalogKey("company", "codex-native", "ag_1")).toBeNull();
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+  vi.mocked(getPantheonServerIdentity).mockReturnValue("server-a");
   vi.mocked(getCurrentUserId).mockReturnValue(null);
   expect(sandboxSessionCatalogKey("company", "codex-native", "ag_1")).toBeNull();
 });

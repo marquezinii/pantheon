@@ -21,7 +21,7 @@ import pytest
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page, expect
 
-from omnigent.runner.identity import token_bound_runner_id
+from pantheon.runner.identity import token_bound_runner_id
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests._helpers.live_server import isolated_process_env, terminate_process
 from tests.e2e_ui.chat._databricks_gemini_gateway_mock import (
@@ -96,17 +96,17 @@ def _spawn_runner(base_url: str, home: Path, log_path: Path) -> Iterator[str]:
     env = isolated_process_env(
         home,
         {
-            "OMNIGENT_CONFIG_HOME": str(home / ".omnigent"),
-            "OMNIGENT_RUNNER_ID": runner_id,
-            "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-            "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+            "PANTHEON_CONFIG_HOME": str(home / ".pantheon"),
+            "PANTHEON_RUNNER_ID": runner_id,
+            "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+            "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
             "RUNNER_SERVER_URL": base_url,
         },
         base_env,
     )
     with open(log_path, "w") as log_handle:
         proc = subprocess.Popen(
-            [runner_executable(), "-m", "omnigent.runner._entry"],
+            [runner_executable(), "-m", "pantheon.runner._entry"],
             env=apply_runner_env(env),
             cwd=compat_runner_cwd(),
             stdout=log_handle,

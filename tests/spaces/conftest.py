@@ -20,8 +20,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from omnigent.runtime.space_data_stream import Cursor, SpaceUpdateHub
-from omnigent.spaces.access import (
+from pantheon.runtime.space_data_stream import Cursor, SpaceUpdateHub
+from pantheon.spaces.access import (
     FULL_ACCESS,
     NO_ACCESS,
     TEMPLATE_ONLY,
@@ -30,9 +30,9 @@ from omnigent.spaces.access import (
     SpaceAccess,
     SpacePermissions,
 )
-from omnigent.spaces.progress import SessionStateReader
-from omnigent.spaces.service import SpaceService, SpaceViewer
-from omnigent.stores.space_store import (
+from pantheon.spaces.progress import SessionStateReader
+from pantheon.spaces.service import SpaceService, SpaceViewer
+from pantheon.stores.space_store import (
     BatchResult,
     NotFound,
     Space,
@@ -40,8 +40,8 @@ from omnigent.stores.space_store import (
     SpaceStore,
     _user_key,
 )
-from omnigent.stores.space_store.databricks_volume import DatabricksVolumeSpaceStore
-from omnigent.stores.space_store.local import LocalSpaceStore
+from pantheon.stores.space_store.databricks_volume import DatabricksVolumeSpaceStore
+from pantheon.stores.space_store.local import LocalSpaceStore
 from tests.stores.fake_databricks_files import (
     VOLUME_ROOT,
     VOLUME_URI,

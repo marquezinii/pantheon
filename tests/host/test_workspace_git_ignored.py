@@ -10,9 +10,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.host.workspace_git import ignored as ignored_module
-from omnigent.host.workspace_git.ignored import DirectoryIgnores
-from omnigent.host.workspace_git.runner import (
+from pantheon.host.workspace_git import ignored as ignored_module
+from pantheon.host.workspace_git.ignored import DirectoryIgnores
+from pantheon.host.workspace_git.runner import (
     Deadline,
     GitError,
     GitOutput,

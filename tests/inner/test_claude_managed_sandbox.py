@@ -12,15 +12,15 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.inner import claude_model_access
-from omnigent.inner.claude_model_access import (
+from pantheon.inner import claude_model_access
+from pantheon.inner.claude_model_access import (
     ClaudeModelAccess,
     _claude_managed_preferences_paths,
     _validate_claude_managed_preferences,
 )
-from omnigent.inner.claude_sdk_executor import _validate_claude_managed_config
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.onboarding import ambient
+from pantheon.inner.claude_sdk_executor import _validate_claude_managed_config
+from pantheon.inner.sandbox import SandboxPolicy
+from pantheon.onboarding import ambient
 
 _MANAGED_FILES = (
     "managed-settings.json",
@@ -62,8 +62,8 @@ def test_benign_managed_policy_is_preserved(managed_dir: Path) -> None:
             {
                 "mcpServers": {
                     "example": {
-                        "command": "${OMNIGENT_MCP_RELAY_PYTHON}",
-                        "env": {"OMNIGENT_MCP_RELAY_BRIDGE_DIR": "${BRIDGE_DIR}"},
+                        "command": "${PANTHEON_MCP_RELAY_PYTHON}",
+                        "env": {"PANTHEON_MCP_RELAY_BRIDGE_DIR": "${BRIDGE_DIR}"},
                     }
                 }
             }
@@ -83,7 +83,7 @@ _MANAGED_AUTH_PAYLOADS = [
     ("source-env", {"env": {"CUSTOM_MODEL_TOKEN": "parent-only-key"}}),
     ("helper", {"apiKeyHelper": "printf parent-only-key"}),
     ("token-fd", {"env": {"CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR": "0"}}),
-    ("helper-env", {"env": {"OMNIGENT_CLAUDE_API_KEY_HELPER": "printf parent-only-key"}}),
+    ("helper-env", {"env": {"PANTHEON_CLAUDE_API_KEY_HELPER": "printf parent-only-key"}}),
     ("bedrock-bearer", {"env": {"AWS_BEARER_TOKEN_BEDROCK": "parent-only-key"}}),
     ("bedrock-flag", {"env": {"CLAUDE_CODE_USE_BEDROCK": "1"}}),
     ("vertex-flag", {"env": {"CLAUDE_CODE_USE_VERTEX": "true"}}),
@@ -128,11 +128,11 @@ def test_managed_auth_is_rejected_in_every_file(
         "ANTHROPIC_CUSTOM_HEADERS",
         "CLAUDE_CODE_OAUTH_TOKEN",
         "CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR",
-        "OMNIGENT_ANTHROPIC_API_KEY",
-        "OMNIGENT_CUSTOM_MODEL_TOKEN",
+        "PANTHEON_ANTHROPIC_API_KEY",
+        "PANTHEON_CUSTOM_MODEL_TOKEN",
         "ANTHROPIC_FOUNDRY_API_KEY",
         "CLAUDE_CODE_CLIENT_KEY_PASSPHRASE",
-        "OMNIGENT_CLAUDE_FUTURE_SECRET",
+        "PANTHEON_CLAUDE_FUTURE_SECRET",
     ],
 )
 def test_nested_managed_mcp_env_rejects_credentials_and_aliases(
@@ -270,7 +270,7 @@ def test_benign_policy_without_mcp_is_preserved_during_source_protection(
     "payload",
     [
         {"policy": {"nested": [{"env": {"ANTHROPIC_AUTH_TOKEN": "parent-only-key"}}]}},
-        {"policy": {"nested": [{"env": {"OMNIGENT_CUSTOM_MODEL_TOKEN": "parent-only-key"}}]}},
+        {"policy": {"nested": [{"env": {"PANTHEON_CUSTOM_MODEL_TOKEN": "parent-only-key"}}]}},
         {"policy": {"nested": [{"apiKeyHelper": "printf parent-only-key"}]}},
         {"policy": {"nested": [{"env": {"CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR": "0"}}]}},
     ],
@@ -385,7 +385,7 @@ def test_protect_sources_rejects_managed_preferences_before_private_source_expos
     account.parent.mkdir(parents=True)
     for name, path in (("account", account), ("device", device)):
         payload = (
-            {"env": {"OMNIGENT_CUSTOM_MODEL_TOKEN": "parent-only-key"}}
+            {"env": {"PANTHEON_CUSTOM_MODEL_TOKEN": "parent-only-key"}}
             if name == credential_file
             else {"permissions": {"deny": ["Bash(curl *)"]}}
         )
@@ -479,7 +479,7 @@ def test_protect_sources_discovers_managed_auth_before_protecting_private_source
 ) -> None:
     path = managed_dir / relative_path
     path.parent.mkdir(exist_ok=True)
-    path.write_text(json.dumps({"env": {"OMNIGENT_CUSTOM_MODEL_TOKEN": "parent-only-key"}}))
+    path.write_text(json.dumps({"env": {"PANTHEON_CUSTOM_MODEL_TOKEN": "parent-only-key"}}))
     if discovery == "settings-paths":
         monkeypatch.setattr(
             ambient, "CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_dir / "managed-settings.json",)

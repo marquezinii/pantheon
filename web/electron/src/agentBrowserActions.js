@@ -3,7 +3,7 @@
 /**
  * Main-process handling of the agent browser tools beyond
  * the standard snapshot / click / type page scripts, for the
- * `omnigent:browser-perform-action` IPC handler.
+ * `pantheon:browser-perform-action` IPC handler.
  *
  * - back / forward / reload go through the view registry's history navigation;
  * - click, type, hover, drag, scroll, press_key and check send trusted input

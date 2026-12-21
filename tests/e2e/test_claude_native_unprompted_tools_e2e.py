@@ -1,10 +1,10 @@
-"""Native Claude Code runs Omnigent's unprompted tools without a default prompt.
+"""Native Claude Code runs Pantheon's unprompted tools without a default prompt.
 
-A real server and runner, Claude Code in tmux, the Omnigent MCP relay and Claude's
+A real server and runner, Claude Code in tmux, the Pantheon MCP relay and Claude's
 permission hooks run unchanged; only the model is scripted. Each session calls every
 journal, timer and reminder tool, or every newly unprompted tool, once in one Claude
 permission mode, and must get each call's own result with no approval card. Plan mode
-asks on purpose: its prompt reaches Omnigent's hooks exactly like one an explicit ask
+asks on purpose: its prompt reaches Pantheon's hooks exactly like one an explicit ask
 raised. Controls: a tool left prompting still prompts; deleting another session's
 reminder or archiving another session still asks; an explicit ``permissions.ask`` rule
 or ``PreToolUse`` hook ``ask`` in user or managed settings still prompts, and runs the
@@ -33,8 +33,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native.bridge import BRIDGE_ID_LABEL_KEY, bridge_dir_for_bridge_id
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.harnesses.claude_native.bridge import BRIDGE_ID_LABEL_KEY, bridge_dir_for_bridge_id
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
 from tests._helpers.compat import resolve_server_version
 from tests._helpers.native_session import create_native_session
 from tests._helpers.server_runner import ServerRunner, server_runner
@@ -86,13 +86,13 @@ pytestmark = [
 ]
 
 _MODEL = "claude-sonnet-4-20250514"
-_PREFIX = "mcp__omnigent__"
+_PREFIX = "mcp__pantheon__"
 # Claude Code's own permission dialog.
 _DIALOG = "Do you want to proceed"
 # Not pre-approved, so Claude keeps prompting for it.
 _NEIGHBOUR_CALL = ("sys_session_create", {"agent": "unprompted-control"})
 # Each explicit setting names a journal tool, a newly unprompted sys_ tool, another
-# Omnigent tool and a memory tool, which runs unprompted through a hook, not a rule.
+# Pantheon tool and a memory tool, which runs unprompted through a hook, not a rule.
 _DENIED_CALLS = (
     ("sys_journal_write_status", {"step": "check", "status": "started"}),
     ("sys_policy_registry", {}),
@@ -118,7 +118,7 @@ _EXPLICIT_RULES = {
         ]
     },
 }
-# Every mode but plan, whose prompt Omnigent leaves to the person.
+# Every mode but plan, whose prompt Pantheon leaves to the person.
 _UNPROMPTED_MODES = [mode for mode in PERMISSION_LAUNCH_ARGS["claude-native"] if mode != "plan"]
 
 
@@ -180,7 +180,7 @@ class _ClaudeStack:
                 base_url=self.stack.base_url,
                 timeout=60,
                 trust_env=False,
-                headers={"x-omnigent-background-session-titles": "off"},
+                headers={"x-pantheon-background-session-titles": "off"},
             )
         )
 

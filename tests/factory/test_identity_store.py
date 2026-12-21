@@ -12,16 +12,16 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.db_models import (
+from pantheon.db.db_models import (
     SqlProjectIdentity,
     SqlProjectShare,
     current_workspace_id,
     workspace_scope,
 )
-from omnigent.db.envelope_rows import flush_envelope_rows
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import identity_store, redaction
-from omnigent.factory.identity_store import (
+from pantheon.db.envelope_rows import flush_envelope_rows
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory import identity_store, redaction
+from pantheon.factory.identity_store import (
     IDENTITY_MAX_COUNT,
     LEAD_IDENTITY_UUID,
     LEAD_NAME,
@@ -29,9 +29,9 @@ from omnigent.factory.identity_store import (
     SESSION_OVERRIDE_KEYS,
     SqlAlchemyProjectIdentityStore,
 )
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.stores.project_store.access import LEVEL_MANAGE
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.stores.project_store.access import LEVEL_MANAGE
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 
 OWNER = "owner@example.com"
@@ -91,7 +91,7 @@ def managed_project(db_uri: str, store: SqlAlchemyProjectIdentityStore) -> str:
 
 
 def _refused(code: str, call: Any, *args: Any, **kwargs: Any) -> None:
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         call(*args, **kwargs)
     assert caught.value.code == code
 
@@ -150,7 +150,7 @@ def test_other_names_bounds_the_query_and_decryption_without_negative_filters(
     include_lead: bool,
     exclude_self: bool,
 ) -> None:
-    from omnigent.db import envelope
+    from pantheon.db import envelope
     from tests.db.test_envelope import _BatchCipher
 
     cipher = _BatchCipher()

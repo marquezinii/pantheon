@@ -33,12 +33,12 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
 from tests.e2e_ui.conftest import (
     _create_native_codex_session,
     _ensure_runner_online,
     _server_state,
-    _temp_omnigent_mock_config,
+    _temp_pantheon_mock_config,
     configure_mock_llm,
     reset_mock_llm,
     set_fallback_mock_llm,
@@ -53,7 +53,7 @@ pytestmark = pytest.mark.skipif(
 
 _APPROVAL_CARD = '[data-testid="approval-card"]'
 # Must match the model in the mock openai provider config written by
-# _temp_omnigent_mock_config (conftest._CODEX_MOCK_MODEL).
+# _temp_pantheon_mock_config (conftest._CODEX_MOCK_MODEL).
 _CODEX_MOCK_MODEL = "gpt-4o"
 # Codex boots in the session terminal on bind; cold CI runners are slow, and
 # the mock turn itself is instant once the bridge is up.
@@ -77,7 +77,7 @@ def codex_approve_for_me_mock_session(
     """
     respawned = _ensure_runner_online(live_server, tmp_path_factory)
     runner_id = str(_server_state["runner_id"])
-    with _temp_omnigent_mock_config(mock_llm_server_url, "codex"):
+    with _temp_pantheon_mock_config(mock_llm_server_url, "codex"):
         session_id = _create_native_codex_session(
             live_server,
             runner_id,

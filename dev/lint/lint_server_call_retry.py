@@ -1,14 +1,14 @@
-"""Flag client code that calls the Omnigent server without the shared transient-error retry.
+"""Flag client code that calls the Pantheon server without the shared transient-error retry.
 
 The runner, host, CLI, native harness forwarders and hooks reach the server's ``/v1`` API
 over httpx (and WebSockets for tunnels). A request sent once fails on the first 429 or 503
 from the server or the platform in front of it. Every such call should go through one of
 the canonical retry modules:
 
-* ``omnigent/util/http_retry.py``: ``wait_out_rate_limits``, ``retry_unaccepted``,
+* ``pantheon/util/http_retry.py``: ``wait_out_rate_limits``, ``retry_unaccepted``,
   ``RateLimitGate``, ``retry_wait_seconds`` and the rest of that module;
-* ``omnigent/sdk_rate_limit.py``: ``RateLimitRetryTransport`` for SDK and CLI clients;
-* ``omnigent/server_rejection.py``: the CLI's ``send_waiting_out_rate_limits`` and
+* ``pantheon/sdk_rate_limit.py``: ``RateLimitRetryTransport`` for SDK and CLI clients;
+* ``pantheon/server_rejection.py``: the CLI's ``send_waiting_out_rate_limits`` and
   ``RateLimitRetryingClient``, and ``server_rejection`` to tell a ban from a limit.
 
 A *server call* is an httpx-style verb call (``get``, ``post``, ``request``, ...) or a
@@ -54,8 +54,8 @@ RULE_NAME = "server-call-retry"
 HINT = (
     "Send server calls through the shared transient-error retry, e.g.\n"
     "`resp = await wait_out_rate_limits(lambda: client.post(path, json=body))` from\n"
-    "omnigent/util/http_retry.py, a client on omnigent.sdk_rate_limit.RateLimitRetryTransport,\n"
-    "or, in sync CLI code, omnigent.server_rejection.send_waiting_out_rate_limits.\n"
+    "pantheon/util/http_retry.py, a client on pantheon.sdk_rate_limit.RateLimitRetryTransport,\n"
+    "or, in sync CLI code, pantheon.server_rejection.send_waiting_out_rate_limits.\n"
     "A call that must fail fast can opt out with\n"
     "`# custom-lint: disable=server-call-retry -- <reason>` on its first line.\n"
     "After migrating grandfathered calls, lower that file's count in\n"
@@ -63,12 +63,12 @@ HINT = (
 )
 BASELINE = Path(__file__).with_name("server_call_retry_baseline.json")
 CANONICAL_MODULES = frozenset(
-    {"omnigent.util.http_retry", "omnigent.sdk_rate_limit", "omnigent.server_rejection"}
+    {"pantheon.util.http_retry", "pantheon.sdk_rate_limit", "pantheon.server_rejection"}
 )
-SCANNED_ROOTS = ("omnigent/", "sdks/python-client/omnigent_client/")
+SCANNED_ROOTS = ("pantheon/", "sdks/python-client/pantheon_client/")
 # Server-side code calls runners and other servers, not the server's client API.
-SERVER_SIDE = ("omnigent/server/", "omnigent/planes/", "omnigent/factory/", "omnigent/stores/")
-SDK_ROOT = "sdks/python-client/omnigent_client/"
+SERVER_SIDE = ("pantheon/server/", "pantheon/planes/", "pantheon/factory/", "pantheon/stores/")
+SDK_ROOT = "sdks/python-client/pantheon_client/"
 HTTP_VERBS = frozenset({"get", "post", "put", "patch", "delete", "head", "options"})
 # These take the method first and the URL second.
 METHOD_FIRST = frozenset({"request", "stream"})
@@ -86,7 +86,7 @@ _REASON = re.compile(r"\s*--\s*\S")
 
 
 def _module_name(path: str) -> str:
-    """``omnigent/runner/app.py`` -> ``omnigent.runner.app``; SDK paths keep their package."""
+    """``pantheon/runner/app.py`` -> ``pantheon.runner.app``; SDK paths keep their package."""
     name = path.removeprefix("sdks/python-client/").removesuffix(".py")
     return name.removesuffix("/__init__").replace("/", ".")
 
@@ -454,7 +454,7 @@ def unretried_server_calls(
     """Return the first line of each server call in *source* that no retry helper covers.
 
     :param source: Python source of the file.
-    :param path: Repo-relative path, e.g. ``"omnigent/runner/app.py"``; it decides how
+    :param path: Repo-relative path, e.g. ``"pantheon/runner/app.py"``; it decides how
         relative imports resolve and whether SDK rules apply.
     :param factories: Retrying factory names from :func:`retrying_factories`, pre-passed
         over the whole scanned tree.

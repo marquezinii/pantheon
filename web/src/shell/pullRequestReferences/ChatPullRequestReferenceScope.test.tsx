@@ -16,8 +16,8 @@ const host = vi.hoisted(() => ({
   pullRequestsV2: true,
   serves: true,
   behaviorReads: 0,
-  // What Automatic gives, as the server's `pull_request_open_in_omnigent` policy would.
-  automatic: "omnigent" as "omnigent" | "github",
+  // What Automatic gives, as the server's `pull_request_open_in_pantheon` policy would.
+  automatic: "pantheon" as "pantheon" | "github",
   lookups: [] as { session: string; url: string; answer: (data: unknown) => void }[],
 }));
 
@@ -179,7 +179,7 @@ beforeEach(() => {
     pullRequestsV2: true,
     serves: true,
     behaviorReads: 0,
-    automatic: "omnigent",
+    automatic: "pantheon",
     lookups: [],
   });
 });
@@ -674,9 +674,9 @@ describe("a plain click on a chat PR link", () => {
   });
 
   it.each([
-    ["GitHub is chosen", { stored: "github", automatic: "omnigent", tabs: true }],
+    ["GitHub is chosen", { stored: "github", automatic: "pantheon", tabs: true }],
     ["Automatic gives GitHub", { stored: null, automatic: "github", tabs: true }],
-    ["the sidebar shows no PR tabs", { stored: "omnigent", automatic: "omnigent", tabs: false }],
+    ["the sidebar shows no PR tabs", { stored: "pantheon", automatic: "pantheon", tabs: false }],
   ] as const)("opens the link on its host when %s", (_case, { stored, automatic, tabs }) => {
     if (stored !== null)
       window.localStorage.setItem(PULL_REQUEST_OPEN_DESTINATION_STORAGE_KEY, stored);
@@ -689,8 +689,8 @@ describe("a plain click on a chat PR link", () => {
     expect(window.open).toHaveBeenCalled();
   });
 
-  it("opens it in the sidebar when Omnigent is chosen, whatever Automatic gives", () => {
-    window.localStorage.setItem(PULL_REQUEST_OPEN_DESTINATION_STORAGE_KEY, "omnigent");
+  it("opens it in the sidebar when Pantheon is chosen, whatever Automatic gives", () => {
+    window.localStorage.setItem(PULL_REQUEST_OPEN_DESTINATION_STORAGE_KEY, "pantheon");
     host.automatic = "github";
     renderChat({ chatText: true, chatViewer: tabsViewer() });
     click(screen.getByRole("link", { name: /the fix/ }));

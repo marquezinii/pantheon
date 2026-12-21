@@ -88,12 +88,12 @@ def codex_budget_rig(
     }
     env = {
         "CODEX_HOME": str(codex_home),
-        "OMNIGENT_CONFIG_HOME": str(config_dir),
-        "OMNIGENT_RUNNER_WORKSPACE": str(workspace),
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_SKIP_WEB_UI": "true",
-        "OMNIGENT_CODEX_PATH": str(shutil.which("codex")),
+        "PANTHEON_CONFIG_HOME": str(config_dir),
+        "PANTHEON_RUNNER_WORKSPACE": str(workspace),
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_WEB_UI": "true",
+        "PANTHEON_CODEX_PATH": str(shutil.which("codex")),
     }
     with (
         server_runner(
@@ -110,7 +110,7 @@ def codex_budget_rig(
             base_url=stack.base_url,
             timeout=15,
             trust_env=False,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         assert stack.runner_home == native_home, "native configuration must match runner HOME"
@@ -192,7 +192,7 @@ def _budget_request_evidence(requests: list[dict[str, Any]], states: dict[str, A
             "reasoning",
             "item_reference",
         },
-        "name": {"sys_session_send", "mcp__omnigent.sys_session_send", "exec_command"},
+        "name": {"sys_session_send", "mcp__pantheon.sys_session_send", "exec_command"},
     }
     summary: dict[str, Any] = {
         "request_count": len(requests),
@@ -246,7 +246,7 @@ def test_codex_child_enforces_root_cost_budget_without_parent_activity(
     common = {
         "spec_version": 1,
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "auth": {"type": "provider", "name": "budget-test"},
             "config": {"harness": "codex-native", "yolo": True},
         },
@@ -285,7 +285,7 @@ def test_codex_child_enforces_root_cost_budget_without_parent_activity(
                         "type": "function_call",
                         "id": "fc-dispatch-worker",
                         "call_id": "dispatch-worker",
-                        "namespace": "mcp__omnigent",
+                        "namespace": "mcp__pantheon",
                         "name": "sys_session_send",
                         "arguments": json.dumps(
                             {"agent": "worker", "title": "budget-check", "args": "Run the steps."}
@@ -319,7 +319,7 @@ def test_codex_child_enforces_root_cost_budget_without_parent_activity(
         json={
             "name": "session-cost-budget",
             "type": "python",
-            "handler": "omnigent.policies.builtins.cost.cost_budget",
+            "handler": "pantheon.policies.builtins.cost.cost_budget",
             "factory_params": {"max_cost_usd": 100},
         },
     )

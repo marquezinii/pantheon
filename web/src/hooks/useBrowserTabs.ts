@@ -65,7 +65,7 @@ interface BrowserTabsBridge {
 }
 
 function browserTabsBridge(): BrowserTabsBridge | undefined {
-  return (window as unknown as { omnigentDesktop?: BrowserTabsBridge }).omnigentDesktop;
+  return (window as unknown as { pantheonDesktop?: BrowserTabsBridge }).pantheonDesktop;
 }
 
 /** Close a session's browser view; true once it's gone, or where there is none to close. */
@@ -484,7 +484,7 @@ export function useBrowserTabs(conversationId: string) {
     if (superseded()) return "kept";
     const desktop = (
       window as unknown as {
-        omnigentDesktop?: {
+        pantheonDesktop?: {
           browserClose?: (
             viewId: string,
             reason?: string,
@@ -492,7 +492,7 @@ export function useBrowserTabs(conversationId: string) {
           ) => Promise<{ ok: boolean; superseded?: boolean }>;
         };
       }
-    ).omnigentDesktop;
+    ).pantheonDesktop;
     // Main keeps the page if the tab was navigated since the close began.
     const { expectedNavs } = railClose;
     const viewId = browserViewId(conversationId, tabId);

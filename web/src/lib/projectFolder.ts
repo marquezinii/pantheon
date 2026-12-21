@@ -1,5 +1,5 @@
 /** Where a new project's default working directory goes on a connected host. */
-export const PROJECT_FOLDER_PARENT = "~/omnigent-projects";
+export const PROJECT_FOLDER_PARENT = "~/pantheon-projects";
 
 const SLUG_LIMIT = 60;
 // Bounds the search for a free name; a host with this many taken folders gets an error.

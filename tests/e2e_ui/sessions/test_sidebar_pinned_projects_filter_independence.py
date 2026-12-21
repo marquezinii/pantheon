@@ -25,7 +25,7 @@ from tests.e2e_ui.collaboration._multi_user_server import (
 from tests.e2e_ui.sessions._sidebar_helpers import choose_session_filter
 
 # Edit access (2): enough to share a session with a non-owner. Mirrors
-# LEVEL_EDIT in omnigent/server/auth.py.
+# LEVEL_EDIT in pantheon/server/auth.py.
 _LEVEL_EDIT = 2
 
 # Reserved label key storing project membership (see ``list_projects`` /

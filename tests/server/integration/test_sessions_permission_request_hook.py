@@ -2,7 +2,7 @@
 Integration tests for ``POST /v1/sessions/{id}/hooks/permission-request``.
 
 The endpoint receives Claude Code's ``PermissionRequest`` HTTP hook
-payload (when ``omnigent claude`` wraps the native TUI), parks
+payload (when ``pantheon claude`` wraps the native TUI), parks
 the call on the same in-memory elicitation registry the claude-sdk
 path uses, emits an SSE event for the web UI's :file:`ApprovalCard`,
 and returns Claude's expected ``hookSpecificOutput`` decision JSON
@@ -39,19 +39,19 @@ import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
-from omnigent.harnesses.codex_native.elicitation import codex_elicitation_id
-from omnigent.native.elicitation_reattach import (
+from pantheon.harnesses.codex_native.elicitation import codex_elicitation_id
+from pantheon.native.elicitation_reattach import (
     HELD_POLL_READ_TIMEOUT_S,
     PRE_RESOLVED_ELICITATION_TTL_S,
 )
-from omnigent.planes.routes import iter_effective_routes, original_route
-from omnigent.runtime import session_stream
-from omnigent.server._elicitation_registry import (
+from pantheon.planes.routes import iter_effective_routes, original_route
+from pantheon.runtime import session_stream
+from pantheon.server._elicitation_registry import (
     _harness_pre_resolved_elicitations,
     _PreResolvedHarnessElicitation,
 )
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ
-from omnigent.server.routes import sessions as sessions_route
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_READ
+from pantheon.server.routes import sessions as sessions_route
 from tests.budgets import budget
 from tests.server.helpers import create_session_for_agent as _create_session
 from tests.server.helpers import create_test_agent, start_session_stream_collector
@@ -62,7 +62,7 @@ pytestmark = pytest.mark.asyncio
 @pytest.fixture
 async def held_repark_grace(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[asyncio.Event]:
     """Hold deferred cleanup until the gap-verdict scenario has finished."""
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     grace_started = asyncio.Event()
     release_grace = asyncio.Event()
@@ -195,7 +195,7 @@ async def test_permission_request_hook_allow_round_trip(
     agent = await create_test_agent(
         client,
         "test-permission-allow",
-        executor={"type": "omnigent", "config": {"harness": harness}} if harness else None,
+        executor={"type": "pantheon", "config": {"harness": harness}} if harness else None,
     )
     session_id = await _create_session(client, agent["id"])
     payload = await _claude_permission_payload()
@@ -248,7 +248,7 @@ async def test_permission_request_hook_preserves_native_verdict(
     agent = await create_test_agent(
         client,
         "test-permission-native-id",
-        executor={"type": "omnigent", "config": {"harness": f"{vendor}-native"}},
+        executor={"type": "pantheon", "config": {"harness": f"{vendor}-native"}},
     )
     session_id = await _create_session(client, agent["id"])
     elicitation_id = f"elicit_{vendor}_" + "0" * 32
@@ -257,7 +257,7 @@ async def test_permission_request_hook_preserves_native_verdict(
         {"type": "addDirectories", "directories": ["/tmp/project"], "destination": "session"}
     ]
     if supplies_id:
-        payload["_omnigent_elicitation_id"] = elicitation_id
+        payload["_pantheon_elicitation_id"] = elicitation_id
     if tool_name == "AskUserQuestion":
         payload["tool_input"] = {
             "questions": [{"question": "Continue?", "header": "Next", "options": []}]
@@ -321,8 +321,8 @@ async def test_permission_request_hook_preserves_native_verdict(
     [
         ("codex-native", {}, None, "claude"),
         ("codex-native", {}, None, None),
-        (None, {"omnigent.wrapper": "codex-native-ui"}, None, "claude"),
-        ("claude-native", {"omnigent.wrapper": "claude-code-native-ui"}, "codex-native", "claude"),
+        (None, {"pantheon.wrapper": "codex-native-ui"}, None, "claude"),
+        ("claude-native", {"pantheon.wrapper": "claude-code-native-ui"}, "codex-native", "claude"),
         ("pi-native", {}, None, "claude"),
         ("claude-native", {}, None, "kimi"),
         ("kimi-native", {}, None, "claude"),
@@ -345,7 +345,7 @@ async def test_permission_request_hook_rejects_mismatched_native_harness(
     agent = await create_test_agent(
         client,
         "test-permission-mismatch",
-        executor={"type": "omnigent", "config": {"harness": harness}} if harness else None,
+        executor={"type": "pantheon", "config": {"harness": harness}} if harness else None,
     )
     created = await client.post(
         "/v1/sessions",
@@ -355,7 +355,7 @@ async def test_permission_request_hook_rejects_mismatched_native_harness(
     session_id = created.json()["id"]
     payload = await _claude_permission_payload()
     if hook_vendor is not None:
-        payload["_omnigent_elicitation_id"] = f"elicit_{hook_vendor}_" + "0" * 32
+        payload["_pantheon_elicitation_id"] = f"elicit_{hook_vendor}_" + "0" * 32
     collector = await start_session_stream_collector(session_id)
     try:
         response = await client.post(
@@ -373,7 +373,7 @@ async def test_permission_hook_concurrent_sessions_cannot_claim_same_id(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Concurrent metadata reads must not let two sessions claim the same approval id."""
-    from omnigent.server.routes.sessions import routes_hooks
+    from pantheon.server.routes.sessions import routes_hooks
 
     agent = await create_test_agent(client, "test-permission-concurrent-owner")
     session_ids = [await _create_session(client, agent["id"]) for _ in range(2)]
@@ -389,7 +389,7 @@ async def test_permission_hook_concurrent_sessions_cannot_claim_same_id(
     monkeypatch.setattr(routes_hooks, "_resolve_harness", resolve_together)
     monkeypatch.setattr(sessions_route, "_CLAUDE_NATIVE_PERMISSION_HOOK_TIMEOUT_S", 1.0)
     elicitation_id = "elicit_claude_" + "1" * 32
-    payload = {**(await _claude_permission_payload()), "_omnigent_elicitation_id": elicitation_id}
+    payload = {**(await _claude_permission_payload()), "_pantheon_elicitation_id": elicitation_id}
     tasks = [
         asyncio.create_task(
             client.post(f"/v1/sessions/{sid}/hooks/permission-request", json=payload)
@@ -427,7 +427,7 @@ async def test_cursor_permission_request_hook_allow_round_trip(
     """
     cursor-native TUI prompt → web ApprovalCard → accept → verdict.
 
-    The runner-side mirror (``omnigent.harnesses.cursor_native.permissions``) POSTs a
+    The runner-side mirror (``pantheon.harnesses.cursor_native.permissions``) POSTs a
     detected cursor TUI approval prompt to
     ``/hooks/cursor-permission-request``; the route publishes a
     ``response.elicitation_request`` (phase ``pre_tool_use``, policy
@@ -484,7 +484,7 @@ async def test_qwen_permission_request_hook_allow_round_trip(
     """
     qwen-native TUI ``can_use_tool`` → web ApprovalCard → accept → verdict.
 
-    The runner-side mirror (``omnigent.harnesses.qwen_native.permissions``) reads a
+    The runner-side mirror (``pantheon.harnesses.qwen_native.permissions``) reads a
     ``can_use_tool`` control request off qwen's ``--json-file`` and POSTs it to
     the generic ``/hooks/native-permission-request`` (shared with hermes-/goose-
     native) with ``agent="qwen"`` + ``policy_name="qwen_native_permission"``; the
@@ -547,7 +547,7 @@ async def test_native_permission_decline_hook_review_does_not_interrupt(
     policy_name: str,
     expected_forwards: list[dict[str, Any]],
 ) -> None:
-    from omnigent.server.routes.sessions import routes_hooks
+    from pantheon.server.routes.sessions import routes_hooks
 
     forwarded: list[dict[str, Any]] = []
 
@@ -638,7 +638,7 @@ async def test_top_level_elicitations_route_is_not_mounted(
     client: httpx.AsyncClient,
 ) -> None:
     """
-    Omnigent no longer exposes ``POST /v1/elicitations/{id}``.
+    Pantheon no longer exposes ``POST /v1/elicitations/{id}``.
 
     Approval verdicts must travel through the session event route so
     they share normal session scoping and authorization. If the AP
@@ -653,7 +653,7 @@ async def test_top_level_elicitations_route_is_not_mounted(
     - HTTP (``client`` fixture, same app): the live response is
       ``404`` *or* ``405``. The status varies by environment because
       ``create_app`` mounts a catch-all SPA at ``/`` only when a local
-      web-ui build exists at ``omnigent/server/static/web-ui/index.html``
+      web-ui build exists at ``pantheon/server/static/web-ui/index.html``
       (a gitignored dev artifact, absent on main/CI/fresh clones).
       With no build the unmatched POST is a plain ``404``; with the
       build present Starlette's ``StaticFiles`` matches the path but
@@ -703,7 +703,7 @@ async def test_permission_request_hook_deny_round_trip(
     )
 
     event = await drain_task
-    from omnigent.runner import create_runner_app
+    from pantheon.runner import create_runner_app
     from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient
     from tests.runner.helpers import NullServerClient
 
@@ -1487,7 +1487,7 @@ async def test_permission_request_hook_forwards_cwd_and_permission_mode(
     the permission check). With no id, the terminal-resolved fast path
     correlates a mirrored tool result to a parked prompt by exact
     ``(tool_name, tool_input)`` (see
-    :func:`omnigent.server.routes.sessions._signal_terminal_resolved_harness_elicitation`),
+    :func:`pantheon.server.routes.sessions._signal_terminal_resolved_harness_elicitation`),
     and the web UI clears a card strictly by ``elicitation_id`` on the
     server's ``response.elicitation_resolved`` event — never by a
     "first pending" heuristic.
@@ -2176,7 +2176,7 @@ async def test_permission_request_hook_timeout_clears_pending_index(
     """
     The pending-elicitations index is decremented when the hook
     times out — Claude's fail-ask fallback (user answers in the
-    TUI instead of the web UI) is the ONLY signal the Omnigent server
+    TUI instead of the web UI) is the ONLY signal the Pantheon server
     gets that the prompt is done.
 
     Without this, the sidebar badge stays stuck forever: the
@@ -2189,7 +2189,7 @@ async def test_permission_request_hook_timeout_clears_pending_index(
     cleared" — i.e. the visible artifact is the index value
     flowing through ``GET /v1/sessions``.
     """
-    from omnigent.runtime import pending_elicitations, session_stream
+    from pantheon.runtime import pending_elicitations, session_stream
 
     monkeypatch.setattr(
         sessions_route,
@@ -2413,7 +2413,7 @@ async def test_permission_request_hook_clears_index_on_client_disconnect(
     than wiring a real TCP teardown through the in-process ASGI
     transport — deterministic, no transport-layer timing dependence.
     """
-    from omnigent.runtime import pending_elicitations, session_stream
+    from pantheon.runtime import pending_elicitations, session_stream
 
     async def _disconnect_immediately(_request: Any) -> None:
         # One short yield so the future-watcher in the asyncio.wait
@@ -2497,7 +2497,7 @@ async def test_permission_hook_repark_within_grace_keeps_card_pending(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """
-    A hook retry that re-parks the same ``_omnigent_elicitation_id``
+    A hook retry that re-parks the same ``_pantheon_elicitation_id``
     within the grace keeps the approval card pending and receives the
     eventual web verdict.
 
@@ -2505,7 +2505,7 @@ async def test_permission_hook_repark_within_grace_keeps_card_pending(
     blocked: the old code cleared the card the moment the long-poll was
     severed, while the prompt lived on in an unattended tmux pane.
     """
-    from omnigent.runtime import pending_elicitations, session_stream
+    from pantheon.runtime import pending_elicitations, session_stream
 
     disconnect_calls = 0
 
@@ -2543,7 +2543,7 @@ async def test_permission_hook_repark_within_grace_keeps_card_pending(
     session_id = await _create_session(client, agent["id"])
     payload = {
         **(await _claude_permission_payload()),
-        "_omnigent_elicitation_id": _REATTACH_ELICITATION_ID,
+        "_pantheon_elicitation_id": _REATTACH_ELICITATION_ID,
     }
 
     resolved_events: list[dict[str, Any]] = []
@@ -2626,7 +2626,7 @@ async def test_permission_hook_verdict_during_gap_honored_on_repark(
     Without it the retry would re-publish and fail-ask later — the
     user's click silently dropped, the sub-agent still blocked.
     """
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runtime import pending_elicitations
 
     async def _disconnect_immediately(_request: Any) -> None:
         """
@@ -2647,7 +2647,7 @@ async def test_permission_hook_verdict_during_gap_honored_on_repark(
     session_id = await _create_session(client, agent["id"])
     payload = {
         **(await _claude_permission_payload()),
-        "_omnigent_elicitation_id": _REATTACH_ELICITATION_ID,
+        "_pantheon_elicitation_id": _REATTACH_ELICITATION_ID,
     }
 
     first = await client.post(
@@ -2685,7 +2685,7 @@ async def test_permission_hook_rejects_malformed_reattach_id(
     client: httpx.AsyncClient,
 ) -> None:
     """
-    A client-supplied ``_omnigent_elicitation_id`` outside the
+    A client-supplied ``_pantheon_elicitation_id`` outside the
     claude-hook namespace is rejected at the route boundary.
 
     The id is client-controlled; without the format gate a client
@@ -2696,7 +2696,7 @@ async def test_permission_hook_rejects_malformed_reattach_id(
     session_id = await _create_session(client, agent["id"])
     payload = {
         **(await _claude_permission_payload()),
-        "_omnigent_elicitation_id": "elicit_codex_squat",
+        "_pantheon_elicitation_id": "elicit_codex_squat",
     }
 
     resp = await client.post(
@@ -2704,7 +2704,7 @@ async def test_permission_hook_rejects_malformed_reattach_id(
         json=payload,
     )
     assert resp.status_code == 400, resp.text
-    assert "_omnigent_elicitation_id" in resp.text
+    assert "_pantheon_elicitation_id" in resp.text
 
 
 async def test_permission_hook_rejects_reattach_id_owned_by_other_session(
@@ -2722,7 +2722,7 @@ async def test_permission_hook_rejects_reattach_id_owned_by_other_session(
     session_b = await _create_session(client, agent["id"])
     payload = {
         **(await _claude_permission_payload()),
-        "_omnigent_elicitation_id": _REATTACH_ELICITATION_ID,
+        "_pantheon_elicitation_id": _REATTACH_ELICITATION_ID,
     }
 
     drain_task = asyncio.create_task(_drain_until_elicitation(session_a))
@@ -2830,9 +2830,9 @@ async def test_codex_mcp_elicitation_hook_persists_web_session_approval(
         "params": {
             "threadId": "thread_123",
             "turnId": "turn_123",
-            "serverName": "omnigent",
+            "serverName": "pantheon",
             "mode": "form",
-            "message": 'Allow the omnigent MCP server to run tool "sys_read_inbox"?',
+            "message": 'Allow the pantheon MCP server to run tool "sys_read_inbox"?',
             "requestedSchema": {"type": "object", "properties": {}},
             "_meta": {
                 "codex_approval_kind": "mcp_tool_call",
@@ -2883,7 +2883,7 @@ async def test_codex_pending_elicitation_survives_session_snapshot_refresh(
     :param client: Test HTTP client.
     :returns: None.
     """
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runtime import pending_elicitations
 
     pending_elicitations.reset_for_tests()
     agent = await create_test_agent(client, "test-codex-pending-refresh")
@@ -2945,7 +2945,7 @@ async def test_codex_elicitation_resolved_event_clears_hook_wait(
     when another Codex client answers the JSON-RPC request first. The
     server must resolve the parked hook wait and publish the standard
     ``response.elicitation_resolved`` SSE event for the deterministic
-    Omnigent elicitation id.
+    Pantheon elicitation id.
     """
     agent = await create_test_agent(client, "test-codex-resolved-event")
     session_id = await _create_session(client, agent["id"])
@@ -3242,7 +3242,7 @@ async def test_codex_command_approval_hook_accept_round_trip(
     agent = await create_test_agent(
         client,
         "test-codex-command-approval",
-        executor={"type": "omnigent", "config": {"harness": "codex-native"}},
+        executor={"type": "pantheon", "config": {"harness": "codex-native"}},
     )
     session_id = await _create_session(client, agent["id"])
     payload = {
@@ -3542,7 +3542,7 @@ async def test_codex_elicitation_hook_timeout_clears_pending_index(
     Claude hook: return an empty body and decrement the pending
     elicitation index once the re-park grace elapses with no retry.
     """
-    from omnigent.runtime import pending_elicitations, session_stream
+    from pantheon.runtime import pending_elicitations, session_stream
 
     monkeypatch.setattr(
         sessions_route,
@@ -3637,7 +3637,7 @@ async def test_permission_hook_finally_emits_elicitation_resolved_on_timeout(
     chat-store consumer is the visible artifact for the
     multi-tab path.
     """
-    from omnigent.runtime import pending_elicitations, session_stream
+    from pantheon.runtime import pending_elicitations, session_stream
 
     monkeypatch.setattr(
         sessions_route,
@@ -3706,7 +3706,7 @@ async def test_approval_dispatch_publishes_elicitation_resolved(
     elicitation through the real ``PermissionRequest`` hook, then
     delivering an ``approval`` verdict from the test side.
     """
-    from omnigent.runtime import pending_elicitations, session_stream
+    from pantheon.runtime import pending_elicitations, session_stream
 
     pending_elicitations.reset_for_tests()
     agent = await create_test_agent(client, "test-approval-dispatch-emits-resolved")
@@ -3877,7 +3877,7 @@ async def test_non_gated_tool_output_does_not_resolve_pending_elicitation(
     index still counts it. Fails if forwarded tool observations start
     resolving pending permissions again.
     """
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runtime import pending_elicitations
 
     pending_elicitations.reset_for_tests()
     agent = await create_test_agent(client, "test-1594-non-gated")
@@ -3993,7 +3993,7 @@ async def test_gated_tool_output_resolves_pending_elicitation(
     its TUI answer). Positive counterpart to
     ``test_non_gated_tool_output_does_not_resolve_pending_elicitation``.
     """
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runtime import pending_elicitations
 
     pending_elicitations.reset_for_tests()
     agent = await create_test_agent(client, "test-terminal-resolved")
@@ -4087,7 +4087,7 @@ async def test_tool_output_resolves_only_the_matching_same_name_prompt(
     matching the fast path would fall back to resolving an arbitrary
     same-named prompt — the kind of mis-resolution this guards against.
     """
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runtime import pending_elicitations
 
     pending_elicitations.reset_for_tests()
     agent = await create_test_agent(client, "test-terminal-resolved-match")
@@ -4190,7 +4190,7 @@ async def test_pre_permission_tool_call_does_not_deny_permission_hook(
     order: hook publishes approval, the transcript forwards ``Edit``,
     then the web UI accepts. The final hook response must still allow.
     """
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runtime import pending_elicitations
 
     pending_elicitations.reset_for_tests()
     agent = await create_test_agent(client, "test-permission-edit-pre-call")
@@ -4373,7 +4373,7 @@ async def test_harness_hook_repark_after_disconnect_keeps_card_pending(
     harness: str,
 ) -> None:
     """A reconnect keeps one pending card and returns the hook-specific verdict."""
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runtime import pending_elicitations
 
     disconnect_calls = 0
 
@@ -4472,7 +4472,7 @@ async def test_codex_hook_gap_verdict_returned_on_repost(
     Without it the retry would re-publish the prompt and fail-ask
     later — the click dropped, the codex sub-agent still blocked.
     """
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runtime import pending_elicitations
 
     async def _disconnect_immediately(_request: Any) -> None:
         """Sever each hook poll without a timing dependency."""
@@ -4694,7 +4694,7 @@ async def test_antigravity_elicitation_hook_timeout_returns_empty_200(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent.runtime import pending_elicitations, session_stream
+    from pantheon.runtime import pending_elicitations, session_stream
 
     monkeypatch.setattr(
         sessions_route,
@@ -4802,7 +4802,7 @@ async def test_pi_extension_ui_hook_round_trip(
     if action is None:
         monkeypatch.setattr(sessions_route, "_PI_EXTENSION_UI_HOOK_TIMEOUT_S", 2.0)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.routes_hooks._forward_session_change_to_runner",
+        "pantheon.server.routes.sessions.routes_hooks._forward_session_change_to_runner",
         forwarded,
     )
     agent = await create_test_agent(client, "test-pi-extension-ui")
@@ -4841,8 +4841,8 @@ async def test_pi_extension_ui_hook_round_trip(
 async def test_pi_extension_ui_hook_requires_edit_access(
     auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch, level: int
 ) -> None:
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     session = SqlAlchemyConversationStore(db_uri).create_conversation()
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -4851,7 +4851,7 @@ async def test_pi_extension_ui_hook_requires_edit_access(
     permissions.grant(user, session.id, level)
     publish = AsyncMock(return_value=None)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.routes_hooks._publish_and_wait_for_harness_elicitation",
+        "pantheon.server.routes.sessions.routes_hooks._publish_and_wait_for_harness_elicitation",
         publish,
     )
     response = await auth_client.post(
@@ -4927,11 +4927,11 @@ async def test_permission_request_hook_denies_an_unanswered_config_edit(
     A Claude config-edit card nobody answers resolves to a deny instead of the
     TUI fallback, where an unattended run would park.
     """
-    from omnigent.server.routes.sessions import routes_hooks
+    from pantheon.server.routes.sessions import routes_hooks
 
     agent = await create_test_agent(client, "test-permission-unanswered-config-edit")
     session_id = await _create_session(client, agent["id"])
-    monkeypatch.delenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
+    monkeypatch.delenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
     monkeypatch.setattr(routes_hooks, "_CLAUDE_CONFIG_EDIT_CARD_TIMEOUT_S", 0.2)
     payload = await _claude_permission_payload(tool_name="Write")
     payload["tool_input"] = {"file_path": "/tmp/cwd/.claude/settings.json", "content": "{}"}
@@ -4956,7 +4956,7 @@ async def test_permission_request_hook_honours_an_answered_config_edit(
     """A person who answers a config-edit card in time gets their verdict, not a deny."""
     agent = await create_test_agent(client, "test-permission-answered-config-edit")
     session_id = await _create_session(client, agent["id"])
-    monkeypatch.delenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
+    monkeypatch.delenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
     payload = await _claude_permission_payload(tool_name="Write")
     payload["tool_input"] = {"file_path": "/tmp/cwd/.claude/settings.json", "content": "{}"}
 
@@ -4987,15 +4987,15 @@ async def test_permission_request_hook_config_edit_deadline_spans_hook_retries(
     """
     import time
 
-    from omnigent.server.routes.sessions import routes_hooks
+    from pantheon.server.routes.sessions import routes_hooks
 
     agent = await create_test_agent(client, "test-permission-config-edit-retries")
     session_id = await _create_session(client, agent["id"])
-    monkeypatch.delenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
+    monkeypatch.delenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
     monkeypatch.setattr(routes_hooks, "_CLAUDE_CONFIG_EDIT_CARD_TIMEOUT_S", 3.0)
     payload = await _claude_permission_payload(tool_name="Write")
     payload["tool_input"] = {"file_path": "/tmp/cwd/.claude/settings.json", "content": "{}"}
-    payload["_omnigent_elicitation_id"] = "elicit_claude_" + "d" * 32
+    payload["_pantheon_elicitation_id"] = "elicit_claude_" + "d" * 32
     url = f"/v1/sessions/{session_id}/hooks/permission-request"
 
     # The first poll is cut before the deadline, as the hook's read cap or a gateway does.
@@ -5031,7 +5031,7 @@ async def test_permission_request_hook_gives_dot_only_paths_a_defined_outcome(
     """
     agent = await create_test_agent(client, "test-permission-dot-only-path")
     session_id = await _create_session(client, agent["id"])
-    monkeypatch.delenv("OMNIGENT_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
+    monkeypatch.delenv("PANTHEON_CLAUDE_CONFIG_EDIT_GUARD_ENABLED", raising=False)
 
     for path in (".", "./"):
         payload = await _claude_permission_payload(tool_name="Write")

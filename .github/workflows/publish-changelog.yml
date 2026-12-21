@@ -1,7 +1,7 @@
 name: Publish Changelog
 
 # When a final GitHub Release is PUBLISHED, mirror its (by-now human-curated)
-# notes to the docs site: open a PR to omnigent-site adding
+# notes to the docs site: open a PR to pantheon-site adding
 # app/releases/<version>/page.mdx, a per-version post.
 #
 # The granular CHANGELOG.md is NOT touched here — that PR is opened earlier, at
@@ -15,8 +15,8 @@ name: Publish Changelog
 # one draft-release-notes.yml seeded and the coordinator then edited.
 #
 # Cross-repo writes can't use the workflow's own GITHUB_TOKEN (scoped to this
-# repo), so we mint a short-lived token from the omnigent-ci GitHub App scoped to
-# omnigent-site — the same App used by sync-openapi-to-site.yml.
+# repo), so we mint a short-lived token from the pantheon-ci GitHub App scoped to
+# pantheon-site — the same App used by sync-openapi-to-site.yml.
 #
 # Manual dispatch with `dry_run: true` previews only — it renders the site page
 # and prints it to the run log + job summary, mints no token, and opens no PR (so
@@ -48,7 +48,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  OMNIGENT_CI_PIPELINE: publish-changelog
+  PANTHEON_CI_PIPELINE: publish-changelog
 
 jobs:
   resolve:
@@ -94,7 +94,7 @@ jobs:
           echo "Resolved tag=${tag} is_final=${is_final} dry_run=${dry_run}" | tee -a "$GITHUB_STEP_SUMMARY"
 
   publish:
-    name: Open release-post PR (omnigent-site)
+    name: Open release-post PR (pantheon-site)
     needs: resolve
     runs-on: ubuntu-24.04
     # Canonical repo only, and only where the App is configured — EXCEPT a
@@ -103,22 +103,22 @@ jobs:
     if: >-
       needs.resolve.outputs.is_final == 'true' &&
       (needs.resolve.outputs.dry_run == 'true' ||
-       (github.repository == 'omnigent-ai/omnigent' &&
-        vars.OMNIGENT_BOT_APP_ID != ''))
+       (github.repository == 'marquezinii/pantheon' &&
+        vars.PANTHEON_BOT_APP_ID != ''))
     env:
       TAG: ${{ needs.resolve.outputs.tag }}
       DRY_RUN: ${{ needs.resolve.outputs.dry_run }}
       SOURCE_REPO: ${{ github.repository }}
-      SITE_REPO: ${{ github.repository_owner }}/omnigent-site
+      SITE_REPO: ${{ github.repository_owner }}/pantheon-site
       RELEASES_BRANCH: auto/releases/${{ needs.resolve.outputs.tag }}
-      OMNIGENT_SKIP_WEB_UI: "true"
+      PANTHEON_SKIP_WEB_UI: "true"
       UV_INDEX_URL: https://pypi.org/simple
       PIP_INDEX_URL: https://pypi.org/simple
     steps:
-      - name: Checkout omnigent (for the render script)
+      - name: Checkout pantheon (for the render script)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: omnigent
+          path: pantheon
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -126,7 +126,7 @@ jobs:
           python-version: "3.11"
 
       - name: Read the curated release body
-        working-directory: omnigent
+        working-directory: pantheon
         # The release read uses the workflow's own token (scoped to this repo);
         # only the cross-repo site write needs the App token, minted below.
         env:
@@ -163,7 +163,7 @@ jobs:
 
       # Build a docs index (URL + title, one per line) from the live site so the
       # formatter can link each feature to a real /docs page — or omit the link
-      # when nothing fits. omnigent-site is public; a blobless partial + sparse
+      # when nothing fits. pantheon-site is public; a blobless partial + sparse
       # checkout of app/docs pulls only the page.mdx tree, no token needed. Best
       # effort: on any failure the index is empty and every "Learn more" is dropped.
       - name: Build docs index
@@ -218,7 +218,7 @@ jobs:
           print(f"Indexed {pages} docs pages, {len(lines) - pages} sections.")
           PYEOF
           else
-            echo "::warning::Could not fetch omnigent-site docs — 'Learn more' links will be omitted."
+            echo "::warning::Could not fetch pantheon-site docs — 'Learn more' links will be omitted."
           fi
           rm -rf "$tmp"
 
@@ -231,7 +231,7 @@ jobs:
           python3 -u <<'PYEOF'
           import os, pathlib
           tag = os.environ["TAG"]
-          # `omnigent run -p` passes the whole prompt as one argv string, capped at
+          # `pantheon run -p` passes the whole prompt as one argv string, capped at
           # ~128 KiB on Linux (MAX_ARG_STRLEN). A release body is far smaller, but
           # cap defensively; the raw body is the fallback if the agent can't run.
           MAX = 100_000
@@ -253,22 +253,22 @@ jobs:
           PYEOF
 
       # Runs the tools-less formatter and secret-scans its output; degrades to the
-      # raw release body (below) if the agent can't run. Omnigent is checked out
-      # into omnigent/, so the action's workdir is that subdir.
+      # raw release body (below) if the agent can't run. Pantheon is checked out
+      # into pantheon/, so the action's workdir is that subdir.
       - name: Run release-post formatter
         id: format
         if: steps.creds.outputs.available == 'true'
-        uses: ./omnigent/.github/actions/run-omnigent-agent
+        uses: ./pantheon/.github/actions/run-pantheon-agent
         with:
           pipeline: publish-changelog
-          workdir: omnigent
+          workdir: pantheon
           agent: release-post-formatter
           prompt-file: /tmp/format_prompt.txt
           output-file: /tmp/format_out.txt
           stderr-file: /tmp/format-stderr.log
           gateway-base-url: ${{ secrets.GATEWAY_BASE_URL }}
           llm-api-key: ${{ secrets.LLM_API_KEY }}
-          model: ${{ vars.OMNIGENT_CI_ANTHROPIC_MODEL }}
+          model: ${{ vars.PANTHEON_CI_ANTHROPIC_MODEL }}
 
       - name: Extract narrative post (fall back to raw body)
         if: steps.creds.outputs.available == 'true'
@@ -299,7 +299,7 @@ jobs:
       - name: Build demo-video reference table
         id: demotable
         continue-on-error: true
-        working-directory: omnigent
+        working-directory: pantheon
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_REPO: ${{ env.SOURCE_REPO }}
@@ -412,7 +412,7 @@ jobs:
           PYEOF
 
       - name: Render the release post to MDX
-        working-directory: omnigent
+        working-directory: pantheon
         run: |
           set -euo pipefail
           mkdir -p /tmp/site_page
@@ -441,17 +441,17 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
           echo "Dry-run: no token minted, no PR opened."
 
-      - name: Mint App token (omnigent-site)
+      - name: Mint App token (pantheon-site)
         id: app-token
         if: env.DRY_RUN != 'true'
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ vars.OMNIGENT_BOT_APP_ID }}
-          private-key: ${{ secrets.OMNIGENT_BOT_APP_KEY }}
+          app-id: ${{ vars.PANTHEON_BOT_APP_ID }}
+          private-key: ${{ secrets.PANTHEON_BOT_APP_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: omnigent-site
+          repositories: pantheon-site
 
-      - name: Checkout omnigent-site (sync target)
+      - name: Checkout pantheon-site (sync target)
         if: env.DRY_RUN != 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -459,7 +459,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           path: site
 
-      - name: Open or update the release-post PR (omnigent-site)
+      - name: Open or update the release-post PR (pantheon-site)
         if: env.DRY_RUN != 'true'
         working-directory: site
         env:
@@ -475,8 +475,8 @@ jobs:
               | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          git config user.name "omnigent-ci[bot]"
-          git config user.email "294685417+omnigent-ci[bot]@users.noreply.github.com"
+          git config user.name "pantheon-ci[bot]"
+          git config user.email "294685417+pantheon-ci[bot]@users.noreply.github.com"
           git switch -C "$RELEASES_BRANCH"
           git add "$dest/page.mdx"
           git commit -m "docs(releases): publish ${TAG} release post"
@@ -486,7 +486,7 @@ jobs:
             echo "Release-post PR already open for ${RELEASES_BRANCH} — force-push updated it."
             exit 0
           fi
-          body="$(printf 'Publishes the **%s** release post at `/releases/%s` — the curated GitHub Release notes reformatted into the site'"'"'s narrative, prose-driven style.\n\nGenerated by omnigent `.github/workflows/publish-changelog.yml`. Edit the GitHub Release, not this file.' "$TAG" "$VERSION")"
+          body="$(printf 'Publishes the **%s** release post at `/releases/%s` — the curated GitHub Release notes reformatted into the site'"'"'s narrative, prose-driven style.\n\nGenerated by pantheon `.github/workflows/publish-changelog.yml`. Edit the GitHub Release, not this file.' "$TAG" "$VERSION")"
           # Append the demo-video reference table: which feature PRs already ship a
           # recording a reviewer can drop into the post'"'"'s `TODO` demo placeholders.
           if [ -s /tmp/demo_table.md ]; then
@@ -505,7 +505,7 @@ jobs:
       # and merges it, publishing all the version's docs at once. Skipped cleanly
       # when the branch doesn't exist or carries nothing beyond main (e.g. a patch
       # release with no staged docs).
-      - name: Open docs-branch → main PR (omnigent-site)
+      - name: Open docs-branch → main PR (pantheon-site)
         if: env.DRY_RUN != 'true'
         working-directory: site
         env:
@@ -533,7 +533,7 @@ jobs:
             exit 0
           fi
 
-          body="$(printf 'Publishes the staged **%s** documentation to the live site: merges `%s` (%s commit(s) of doc-sync + OpenAPI updates accumulated this cycle) into main.\n\nOpened by omnigent `.github/workflows/publish-changelog.yml` on the **%s** release. Review the batch and merge to go live.' "${VERSION%.*}" "$DOCS_BRANCH" "$ahead" "$TAG")"
+          body="$(printf 'Publishes the staged **%s** documentation to the live site: merges `%s` (%s commit(s) of doc-sync + OpenAPI updates accumulated this cycle) into main.\n\nOpened by pantheon `.github/workflows/publish-changelog.yml` on the **%s** release. Review the batch and merge to go live.' "${VERSION%.*}" "$DOCS_BRANCH" "$ahead" "$TAG")"
           gh pr create \
             --repo "$SITE_REPO" \
             --base main \

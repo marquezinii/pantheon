@@ -24,24 +24,24 @@ from fastapi import FastAPI
 from sqlalchemy.exc import InvalidRequestError
 from sqlalchemy.orm import Session, undefer
 
-from omnigent.db import utils as db_utils
-from omnigent.db.db_models import SqlAgent, workspace_scope
-from omnigent.db.enum_codecs import encode_agent_kind
-from omnigent.db.utils import (
+from pantheon.db import utils as db_utils
+from pantheon.db.db_models import SqlAgent, workspace_scope
+from pantheon.db.enum_codecs import encode_agent_kind
+from pantheon.db.utils import (
     _engine_cache,
     _engine_lock,
     generate_agent_id,
     get_or_create_engine,
     normalize_database_url,
 )
-from omnigent.errors import StaleCursorError
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.feature_flags import factory_enabled, resolve_feature_flags
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.errors import StaleCursorError
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.auth import UnifiedAuthProvider
+from pantheon.server.feature_flags import factory_enabled, resolve_feature_flags
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.migrations import scratch_migration_engine
 from tests._helpers.statements import recorded_statements
 from tests.server.helpers import build_agent_bundle
@@ -62,7 +62,7 @@ def no_column_db_uri(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     without the usual upgrade to head, like a deployment that applies its schema
     separately.
     """
-    root_uri = os.environ.get("OMNIGENT_TEST_DB_URI")
+    root_uri = os.environ.get("PANTHEON_TEST_DB_URI")
     if root_uri and sa.make_url(root_uri).get_backend_name() == "cockroachdb":
         pytest.skip("CockroachDB builds new databases from metadata, not this migration chain")
     with scratch_migration_engine(
@@ -212,11 +212,11 @@ def test_conversation_store_agent_rows_never_name_project_id(
 @pytest.fixture
 def agent_app(no_column_db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FastAPI:
     """A multi-user server with Factory off, on the database without the column."""
-    from omnigent.server.app import create_app
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.server.app import create_app
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "0")
+    monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "0")
     artifacts = LocalArtifactStore(str(tmp_path / "artifacts"))
     app = create_app(
         agent_store=SqlAlchemyAgentStore(no_column_db_uri),
@@ -226,7 +226,7 @@ def agent_app(no_column_db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyP
         agent_cache=AgentCache(artifact_store=artifacts, cache_dir=tmp_path / "cache"),
         permission_store=SqlAlchemyPermissionStore(no_column_db_uri),
         auth_provider=UnifiedAuthProvider(source="header", local_single_user=False),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": "-factory"}),
+        feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": "-factory"}),
     )
     assert not factory_enabled(app.state.feature_flags)
     return app
@@ -238,7 +238,7 @@ async def alice(agent_app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=agent_app),
         base_url="http://test",
-        headers={**_ALICE, "Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={**_ALICE, "Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     ) as client:
         yield client
 
@@ -320,7 +320,7 @@ def test_a_dynamically_gated_personal_listing_names_no_absent_column(
     """A dynamic flag provider that resolves Factory on for this owner still
     cannot make the personal listing name the column the database lacks: the
     filter waits for the schema, so the listing succeeds as it always did."""
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
 
     store = SqlAlchemyAgentStore(no_column_db_uri)
     store.set_factory_available(lambda owner: True)  # a dynamic provider, on for everyone
@@ -339,7 +339,7 @@ def test_detachment_names_the_project_column_only_where_the_schema_has_it(
 ) -> None:
     """On a database without the project column, detaching a deleted project's
     agents runs no statement that names it and detaches nothing."""
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
 
     store = SqlAlchemyAgentStore(no_column_db_uri)
 

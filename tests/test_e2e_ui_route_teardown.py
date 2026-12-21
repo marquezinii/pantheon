@@ -128,7 +128,7 @@ def test_contexts_unroute_before_they_close(
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join([root, os.environ.get("PYTHONPATH", "")]))
     monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
     monkeypatch.setenv("ROUTE_LOG", str(log))
-    monkeypatch.delenv("OMNIGENT_E2E_RECORD_DIR", raising=False)
+    monkeypatch.delenv("PANTHEON_E2E_RECORD_DIR", raising=False)
     pytester.makeconftest('pytest_plugins = ["tests.e2e_ui.conftest"]\n')
     pytester.makepyfile(_JOURNEYS)
 

@@ -1,4 +1,4 @@
-"""`omnigent start` when the host tunnel needs longer than the registration wait."""
+"""`pantheon start` when the host tunnel needs longer than the registration wait."""
 
 from __future__ import annotations
 
@@ -60,15 +60,15 @@ def test_start_brings_host_online_when_registration_outlasts_wait(
 ) -> None:
     base_url, proxy, events = stalled_tunnel_server
     home = tmp_path / "cli-home"
-    config_home = home / ".omnigent"
+    config_home = home / ".pantheon"
     config_home.mkdir(parents=True)
     (config_home / "config.yaml").write_text(f"server: {proxy.url}\n")
-    env = isolated_process_env(home, {"OMNIGENT_CONFIG_HOME": str(config_home)}, None)
+    env = isolated_process_env(home, {"PANTHEON_CONFIG_HOME": str(config_home)}, None)
 
     fault = proxy.blackhole({"host.tunnel"})
     try:
         start = subprocess.run(
-            [sys.executable, "-m", "omnigent", "start", "--non-interactive"],
+            [sys.executable, "-m", "pantheon", "start", "--non-interactive"],
             env=env,
             cwd=str(home),
             capture_output=True,
@@ -80,9 +80,9 @@ def test_start_brings_host_online_when_registration_outlasts_wait(
         host_id = (
             yaml.safe_load((config_home / "config.yaml").read_text()).get("host") or {}
         ).get("host_id")
-        assert host_id, f"`omnigent start` created no host identity:\n{output}"
+        assert host_id, f"`pantheon start` created no host identity:\n{output}"
         assert start.returncode != 0 and "still running (pid" in output, (
-            "`omnigent start` should fail while the tunnel is held and leave the daemon "
+            "`pantheon start` should fail while the tunnel is held and leave the daemon "
             f"running (exit {start.returncode}):\n{output}"
         )
         assert any(
@@ -100,14 +100,14 @@ def test_start_brings_host_online_when_registration_outlasts_wait(
                 poll_until(_online, timeout_s=_ONLINE_AFTER_START_S, interval_s=1.0)
             except AssertionError:
                 pytest.fail(
-                    f"Host never came online after `omnigent start` exited {start.returncode} "
+                    f"Host never came online after `pantheon start` exited {start.returncode} "
                     f"with the tunnel held until that exit; server statuses "
-                    f"{sorted(set(observed))}.\n--- omnigent start output ---\n{output}"
+                    f"{sorted(set(observed))}.\n--- pantheon start output ---\n{output}"
                 )
     finally:
         fault.clear()
         subprocess.run(
-            [sys.executable, "-m", "omnigent", "stop", "--force"],
+            [sys.executable, "-m", "pantheon", "stop", "--force"],
             env=env,
             cwd=str(home),
             stdout=subprocess.DEVNULL,

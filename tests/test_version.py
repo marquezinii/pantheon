@@ -1,11 +1,11 @@
-"""Tests for the version source of truth (``omnigent.version``)."""
+"""Tests for the version source of truth (``pantheon.version``)."""
 
 from __future__ import annotations
 
 import tomllib
 from pathlib import Path
 
-from omnigent.version import VERSION
+from pantheon.version import VERSION
 
 
 def test_version_is_a_nonempty_string() -> None:
@@ -35,6 +35,6 @@ def test_version_matches_pyproject() -> None:
     data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
     pyproject_version = data["project"]["version"]
     assert pyproject_version == VERSION, (
-        f"pyproject.toml version {pyproject_version!r} != omnigent.version.VERSION "
+        f"pyproject.toml version {pyproject_version!r} != pantheon.version.VERSION "
         f"{VERSION!r}; run `python scripts/sync_version_py.py`"
     )

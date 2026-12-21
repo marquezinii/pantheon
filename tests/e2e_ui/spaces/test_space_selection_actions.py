@@ -68,7 +68,7 @@ def _open_space(page: Page, base: str) -> Frame:
     host_frame = next(f for f in page.frames if f.parent_frame == page.main_frame)
     space_frame = next(f for f in page.frames if f.parent_frame == host_frame)
     # Selections are reported only once the space's SDK has connected to the host.
-    space_frame.evaluate("() => window.omnigent.connect().then(() => true)")
+    space_frame.evaluate("() => window.pantheon.connect().then(() => true)")
     return space_frame
 
 

@@ -15,23 +15,23 @@ import pytest_asyncio
 import sqlalchemy as sa
 from fastapi import FastAPI
 
-from omnigent.db.db_models import SqlSessionJournalEntry
-from omnigent.runner.identity import (
+from pantheon.db.db_models import SqlSessionJournalEntry
+from pantheon.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ, RESERVED_USER_LOCAL
-from omnigent.stores import session_journal_store
-from omnigent.stores.conversation_store import (
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_READ, RESERVED_USER_LOCAL
+from pantheon.stores import session_journal_store
+from pantheon.stores.conversation_store import (
     CREATED_BY_SESSION_LABEL_KEY,
     SCHEDULED_TASK_ORIGIN_LABEL_KEY,
     SCHEDULED_TASK_RUN_LABEL_KEY,
     SCHEDULED_TASK_SOURCE_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests.debug_log_helpers import capture_debug_rows
 from tests.server.conftest import ControllableMockClient
 from tests.server.integration.test_scheduled_tasks_routes import (
@@ -114,7 +114,7 @@ async def test_telemetry_reconstructs_workflow_usage_cohorts_without_retry_or_pl
     client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     clock = [100]
-    monkeypatch.setattr("omnigent.stores.session_journal_store.now_epoch", lambda: clock[0])
+    monkeypatch.setattr("pantheon.stores.session_journal_store.now_epoch", lambda: clock[0])
     steps = [{"id": "private-step", "name": "Private task", "goal": "Private instructions"}]
     saved = await client.post(
         "/v1/workflows",
@@ -295,7 +295,7 @@ async def test_telemetry_records_failed_and_waiting_steps_but_not_rejected_write
 async def test_a_logging_failure_does_not_fail_a_committed_workflow_write(
     client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server import workflow_telemetry
+    from pantheon.server import workflow_telemetry
 
     def unavailable(*args: object, **kwargs: object) -> None:
         raise RuntimeError("Logging sink unavailable")
@@ -464,7 +464,7 @@ async def test_entries_are_attributed_to_the_run_the_session_serves(
 
 
 async def test_only_the_sessions_own_runner_writes(client: httpx.AsyncClient, db_uri: str) -> None:
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runtime import pending_elicitations
 
     session_id, other = _session(db_uri), _session(db_uri)
     url = f"/v1/sessions/{session_id}/journal"
@@ -663,11 +663,11 @@ async def test_a_full_journal_refuses_new_entries_with_journal_full(
     "label",
     [
         SCHEDULED_TASK_RUN_LABEL_KEY,
-        "omnigent.scheduled_task_activity",
-        "omnigent.scheduled_task_initial_run",
-        "omnigent.pending_scheduled_run.reserved",
+        "pantheon.scheduled_task_activity",
+        "pantheon.scheduled_task_initial_run",
+        "pantheon.pending_scheduled_run.reserved",
         # The label naming a user's running /loop: an editor can't redirect it.
-        "omnigent.loop_timer.reserved",
+        "pantheon.loop_timer.reserved",
     ],
 )
 @pytest.mark.parametrize("user", [ALICE, BOB])
@@ -697,7 +697,7 @@ async def test_the_agents_tools_write_and_read_through_the_runner(
     """The runner's handlers drive the real routes: writes, live events and compact reads."""
     import json
 
-    from omnigent.runner.journal_tools import execute_journal_tool
+    from pantheon.runner.journal_tools import execute_journal_tool
 
     session_id, worker = _session(db_uri), _session(db_uri)
     client.headers.update(_runner(session_id))
@@ -830,9 +830,9 @@ async def test_a_workflow_question_marks_its_task_and_returns_the_answer(
     import asyncio
     import json
 
-    from omnigent.runner import pending_approvals
-    from omnigent.runner.journal_tools import execute_journal_tool
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runner import pending_approvals
+    from pantheon.runner.journal_tools import execute_journal_tool
+    from pantheon.runtime import pending_elicitations
 
     labels = {}
     if origin == "automation_source":
@@ -912,7 +912,7 @@ async def test_a_workflow_question_marks_its_task_and_returns_the_answer(
 async def test_a_human_turn_after_a_continued_automation_restores_interactive_attribution(
     client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch, settled: bool
 ) -> None:
-    from omnigent.server.routes._sessions.helpers import _publish_status
+    from pantheon.server.routes._sessions.helpers import _publish_status
     from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
 
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -1040,8 +1040,8 @@ async def test_automation_workflows_cannot_wait_for_user_input(
     import asyncio
     import json
 
-    from omnigent.runner.journal_tools import execute_journal_tool
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runner.journal_tools import execute_journal_tool
+    from pantheon.runtime import pending_elicitations
 
     session_id = _session(db_uri, labels={automation_label: uuid.uuid4().hex})
     for edge in lineage:
@@ -1127,8 +1127,8 @@ async def test_the_workflow_tools_save_and_load_through_the_real_routes(
     """The workflow tools reach ``/v1/workflows`` as the owner: save, load and list."""
     import json
 
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-    from omnigent.runner.journal_tools import execute_journal_tool
+    from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+    from pantheon.runner.journal_tools import execute_journal_tool
 
     session_id = _session(db_uri, runner_token=None)
     # The runner's own credentials: its tunnel token, bound to the calling session.
@@ -1197,8 +1197,8 @@ async def test_saving_a_workflow_names_the_sessions_plan_after_it(
     """The plan a session saves is then the workflow: it names it, with no new chat line."""
     import json
 
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-    from omnigent.runner.journal_tools import execute_journal_tool
+    from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+    from pantheon.runner.journal_tools import execute_journal_tool
 
     session_id = _session(db_uri, runner_token=None)
     token = "save-names-plan-runner"
@@ -1262,9 +1262,9 @@ async def test_saving_a_workflow_names_the_sessions_plan_after_it(
 async def test_a_workflows_runs_list_the_sessions_that_ran_it(
     client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server import session_live_state
-    from omnigent.server.routes._sessions.helpers import _publish_status
-    from omnigent.stores.session_journal_store import SessionJournalStore
+    from pantheon.server import session_live_state
+    from pantheon.server.routes._sessions.helpers import _publish_status
+    from pantheon.stores.session_journal_store import SessionJournalStore
     from tests._helpers.polling import poll_until_async
 
     steps = [
@@ -1475,7 +1475,7 @@ async def test_an_automations_runs_list_the_steps_of_their_latest_plans(
     monkeypatch: pytest.MonkeyPatch,
     supersede_at: str,
 ) -> None:
-    from omnigent.server.routes import sessions as sessions_mod
+    from pantheon.server.routes import sessions as sessions_mod
     from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
 
     tasks = SqlAlchemyScheduledTaskStore(db_uri)
@@ -1598,7 +1598,7 @@ async def test_an_automations_runs_list_the_steps_of_their_latest_plans(
 
         monkeypatch.setattr(sessions_mod, "_get_runner_client", advance_before_runner)
     elif supersede_at == "sdk_routing":
-        from omnigent.server import smart_routing
+        from pantheon.server import smart_routing
 
         conversations.update_conversation(planned, cost_control_mode_override="on")
 

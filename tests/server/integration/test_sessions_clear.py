@@ -25,36 +25,36 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy import select, update
 
-import omnigent.runtime
-from omnigent.db.db_models import SqlAgent, SqlConversation, current_workspace_id
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.auth import (
+import pantheon.runtime
+from pantheon.db.db_models import SqlAgent, SqlConversation, current_workspace_id
+from pantheon.db.utils import get_or_create_engine
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_READ,
 )
-from omnigent.server.managed_hosts import (
+from pantheon.server.managed_hosts import (
     REQUESTED_HOST_ID_LABEL_KEY,
     managed_repo_labels,
     read_managed_repo_workspaces,
 )
-from omnigent.server.routes import sessions as sessions_module
-from omnigent.server.routes._sessions import orchestration
-from omnigent.server.routes.sessions import routes_core
-from omnigent.server.scheduled.dispatch_scheduler import StartupLease
-from omnigent.server.scheduled.fire import ClaimedRunExecutor, FireDeps
-from omnigent.server.scheduled.schedule import next_scheduled_time, timer_rule
-from omnigent.server.startup_inputs import SENT_AT_LABEL
-from omnigent.stores.conversation_store import (
+from pantheon.server.routes import sessions as sessions_module
+from pantheon.server.routes._sessions import orchestration
+from pantheon.server.routes.sessions import routes_core
+from pantheon.server.scheduled.dispatch_scheduler import StartupLease
+from pantheon.server.scheduled.fire import ClaimedRunExecutor, FireDeps
+from pantheon.server.scheduled.schedule import next_scheduled_time, timer_rule
+from pantheon.server.startup_inputs import SENT_AT_LABEL
+from pantheon.stores.conversation_store import (
     LOOP_TIMER_LABEL_KEY,
     LOOP_TIMER_SUPERSEDED_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests.server.helpers import create_test_agent
 from tests.server.integration._session_continuation import (
     _EDITOR,
@@ -133,7 +133,7 @@ async def _post_clear(
         moves to a fresh session instead (the ``test_claude_sdk_clear_*`` tests below).
     :returns: The server response and the forwarded clear bodies.
     """
-    from omnigent.runtime import set_runner_client
+    from pantheon.runtime import set_runner_client
 
     resolve_harness_as(monkeypatch, harness)
 
@@ -288,7 +288,7 @@ async def test_claude_sdk_clear_moves_to_a_fresh_session_on_the_same_placement(
     assert {key: fork.labels.get(key) for key in sandbox_labels} == sandbox_labels
     # The loop neither follows unseen nor ticks on behind: the source is marked
     # superseded, where no loop fires or arms, and the new session starts with none.
-    assert not [key for key in fork.labels if key.startswith("omnigent.loop_timer.")]
+    assert not [key for key in fork.labels if key.startswith("pantheon.loop_timer.")]
     assert LOOP_TIMER_SUPERSEDED_LABEL_KEY in store.get_conversation(source_id).labels
     assert read_managed_repo_workspaces(fork.labels) == repos
     # Untitled, so the first message names it like any new chat.
@@ -313,7 +313,7 @@ async def test_claude_sdk_clear_keeps_the_browser_tools_mode_without_the_header(
     resolve_harness_as(monkeypatch, "claude-sdk")
     store = SqlAlchemyConversationStore(db_uri)
     source_id = await create_placed_session(client, store)
-    store.set_labels(source_id, {"omnigent.browser_agent_tools": "on"})
+    store.set_labels(source_id, {"pantheon.browser_agent_tools": "on"})
 
     resp = await client.post(
         f"/v1/sessions/{source_id}/events", json={"type": "clear", "data": {}}
@@ -322,7 +322,7 @@ async def test_claude_sdk_clear_keeps_the_browser_tools_mode_without_the_header(
     assert resp.status_code == 202, resp.text
     fork = store.get_conversation(resp.json()["session_id"])
     assert fork is not None
-    assert fork.labels["omnigent.browser_agent_tools"] == "on"
+    assert fork.labels["pantheon.browser_agent_tools"] == "on"
 
 
 async def test_claude_sdk_clear_leaves_the_send_time_with_the_source(
@@ -357,18 +357,18 @@ async def test_claude_sdk_clear_keeps_the_browser_tools_mode_over_the_header(
     resolve_harness_as(monkeypatch, "claude-sdk")
     store = SqlAlchemyConversationStore(db_uri)
     source_id = await create_placed_session(client, store)
-    store.set_labels(source_id, {"omnigent.browser_agent_tools": "trusted"})
+    store.set_labels(source_id, {"pantheon.browser_agent_tools": "trusted"})
 
     resp = await client.post(
         f"/v1/sessions/{source_id}/events",
         json={"type": "clear", "data": {}},
-        headers={"X-Omnigent-Browser-Agent-Tools": "on"},
+        headers={"X-Pantheon-Browser-Agent-Tools": "on"},
     )
 
     assert resp.status_code == 202, resp.text
     fork = store.get_conversation(resp.json()["session_id"])
     assert fork is not None
-    assert fork.labels["omnigent.browser_agent_tools"] == "trusted"
+    assert fork.labels["pantheon.browser_agent_tools"] == "trusted"
 
 
 async def test_claude_sdk_clear_ignores_attachments_in_the_history_it_drops(
@@ -468,7 +468,7 @@ async def test_a_continuation_that_cannot_be_shared_leaves_no_host_reference(
 
     def grant_on_the_original_only(self: Any, user_id: str, session_id: str, level: int) -> Any:
         if session_id != source_id:
-            raise OmnigentError("grant failed", code=ErrorCode.INTERNAL_ERROR)
+            raise PantheonError("grant failed", code=ErrorCode.INTERNAL_ERROR)
         return grant(self, user_id, session_id, level)
 
     monkeypatch.setattr(SqlAlchemyPermissionStore, "grant", grant_on_the_original_only)
@@ -575,7 +575,7 @@ async def test_session_move_succeeds_when_loop_cleanup_fails(
     assert LOOP_TIMER_SUPERSEDED_LABEL_KEY not in source.labels
     successor = store.get_conversation(target)
     assert successor.runner_id == _RUNNER_ID
-    assert not any(key.startswith("omnigent.loop_timer.") for key in successor.labels)
+    assert not any(key.startswith("pantheon.loop_timer.") for key in successor.labels)
 
 
 async def test_clear_succeeds_when_loop_cleanup_loses_its_acknowledgement(
@@ -665,7 +665,7 @@ async def test_clear_retires_a_loop_only_after_successful_handoff(
             detaching.set()
             assert release.wait(10)
             if detach_fails:
-                raise OmnigentError("cannot detach", code=ErrorCode.INTERNAL_ERROR)
+                raise PantheonError("cannot detach", code=ErrorCode.INTERNAL_ERROR)
         return detach(self, session_id, **kwargs)
 
     monkeypatch.setattr(SqlAlchemyConversationStore, "clear_runner_id", pause)
@@ -713,7 +713,7 @@ async def test_claude_sdk_clear_re_addresses_a_runner_that_moved_before_release(
     host_store.upsert_on_connect(host_id=_HOST_ID, name="laptop", user_id="local")
     monkeypatch.setattr(app.state, "host_store", host_store)
     monkeypatch.setattr(sessions_module, "_get_runner_client", AsyncMock(return_value=None))
-    monkeypatch.setattr(omnigent.runtime, "get_runner_client", lambda: None)
+    monkeypatch.setattr(pantheon.runtime, "get_runner_client", lambda: None)
     before = len((await client.get("/v1/sessions")).json()["data"])
 
     resp = await client.post(

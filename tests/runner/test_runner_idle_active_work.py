@@ -21,9 +21,9 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runner import create_runner_app, pending_approvals
-from omnigent.runner._entry import _run_inactivity_monitor
-from omnigent.runner.app import (
+from pantheon.runner import create_runner_app, pending_approvals
+from pantheon.runner._entry import _run_inactivity_monitor
+from pantheon.runner.app import (
     _has_live_async_tasks,
     _session_timers,
     register_timer,
@@ -32,7 +32,7 @@ from omnigent.runner.app import (
 from tests._helpers.polling import poll_until_async
 from tests.runner.helpers import NullServerClient
 
-_HUMAN_WAIT_HOLD_ENV = "OMNIGENT_RUNNER_HUMAN_WAIT_HOLD_S"
+_HUMAN_WAIT_HOLD_ENV = "PANTHEON_RUNNER_HUMAN_WAIT_HOLD_S"
 
 
 @pytest.fixture(autouse=True)
@@ -316,7 +316,7 @@ async def test_drain_session_streams_enqueues_done_sentinel() -> None:
     the server relay returns cleanly — the mechanism that turns an idle-reaped
     runner's abrupt drop into a quiet end-of-stream (no scary error banner).
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
 
     app = _scaffold_app()
     q_a: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
@@ -342,7 +342,7 @@ async def _native_app_with_session(conv_id: str, harness: str = "pi-native") -> 
     :param harness: Executor harness the spec declares, e.g. ``"pi-native"``.
     :returns: Fresh FastAPI runner app.
     """
-    from omnigent.spec.types import AgentSpec, ExecutorSpec
+    from pantheon.spec.types import AgentSpec, ExecutorSpec
     from tests.runner.conftest import (
         _FakeProcessManager,
         _ScriptedHarnessClient,
@@ -353,7 +353,7 @@ async def _native_app_with_session(conv_id: str, harness: str = "pi-native") -> 
     spec = AgentSpec(
         spec_version=1,
         name="native-idle-test",
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": harness}),
     )
     harness_client = _ScriptedHarnessClient(
         [
@@ -467,11 +467,11 @@ async def _claude_native_pane_app(
     :param conv_id: Session id, e.g. ``"conv_native"``.
     :returns: The app and the pane's terminal instance.
     """
-    from omnigent.harnesses.claude_native import bridge
-    from omnigent.runner.native import NativeLaunchContext
-    from omnigent.runner.resource_registry import CLAUDE_NATIVE_TERMINAL_ROLE
-    from omnigent.spec.types import AgentSpec, ExecutorSpec
-    from omnigent.terminals import TerminalRegistry
+    from pantheon.harnesses.claude_native import bridge
+    from pantheon.runner.native import NativeLaunchContext
+    from pantheon.runner.resource_registry import CLAUDE_NATIVE_TERMINAL_ROLE
+    from pantheon.spec.types import AgentSpec, ExecutorSpec
+    from pantheon.terminals import TerminalRegistry
     from tests.runner.conftest import _runner_client, _spec_resolver_returning
     from tests.runner.helpers import make_test_terminal_instance
 
@@ -487,7 +487,7 @@ async def _claude_native_pane_app(
     spec = AgentSpec(
         spec_version=1,
         name="claude-native-ui",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "claude-native"}),
     )
 
     async def launch(ctx: NativeLaunchContext):
@@ -496,7 +496,7 @@ async def _claude_native_pane_app(
             conv_id, "claude", "main", instance, resource_role=CLAUDE_NATIVE_TERMINAL_ROLE
         )
 
-    monkeypatch.setattr("omnigent.runner.native._launch_claude", launch)
+    monkeypatch.setattr("pantheon.runner.native._launch_claude", launch)
     transport = httpx.MockTransport(
         lambda request: httpx.Response(200, json={"id": conv_id, "agent_id": "ag"})
     )
@@ -528,7 +528,7 @@ async def test_native_dialog_hold_zero_keeps_it_unbounded(
 
     monkeypatch.setenv(_HUMAN_WAIT_HOLD_ENV, "0")
     clock = _AdvanceableClock()
-    monkeypatch.setattr("omnigent.runner.app.time", clock)
+    monkeypatch.setattr("pantheon.runner.app.time", clock)
     conv_id = "conv_native_dialog_unbounded"
     app = await _native_app_with_session(conv_id)
     async with _runner_client(app) as client:
@@ -558,7 +558,7 @@ async def test_native_dialog_hold_is_bounded_and_fresh_after_running(
 
     monkeypatch.setenv(_HUMAN_WAIT_HOLD_ENV, "60")
     clock = _AdvanceableClock()
-    monkeypatch.setattr("omnigent.runner.app.time", clock)
+    monkeypatch.setattr("pantheon.runner.app.time", clock)
     conv_id = "conv_native_dialog_episode"
     app = await _native_app_with_session(conv_id)
     async with _runner_client(app) as client:
@@ -599,11 +599,11 @@ async def test_permission_hook_wait_is_bounded_per_hook(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent.harnesses.claude_native import bridge
+    from pantheon.harnesses.claude_native import bridge
 
     monkeypatch.setenv(_HUMAN_WAIT_HOLD_ENV, "60")
     clock = _AdvanceableClock()
-    monkeypatch.setattr("omnigent.runner.app.time", clock)
+    monkeypatch.setattr("pantheon.runner.app.time", clock)
     conv_id = "conv_parked_permission_hook"
     async with _claude_native_pane_app(tmp_path, monkeypatch, conv_id) as (app, _instance):
         first_hook = bridge.approval_wait_marker_path(conv_id)
@@ -656,7 +656,7 @@ async def test_a_check_on_another_thread_cannot_change_a_dialog_hold(
     """
     import threading
 
-    from omnigent.runner import app as runner_app
+    from pantheon.runner import app as runner_app
     from tests.runner.conftest import _runner_client
 
     monkeypatch.setenv(_HUMAN_WAIT_HOLD_ENV, "60")
@@ -705,8 +705,8 @@ async def test_replaced_prompt_waiter_gets_a_fresh_hold(monkeypatch: pytest.Monk
     """
     monkeypatch.setenv(_HUMAN_WAIT_HOLD_ENV, "60")
     clock = _AdvanceableClock()
-    monkeypatch.setattr("omnigent.runner.app.time", clock)
-    monkeypatch.setattr("omnigent.runner.app._server_accepts_input_only_failures", True)
+    monkeypatch.setattr("pantheon.runner.app.time", clock)
+    monkeypatch.setattr("pantheon.runner.app._server_accepts_input_only_failures", True)
     app = _scaffold_app()
     sid = "conv_wait_episode_waiter"
     tasks: list[asyncio.Task[None]] = []
@@ -762,7 +762,7 @@ def test_resolve_human_wait_hold_s(
     :param expected: Resolved hold in seconds.
     :returns: None.
     """
-    from omnigent.runner.app import _resolve_human_wait_hold_s
+    from pantheon.runner.app import _resolve_human_wait_hold_s
 
     if raw is None:
         monkeypatch.delenv(_HUMAN_WAIT_HOLD_ENV, raising=False)
@@ -791,10 +791,10 @@ async def test_terminal_only_native_work_idle_accounting(
     settle: str | None,
 ) -> None:
     """Terminal ensure can own live work before any harness initialization or web turn."""
-    from omnigent.runner.native import NativeLaunchContext
-    from omnigent.runner.resource_registry import CLAUDE_NATIVE_TERMINAL_ROLE
-    from omnigent.spec.types import AgentSpec, ExecutorSpec
-    from omnigent.terminals import TerminalRegistry
+    from pantheon.runner.native import NativeLaunchContext
+    from pantheon.runner.resource_registry import CLAUDE_NATIVE_TERMINAL_ROLE
+    from pantheon.spec.types import AgentSpec, ExecutorSpec
+    from pantheon.terminals import TerminalRegistry
     from tests.runner.conftest import _runner_client, _spec_resolver_returning
     from tests.runner.helpers import make_test_terminal_instance
 
@@ -806,7 +806,7 @@ async def test_terminal_only_native_work_idle_accounting(
     spec = AgentSpec(
         spec_version=1,
         name="claude-native-ui",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "claude-native"}),
     )
 
     async def launch(ctx: NativeLaunchContext):
@@ -820,7 +820,7 @@ async def test_terminal_only_native_work_idle_accounting(
             resource_role=CLAUDE_NATIVE_TERMINAL_ROLE if native_role else None,
         )
 
-    monkeypatch.setattr("omnigent.runner.native._launch_claude", launch)
+    monkeypatch.setattr("pantheon.runner.native._launch_claude", launch)
     transport = httpx.MockTransport(
         lambda request: httpx.Response(200, json={"id": conv_id, "agent_id": "ag"})
     )
@@ -892,7 +892,7 @@ async def test_native_failed_status_releases_idle_pin(status_source: str) -> Non
         await _post_status(client, conv_id, "running")
         assert app.state.has_active_work() is True
         if status_source.startswith("pane"):
-            from omnigent.runner.app import _session_event_queues_ref
+            from pantheon.runner.app import _session_event_queues_ref
 
             queue = _session_event_queues_ref[conv_id]
             while not queue.empty():
@@ -978,12 +978,12 @@ async def test_only_pane_inferred_status_is_marked_inferred(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent.runner.app import _session_event_queues_ref
+    from pantheon.runner.app import _session_event_queues_ref
     from tests.runner.conftest import _runner_client
 
     monkeypatch.setenv(_HUMAN_WAIT_HOLD_ENV, "60")
     clock = _AdvanceableClock()
-    monkeypatch.setattr("omnigent.runner.app.time", clock)
+    monkeypatch.setattr("pantheon.runner.app.time", clock)
     conv_id = "conv_native_inferred_reason"
     app = await _native_app_with_session(conv_id)
     publish = app.state.session_resource_registry._session_status_publisher
@@ -1029,8 +1029,8 @@ async def test_pane_inference_is_scoped_to_the_server_connection(
     inferred edge still queued is dropped until the new server accepts them,
     either in an init envelope or when its relay reopens the session stream.
     """
-    from omnigent.entities import Conversation
-    from omnigent.runner.session_init_protocol import (
+    from pantheon.entities import Conversation
+    from pantheon.runner.session_init_protocol import (
         SESSION_INIT_PAYLOAD_KEY,
         build_runner_session_init_payload,
     )
@@ -1064,7 +1064,7 @@ async def test_pane_inference_is_scoped_to_the_server_connection(
         ]
 
     conv_id = "conv_native_current_server"
-    monkeypatch.setattr("omnigent.runner.app._server_accepts_inferred_status", False)
+    monkeypatch.setattr("pantheon.runner.app._server_accepts_inferred_status", False)
     app = await _native_app_with_session(conv_id)
     registry = app.state.session_resource_registry
     accepts_inferred_status = registry._accepts_inferred_status
@@ -1123,9 +1123,9 @@ async def test_input_only_failure_support_is_scoped_to_the_server_connection(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent.entities import Conversation
-    from omnigent.runner import app as runner_app
-    from omnigent.runner.session_init_protocol import (
+    from pantheon.entities import Conversation
+    from pantheon.runner import app as runner_app
+    from pantheon.runner.session_init_protocol import (
         SESSION_INIT_PAYLOAD_KEY,
         build_runner_session_init_payload,
     )
@@ -1211,7 +1211,7 @@ async def test_input_only_failure_support_is_scoped_to_the_server_connection(
 @pytest.mark.asyncio
 async def test_required_native_terminal_exit_releases_idle_pin() -> None:
     """A required terminal that dies after delivery cannot leave the runner pinned."""
-    from omnigent.runner.resource_registry import TerminalExitEvent, TerminalLifecycle
+    from pantheon.runner.resource_registry import TerminalExitEvent, TerminalLifecycle
     from tests.runner.conftest import _runner_client
 
     conv_id = "conv_native_exit"
@@ -1310,7 +1310,7 @@ async def test_native_pane_with_live_work_holds_watchdog_despite_idle_edge(
         leaves the pane idle.
     :returns: None.
     """
-    from omnigent.harnesses.claude_native import bridge
+    from pantheon.harnesses.claude_native import bridge
 
     conv_id = "conv_idle_edge_live_pane"
     async with _claude_native_pane_app(tmp_path, monkeypatch, conv_id) as (app, instance):

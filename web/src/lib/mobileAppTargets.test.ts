@@ -12,8 +12,8 @@ describe("mobile app target eligibility", () => {
   it.each(["ios", "android", "electron", "browser"])(
     "marks only mobile shells in %s at either style root",
     (kind) => {
-      vi.stubGlobal("omnigentNative", kind === "ios" || kind === "android" ? { kind } : undefined);
-      vi.stubGlobal("omnigentDesktop", kind === "electron" ? { kind } : undefined);
+      vi.stubGlobal("pantheonNative", kind === "ios" || kind === "android" ? { kind } : undefined);
+      vi.stubGlobal("pantheonDesktop", kind === "electron" ? { kind } : undefined);
       const expected = kind === "ios" || kind === "android" ? "true" : undefined;
       applyMobileAppTargetAttribute();
       expect(document.documentElement.dataset.mobileApp).toBe(expected);

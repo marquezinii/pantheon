@@ -1,7 +1,7 @@
-# Omnigent Desktop (Electron)
+# Pantheon Desktop (Electron)
 
 A thin [Electron](https://www.electronjs.org) desktop shell around the
-existing Omnigent web UI. It shows the **same** UI you get in a browser, but
+existing Pantheon web UI. It shows the **same** UI you get in a browser, but
 adds native niceties:
 
 - **OS-native desktop notifications** (via the main-process `Notification`
@@ -36,7 +36,7 @@ adds native niceties:
   servers" below). Notifications and the dock badge are app-wide (one badge
   for all windows); a notification click focuses the window that fired it.
 - **macOS Managed Preferences for MDM-provided servers.** Administrators can
-  publish an HTTPS `serverUrls` list in the `ai.omnigent.desktop` preference
+  publish an HTTPS `serverUrls` list in the `ai.pantheon.desktop` preference
   domain. The connect screen and in-app switcher show those choices under
   **Provided by your organization** without auto-connecting or preventing a
   manually entered server. See [Managed Preferences](docs/managed-preferences.md).
@@ -51,7 +51,7 @@ adds native niceties:
   C, V, X, Z — work inside the webview's text fields. **Settings…** uses the
   native `Cmd+,` accelerator on macOS (`Ctrl+,` elsewhere) and routes the
   focused connected window through the SPA without reloading it. On macOS,
-  **About Omnigent** opens a shell-owned modal showing the platform app and
+  **About Pantheon** opens a shell-owned modal showing the platform app and
   detected CLI versions; the CLI section points users to `omni update`.
   **Check for Updates…** in
   the Server menu opens the same modal and starts a check. **Update now** in the
@@ -95,7 +95,7 @@ adds native niceties:
   > and is transcribed on the server — no cloud, no Chrome dependency. See
   > `designs/server-dictation.md`. Without the server extra, macOS builds hand
   > the mic to macOS Dictation (the Edit > Start Dictation… action, via
-  > `omnigent:start-system-dictation`), which types into the focused message
+  > `pantheon:start-system-dictation`), which types into the focused message
   > box. Windows and Linux builds offer no mic button at all: with no working
   > Web Speech backend, a button there could only fail with "Voice input isn't
   > available on this device."
@@ -107,7 +107,7 @@ shell-owned pages for connecting to a server and native utilities such as the
 About modal. On launch:
 
 1. If no server URL is saved yet, it shows the setup page (one input +
-   Connect). You enter your Omnigent server URL (default
+   Connect). You enter your Pantheon server URL (default
    `http://localhost:8000`).
 2. It persists that URL to the per-user app data dir (`settings.json` under
    Electron's `userData` path) and **loads the server's own origin**, where
@@ -168,8 +168,8 @@ setup page with the reason.
 For the packaged macOS app, explicitly roll back to embedded Databricks sign-in:
 
 ```bash
-# Quit Omnigent first, then set the preference and reopen it.
-defaults write ai.omnigent.desktop DatabricksBrowserAuthEnabled -bool false
+# Quit Pantheon first, then set the preference and reopen it.
+defaults write ai.pantheon.desktop DatabricksBrowserAuthEnabled -bool false
 ```
 
 This selects the entire legacy lifecycle: no browser OAuth, no OAuth-based cookie
@@ -177,15 +177,15 @@ renewal, and the existing embedded login/return-banner behavior. It is not a
 fallback after a browser-auth failure. The preference is read once per process;
 restart the app after changing it. It does not delete saved credentials.
 
-To restore browser authentication, quit Omnigent and remove the override:
+To restore browser authentication, quit Pantheon and remove the override:
 
 ```bash
-defaults delete ai.omnigent.desktop DatabricksBrowserAuthEnabled
+defaults delete ai.pantheon.desktop DatabricksBrowserAuthEnabled
 ```
 
 An explicit `-bool true` also enables browser authentication. Unset defaults and
 non-macOS platforms use browser mode. Development Electron uses its own bundle's
-NSUserDefaults domain, not the packaged app's `ai.omnigent.desktop` domain.
+NSUserDefaults domain, not the packaged app's `ai.pantheon.desktop` domain.
 
 ### Manual verification
 
@@ -206,7 +206,7 @@ node --test --test-name-pattern='interactive OAuth cancellation' web/electron/te
 
 - Run `just electron-dev`, use **Server → Change Server…**, and connect to an
   OAuth-enabled Databricks test workspace. Complete system-browser sign-in and
-  confirm the desktop opens Omnigent. Terminal output must include
+  confirm the desktop opens Pantheon. Terminal output must include
   `databricks session: signed in to ...`; merely reaching a login page is not success.
 - Before completing browser sign-in, click the trailing **×** beside
   **Authenticating…**. The form should immediately return to Connect with the
@@ -241,13 +241,13 @@ Diagnostics…**. This works in packaged builds without Developer Mode or a
 terminal. It saves a bounded JSON Lines file (current log plus two rotated
 files, up to 3 MiB) from Electron's per-user logs directory, including desktop
 connection and authentication milestones. On macOS the directory is under
-`~/Library/Logs/Omnigent/` (or `Omnigent Dev` for development). This is an
+`~/Library/Logs/Pantheon/` (or `Pantheon Dev` for development). This is an
 application log, **not** the macOS Unified Log or a collection of system-wide
 logs. The export excludes renderer console, CLI/server output, cookies and token
 stores; it does not include server-side diagnostics. The native Server menu is
 available even if the app is stuck on the connect screen.
 
-For development, `just electron-dev` still prints `[omnigent] databricks`
+For development, `just electron-dev` still prints `[pantheon] databricks`
 lines in the terminal. Launching a packaged executable from a terminal also
 shows its stdout/stderr. No extra logging flag is required.
 
@@ -277,13 +277,13 @@ logs separately.
 
 ## OIDC sign-in through the system browser
 
-Omnigent servers that sign in with OIDC (`OMNIGENT_AUTH_PROVIDER=oidc`) open
+Pantheon servers that sign in with OIDC (`PANTHEON_AUTH_PROVIDER=oidc`) open
 their identity provider in your **system browser**, not inside the app window.
 Google sign-in (which rejects embedded browsers), passkeys, password managers,
 and the browser's existing IdP session all work there.
 
 Before loading a server, the shell reads its unauthenticated
-`/.well-known/omnigent.json` manifest. Only `auth.mode: "oidc"` switches to
+`/.well-known/pantheon.json` manifest. Only `auth.mode: "oidc"` switches to
 browser sign-in:
 
 | Server                                                     | Sign-in                                         |
@@ -319,7 +319,7 @@ browser sign-in:
 - **Cancel** (the × beside **Authenticating…**) stops the attempt and the
   loopback listener. A browser tab that finishes later reaches nothing.
 
-The refresh grant is stored per server in `~/.omnigent/oidc_tokens.json`,
+The refresh grant is stored per server in `~/.pantheon/oidc_tokens.json`,
 encrypted with the OS keychain (`safeStorage`). Development builds also offer
 **Debug → Authentication → Simulate Session Expiry** (clears the session cookie;
 the lifecycle renews it) and **Invalidate Cached Refresh Token** for OIDC
@@ -332,7 +332,7 @@ sign-in has a passkey step), then `just electron-dev`:
 
 1. **Server → Change Server…**, enter the server URL, and select **Connect**.
    The setup page shows **Authenticating…**, your browser opens the IdP, and
-   after sign-in the browser tab says "Return to Omnigent". The app comes to the
+   after sign-in the browser tab says "Return to Pantheon". The app comes to the
    front, signed in. The IdP page never appears inside the app.
 2. Select the × during **Authenticating…**: the form returns to Connect. Retry
    works.
@@ -349,18 +349,18 @@ sign-in has a passkey step), then `just electron-dev`:
 ## Debugging a packaged macOS build
 
 Developer Tools are disabled by default in the production app. To opt in, quit
-Omnigent, set its macOS user default, and reopen it:
+Pantheon, set its macOS user default, and reopen it:
 
 ```bash
-defaults write ai.omnigent.desktop DeveloperMode -bool true
+defaults write ai.pantheon.desktop DeveloperMode -bool true
 ```
 
 The packaged app then exposes **Debug → Authentication** session/token
 simulations, **Debug → Custom Request Headers…** and **Debug → Developer Tools**. To turn production debugging off
-again, quit Omnigent and remove the override:
+again, quit Pantheon and remove the override:
 
 ```bash
-defaults delete ai.omnigent.desktop DeveloperMode
+defaults delete ai.pantheon.desktop DeveloperMode
 ```
 
 ### Custom request headers
@@ -372,7 +372,7 @@ instance that serves a request. The menu item shows how many headers are active.
 
 - Only requests to a connected server carry the headers. Requests to other sites,
   and requests from the CLI, the host and its runners, do not. To add headers to
-  those, set `OMNIGENT_DATABRICKS_EXTRA_HEADERS` for the CLI.
+  those, set `PANTHEON_DATABRICKS_EXTRA_HEADERS` for the CLI.
 - The headers are saved in `settings.json` as `custom_request_headers` and are
   ignored whenever the Debug menu is off.
 - `Authorization`, `Cookie` and the headers the network stack owns (such as
@@ -389,7 +389,7 @@ production app's main process accepts no debugger (see
 
 The native enhancements live on the web side in
 [`../src/lib/nativeBridge.ts`](../src/lib/nativeBridge.ts). It detects the
-Electron shell at runtime (the preload exposes `window.omnigentDesktop`
+Electron shell at runtime (the preload exposes `window.pantheonDesktop`
 with `kind: "electron"`) and routes notifications/badge through the IPC
 bridge; in a plain browser it falls back to the Web Notifications path. So the
 one `web` bundle works both in a browser and under Electron.
@@ -400,14 +400,14 @@ one `web` bundle works both in a browser and under Electron.
 electron/
   package.json             # Electron + electron-builder deps and build config
   src/main.js              # main process: window, settings, menu, IPC, badge, notify
-  src/preload.js           # contextBridge: window.omnigentDesktop + omnigentSetup
+  src/preload.js           # contextBridge: window.pantheonDesktop + pantheonSetup
   src/about_window.js      # shell-owned About modal + guarded update IPC
   src/about_preload.js     # narrow contextBridge for the About modal
   src/managed_preferences.js # read/validate macOS MDM server choices
-  src/find_preload.js      # contextBridge for the find bar: window.omnigentFind
+  src/find_preload.js      # contextBridge for the find bar: window.pantheonFind
   src/browserViewRegistry.js  # per-conversation WebContentsView registry (browser pane)
   src/browserViewBounds.js    # CSS-px → window-DIP bounds conversion (browser pane)
-  src/browserIpc.js           # omnigent:browser-* IPC handlers (extracted from main.js)
+  src/browserIpc.js           # pantheon:browser-* IPC handlers (extracted from main.js)
   src/chromeCookieStore.js    # Chrome cookie import for the browser pane
   src/loopback-oauth.js       # RFC 8252 loopback listener shared by browser sign-ins
   src/oidc-credentials.js     # OIDC loopback sign-in, refresh, and revoke
@@ -451,7 +451,7 @@ dismisses.
     `notify` / `setBadgeCount` only work when both the calling frame _and_
     the window's top-level page are on the pinned origin (so a pinned-origin
     iframe embedded in a hostile page gets nothing); the setup bridge
-    (`omnigentSetup`) only works for the bundled setup page itself, so a
+    (`pantheonSetup`) only works for the bundled setup page itself, so a
     server page can never read or silently re-point the saved server URL.
     Foreign pages get an inert bridge.
   - The microphone permission grant is likewise scoped: only the audio set,
@@ -505,7 +505,7 @@ positioned over a placeholder `<div>` the SPA measures — not an in-page elemen
 ```mermaid
 sequenceDiagram
     participant A as Agent (runner — any host)
-    participant S as Omnigent server
+    participant S as Pantheon server
     participant R as Renderer / BrowserPane (this PR)
     participant V as WebContentsView (local Chromium)
 
@@ -566,7 +566,7 @@ proves the host's SSH destination and the user grants access. Existing
 destinations from **Connect over SSH** or token-checked file access can be
 used directly. For a new destination, the web app supplies a route hint from
 the host list, and the consent dialog explains the read-only SSH check.
-Only after **Allow** does main run `omnigent host status --server ... --json`
+Only after **Allow** does main run `pantheon host status --server ... --json`
 over SSH. It requires one online daemon with the session's exact host ID and
 selected server/workspace before recording the destination. It never starts
 a daemon or signs in (`src/sshPreviewIdentity.js`, `src/sshPreviewHosts.js`).
@@ -575,7 +575,7 @@ When such a session first opens a localhost page (address bar, link, or
 agent), a shell-owned dialog names the destination and asks whether its
 sessions may access this computer's localhost ports, including forwarded ones.
 **Allow** opens the page after any required verification; **Not now** keeps
-that host's localhost pages blocked until Omnigent restarts. The answer lasts
+that host's localhost pages blocked until Pantheon restarts. The answer lasts
 for this app run and only while the host's recorded destination is unchanged
 (`src/sshPreviewHosts.js`). Failed verification also stays blocked until restart.
 Agent screenshots, snapshots, clicks, and typing revalidate the session host;
@@ -598,7 +598,7 @@ On a managed server with the managed features enabled, an Arca session's agent
 can open and inspect an app through a forwarded port using the existing browser
 tools and tool approval or autoapproval policy.
 Provide the actual forwarded URL to the agent; its local port may differ from
-the app's remote port. Omnigent does not establish or verify forwarding or
+the app's remote port. Pantheon does not establish or verify forwarding or
 prove that the local endpoint belongs to the Arca host.
 
 The desktop captures the remote daemon's exact host ID during its existing
@@ -652,9 +652,9 @@ preserving any other settings:
 ```
 
 The file lives in the desktop user-data directory: on macOS,
-`~/Library/Application Support/Omnigent/settings.json`; on Linux,
-`~/.config/Omnigent/settings.json`; on Windows, `%APPDATA%/Omnigent/settings.json`.
-Development builds use `Omnigent Dev` instead of `Omnigent`. Hand-editing it
+`~/Library/Application Support/Pantheon/settings.json`; on Linux,
+`~/.config/Pantheon/settings.json`; on Windows, `%APPDATA%/Pantheon/settings.json`.
+Development builds use `Pantheon Dev` instead of `Pantheon`. Hand-editing it
 remains the fallback: save the file and retry the preview; restarting is
 unnecessary. A denied agent loopback preview gives the exact entry to add.
 
@@ -669,7 +669,7 @@ the host identity does change, the old entry no longer matches and trust
 lapses. Removing the entry blocks future requests and revokes agent access
 to the loaded page on its next operation. Both the desktop and server's web app
 must support this feature; older web apps cannot use the grant.
-The remote app's port must already be forwarded to the desktop; Omnigent does
+The remote app's port must already be forwarded to the desktop; Pantheon does
 not establish or verify forwarding. The URL restrictions described above still
 apply.
 
@@ -819,7 +819,7 @@ including the address bar, chat links, and agent actions, enforces this policy.
   window device-independent pixels (they diverge after `Cmd+/Cmd-` zoom).
 - `src/main.js` — instantiates one registry **per shell window** and injects it
   (plus the `isPinnedOriginSender` trust gate) into `registerBrowserIpc(...)`.
-- `src/browserIpc.js` — the whole `ipcMain.handle('omnigent:browser-*')` surface,
+- `src/browserIpc.js` — the whole `ipcMain.handle('pantheon:browser-*')` surface,
   extracted out of `main.js` so that file stays bounded:
   `open-or-navigate`, `set-active`, `resize`, `screenshot`
   (`capturePage().toPNG()` → base64), `perform-action`, `has-view`, `close`, plus the
@@ -847,7 +847,7 @@ including the address bar, chat links, and agent actions, enforces this policy.
   subscriptions `onBrowserViewCreated` / `onBrowserHostActiveChanged` /
   `onBrowserViewClosed` / `onBrowserUrlChanged` / `onBrowserNavState` +
   `onBrowserElementSelected` / `onBrowserElementPromptSubmit` /
-  `onBrowserElementPromptDismiss` to `window.omnigentDesktop`, each a thin
+  `onBrowserElementPromptDismiss` to `window.pantheonDesktop`, each a thin
   `ipcRenderer.invoke` / `ipcRenderer.on`.
 - Renderer side (in `web/src`): `hooks/useBrowserAgentRelay.ts` receives the
   `browser.action_request` SSE event (emitted by the separate agent-tools PR),
@@ -997,7 +997,7 @@ picks how much:
   you on the imported sites while they're loaded — the dialog says so. For real SSO use
   system-browser sign-in above.
 
-**JS trust boundary:** `omnigent:browser-perform-action` accepts only snapshot,
+**JS trust boundary:** `pantheon:browser-perform-action` accepts only snapshot,
 click and type requests. Main validates their arguments and builds fixed scripts,
 without granting a synthetic user gesture. Clipboard, popup and other
 gesture-gated page APIs still require native user interaction.
@@ -1043,7 +1043,7 @@ pnpm install     # installs electron + electron-builder
 pnpm start        # launches the Electron shell
 ```
 
-The shell opens on the bundled setup page. Point it at a running Omnigent
+The shell opens on the bundled setup page. Point it at a running Pantheon
 server (see below), Connect, and you're in.
 
 > Note: this loads the UI from whatever server URL you give it — it does
@@ -1068,7 +1068,7 @@ To override the current version used by development update checks, launch the
 unpackaged app with a valid semantic version:
 
 ```bash
-OMNIGENT_DESKTOP_VERSION_OVERRIDE=0.9.0 pnpm start
+PANTHEON_DESKTOP_VERSION_OVERRIDE=0.9.0 pnpm start
 ```
 
 The override controls both the **Current version** shown in update prompts and
@@ -1090,11 +1090,11 @@ pnpm run build:linux       # AppImage + .deb
 pnpm run build:win         # NSIS installer
 ```
 
-Local packages use the `ai.omnigent.desktop-dev` app ID and the **Omnigent Dev**
+Local packages use the `ai.pantheon.desktop-dev` app ID and the **Pantheon Dev**
 name; output lands in `electron/dist-dev/` (the DMG is named
-`Omnigent Dev-<version>-<arch>.dmg`). They keep their own app data and do not
+`Pantheon Dev-<version>-<arch>.dmg`). They keep their own app data and do not
 install production desktop updates. `build:mac:release` retains
-`ai.omnigent.desktop`, **Omnigent**, and `electron/dist/`. For the full
+`ai.pantheon.desktop`, **Pantheon**, and `electron/dist/`. For the full
 cross-platform publishing and update-feed checklist, see [the desktop release
 runbook](RELEASING.md).
 
@@ -1118,12 +1118,12 @@ Two consequences to know about:
 - `NODE_EXTRA_CA_CERTS` no longer adds a certificate authority to the main
   process's own requests (sign-in, server checks). Pages in the app's windows
   never used that variable.
-- Local **Omnigent Dev** packages (`pnpm run build`, `build:mac`, `build:linux`,
+- Local **Pantheon Dev** packages (`pnpm run build`, `build:mac`, `build:linux`,
   `build:win`) keep `--inspect`, which Playwright needs to drive a packaged
-  binary. They are a different app (`ai.omnigent.desktop-dev`), so a grant made
-  to the release app never covers them. A grant made to Omnigent Dev itself is
+  binary. They are a different app (`ai.pantheon.desktop-dev`), so a grant made
+  to the release app never covers them. A grant made to Pantheon Dev itself is
   open to anyone who can attach that debugger, so choose **Allow**, not
-  **Always Allow**, in Omnigent Dev. Every other fuse is the same.
+  **Always Allow**, in Pantheon Dev. Every other fuse is the same.
 
 Unpackaged development (`pnpm start`) runs the stock Electron binary and is not
 affected.
@@ -1131,12 +1131,12 @@ affected.
 macOS apps, including unpackaged development, default to V2 onboarding for both
 new and existing profiles. Windows/Linux keep the legacy default. The setup-page
 switch still persists an explicit choice on every platform, and
-`OMNIGENT_SERVER_SELECTOR_V2=1` forces V2 regardless of the saved choice. A
+`PANTHEON_SERVER_SELECTOR_V2=1` forces V2 regardless of the saved choice. A
 saved server still reconnects on launch.
 
 Unpackaged `pnpm start` / `just electron-dev` runs inside Electron's own macOS
-bundle, but reads local preferences from `ai.omnigent.desktop-dev` explicitly
-and stores settings in **Omnigent Dev** app data. To try a managed preference,
+bundle, but reads local preferences from `ai.pantheon.desktop-dev` explicitly
+and stores settings in **Pantheon Dev** app data. To try a managed preference,
 use the packaged local build instead (see `docs/managed-preferences.md`).
 
 ## macOS code signing & notarization
@@ -1210,9 +1210,9 @@ to add a few minutes per architecture (Apple-side processing). Verify the
 result with:
 
 ```bash
-spctl -a -vv dist/mac-arm64/Omnigent.app   # → "accepted, source=Notarized Developer ID"
-codesign --verify --verbose=2 dist/Omnigent-*-arm64.dmg
-xcrun stapler validate -v dist/Omnigent-*-arm64.dmg
+spctl -a -vv dist/mac-arm64/Pantheon.app   # → "accepted, source=Notarized Developer ID"
+codesign --verify --verbose=2 dist/Pantheon-*-arm64.dmg
+xcrun stapler validate -v dist/Pantheon-*-arm64.dmg
 ```
 
 `build:mac:release` **fails loudly** if signing or notarization credentials
@@ -1221,12 +1221,12 @@ so a release artifact can't silently ship unsigned or unnotarized.
 
 ## Getting a server to point at
 
-Any reachable Omnigent server works. For a quick local target, run the
+Any reachable Pantheon server works. For a quick local target, run the
 server from this repo:
 
 ```bash
 # from the repo root, with the project venv:
-.venv/bin/python -m omnigent.server   # serves on http://localhost:8000
+.venv/bin/python -m pantheon.server   # serves on http://localhost:8000
 ```
 
 Then enter `http://localhost:8000` in the setup page.
@@ -1234,7 +1234,7 @@ Then enter `http://localhost:8000` in the setup page.
 ## Managing servers and hosting
 
 Beyond pointing at an already-running server, the shell can drive the local
-`omnigent` CLI to start a server and register this machine as a **host** (a
+`pantheon` CLI to start a server and register this machine as a **host** (a
 machine that runs the agent work a server dispatches). Two concepts stay
 deliberately separate:
 
@@ -1251,9 +1251,9 @@ deliberately separate:
 
 ### Detecting the CLI and customizing its path
 
-The CLI ships under two names that resolve to the same entry point — `omnigent`
+The CLI ships under two names that resolve to the same entry point — `pantheon`
 (canonical) and `omni` (short alias) — and the shell probes **both**:
-`settings.omnigent_path` first, then `PATH` (`omnigent` then `omni`), then the
+`settings.pantheon_path` first, then `PATH` (`pantheon` then `omni`), then the
 well-known install locations (`~/.local/bin`, `~/.cargo/bin`, Homebrew,
 `/usr/local/bin`, each tried under both names). A GUI-launched app inherits a
 minimal `PATH`, which is why the install locations are probed directly. The path
@@ -1267,7 +1267,7 @@ You can see and change which binary is used in two places:
   free-text or a native file picker. When nothing is found the gear gets an
   accent dot and the modal shows the install one-liner
   ```bash
-  curl -fsSL https://raw.githubusercontent.com/omnigent-ai/omnigent/main/scripts/install_oss.sh | sh
+  curl -fsSL https://raw.githubusercontent.com/marquezinii/pantheon/main/scripts/install_oss.sh | sh
   ```
 - **In-app** — **Settings → Local CLI** (desktop only): shows the resolved path
   and version, a **Change…** button (native file picker) and **Reset to
@@ -1275,13 +1275,13 @@ You can see and change which binary is used in two places:
   — a connected server must not be able to silently repoint the CLI at an
   arbitrary binary, so changing it requires a user-driven OS dialog.
 
-A configured path is saved to `settings.json` (`omnigent_path`) only once it
+A configured path is saved to `settings.json` (`pantheon_path`) only once it
 validates as a runnable CLI; clearing it reverts to auto-detection. Connecting
 to a **remote** server never needs the CLI — only "Start locally" and hosting do.
 
 ### Start locally
 
-**"Start a server on this machine"** runs `omnigent server --background` (idempotent —
+**"Start a server on this machine"** runs `pantheon server --background` (idempotent —
 reuses a healthy one) and then connects this window to its
 `http://127.0.0.1:<port>` URL through the normal connect flow. It does not
 connect this machine as a runner — that stays an explicit step in the app.
@@ -1294,18 +1294,18 @@ menu (when starting a chat) tags this machine and offers to connect it. Choosing
 it calls `controlHost("start")` over the bridge. Because that call originates in
 server-served code, the main process does not treat it as the user's consent: on
 the first `start`/`restart` for a server origin it shows a **native confirmation
-dialog** ("Allow _host_ to manage Omnigent on this machine?") with **Don't Allow**
+dialog** ("Allow _host_ to manage Pantheon on this machine?") with **Don't Allow**
 (default) / **Allow Once** / **Always Allow**. Only after approval does it — once
 the CLI is authenticated for the server (remote only; local needs none) — either
 adopt a daemon already serving that server (one you started by hand) or spawn
-`omnigent host --server <url>`. **Allow Once** connects this time and re-prompts
+`pantheon host --server <url>`. **Allow Once** connects this time and re-prompts
 next time; **Always Allow** records the origin in `settings.json`
 (`allowed_hosting_origins`) so later connects skip the prompt. `stop` is
 fail-safe and needs no confirmation. The same bridge exposes `stop` / `restart`.
 
 Status is read live (host connected = a live daemon process **and** an online
 host tunnel; the shell never caches it). The host surface goes through the JS
-bridge — `window.omnigentDesktop` → `getHostStatus` / `getHostIdentity` /
+bridge — `window.pantheonDesktop` → `getHostStatus` / `getHostIdentity` /
 `onHostStatusChanged` (read + live) and `controlHost` (start/stop/restart),
 typed in [`../src/lib/nativeBridge.ts`](../src/lib/nativeBridge.ts) and gated to
 the window's **pinned origin** like the badge/notification bridge.
@@ -1379,7 +1379,7 @@ hand-add its origin to `settings.json`:
 ```
 
 (`settings.json` lives in Electron's per-user `userData` dir — on macOS,
-`~/Library/Application Support/Omnigent/settings.json`.)
+`~/Library/Application Support/Pantheon/settings.json`.)
 
 ## Multiple servers
 
@@ -1394,21 +1394,21 @@ count and notification titles are prefixed with the firing server's hostname.
 
 ## Deep links
 
-An `omnigent://<hostname>/c/<session_id>` URL opens that session on that
+An `pantheon://<hostname>/c/<session_id>` URL opens that session on that
 server in the desktop app — the way a browser deep link opens a page:
 
 ```
-omnigent://localhost:8000/c/conv_abc              → http://localhost:8000/c/conv_abc
-omnigent://my-workspace.cloud.databricks.com/c/x → https://…/omnigent/c/x
+pantheon://localhost:8000/c/conv_abc              → http://localhost:8000/c/conv_abc
+pantheon://my-workspace.cloud.databricks.com/c/x → https://…/pantheon/c/x
 ```
 
 The link names a server by **host** (with port if non-default) and carries no
 `http`/`https` — the shell infers the scheme with the same rule the setup page
 uses (`http` for loopback, `https` for a remote host), so a deep link and a
-pasted URL can never disagree. The Databricks workspace mount (`/omnigent`)
+pasted URL can never disagree. The Databricks workspace mount (`/pantheon`)
 is **not** in the link; it is server-determined and discovered the same way a
 pasted workspace URL is. v1 accepts `/c/<session_id>` and the server-home root
-`/`; other paths are ignored. `omnigent start --open-in-desktop` emits these
+`/`; other paths are ignored. `pantheon start --open-in-desktop` emits these
 links only for URLs without mount paths, query parameters, or fragments; other
 URLs stay in the browser. The CLI adds a one-time `desktop_ack=port:nonce` query
 parameter and listens on IPv4 loopback for up to five seconds. Before navigation
@@ -1448,7 +1448,7 @@ cancel an unknown-server prompt, a normal launch window opens instead.
 **Registration.** The scheme is registered two ways: the build manifest
 (`build.protocols` in `package.json`, which writes `CFBundleURLSchemes` on
 macOS, a `.desktop` `MimeType` on Linux, and registry entries on Windows) for
-packaged installs, plus a runtime `app.setAsDefaultProtocolClient("omnigent")`
+packaged installs, plus a runtime `app.setAsDefaultProtocolClient("pantheon")`
 call so `electron .` dev clicks route to the running dev instance.
 
 The decision logic (parse + window selection) is pure and unit-tested in
@@ -1459,7 +1459,7 @@ The decision logic (parse + window selection) is pure and unit-tested in
 When a conversation link opens in an ordinary browser while the desktop app is
 running, the page hands the conversation to the app instead of leaving the user
 in the browser. This is the same idea as a deep link, without the browser's
-"Open Omnigent?" prompt and without guessing whether the app is installed.
+"Open Pantheon?" prompt and without guessing whether the app is installed.
 
 **How it works.** The app listens on `127.0.0.1`, on the first free port of
 `28417`, `28418`, `28419` (several, so a taken port or a development build beside
@@ -1467,9 +1467,9 @@ the release build still gets one). The page sends
 `POST /open-conversation` with `{"conversationId": "<id>"}` to each port in turn
 until one answers; `GET /status` on the same port lets the page learn the app
 is running without opening anything. Every answer carries an
-`X-Omnigent-Desktop` header: an answer without it is another program holding
+`X-Pantheon-Desktop` header: an answer without it is another program holding
 that port, and the page moves on to the next. The app turns an accepted request into the
-`omnigent://<host>/c/<id>` link for the page's own server and queues it like any
+`pantheon://<host>/c/<id>` link for the page's own server and queues it like any
 other deep link, so window selection is exactly as described above. The app
 answers only once the page in one of its windows reports that the conversation
 is on screen (its details and its messages both loaded, for its signed-in
@@ -1507,7 +1507,7 @@ the listener trusts nothing in the request body:
 - The response has no body. Nothing about the user, the app or its sessions
   leaves the listener. For a page on a shared host the app says only that it
   knows the server by another host, never which, so the page drops its own
-  `omnigent://` link.
+  `pantheon://` link.
 - Pages inside the app's own embedded browser panes can't reach the listener:
   the shell cancels their requests to these ports, so a page an agent opens
   never steers the main window.
@@ -1524,7 +1524,7 @@ browser, because the app would open the plain conversation instead.
 
 Once the app takes the conversation, it comes to the front and the page is
 replaced by "Opening this conversation in the desktop app" with two buttons:
-**Open the desktop app** follows the conversation's `omnigent://` link, and
+**Open the desktop app** follows the conversation's `pantheon://` link, and
 **Use the browser instead** shows the conversation in the tab.
 
 Chrome additionally asks the user before a public website may contact this
@@ -1542,7 +1542,7 @@ the page's side is `web/src/lib/desktopAppHandoff.ts`.
 
 - **Runtime:** bundled Chromium (so the build is ~100+ MB, but the renderer
   matches Chrome's behavior exactly — no OS-webview quirks).
-- **Native bridge detection:** `window.omnigentDesktop` (`kind: "electron"`),
+- **Native bridge detection:** `window.pantheonDesktop` (`kind: "electron"`),
   exposed by the preload. The web-side `nativeBridge.ts` routes the badge to
   `app.setBadgeCount` and notifications to the main-process `Notification` API
   via IPC; in a plain browser it falls back to the Web Notifications path.

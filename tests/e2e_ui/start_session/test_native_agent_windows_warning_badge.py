@@ -129,7 +129,7 @@ async def _drive_windows_host_picker_warning(base_url: str, session_id: str) -> 
 
             await page.add_init_script(
                 f"""window.localStorage.setItem(
-                    "omnigent:recent-workspaces",
+                    "pantheon:recent-workspaces",
                     JSON.stringify({{ "{_HOST_ID}": ["/work/repo"] }})
                 );"""
             )

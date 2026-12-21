@@ -15,9 +15,9 @@ from typing import Any
 import psutil
 import pytest
 
-from omnigent.harnesses.claude_native import main as claude_native
-from omnigent.inner import _proc
-from omnigent.models import model_catalog_store
+from pantheon.harnesses.claude_native import main as claude_native
+from pantheon.inner import _proc
+from pantheon.models import model_catalog_store
 from tests._helpers.polling import poll_until_async
 from tests._helpers.providers import isolate_provider_resolution
 
@@ -36,7 +36,7 @@ def test_model_probe_uses_configured_auth_helper(
     for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"):
         monkeypatch.setenv(name, "ambient-credential")
     monkeypatch.setattr(
-        "omnigent.claude_launcher.resolve_claude_launch", lambda command, args: (command, args)
+        "pantheon.claude_launcher.resolve_claude_launch", lambda command, args: (command, args)
     )
     config = (
         claude_native.ClaudeNativeUcodeConfig(
@@ -69,19 +69,19 @@ async def test_catalog_runs_wrapper_bootstrap_before_discovery(
 ) -> None:
     """A bootstrap wrapper initializes managed settings before any discovery subprocess."""
     config_home = isolate_provider_resolution(monkeypatch, tmp_path / "config")
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
     for name in (
-        "OMNIGENT_CLAUDE_LAUNCHER",
-        "OMNIGENT_CLAUDE_PATH",
+        "PANTHEON_CLAUDE_LAUNCHER",
+        "PANTHEON_CLAUDE_PATH",
         "HARNESS_CLAUDE_PATH",
         "ANTHROPIC_BASE_URL",
     ):
         monkeypatch.delenv(name, raising=False)
     managed_settings = tmp_path / "managed-settings.json"
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
+        "pantheon.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (managed_settings,)
     )
     launches = tmp_path / "discovery.jsonl"
     gateway_model = "system.ai.claude-opus-5-5[1m]"
@@ -294,7 +294,7 @@ def test_stored_catalog_does_not_validate_launch_credentials(
 ) -> None:
     """Reading a catalog must not run the terminal's auth-environment validation."""
     isolate_provider_resolution(monkeypatch, tmp_path / "config")
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     config = claude_native.ClaudeNativeUcodeConfig(
         env={credential: "test-credential"}, api_key_helper="printf test-token"
     )
@@ -453,7 +453,7 @@ async def test_catalog_uses_cli_managed_picker_for_every_launch_config(
     )
     # Managed-file rows alone cannot describe the CLI's availability decisions.
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.claude_managed_model_picker",
+        "pantheon.onboarding.ambient.claude_managed_model_picker",
         lambda: (("fable", "Fable"), ("gateway-opus", "Opus")),
     )
     config = (
@@ -468,7 +468,7 @@ async def test_catalog_uses_cli_managed_picker_for_every_launch_config(
 async def test_catalog_falls_back_for_older_claude(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failure: str | None
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         json.dumps({"harness": {"claude-native": {"command": "claude-wrapper", "args": ["--"]}}})
     )
@@ -479,7 +479,7 @@ async def test_catalog_falls_back_for_older_claude(
         help_text="Available: `opus`, default, or a full model ID.",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ambient.claude_managed_model_picker",
+        "pantheon.onboarding.ambient.claude_managed_model_picker",
         lambda: (("fable", "Fable"),),
     )
     assert await claude_native.claude_model_catalog(None) == [
@@ -529,7 +529,7 @@ async def test_default_only_structured_picker_keeps_its_enabled_default(
 async def test_disabled_only_refresh_replaces_the_cached_catalog(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(claude_native, "claude_catalog_fingerprint", lambda _: "test-picker")
     model = {"value": "opus", "resolvedModel": "claude-opus-5", "displayName": "Opus 5"}
     _stub_picker(monkeypatch, [model])

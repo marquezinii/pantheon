@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.harnesses.pi_native import model_scope
+from pantheon.harnesses.pi_native import model_scope
 
 
 @pytest.mark.parametrize("bundled", [False, True])

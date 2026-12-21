@@ -311,7 +311,7 @@ export function useSidebarTeamSessions(rows: Conversation[], viewerId: string | 
               summaries.set(sessionId, {
                 ...identitySessionRow(role.active_session, id, peer.owner ?? null),
                 permission_level: peer.permission_level,
-                labels: { "omnigent.project_identity_id": role.id },
+                labels: { "pantheon.project_identity_id": role.id },
               });
           }
         }
@@ -414,7 +414,7 @@ export function useFactorySessionTeam({
   sidebar?: boolean;
 }) {
   const featureOn = useFactoryFeature();
-  const identityId = labels?.["omnigent.project_identity_id"];
+  const identityId = labels?.["pantheon.project_identity_id"];
   const enabled = featureOn && !!projectId && !!sessionId && !!identityId;
   const subscribeAccess = useCallback(
     (changed: () => void) => {

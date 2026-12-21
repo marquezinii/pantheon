@@ -31,7 +31,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.loop_responsiveness import (
     ResponsivenessProbe,
     assert_responsive,
@@ -71,7 +71,7 @@ def _slow_agent_reads(conn, cursor, statement, parameters, context, executemany)
         pass
 
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -96,7 +96,7 @@ def _openai_agents_session(
         "name": model,
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": model,
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "mock-key", "base_url": f"{mock_url}/v1"},
@@ -106,7 +106,7 @@ def _openai_agents_session(
         client.post,
         "/v1/sessions",
         bundle_files({"config.yaml": yaml.safe_dump(config).encode()}),
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     created.raise_for_status()
     session_id = created.json()["session_id"]

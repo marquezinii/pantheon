@@ -5,7 +5,7 @@
 // not exhaustive.
 
 /** Header session creates carry so server-made schedules use the viewer's timezone. */
-export const TIMEZONE_HEADER = "X-Omnigent-Timezone";
+export const TIMEZONE_HEADER = "X-Pantheon-Timezone";
 
 export function timezoneRequestHeaders(): Record<string, string> {
   return { [TIMEZONE_HEADER]: localTimezone() };

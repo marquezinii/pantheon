@@ -63,11 +63,11 @@ export function collectInboxItems(sources: InboxSource[]): InboxItem[] {
 }
 
 /** Server-owned label: epoch seconds when a host or runner disconnect interrupted the run. */
-export const RUN_INTERRUPTED_AT_LABEL_KEY = "omnigent.run_interrupted_at";
+export const RUN_INTERRUPTED_AT_LABEL_KEY = "pantheon.run_interrupted_at";
 
 /**
  * What Resume sends. Mirrors the server's automatic-recovery prompt
- * (`omnigent/session_recovery.py`), so the chat hides it as it does an automatic resume.
+ * (`pantheon/session_recovery.py`), so the chat hides it as it does an automatic resume.
  */
 export const RESUME_INTERRUPTED_RUN_PROMPT =
   "[System: session resumed]\n" +

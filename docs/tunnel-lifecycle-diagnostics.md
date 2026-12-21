@@ -36,7 +36,7 @@ closure. Retirement is captured before disconnect cleanup, so cleanup itself
 does not become the explanation.
 
 `host_ping_timeout` is emitted by the server's `_ping_loop` in
-`omnigent/server/routes/host_tunnel.py` when no host frame has arrived for more
+`pantheon/server/routes/host_tunnel.py` when no host frame has arrived for more
 than `PING_INTERVAL_S * PING_MISS_THRESHOLD` (currently 90 seconds). Any host
 frame counts as liveness, not just pongs. It records the silence, actual
 application keepalive budget, pending sends/queue, last ping/pong observations,
@@ -212,7 +212,7 @@ uv run --no-sync python - <<'PY'
 import asyncio
 import logging
 import time
-from omnigent.util.event_loop_watchdog import monitor_event_loop
+from pantheon.util.event_loop_watchdog import monitor_event_loop
 
 handler = logging.StreamHandler()
 handler.setFormatter(logging.Formatter(
@@ -521,14 +521,14 @@ does not run the idle-shutdown drain or mark sessions intentionally stopped.
 It still depends on working session recovery, including across replicas;
 a close handshake alone does not prove that the active turn survived.
 
-Set `OMNIGENT_RUNNER_TUNNEL_RENEWAL_S` in the **runner process environment** to
+Set `PANTHEON_RUNNER_TUNNEL_RENEWAL_S` in the **runner process environment** to
 change the maximum renewal age in seconds; its default is `85800`. Jitter
 subtracts up to the smaller of five minutes or one percent of the interval.
 Set it to `0` to disable scheduled renewal while keeping ordinary reconnects.
 Negative, non-finite, and non-numeric values log a warning and use the default.
 The interval must leave room before the deployment's shortest proxy lifetime.
 
-For a disposable development runner, use `OMNIGENT_RUNNER_TUNNEL_RENEWAL_S=120`
+For a disposable development runner, use `PANTHEON_RUNNER_TUNNEL_RENEWAL_S=120`
 and keep a turn in flight across a renewal. Verify a new connection ID with
 the same process ID, completed tool output and turn, and no duplicate tool
 effects or persisted disconnect failure. The automated test also sends the
@@ -553,7 +553,7 @@ Databricks App deploys append the checked-out commit to the stamped version
 (`0.16.0.post1790000000+g1a2b3c4`, with `.dirty` when the tree has
 uncommitted or untracked non-ignored files, which only `--allow-dirty`
 permits). The stamp is written to the pyprojects and to
-`omnigent/version.py`, the constant the runtime imports, so `app_version` on
+`pantheon/version.py`, the constant the runtime imports, so `app_version` on
 every row and `version` on the server's `runner_tunnel` connected row name
 the build. The generated version is itself valid for
 `--skip-build --version <version>`.
@@ -569,7 +569,7 @@ uv run --no-sync pytest -q tests/host/test_connect.py tests/host/test_frames.py 
   tests/runner/transports/ws_tunnel/test_diagnostics.py --reruns 0
 ```
 
-For a local host check, run `omnigent host` against a disposable local server,
+For a local host check, run `pantheon host` against a disposable local server,
 record its PID, pause it with `kill -STOP "$host_pid"` for eight seconds, then
 resume it with `kill -CONT "$host_pid"`. Match `host_tunnel_health` to the
 server's `host_tunnel` by connection ID. The local loop delay should appear

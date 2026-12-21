@@ -14,9 +14,9 @@ from unittest.mock import Mock
 import pytest
 import yaml
 
-import omnigent.onboarding.harness_install as hi
-from omnigent.acp_cli_harnesses import ACP_CLI_HARNESSES
-from omnigent.harness_availability import (
+import pantheon.onboarding.harness_install as hi
+from pantheon.acp_cli_harnesses import ACP_CLI_HARNESSES
+from pantheon.harness_availability import (
     HARNESS_BINARY_MISSING,
     HARNESS_CLI_UNRESPONSIVE,
     HARNESS_NEEDS_AUTH,
@@ -24,7 +24,7 @@ from omnigent.harness_availability import (
     HARNESS_VERSION_TOO_LOW,
     HarnessAvailability,
 )
-from omnigent.onboarding.harness_readiness import (
+from pantheon.onboarding.harness_readiness import (
     _READINESS_PROBE_MAX_WORKERS,
     _binary_availability_reason,
     _databricks_credential_source,
@@ -46,7 +46,7 @@ def _isolate_cli_credentials(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
     ``GITHUB_TOKEN`` — otherwise a developer's real key would flip their verdict
     under these tests. Antigravity similarly accepts ``GEMINI_API_KEY``.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     monkeypatch.delenv("CURSOR_API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     for var in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
@@ -70,16 +70,16 @@ def _isolate_cli_credentials(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
         "DATABRICKS_CONFIG_FILE",
     ):
         monkeypatch.delenv(var, raising=False)
-        monkeypatch.delenv(f"OMNIGENT_{var}", raising=False)
+        monkeypatch.delenv(f"PANTHEON_{var}", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))  # ~/.databrickscfg, gcloud ADC, …
     # OpenCode readiness keys off its provider env vars, including the AWS
     # credential-chain variables that autoload Bedrock.
-    import omnigent.onboarding.opencode_auth as _oc
+    import pantheon.onboarding.opencode_auth as _oc
 
     for _provider_id, _label, var in _oc._ENV_PROVIDER_VARS:
         monkeypatch.delenv(var, raising=False)
-    import omnigent.onboarding.databricks_config as _dbc
-    from omnigent.onboarding import ambient as _ambient
+    import pantheon.onboarding.databricks_config as _dbc
+    from pantheon.onboarding import ambient as _ambient
 
     monkeypatch.setattr(_ambient, "_claude_login_detected", lambda: False)
     monkeypatch.setattr(
@@ -95,22 +95,22 @@ def _isolate_cli_credentials(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
     # resolution does (``effective_config_with_detected``); stub the live
     # detector so a developer's real env keys / CLI logins / local Ollama
     # can't flip these verdicts (tests inject detections explicitly).
-    import omnigent.onboarding.detected as _detected
+    import pantheon.onboarding.detected as _detected
 
     monkeypatch.setattr(_detected, "detect_providers", list)
     # Copilot also accepts a ``gh auth login`` session as a token, so a developer's
     # real gh login would otherwise flip their verdict here too.
-    import omnigent.onboarding.copilot_auth as _ca
+    import pantheon.onboarding.copilot_auth as _ca
 
     monkeypatch.setattr(_ca, "gh_cli_github_token", lambda host=None: None)
     # Codex readiness resolves the binary via resolve_cli_binary, which honors
-    # an OMNIGENT_CODEX_PATH override and probes on-disk global install dirs.
+    # an PANTHEON_CODEX_PATH override and probes on-disk global install dirs.
     # Clear the override and stub the fallback dirs so a developer's real codex
     # install can't flip the binary-missing verdict these tests assert.
-    import omnigent._platform as platform
+    import pantheon._platform as platform
 
-    monkeypatch.delenv("OMNIGENT_CODEX_PATH", raising=False)
-    monkeypatch.delenv("OMNIGENT_PI_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_CODEX_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_PI_PATH", raising=False)
     monkeypatch.delenv("HARNESS_PI_PATH", raising=False)
     monkeypatch.setattr(platform, "_cli_fallback_dirs", lambda: ())
     # Native readiness also requires tmux; pin a supported one ahead of the
@@ -266,7 +266,7 @@ def test_cli_harness_configured_only_when_binary_installed(
     assert harness_is_configured(harness) is False
 
 
-@pytest.mark.parametrize("path_env", ["OMNIGENT_PI_PATH", "HARNESS_PI_PATH"])
+@pytest.mark.parametrize("path_env", ["PANTHEON_PI_PATH", "HARNESS_PI_PATH"])
 @pytest.mark.parametrize(
     ("path_version", "selected_version", "expected"),
     [
@@ -326,9 +326,9 @@ def test_opencode_skip_version_check_admits_newer_cli(
 ) -> None:
     """The skip env var only waives the range; a missing CLI is still missing."""
     if skip_env is None:
-        monkeypatch.delenv("OMNIGENT_OPENCODE_SKIP_VERSION_CHECK", raising=False)
+        monkeypatch.delenv("PANTHEON_OPENCODE_SKIP_VERSION_CHECK", raising=False)
     else:
-        monkeypatch.setenv("OMNIGENT_OPENCODE_SKIP_VERSION_CHECK", skip_env)
+        monkeypatch.setenv("PANTHEON_OPENCODE_SKIP_VERSION_CHECK", skip_env)
     monkeypatch.setattr(hi.shutil, "which", lambda name: binary)
 
     def version_probe(argv: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -347,10 +347,10 @@ def test_unanswered_pi_version_probe_is_not_reported_as_outdated(
     launcher = bindir / "pi"
     launcher.write_text("#!/bin/sh\nprintf 'Workspace URL > '\nexec sleep 600\n")
     launcher.chmod(0o755)
-    monkeypatch.delenv("OMNIGENT_PI_PATH", raising=False)
+    monkeypatch.delenv("PANTHEON_PI_PATH", raising=False)
     monkeypatch.delenv("HARNESS_PI_PATH", raising=False)
     monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
-    monkeypatch.setattr("omnigent.onboarding.harness_readiness.READINESS_CLI_PROBE_TIMEOUT_S", 2.0)
+    monkeypatch.setattr("pantheon.onboarding.harness_readiness.READINESS_CLI_PROBE_TIMEOUT_S", 2.0)
 
     assert hi.harness_cli_binary(hi.PI_KEY) == str(launcher)
     result = configured_harness_map()
@@ -387,7 +387,7 @@ def test_auth_aware_native_harness_needs_auth_when_installed_not_signed_in(
     _all_clis_installed(monkeypatch)
     # claude: no provider configured AND `claude auth status` not-logged-in.
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: False
+        "pantheon.onboarding.harness_readiness._family_provider_configured", lambda _h: False
     )
     monkeypatch.setattr(hi, "harness_cli_logged_in", lambda key, **_kw: False)
     result = configured_harness_map()
@@ -397,7 +397,7 @@ def test_auth_aware_native_harness_needs_auth_when_installed_not_signed_in(
 def test_opencode_ready_without_provider_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     """An installed OpenCode is launchable with no credential: its free models need none."""
     _all_clis_installed(monkeypatch)
-    import omnigent.onboarding.opencode_auth as oc
+    import pantheon.onboarding.opencode_auth as oc
 
     monkeypatch.setattr(
         oc,
@@ -444,7 +444,7 @@ def test_opencode_ready_via_aws_credential_env_without_stored_login(
 def test_claude_ready_via_configured_provider_without_cli_login(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Claude with an omnigent provider (API key) but NO CLI login reads ready.
+    """Claude with an pantheon provider (API key) but NO CLI login reads ready.
 
     A user who set an ANTHROPIC API key (a ``key``-kind provider) must go green
     even though ``claude auth status`` — the subscription login — reports
@@ -453,7 +453,7 @@ def test_claude_ready_via_configured_provider_without_cli_login(
     """
     _all_clis_installed(monkeypatch)
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: True
+        "pantheon.onboarding.harness_readiness._family_provider_configured", lambda _h: True
     )
 
     def _must_not_probe(key: str, **_kw: object) -> bool:
@@ -475,8 +475,8 @@ def test_family_provider_configured_excludes_subscription(
     and mask a genuine "installed but no key" state. Only non-subscription kinds
     (key/gateway/…) satisfy the provider check.
     """
-    import omnigent.onboarding.harness_readiness as hrmod
-    from omnigent.onboarding.provider_config import KEY_KIND, SUBSCRIPTION_KIND
+    import pantheon.onboarding.harness_readiness as hrmod
+    from pantheon.onboarding.provider_config import KEY_KIND, SUBSCRIPTION_KIND
 
     class _Provider:
         def __init__(self, kind: str) -> None:
@@ -486,19 +486,19 @@ def test_family_provider_configured_excludes_subscription(
             self.families: dict[str, object] = {}
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness.default_provider_for_harness",
+        "pantheon.onboarding.harness_readiness.default_provider_for_harness",
         lambda _cfg, _h: _Provider(SUBSCRIPTION_KIND),
     )
     assert hrmod._family_provider_configured("claude-native") is False
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness.default_provider_for_harness",
+        "pantheon.onboarding.harness_readiness.default_provider_for_harness",
         lambda _cfg, _h: _Provider(KEY_KIND),
     )
     assert hrmod._family_provider_configured("claude-native") is True
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness.default_provider_for_harness",
+        "pantheon.onboarding.harness_readiness.default_provider_for_harness",
         lambda _cfg, _h: None,
     )
     assert hrmod._family_provider_configured("claude-native") is False
@@ -577,7 +577,7 @@ def test_configured_harness_map_covers_all_spellings(
         # Kimi Code CLI + alias.
         "kimi",
         "kimi-code",
-        # Native Kimi (``omnigent kimi``) — gates on the kimi CLI.
+        # Native Kimi (``pantheon kimi``) — gates on the kimi CLI.
         "kimi-native",
         "native-kimi",
         # Native Antigravity (agy) CLI-wrapping harness, both spellings and aliases.
@@ -693,7 +693,7 @@ def test_copilot_ready_via_gh_cli_login_without_stored_token(
     holds — and on macOS ``gh`` keeps it in the keychain, where the Copilot CLI
     (which only reads ``oauth_token`` out of ``hosts.yml``) can't see it.
     """
-    import omnigent.onboarding.copilot_auth as _ca
+    import pantheon.onboarding.copilot_auth as _ca
 
     _all_clis_installed(monkeypatch)
     assert configured_harness_map()["copilot"] is False
@@ -748,7 +748,7 @@ def test_copilot_ready_via_databricks_workspace_profile(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A credentialed Databricks profile lets a spec route copilot through the gateway."""
-    import omnigent.onboarding.databricks_config as _dbc
+    import pantheon.onboarding.databricks_config as _dbc
 
     _all_clis_installed(monkeypatch)
     assert configured_harness_map()["copilot"] is False
@@ -774,12 +774,12 @@ def test_configured_harness_map_all_true_with_clis(
     onboarding, and the generic ACP harness (config-gated) by a registered agent
     — so nothing is reported unconfigured.
     """
-    import omnigent.onboarding.gemini_auth as _ga
-    import omnigent.onboarding.kimi_auth as _ka
+    import pantheon.onboarding.gemini_auth as _ga
+    import pantheon.onboarding.kimi_auth as _ka
 
     _all_clis_installed(monkeypatch)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._codex_auth_unavailable_reason",
+        "pantheon.harnesses.codex_native.main._codex_auth_unavailable_reason",
         lambda: None,
     )
     monkeypatch.setenv("CURSOR_API_KEY", "crsr_ready")
@@ -791,15 +791,15 @@ def test_configured_harness_map_all_true_with_clis(
     # claude / pi are auth-aware on the credential axis now: satisfy the provider
     # check deterministically (don't depend on the dev machine's real config).
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: True
+        "pantheon.onboarding.harness_readiness._family_provider_configured", lambda _h: True
     )
     # genie (binary + onboarding gated) reads its own config.
-    monkeypatch.setattr("omnigent.onboarding.harness_install.genie_onboarded", lambda: True)
+    monkeypatch.setattr("pantheon.onboarding.harness_install.genie_onboarded", lambda: True)
     # Supply a real entry so generic and per-slug ACP readiness are true.
-    from omnigent.onboarding.acp_auth import AcpAgentEntry
+    from pantheon.onboarding.acp_auth import AcpAgentEntry
 
     monkeypatch.setattr(
-        "omnigent.onboarding.acp_auth.acp_agents",
+        "pantheon.onboarding.acp_auth.acp_agents",
         lambda config=None: [AcpAgentEntry(slug="traex", name="TraeX", command="traex acp serve")],
     )
     # antigravity (SDK) needs a visible Gemini credential (not the openai
@@ -845,7 +845,7 @@ def test_configured_harness_map_omits_acp_slugs_for_malformed_config(
     _no_clis_installed(monkeypatch)
     (tmp_path / "config.yaml").write_text(
         yaml.safe_dump(
-            {"acp": {"agents": [{"name": "X", "command": "y", "omnigent_mcp": "nope"}]}}
+            {"acp": {"agents": [{"name": "X", "command": "y", "pantheon_mcp": "nope"}]}}
         )
     )
     result = configured_harness_map()
@@ -873,7 +873,7 @@ def test_malformed_acp_config_does_not_log_secret_value(
             }
         )
     )
-    with caplog.at_level(logging.DEBUG, logger="omnigent.onboarding.harness_readiness"):
+    with caplog.at_level(logging.DEBUG, logger="pantheon.onboarding.harness_readiness"):
         result = configured_harness_map()
     assert result["acp"] is False
     assert "acp:traex" not in result
@@ -893,7 +893,7 @@ def test_configured_harness_map_probes_codex_readiness_once(
         return "needs-auth"
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._codex_auth_unavailable_reason",
+        "pantheon.harnesses.codex_native.main._codex_auth_unavailable_reason",
         _codex_reason,
     )
 
@@ -911,10 +911,10 @@ def test_genie_readiness_never_shares_the_codex_probe(monkeypatch: pytest.Monkey
     The readiness map caches every codex-family spelling under one key probed
     with whichever spelling it meets first, so genie must stay out of it.
     """
-    from omnigent.onboarding import harness_readiness
+    from pantheon.onboarding import harness_readiness
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._codex_auth_unavailable_reason",
+        "pantheon.harnesses.codex_native.main._codex_auth_unavailable_reason",
         lambda: None,
     )
     monkeypatch.setattr(
@@ -949,11 +949,11 @@ def test_genie_picker_readiness_follows_genie_onboarding(
 ) -> None:
     """An installed genie reads ready once its own onboarding chose a provider.
 
-    An Omnigent provider does not count: genie never uses one.
+    An Pantheon provider does not count: genie never uses one.
     """
     import yaml
 
-    from omnigent.onboarding import harness_readiness
+    from pantheon.onboarding import harness_readiness
 
     monkeypatch.setattr(harness_readiness, "_binary_availability_reason", lambda key: True)
     (tmp_path / "config.yaml").write_text(
@@ -974,7 +974,7 @@ def test_genie_picker_readiness_follows_genie_onboarding(
 def test_genie_readiness_honors_the_genie_path_override(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, override: bool, expected: object
 ) -> None:
-    """A genie selected with ``OMNIGENT_GENIE_PATH`` off ``PATH`` reads ready."""
+    """A genie selected with ``PANTHEON_GENIE_PATH`` off ``PATH`` reads ready."""
     genie = tmp_path / "opt" / "genie"
     genie.parent.mkdir()
     genie.write_text("#!/bin/sh\n")
@@ -986,9 +986,9 @@ def test_genie_readiness_honors_the_genie_path_override(
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "home")
     monkeypatch.delenv("HARNESS_GENIE_PATH", raising=False)
     if override:
-        monkeypatch.setenv("OMNIGENT_GENIE_PATH", str(genie))
+        monkeypatch.setenv("PANTHEON_GENIE_PATH", str(genie))
     else:
-        monkeypatch.delenv("OMNIGENT_GENIE_PATH", raising=False)
+        monkeypatch.delenv("PANTHEON_GENIE_PATH", raising=False)
     genie_home = tmp_path / "genie-home"
     genie_home.mkdir()
     (genie_home / "config.toml").write_text('model_provider = "databricks"\n')
@@ -1008,7 +1008,7 @@ def test_genie_quick_probe_agrees_with_picker_map(
     "binary-missing", every tick looked like a fresh install and forced a
     full readiness refresh.
     """
-    from omnigent.onboarding import harness_readiness
+    from pantheon.onboarding import harness_readiness
 
     monkeypatch.setattr(
         harness_readiness,
@@ -1023,7 +1023,7 @@ def test_configured_harness_map_runs_independent_probes_concurrently(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Independent readiness probes overlap without duplicating aliases."""
-    import omnigent.onboarding.harness_readiness as readiness
+    import pantheon.onboarding.harness_readiness as readiness
 
     executor = Mock(wraps=readiness.ThreadPoolExecutor)
     monkeypatch.setattr(readiness, "ThreadPoolExecutor", executor)
@@ -1050,12 +1050,12 @@ def test_configured_harness_map_runs_independent_probes_concurrently(
         return canonical != "claude-native"
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._harness_availability",
+        "pantheon.onboarding.harness_readiness._harness_availability",
         _availability,
     )
     # tmux shares the pool; its subprocess latency must not hold a probe slot.
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness.tmux_unavailable_reason", lambda: None
+        "pantheon.onboarding.harness_readiness.tmux_unavailable_reason", lambda: None
     )
 
     result = configured_harness_map()
@@ -1084,7 +1084,7 @@ def test_kimi_readiness_keys_off_binary_and_credential(
     (``kimi_auth_configured``). The alias ``kimi-code`` resolves to the same
     verdict via canonicalization.
     """
-    import omnigent.onboarding.kimi_auth as _ka
+    import pantheon.onboarding.kimi_auth as _ka
 
     # No binary → not configured regardless of credential.
     _no_clis_installed(monkeypatch)
@@ -1221,7 +1221,7 @@ def test_antigravity_native_requires_credential(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``antigravity-native`` needs both the ``agy`` binary and a credential."""
-    import omnigent.onboarding.gemini_auth as _ga
+    import pantheon.onboarding.gemini_auth as _ga
 
     _all_clis_installed(monkeypatch)
     # Binary installed but no credential → not ready.
@@ -1238,7 +1238,7 @@ def test_unanswered_version_probe_still_requires_antigravity_credential(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A missing credential blocks even when the ``agy --version`` probe times out."""
-    import omnigent.onboarding.gemini_auth as _ga
+    import pantheon.onboarding.gemini_auth as _ga
 
     _all_clis_installed(monkeypatch)
     answered_run = hi.run_isolated
@@ -1262,7 +1262,7 @@ def test_claude_ready_via_managed_gateway_without_provider_or_cli_login(
 ) -> None:
     """Claude reads ready from its own managed-settings gateway alone.
 
-    The enterprise state (a Claude setup): nothing in omnigent's
+    The enterprise state (a Claude setup): nothing in pantheon's
     config, no subscription login the probe can see, but Claude Code's managed
     settings pin a Unity Gateway + apiKeyHelper and the CLI applies them itself.
     This is the exact "Claude Code isn't configured on <host>" dead end — the
@@ -1270,11 +1270,11 @@ def test_claude_ready_via_managed_gateway_without_provider_or_cli_login(
     """
     import json
 
-    from omnigent.onboarding import ambient
+    from pantheon.onboarding import ambient
 
     _all_clis_installed(monkeypatch)
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: False
+        "pantheon.onboarding.harness_readiness._family_provider_configured", lambda _h: False
     )
     # The subprocess probe stays broken; readiness must not depend on it.
     monkeypatch.setattr(hi, "harness_cli_logged_in", lambda key, **_kw: False)
@@ -1304,11 +1304,11 @@ def test_claude_needs_auth_without_gateway_provider_or_login(
     Guards the structural check from going green on nothing: an absent settings
     file must not credit a credential that isn't there.
     """
-    from omnigent.onboarding import ambient
+    from pantheon.onboarding import ambient
 
     _all_clis_installed(monkeypatch)
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: False
+        "pantheon.onboarding.harness_readiness._family_provider_configured", lambda _h: False
     )
     monkeypatch.setattr(hi, "harness_cli_logged_in", lambda key, **_kw: False)
     monkeypatch.setattr(ambient, "CLAUDE_CODE_MANAGED_SETTINGS_PATHS", (tmp_path / "absent.json",))
@@ -1348,7 +1348,7 @@ def test_sdk_harness_ready_via_configured_provider(
     """A configured family provider entry alone makes the SDK harnesses ready."""
     _no_clis_installed(monkeypatch)
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: True
+        "pantheon.onboarding.harness_readiness._family_provider_configured", lambda _h: True
     )
     result = configured_harness_map()
     assert result["claude-sdk"] is True
@@ -1378,7 +1378,7 @@ def test_claude_sdk_ready_via_claude_code_login(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Claude Code's own login serves claude-sdk (the SDK drives that CLI)."""
-    from omnigent.onboarding import ambient
+    from pantheon.onboarding import ambient
 
     _no_clis_installed(monkeypatch)
     monkeypatch.setattr(ambient, "_claude_login_detected", lambda: True)
@@ -1393,7 +1393,7 @@ def test_claude_sdk_ready_via_managed_gateway(
     """Claude Code's managed-settings gateway alone makes claude-sdk ready."""
     import json
 
-    from omnigent.onboarding import ambient
+    from pantheon.onboarding import ambient
 
     _no_clis_installed(monkeypatch)
     settings = tmp_path / "managed-settings.json"
@@ -1423,7 +1423,7 @@ def test_sdk_harness_ready_via_databricks_workspace(
     auth material, or a credentialed-profile ``DATABRICKS_CONFIG_FILE`` must
     not read ``needs-auth``.
     """
-    import omnigent.onboarding.databricks_config as dbc
+    import pantheon.onboarding.databricks_config as dbc
 
     _no_clis_installed(monkeypatch)
     default_cfg = tmp_path / "databrickscfg-default"
@@ -1606,7 +1606,7 @@ def test_sdk_provider_with_unresolved_credential_reference_is_not_a_credential(
     """
     _no_clis_installed(monkeypatch)
     monkeypatch.delenv("MISSING_READINESS_TEST_KEY", raising=False)
-    monkeypatch.delenv("OMNIGENT_MISSING_READINESS_TEST_KEY", raising=False)
+    monkeypatch.delenv("PANTHEON_MISSING_READINESS_TEST_KEY", raising=False)
     entry: dict[str, object] = {
         "kind": "key",
         family: {
@@ -1632,8 +1632,8 @@ def test_openai_agents_ready_via_detected_local_ollama(
     local Ollama as its OpenAI-family provider, so an Ollama-only host must
     not warn ``needs-auth`` for openai-agents.
     """
-    import omnigent.onboarding.detected as detected_mod
-    from omnigent.onboarding.ambient import DetectedProvider
+    import pantheon.onboarding.detected as detected_mod
+    from pantheon.onboarding.ambient import DetectedProvider
 
     _no_clis_installed(monkeypatch)
     monkeypatch.setattr(
@@ -1665,8 +1665,8 @@ def test_codex_cli_config_provider_does_not_ready_sdk_harnesses(
     openai-family source is a codex config.toml provider must keep warning for
     openai-agents rather than report ready for a source launch would reject.
     """
-    import omnigent.onboarding.detected as detected_mod
-    from omnigent.onboarding.ambient import DetectedProvider
+    import pantheon.onboarding.detected as detected_mod
+    from pantheon.onboarding.ambient import DetectedProvider
 
     _no_clis_installed(monkeypatch)
     monkeypatch.setattr(
@@ -1702,7 +1702,7 @@ def test_claude_native_unresolved_provider_reference_reports_needs_auth(
     _all_clis_installed(monkeypatch)
     monkeypatch.setattr(hi, "harness_cli_logged_in", lambda _key, **_kw: False)
     monkeypatch.delenv("MISSING_READINESS_TEST_KEY", raising=False)
-    monkeypatch.delenv("OMNIGENT_MISSING_READINESS_TEST_KEY", raising=False)
+    monkeypatch.delenv("PANTHEON_MISSING_READINESS_TEST_KEY", raising=False)
     (tmp_path / "config.yaml").write_text(
         yaml.safe_dump(
             {
@@ -1737,7 +1737,7 @@ def test_malformed_databricks_config_contents_never_reach_logs(
     import importlib
     import logging
 
-    import omnigent.onboarding.databricks_config as dbc
+    import pantheon.onboarding.databricks_config as dbc
 
     _no_clis_installed(monkeypatch)
     secret = "dapi-super-secret-value"
@@ -1774,7 +1774,7 @@ def test_list_databricks_profiles_malformed_contents_never_reach_logs(
     import importlib
     import logging
 
-    import omnigent.onboarding.databricks_config as dbc
+    import pantheon.onboarding.databricks_config as dbc
 
     secret = "dapi-super-secret-value"
     # A token line before any section header makes configparser raise a
@@ -1838,7 +1838,7 @@ def test_databricks_uncredentialed_profile_is_not_a_credential(
     still read ``needs-auth``. Applies to both the ``DATABRICKS_CONFIG_FILE``
     override and the default ``~/.databrickscfg``.
     """
-    import omnigent.onboarding.databricks_config as dbc
+    import pantheon.onboarding.databricks_config as dbc
 
     _no_clis_installed(monkeypatch)
     config_file = tmp_path / "databrickscfg-uncredentialed"
@@ -1869,7 +1869,7 @@ def test_antigravity_sdk_readiness_keys_off_gemini_credential(
     _no_clis_installed(monkeypatch)
     monkeypatch.setenv("OPENAI_API_KEY", "test-openai-key")
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_readiness._family_provider_configured", lambda _h: True
+        "pantheon.onboarding.harness_readiness._family_provider_configured", lambda _h: True
     )
     assert configured_harness_map()["antigravity"] == "needs-auth"
 

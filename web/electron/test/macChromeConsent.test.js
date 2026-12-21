@@ -9,7 +9,7 @@ const path = require("node:path");
 
 const { createMacChromeConsent, macChromeConsentDialog } = require("../src/macChromeConsent");
 
-const SERVER = "https://omnigent.example.com";
+const SERVER = "https://pantheon.example.com";
 
 function setup(answers = [], { now } = {}) {
   const file = path.join(
@@ -108,7 +108,7 @@ describe("macChromeConsent", () => {
     assert.deepEqual(options.buttons, ["Allow", "Don't Allow"]);
     assert.equal(options.defaultId, 1);
     assert.equal(options.cancelId, 1);
-    assert.match(options.detail, /"T" \(session s1\) on https:\/\/omnigent\.example\.com/);
+    assert.match(options.detail, /"T" \(session s1\) on https:\/\/pantheon\.example\.com/);
   });
 
   it("brings a hidden or minimized window to the front, and bounces the Dock until answered", async () => {

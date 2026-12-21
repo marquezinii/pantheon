@@ -17,16 +17,16 @@ import pytest
 from connectrpc.code import Code
 from connectrpc.errors import ConnectError
 
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import (
+from pantheon.api.workspace.v1alpha1.workspace_pb2 import (
     COMPARISON_KIND_LAST_COMMIT,
     Comparison,
     ListWorkingCopyChangesRequest,
     ReadComparisonPatchRequest,
 )
-from omnigent.host.workspace_git import comparison, comparison_patch, snapshots
-from omnigent.host.workspace_git.comparison_patch import read_comparison_patch
-from omnigent.host.workspace_git.runner import GitRepository
-from omnigent.host.workspace_git.working_copy import list_working_copy_changes
+from pantheon.host.workspace_git import comparison, comparison_patch, snapshots
+from pantheon.host.workspace_git.comparison_patch import read_comparison_patch
+from pantheon.host.workspace_git.runner import GitRepository
+from pantheon.host.workspace_git.working_copy import list_working_copy_changes
 from tests._helpers.polling import poll_until_async
 from tests.host.test_workspace_git_runner import _git, _repository
 from tests.host.test_workspace_snapshot_comparison import snapshots_on  # noqa: F401

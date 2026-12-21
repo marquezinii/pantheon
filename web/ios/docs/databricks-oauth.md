@@ -1,6 +1,6 @@
 # Databricks OAuth on iOS
 
-Workspace-hosted Omnigent uses native OAuth, Keychain credentials, and session-cookie
+Workspace-hosted Pantheon uses native OAuth, Keychain credentials, and session-cookie
 bootstrap before loading its WebView. Each workspace context has an isolated,
 persistent WebKit data store. Databricks Apps keep inline platform sign-in. Other
 servers follow [OIDC sign-in](../README.md#oidc-sign-in), which reuses the same
@@ -13,13 +13,13 @@ recovery; explicit sign-out clears only the selected workspace's local state.
 
 ## Build configuration
 
-Set these user-defined build settings on the **Omnigent** target in Xcode, or
+Set these user-defined build settings on the **Pantheon** target in Xcode, or
 pass them to `xcodebuild`. Both Debug and Release expose them in the processed
 Info.plist.
 
 | Build setting                   | Default                                        | Purpose                                                                                                                 |
 | ------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `DATABRICKS_OAUTH_CLIENT_ID`    | `omnigent`                                     | Public OAuth client ID. Override for a different registered client; empty or unresolved values are rejected at sign-in. |
+| `DATABRICKS_OAUTH_CLIENT_ID`    | `pantheon`                                     | Public OAuth client ID. Override for a different registered client; empty or unresolved values are rejected at sign-in. |
 | `DATABRICKS_OAUTH_REDIRECT_URL` | `https://login.databricks.com/mobile-redirect` | The exact HTTPS callback registered with that client.                                                                   |
 
 These are public configuration, not secrets. Never configure a client secret in
@@ -29,16 +29,16 @@ use HTTPS on the default port, and contain no credentials, query, or fragment.
 For example, from `web/ios`:
 
 ```sh
-xcodebuild build -project Omnigent.xcodeproj -scheme Omnigent \
+xcodebuild build -project Pantheon.xcodeproj -scheme Pantheon \
   -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.5' \
-  -derivedDataPath /tmp/omnigent-oauth-config-check \
+  -derivedDataPath /tmp/pantheon-oauth-config-check \
   DATABRICKS_OAUTH_CLIENT_ID=your-public-client-id \
   DATABRICKS_OAUTH_REDIRECT_URL=https://login.databricks.com/mobile-redirect
 
 plutil -extract DatabricksOAuthClientID raw \
-  /tmp/omnigent-oauth-config-check/Build/Products/Debug-iphonesimulator/Omnigent.app/Info.plist
+  /tmp/pantheon-oauth-config-check/Build/Products/Debug-iphonesimulator/Pantheon.app/Info.plist
 plutil -extract DatabricksOAuthRedirectURL raw \
-  /tmp/omnigent-oauth-config-check/Build/Products/Debug-iphonesimulator/Omnigent.app/Info.plist
+  /tmp/pantheon-oauth-config-check/Build/Products/Debug-iphonesimulator/Pantheon.app/Info.plist
 ```
 
 The default client ID and redirect URL are set in the target's Debug and Release
@@ -49,9 +49,9 @@ settings explicitly to the build command or change the target's build configurat
 ## HTTPS callback association
 
 The browser uses `ASWebAuthenticationSession.Callback.https(host:path:)`, not
-`callbackURLScheme: "https"` or the `omnigent://` conversation-link handler.
+`callbackURLScheme: "https"` or the `pantheon://` conversation-link handler.
 
-The app's `Omnigent/Omnigent.entitlements` declares
+The app's `Pantheon/Pantheon.entitlements` declares
 `webcredentials:login.databricks.com` for the default redirect. Before real
 sign-in can complete:
 
@@ -199,7 +199,7 @@ These are client validation rules; verify the deployment's actual cookie-setting
 redirect chain during integration.
 
 On each return to the foreground, a present `DBAUTH` cookie is checked with one
-`GET <workspace>/omnigent/v1/me` (keeping `o`, no redirects followed). A 401 or a
+`GET <workspace>/pantheon/v1/me` (keeping `o`, no redirects followed). A 401 or a
 redirect to a sign-in path runs the same silent recovery; a 403 shows the
 permission error. Network failures, timeouts, and other answers keep the session.
 
@@ -244,7 +244,7 @@ Accepting it preserves the return page; cancelling quietly returns to setup.
 
 **Sign Out of Workspace** is available in the native server menu, which stays
 reachable for workspace connections. Trusted workspace pages can also call
-`window.omnigentNative.signOut()`. That capability is not exposed for other server
+`window.pantheonNative.signOut()`. That capability is not exposed for other server
 types. Same-context logout navigation (`/auth/logout`, `/logout`, or an explicit
 `/login.html?logout=1`) is handled as local sign-out, not as a session-expiry loop.
 
@@ -295,7 +295,7 @@ are authorized to access:
 1. Build with a registered public client ID; verify the processed Info.plist and
    associated-domain provisioning for the exact bundle ID.
 2. Connect to a workspace URL, including `o` where required. Complete the system
-   auth sheet and confirm the intended Omnigent page and API access work.
+   auth sheet and confirm the intended Pantheon page and API access work.
 3. Relaunch and verify it reconnects without another browser prompt while the
    grant remains valid.
 4. Connect to a second workspace (including a different `o` on the same host).

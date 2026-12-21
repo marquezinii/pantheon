@@ -1,6 +1,6 @@
-"""E2E: ``omnigent run`` waits out a rate-limited runner launch on this machine's host.
+"""E2E: ``pantheon run`` waits out a rate-limited runner launch on this machine's host.
 
-``omnigent run <agent.yaml> --server <url> -p TEXT`` uploads the agent as a session
+``pantheon run <agent.yaml> --server <url> -p TEXT`` uploads the agent as a session
 and has the server launch a runner on this machine's host daemon
 (``POST /v1/hosts/{id}/runners``). It then polls ``GET /v1/runners/{id}/status``
 until the runner's tunnel is up. When the server, or a proxy in front of it, rate
@@ -8,7 +8,7 @@ limits those requests with HTTP 429, the run must wait the limit out, honoring
 ``Retry-After``, and then answer. It must not fail on the first 429 and tell the user
 to stop their host processes.
 
-The test runs a real ``omnigent host`` and the real ``omnigent run`` CLI in one
+The test runs a real ``pantheon host`` and the real ``pantheon run`` CLI in one
 isolated home, so the CLI treats that host as this machine's. Both reach the e2e
 ``live_server`` only through a real TCP proxy. The proxy forwards each plain HTTP
 request with ``Connection: close``, so it sees every request head, and pipes WebSocket
@@ -55,7 +55,7 @@ _LAUNCH = ("POST", re.compile(r"/v1/hosts/[^/?\s]+/runners"))
 _STATUS = ("GET", re.compile(r"/v1/runners/[^/?\s]+/status"))
 _RETRY_LINE = re.compile(r"Rate limited by the server; retrying in \d+ s\.")
 _STALE_HOST_HINT = "stale host processes may be the cause"
-_CLI = [sys.executable, "-c", "from omnigent.cli import main\n\nmain()\n"]
+_CLI = [sys.executable, "-c", "from pantheon.cli import main\n\nmain()\n"]
 _CONNECTION_HEADERS = re.compile(
     rb"^(connection|keep-alive):[^\r\n]*\r\n", re.IGNORECASE | re.MULTILINE
 )

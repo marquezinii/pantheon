@@ -41,13 +41,13 @@ from playwright.sync_api import Page, Route, expect
 
 # Repository the SOURCE session records. The dialog must prefill from it, and
 # the fork request must carry it back composed with its branch.
-_SOURCE_REPO_URL = "https://github.com/omnigent-ai/fixture-repo"
+_SOURCE_REPO_URL = "https://github.com/marquezinii/fixture-repo"
 _SOURCE_REPO_BRANCH = "release-9.9"
 _SOURCE_REPO = f"{_SOURCE_REPO_URL}#{_SOURCE_REPO_BRANCH}"
 
 # Server label recording that repository (the server's MANAGED_REPO_LABEL_KEY,
 # mirrored in the web bundle as SANDBOX_REPO_LABEL_KEY).
-_SANDBOX_REPO_LABEL_KEY = "omnigent.sandbox.repo"
+_SANDBOX_REPO_LABEL_KEY = "pantheon.sandbox.repo"
 
 # In-sandbox workspace path a managed session carries. Its presence is what
 # makes the dialog treat the source as a *coding* source and render the host

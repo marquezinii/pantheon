@@ -334,16 +334,16 @@ def test_check_bubblewrap_missing_no_pkg_manager_warns_generically(
 @pytest.mark.parametrize(
     ("args", "target"),
     [
-        ("", "omnigent[databricks]"),
-        ("--version 1.2.3", "omnigent[databricks]==1.2.3"),
-        ("--repo https://github.com/o/r", "omnigent[databricks] @ git+https://github.com/o/r"),
-        ("--extra databricks", "omnigent[databricks]"),
-        ("--extra foo,databricks", "omnigent[foo,databricks]"),
-        ("--extra foo,bar --extra baz", "omnigent[databricks,foo,bar,baz]"),
-        ("--no-databricks", "omnigent"),
-        ("--no-databricks --extra antigravity", "omnigent[antigravity]"),
-        ("--extra antigravity --no-databricks", "omnigent[antigravity]"),
-        ("--no-databricks --extra databricks", "omnigent[databricks]"),
+        ("", "pantheon[databricks]"),
+        ("--version 1.2.3", "pantheon[databricks]==1.2.3"),
+        ("--repo https://github.com/o/r", "pantheon[databricks] @ git+https://github.com/o/r"),
+        ("--extra databricks", "pantheon[databricks]"),
+        ("--extra foo,databricks", "pantheon[foo,databricks]"),
+        ("--extra foo,bar --extra baz", "pantheon[databricks,foo,bar,baz]"),
+        ("--no-databricks", "pantheon"),
+        ("--no-databricks --extra antigravity", "pantheon[antigravity]"),
+        ("--extra antigravity --no-databricks", "pantheon[antigravity]"),
+        ("--no-databricks --extra databricks", "pantheon[databricks]"),
     ],
 )
 @pytest.mark.parametrize(
@@ -374,7 +374,7 @@ def test_install_target_selects_extras_and_python(
         uv() {{ printf 'arg=%s\\n' "$@"; }}
         parse_args {args}
         normalize_repo_url
-        install_omnigent
+        install_pantheon
         """,
     )
     assert r.returncode == 0, r.stderr
@@ -455,12 +455,12 @@ def test_install_databricks_cli(
         NON_INTERACTIVE=true
         ensure_databricks_cli "$TEST_BIN_DIR"
         "$TEST_BIN_DIR/databricks" auth login --help
-        printf 'owner=%s\\n' "$OMNIGENT_LEDGER_DEP_DATABRICKS"
+        printf 'owner=%s\\n' "$PANTHEON_LEDGER_DEP_DATABRICKS"
         """,
         env=databricks_env,
     )
     assert r.returncode == 0, r.stderr
-    assert "owner=omnigent" in r.stdout
+    assert "owner=pantheon" in r.stdout
     curl_args = Path(databricks_env["TEST_CURL_LOG"]).read_text().splitlines()
     assert curl_args[:3] == [
         "-fsSL",
@@ -538,15 +538,15 @@ def test_main_requires_selected_dependencies_before_reporting_success(
     lib: Path, databricks_env: dict[str, str], args: str, download_fails: bool
 ) -> None:
     bindir = Path(databricks_env["TEST_BIN_DIR"])
-    omnigent = bindir / "omnigent"
-    omnigent.write_text(
+    pantheon = bindir / "pantheon"
+    pantheon.write_text(
         '#!/bin/sh\nif [ "$*" = "_internal write-ledger --from-env" ]; then\n'
         '  command -v databricks > "$TEST_LEDGER"\n'
-        '  printf "%s\\n" "$OMNIGENT_LEDGER_DEP_DATABRICKS" >> "$TEST_LEDGER"\n'
+        '  printf "%s\\n" "$PANTHEON_LEDGER_DEP_DATABRICKS" >> "$TEST_LEDGER"\n'
         "fi\n"
     )
-    omnigent.chmod(0o755)
-    (bindir / "omni").symlink_to(omnigent)
+    pantheon.chmod(0o755)
+    (bindir / "omni").symlink_to(pantheon)
     fault = "curl() { return 22; }" if download_fails else ""
     r = run(
         lib,
@@ -583,6 +583,6 @@ def test_main_requires_selected_dependencies_before_reporting_success(
             assert not (bindir / "databricks").exists()
             assert "Databricks" not in r.stdout
         else:
-            assert ledger.read_text().splitlines() == [str(bindir / "databricks"), "omnigent"]
-        assert "Omnigent installed successfully" in r.stdout
+            assert ledger.read_text().splitlines() == [str(bindir / "databricks"), "pantheon"]
+        assert "Pantheon installed successfully" in r.stdout
         assert f'PATH="{bindir}:$PATH"' in r.stdout

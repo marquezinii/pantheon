@@ -1,13 +1,13 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: omnigent
+  name: pantheon
 spec:
   template:
     spec:
-      serviceAccountName: omnigent
+      serviceAccountName: pantheon
       containers:
-        - name: omnigent
+        - name: pantheon
           volumeMounts:
             # The server runs as root, so the SDK reads its gateway config
             # from /root/.config/openshell/gateways/<cluster>/.
@@ -36,4 +36,4 @@ spec:
                 path: gateways/openshell/mtls/tls.key
         - name: server-config
           configMap:
-            name: omnigent-server-config
+            name: pantheon-server-config

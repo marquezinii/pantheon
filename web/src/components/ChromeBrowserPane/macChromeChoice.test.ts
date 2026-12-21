@@ -96,7 +96,7 @@ function desktop(available: { ok: boolean; reason?: string } = { ok: true }) {
     available: vi.fn(async () => available),
   } as unknown as MacChromeViewerBridge;
   // The device id is read through the desktop global, as the app reads it.
-  vi.stubGlobal("omnigentDesktop", { kind: "electron", macChrome: bridge });
+  vi.stubGlobal("pantheonDesktop", { kind: "electron", macChrome: bridge });
   return bridge;
 }
 

@@ -60,7 +60,7 @@ reattach when the session moves to another host.
   time to the terminal's host, staged there owner-only, and their staged paths
   typed the same way; the drop cue says "Drop to add the file", and a progress
   notice offers Cancel. Unsandboxed shells stage under the data dir's
-  `omnigent-terminal-files/`, sandboxed ones under their own private directory,
+  `pantheon-terminal-files/`, sandboxed ones under their own private directory,
   and a sandbox without one is refused. Staged files go when the shell closes or
   exits. Folders, more than 10 files, files over 10 MB, Windows hosts and
   refused types get a notice instead. Text pastes are unchanged, including a copy that carries text
@@ -229,7 +229,7 @@ verify-env run -- python -m pytest <test> --ui-skip-build --video=on \
   sandboxed tmux shell and through `sys_terminal_launch` / `sys_terminal_send`
   against a local TLS model provider. It checks successful inference, hidden
   parent credentials and denied direct network access. Set
-  `OMNIGENT_CLAUDE_CLI_E2E=1` and follow
+  `PANTHEON_CLAUDE_CLI_E2E=1` and follow
   [the worker prerequisites](../docs/CLAUDE_SANDBOX_TESTING.md); a passing
   mock-provider run does not establish live Anthropic authentication.
 - **`split-panes` with `workspace_sidebar_v2`:**

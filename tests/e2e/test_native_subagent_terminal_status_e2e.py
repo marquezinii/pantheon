@@ -39,8 +39,8 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
 
@@ -128,12 +128,12 @@ def rig(
         }
     }
     env = {
-        "OMNIGENT_CONFIG_HOME": str(config_dir),
-        "OMNIGENT_RUNNER_WORKSPACE": str(workspace),
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_SKIP_WEB_UI": "true",
-        "OMNIGENT_CLAUDE_PATH": str(shutil.which("claude")),
+        "PANTHEON_CONFIG_HOME": str(config_dir),
+        "PANTHEON_RUNNER_WORKSPACE": str(workspace),
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_WEB_UI": "true",
+        "PANTHEON_CLAUDE_PATH": str(shutil.which("claude")),
     }
     with (
         server_runner(
@@ -151,8 +151,8 @@ def rig(
             timeout=30,
             trust_env=False,
             headers={
-                "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                "x-omnigent-background-session-titles": "off",
+                "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
+                "x-pantheon-background-session-titles": "off",
             },
         ) as client,
     ):

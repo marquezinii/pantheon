@@ -5,7 +5,7 @@
 // Chrome can't ask about: the viewer hands that link, and only that one, to macOS. Some
 // identity providers refuse any Chrome profile but a managed one, with a message on the page:
 // the viewer tells the pane, which offers the sign-in window. The host's runner keeps the same
-// lists in `omnigent/runner/chrome_sign_in_walls.py`; change both together.
+// lists in `pantheon/runner/chrome_sign_in_walls.py`; change both together.
 
 const SIGN_IN_WALLS = Object.freeze(require("./signInWalls.json"));
 

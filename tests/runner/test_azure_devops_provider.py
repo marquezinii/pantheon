@@ -1,4 +1,4 @@
-"""Tests for :mod:`omnigent.runner.git_providers.azure_devops`, the Azure DevOps PR facet.
+"""Tests for :mod:`pantheon.runner.git_providers.azure_devops`, the Azure DevOps PR facet.
 
 Nothing here reaches the network. The REST client talks to a recording
 :class:`httpx.MockTransport`, token resolution is replaced, and git may use only
@@ -23,11 +23,11 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import azure_devops_client
-from omnigent.runner.azure_devops_client import AzureToken
-from omnigent.runner.git_providers import azure_devops as azure_devops_facet
-from omnigent.runner.git_providers.azure_devops import PULL_REQUESTS, AzureDevOpsPullRequests
-from omnigent.runner.session_prs import PullRequestRef
+from pantheon.runner import azure_devops_client
+from pantheon.runner.azure_devops_client import AzureToken
+from pantheon.runner.git_providers import azure_devops as azure_devops_facet
+from pantheon.runner.git_providers.azure_devops import PULL_REQUESTS, AzureDevOpsPullRequests
+from pantheon.runner.session_prs import PullRequestRef
 from tests.budgets import budget
 from tests.runner.azure_devops_fixtures import (
     Handler,
@@ -1750,8 +1750,8 @@ def test_importing_the_facet_loads_neither_httpx_nor_the_rest_client() -> None:
     """
     probe = (
         "import sys\n"
-        "import omnigent.runner.git_providers.azure_devops\n"
-        "loaded = {'httpx', 'omnigent.runner.azure_devops_client'} & set(sys.modules)\n"
+        "import pantheon.runner.git_providers.azure_devops\n"
+        "loaded = {'httpx', 'pantheon.runner.azure_devops_client'} & set(sys.modules)\n"
         "assert not loaded, sorted(loaded)\n"
     )
     child_env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}

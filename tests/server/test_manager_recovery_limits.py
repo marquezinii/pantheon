@@ -11,9 +11,9 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
-from omnigent.server.scheduled.fire import ClaimedRunExecutor
-from omnigent.server.startup_inputs import STARTUP_LABEL, StartupInputContext, session_inputs
+from pantheon.server.scheduled.dispatch_scheduler import PersistentTaskScheduler
+from pantheon.server.scheduled.fire import ClaimedRunExecutor
+from pantheon.server.startup_inputs import STARTUP_LABEL, StartupInputContext, session_inputs
 from tests.server.helpers import register_test_runner
 from tests.server.test_factory_beta_slack_link import _features
 from tests.server.test_factory_beta_slack_link import make as make
@@ -29,9 +29,9 @@ from tests.server.test_manager_first_start import (
 async def test_recovery_survives_factory_off_after_binding_until_first_acceptance(
     make: Any,
 ) -> None:
-    from omnigent.factory.beta import slack_link
-    from omnigent.factory.beta.slack_manager import INITIALIZING_FIELD
-    from omnigent.factory.slack_manager_fire import initializing_first_start_retry
+    from pantheon.factory.beta import slack_link
+    from pantheon.factory.beta.slack_manager import INITIALIZING_FIELD
+    from pantheon.factory.slack_manager_fire import initializing_first_start_retry
 
     app, _client, project, binding, watcher, fake = await _first_start(make)
     tasks = app.state.scheduled_task_store
@@ -67,7 +67,7 @@ async def test_recovery_survives_factory_off_after_binding_until_first_acceptanc
     assert _binding_payload(app, project, binding["id"])[INITIALIZING_FIELD] == watcher.id
     [saved] = conversations.list_pending_inputs(bound.session_id)
     original = json.dumps(saved.data.model_dump())
-    assert "<omnigent-slack-recovery>" in original
+    assert "<pantheon-slack-recovery>" in original
     for timestamp in (
         record["checked_through"],
         record["sent"][0],
@@ -86,7 +86,7 @@ async def test_recovery_survives_factory_off_after_binding_until_first_acceptanc
     replacement = tasks.get(watcher.id)
     assert replacement.session_id != bound.session_id
     [retry] = conversations.list_pending_inputs(replacement.session_id)
-    assert "<omnigent-slack-recovery>" in json.dumps(retry.data.model_dump())
+    assert "<pantheon-slack-recovery>" in json.dumps(retry.data.model_dump())
     for timestamp in (
         record["checked_through"],
         record["sent"][0],
@@ -119,7 +119,7 @@ async def test_recovery_survives_factory_off_after_binding_until_first_acceptanc
         await startup._deliver(app, replacement.session_id, retry)
         await startup._deliver(app, replacement.session_id, retry)
     assert len(sent) == 1
-    assert "<omnigent-slack-recovery>" in json.dumps(sent[0])
+    assert "<pantheon-slack-recovery>" in json.dumps(sent[0])
     assert not _binding_payload(app, project, binding["id"]).get(INITIALIZING_FIELD)
     # An older replica may have left the marker after an accepted turn.
     assert app.state.factory.beta.update_claim_metadata(
@@ -138,9 +138,9 @@ async def test_recovery_survives_factory_off_after_binding_until_first_acceptanc
 async def test_first_acceptance_survives_watcher_lookup_failure(
     make: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    from omnigent.factory.beta.slack_manager import INITIALIZING_FIELD
-    from omnigent.factory.slack_manager_fire import initializing_first_start_retry
-    from omnigent.server.routes import sessions
+    from pantheon.factory.beta.slack_manager import INITIALIZING_FIELD
+    from pantheon.factory.slack_manager_fire import initializing_first_start_retry
+    from pantheon.server.routes import sessions
     from tests.server.test_manager_first_start import _Launches
 
     app, _client, project, binding, watcher, fake = await _first_start(make)
@@ -178,7 +178,7 @@ async def test_first_acceptance_survives_watcher_lookup_failure(
     assert delivered.type == "message" and delivered.id == saved.id
     assert await startup.snapshot(bound.session_id) == ([], [])
     assert any(
-        record.name == "omnigent.server.startup_inputs"
+        record.name == "pantheon.server.startup_inputs"
         and bound.session_id in record.getMessage()
         and record.exc_info is not None
         and "watcher database unavailable" in str(record.exc_info[1])
@@ -193,8 +193,8 @@ async def test_first_acceptance_survives_watcher_lookup_failure(
 async def test_deleted_watcher_purge_stops_only_its_sandbox_once_behind_live_gate(
     make: Any,
 ) -> None:
-    from omnigent.server.scheduled import fire
-    from omnigent.server.scheduled.schedule import continued_sandbox_host_id
+    from pantheon.server.scheduled import fire
+    from pantheon.server.scheduled.schedule import continued_sandbox_host_id
     from tests._helpers.statements import recorded_statements
 
     app, _client, _project, _binding, watcher, fake = await _first_start(make)
@@ -286,8 +286,8 @@ async def test_deleted_watcher_cleanup_runs_once_after_all_history_pages(
 ) -> None:
     from sqlalchemy import event
 
-    from omnigent.server.scheduled import fire
-    from omnigent.server.scheduled.schedule import continued_sandbox_host_id
+    from pantheon.server.scheduled import fire
+    from pantheon.server.scheduled.schedule import continued_sandbox_host_id
 
     app, _client, _project, _binding, watcher, fake = await _first_start(make)
     tasks = app.state.scheduled_task_store

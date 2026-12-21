@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.auth import LEVEL_MANAGE, LEVEL_READ, RESERVED_USER_PUBLIC
-from omnigent.stores.permission_store import MAX_GRANTEE_ID_CHARS
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.auth import LEVEL_MANAGE, LEVEL_READ, RESERVED_USER_PUBLIC
+from pantheon.stores.permission_store import MAX_GRANTEE_ID_CHARS
 from tests.server.test_account_revocation import (  # noqa: F401
     _create_schedule,
     create_session,
@@ -60,7 +60,7 @@ def test_automation_share_preserves_case_sensitive_store_alias(setup_app, monkey
     def resolve_alias(grants):
         [(grantee, level)] = grants
         if grantee != "Reviewers":
-            raise OmnigentError("Unknown principal", code=ErrorCode.INVALID_INPUT)
+            raise PantheonError("Unknown principal", code=ErrorCode.INVALID_INPUT)
         return [("alice", level)]
 
     monkeypatch.setattr(stores["permission_store"], "validate_grants", resolve_alias)

@@ -11,7 +11,7 @@ import {
   writeProjectFolderPageSize,
 } from "./projectFolderPaginationPreferences";
 
-const LEGACY_STORAGE_KEY = "omnigent:project-folder-pagination";
+const LEGACY_STORAGE_KEY = "pantheon:project-folder-pagination";
 
 // Covers these keys, the page-size parser and migration; storedChoicePreference.test.ts covers shared storage.
 afterEach(() => {

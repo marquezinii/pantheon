@@ -40,7 +40,7 @@ export const PROJECT_LABEL_KEY = "omni_project";
  * `PROJECT_LABEL_KEY` in this leaf module so the sidebar can derive pin state
  * without a hooks-layer import cycle.
  */
-export const PINNED_LABEL_KEY = "omnigent.pinned";
+export const PINNED_LABEL_KEY = "pantheon.pinned";
 
 /** Mutation key shared by every pin, unpin, and pinned-reorder write. */
 export const PIN_WRITE_MUTATION_KEY = ["pin-write"] as const;
@@ -53,7 +53,7 @@ export const PIN_WRITE_MUTATION_KEY = ["pin-write"] as const;
  * epoch-ms, to match that fallback's unit. Mirrors the server's
  * `ARCHIVED_AT_LABEL_KEY`.
  */
-export const ARCHIVED_AT_LABEL_KEY = "omnigent.archived_at";
+export const ARCHIVED_AT_LABEL_KEY = "pantheon.archived_at";
 
 /** Filter dimensions encoded by a `["conversations", ...]` query key. */
 export interface ConversationListFilters {
@@ -227,13 +227,13 @@ function violatesKnownMembership(conv: Conversation, filters: ConversationListFi
  * The reserved `conversation_labels` key marking a side-chat fork. The server
  * leaves these sessions out of every `GET /v1/sessions` list.
  */
-export const SIDE_CHAT_LABEL_KEY = "omnigent.side_chat";
+export const SIDE_CHAT_LABEL_KEY = "pantheon.side_chat";
 
 /**
  * A row property some cached list's server-side filter reads, so changing it
  * can add the row to another list or drop it from one.
  *
- * - `archived`: the archive flag (and its `omnigent.archived_at` label).
+ * - `archived`: the archive flag (and its `pantheon.archived_at` label).
  * - `title`: search lists match on it.
  * - `project`: `project_id` or the legacy `omni_project` label.
  * - `hidden`: the side-chat label, which removes a row from every list.

@@ -24,16 +24,16 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from omnigent.db.utils import builtin_agent_id
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.errors import OmnigentError
-from omnigent.server.auth import LEVEL_OWNER
-from omnigent.server.routes import imports as imports_module
-from omnigent.server.routes.imports import _import_conversation_id, create_imports_router
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store import sqlalchemy_store as conversation_sqlalchemy
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.db.utils import builtin_agent_id
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.errors import PantheonError
+from pantheon.server.auth import LEVEL_OWNER
+from pantheon.server.routes import imports as imports_module
+from pantheon.server.routes.imports import _import_conversation_id, create_imports_router
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store import sqlalchemy_store as conversation_sqlalchemy
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 _HOST = "host_0123456789abcdef0123456789abcdef"
 
@@ -115,8 +115,8 @@ def _app(
     app = FastAPI()
     app.include_router(router, prefix="/v1")
 
-    @app.exception_handler(OmnigentError)
-    async def _handle(_request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def _handle(_request: Request, exc: PantheonError) -> JSONResponse:
         return JSONResponse(
             status_code=exc.http_status,
             content={"error": {**exc.fields, "code": exc.code, "message": exc.message}},

@@ -1,12 +1,12 @@
-# Omnigent iOS
+# Pantheon iOS
 
-Thin SwiftUI/WKWebView shell for Omnigent on iPhone and iPad. Like the Electron
+Thin SwiftUI/WKWebView shell for Pantheon on iPhone and iPad. Like the Electron
 app, this target loads the server-served web UI instead of shipping a duplicate
 copy of the SPA.
 
 ## Development
 
-Open `Omnigent.xcodeproj` in Xcode 26 or newer and run the `Omnigent` scheme on
+Open `Pantheon.xcodeproj` in Xcode 26 or newer and run the `Pantheon` scheme on
 an iOS 26 iPhone or iPad simulator.
 
 Debug builds allow `http://` web content for local development by enabling
@@ -31,15 +31,15 @@ retain inline platform sign-in. Other servers follow [OIDC sign-in](#oidc-sign-i
 
 ## OIDC sign-in
 
-Omnigent servers that sign in with OIDC (`OMNIGENT_AUTH_PROVIDER=oidc`) open
+Pantheon servers that sign in with OIDC (`PANTHEON_AUTH_PROVIDER=oidc`) open
 their identity provider in Apple's sign-in sheet (`ASWebAuthenticationSession`),
 never inside the web view. The sheet shares Safari's cookies, so an existing IdP
 session, passkeys, and saved passwords work there.
 
 Before loading a server that isn't a Databricks host, the app reads its
-unauthenticated `/.well-known/omnigent.json` manifest. Native sign-in applies
+unauthenticated `/.well-known/pantheon.json` manifest. Native sign-in applies
 only when `auth.mode` is `"oidc"`, `auth.native_redirect_uris` lists
-`ai.omnigent.ios:/oauth/callback`, and `auth.session_cookie` is set:
+`ai.pantheon.ios:/oauth/callback`, and `auth.session_cookie` is set:
 
 | Server                                                     | Sign-in                                                 |
 | ---------------------------------------------------------- | ------------------------------------------------------- |
@@ -54,7 +54,7 @@ only when `auth.mode` is `"oidc"`, `auth.native_redirect_uris` lists
   reuse the session cookie if `GET <mount>/v1/me` accepts it, else renew it
   silently from the stored refresh grant (`POST <mount>/oauth/token`). Only when
   neither works does the sheet open at `<mount>/auth/login` with a PKCE challenge.
-  The server redirects the sheet to `ai.omnigent.ios:/oauth/callback` with a
+  The server redirects the sheet to `ai.pantheon.ios:/oauth/callback` with a
   one-time code, the sheet closes itself, and the app exchanges the code and its
   verifier at `POST <mount>/auth/native-token`. The callback scheme is not in
   `Info.plist`: only the sheet receives it.
@@ -84,7 +84,7 @@ only when `auth.mode` is `"oidc"`, `auth.native_redirect_uris` lists
   IdP, so the next sign-in may finish without a prompt.
 
 The refresh grant is stored per server origin in the Keychain (service
-`ai.omnigent.ios.oidc`, this device only, never synced). Debug builds add a
+`ai.pantheon.ios.oidc`, this device only, never synced). Debug builds add a
 floating **Debug** menu on these connections with **Clear Session Cookie** and
 **Clear Refresh Token**.
 
@@ -137,7 +137,7 @@ cannot do at all — it has no MDM enrollment and `simctl` has no profile-instal
 command. To exercise the UI, pass the DEBUG-only launch argument:
 
 ```
---omnigent-managed-servers https://one.example.com,https://two.example.com
+--pantheon-managed-servers https://one.example.com,https://two.example.com
 ```
 
 Set it in the scheme's arguments (Product › Scheme › Edit Scheme › Run ›
@@ -149,14 +149,14 @@ exactly like the feature not working:
 ````sh
 cd web/ios
 DEVICE='platform=iOS Simulator,name=iPhone 17,OS=26.5'
-xcodebuild build -project Omnigent.xcodeproj -scheme Omnigent -destination "$DEVICE" -quiet
-APP="$(xcodebuild -project Omnigent.xcodeproj -scheme Omnigent -destination "$DEVICE" \
-  -showBuildSettings | awk -F' = ' '/ BUILT_PRODUCTS_DIR/{print $2; exit}')/Omnigent.app"
+xcodebuild build -project Pantheon.xcodeproj -scheme Pantheon -destination "$DEVICE" -quiet
+APP="$(xcodebuild -project Pantheon.xcodeproj -scheme Pantheon -destination "$DEVICE" \
+  -showBuildSettings | awk -F' = ' '/ BUILT_PRODUCTS_DIR/{print $2; exit}')/Pantheon.app"
 
 xcrun simctl boot 'iPhone 17' 2>/dev/null
 xcrun simctl install booted "$APP"
-xcrun simctl launch booted ai.omnigent.ios --omnigent-reset-state \
-  --omnigent-managed-servers 'https://omnigent.corp.example.com,https://my-workspace.cloud.databricks.com/ml/omnigents'
+xcrun simctl launch booted ai.pantheon.ios --pantheon-reset-state \
+  --pantheon-managed-servers 'https://pantheon.corp.example.com,https://my-workspace.cloud.databricks.com/ml/pantheons'
 ```
 
 To exercise the real configuration plumbing instead of a test seam, push a classic
@@ -164,15 +164,15 @@ configuration into the app's own defaults — this is the same key an MDM writes
 nothing about the app's code path is faked:
 
 ```sh
-xcrun simctl spawn booted defaults write ai.omnigent.ios com.apple.configuration.managed \
-  '{ serverUrls = ("https://omnigent.corp.example.com", "https://my-workspace.cloud.databricks.com/ml/omnigents"); }'
-xcrun simctl terminate booted ai.omnigent.ios
-xcrun simctl launch booted ai.omnigent.ios
+xcrun simctl spawn booted defaults write ai.pantheon.ios com.apple.configuration.managed \
+  '{ serverUrls = ("https://pantheon.corp.example.com", "https://my-workspace.cloud.databricks.com/ml/pantheons"); }'
+xcrun simctl terminate booted ai.pantheon.ios
+xcrun simctl launch booted ai.pantheon.ios
 
 # Simulate an administrator changing it later: rewrite the key, then leave and
 # re-enter the app. Out-of-process writes don't notify the app, so the list is
 # re-read when it next becomes active.
-xcrun simctl spawn booted defaults delete ai.omnigent.ios com.apple.configuration.managed
+xcrun simctl spawn booted defaults delete ai.pantheon.ios com.apple.configuration.managed
 ```
 
 The declarative channel cannot be exercised this way; only a real enrolled device
@@ -183,21 +183,21 @@ device enrolled in an MDM that supports declarative app configuration.
 
 ## Deep links
 
-An `omnigent://<hostname>/c/<session_id>` URL opens that session on that server
+An `pantheon://<hostname>/c/<session_id>` URL opens that session on that server
 in the app, mirroring the Electron desktop shell (see
 `designs/desktop-deep-link.md` for the shared design):
 
 ````
 
-omnigent://localhost:8000/c/conv_abc → http://localhost:8000/c/conv_abc
-omnigent://my-workspace.cloud.databricks.com/c/x → https://…/ml/omnigents/c/x
+pantheon://localhost:8000/c/conv_abc → http://localhost:8000/c/conv_abc
+pantheon://my-workspace.cloud.databricks.com/c/x → https://…/ml/pantheons/c/x
 
 ```
 
 The link names a server by **host** (with port if non-default) and carries no
 `http`/`https`; the scheme is inferred with the same rule as the setup page
 (`http` for loopback, `https` for a remote host), so a deep link and a pasted
-URL never disagree. The Databricks workspace mount (`/ml/omnigents`) is **not**
+URL never disagree. The Databricks workspace mount (`/ml/pantheons`) is **not**
 in the link; it is discovered by `WorkspaceURLExpander`. v1 accepts only
 `/c/<session_id>`.
 
@@ -217,7 +217,7 @@ in the link; it is discovered by `WorkspaceURLExpander`. v1 accepts only
 The conversation path never enters the saved server URL or recents (only the
 load URL carries it), so a later deep link resolves against a clean server
 identity. The scheme is registered via `CFBundleURLSchemes` in both Info plists;
-test from the simulator with `xcrun simctl openurl booted 'omnigent://...'`.
+test from the simulator with `xcrun simctl openurl booted 'pantheon://...'`.
 The web UI must be rebuilt (`pnpm --filter web run build`) for the SPA's `onOpenPath`
 subscriber to be present in the served bundle.
 ```

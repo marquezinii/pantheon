@@ -15,12 +15,12 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.server.routes import sessions as sessions_mod
-from omnigent.server.routes.sessions import (
+from pantheon.server.routes import sessions as sessions_mod
+from pantheon.server.routes.sessions import (
     _recover_subagent_status_forward_via_parent,
     _RunnerForwardResult,
 )
-from omnigent.stores.conversation_store import ConversationNotFoundError
+from pantheon.stores.conversation_store import ConversationNotFoundError
 
 
 def _conv(
@@ -130,7 +130,7 @@ async def test_recover_never_rebinds_a_side_chat(
         "conv_child",
         runner_id="runner_old",
         parent_id="conv_parent",
-        labels={"omnigent.codex_native.agent_nickname": "Side chat"},
+        labels={"pantheon.codex_native.agent_nickname": "Side chat"},
     )
     store = _FakeStore(_conv("conv_parent", runner_id="runner_new"))
 
@@ -417,7 +417,7 @@ async def test_heal_runner_checks_session_owner(
     starting_runner: str,
     allowed: bool,
 ) -> None:
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     parent = _conv("root", runner_id="live")
     child = _conv("child", runner_id=starting_runner, parent_id="root")
@@ -442,7 +442,7 @@ async def test_heal_runner_checks_session_owner(
 async def test_heal_resolves_the_nearest_owner_in_a_nested_lineage(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     root = _conv("root", runner_id="live")
     parent = _conv("parent", runner_id=None, parent_id="root")
@@ -464,7 +464,7 @@ async def test_heal_resolves_the_nearest_owner_in_a_nested_lineage(
 
 
 async def test_heal_refuses_router_without_owner_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     parent = _conv("root", runner_id="live")
     child = _conv("child", runner_id="old", parent_id="root")
@@ -485,7 +485,7 @@ async def test_heal_refuses_router_without_owner_lookup(monkeypatch: pytest.Monk
 
 
 async def test_offline_runner_inheritance_uses_the_launch_session_owner() -> None:
-    from omnigent.server.routes._sessions import helpers
+    from pantheon.server.routes._sessions import helpers
 
     root = _conv("root", runner_id="live")
     parent = _conv("parent", runner_id="live", parent_id="root")
@@ -541,7 +541,7 @@ async def test_offline_runner_inheritance_uses_the_launch_session_owner() -> Non
 
 
 def test_lineage_owner_is_bounded_and_fails_closed() -> None:
-    from omnigent.server.routes._sessions import helpers
+    from pantheon.server.routes._sessions import helpers
 
     root = _conv("root", runner_id="live")
     conversations = [root]
@@ -558,7 +558,7 @@ def test_lineage_owner_is_bounded_and_fails_closed() -> None:
 
 
 def test_runner_owner_uses_the_launch_session_and_not_colocated_children() -> None:
-    from omnigent.server.app import _runner_owner_from_bound_sessions
+    from pantheon.server.app import _runner_owner_from_bound_sessions
 
     root = _conv("root", runner_id="live")
     child = _conv("child", runner_id="live", parent_id="root")

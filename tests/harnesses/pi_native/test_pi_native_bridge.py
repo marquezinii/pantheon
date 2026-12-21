@@ -1,4 +1,4 @@
-"""Tests for omnigent.harnesses.pi_native.bridge inbox enqueue contract."""
+"""Tests for pantheon.harnesses.pi_native.bridge inbox enqueue contract."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.pi_native import bridge as pi_native_bridge
+from pantheon.harnesses.pi_native import bridge as pi_native_bridge
 from tests._helpers.native_bridge import write_dead_owner_marker
 
 
@@ -162,7 +162,7 @@ def test_prepare_bridge_dir_is_owner_only(tmp_path: Path, monkeypatch) -> None:
     """The bridge dir and its inbox are created 0o700 (per-session isolation).
 
     The bearer token written alongside the inbox makes owner-only perms the
-    isolation boundary between sessions sharing ``~/.omnigent/pi-native``.
+    isolation boundary between sessions sharing ``~/.pantheon/pi-native``.
     """
     monkeypatch.setattr(pi_native_bridge, "_BRIDGE_ROOT", tmp_path / "pi-native")
 
@@ -199,7 +199,7 @@ def test_clear_inbox_is_a_noop_without_an_inbox(tmp_path: Path) -> None:
 def test_write_extension_files_embeds_tools(tmp_path: Path) -> None:
     """write_extension_files embeds the tool list so the extension can register it.
 
-    The runner builds the session's Omnigent tool surface (sys_* tools) and
+    The runner builds the session's Pantheon tool surface (sys_* tools) and
     passes it to write_extension_files; the extension reads ``config.tools`` and
     registers each via ``pi.registerTool``. The config must round-trip the list
     verbatim so the schemas reach the Pi agent unchanged.
@@ -221,8 +221,8 @@ def test_write_extension_files_embeds_tools(tmp_path: Path) -> None:
     _ext, cfg = pi_native_bridge.write_extension_files(
         bridge_dir,
         session_id="conv_abc",
-        server_url="http://omnigent.test/",
-        conversation_url="http://omnigent.test/c/conv_abc",
+        server_url="http://pantheon.test/",
+        conversation_url="http://pantheon.test/c/conv_abc",
         auth_headers={"Authorization": "Bearer t"},
         tools=tools,
     )
@@ -230,7 +230,7 @@ def test_write_extension_files_embeds_tools(tmp_path: Path) -> None:
     payload = json.loads(cfg.read_text(encoding="utf-8"))
     assert payload["sessionId"] == "conv_abc"
     # serverUrl trailing slash is stripped so the extension can append paths.
-    assert payload["serverUrl"] == "http://omnigent.test"
+    assert payload["serverUrl"] == "http://pantheon.test"
     assert payload["tools"] == tools
 
 
@@ -241,8 +241,8 @@ def test_write_extension_files_defaults_tools_to_empty(tmp_path: Path) -> None:
     _ext, cfg = pi_native_bridge.write_extension_files(
         bridge_dir,
         session_id="conv_abc",
-        server_url="http://omnigent.test",
-        conversation_url="http://omnigent.test/c/conv_abc",
+        server_url="http://pantheon.test",
+        conversation_url="http://pantheon.test/c/conv_abc",
     )
 
     payload = json.loads(cfg.read_text(encoding="utf-8"))
@@ -261,8 +261,8 @@ def test_refresh_config_auth_headers_replaces_only_auth(tmp_path: Path) -> None:
     pi_native_bridge.write_extension_files(
         bridge_dir,
         session_id="conv_abc",
-        server_url="http://omnigent.test",
-        conversation_url="http://omnigent.test/c/conv_abc",
+        server_url="http://pantheon.test",
+        conversation_url="http://pantheon.test/c/conv_abc",
         auth_headers={"Authorization": "Bearer stale"},
         tools=[{"name": "t"}],
     )
@@ -274,7 +274,7 @@ def test_refresh_config_auth_headers_replaces_only_auth(tmp_path: Path) -> None:
     payload = json.loads(pi_native_bridge.config_path(bridge_dir).read_text(encoding="utf-8"))
     assert payload["authHeaders"] == {"Authorization": "Bearer fresh"}
     # Untouched: the static fields the extension reads once at startup.
-    assert payload["serverUrl"] == "http://omnigent.test"
+    assert payload["serverUrl"] == "http://pantheon.test"
     assert payload["tools"] == [{"name": "t"}]
 
 
@@ -287,8 +287,8 @@ def test_refresh_config_auth_headers_noops(tmp_path: Path) -> None:
     pi_native_bridge.write_extension_files(
         bridge_dir,
         session_id="conv_abc",
-        server_url="http://omnigent.test",
-        conversation_url="http://omnigent.test/c/conv_abc",
+        server_url="http://pantheon.test",
+        conversation_url="http://pantheon.test/c/conv_abc",
         auth_headers={"Authorization": "Bearer x"},
     )
     # Empty headers (local/unauthenticated) must never blank out a live token.
@@ -306,7 +306,7 @@ def test_refresh_config_auth_headers_preserves_launch_written_headers(tmp_path: 
     """Bearer refresh merges over existing headers; launch-written extras survive.
 
     On guest-on-shared-host runners the extension config is written at launch
-    with both the OAuth bearer and an ``X-Omnigent-Runner-Tunnel-Token`` header
+    with both the OAuth bearer and an ``X-Pantheon-Runner-Tunnel-Token`` header
     needed for the extension's ``/events`` POSTs to be authorised as self-access.
     The per-turn bearer refresh must not wipe that header — it only knows about
     the fresh bearer, not the tunnel token.
@@ -315,11 +315,11 @@ def test_refresh_config_auth_headers_preserves_launch_written_headers(tmp_path: 
     pi_native_bridge.write_extension_files(
         bridge_dir,
         session_id="conv_abc",
-        server_url="http://omnigent.test",
-        conversation_url="http://omnigent.test/c/conv_abc",
+        server_url="http://pantheon.test",
+        conversation_url="http://pantheon.test/c/conv_abc",
         auth_headers={
             "Authorization": "Bearer stale",
-            "X-Omnigent-Runner-Tunnel-Token": "tunnel-tok",
+            "X-Pantheon-Runner-Tunnel-Token": "tunnel-tok",
         },
     )
 
@@ -332,7 +332,7 @@ def test_refresh_config_auth_headers_preserves_launch_written_headers(tmp_path: 
     # Bearer is updated to the fresh value.
     assert payload["authHeaders"]["Authorization"] == "Bearer fresh"
     # Tunnel token written at launch is preserved across the bearer rotation.
-    assert payload["authHeaders"]["X-Omnigent-Runner-Tunnel-Token"] == "tunnel-tok"
+    assert payload["authHeaders"]["X-Pantheon-Runner-Tunnel-Token"] == "tunnel-tok"
 
 
 def test_refresh_config_auth_headers_replaces_user_agent_in_any_casing(tmp_path: Path) -> None:
@@ -341,15 +341,15 @@ def test_refresh_config_auth_headers_replaces_user_agent_in_any_casing(tmp_path:
     pi_native_bridge.write_extension_files(
         bridge_dir,
         session_id="conv_abc",
-        server_url="http://omnigent.test",
-        conversation_url="http://omnigent.test/c/conv_abc",
-        auth_headers={"Authorization": "Bearer stale", "user-agent": "omnigent-cli/0.1 old"},
+        server_url="http://pantheon.test",
+        conversation_url="http://pantheon.test/c/conv_abc",
+        auth_headers={"Authorization": "Bearer stale", "user-agent": "pantheon-cli/0.1 old"},
     )
 
     assert (
         pi_native_bridge.refresh_config_auth_headers(
             bridge_dir,
-            {"Authorization": "Bearer fresh", "User-Agent": "omnigent-runner/0.1 new"},
+            {"Authorization": "Bearer fresh", "User-Agent": "pantheon-runner/0.1 new"},
         )
         is True
     )
@@ -357,13 +357,13 @@ def test_refresh_config_auth_headers_replaces_user_agent_in_any_casing(tmp_path:
     payload = json.loads(pi_native_bridge.config_path(bridge_dir).read_text(encoding="utf-8"))
     assert payload["authHeaders"] == {
         "Authorization": "Bearer fresh",
-        "User-Agent": "omnigent-runner/0.1 new",
+        "User-Agent": "pantheon-runner/0.1 new",
     }
 
 
 def test_inject_relay_into_config_writes_relay_fields(tmp_path: Path) -> None:
     """inject_relay_into_config writes relayUrl and relayToken into config.json."""
-    from omnigent.harnesses.pi_native import bridge as pi_native_bridge
+    from pantheon.harnesses.pi_native import bridge as pi_native_bridge
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
@@ -389,7 +389,7 @@ def test_inject_relay_into_config_writes_relay_fields(tmp_path: Path) -> None:
 
 def test_inject_relay_into_config_noops_when_config_absent(tmp_path: Path) -> None:
     """inject_relay_into_config returns False when config.json is missing."""
-    from omnigent.harnesses.pi_native import bridge as pi_native_bridge
+    from pantheon.harnesses.pi_native import bridge as pi_native_bridge
 
     bridge_dir = tmp_path / "missing"
     bridge_dir.mkdir()
@@ -399,7 +399,7 @@ def test_inject_relay_into_config_noops_when_config_absent(tmp_path: Path) -> No
 def test_pi_native_env_unset_parses_operator_denylist() -> None:
     """Comma-separated names parse sorted and deduplicated; blanks drop."""
     environ = {
-        "OMNIGENT_PI_ENV_UNSET": " DEEPSEEK_API_KEY,ANTHROPIC_AUTH_TOKEN,,ANTHROPIC_AUTH_TOKEN "
+        "PANTHEON_PI_ENV_UNSET": " DEEPSEEK_API_KEY,ANTHROPIC_AUTH_TOKEN,,ANTHROPIC_AUTH_TOKEN "
     }
     assert pi_native_bridge.pi_native_env_unset(environ) == [
         "ANTHROPIC_AUTH_TOKEN",
@@ -410,8 +410,8 @@ def test_pi_native_env_unset_parses_operator_denylist() -> None:
 def test_pi_native_env_unset_absent_or_empty_strips_nothing() -> None:
     """Unset or empty denylist means no scrubbing (safe default)."""
     assert pi_native_bridge.pi_native_env_unset({}) == []
-    assert pi_native_bridge.pi_native_env_unset({"OMNIGENT_PI_ENV_UNSET": ""}) == []
-    assert pi_native_bridge.pi_native_env_unset({"OMNIGENT_PI_ENV_UNSET": "  , ,"}) == []
+    assert pi_native_bridge.pi_native_env_unset({"PANTHEON_PI_ENV_UNSET": ""}) == []
+    assert pi_native_bridge.pi_native_env_unset({"PANTHEON_PI_ENV_UNSET": "  , ,"}) == []
 
 
 # ── owner-pid marker + orphan prune (bridge-dir reaping) ────────────────────
@@ -425,9 +425,9 @@ def test_prepare_bridge_dir_writes_owner_pid_marker(
     prune the dir only when its owner is provably dead."""
     import os
 
-    from omnigent.harnesses.pi_native.bridge import prepare_bridge_dir
+    from pantheon.harnesses.pi_native.bridge import prepare_bridge_dir
 
-    monkeypatch.setattr("omnigent.harnesses.pi_native.bridge._BRIDGE_ROOT", tmp_path / "pi-native")
+    monkeypatch.setattr("pantheon.harnesses.pi_native.bridge._BRIDGE_ROOT", tmp_path / "pi-native")
 
     bridge_dir = prepare_bridge_dir("conv_owner_marker")
 
@@ -443,11 +443,11 @@ def test_prune_orphaned_bridge_dirs_only_removes_dead_owners(
     """Prune removes only provably-dead-owner dirs; live and unmarked survive."""
     import os
 
-    from omnigent.harnesses.pi_native.bridge import prune_orphaned_bridge_dirs
+    from pantheon.harnesses.pi_native.bridge import prune_orphaned_bridge_dirs
 
     root = tmp_path / "pi-native"
     root.mkdir(parents=True)
-    monkeypatch.setattr("omnigent.harnesses.pi_native.bridge._BRIDGE_ROOT", root)
+    monkeypatch.setattr("pantheon.harnesses.pi_native.bridge._BRIDGE_ROOT", root)
 
     dead_dir = root / "deadowner"
     dead_dir.mkdir()
@@ -494,7 +494,7 @@ def test_prune_uses_latest_pi_session_activity(
     native_session = sessions / "session.jsonl"
     native_session.write_text('{"type":"message","message":{"usage":{"totalTokens":800000}}}\n')
     monkeypatch.setattr(pi_native_bridge, "_BRIDGE_ROOT", root)
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda _pid: False)
+    monkeypatch.setattr("pantheon.inner.terminal._process_alive", lambda _pid: False)
     now = 2_000_000_000.0
     monkeypatch.setattr(pi_native_bridge.time, "time", lambda: now)
     expired = now - pi_native_bridge._ORPHAN_RETENTION_SECONDS
@@ -522,7 +522,7 @@ def test_prune_retains_pi_session_on_scan_failure(
     # An unreadable or malformed sessions directory must not cost native history.
     (bridge / "sessions").write_text("not a directory")
     monkeypatch.setattr(pi_native_bridge, "_BRIDGE_ROOT", root)
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda _pid: False)
+    monkeypatch.setattr("pantheon.inner.terminal._process_alive", lambda _pid: False)
     monkeypatch.setattr(pi_native_bridge.time, "time", lambda: 3_000_000_000.0)
 
     assert pi_native_bridge.prune_orphaned_bridge_dirs() == 0

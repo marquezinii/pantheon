@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   notice:
-    if: github.repository == 'omnigent-ai/omnigent' && !github.event.pull_request.merged
+    if: github.repository == 'marquezinii/pantheon' && !github.event.pull_request.merged
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

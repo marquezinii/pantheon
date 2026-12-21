@@ -7,7 +7,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { z } from "zod";
 import type { PullRequestAssociation } from "@/hooks/usePullRequests";
 import { useViewerId } from "@/hooks/useViewerId";
-import { getOmnigentServerIdentity } from "./host";
+import { getPantheonServerIdentity } from "./host";
 
 /** A PR as the server identified it; associations carry these fields already normalized. */
 export type PullRequestIdentity = Pick<
@@ -18,9 +18,9 @@ export type PullRequestIdentity = Pick<
 /** The hunk hashes each marked file was viewed at, oldest first. */
 export type ViewedMarks = Record<string, string[]>;
 
-const KEY_PREFIX = "omnigent:pr-viewed:v2:";
+const KEY_PREFIX = "pantheon:pr-viewed:v2:";
 // Version 1 stored bare paths per head. Nothing reads it, and pruning removes it.
-const LEGACY_KEY_PREFIX = "omnigent:pr-viewed:v1:";
+const LEGACY_KEY_PREFIX = "pantheon:pr-viewed:v1:";
 const UNVERIFIED_PREFIX = "unverified:";
 const MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const MAX_ENTRIES = 500;
@@ -337,7 +337,7 @@ export function useViewedFiles(
   headSha: string | null,
   patchHashes: ReadonlyMap<string, string>,
 ): ViewedSnapshot & { setMany: (paths: string[], viewed: boolean) => void } {
-  const server = getOmnigentServerIdentity();
+  const server = getPantheonServerIdentity();
   const user = useViewerId();
   const storageKey = server && user && pr ? viewedStorageKey(server, user, pr) : null;
   const head = headSha || null;

@@ -1,4 +1,4 @@
-//! Omnigent engine.
+//! Pantheon engine.
 //!
 //! Everything that is not UI lives here:
 //!

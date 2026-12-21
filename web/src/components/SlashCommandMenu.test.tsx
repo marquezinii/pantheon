@@ -687,7 +687,7 @@ describe("/mcp panel connection state", () => {
     const rows: McpServerRow[] = [
       { name: "docs", live: { status: "enabled" }, liveName: "docs" },
       { name: "search", live: { status: "disabled" }, liveName: "plugin:tools:search" },
-      // Turned off in Omnigent's Settings, so the session never loaded it.
+      // Turned off in Pantheon's Settings, so the session never loaded it.
       { name: "mail", live: { status: "not-loaded" } },
     ];
     const panel = (extra: Partial<Parameters<typeof SlashCommandMenu>[0]> = {}) => (

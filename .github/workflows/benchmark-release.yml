@@ -57,7 +57,7 @@ permissions:
 jobs:
   benchmark:
     name: Baseline vs candidate (sqlite, same runner)
-    if: github.repository == 'omnigent-ai/omnigent'
+    if: github.repository == 'marquezinii/pantheon'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     # Job-level so a release.yml caller never shares its `release` group; keyed
@@ -71,7 +71,7 @@ jobs:
       complete: ${{ steps.compare.outputs.complete }}
       unmeasured: ${{ steps.compare.outputs.unmeasured }}
     env:
-      OMNIGENT_SKIP_WEB_UI: "true"
+      PANTHEON_SKIP_WEB_UI: "true"
       UV_INDEX_URL: https://pypi.org/simple
       PIP_INDEX_URL: https://pypi.org/simple
     steps:
@@ -127,7 +127,7 @@ jobs:
 
       - name: Set up uv
         # Neither checkout is at the workspace root, so use the pinned action.
-        uses: omnigent-ai/omnigent/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
+        uses: marquezinii/pantheon/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
         with:
           enable-cache: true
 
@@ -147,7 +147,7 @@ jobs:
       - name: Seed corpus at the baseline schema
         working-directory: ${{ steps.refs.outputs.baseline != '' && 'baseline' || 'candidate' }}
         run: |
-          uv run --no-sync dev/benchmarks/omnigent/seed.py \
+          uv run --no-sync dev/benchmarks/pantheon/seed.py \
             --database-uri "sqlite:///bench.db" \
             --sessions 5000 --items-per-session 200
 
@@ -172,12 +172,12 @@ jobs:
           if [ -n "$BASELINE_REF" ]; then sides=(baseline candidate); fi
           pids=()
           for side in "${sides[@]}"; do
-            # Own HOME per side: cli_startup runs `omnigent stop`, which would
-            # otherwise tear down the other side's daemons via ~/.omnigent.
+            # Own HOME per side: cli_startup runs `pantheon stop`, which would
+            # otherwise tear down the other side's daemons via ~/.pantheon.
             mkdir -p "$RUNNER_TEMP/home-$side"
             (
               cd "$side" &&
-              HOME="$RUNNER_TEMP/home-$side" uv run --no-sync dev/benchmarks/omnigent/run.py \
+              HOME="$RUNNER_TEMP/home-$side" uv run --no-sync dev/benchmarks/pantheon/run.py \
                 --database-uri "sqlite:///bench.db" \
                 --iterations 100 --runs 3 \
                 --output "$GITHUB_WORKSPACE/$side.json"
@@ -209,7 +209,7 @@ jobs:
           # An older candidate's compare.py predates it (and --threshold-p95), so
           # it keeps the 100% it was tuned for.
           thresholds=(--threshold 1.0)
-          if uv run --no-sync dev/benchmarks/omnigent/compare.py --help | grep -q -- '--threshold-p95'; then
+          if uv run --no-sync dev/benchmarks/pantheon/compare.py --help | grep -q -- '--threshold-p95'; then
             thresholds=(--threshold "$P50_THRESHOLD" --threshold-p95 "$P95_THRESHOLD")
           fi
           require=()
@@ -217,7 +217,7 @@ jobs:
             require=(--require "$REQUIRE_JOURNEYS" --output-json ../comparison.json)
           fi
           set +e
-          uv run --no-sync dev/benchmarks/omnigent/compare.py \
+          uv run --no-sync dev/benchmarks/pantheon/compare.py \
             --baseline ../baseline.json \
             --candidate ../candidate.json \
             "${thresholds[@]}" \

@@ -17,14 +17,14 @@ from typing import Any
 
 import pytest
 
-from omnigent.db.utils import generate_agent_id
-from omnigent.server import session_live_state
-from omnigent.server.routes._sessions.helpers import (
+from pantheon.db.utils import generate_agent_id
+from pantheon.server import session_live_state
+from pantheon.server.routes._sessions.helpers import (
     _session_status_cache,
     reconcile_orphaned_running_status,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 

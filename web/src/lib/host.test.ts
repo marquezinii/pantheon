@@ -7,44 +7,44 @@ import {
   hostFetch,
   resolveMediaUrl,
   resolveWebSocketUrl,
-  setOmnigentHostConfig,
+  setPantheonHostConfig,
   withRoutingKey,
 } from "./host";
 
 afterEach(() => {
-  setOmnigentHostConfig({});
-  delete window.__OMNIGENT_BASE_PATH__;
+  setPantheonHostConfig({});
+  delete window.__PANTHEON_BASE_PATH__;
   vi.restoreAllMocks();
 });
 
 describe("getCliServerUrl", () => {
   it("returns window.location.origin when no suffix is configured", () => {
-    setOmnigentHostConfig({});
+    setPantheonHostConfig({});
     const url = getCliServerUrl();
     expect(url).toBe(window.location.origin);
   });
 
   it("appends the configured cliServerUrlSuffix", () => {
-    setOmnigentHostConfig({ cliServerUrlSuffix: "/api/2.0/omnigent" });
+    setPantheonHostConfig({ cliServerUrlSuffix: "/api/2.0/pantheon" });
     const url = getCliServerUrl();
-    expect(url).toBe(`${window.location.origin}/api/2.0/omnigent`);
+    expect(url).toBe(`${window.location.origin}/api/2.0/pantheon`);
   });
 
   it("handles an empty string suffix the same as no suffix", () => {
-    setOmnigentHostConfig({ cliServerUrlSuffix: "" });
+    setPantheonHostConfig({ cliServerUrlSuffix: "" });
     expect(getCliServerUrl()).toBe(window.location.origin);
   });
 
   it("includes the base path before the suffix when one is configured", () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
-    setOmnigentHostConfig({ cliServerUrlSuffix: "/api" });
+    window.__PANTHEON_BASE_PATH__ = "/proxy/6767";
+    setPantheonHostConfig({ cliServerUrlSuffix: "/api" });
     expect(getCliServerUrl()).toBe(`${window.location.origin}/proxy/6767/api`);
   });
 });
 
 describe("hostFetch base path", () => {
   it("prepends the base path to standalone fetch calls", async () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__PANTHEON_BASE_PATH__ = "/proxy/6767";
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(new Response(null, { status: 200 }));
@@ -53,14 +53,14 @@ describe("hostFetch base path", () => {
   });
 
   it("does not rebase when embedded (a host fetcher is installed)", async () => {
-    // A real fetcher can't be cleared by `setOmnigentHostConfig({})` (the
+    // A real fetcher can't be cleared by `setPantheonHostConfig({})` (the
     // guard that stops a Suspense/concurrent re-render from wiping an
     // installed host transport — see `host.ts`), so this uses its own fresh
     // module instance rather than the shared top-of-file import, to avoid
     // leaking an installed fetcher into later tests.
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__PANTHEON_BASE_PATH__ = "/proxy/6767";
     vi.resetModules();
-    const { hostFetch: freshHostFetch, setOmnigentHostConfig: setConfig } = await import("./host");
+    const { hostFetch: freshHostFetch, setPantheonHostConfig: setConfig } = await import("./host");
     const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
     setConfig({ fetcher });
     vi.resetModules();
@@ -68,7 +68,7 @@ describe("hostFetch base path", () => {
     expect(fetcher.mock.calls[0][0]).toBe("/v1/sessions");
     // The installed fetcher marks a workspace, so the request names a replica.
     const init = fetcher.mock.calls[0][1] as RequestInit;
-    expect(new Headers(init.headers).get("X-Databricks-Omnigent-Slice-Key")).toMatch(
+    expect(new Headers(init.headers).get("X-Databricks-Pantheon-Slice-Key")).toMatch(
       /^[0-9a-f]{32}$/,
     );
   });
@@ -79,7 +79,7 @@ describe("routing key", () => {
   async function routedHost() {
     vi.resetModules();
     const host = await import("./host");
-    host.setOmnigentHostConfig({
+    host.setPantheonHostConfig({
       fetcher: vi.fn().mockResolvedValue(new Response(null, { status: 200 })),
     });
     vi.resetModules();
@@ -89,11 +89,11 @@ describe("routing key", () => {
   it("adds the client key to a request that carries none", async () => {
     const routed = await routedHost();
     const key = new Headers(routed.withRoutingKey({ method: "POST" })?.headers).get(
-      "X-Databricks-Omnigent-Slice-Key",
+      "X-Databricks-Pantheon-Slice-Key",
     );
     expect(key).toMatch(/^[0-9a-f]{32}$/);
-    const own = routed.withRoutingKey({ headers: { "X-Databricks-Omnigent-Slice-Key": "host_1" } });
-    expect(new Headers(own?.headers).get("X-Databricks-Omnigent-Slice-Key")).toBe("host_1");
+    const own = routed.withRoutingKey({ headers: { "X-Databricks-Pantheon-Slice-Key": "host_1" } });
+    expect(new Headers(own?.headers).get("X-Databricks-Pantheon-Slice-Key")).toBe("host_1");
     expect(routed.withRoutingKey({ method: "GET" }, { unkeyed: true })).toEqual({ method: "GET" });
   });
 
@@ -101,46 +101,46 @@ describe("routing key", () => {
     vi.resetModules();
     const sessionHost = await import("./sessionHost");
     const host = await import("./host");
-    host.setOmnigentHostConfig({
+    host.setPantheonHostConfig({
       fetcher: vi.fn().mockResolvedValue(new Response(null, { status: 200 })),
     });
     sessionHost.setSessionHost("session-a", "host_modal");
     const keyOf = (init?: RequestInit) =>
       new Headers(host.withRoutingKey(init, { hostless: true })?.headers).get(
-        "X-Databricks-Omnigent-Slice-Key",
+        "X-Databricks-Pantheon-Slice-Key",
       );
     expect(keyOf()).toMatch(/^[0-9a-f]{32}$/);
     sessionHost.resolveModalHost(["host_modal"]);
     expect(keyOf()).toBe("host_modal");
     expect(host.resolveWebSocketUrl("/v1/sessions/updates", { hostless: true })).toContain(
-      "omnigent_slice_key=host_modal",
+      "pantheon_slice_key=host_modal",
     );
   });
 
   it("adds the client key to a WebSocket path that carries none", async () => {
     const { withRoutingKeyParam, resolveWebSocketUrl: routedWebSocketUrl } = await routedHost();
     expect(routedWebSocketUrl("/v1/dictation/stream")).toMatch(
-      /\/v1\/dictation\/stream\?omnigent_slice_key=[0-9a-f]{32}$/,
+      /\/v1\/dictation\/stream\?pantheon_slice_key=[0-9a-f]{32}$/,
     );
-    expect(routedWebSocketUrl("/v1/x", { unkeyed: true })).not.toContain("omnigent_slice_key");
+    expect(routedWebSocketUrl("/v1/x", { unkeyed: true })).not.toContain("pantheon_slice_key");
     expect(withRoutingKeyParam("/v1/x?a=1")).toMatch(
-      /^\/v1\/x\?a=1&omnigent_slice_key=[0-9a-f]{32}$/,
+      /^\/v1\/x\?a=1&pantheon_slice_key=[0-9a-f]{32}$/,
     );
-    expect(withRoutingKeyParam("/v1/x?omnigent_slice_key=host_1")).toBe(
-      "/v1/x?omnigent_slice_key=host_1",
+    expect(withRoutingKeyParam("/v1/x?pantheon_slice_key=host_1")).toBe(
+      "/v1/x?pantheon_slice_key=host_1",
     );
     expect(withRoutingKeyParam("/v1/x", { unkeyed: true })).toBe("/v1/x");
   });
 
   it("leaves requests unkeyed when host routing is off", () => {
     expect(withRoutingKey(undefined)).toBeUndefined();
-    expect(resolveWebSocketUrl("/v1/x")).not.toContain("omnigent_slice_key");
+    expect(resolveWebSocketUrl("/v1/x")).not.toContain("pantheon_slice_key");
   });
 });
 
 describe("resolveWebSocketUrl base path", () => {
   it("prepends the base path to the standalone WebSocket URL", () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__PANTHEON_BASE_PATH__ = "/proxy/6767";
     const url = resolveWebSocketUrl("/v1/sessions/abc/stream");
     expect(url).toBe(
       `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/proxy/6767/v1/sessions/abc/stream`,
@@ -154,7 +154,7 @@ describe("resolveMediaUrl", () => {
   });
 
   it("delegates to the host resolver", () => {
-    setOmnigentHostConfig({ resolveMediaUrl: (path) => `/host${path}&csrf=t` });
+    setPantheonHostConfig({ resolveMediaUrl: (path) => `/host${path}&csrf=t` });
     expect(resolveMediaUrl("/v1/sessions/abc/demo.mp4?download=true")).toBe(
       "/host/v1/sessions/abc/demo.mp4?download=true&csrf=t",
     );
@@ -163,7 +163,7 @@ describe("resolveMediaUrl", () => {
 
 describe("isDatabricksWorkspace", () => {
   // `hostConfig` and the inlined `import.meta.env` are module state, so each case
-  // resets modules and re-imports for a clean slate (the `setOmnigentHostConfig`
+  // resets modules and re-imports for a clean slate (the `setPantheonHostConfig`
   // guard won't let an empty config clear an installed fetcher otherwise).
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -176,7 +176,7 @@ describe("isDatabricksWorkspace", () => {
   });
 
   it("is true when embedded (a host fetcher is installed)", async () => {
-    const { isDatabricksWorkspace, setOmnigentHostConfig: setConfig } = await import("./host");
+    const { isDatabricksWorkspace, setPantheonHostConfig: setConfig } = await import("./host");
     setConfig({ fetcher: (path, init) => fetch(path, init) });
     expect(isDatabricksWorkspace()).toBe(true);
   });
@@ -202,7 +202,7 @@ describe("isHostRoutingEnabled", () => {
   });
 
   it("enables OSS host routing without enabling Databricks behavior", async () => {
-    vi.stubEnv("VITE_OMNIGENT_HOST_ROUTING", "true");
+    vi.stubEnv("VITE_PANTHEON_HOST_ROUTING", "true");
     const { isHostRoutingEnabled, isDatabricksWorkspace } = await import("./host");
     expect(isHostRoutingEnabled()).toBe(true);
     expect(isDatabricksWorkspace()).toBe(false);
@@ -300,7 +300,7 @@ describe("hostFetch upload progress", () => {
     vi.resetModules();
     const fresh = await import("./host");
     const fetcher = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
-    fresh.setOmnigentHostConfig({ fetcher });
+    fresh.setPantheonHostConfig({ fetcher });
     const sentBefore = sentXhrs.length;
     const onUploadProgress = vi.fn();
 

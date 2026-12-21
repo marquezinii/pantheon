@@ -40,7 +40,7 @@ from tests.e2e_ui.start_session.test_start_session import (
 def _agent_sandbox_info_body() -> str:
     """Stub body for ``GET /v1/info``: a server offering the agent_sandbox provider.
 
-    Field-for-field what a real ``omnigent server`` started with
+    Field-for-field what a real ``pantheon server`` started with
     ``sandbox: {provider: agent_sandbox, server_url: ...}`` reports (verified
     live against such a server): the provider is launch-capable, so it is both
     the scalar ``sandbox_provider`` and the sole ``sandbox_providers`` row.

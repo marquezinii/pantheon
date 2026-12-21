@@ -1,4 +1,4 @@
-"""Keep cross-plane writes behind omnigent.planes, while retiring existing imports."""
+"""Keep cross-plane writes behind pantheon.planes, while retiring existing imports."""
 
 from __future__ import annotations
 
@@ -8,48 +8,48 @@ from pathlib import Path
 
 RULE_NAME = "plane-import-contract"
 HINT = (
-    "Use omnigent.planes for cross-plane operations. Remove stale exemptions; do not add new ones."
+    "Use pantheon.planes for cross-plane operations. Remove stale exemptions; do not add new ones."
 )
 
 # Each exception names its owning area and why the existing crossing remains.
 ALLOWLIST: dict[tuple[str, str], str] = {
     (
-        "omnigent.factory.file_routes",
-        "omnigent.server.routes._sessions.helpers",
+        "pantheon.factory.file_routes",
+        "pantheon.server.routes._sessions.helpers",
     ): "Factory file uploads still share session file validation and upload limits.",
     (
-        "omnigent.factory.file_routes",
-        "omnigent.server.routes.sessions.routes_resources",
+        "pantheon.factory.file_routes",
+        "pantheon.server.routes.sessions.routes_resources",
     ): "Factory image uploads still use the session image-compression gate.",
     (
-        "omnigent.server.app",
-        "omnigent.factory.share_provider",
+        "pantheon.server.app",
+        "pantheon.factory.share_provider",
     ): "Server construction still wires the SQL project share provider for both planes.",
     (
-        "omnigent.server.routes.projects",
-        "omnigent.server.routes.sessions",
+        "pantheon.server.routes.projects",
+        "pantheon.server.routes.sessions",
     ): "Project edits still publish changes through the session event broadcaster.",
     (
-        "omnigent.stores.project_store.sqlalchemy_store",
-        "omnigent.factory.identity_store",
+        "pantheon.stores.project_store.sqlalchemy_store",
+        "pantheon.factory.identity_store",
     ): "Project storage still removes role identities when deleting a project.",
     (
-        "omnigent.stores.project_store.sqlalchemy_store",
-        "omnigent.factory.seen",
+        "pantheon.stores.project_store.sqlalchemy_store",
+        "pantheon.factory.seen",
     ): "Project storage still removes per-user seen markers when deleting a project.",
     (
-        "omnigent.stores.project_store.sqlalchemy_store",
-        "omnigent.factory.share_provider",
+        "pantheon.stores.project_store.sqlalchemy_store",
+        "pantheon.factory.share_provider",
     ): "Project storage still removes grants when deleting a project.",
     (
-        "omnigent.stores.project_store.sqlalchemy_store",
-        "omnigent.factory.ticket_store",
+        "pantheon.stores.project_store.sqlalchemy_store",
+        "pantheon.factory.ticket_store",
     ): "Project storage still checks and removes tickets when deleting a project.",
 }
 
 
 def _project(module: str) -> bool:
-    return module == "omnigent.server.routes.projects" or _within(module, "omnigent.factory")
+    return module == "pantheon.server.routes.projects" or _within(module, "pantheon.factory")
 
 
 def _within(module: str, root: str) -> bool:
@@ -57,7 +57,7 @@ def _within(module: str, root: str) -> bool:
 
 
 def _factory_store(module: str) -> bool:
-    if not _within(module, "omnigent.factory"):
+    if not _within(module, "pantheon.factory"):
         return False
     return module.rsplit(".", 1)[-1] in {
         "store",
@@ -70,15 +70,15 @@ def _factory_store(module: str) -> bool:
 
 
 def _forbidden(source: str, target: str) -> bool:
-    if _within(source, "omnigent.planes"):
+    if _within(source, "pantheon.planes"):
         return False
     if _project(source):
         return any(
             _within(target, root)
             for root in (
-                "omnigent.server.routes.sessions",
-                "omnigent.server.routes._sessions",
-                "omnigent.server.startup_inputs",
+                "pantheon.server.routes.sessions",
+                "pantheon.server.routes._sessions",
+                "pantheon.server.startup_inputs",
             )
         )
     return _factory_store(target)
@@ -87,7 +87,7 @@ def _forbidden(source: str, target: str) -> bool:
 def crossings(root: Path) -> dict[tuple[str, str], tuple[Path, int]]:
     """Resolve every static import, including function-local and type-only imports."""
     modules = {}
-    for path in (root / "omnigent").rglob("*.py"):
+    for path in (root / "pantheon").rglob("*.py"):
         parts = path.relative_to(root).with_suffix("").parts
         module = ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
         modules[module] = path
@@ -117,7 +117,7 @@ def check() -> list[str]:
     """Reject new crossings and exemptions whose imports have been removed."""
     found = crossings(Path(__file__).resolve().parents[2])
     errors = [
-        f"{path}:{line}: {RULE_NAME}: {source} must not import {target}; use omnigent.planes"
+        f"{path}:{line}: {RULE_NAME}: {source} must not import {target}; use pantheon.planes"
         for (source, target), (path, line) in found.items()
         if (source, target) not in ALLOWLIST
     ]

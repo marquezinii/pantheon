@@ -90,7 +90,7 @@ describe("space consent store", () => {
   });
 
   it("treats malformed stored data as not remembered and does not throw", () => {
-    window.localStorage.setItem("omnigent.spaces.consent.v1", "{not json");
+    window.localStorage.setItem("pantheon.spaces.consent.v1", "{not json");
     expect(isSpaceConsentRemembered(SCOPE)).toBe(false);
     expect(hasRememberedSpaceConsent("sessions", SCOPE.viewerId, SCOPE.spaceId)).toBe(false);
     // The next Allow replaces the unreadable value, so remembering works again.
@@ -100,10 +100,10 @@ describe("space consent store", () => {
 
   it("ignores entries of the wrong shape", () => {
     rememberSpaceConsent(SCOPE);
-    const stored = JSON.parse(window.localStorage.getItem("omnigent.spaces.consent.v1") ?? "{}");
+    const stored = JSON.parse(window.localStorage.getItem("pantheon.spaces.consent.v1") ?? "{}");
     const [key] = Object.keys(stored);
     window.localStorage.setItem(
-      "omnigent.spaces.consent.v1",
+      "pantheon.spaces.consent.v1",
       JSON.stringify({ [key]: { revisionId: 7, at: 1 } }),
     );
     expect(isSpaceConsentRemembered(SCOPE)).toBe(false);

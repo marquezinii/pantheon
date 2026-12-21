@@ -9,8 +9,8 @@ import {
 type Bridge = Record<string, unknown>;
 
 function installShell(bridge: Bridge | null): void {
-  if (bridge === null) delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
-  else (window as { omnigentDesktop?: unknown }).omnigentDesktop = { kind: "electron", ...bridge };
+  if (bridge === null) delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
+  else (window as { pantheonDesktop?: unknown }).pantheonDesktop = { kind: "electron", ...bridge };
 }
 
 /** A shell with both methods and the feature; `answer` is what main replies. */

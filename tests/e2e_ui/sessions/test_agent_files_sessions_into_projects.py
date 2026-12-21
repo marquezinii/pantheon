@@ -94,7 +94,7 @@ def _folder(page: Page, project: str) -> Locator:
 
 
 def _hold(page: Page) -> None:
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         page.wait_for_timeout(_RECORD_HOLD_MS)
 
 
@@ -259,16 +259,16 @@ def test_native_claude_files_itself_into_a_project(
     configure_mock_llm(
         mock_llm_server_url,
         [
-            _tool_call("mcp__omnigent__sys_project_list", {}),
+            _tool_call("mcp__pantheon__sys_project_list", {}),
             _tool_call(
-                "mcp__omnigent__sys_session_update",
+                "mcp__pantheon__sys_session_update",
                 {"session_id": session_id, "project": project},
             ),
             {"text": _REPLY},
         ],
         key="native-project-move",
         match=go_token,
-        required_tools=["mcp__omnigent__sys_project_list", "mcp__omnigent__sys_session_update"],
+        required_tools=["mcp__pantheon__sys_project_list", "mcp__pantheon__sys_session_update"],
     )
     patch_session(base_url, session_id, title=title)
     try:
@@ -285,7 +285,7 @@ def test_native_claude_files_itself_into_a_project(
         composer.fill(f"Put this session in a new '{project}' project. {go_token}")
         page.get_by_role("button", name="Send", exact=True).click()
         # Manual permission mode asks before each MCP tool call, as for any relayed tool.
-        for tool in ("mcp__omnigent__sys_project_list", "mcp__omnigent__sys_session_update"):
+        for tool in ("mcp__pantheon__sys_project_list", "mcp__pantheon__sys_session_update"):
             card = page.locator(_PENDING_APPROVAL).filter(has_text=tool)
             expect(card).to_be_visible(timeout=_NATIVE_READY_MS)
             _hold(page)

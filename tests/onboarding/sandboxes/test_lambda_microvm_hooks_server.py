@@ -36,10 +36,10 @@ def _load_hooks() -> Any:
 _hooks = _load_hooks()
 
 _IDENTITY = {
-    "OMNIGENT_SERVER": "https://srv.example.com",
-    "OMNIGENT_HOST_ID": "host_abc",
-    "OMNIGENT_HOST_NAME": "managed-abc",
-    "OMNIGENT_HOST_TOKEN": "tok-xyz",
+    "PANTHEON_SERVER": "https://srv.example.com",
+    "PANTHEON_HOST_ID": "host_abc",
+    "PANTHEON_HOST_NAME": "managed-abc",
+    "PANTHEON_HOST_TOKEN": "tok-xyz",
     "ANTHROPIC_API_KEY": "sk-test",
 }
 
@@ -270,8 +270,8 @@ def test_resume_restarts_a_host_that_stood_down(
     _hooks._restart_host_after_resume()
 
     assert len(spawned) == 2
-    assert spawned[1][1]["OMNIGENT_HOST_TOKEN"] == _IDENTITY["OMNIGENT_HOST_TOKEN"]
-    assert spawned[1][1]["OMNIGENT_HOST_ID"] == _IDENTITY["OMNIGENT_HOST_ID"]
+    assert spawned[1][1]["PANTHEON_HOST_TOKEN"] == _IDENTITY["PANTHEON_HOST_TOKEN"]
+    assert spawned[1][1]["PANTHEON_HOST_ID"] == _IDENTITY["PANTHEON_HOST_ID"]
     assert _hooks._host_started is True
 
 
@@ -306,8 +306,8 @@ def test_resume_before_any_run_starts_nothing(
 
 
 def test_fatal_exit_code_matches_the_host() -> None:
-    """The image copy of the fatal status must track omnigent.host's constant."""
-    from omnigent.host import HOST_FATAL_EXIT_CODE
+    """The image copy of the fatal status must track pantheon.host's constant."""
+    from pantheon.host import HOST_FATAL_EXIT_CODE
 
     assert _hooks._HOST_FATAL_EXIT_CODE == HOST_FATAL_EXIT_CODE
 
@@ -412,7 +412,7 @@ def test_resume_hook_restarts_a_host_that_stood_down(
     assert _request(hooks_port, "POST", _hooks._RESUME_PATH) == 200
 
     assert len(spawned) == 2
-    assert spawned[1][1]["OMNIGENT_HOST_TOKEN"] == _IDENTITY["OMNIGENT_HOST_TOKEN"]
+    assert spawned[1][1]["PANTHEON_HOST_TOKEN"] == _IDENTITY["PANTHEON_HOST_TOKEN"]
 
 
 @pytest.mark.parametrize(

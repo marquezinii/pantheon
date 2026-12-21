@@ -1,7 +1,7 @@
 # Resilience lab
 
-A disposable Omnigent topology for testing what users see when the network
-misbehaves. It runs a real server, the real `omnigent host` daemon (or a bare
+A disposable Pantheon topology for testing what users see when the network
+misbehaves. It runs a real server, the real `pantheon host` daemon (or a bare
 runner), the real Claude Code or Codex TUI and the shared mock model. Every network link
 goes through a fault proxy that a test or a person can break on demand.
 
@@ -26,7 +26,7 @@ Requires `claude`, `codex` and `tmux` on `PATH`. Tests skip without them.
 
 ```sh
 uv run --no-sync pytest tests/e2e/resilience -v
-OMNIGENT_E2E_RESILIENCE_FULL=1 uv run --no-sync pytest tests/e2e/resilience/scenarios -n 2  # 60 s/120 s outages
+PANTHEON_E2E_RESILIENCE_FULL=1 uv run --no-sync pytest tests/e2e/resilience/scenarios -n 2  # 60 s/120 s outages
 ```
 
 The default run still includes S4's 120 s unanswered model call, which must
@@ -57,11 +57,11 @@ They are built from four pieces:
   edge and polls the snapshot directly on the server, building a timeline of
   what the user saw.
 - `ScenarioReport` (`lab/report.py`) records each contract expectation as a
-  check. It writes JSON and Markdown to `.omnigent/resilience/`, then fails
+  check. It writes JSON and Markdown to `.pantheon/resilience/`, then fails
   with every broken check and the timeline. `python -m tests.e2e.resilience.lab.report`
   prints the saved runs as one matrix.
 - `lab_factory` (`conftest.py`) starts labs. It keeps the root of a failing
-  run, or of every run with `OMNIGENT_RESILIENCE_KEEP=1`.
+  run, or of every run with `PANTHEON_RESILIENCE_KEEP=1`.
 
 `scenarios/_contract.py` holds the shared phases (idle, tool running, tool
 ending during the outage, approval pending, model call unanswered) and the
@@ -78,7 +78,7 @@ S6 drives a real page with Playwright's Chromium against the built web UI
 
 ## Recording what the user sees
 
-Set `OMNIGENT_RESILIENCE_VIDEO=1` (chat view) or `=both` (chat and terminal
+Set `PANTHEON_RESILIENCE_VIDEO=1` (chat view) or `=both` (chat and terminal
 views) to record every scenario. The video is taken from the user's side: a
 headless Chromium opens the session through `proxies.client`, as a real
 browser would. A client-link fault therefore cuts the recorder's own
@@ -91,15 +91,15 @@ connection too.
   clock.
 - The run ends on a verdict panel listing each broken check or known gap.
 
-Videos are written to `.omnigent/resilience/videos/` and linked from each
+Videos are written to `.pantheon/resilience/videos/` and linked from each
 report. `python -m tests.e2e.resilience.lab.report --html` writes
-`.omnigent/resilience/index.html`, with every run's checks next to its
+`.pantheon/resilience/index.html`, with every run's checks next to its
 videos. Recording needs the built web UI (`pnpm --filter web run build`) and
 Playwright's Chromium. Without them it is skipped with a warning, and the
 scenario still runs.
 
 ```sh
-OMNIGENT_RESILIENCE_VIDEO=both OMNIGENT_E2E_RESILIENCE_FULL=1 \
+PANTHEON_RESILIENCE_VIDEO=both PANTHEON_E2E_RESILIENCE_FULL=1 \
   uv run --no-sync pytest "tests/e2e/resilience/scenarios/test_s2_server_restart.py::test_s2_server_restart[claude-approval_pending-60s]"
 uv run --no-sync python -m tests.e2e.resilience.lab.report --html
 ```
@@ -139,7 +139,7 @@ a bare local server does.
 
 ## Isolation
 
-The lab removes ambient `OMNIGENT_*`, `DATABRICKS_*`, `ANTHROPIC_*` and proxy
+The lab removes ambient `PANTHEON_*`, `DATABRICKS_*`, `ANTHROPIC_*` and proxy
 settings. It points `DATABRICKS_CONFIG_FILE` at an empty file and keeps
 config, data and the Claude config directory under a short `/tmp/rlab-*` root.
 tmux socket paths must stay under the macOS limit.

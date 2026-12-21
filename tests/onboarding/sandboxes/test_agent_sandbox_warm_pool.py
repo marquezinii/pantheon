@@ -19,16 +19,16 @@ import click
 import pytest
 import yaml
 
-from omnigent.host.identity import HOST_ID_ENV_VAR, HOST_NAME_ENV_VAR, HOST_TOKEN_ENV_VAR
-from omnigent.onboarding.sandboxes import agent_sandbox_warm_pool as warm
-from omnigent.onboarding.sandboxes import kubernetes as k8s
-from omnigent.onboarding.sandboxes.agent_sandbox import (
+from pantheon.host.identity import HOST_ID_ENV_VAR, HOST_NAME_ENV_VAR, HOST_TOKEN_ENV_VAR
+from pantheon.onboarding.sandboxes import agent_sandbox_warm_pool as warm
+from pantheon.onboarding.sandboxes import kubernetes as k8s
+from pantheon.onboarding.sandboxes.agent_sandbox import (
     STORAGE_CLASS_ENV_VAR,
     WORKSPACE_SIZE_ENV_VAR,
     AgentSandboxLauncher,
 )
-from omnigent.onboarding.sandboxes.base import SandboxGoneError
-from omnigent.onboarding.sandboxes.types import GitCloneOptions, RepoWorkspace
+from pantheon.onboarding.sandboxes.base import SandboxGoneError
+from pantheon.onboarding.sandboxes.types import GitCloneOptions, RepoWorkspace
 
 _NAMESPACE = "original-runners"
 _CLAIM_UID = "377e70bc-61e5-4a4c-b79e-4913d561f496"
@@ -42,7 +42,7 @@ _START_ARGS = {
     "token": _TOKEN,
     "host_id": "01b57a70573748edba1f599dd76ebf94",
     "host_name": "managed-test",
-    "server_url": "https://omnigent.example",
+    "server_url": "https://pantheon.example",
 }
 
 
@@ -70,7 +70,7 @@ class _ApiClient:
 @pytest.fixture(autouse=True)
 def clean_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in list(os.environ):
-        if name.startswith(("OMNIGENT_KUBERNETES_", "OMNIGENT_AGENT_SANDBOX_")):
+        if name.startswith(("PANTHEON_KUBERNETES_", "PANTHEON_AGENT_SANDBOX_")):
             monkeypatch.delenv(name)
 
 
@@ -251,13 +251,13 @@ def test_template_is_unassigned_and_preserves_hardening() -> None:
         assert container["readinessProbe"]["exec"]["command"] == [
             "python3",
             "-m",
-            "omnigent.host.warm_bootstrap",
+            "pantheon.host.warm_bootstrap",
             "ready",
         ]
         assert container["command"] == [
             "python3",
             "-m",
-            "omnigent.host.warm_bootstrap",
+            "pantheon.host.warm_bootstrap",
             "prepare" if container["name"] == "bootstrap" else "host",
         ]
     assert {item["name"] for item in pod["containers"]} == {"bootstrap", "host"}
@@ -387,7 +387,7 @@ def test_pool_generator_emits_explicit_shared_profile(
             {
                 "sandbox": {
                     "provider": "agent_sandbox",
-                    "server_url": "https://omnigent.example",
+                    "server_url": "https://pantheon.example",
                     "kubernetes": {"image": "host-image:test", "namespace": _NAMESPACE},
                 }
             }
@@ -442,12 +442,12 @@ def test_shared_pool_claims_and_activates_for_different_agents(
     repo = RepoWorkspace("https://github.com/example/private.git", None, "private")
     assert (
         harness.launcher.start_host(handle, **_START_ARGS, agent_name=agent_name, repos=[repo])
-        == "/home/omnigent/workspace/private"
+        == "/home/pantheon/workspace/private"
     )
     payload = next(call.args[3] for call in execute.call_args_list if call.args[2] == "activate")
     assert payload["host_id"] == _START_ARGS["host_id"]
     assert payload["token"] == _TOKEN
-    assert "omnigent.git_credential_github" in payload["prepare_command"][-1]
+    assert "pantheon.git_credential_github" in payload["prepare_command"][-1]
     assert _TOKEN not in json.dumps(payload["prepare_command"])
     assert k8s._AGENT_LABEL not in harness.pod.raw["metadata"]["labels"]
 
@@ -520,7 +520,7 @@ def test_shared_allocation_wakes_with_new_agent_and_pool_configuration(
     execute = _exec_states(harness, monkeypatch, "waiting", "prepared")
     assert (
         harness.launcher.start_host(_HANDLE.encode(), **_START_ARGS, agent_name=agent_name)
-        == "/home/omnigent/workspace"
+        == "/home/pantheon/workspace"
     )
     payload = next(call.args[3] for call in execute.call_args_list if call.args[2] == "activate")
     assert payload["pod_uid"] == _OTHER_UID
@@ -712,7 +712,7 @@ def test_start_gates_on_preparation_and_preserves_broker_configuration(
         host_config={"profile": "oss"},
         on_stage=stages.append,
     )
-    assert result == "/home/omnigent/workspace/repository"
+    assert result == "/home/pantheon/workspace/repository"
     assert stages == ["starting", "cloning"]
     activation = [call for call in execute.call_args_list if call.args[2] == "activate"]
     assert len(activation) == 1
@@ -722,7 +722,7 @@ def test_start_gates_on_preparation_and_preserves_broker_configuration(
     assert payload["generation"] == _GENERATION
     assert payload["host_id"] == _START_ARGS["host_id"]
     assert _TOKEN not in json.dumps(payload["prepare_command"])
-    assert "omnigent.git_credential_github" in payload["prepare_command"][-1]
+    assert "pantheon.git_credential_github" in payload["prepare_command"][-1]
     assert HOST_TOKEN_ENV_VAR in payload["prepare_command"][-1]
     if git_clone.depth:
         assert (
@@ -756,8 +756,8 @@ def test_deadline_is_armed_before_claim_expiry_is_cleared(
 def test_start_rejects_host_config_outside_shared_home_before_activation(
     harness: _Harness, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", "/private-container-config")
-    harness.launcher._env_names = ("OMNIGENT_CONFIG_HOME",)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", "/private-container-config")
+    harness.launcher._env_names = ("PANTHEON_CONFIG_HOME",)
     execute = MagicMock()
     monkeypatch.setattr(harness.launcher, "_exec", execute)
     with pytest.raises(ValueError, match="must resolve under"):
@@ -952,7 +952,7 @@ def test_exec_sends_activation_only_over_stdin_and_closes_transport(
     call = sdk.stream.call_args
     assert call.args[1:] == ("pooled-sandbox-pod", _NAMESPACE)
     assert call.kwargs["container"] == "bootstrap"
-    assert call.kwargs["command"] == ["python3", "-m", "omnigent.host.warm_bootstrap", "activate"]
+    assert call.kwargs["command"] == ["python3", "-m", "pantheon.host.warm_bootstrap", "activate"]
     assert _TOKEN not in repr(call)
     assert call.kwargs["stdin"] is True
     sent = connection.write_stdin.call_args.args[0]
@@ -1046,11 +1046,11 @@ def test_warm_launch_accepts_admission_added_tolerations(
 ) -> None:
     _configure_tolerations(
         harness,
-        {"key": "dedicated", "operator": "Equal", "value": "omnigent", "effect": "NoSchedule"},
+        {"key": "dedicated", "operator": "Equal", "value": "pantheon", "effect": "NoSchedule"},
     )
     execute = _exec_states(harness, monkeypatch, "waiting", "prepared")
     sandbox_id = harness.launcher.provision("managed-test")
-    assert harness.launcher.start_host(sandbox_id, **_START_ARGS) == "/home/omnigent/workspace"
+    assert harness.launcher.start_host(sandbox_id, **_START_ARGS) == "/home/pantheon/workspace"
     assert len([call for call in execute.call_args_list if call.args[2] == "activate"]) == 1
 
 
@@ -1073,7 +1073,7 @@ def test_warm_launch_rejects_missing_or_changed_configured_toleration(
         {
             "key": "dedicated",
             "operator": "Equal",
-            "value": "omnigent",
+            "value": "pantheon",
             "effect": "NoExecute",
             "tolerationSeconds": 60,
         },
@@ -1175,7 +1175,7 @@ def test_lost_activation_ack_recovers_only_the_same_generation(
     )
     monkeypatch.setattr(harness.launcher, "_exec", execute)
     assert (
-        harness.launcher.start_host(_HANDLE.encode(), **_START_ARGS) == "/home/omnigent/workspace"
+        harness.launcher.start_host(_HANDLE.encode(), **_START_ARGS) == "/home/pantheon/workspace"
     )
     assert len([call for call in execute.call_args_list if call.args[2] == "activate"]) == 1
 

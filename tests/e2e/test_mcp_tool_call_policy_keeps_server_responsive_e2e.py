@@ -9,7 +9,7 @@ every request and socket message the server handles.
 The server and runner are real, on SQLite. The session's agent has a stdio MCP
 server with an ``echo`` tool, and the ``risk_score`` policy is attached to the
 session. A bootstrap fault slows the session-state write: while the test's delay
-file exists, every ``UPDATE omnigent_conversation_metadata ... session_state``
+file exists, every ``UPDATE pantheon_conversation_metadata ... session_state``
 waits that long, in whichever thread runs it, and records whether that thread was
 the server's event loop. Nothing else is slowed. The test calls the tool with the
 fault on while a probe GETs ``/health`` back to back. The call must succeed, the
@@ -34,7 +34,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.loop_responsiveness import ResponsivenessProbe, assert_responsive, rest_probe
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -56,7 +56,7 @@ from sqlalchemy.engine import Engine
 _DELAY_FILE = os.environ["E2E_STATE_WRITE_DELAY_FILE"]
 _HITS_FILE = os.environ["E2E_STATE_WRITE_HITS_FILE"]
 _STATE_WRITE = re.compile(
-    r"^\\s*UPDATE omnigent_conversation_metadata SET\\b.*\\bsession_state\\b",
+    r"^\\s*UPDATE pantheon_conversation_metadata SET\\b.*\\bsession_state\\b",
     re.IGNORECASE | re.DOTALL,
 )
 _loop_threads = set()
@@ -87,17 +87,17 @@ async def _serve_noting_loop_thread(self, *args, **kwargs):
 
 uvicorn.server.Server.serve = _serve_noting_loop_thread
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
-_RISK_SCORE = "omnigent.policies.builtins.risk_score.risk_score_policy"
+_RISK_SCORE = "pantheon.policies.builtins.risk_score.risk_score_policy"
 _STATE_WRITE_DELAY_S = 1.5
 # A healthy call answers in milliseconds while the tool call runs; a write on the
 # loop holds every call for the whole delay.
 _MAX_PROBE_LATENCY_S = 0.5
 _MIN_PROBE_CALLS = 5
-_INTERNAL = {"Origin": OMNIGENT_INTERNAL_WS_ORIGIN}
+_INTERNAL = {"Origin": PANTHEON_INTERNAL_WS_ORIGIN}
 
 
 def _hits(path: Path) -> list[tuple[float, str]]:
@@ -116,7 +116,7 @@ def _session_with_echo_mcp(client: httpx.Client, runner_id: str) -> str:
         "name": name,
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": name,
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "unused", "base_url": "http://127.0.0.1:9/v1"},

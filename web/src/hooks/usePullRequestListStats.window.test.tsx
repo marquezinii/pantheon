@@ -32,7 +32,7 @@ function target(number: number): PullRequestListStatsTarget {
 /** A shell answering every list-stats batch, counting what it asks and how many PRs each time. */
 function countingShell({ fails = false, latencyMs = 0, changing = false } = {}) {
   const batches: number[][] = [];
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).pantheonDesktop = {
     kind: "electron",
     getDesktopFeatures: async () => ({
       githubFastTrack: true,

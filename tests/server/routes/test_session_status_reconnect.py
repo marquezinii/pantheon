@@ -10,15 +10,15 @@ import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
-from omnigent import runtime
-from omnigent.runner import app as runner_module
-from omnigent.runner.app import create_runner_app
-from omnigent.runtime import session_stream
-from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
-from omnigent.server.routes import sessions
-from omnigent.server.routes._sessions import common, orchestration
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon import runtime
+from pantheon.runner import app as runner_module
+from pantheon.runner.app import create_runner_app
+from pantheon.runtime import session_stream
+from pantheon.runtime.harnesses.process_manager import HarnessProcessManager
+from pantheon.server.routes import sessions
+from pantheon.server.routes._sessions import common, orchestration
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.budgets import budget
 
 

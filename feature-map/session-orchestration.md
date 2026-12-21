@@ -4,7 +4,7 @@ An agent in a session that is private or shared read-only can send work to
 another session the user owns or has a direct grant to edit. Reads of status/history
 keep their existing access checks. The agent can also create private sibling
 workers grouped in the left sidebar on its host or a new managed sandbox by
-default. Set `OMNIGENT_FEATURES=-sibling_sessions` for standalone workers instead.
+default. Set `PANTHEON_FEATURES=-sibling_sessions` for standalone workers instead.
 Peer messaging is enabled
 by default; `-session_orchestration` is its server kill switch and also blocks
 MCP independent creation.
@@ -47,7 +47,7 @@ MCP independent creation.
   the session and its sub-agents. Its `total_cost_usd` is `null` when the session is
   unpriced or the operator hides cost. The aggregate is opt-in because it reads every
   descendant session (`tests/runner/test_runner_dispatch.py`).
-- `cli-create`: `omnigent session create` starts a session from a script with no
+- `cli-create`: `pantheon session create` starts a session from a script with no
   terminal. It creates the session as the signed-in user on this machine's host
   (started if needed) in the current directory, or on another owned host with
   `--host-id` and an absolute `--workspace`, queues the first message from
@@ -81,7 +81,7 @@ MCP independent creation.
   apply it. Already accepted tasks may finish; ordinary reads and child work remain.
 - `messaging-control`: Settings → Sharing → Agent messaging controls new peer
   sends immediately and persists across restarts. `-peer_session_messaging` in
-  the server's `OMNIGENT_FEATURES` also refuses them and locks the admin switch;
+  the server's `PANTHEON_FEATURES` also refuses them and locks the admin switch;
   in the host/runner environment it hides the tool and refuses calls locally.
   Neither side can override a disable on the other. Child messaging and already
   accepted work continue; session creation keeps its separate orchestration gate.
@@ -153,7 +153,7 @@ MCP independent creation.
   Automations page's Jira/Slack/GitHub trigger templates rely on this: their
   kept session starts one worker per match (`docs/AUTOMATIONS.md`). A worker
   started from a run's session tree, or from a worker started that way, is
-  labeled `omnigent.scheduled_task_launch` with the automation and shared at
+  labeled `pantheon.scheduled_task_launch` with the automation and shared at
   read access, before it starts, with the automation's current grantees who can
   still see the session it was launched from; a fork of a run's session shares
   nothing. Covered by
@@ -256,8 +256,8 @@ MCP independent creation.
   word in their title or transcript, or rename a project or give it an emoji;
   the sidebar reflects each change live.
 - In a native Claude Code session's Chat or agent terminal, ask the same; the
-  relay exposes `mcp__omnigent__sys_project_list`,
-  `mcp__omnigent__sys_session_update` and `mcp__omnigent__sys_project_update`,
+  relay exposes `mcp__pantheon__sys_project_list`,
+  `mcp__pantheon__sys_session_update` and `mcp__pantheon__sys_project_update`,
   and the session lands in its folder
   mid-turn (`test_native_claude_files_itself_into_a_project`, nightly). Cursor
   and Antigravity sessions reach the same three tools through their relay
@@ -291,7 +291,7 @@ MCP independent creation.
 ### Scripted review sessions
 
 With the server release flag `scripted_sessions` enabled (default on;
-`OMNIGENT_FEATURES=-scripted_sessions` turns it off),
+`PANTHEON_FEATURES=-scripted_sessions` turns it off),
 `sys_session_create` also accepts `placement="host"`, an owned connected
 `host_id`, an absolute `workspace`, and optional
 `git: {branch_name, base_branch}`. The workspace is the source repository;
@@ -331,7 +331,7 @@ updates. Coverage is in `tests/runner/test_session_orchestration.py`,
 ## Driving it with the repro environment
 
 Preconditions: use an isolated test server with default settings for nested
-creation and peer messaging; set `OMNIGENT_FEATURES=-sibling_sessions` for standalone creation.
+creation and peer messaging; set `PANTHEON_FEATURES=-sibling_sessions` for standalone creation.
 Own the sending session. For peer messaging, own the destination or have a direct
 edit grant on it or its root. Same-host creation requires a connected
 owned host/workspace. Managed creation requires a launch-capable provider in the

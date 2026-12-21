@@ -9,12 +9,12 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from omnigent.onboarding.sandboxes.gensee import (
+from pantheon.onboarding.sandboxes.gensee import (
     GenseeControlError,
     GenseeSandboxLauncher,
     _allocation_id,
 )
-from omnigent.onboarding.sandboxes.types import RepoWorkspace
+from pantheon.onboarding.sandboxes.types import RepoWorkspace
 
 
 class _Clock:
@@ -178,7 +178,7 @@ def test_start_host_uses_secret_store_and_waits_for_operation(
         token="host-secret",
         host_id="host-1",
         host_name="managed-1",
-        server_url="https://omnigent.example.com",
+        server_url="https://pantheon.example.com",
         repos=[
             RepoWorkspace(
                 url="https://github.com/example/repo.git",
@@ -210,7 +210,7 @@ def test_start_host_uses_secret_store_and_waits_for_operation(
         "allocation_id": "managed-1",
         "operation_id": operation_id,
         "idempotency_key": operation_id,
-        "action": "start_omnigent_host",
+        "action": "start_pantheon_host",
         "parameters": operation_payload["parameters"],
     }
     parameters = operation_payload["parameters"]
@@ -220,7 +220,7 @@ def test_start_host_uses_secret_store_and_waits_for_operation(
         "workspace": "/mnt/gensee-tclone/workspaces/managed-1",
         "host_id": "host-1",
         "host_name": "managed-1",
-        "server_url": "https://omnigent.example.com",
+        "server_url": "https://pantheon.example.com",
         "repo_url": "https://github.com/example/repo.git",
         "repo_branch": "main",
         "repo_name": "repo",
@@ -242,7 +242,7 @@ def test_start_host_rejects_multiple_repositories_before_request(
             token="host-secret",
             host_id="host-1",
             host_name="managed-1",
-            server_url="https://omnigent.example.com",
+            server_url="https://pantheon.example.com",
             repos=[
                 RepoWorkspace(url="https://github.com/example/a.git", branch=None, repo_name="a"),
                 RepoWorkspace(url="https://github.com/example/b.git", branch=None, repo_name="b"),
@@ -265,7 +265,7 @@ def test_start_host_rejects_missing_configured_environment(
             token="host-secret",
             host_id="host-1",
             host_name="managed-1",
-            server_url="https://omnigent.example.com",
+            server_url="https://pantheon.example.com",
         )
 
 
@@ -292,7 +292,7 @@ def test_start_host_surfaces_controller_operation_error(
             token="host-secret",
             host_id="host-1",
             host_name="managed-1",
-            server_url="https://omnigent.example.com",
+            server_url="https://pantheon.example.com",
         )
 
 
@@ -319,7 +319,7 @@ def test_start_host_surfaces_cancelled_operation(
             token="host-secret",
             host_id="host-1",
             host_name="managed-1",
-            server_url="https://omnigent.example.com",
+            server_url="https://pantheon.example.com",
         )
 
 
@@ -348,13 +348,13 @@ def test_start_host_rejects_malformed_success_response(
             token="host-secret",
             host_id="host-1",
             host_name="managed-1",
-            server_url="https://omnigent.example.com",
+            server_url="https://pantheon.example.com",
         )
 
 
 def test_operation_timeout_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
     clock = _Clock()
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.gensee.time", clock)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.gensee.time", clock)
     requests: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -365,7 +365,7 @@ def test_operation_timeout_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
     launcher = _launcher(monkeypatch, handler, operation_timeout_s=1, poll_interval_s=2)
 
     with pytest.raises(GenseeControlError, match=r"operation .* timed out"):
-        launcher._submit_and_wait("managed-1", "start_omnigent_host", {})
+        launcher._submit_and_wait("managed-1", "start_pantheon_host", {})
 
     assert clock.now == 1
     assert requests == ["POST"]
@@ -376,7 +376,7 @@ def test_operation_rejects_success_received_after_deadline(
     monkeypatch: pytest.MonkeyPatch, slow_method: str
 ) -> None:
     clock = _Clock()
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.gensee.time", clock)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.gensee.time", clock)
 
     def handler(request: httpx.Request) -> httpx.Response:
         expected_timeout = 1 if request.method == "POST" else 0.75
@@ -390,12 +390,12 @@ def test_operation_rejects_success_received_after_deadline(
 
     launcher = _launcher(monkeypatch, handler, operation_timeout_s=1, poll_interval_s=0.25)
     with pytest.raises(GenseeControlError, match=r"operation .* timed out"):
-        launcher._submit_and_wait("managed-1", "start_omnigent_host", {})
+        launcher._submit_and_wait("managed-1", "start_pantheon_host", {})
 
 
 def test_submission_and_polling_share_one_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
     clock = _Clock()
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.gensee.time", clock)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.gensee.time", clock)
     requests: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -406,7 +406,7 @@ def test_submission_and_polling_share_one_deadline(monkeypatch: pytest.MonkeyPat
 
     launcher = _launcher(monkeypatch, handler, operation_timeout_s=1, poll_interval_s=0.5)
     with pytest.raises(GenseeControlError, match=r"operation .* timed out"):
-        launcher._submit_and_wait("managed-1", "start_omnigent_host", {})
+        launcher._submit_and_wait("managed-1", "start_pantheon_host", {})
     assert clock.now == 1
     assert requests == ["POST"]
 
@@ -416,7 +416,7 @@ def test_operation_deadline_caps_request_retries(
     monkeypatch: pytest.MonkeyPatch, failure: str
 ) -> None:
     clock = _Clock()
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.gensee.time", clock)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.gensee.time", clock)
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -427,7 +427,7 @@ def test_operation_deadline_caps_request_retries(
 
     launcher = _launcher(monkeypatch, handler, operation_timeout_s=2, retry_timeout_s=60)
     with pytest.raises(GenseeControlError, match=r"operation .* timed out") as caught:
-        launcher._submit_and_wait("managed-1", "start_omnigent_host", {})
+        launcher._submit_and_wait("managed-1", "start_pantheon_host", {})
 
     assert clock.now == 2
     assert len(requests) == 2
@@ -441,7 +441,7 @@ def test_request_can_succeed_within_remaining_operation_budget(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     clock = _Clock()
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.gensee.time", clock)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.gensee.time", clock)
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -456,7 +456,7 @@ def test_request_can_succeed_within_remaining_operation_budget(
     launcher = _launcher(
         monkeypatch, handler, operation_timeout_s=2, poll_interval_s=0.25, retry_timeout_s=60
     )
-    operation = launcher._submit_and_wait("managed-1", "start_omnigent_host", {})
+    operation = launcher._submit_and_wait("managed-1", "start_pantheon_host", {})
 
     assert operation["state"] == "succeeded"
     assert clock.now == 1.5
@@ -588,7 +588,7 @@ def test_provision_retry_reuses_allocation_without_releasing_success(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     clock = _Clock()
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.gensee.time", clock)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.gensee.time", clock)
     requests: list[dict[str, object]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -615,7 +615,7 @@ def test_provision_cleans_up_when_rejected_retry_follows_ambiguous_failure(
     monkeypatch: pytest.MonkeyPatch, first_failure: str, retry_status: int
 ) -> None:
     clock = _Clock()
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.gensee.time", clock)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.gensee.time", clock)
     requests: list[tuple[str, dict[str, object]]] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -707,7 +707,7 @@ def test_start_host_errors_do_not_expose_credentials(
             token="host-secret",
             host_id="host-1",
             host_name="managed-1",
-            server_url="https://omnigent.example.com",
+            server_url="https://pantheon.example.com",
         )
 
     rendered = "".join(traceback.format_exception(caught.value))
@@ -741,7 +741,7 @@ def test_error_redaction_happens_before_truncation(monkeypatch: pytest.MonkeyPat
             token="host-secret",
             host_id="host-1",
             host_name="managed-1",
-            server_url="https://omnigent.example.com",
+            server_url="https://pantheon.example.com",
         )
     assert "model-secret-" not in caught.value.message
     assert "[redacted] trailing diagnostic" in caught.value.message
@@ -757,7 +757,7 @@ def test_transient_response_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
             return httpx.Response(503, text="temporarily unavailable")
         return httpx.Response(200, json={"ok": True})
 
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.gensee.time.sleep", lambda _s: None)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.gensee.time.sleep", lambda _s: None)
     launcher = _launcher(monkeypatch, handler, retry_timeout_s=5)
     launcher.prepare()
 
@@ -774,7 +774,7 @@ def test_transport_error_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
             raise httpx.ConnectError("connection reset", request=request)
         return httpx.Response(200, json={"ok": True})
 
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.gensee.time.sleep", lambda _s: None)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.gensee.time.sleep", lambda _s: None)
     launcher = _launcher(monkeypatch, handler, retry_timeout_s=5)
     launcher.prepare()
 
@@ -817,7 +817,7 @@ def test_retry_budget_does_not_start_an_attempt_after_its_deadline(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     clock = _Clock()
-    monkeypatch.setattr("omnigent.onboarding.sandboxes.gensee.time", clock)
+    monkeypatch.setattr("pantheon.onboarding.sandboxes.gensee.time", clock)
     attempts = 0
 
     def handler(_request: httpx.Request) -> httpx.Response:

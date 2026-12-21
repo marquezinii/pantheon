@@ -175,7 +175,7 @@ function createDatabricksAuth({
     }
     ctx.supersededChecks = [superseded];
     clearTimeoutFn(ctx.timer);
-    console.log("[omnigent] databricks auth: silent renewal", {
+    console.log("[pantheon] databricks auth: silent renewal", {
       origin: ctx.origin,
       reason,
       shared: renewals.has(ctx.origin),
@@ -198,7 +198,7 @@ function createDatabricksAuth({
         try {
           await ctx.win.loadURL(ctx.returnUrl);
         } catch (error) {
-          console.warn("[omnigent] databricks auth: recovery reload did not land", {
+          console.warn("[pantheon] databricks auth: recovery reload did not land", {
             origin: ctx.origin,
             code: error.code,
           });
@@ -208,7 +208,7 @@ function createDatabricksAuth({
         const replaced = () => ctx.supersededChecks.every((check) => check());
         if (replaced() && current(ctx)) {
           // Newer page loads replaced every waiting check: retry on the usual schedule instead.
-          console.warn("[omnigent] databricks auth: renewal failed after a newer page load", {
+          console.warn("[pantheon] databricks auth: renewal failed after a newer page load", {
             origin: ctx.origin,
             code: error?.errorCode,
           });

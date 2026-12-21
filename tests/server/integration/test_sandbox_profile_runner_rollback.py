@@ -9,11 +9,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.host.frames import HostHelloFrame
-from omnigent.server.managed_hosts import ManagedHostLaunch
-from omnigent.server.routes import sessions as sessions_routes
-from omnigent.server.routes._sessions.orchestration import _bind_and_launch_managed_runner
+from pantheon.entities import Conversation
+from pantheon.host.frames import HostHelloFrame
+from pantheon.server.managed_hosts import ManagedHostLaunch
+from pantheon.server.routes import sessions as sessions_routes
+from pantheon.server.routes._sessions.orchestration import _bind_and_launch_managed_runner
 from tests._helpers.statements import recorded_statements
 from tests.server.integration._sandbox_profile_support import (
     _OWNER,

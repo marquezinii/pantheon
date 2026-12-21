@@ -23,7 +23,7 @@ which checks the CLI's log reference and rejects the legacy path in the
 logged auth diagnostic.
 
 All three tests drive real user surfaces: the ``omni setup`` TUI under a
-pseudo-TTY and the ``omnigent run`` launcher as a subprocess, with a stub
+pseudo-TTY and the ``pantheon run`` launcher as a subprocess, with a stub
 ``kimi`` binary reporting the exact version from the report (0.32.0) placed
 first on ``PATH``.
 
@@ -95,17 +95,17 @@ def _base_env(home: Path, bin_dir: Path) -> dict[str, str]:
     env["TERM"] = "xterm"
     # Isolate every ambient override that could redirect the journey away
     # from this test's fixture: KIMI_CODE_HOME moves kimi-auth detection off
-    # the seeded $HOME/.kimi-code; OMNIGENT_CONFIG_HOME / OMNIGENT_DATA_DIR
+    # the seeded $HOME/.kimi-code; PANTHEON_CONFIG_HOME / PANTHEON_DATA_DIR
     # bypass the isolated $HOME's config; the kimi binary-path overrides
     # would shadow the stub placed first on PATH.
     for var in (
         "KIMI_CODE_HOME",
-        "OMNIGENT_DATA_DIR",
-        "OMNIGENT_KIMI_PATH",
+        "PANTHEON_DATA_DIR",
+        "PANTHEON_KIMI_PATH",
         "HARNESS_KIMI_PATH",
     ):
         env.pop(var, None)
-    env["OMNIGENT_CONFIG_HOME"] = str(home / ".omnigent")
+    env["PANTHEON_CONFIG_HOME"] = str(home / ".pantheon")
     pythonpath = [
         str(_REPO_ROOT),
         str(_REPO_ROOT / "sdks" / "python-client"),
@@ -126,7 +126,7 @@ def test_kimi_version_floor_targets_kimi_code_0x_series() -> None:
     itself installs. Also asserts the report's shipping build (0.32.0)
     satisfies the declared floor.
     """
-    from omnigent.onboarding import harness_install as hi
+    from pantheon.onboarding import harness_install as hi
 
     spec = hi.harness_install_spec(hi.KIMI_KEY)
     assert spec is not None, "kimi install spec missing"
@@ -159,7 +159,7 @@ def test_setup_kimi_row_does_not_read_needs_upgrade(tmp_path: Path) -> None:
 
     child = pexpect.spawn(
         sys.executable,
-        ["-m", "omnigent", "setup"],
+        ["-m", "pantheon", "setup"],
         env=env,
         encoding=None,
         dimensions=(50, 120),
@@ -267,7 +267,7 @@ def test_kimi_auth_rejection_names_the_real_kimi_code_config_path(tmp_path: Path
     )
 
     proc = subprocess.run(
-        [sys.executable, "-m", "omnigent", "run", str(agent_yaml), "-p", "hi"],
+        [sys.executable, "-m", "pantheon", "run", str(agent_yaml), "-p", "hi"],
         env=env,
         cwd=str(_REPO_ROOT),
         capture_output=True,

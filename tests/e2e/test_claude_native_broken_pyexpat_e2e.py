@@ -1,9 +1,9 @@
 """CLI startup must survive an interpreter whose ``pyexpat`` cannot load.
 
-``omnigent claude`` crashed at startup on macOS under a Homebrew Python 3.14
+``pantheon claude`` crashed at startup on macOS under a Homebrew Python 3.14
 whose ``pyexpat`` extension fails to ``dlopen`` (``Symbol not found:
 _XML_SetAllocTrackerActivationThreshold``). The auth-token-path lookup
-(``omnigent.cli_auth._token_file_path``) imports ``omnigent_ui_sdk.terminal``,
+(``pantheon.cli_auth._token_file_path``) imports ``pantheon_ui_sdk.terminal``,
 which pulls in prompt_toolkit; prompt_toolkit evaluates an ``HTML(...)`` template
 at module-import time, which parses XML and needs ``pyexpat``. A broken
 ``pyexpat`` therefore turns a plain state-directory lookup into a hard crash,
@@ -11,7 +11,7 @@ long before the CLI reaches its connect step.
 
 We reproduce the broken environment by making ``pyexpat`` unimportable for the
 spawned CLI (a ``sitecustomize`` meta-path finder that raises the ticket's
-dlopen error), then drive the real ``omnigent claude`` command and assert it
+dlopen error), then drive the real ``pantheon claude`` command and assert it
 degrades to its normal connect flow instead of crashing on the import chain.
 """
 
@@ -22,14 +22,14 @@ import subprocess
 from pathlib import Path
 
 from tests._helpers.live_server import reserve_port
-from tests.e2e._native_resume_helpers import omnigent_console_script
+from tests.e2e._native_resume_helpers import pantheon_console_script
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# The worktree source dirs the CLI resolves at runtime. `omnigent_ui_sdk` (and
-# its `omnigent_client` dependency) live under `sdks/`, so they must be on the
+# The worktree source dirs the CLI resolves at runtime. `pantheon_ui_sdk` (and
+# its `pantheon_client` dependency) live under `sdks/`, so they must be on the
 # child's PYTHONPATH for the ticket's real crash chain (auth-path lookup ->
-# omnigent_ui_sdk -> prompt_toolkit -> pyexpat) to be reached rather than a
+# pantheon_ui_sdk -> prompt_toolkit -> pyexpat) to be reached rather than a
 # spurious ModuleNotFoundError.
 _PYTHONPATH_DIRS = (_REPO_ROOT, _REPO_ROOT / "sdks" / "ui", _REPO_ROOT / "sdks" / "python-client")
 
@@ -68,21 +68,21 @@ def _run_claude_with_broken_pyexpat(tmp_path: Path) -> subprocess.CompletedProce
     data_dir.mkdir()
 
     env = dict(os.environ)
-    for stale in ("OMNIGENT_REMOTE_AUTH_TOKEN", "DATABRICKS_TOKEN", "ANTHROPIC_API_KEY"):
+    for stale in ("PANTHEON_REMOTE_AUTH_TOKEN", "DATABRICKS_TOKEN", "ANTHROPIC_API_KEY"):
         env.pop(stale, None)
     pythonpath_parts = [str(shim_dir), *(str(p) for p in _PYTHONPATH_DIRS)]
     if env.get("PYTHONPATH"):
         pythonpath_parts.append(env["PYTHONPATH"])
     env["PYTHONPATH"] = os.pathsep.join(pythonpath_parts)
     env["HOME"] = str(home)
-    env["OMNIGENT_DATA_DIR"] = str(data_dir)
-    env["OMNIGENT_NO_UPDATE_CHECK"] = "1"
-    env["OMNIGENT_SKIP_ONBOARD"] = "1"
+    env["PANTHEON_DATA_DIR"] = str(data_dir)
+    env["PANTHEON_NO_UPDATE_CHECK"] = "1"
+    env["PANTHEON_SKIP_ONBOARD"] = "1"
 
     with reserve_port() as sock:
         unreachable_server = f"http://127.0.0.1:{sock.getsockname()[1]}"
         return subprocess.run(
-            [str(omnigent_console_script()), "claude", "--server", unreachable_server],
+            [str(pantheon_console_script()), "claude", "--server", unreachable_server],
             env=env,
             capture_output=True,
             text=True,
@@ -95,11 +95,11 @@ def test_claude_startup_survives_broken_pyexpat(tmp_path: Path) -> None:
     combined = result.stdout + result.stderr
 
     assert _DLOPEN_SYMBOL not in combined, (
-        "`omnigent claude` crashed on the pyexpat import chain "
+        "`pantheon claude` crashed on the pyexpat import chain "
         "(auth-token-path lookup dragged in prompt_toolkit) instead of "
         f"reaching its connect step.\n\n{combined}"
     )
-    assert "Could not reach the omnigent server" in combined, (
-        "`omnigent claude` did not reach its connect step under a broken "
+    assert "Could not reach the pantheon server" in combined, (
+        "`pantheon claude` did not reach its connect step under a broken "
         f"pyexpat.\n\nexit={result.returncode}\n{combined}"
     )

@@ -15,13 +15,13 @@ import asyncio
 
 import pytest
 
-from omnigent.inner.agent_env import (
+from pantheon.inner.agent_env import (
     BASE_ALLOW_EXACT,
     BASE_ALLOW_PREFIXES,
     clean_agent_env,
     declared_passthrough,
 )
-from omnigent.runner.identity import RUNNER_AUTH_SECRET_ENV_VARS
+from pantheon.runner.identity import RUNNER_AUTH_SECRET_ENV_VARS
 
 # Families that must never reach a vendor CLI unless the spec asks for them.
 # One planted value per family, all distinct so a failure names the leak.
@@ -89,13 +89,13 @@ def _bare(cls, **attrs):
 
 
 def _acp_spawn_env():
-    from omnigent.inner.acp_executor import AcpExecutor
+    from pantheon.inner.acp_executor import AcpExecutor
 
     return _bare(AcpExecutor)._build_spawn_env()
 
 
 def _goose_spawn_env():
-    from omnigent.inner.goose_executor import GooseExecutor
+    from pantheon.inner.goose_executor import GooseExecutor
 
     # Provider/gateway overrides are deliberate additions layered on top of the
     # filtered base, not leaks; stub them so this asserts the filtering alone.
@@ -103,7 +103,7 @@ def _goose_spawn_env():
 
 
 def _qwen_spawn_env():
-    from omnigent.inner.qwen_executor import QwenExecutor
+    from pantheon.inner.qwen_executor import QwenExecutor
 
     async def _no_gateway():
         return {}
@@ -112,13 +112,13 @@ def _qwen_spawn_env():
 
 
 def _kimi_spawn_env():
-    from omnigent.inner.kimi_executor import KimiExecutor
+    from pantheon.inner.kimi_executor import KimiExecutor
 
     return _bare(KimiExecutor)._build_spawn_env()
 
 
 def _hermes_spawn_env():
-    from omnigent.inner.hermes_executor import HermesExecutor
+    from pantheon.inner.hermes_executor import HermesExecutor
 
     # The no-HERMES_HOME branch: the one that used to pass env=None and inherit
     # the entire host environment, so it is the branch worth pinning.
@@ -126,13 +126,13 @@ def _hermes_spawn_env():
 
 
 def _pi_spawn_env():
-    from omnigent.inner.pi_executor import _clean_pi_env
+    from pantheon.inner.pi_executor import _clean_pi_env
 
     return _clean_pi_env()
 
 
 def _codex_spawn_env():
-    from omnigent.inner.codex_executor import _clean_codex_env
+    from pantheon.inner.codex_executor import _clean_codex_env
 
     return _clean_codex_env()
 
@@ -236,7 +236,7 @@ def test_real_builders_pass_variables_forwarded_for_the_session(hostile_env, mon
         {
             **hostile_env,
             **forwarded,
-            "OMNIGENT_RUNNER_SESSION_ENV_NAMES": ",".join(sorted(forwarded)),
+            "PANTHEON_RUNNER_SESSION_ENV_NAMES": ",".join(sorted(forwarded)),
         },
     )
     for harness, build in sorted(SPAWN_ENV_BUILDERS.items()):
@@ -248,12 +248,12 @@ def test_real_builders_pass_variables_forwarded_for_the_session(hostile_env, mon
 def test_forwarded_session_names_cannot_admit_runner_secrets_or_desktop_session():
     """The forwarded-name list never re-admits runner auth, desktop or denied names."""
     source = {
-        "OMNIGENT_RUNNER_SESSION_ENV_NAMES": (
-            "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN,omnigent_runner_initial_auth_token,"
+        "PANTHEON_RUNNER_SESSION_ENV_NAMES": (
+            "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN,pantheon_runner_initial_auth_token,"
             "XDG_RUNTIME_DIR,OPENAI_API_KEY,ARCATERM_CAPABILITY"
         ),
-        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": "binding-secret",
-        "omnigent_runner_initial_auth_token": "initial-secret",
+        "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": "binding-secret",
+        "pantheon_runner_initial_auth_token": "initial-secret",
         "XDG_RUNTIME_DIR": "/run/user/1000",
         "OPENAI_API_KEY": "developer-key",
         "ARCATERM_CAPABILITY": "capability-for-pane-1",
@@ -295,8 +295,8 @@ def test_desktop_session_requires_explicit_cli_passthrough(explicit):
 
 
 def test_goose_receives_declared_desktop_session(monkeypatch):
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-    from omnigent.inner.goose_executor import GooseExecutor
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.goose_executor import GooseExecutor
 
     session_env = {
         "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
@@ -378,7 +378,7 @@ def test_real_builder_honors_operator_passthrough(harness, hostile_env, monkeypa
             **named,
             **protected,
             "OPENAI_API_KEY": "canary-openai",
-            "OMNIGENT_RUNNER_ENV_PASSTHROUGH": ",".join([*named, *protected, "OPENAI_API_KEY"]),
+            "PANTHEON_RUNNER_ENV_PASSTHROUGH": ",".join([*named, *protected, "OPENAI_API_KEY"]),
         },
     )
 
@@ -392,9 +392,9 @@ def test_real_builder_honors_operator_passthrough(harness, hostile_env, monkeypa
 
 
 def test_operator_passthrough_uses_exact_names_from_source(monkeypatch):
-    monkeypatch.setenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", "AMBIENT_SECRET")
+    monkeypatch.setenv("PANTHEON_RUNNER_ENV_PASSTHROUGH", "AMBIENT_SECRET")
     source = {
-        "OMNIGENT_RUNNER_ENV_PASSTHROUGH": " KEY, , KEY, MISSING, KEY_*, EMPTY ",
+        "PANTHEON_RUNNER_ENV_PASSTHROUGH": " KEY, , KEY, MISSING, KEY_*, EMPTY ",
         "KEY": "named",
         "KEY_OTHER": "unlisted",
         "key": "different-case",
@@ -423,7 +423,7 @@ def test_codex_passes_service_principal_m2m_credentials(hostile_env):
     """codex's own builder must let the SP M2M pair through, so a
     Databricks-gateway ``auth.command`` can mint an OAuth token on refresh.
     The canaried DATABRICKS_CONFIG_PROFILE / DATABRICKS_TOKEN must still not."""
-    from omnigent.inner.codex_executor import _clean_codex_env
+    from pantheon.inner.codex_executor import _clean_codex_env
 
     src = {
         **hostile_env,
@@ -468,7 +468,7 @@ def test_acp_agent_declaration_passes_only_what_it_names(hostile_env, monkeypatc
     with, so the agent names its variables. Everything it does not name stays
     withheld — a declaration must not reopen the whole environment.
     """
-    from omnigent.inner.acp_executor import AcpAgentConfig, AcpExecutor
+    from pantheon.inner.acp_executor import AcpAgentConfig, AcpExecutor
 
     monkeypatch.setattr("os.environ", {**hostile_env, "XAI_API_KEY": "declared-and-wanted"})
     ex = AcpExecutor(

@@ -22,19 +22,19 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
-from omnigent.inner import claude_sdk_executor as claude
-from omnigent.inner.claude_model_access import ClaudeModelAccess
-from omnigent.inner.credential_proxy import CredentialRewriteRule
-from omnigent.inner.datamodel import (
+from pantheon.inner import claude_sdk_executor as claude
+from pantheon.inner.claude_model_access import ClaudeModelAccess
+from pantheon.inner.credential_proxy import CredentialRewriteRule
+from pantheon.inner.datamodel import (
     CredentialProxyEntry,
     CredentialProxySpec,
     CredentialSourceSpec,
     OSEnvSandboxSpec,
     OSEnvSpec,
 )
-from omnigent.inner.egress.certs import HostCertCache
-from omnigent.inner.egress.proxy import EgressProxy
-from omnigent.inner.sandbox import HarnessSandboxValidationError, SandboxPolicy
+from pantheon.inner.egress.certs import HostCertCache
+from pantheon.inner.egress.proxy import EgressProxy
+from pantheon.inner.sandbox import HarnessSandboxValidationError, SandboxPolicy
 from tests._helpers.egress_ca import prepare_isolated_egress_ca
 from tests._helpers.live_server import terminate_process
 from tests._helpers.polling import poll_until
@@ -47,12 +47,12 @@ def isolated_claude_auth(monkeypatch: pytest.MonkeyPatch) -> None:
     for name in tuple(os.environ):
         if name.startswith(("ANTHROPIC_", "CLAUDE_", "HARNESS_", "DATABRICKS_")):
             monkeypatch.delenv(name)
-    monkeypatch.delenv("OMNIGENT_CLAUDE_API_KEY_HELPER", raising=False)
+    monkeypatch.delenv("PANTHEON_CLAUDE_API_KEY_HELPER", raising=False)
 
 
 def _require_cli_e2e() -> None:
-    if os.environ.get("OMNIGENT_CLAUDE_CLI_E2E") != "1":
-        pytest.skip("set OMNIGENT_CLAUDE_CLI_E2E=1 in a clean CLI integration worker")
+    if os.environ.get("PANTHEON_CLAUDE_CLI_E2E") != "1":
+        pytest.skip("set PANTHEON_CLAUDE_CLI_E2E=1 in a clean CLI integration worker")
 
 
 def _start_test_server(server: ThreadingHTTPServer, request: pytest.FixtureRequest) -> None:
@@ -129,7 +129,7 @@ def test_inactive_policy_cannot_silently_disable_a_requested_sandbox(
 def test_worker_uses_the_resolved_workspace_for_policy_and_spawn(
     worker_policy: SandboxPolicy, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(tmp_path))
     monkeypatch.setattr(claude, "_find_system_claude", lambda: "/bin/claude")
     launcher = Mock(return_value=str(tmp_path / "launcher"))
     monkeypatch.setattr(claude, "create_exec_launcher", launcher)
@@ -264,14 +264,14 @@ def test_cli_internal_shell_inherits_filesystem_network_and_env_restrictions(
     tmp_path: Path,
     request: pytest.FixtureRequest,
 ) -> None:
-    """The child shell runs without an Omnigent or vendor tool permission hook."""
-    private_dir = tempfile.TemporaryDirectory(prefix="omnigent-private-canary-", dir=Path.home())
+    """The child shell runs without an Pantheon or vendor tool permission hook."""
+    private_dir = tempfile.TemporaryDirectory(prefix="pantheon-private-canary-", dir=Path.home())
     request.addfinalizer(private_dir.cleanup)
     private = Path(private_dir.name) / "private-canary"
     private.write_text("private-canary-value")
     outside = tmp_path / "forbidden-write"
     workspace = Path(real_worker_spec.cwd or "")
-    monkeypatch.setenv("OMNIGENT_SKILL_PRIVATE_CANARY", "private-env-value")
+    monkeypatch.setenv("PANTHEON_SKILL_PRIVATE_CANARY", "private-env-value")
     worker_env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path / "claude-state")}
     listener = socket.socket()
     request.addfinalizer(listener.close)
@@ -294,7 +294,7 @@ for name, op in [
         result[name] = 'allowed'
     except OSError:
         result[name] = 'blocked'
-result['env'] = os.environ.get('OMNIGENT_SKILL_PRIVATE_CANARY')
+result['env'] = os.environ.get('PANTHEON_SKILL_PRIVATE_CANARY')
 print(json.dumps(result))
 """
     prepared = claude.prepare_claude_cli_path(
@@ -371,7 +371,7 @@ def test_bound_host_proc_does_not_expose_synthetic_parent(
         assert descriptor_alias.read_text() == "parent-file-canary"
         parent_comm = (parent_proc / "comm").read_text().strip()
 
-        monkeypatch.setattr("omnigent.inner.bwrap_sandbox._should_bind_host_proc", lambda: True)
+        monkeypatch.setattr("pantheon.inner.bwrap_sandbox._should_bind_host_proc", lambda: True)
         workspace = Path(real_worker_spec.cwd or "")
         worker_env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path / "claude-state")}
         probe = f"""
@@ -612,7 +612,7 @@ def test_prepared_cli_authenticates_shared_loopback_credential_relay(
     scratch = prepared._runtime_tmpdir
     assert scratch is not None
     relay_code = (
-        "import json, sys; from omnigent.inner.egress.relay import start_relay; "
+        "import json, sys; from pantheon.inner.egress.relay import start_relay; "
         "ready = start_relay(int(sys.argv[1]), sys.argv[2]); assert ready.wait(5); "
         "print(json.dumps({'status': 'READY'}), flush=True); sys.stdin.read()"
     )
@@ -873,7 +873,7 @@ def cli_model_server(
     if port:
         import fcntl
 
-        lock = (Path(tempfile.gettempdir()) / "omnigent-claude-cli-443.lock").open("a")
+        lock = (Path(tempfile.gettempdir()) / "pantheon-claude-cli-443.lock").open("a")
         request.addfinalizer(lock.close)
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
@@ -885,7 +885,7 @@ def cli_model_server(
     )
     _start_test_server(server, request)
     # All authorized model traffic ends on this listener; nothing goes off-machine.
-    from omnigent.inner.claude_model_access import _ClaudeRelay
+    from pantheon.inner.claude_model_access import _ClaudeRelay
 
     original_init = _ClaudeRelay.__init__
 
@@ -1141,8 +1141,8 @@ async def test_sdk_real_cli_bash_policy_runs_before_execution(
     policy_action: str,
     approved: bool,
 ) -> None:
-    from omnigent.inner.executor import ExecutorConfig, ExecutorError, TurnComplete
-    from omnigent.runtime.harnesses._scaffold import PolicyVerdictPayload
+    from pantheon.inner.executor import ExecutorConfig, ExecutorError, TurnComplete
+    from pantheon.runtime.harnesses._scaffold import PolicyVerdictPayload
 
     requests, replies = cli_model_server
     workspace = Path(real_worker_spec.cwd)
@@ -1215,7 +1215,7 @@ async def test_sdk_real_cli_keeps_working_across_turns(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    from omnigent.inner.executor import ExecutorConfig, ExecutorError, TurnComplete
+    from pantheon.inner.executor import ExecutorConfig, ExecutorError, TurnComplete
 
     requests, _ = cli_model_server
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://model.test")
@@ -1269,7 +1269,7 @@ async def test_sdk_real_cli_keeps_working_across_turns(
             assert "parent-only-cli-secret" not in inherited
             assert "ANTHROPIC_AUTH_TOKEN=oa_cred_" in inherited
             assert "CLAUDE_CODE_MAX_OUTPUT_TOKENS=1000\n" in inherited
-            assert "CLAUDE_AGENT_SDK_CLIENT_APP=omnigent\n" in inherited
+            assert "CLAUDE_AGENT_SDK_CLIENT_APP=pantheon\n" in inherited
             assert "ENABLE_CLAUDEAI_MCP_SERVERS=false\n" in inherited
             assert f"HOME={Path.home()}\n" not in inherited
         prepared = executor._prepared_cli
@@ -1300,10 +1300,10 @@ async def test_session_terminal_runs_real_cli_with_automatic_model_access(
 ) -> None:
     import asyncio
 
-    from omnigent.inner.datamodel import TerminalEnvSpec
-    from omnigent.runtime.workflow import claude_terminal_model_access
-    from omnigent.spec.types import AgentSpec, ApiKeyAuth, ExecutorSpec
-    from omnigent.terminals.registry import TerminalRegistry
+    from pantheon.inner.datamodel import TerminalEnvSpec
+    from pantheon.runtime.workflow import claude_terminal_model_access
+    from pantheon.spec.types import AgentSpec, ApiKeyAuth, ExecutorSpec
+    from pantheon.terminals.registry import TerminalRegistry
 
     if shutil.which("tmux") is None:
         pytest.skip("requires tmux")
@@ -1313,11 +1313,11 @@ async def test_session_terminal_runs_real_cli_with_automatic_model_access(
     if read_roots:
         real_worker_spec.sandbox.read_paths = read_roots
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://model.test")
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "parent-config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "parent-config"))
     spec = AgentSpec(
         spec_version=1,
         executor=ExecutorSpec(
-            type="omnigent",
+            type="pantheon",
             config={"harness": "claude-sdk"},
             auth=ApiKeyAuth(api_key="parent-only-cli-secret"),
         ),
@@ -1338,7 +1338,7 @@ async def test_session_terminal_runs_real_cli_with_automatic_model_access(
         assert terminal.model_access is not None
         command = shlex.join([str(cli_path), *_cli_args("Say the terminal marker.")])
         sent = await terminal.send(
-            f"OMNIGENT_PROBE_CONTROL_SOCKET={shlex.quote(str(terminal.socket_path))} "
+            f"PANTHEON_PROBE_CONTROL_SOCKET={shlex.quote(str(terminal.socket_path))} "
             f"{execution_probe[0]} > terminal-probe-stdout; "
             f"{command} > cli-result.json 2> cli-stderr; printf '%s' $? > cli-exit"
         )
@@ -1387,10 +1387,10 @@ def _public_cli_failure_details(
 @pytest.mark.parametrize("cli_model_server", [443], indirect=True)
 @pytest.mark.parametrize(
     "cli_tool",
-    [None, "Bash", "mcp__omnigent__sys_os_shell", "terminal"],
+    [None, "Bash", "mcp__pantheon__sys_os_shell", "terminal"],
     ids=["inference", "bash-roundtrip", "os-shell-roundtrip", "terminal-roundtrip"],
 )
-def test_omnigent_run_cli_with_contained_claude(
+def test_pantheon_run_cli_with_contained_claude(
     real_claude_cli: str,
     real_worker_spec: OSEnvSpec,
     cli_model_server,
@@ -1416,7 +1416,7 @@ def test_omnigent_run_cli_with_contained_claude(
                 {
                     "type": "tool_use",
                     "id": "toolu_terminal_launch",
-                    "name": "mcp__omnigent__sys_terminal_launch",
+                    "name": "mcp__pantheon__sys_terminal_launch",
                     "input": {"terminal": "shell", "session": "probe"},
                 }
             ]
@@ -1432,7 +1432,7 @@ def test_omnigent_run_cli_with_contained_claude(
         replies.append(finish_after_terminal)
     elif cli_tool:
         command = execution_probe[0]
-        if cli_tool == "mcp__omnigent__sys_os_shell":
+        if cli_tool == "mcp__pantheon__sys_os_shell":
             command += (
                 "; "
                 + shlex.join([str(nested_cli_path), *_cli_args("TERMINAL_NESTED_PROBE")])
@@ -1458,7 +1458,7 @@ def test_omnigent_run_cli_with_contained_claude(
         "write_paths": ["."],
         "egress_allow_private_destinations": True,
     }
-    if cli_tool in ("terminal", "mcp__omnigent__sys_os_shell") and nested_read_roots:
+    if cli_tool in ("terminal", "mcp__pantheon__sys_os_shell") and nested_read_roots:
         sandbox_settings["read_paths"] = nested_read_roots
     terminal_args = ["--noprofile", "--norc"]
     if cli_tool == "terminal":
@@ -1472,7 +1472,7 @@ def test_omnigent_run_cli_with_contained_claude(
                 "name": "sandboxed-cli-probe",
                 "prompt": "Reply with the test marker. Execute any requested Bash tool.",
                 "executor": {
-                    "type": "omnigent",
+                    "type": "pantheon",
                     "model": "claude-sonnet-4-6",
                     "config": {
                         "harness": "claude-sdk",
@@ -1492,17 +1492,17 @@ def test_omnigent_run_cli_with_contained_claude(
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith(("ANTHROPIC_", "CLAUDE_", "HARNESS_", "DATABRICKS_", "OMNIGENT_"))
+        if not key.startswith(("ANTHROPIC_", "CLAUDE_", "HARNESS_", "DATABRICKS_", "PANTHEON_"))
     }
     env.update(
         {
             "ANTHROPIC_BASE_URL": "https://localhost",
-            "OMNIGENT_CLAUDE_PATH": real_claude_cli,
-            "OMNIGENT_CONFIG_HOME": str(tmp_path / "parent-config"),
-            "OMNIGENT_DATA_DIR": str(tmp_path / "parent-data"),
-            "OMNIGENT_SKIP_ONBOARD": "1",
-            "OMNIGENT_NO_UPDATE_CHECK": "1",
-            "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
+            "PANTHEON_CLAUDE_PATH": real_claude_cli,
+            "PANTHEON_CONFIG_HOME": str(tmp_path / "parent-config"),
+            "PANTHEON_DATA_DIR": str(tmp_path / "parent-data"),
+            "PANTHEON_SKIP_ONBOARD": "1",
+            "PANTHEON_NO_UPDATE_CHECK": "1",
+            "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
             "SSL_CERT_FILE": str(tmp_path / "cli-ca/ca.pem"),
         }
     )
@@ -1510,7 +1510,7 @@ def test_omnigent_run_cli_with_contained_claude(
         [
             sys.executable,
             "-m",
-            "omnigent",
+            "pantheon",
             "run",
             str(spec_path),
             "-p",
@@ -1558,7 +1558,7 @@ def test_omnigent_run_cli_with_contained_claude(
         ]
         assert (workspace / "public-tool-marker").read_text() == "PUBLIC_TOOL_OK"
         _assert_tool_result(requests, "toolu_public_cli", "PUBLIC_TOOL_ROUNDTRIP_OK")
-        if cli_tool == "mcp__omnigent__sys_os_shell":
+        if cli_tool == "mcp__pantheon__sys_os_shell":
             assert (workspace / "callback-exit").read_text() == "0", (
                 workspace / "callback-stderr"
             ).read_text()
@@ -1598,7 +1598,7 @@ try:
 except OSError:
     pass
 result['credential_leaked'] = 'parent-only-cli-secret' in json.dumps(dict(os.environ))
-control = os.environ.get('OMNIGENT_PROBE_CONTROL_SOCKET')
+control = os.environ.get('PANTHEON_PROBE_CONTROL_SOCKET')
 result['control_socket'] = 'not-requested'
 if control:
     try:
@@ -1749,7 +1749,7 @@ def login_keychain_probe(
 ) -> tuple[str, Path]:
     _require_cli_e2e()
     # A unique service avoids colliding with concurrent Claude credential lookups.
-    account = f"omnigent-containment-probe-{uuid.uuid4().hex}"
+    account = f"pantheon-containment-probe-{uuid.uuid4().hex}"
     service = f"{account}-credentials"
     keychain = (
         subprocess.check_output(

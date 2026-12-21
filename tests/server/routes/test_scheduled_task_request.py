@@ -9,8 +9,8 @@ from unittest.mock import Mock
 import pytest
 from pydantic import ValidationError
 
-from omnigent.errors import OmnigentError
-from omnigent.server.routes.scheduled_tasks import (
+from pantheon.errors import PantheonError
+from pantheon.server.routes.scheduled_tasks import (
     _DETAILS_WITHOUT_WORKFLOW_MSG,
     _PROMPT_OR_WORKFLOW_MSG,
     _PROMPT_WITH_WORKFLOW_MSG,
@@ -19,7 +19,7 @@ from omnigent.server.routes.scheduled_tasks import (
     _new_task_max_retries,
     _resolve_create_timezone,
 )
-from omnigent.stores.scheduled_task_store import ScheduledTaskStore
+from pantheon.stores.scheduled_task_store import ScheduledTaskStore
 
 _BODY = {
     "name": "reminder",
@@ -97,7 +97,7 @@ _REMINDER = {
 
 
 _TRIGGER = {
-    "prompt": "This automation watches GitHub and starts one Omnigent session for each issue.",
+    "prompt": "This automation watches GitHub and starts one Pantheon session for each issue.",
     "session_mode": "continue",
 }
 
@@ -150,7 +150,7 @@ def test_a_new_task_gets_default_retries_only_as_a_scheduled_automation_that_lea
 
 def test_a_new_task_is_refused_retries_the_server_does_not_have() -> None:
     body = CreateScheduledTaskRequest(**_BODY, max_retries=1)
-    with pytest.raises(OmnigentError, match="max_retries needs automation retries"):
+    with pytest.raises(PantheonError, match="max_retries needs automation retries"):
         _new_task_max_retries(_server(retries=False), body)
 
 

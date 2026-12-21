@@ -17,8 +17,8 @@ from alembic import command
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
-from omnigent.db.db_models import SqlWorkflowShare
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache, get_or_create_engine
+from pantheon.db.db_models import SqlWorkflowShare
+from pantheon.db.utils import _build_alembic_config, clear_engine_cache, get_or_create_engine
 
 _PREVIOUS = "ffeec66eadb5"
 _REVISION = "d3bda6dbade3"
@@ -29,7 +29,7 @@ _SCHEMA_PATHS = [
     pytest.param(
         "configured",
         marks=pytest.mark.skipif(
-            not os.environ.get("OMNIGENT_TEST_DB_URI"), reason="needs a configured database"
+            not os.environ.get("PANTHEON_TEST_DB_URI"), reason="needs a configured database"
         ),
     ),
 ]

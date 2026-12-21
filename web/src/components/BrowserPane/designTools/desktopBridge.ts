@@ -36,8 +36,8 @@ export interface DesignToolsBridge {
 /** The desktop shell's design tools, or null (the web app, or an older shell). */
 export function desktopDesignTools(): DesignToolsBridge | null {
   if (typeof window === "undefined") return null;
-  const bridge = (window as unknown as { omnigentDesktop?: Partial<DesignToolsBridge> })
-    .omnigentDesktop;
+  const bridge = (window as unknown as { pantheonDesktop?: Partial<DesignToolsBridge> })
+    .pantheonDesktop;
   return bridge?.browserDesignTools && bridge.onBrowserDesignToolsEvent
     ? (bridge as DesignToolsBridge)
     : null;

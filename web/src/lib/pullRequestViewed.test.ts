@@ -6,7 +6,7 @@ const identity = vi.hoisted(() => ({
   server: "https://omni.example" as string | null,
   user: "alice" as string | null,
 }));
-vi.mock("./host", () => ({ getOmnigentServerIdentity: () => identity.server }));
+vi.mock("./host", () => ({ getPantheonServerIdentity: () => identity.server }));
 vi.mock("@/hooks/useViewerId", () => ({ useViewerId: () => identity.user }));
 
 import {
@@ -19,8 +19,8 @@ import {
   type ViewedMarks,
 } from "./pullRequestViewed";
 
-const KEY_PREFIX = "omnigent:pr-viewed:v2:";
-const LEGACY_KEY_PREFIX = "omnigent:pr-viewed:v1:";
+const KEY_PREFIX = "pantheon:pr-viewed:v2:";
+const LEGACY_KEY_PREFIX = "pantheon:pr-viewed:v1:";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SERVER = "https://omni.example";
 const PR: PullRequestIdentity = {
@@ -528,7 +528,7 @@ describe("storage retention", () => {
       `${LEGACY_KEY_PREFIX}${SERVER}|head1`,
       JSON.stringify({ v: 1, paths: ["a.ts"], updatedAt: 1 }),
     );
-    localStorage.setItem("omnigent:unrelated", "keep");
+    localStorage.setItem("pantheon:unrelated", "keep");
     localStorage.setItem(`${KEY_PREFIX}corrupt`, "{");
     vi.setSystemTime(191 * DAY_MS);
     writeViewed(KEY, { "a.ts": ["h"] });
@@ -537,7 +537,7 @@ describe("storage retention", () => {
     expect(Object.keys(localStorage).filter((key) => key.startsWith(LEGACY_KEY_PREFIX))).toEqual(
       [],
     );
-    expect(localStorage.getItem("omnigent:unrelated")).toBe("keep");
+    expect(localStorage.getItem("pantheon:unrelated")).toBe("keep");
   });
 
   it("keeps only the 500 most recently written entries", () => {

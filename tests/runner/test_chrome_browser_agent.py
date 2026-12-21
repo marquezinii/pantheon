@@ -22,8 +22,8 @@ import httpx
 import pytest
 import websockets.exceptions
 
-from omnigent.inner.datamodel import GitSshBinding, OSEnvSandboxSpec, OSEnvSpec, TcpEgressRoute
-from omnigent.runner import (
+from pantheon.inner.datamodel import GitSshBinding, OSEnvSandboxSpec, OSEnvSpec, TcpEgressRoute
+from pantheon.runner import (
     agent_navigation_policy,
     chrome_browser,
     chrome_browser_agent,
@@ -31,16 +31,16 @@ from omnigent.runner import (
     chrome_browser_agent_routing,
     chrome_browser_agent_watch,
 )
-from omnigent.runner.chrome_browser import (
+from pantheon.runner.chrome_browser import (
     WS_CLOSE_CHROME_BROWSER_UNREACHABLE,
     CdpConnection,
     ChromeBrowserError,
 )
-from omnigent.runner.chrome_browser_agent import (
+from pantheon.runner.chrome_browser_agent import (
     HOST_CHROME_BROWSER_TOOLS,
     run_host_chrome_browser_action,
 )
-from omnigent.runner.chrome_browser_agent_routing import (
+from pantheon.runner.chrome_browser_agent_routing import (
     agent_network_restricted,
     apply_host_chrome_answer,
     host_chrome_browser_enabled,
@@ -48,7 +48,7 @@ from omnigent.runner.chrome_browser_agent_routing import (
     record_chrome_browser_answer,
     refresh_host_chrome_after_reconnect,
 )
-from omnigent.runner.chrome_browser_state import (
+from pantheon.runner.chrome_browser_state import (
     CHROME_BROWSER_STATE_FILE_ENV,
     SETUP_RUNNING,
     ChromeBrowserSetup,
@@ -58,10 +58,10 @@ from omnigent.runner.chrome_browser_state import (
     update_state,
     write_state,
 )
-from omnigent.runner.journal_tools import invalidate_server_features
-from omnigent.runner.tool_dispatch import _execute_browser_tool, shape_turn_browser_tools
-from omnigent.runtime.tool_result_replay import tool_result_content_blocks
-from omnigent.spec.types import AgentSpec
+from pantheon.runner.journal_tools import invalidate_server_features
+from pantheon.runner.tool_dispatch import _execute_browser_tool, shape_turn_browser_tools
+from pantheon.runtime.tool_result_replay import tool_result_content_blocks
+from pantheon.spec.types import AgentSpec
 from tests._helpers.polling import poll_until_async
 from tests._image_fixtures import _TINY_PNG_BASE64
 
@@ -75,7 +75,7 @@ _OTHER_PAGE = {
 }
 _BUILDER_CONTEXT = 7
 _MARKER = re.compile(r"<<(\w+):(\w+)>>")
-_BUILT = re.compile(r'__omnigentPageScripts\.(\w+)\("(\w+)"')
+_BUILT = re.compile(r'__pantheonPageScripts\.(\w+)\("(\w+)"')
 _DISCONNECT = "\0disconnect"
 # The fake Chrome's browser process, which the host records as its own.
 _BROWSER_PID = 4242
@@ -589,7 +589,7 @@ async def test_a_desktop_browser_action_carries_the_mac_chrome_stamp(
     harness: str,
     stamped: bool,
 ) -> None:
-    from omnigent.runner.tool_dispatch import execute_tool
+    from pantheon.runner.tool_dispatch import execute_tool
 
     monkeypatch.delenv(chrome_browser.CHROME_BROWSER_CDP_URL_ENV, raising=False)
     monkeypatch.delenv(CHROME_BROWSER_STATE_FILE_ENV, raising=False)
@@ -612,7 +612,7 @@ async def test_a_desktop_browser_action_carries_the_mac_chrome_stamp(
 
 
 async def test_a_restricted_agent_sends_no_stamp(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.runner.tool_dispatch import execute_tool
+    from pantheon.runner.tool_dispatch import execute_tool
 
     monkeypatch.delenv(chrome_browser.CHROME_BROWSER_CDP_URL_ENV, raising=False)
     monkeypatch.delenv(CHROME_BROWSER_STATE_FILE_ENV, raising=False)
@@ -664,7 +664,7 @@ async def test_a_host_owned_chrome_rules_out_mac_chrome_only_while_agents_drive_
 async def test_an_old_chrome_browser_answer_is_not_read_again(
     monkeypatch: pytest.MonkeyPatch, answer: bool
 ) -> None:
-    from omnigent.runner import journal_tools
+    from pantheon.runner import journal_tools
 
     monkeypatch.delenv(chrome_browser.CHROME_BROWSER_CDP_URL_ENV, raising=False)
     monkeypatch.delenv(CHROME_BROWSER_STATE_FILE_ENV, raising=False)
@@ -1015,7 +1015,7 @@ async def test_click_moves_onto_the_element_measures_again_and_clicks_it(tmp_pat
             "expression": "<<agent:pin>>",
             "returnByValue": False,
             "awaitPromise": True,
-            "objectGroup": "omnigent-agent-targets",
+            "objectGroup": "pantheon-agent-targets",
         }
     ]
     # The steps after pinning run on the pinned node, never on a fresh lookup.
@@ -1031,7 +1031,7 @@ async def test_click_moves_onto_the_element_measures_again_and_clicks_it(tmp_pat
         ("mousePressed", 2, 1),
         ("mouseReleased", 2, 0),
     ]
-    assert chrome.sent("Runtime.releaseObjectGroup") == [{"objectGroup": "omnigent-agent-targets"}]
+    assert chrome.sent("Runtime.releaseObjectGroup") == [{"objectGroup": "pantheon-agent-targets"}]
 
 
 @pytest.mark.parametrize(
@@ -1925,7 +1925,7 @@ class _Server:
 
     def __init__(self) -> None:
         self.features = {"chrome_browser": True, "chrome_browser_agent_tools": True}
-        self.labels: dict[str, str] | None = {"omnigent.browser_agent_tools": "on"}
+        self.labels: dict[str, str] | None = {"pantheon.browser_agent_tools": "on"}
         self.relayed: list[str] = []
         self.relayed_bodies: list[dict[str, Any]] = []
 
@@ -1946,7 +1946,7 @@ async def test_a_pi_native_session_keeps_its_browser_tools_on_the_desktop(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Pi registers its tools once, at launch, so routing must not change under it."""
-    from omnigent.runner.tool_dispatch import execute_tool
+    from pantheon.runner.tool_dispatch import execute_tool
 
     _host_owns_chrome(monkeypatch, tmp_path / "state.json")
     connections: list[str] = []
@@ -2106,7 +2106,7 @@ async def test_dispatch_runs_the_real_action_where_the_session_allows_it(
         assert replay.blocks is not None
 
         # With the desktop's switch off, only the basic tools, without click's options.
-        server.labels = {"omnigent.browser_agent_tools": "trusted"}
+        server.labels = {"pantheon.browser_agent_tools": "trusted"}
         for tool, args in (
             ("browser_press_key", {"key": "Enter"}),
             ("browser_click", {"selector": "#go", "button": "right"}),
@@ -2240,7 +2240,7 @@ async def test_an_off_answer_during_the_label_lookup_refuses_the_call(
             return httpx.Response(200, json={"features": features})
         looking_up.set()
         await answer.wait()
-        return httpx.Response(200, json={"labels": {"omnigent.browser_agent_tools": "on"}})
+        return httpx.Response(200, json={"labels": {"pantheon.browser_agent_tools": "on"}})
 
     async with httpx.AsyncClient(
         base_url="http://server", transport=httpx.MockTransport(respond)
@@ -2647,8 +2647,8 @@ async def test_requests_after_the_guard_retires_are_refused_not_let_through(
 def test_the_session_init_envelope_carries_the_servers_chrome_browser_answers(
     answer: bool | None,
 ) -> None:
-    from omnigent.entities import Conversation
-    from omnigent.runner.session_init_protocol import (
+    from pantheon.entities import Conversation
+    from pantheon.runner.session_init_protocol import (
         SESSION_INIT_PAYLOAD_KEY,
         build_runner_session_init_payload,
         parse_runner_session_init_envelope,

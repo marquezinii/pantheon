@@ -17,7 +17,7 @@ function hasHostLocalAccess(context) {
 
 /** Return whether the host is this machine and its live daemon serves the server.
  * Records without host_id are accepted; host-ID equality routes, enrollment authenticates. */
-function isHostThisMachine({ hostId, serverUrl }, cli = require("./omnigent_cli")) {
+function isHostThisMachine({ hostId, serverUrl }, cli = require("./pantheon_cli")) {
   if (!hostId || hostId !== cli.readLocalHostId()) return false;
   const record = cli.liveDaemonRecordFor(serverUrl);
   if (record === null || record === undefined) return false;

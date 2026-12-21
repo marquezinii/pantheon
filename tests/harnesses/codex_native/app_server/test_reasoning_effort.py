@@ -11,9 +11,9 @@ from unittest.mock import AsyncMock, call
 import pytest
 from cachetools import TTLCache
 
-from omnigent.harnesses.codex_native import app_server
-from omnigent.harnesses.codex_native.bridge import read_codex_config_effort
-from omnigent.server.smart_routing import RoutingSettings, parse_routing_tables
+from pantheon.harnesses.codex_native import app_server
+from pantheon.harnesses.codex_native.bridge import read_codex_config_effort
+from pantheon.server.smart_routing import RoutingSettings, parse_routing_tables
 
 
 @pytest.fixture(autouse=True)
@@ -50,7 +50,7 @@ def test_gateway_restrictions_still_apply_to_catalog_supported_efforts(
         )
     )
     monkeypatch.setattr(
-        "omnigent.runtime._globals._caps", SimpleNamespace(routing_settings=settings)
+        "pantheon.runtime._globals._caps", SimpleNamespace(routing_settings=settings)
     )
     catalog = [
         {
@@ -399,7 +399,7 @@ async def test_resume_applies_and_mirrors_supported_effort(
         bridge_dir=tmp_path,
     )
 
-    assert client_calls == [(transport, "omnigent-codex-native-effort")]
+    assert client_calls == [(transport, "pantheon-codex-native-effort")]
 
     client.request.assert_awaited_with(
         "thread/settings/update", {"threadId": "thread_resumed", "effort": expected}
@@ -415,7 +415,7 @@ async def test_resume_records_an_effort_its_config_write_lost(
     tmp_path: Path,
 ) -> None:
     """A resumed effort whose config write fails stays recorded for later updates."""
-    from omnigent.harnesses.codex_native import bridge as codex_native_bridge
+    from pantheon.harnesses.codex_native import bridge as codex_native_bridge
 
     home = tmp_path / "codex-home"
     home.mkdir()

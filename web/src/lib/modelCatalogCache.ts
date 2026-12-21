@@ -1,6 +1,6 @@
 import { isAdminViewEnabled } from "@/lib/adminView";
 import { z } from "zod";
-import { getOmnigentServerIdentity } from "./host";
+import { getPantheonServerIdentity } from "./host";
 import { getCurrentUserId } from "./identity";
 import type { NativeModelOption } from "./types";
 
@@ -43,10 +43,10 @@ export function modelCatalogCacheKey(
   harness: string | null,
   agentId: string | null,
 ): string | null {
-  const server = getOmnigentServerIdentity();
+  const server = getPantheonServerIdentity();
   const user = getCurrentUserId();
   if (server === null || user === null || !targetId || !harness) return null;
-  return `omnigent:model-catalog:v1:${JSON.stringify([server, user, target, targetId, harness, target === "sandbox" ? agentId : null, isAdminViewEnabled()])}`;
+  return `pantheon:model-catalog:v1:${JSON.stringify([server, user, target, targetId, harness, target === "sandbox" ? agentId : null, isAdminViewEnabled()])}`;
 }
 
 /**
@@ -58,10 +58,10 @@ export function sandboxSessionCatalogKey(
   harness: string | null,
   agentId: string | null,
 ): string | null {
-  const server = getOmnigentServerIdentity();
+  const server = getPantheonServerIdentity();
   const user = getCurrentUserId();
   if (server === null || user === null || !provider || !harness || !agentId) return null;
-  return `omnigent:model-catalog:v1:${JSON.stringify([server, user, "sandbox-session", provider, harness, agentId, isAdminViewEnabled()])}`;
+  return `pantheon:model-catalog:v1:${JSON.stringify([server, user, "sandbox-session", provider, harness, agentId, isAdminViewEnabled()])}`;
 }
 
 /** The raw stored entry, comparable across renders. */

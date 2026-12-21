@@ -166,12 +166,12 @@ async def _drive(
                 sessions,
             )
             await context.add_init_script(
-                f"""localStorage.setItem('omnigent:last-agent-id', 'ag_claude_e2e');
-                localStorage.setItem('omnigent:last-host-choice', '{_HOST_ID}');
-                localStorage.setItem('omnigent:recent-workspaces',
+                f"""localStorage.setItem('pantheon:last-agent-id', 'ag_claude_e2e');
+                localStorage.setItem('pantheon:last-host-choice', '{_HOST_ID}');
+                localStorage.setItem('pantheon:recent-workspaces',
                     JSON.stringify({{{_HOST_ID}: ['/work/repo']}}));
-                if (!localStorage.getItem('omnigent:last-mode-by-harness')) {{
-                    localStorage.setItem('omnigent:last-mode-by-harness', JSON.stringify({{
+                if (!localStorage.getItem('pantheon:last-mode-by-harness')) {{
+                    localStorage.setItem('pantheon:last-mode-by-harness', JSON.stringify({{
                         'claude-native': {{
                             model: 'opus', effort: 'max', routing: 'off', mode: 'plan'
                         }}

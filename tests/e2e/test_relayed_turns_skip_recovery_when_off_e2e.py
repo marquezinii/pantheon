@@ -49,7 +49,7 @@ import json
 import os
 import time
 
-import omnigent.server.app as server_app
+import pantheon.server.app as server_app
 
 _HOPS_FILE = os.environ["E2E_WORKER_HOPS_FILE"]
 _to_thread = asyncio.to_thread
@@ -73,11 +73,11 @@ def _create_app_without_recovery(*args, **kwargs):
 
 server_app.create_app = _create_app_without_recovery
 
-import omnigent
+import pantheon
 
-print(f"omnigent imports from: {omnigent.__file__}", flush=True)
+print(f"pantheon imports from: {pantheon.__file__}", flush=True)
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """

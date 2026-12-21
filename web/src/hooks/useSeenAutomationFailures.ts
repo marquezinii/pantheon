@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { withBasePath } from "@/lib/basePath";
-import { getOmnigentHostGeneration, getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonHostGeneration, getPantheonServerIdentity } from "@/lib/host";
 import { useRebasePath } from "@/lib/routing";
 import { useViewerId } from "./useViewerId";
 
@@ -65,9 +65,9 @@ function createStore(key: string, persist: boolean) {
 export function useInboxReadStateScope() {
   const viewerId = useViewerId();
   const rebasePath = useRebasePath();
-  const server = getOmnigentServerIdentity();
+  const server = getPantheonServerIdentity();
   const scope = JSON.stringify([
-    server ?? `mount:${getOmnigentHostGeneration()}`,
+    server ?? `mount:${getPantheonHostGeneration()}`,
     withBasePath(rebasePath("/")),
     viewerId,
   ]);
@@ -77,7 +77,7 @@ export function useInboxReadStateScope() {
 /** Browser-local read state for one kind of Inbox item, e.g. `"automation-failures"`. */
 export function useSeenInboxKeys(kind: string, scope: string, persist: boolean) {
   const store = useMemo(() => {
-    const key = `omnigent:seen-${kind}:v1:${scope}`;
+    const key = `pantheon:seen-${kind}:v1:${scope}`;
     let existing = stores.get(key);
     if (!existing) {
       existing = createStore(key, persist);

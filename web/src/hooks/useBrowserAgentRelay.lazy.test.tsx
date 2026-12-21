@@ -63,7 +63,7 @@ beforeEach(() => {
     json: () => Promise.resolve({ claimed: true, claim_token: "tok" }),
   });
   dispatchAgentBrowserAction.mockReset().mockResolvedValue({ ok: true, data: { done: 1 } });
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = {
+  (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = {
     browserPerformAction: vi.fn(),
   };
 });

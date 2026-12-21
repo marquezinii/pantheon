@@ -10,8 +10,8 @@ import yaml
 WORKFLOW = Path(".github/workflows/ui-preview.yml").read_text()
 DEPLOY_JOB = yaml.safe_load(WORKFLOW)["jobs"]["deploy"]
 PROVISION_STEP = next(step for step in DEPLOY_JOB["steps"] if step.get("id") == "app")
-APP_NAME = "omnigent-ui-preview-pr-123"
-APP_DESCRIPTION = "https://github.com/omnigent-ai/omnigent/pull/123"
+APP_NAME = "pantheon-ui-preview-pr-123"
+APP_DESCRIPTION = "https://github.com/marquezinii/pantheon/pull/123"
 APP_CREATOR = "preview-deployer"
 APP_URL = "https://preview.example.com"
 

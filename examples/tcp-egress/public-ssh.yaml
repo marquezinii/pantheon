@@ -5,7 +5,7 @@ executor:
   harness: claude-sdk
 prompt: |
   Use sys_os_shell to run:
-    (sleep 5) | omnigent-egress-connect public_ssh
+    (sleep 5) | pantheon-egress-connect public_ssh
   Report the command, exit code, stdout, and stderr. Expect a public SSH
   identification line beginning SSH-2.0-. This only reads a banner; do not
   authenticate, send credentials, or claim server identity was verified.

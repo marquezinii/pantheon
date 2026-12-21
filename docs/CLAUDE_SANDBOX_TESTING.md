@@ -4,23 +4,23 @@ The CLI integration tests run the real system and SDK-bundled Claude binaries
 against a local TLS server that implements Anthropic streaming responses. They
 use synthetic credentials and do not require an Anthropic account.
 
-Real CLI integration cases are opt-in: set `OMNIGENT_CLAUDE_CLI_E2E=1` to run
+Real CLI integration cases are opt-in: set `PANTHEON_CLAUDE_CLI_E2E=1` to run
 them. Without that exact value, they skip; policy unit tests remain available
 without the gate.
 
 Run them in a clean Linux worker with bubblewrap, libseccomp, tmux, the test
 dependencies, and both Claude CLI binaries installed. Run as a regular user. The
-public `omnigent run` tests require an available loopback port 443 and permission
+public `pantheon run` tests require an available loopback port 443 and permission
 to bind it. Run this matrix serially in a dedicated worker to avoid port
 collisions. A Docker worker also needs permission to create bubblewrap's mount,
 PID, and network namespaces and mount its private `/proc`; Docker's default
-security profile usually blocks that. Omnigent's own sandbox remains enabled
+security profile usually blocks that. Pantheon's own sandbox remains enabled
 throughout.
 
-Startup fails closed if sandbox write grants cover Omnigent's Python
+Startup fails closed if sandbox write grants cover Pantheon's Python
 interpreter, runtime libraries, or framework code and imports. A contained
 command must not be able to poison trusted code used before containment on the
-next startup. Run Omnigent from a separate installation and virtualenv outside
+next startup. Run Pantheon from a separate installation and virtualenv outside
 those write grants; an editable installation inside a writable workspace can
 therefore be rejected.
 User-owned hard links to trusted runtime files also cause a fail-closed launch,
@@ -42,7 +42,7 @@ and MCP configuration, including `config.yaml` and `.mcp.json`. The matrix
 checks that supporting files remain usable while those root files stay hidden.
 
 ```sh
-OMNIGENT_CLAUDE_CLI_E2E=1 uv run --no-sync pytest -q -rs \
+PANTHEON_CLAUDE_CLI_E2E=1 uv run --no-sync pytest -q -rs \
   tests/inner/test_claude_worker_containment.py \
   --junitxml=/tmp/claude-cli.xml
 ```
@@ -102,7 +102,7 @@ credentials retained in the parent, and two SDK turns that preserve context.
 OAuth exercises the CLI's normal login flow; `--bare` skips that flow. Every
 inference case must return `CLI_E2E_OK`; tool round trips also verify filesystem
 effects and the tool result in the following API request. Public CLI cases run
-`python -m omnigent run agent/config.yaml -p ... --no-session` through production
+`python -m pantheon run agent/config.yaml -p ... --no-session` through production
 spec loading, server, runner, DNS, TLS, and relay code, without transport
 monkeypatches in those subprocesses.
 
@@ -149,7 +149,7 @@ This boundary applies to `claude-sdk` with an active `os_env` sandbox. Omitting
 skills, hooks, and local MCP commands can then run uncontained.
 The CLI wrapper contains the Claude
 process and its subprocess descendants. The `sys_os_shell` callback executes
-through Omnigent's separately sandboxed OS environment; the public CLI test
+through Pantheon's separately sandboxed OS environment; the public CLI test
 checks that callback boundary too. Callback helpers inherit the same credential
 protections and automatic inference relay, including Keychain denial on macOS.
 The terminal tools launch a separately sandboxed terminal process tree with its

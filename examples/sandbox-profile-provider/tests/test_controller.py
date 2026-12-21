@@ -9,17 +9,17 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from omnigent.community.sandbox.profile_demo.controller import (
+from pantheon.community.sandbox.profile_demo.controller import (
     ControllerConfig,
     ControllerSandboxLauncher,
 )
-from omnigent.onboarding.sandboxes.base import SandboxGoneError
-from omnigent.onboarding.sandboxes.profiles import (
+from pantheon.onboarding.sandboxes.base import SandboxGoneError
+from pantheon.onboarding.sandboxes.profiles import (
     SandboxProfileAccessDenied,
     SandboxProfileChanged,
     SandboxProfileContext,
 )
-from omnigent.onboarding.sandboxes.types import SandboxConfigError
+from pantheon.onboarding.sandboxes.types import SandboxConfigError
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
@@ -148,7 +148,7 @@ def test_adapter_bounds_and_sanitizes_responses(monkeypatch, failure):
     with pytest.raises(error) as caught:
         context = SandboxProfileContext(user_id="alice", workspace_id=0)
         if failure == "invalid-selection":
-            from omnigent.onboarding.sandboxes.profiles import ProviderSandboxProfile
+            from pantheon.onboarding.sandboxes.profiles import ProviderSandboxProfile
 
             launcher.select_profile(
                 context, ProviderSandboxProfile(id="build", name="Build", revision="r1")
@@ -173,7 +173,7 @@ def test_adapter_bounds_and_sanitizes_responses(monkeypatch, failure):
     ],
 )
 def test_controller_rejects_invalid_lifecycle_response(monkeypatch, field, value):
-    from omnigent.onboarding.sandboxes.profiles import ProviderSandboxProfile
+    from pantheon.onboarding.sandboxes.profiles import ProviderSandboxProfile
 
     monkeypatch.setenv("SANDBOX_CONTROLLER_TOKEN", "test-service-token")
     original = httpx.Client

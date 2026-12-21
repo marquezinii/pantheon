@@ -11,7 +11,7 @@ afterEach(() => {
 
 describe("nativePendingId", () => {
   it("names a request's pending input as the server does", async () => {
-    // make_pending_id("conv_outbox", ...) in omnigent/runtime/pending_inputs.py
+    // make_pending_id("conv_outbox", ...) in pantheon/runtime/pending_inputs.py
     expect(await nativePendingId("conv_outbox", "0123456789abcdef0123456789abcdef")).toBe(
       "pending_5ba89dae29a15245929ebf6e5221a55d",
     );

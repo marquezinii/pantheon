@@ -3,7 +3,7 @@
 Implements only the calls :class:`HindsightMemoryStore` makes, with the same
 shapes the real client returns, so the shared memory-store contract can run
 against the Hindsight backend without a Hindsight server. Document-list items
-are dicts, as in the 0.5-0.8 clients Omnigent locks, or models, as in 1.x. Recall is a simple
+are dicts, as in the 0.5-0.8 clients Pantheon locks, or models, as in 1.x. Recall is a simple
 term match over the retained text, ranked by matches: Hindsight extracts facts
 from retained text, so paths and descriptions do not influence it here either.
 """

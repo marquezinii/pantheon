@@ -16,7 +16,7 @@ def _page_html(version: str) -> str:
 <p id="version">{version}</p>
 <input id="draft" aria-label="Draft">
 <script>
-window.omnigent.connect().then(function (client) {{
+window.pantheon.connect().then(function (client) {{
   client.data.collection("notes").watch(function () {{}}, {{ intervalMs: 1000 }});
 }});
 </script></body></html>"""

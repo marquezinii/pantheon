@@ -1749,7 +1749,7 @@ function WorkspaceTabsPanelImpl({
           ? undefined
           : ({
               width: open ? width : 0,
-              "--omnigent-reserved-width": `${width}px`,
+              "--pantheon-reserved-width": `${width}px`,
             } as CSSProperties)
       }
     >

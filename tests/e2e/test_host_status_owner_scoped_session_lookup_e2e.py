@@ -26,8 +26,8 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 
-from omnigent.server.auth import LEVEL_READ
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.server.auth import LEVEL_READ
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.host import Host, isolated_host
 from tests._helpers.live_server import isolated_local_server, isolated_process_env, upload_agent
 from tests.e2e.conftest import lookup_agent_id
@@ -35,9 +35,9 @@ from tests.e2e.conftest import lookup_agent_id
 pytestmark = pytest.mark.timeout(300)
 
 # A uvicorn access line for a session list sent by the CLI, e.g.
-# ``"GET /v1/sessions?limit=1000&... HTTP/1.1" 200 OK 6.0ms rid=... ua="omnigent-cli/..."``.
+# ``"GET /v1/sessions?limit=1000&... HTTP/1.1" 200 OK 6.0ms rid=... ua="pantheon-cli/..."``.
 _CLI_SESSION_LIST_REQUEST = re.compile(
-    r'"GET (/v1/sessions\?[^ "]+) HTTP/[^\n]* ua="omnigent-cli/'
+    r'"GET (/v1/sessions\?[^ "]+) HTTP/[^\n]* ua="pantheon-cli/'
 )
 
 
@@ -109,7 +109,7 @@ def _server_log_file(server_dir: Path) -> Path:
     :returns: The newest ``server-*.log`` under the server's home.
     """
     logs = sorted(
-        (server_dir / "server-home" / ".omnigent" / "logs" / "server").glob("server-*.log")
+        (server_dir / "server-home" / ".pantheon" / "logs" / "server").glob("server-*.log")
     )
     assert logs, f"the server wrote no log file under {server_dir}"
     return logs[-1]
@@ -162,7 +162,7 @@ def _run_cli(host: Host, *args: str) -> subprocess.CompletedProcess[str]:
     :returns: The finished process, with text output captured.
     """
     return subprocess.run(
-        [sys.executable, "-m", "omnigent", *args],
+        [sys.executable, "-m", "pantheon", *args],
         env=isolated_process_env(host.home, {}, None),
         capture_output=True,
         text=True,

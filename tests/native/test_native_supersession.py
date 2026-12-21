@@ -5,8 +5,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from omnigent.entities.conversation import USER_SESSION_TITLE_MAX_CHARS
-from omnigent.native._native_supersession import (
+from pantheon.entities.conversation import USER_SESSION_TITLE_MAX_CHARS
+from pantheon.native._native_supersession import (
     clear_replacement_create_body,
     unfiled_clear_replacement_body,
 )

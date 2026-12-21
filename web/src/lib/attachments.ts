@@ -3,7 +3,7 @@
  * large each type may be.
  *
  * This mirrors the authoritative server-side checks in
- * omnigent/runtime/content_resolver.py (`attachment_upload_limit`) and the
+ * pantheon/runtime/content_resolver.py (`attachment_upload_limit`) and the
  * upload route (415 for unsupported types, 413 for oversized). Keeping a
  * copy here lets us reject a bad file at paste/drop/pick time — before a
  * slow upload — with a friendly message. The server still enforces; this is
@@ -153,7 +153,7 @@ const TEXT_CODE_EXTENSIONS = new Set([
 
 // Archives, Office documents, databases, and MP4, MOV, and WebM videos require
 // filesystem tools unless the server reports its own policy. Mirrors
-// DEFAULT_FILESYSTEM_ATTACHMENT_EXTENSIONS in omnigent/inner/native_attachments.py.
+// DEFAULT_FILESYSTEM_ATTACHMENT_EXTENSIONS in pantheon/inner/native_attachments.py.
 const DEFAULT_FILESYSTEM_ATTACHMENT_EXTENSIONS = new Set([
   ".zip",
   ".docx",

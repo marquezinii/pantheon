@@ -15,14 +15,14 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.db_models import (
+from pantheon.db.db_models import (
     SqlProject,
     SqlProjectTicket,
     current_workspace_id,
     workspace_scope,
 )
-from omnigent.factory import ticket_store
-from omnigent.factory.ticket_store import (
+from pantheon.factory import ticket_store
+from pantheon.factory.ticket_store import (
     EventActor,
     Page,
     SqlAlchemyProjectTicketStore,
@@ -31,8 +31,8 @@ from omnigent.factory.ticket_store import (
     TicketStoreError,
     ticket_filter,
 )
-from omnigent.factory.work_rules import software_template
-from omnigent.stores.project_store.sqlalchemy_store import encode_config
+from pantheon.factory.work_rules import software_template
+from pantheon.stores.project_store.sqlalchemy_store import encode_config
 from tests._helpers.statements import recorded_statements
 
 ACTOR = EventActor(user_id="filer@example.com")

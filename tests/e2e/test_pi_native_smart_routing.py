@@ -1,6 +1,6 @@
 """CLI e2e: Smart Routing picks must be applied to a running pi-native session.
 
-Drives the *real* ``omnigent pi`` CLI under a pseudo-TTY (pexpect), against an
+Drives the *real* ``pantheon pi`` CLI under a pseudo-TTY (pexpect), against an
 helper-owned local server + CLI-spawned runner + real ``pi`` TUI. With Smart Routing on, a
 running pi-native session must actually switch to the model the router picks -
 for a composer (web) turn (the routed ``model_override`` must reach the pane as
@@ -40,12 +40,12 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.pi_native.bridge import bridge_dir_for_session_id
+from pantheon.harnesses.pi_native.bridge import bridge_dir_for_session_id
 from tests._helpers.live_server import isolated_process_env
 from tests._helpers.polling import poll_until
 from tests.e2e._harness_probes import cli_unavailable_reason
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests
-from tests.e2e.omnigent._pexpect_harness import strip_ansi
+from tests.e2e.pantheon._pexpect_harness import strip_ansi
 
 pexpect = pytest.importorskip("pexpect")
 
@@ -101,7 +101,7 @@ def mock_llm(isolated_mock_llm_server_url: str) -> str:
 @pytest.fixture
 def pi_home(tmp_path: Path, mock_llm: str) -> Path:
     """A fake ``HOME`` wiring the pi gateway and the routing judge to the mock."""
-    config_home = tmp_path / ".omnigent"
+    config_home = tmp_path / ".pantheon"
     config_home.mkdir(parents=True, exist_ok=True)
     (config_home / "config.yaml").write_text(
         "auto_open_conversation: false\n"
@@ -130,16 +130,16 @@ def _env(pi_home: Path) -> dict[str, str]:
     base_env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith(("OMNIGENT_", "RUNNER_", "PI_", "OPENAI_", "ANTHROPIC_"))
+        if not key.startswith(("PANTHEON_", "RUNNER_", "PI_", "OPENAI_", "ANTHROPIC_"))
         and key != "TMUX"
     }
     return isolated_process_env(
         pi_home,
         {
-            "OMNIGENT_CONFIG_HOME": str(pi_home / ".omnigent"),
-            "OMNIGENT_PI_PATH": os.environ.get("OMNIGENT_PI_PATH"),
-            "OMNIGENT_SKIP_ONBOARD": "1",
-            "OMNIGENT_NO_UPDATE_CHECK": "1",
+            "PANTHEON_CONFIG_HOME": str(pi_home / ".pantheon"),
+            "PANTHEON_PI_PATH": os.environ.get("PANTHEON_PI_PATH"),
+            "PANTHEON_SKIP_ONBOARD": "1",
+            "PANTHEON_NO_UPDATE_CHECK": "1",
             "PI_OFFLINE": "1",
             "PI_TELEMETRY": "0",
             "TERM": "xterm-256color",
@@ -150,13 +150,13 @@ def _env(pi_home: Path) -> dict[str, str]:
 
 
 def _launch_pi(env: dict[str, str], server_url: str) -> tuple[Any, str, str]:
-    omnigent_bin = Path(sys.executable).parent / "omnigent"
-    assert omnigent_bin.exists(), f"omnigent CLI not found at {omnigent_bin}"
+    pantheon_bin = Path(sys.executable).parent / "pantheon"
+    assert pantheon_bin.exists(), f"pantheon CLI not found at {pantheon_bin}"
     # An empty workspace: project resources such as .agents/skills make Pi ask for trust.
     workspace = Path(env["HOME"]) / "workspace"
     workspace.mkdir(exist_ok=True)
     child = pexpect.spawn(
-        str(omnigent_bin),
+        str(pantheon_bin),
         ["pi", "--server", server_url],
         cwd=str(workspace),
         env=env,
@@ -166,13 +166,13 @@ def _launch_pi(env: dict[str, str], server_url: str) -> tuple[Any, str, str]:
         timeout=_LAUNCH_TIMEOUT,
     )
     # Under the logs dir so the E2E job uploads the transcript with the other logs.
-    transcript = Path(env["HOME"]) / ".omnigent" / "logs" / "pi-terminal.log"
+    transcript = Path(env["HOME"]) / ".pantheon" / "logs" / "pi-terminal.log"
     transcript.parent.mkdir(parents=True, exist_ok=True)
     child.logfile_read = transcript.open("w")
     deadline = time.monotonic() + _LAUNCH_TIMEOUT
     try:
         child.expect(
-            r"(?:Web UI|Omnigent):[ \t]*(https?://[^\s\x1b]+/c/[0-9a-f]{32})",
+            r"(?:Web UI|Pantheon):[ \t]*(https?://[^\s\x1b]+/c/[0-9a-f]{32})",
             timeout=_LAUNCH_TIMEOUT,
         )
         startup_output = strip_ansi(child.before or "")
@@ -185,7 +185,7 @@ def _launch_pi(env: dict[str, str], server_url: str) -> tuple[Any, str, str]:
         # Pi renders the model before managed-tool setup enables Enter.
         # Its session_start extension runs after that input gate opens.
         marker = (
-            Path(env["OMNIGENT_DATA_DIR"])
+            Path(env["PANTHEON_DATA_DIR"])
             / "pi-native"
             / bridge_dir_for_session_id(match.group(2)).name
             / "input_ready"
@@ -208,7 +208,7 @@ def _launch_pi(env: dict[str, str], server_url: str) -> tuple[Any, str, str]:
         output = transcript.read_text()
         _teardown(child, env)
         raise AssertionError(
-            f"omnigent pi did not publish its session link/model and input-ready marker "
+            f"pantheon pi did not publish its session link/model and input-ready marker "
             f"within {_LAUNCH_TIMEOUT}s "
             f"('Web UI' in the raw output: {'Web UI' in output}); transcript: {transcript}\n"
             f"{strip_ansi(output)[:2000]}\n...\n{strip_ansi(output)[-1000:]}"

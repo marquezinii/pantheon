@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.db import envelope_rows
-from omnigent.stores.project_store import factory_seal
+from pantheon.db import envelope_rows
+from pantheon.stores.project_store import factory_seal
 
 
 @contextlib.contextmanager

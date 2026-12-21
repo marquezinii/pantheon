@@ -7,7 +7,7 @@ filesystem, a loaded host) stalls every other request and socket message the
 server handles, once per limit, on every copy.
 
 The server is real, runs on SQLite, and reads its config file through
-``OMNIGENT_CONFIG``. A bootstrap fault makes parsing that file slow once the
+``PANTHEON_CONFIG``. A bootstrap fault makes parsing that file slow once the
 test writes the delay file: every ``yaml.safe_load`` of the config file waits
 that long, in whichever thread runs it, and records whether that thread was the
 server's event loop. Nothing else is slowed. While a probe GETs ``/health`` back
@@ -34,7 +34,7 @@ from pathlib import Path
 import httpx
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.live_server import isolated_local_server
 from tests._helpers.loop_responsiveness import (
     ProbeWindow,
@@ -55,7 +55,7 @@ import time
 import uvicorn.server
 import yaml
 
-_CONFIG = os.path.realpath(os.environ["OMNIGENT_CONFIG"])
+_CONFIG = os.path.realpath(os.environ["PANTHEON_CONFIG"])
 _DELAY_FILE = os.environ["E2E_CONFIG_PARSE_DELAY_FILE"]
 _HITS_FILE = os.environ["E2E_CONFIG_PARSE_HITS_FILE"]
 _loop_threads = set()
@@ -89,7 +89,7 @@ async def _serve_noting_loop_thread(self, *args, **kwargs):
 
 uvicorn.server.Server.serve = _serve_noting_loop_thread
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -142,7 +142,7 @@ class _SlowConfig:
     @property
     def env(self) -> dict[str, str]:
         return {
-            "OMNIGENT_CONFIG": str(self.config),
+            "PANTHEON_CONFIG": str(self.config),
             "E2E_CONFIG_PARSE_DELAY_FILE": str(self.delay),
             "E2E_CONFIG_PARSE_HITS_FILE": str(self.hits),
         }
@@ -169,7 +169,7 @@ def _create_session(client: httpx.Client) -> tuple[str, str]:
         "name": name,
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": name,
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "unused", "base_url": "http://127.0.0.1:9/v1"},
@@ -179,7 +179,7 @@ def _create_session(client: httpx.Client) -> tuple[str, str]:
         client.post,
         "/v1/sessions",
         bundle_files({"config.yaml": yaml.safe_dump(config).encode()}),
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     created.raise_for_status()
     session_id = str(created.json()["session_id"])

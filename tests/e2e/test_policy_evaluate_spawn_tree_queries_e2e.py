@@ -73,7 +73,7 @@ def test_budget_check_cost_on_a_sub_agent_does_not_grow_with_the_tree(tmp_path: 
             tmp_path / "server",
             # Read the session's grants on every request: the 5 s access cache
             # could expire inside one measured check and not the other.
-            env={**collector.exporter_env(), "OMNIGENT_ACL_RESOLVE_CACHE_TTL_S": "0"},
+            env={**collector.exporter_env(), "PANTHEON_ACL_RESOLVE_CACHE_TTL_S": "0"},
         ) as base_url,
         httpx.Client(base_url=base_url, trust_env=False, timeout=60) as client,
     ):
@@ -86,7 +86,7 @@ def test_budget_check_cost_on_a_sub_agent_does_not_grow_with_the_tree(tmp_path: 
             json={
                 "name": "session_cost_budget",
                 "type": "python",
-                "handler": "omnigent.policies.builtins.cost.cost_budget",
+                "handler": "pantheon.policies.builtins.cost.cost_budget",
                 "factory_params": {"max_cost_usd": 50.0},
             },
         )

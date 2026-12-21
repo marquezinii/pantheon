@@ -11,8 +11,8 @@ import { createScopedReviewMemory, useScopedReviewMemory } from "./scopedReviewM
 export const MAX_REMEMBERED_VIEWED_FILES = 1000;
 
 const memory = createScopedReviewMemory({
-  storageKey: "omnigent.diffReview.viewedFiles",
-  changeEvent: "omnigent:viewed-files-change",
+  storageKey: "pantheon.diffReview.viewedFiles",
+  changeEvent: "pantheon:viewed-files-change",
   maxEntries: MAX_REMEMBERED_VIEWED_FILES,
 });
 

@@ -11,9 +11,9 @@ import httpx
 import pytest
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import SqlFile, current_workspace_id
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ
-from omnigent.server.routes.sessions import routes_resources
+from pantheon.db.db_models import SqlFile, current_workspace_id
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_READ
+from pantheon.server.routes.sessions import routes_resources
 from tests._helpers.statements import recorded_statements
 from tests.server.routes.test_factory_file_routes import PNG, _created, _ok, _upload
 from tests.server.routes.test_factory_file_routes import board as board

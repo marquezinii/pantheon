@@ -10,28 +10,28 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from omnigent.planes.routes import iter_effective_routes
-from omnigent.runner.chrome_browser import WS_CLOSE_CHROME_BROWSER_NOT_CONFIGURED
-from omnigent.runtime import _globals, set_runner_ws_factory
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server._runner_ws_tunnel import (
+from pantheon.planes.routes import iter_effective_routes
+from pantheon.runner.chrome_browser import WS_CLOSE_CHROME_BROWSER_NOT_CONFIGURED
+from pantheon.runtime import _globals, set_runner_ws_factory
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server._runner_ws_tunnel import (
     RunnerUnavailableWSError,
     WrongReplicaWSError,
     make_tunnel_ws_factory,
 )
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.routes.chrome_browser_attach import (
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ, UnifiedAuthProvider
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.routes.chrome_browser_attach import (
     WS_CLOSE_CHROME_BROWSER_OWNER_ONLY,
     WS_CLOSE_CHROME_BROWSER_RUNNER_OFFLINE,
     create_chrome_browser_attach_router,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.terminals.ws_common import WS_CLOSE_WRONG_REPLICA
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.terminals.ws_common import WS_CLOSE_WRONG_REPLICA
 from tests.server.routes.test_terminal_attach import (
     _FakeRunnerWSConn,
     _FakeRunnerWSFactory,

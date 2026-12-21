@@ -1,6 +1,6 @@
 """Tests for host-side git worktree operations.
 
-Exercises ``omnigent.host.git_worktree`` against real ``git`` in a
+Exercises ``pantheon.host.git_worktree`` against real ``git`` in a
 temp repository — the operations run actual ``git worktree add`` /
 ``remove`` / ``branch -D`` so a regression in argv construction, repo-
 root resolution, or removal ordering fails loud here.
@@ -18,8 +18,8 @@ from unittest.mock import patch
 
 import pytest
 
-import omnigent.host.git_worktree as git_worktree_module
-from omnigent.host.git_worktree import (
+import pantheon.host.git_worktree as git_worktree_module
+from pantheon.host.git_worktree import (
     CreatedWorktree,
     WorktreeError,
     create_worktree,
@@ -484,10 +484,10 @@ def test_list_worktrees_returns_main_first(git_repo: Path) -> None:
 @pytest.mark.parametrize(
     "remote_url",
     [
-        "https://github.com/omnigent-ai/omnigent.git",
+        "https://github.com/marquezinii/pantheon.git",
         "https://gitlab.com/acme/repo.git",
-        "git@github-personal:omnigent-ai/omnigent.git",
-        "ssh://git@github.enterprise.example/omnigent-ai/omnigent.git",
+        "git@github-personal:marquezinii/pantheon.git",
+        "ssh://git@github.enterprise.example/marquezinii/pantheon.git",
         "https://[invalid/repo",
     ],
 )
@@ -616,7 +616,7 @@ def test_list_worktrees_preserves_probe_failure(
         stdout="",
         stderr=stderr,
     )
-    with patch("omnigent.host.git_worktree.subprocess.run", return_value=failed) as run:
+    with patch("pantheon.host.git_worktree.subprocess.run", return_value=failed) as run:
         with pytest.raises(WorktreeError) as exc:
             list_worktrees(repo_path=str(git_repo))
     suffix = f": {stderr}" if stderr else ""

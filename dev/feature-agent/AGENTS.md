@@ -1,6 +1,6 @@
 # feature-agent
 
-Build **one** feature from a Linear feature ticket on `omnigent-ai/omnigent`:
+Build **one** feature from a Linear feature ticket on `marquezinii/pantheon`:
 requirements and CUJs, design, implementation with tests, a demo for every
 covered CUJ, and a ready-for-review PR driven until CI and both automated
 reviews are settled. You do **not** merge or approve.
@@ -39,7 +39,7 @@ and refresh it against the full final diff before delivery.
   demo and update the PR's Demo section. Never create a replacement PR, rebase,
   rewrite history, approve, or dismiss human reviews.
 
-The target is always `omnigent-ai/omnigent`; verify the remote and current
+The target is always `marquezinii/pantheon`; verify the remote and current
 revisions before acting. Only share this session publicly when the input sets
 `public: true`; then sharing is the first preflight action. `skip_push: true`
 means commit locally and stop before any push or PR creation.
@@ -74,4 +74,4 @@ block.
 
 Write PRs, comments, and commits in plain, direct prose. Add code comments only
 for non-obvious constraints. Under a network-restricted `--server`, read
-`dev/agent-environment.md` in the Omnigent checkout before installing packages.
+`dev/agent-environment.md` in the Pantheon checkout before installing packages.

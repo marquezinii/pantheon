@@ -11,7 +11,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
 import { useViewerId } from "@/hooks/useViewerId";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
-import { emitOmnigentAnalytics } from "@/lib/analyticsEmit";
+import { emitPantheonAnalytics } from "@/lib/analyticsEmit";
 import { useLocation, useNavigate, useRebasePath, useReplaceSearchParams } from "@/lib/routing";
 import { readSessionWorkspaceState, saveSessionWorkspaceState } from "@/lib/sessionWorkspaceState";
 import { isTempConvId } from "@/lib/tempConversationId";
@@ -903,7 +903,7 @@ export function useSpaceRailTabState(
   ]);
   const spaceTabShown = (mobile ? mobileOpen : showing && panelOpen) && railSpaceId !== null;
   useEffect(() => {
-    if (spaceTabShown) emitOmnigentAnalytics({ type: "page_view", pageId: "spaces.panel" });
+    if (spaceTabShown) emitPantheonAnalytics({ type: "page_view", pageId: "spaces.panel" });
   }, [conversationId, selected, spaceTabShown]);
   const newItems = useMemo<SpaceRailNewItem[]>(() => {
     const create: SpaceRailNewItem[] =
@@ -1425,7 +1425,7 @@ export const SpaceNewSessionPanel = memo(function SpaceNewSessionPanel({
   if (!panelMaximized && mobile) {
     // A phone has no room beside New session: a chip brings the space back over it.
     return (
-      <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--omnigent-header-height,3rem)+0.5rem)] z-30 flex justify-center px-4">
+      <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--pantheon-header-height,3rem)+0.5rem)] z-30 flex justify-center px-4">
         <Button
           type="button"
           variant="outline"

@@ -8,7 +8,7 @@ type Callback = (value: unknown) => void;
 function installShell(names: string[]) {
   const callbacks: Callback[] = [];
   const unsubscribe = vi.fn();
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = {
+  (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = {
     kind: "electron",
     featureFlags: {
       subscribe: (_name: string, _options: unknown, callback: Callback) => {
@@ -22,7 +22,7 @@ function installShell(names: string[]) {
 }
 
 afterEach(() => {
-  delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop;
 });
 
 describe("useDesktopFeatureFlag", () => {
@@ -102,7 +102,7 @@ describe("useRememberedDesktopFeatureFlag", () => {
   });
 
   it("starts from the fallback where storage holds nothing it can read", () => {
-    window.localStorage.setItem("omnigent:desktop-flag-last:layout", "maybe");
+    window.localStorage.setItem("pantheon:desktop-flag-last:layout", "maybe");
     installShell(["layout"]);
     expect(renderHook(() => useRememberedDesktopFeatureFlag("layout", true)).result.current).toBe(
       true,

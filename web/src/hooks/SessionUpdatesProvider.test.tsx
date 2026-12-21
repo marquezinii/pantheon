@@ -1488,7 +1488,7 @@ describe("SessionUpdatesProvider list invalidation", () => {
             {
               ...conv("conv_s"),
               project_id: "proj_42",
-              labels: { "omnigent.last_task_error_code": "rate_limited" },
+              labels: { "pantheon.last_task_error_code": "rate_limited" },
             },
           ],
         }),
@@ -1502,7 +1502,7 @@ describe("SessionUpdatesProvider list invalidation", () => {
         "updated_at",
         false,
       ]);
-      expect(folderRows?.pages[0].data[0].labels["omnigent.last_task_error_code"]).toBe(
+      expect(folderRows?.pages[0].data[0].labels["pantheon.last_task_error_code"]).toBe(
         "rate_limited",
       );
     } finally {
@@ -1604,8 +1604,8 @@ describe("SessionUpdatesProvider list invalidation", () => {
   });
 
   it.each([
-    ["an unpin", { "omnigent.pinned": "1" }, {}],
-    ["a pin", {}, { "omnigent.pinned": "1" }],
+    ["an unpin", { "pantheon.pinned": "1" }, {}],
+    ["a pin", {}, { "pantheon.pinned": "1" }],
   ])("does not reconcile the pinned list for a remote %s", (_case, before, after) => {
     vi.useFakeTimers();
     try {
@@ -1859,7 +1859,7 @@ it.each(["pin", "family"])(
         {
           ...conv("old-pin"),
           family: kind === "family" ? family : undefined,
-          labels: kind === "family" ? {} : { "omnigent.pinned": "123" },
+          labels: kind === "family" ? {} : { "pantheon.pinned": "123" },
           pending_elicitations_count: 0,
         },
       ],
@@ -1877,7 +1877,7 @@ it.each(["pin", "family"])(
             ...(kind === "family"
               ? {
                   family: { ...family, representative_id: "old-pin" },
-                  labels: { "omnigent.pinned": "456" },
+                  labels: { "pantheon.pinned": "456" },
                 }
               : {}),
           },
@@ -1888,7 +1888,7 @@ it.each(["pin", "family"])(
     expect(data?.conversations[0]).toMatchObject({
       pending_elicitations_count: 3,
       comments_count: 2,
-      labels: { "omnigent.pinned": kind === "family" ? "456" : "123" },
+      labels: { "pantheon.pinned": kind === "family" ? "456" : "123" },
     });
     if (kind === "family") expect(data?.conversations[0].family?.representative_id).toBe("old-pin");
     act(() => frameHandler()({ type: "removed", ids: ["old-pin"] }));

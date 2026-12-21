@@ -4,7 +4,7 @@ Exercise real Codex startup with fresh, expired, and unexpired orphaned
 state-db backfill leases in the session's private ``CODEX_HOME``, without
 inference requests. An unexpired ``running`` lease with no live owner makes
 ``codex app-server`` wait ~30s on its backfill gate and exit, inside
-Omnigent's readiness budget; recovery must let the launch become ready.
+Pantheon's readiness budget; recovery must let the launch become ready.
 
 The launch path is the product one: ``build_codex_native_server`` plus
 ``CodexNativeAppServer.start()``. The backfill gate runs before the app-server
@@ -26,16 +26,16 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.harnesses.codex_native.app_server import (
     _APP_SERVER_READY_TIMEOUT_SECONDS,
     build_codex_native_server,
 )
-from omnigent.inner.codex_executor import _find_codex_cli
+from pantheon.inner.codex_executor import _find_codex_cli
 
 pytestmark = pytest.mark.skipif(
     _find_codex_cli() is None,
     reason="codex-native backfill-lease e2e requires the `codex` CLI on PATH "
-    "(or OMNIGENT_CODEX_PATH)",
+    "(or PANTHEON_CODEX_PATH)",
 )
 
 # Codex's own backfill gate exits after ~30s; allow generous headroom above the

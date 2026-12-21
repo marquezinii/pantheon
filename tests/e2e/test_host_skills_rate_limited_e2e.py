@@ -28,7 +28,7 @@ from urllib.parse import urlparse
 import httpx
 import pytest
 
-from omnigent.mcp_selection import MCP_SELECTION_HEADER
+from pantheon.mcp_selection import MCP_SELECTION_HEADER
 from tests._helpers.host import isolated_host
 from tests._helpers.request_rate_limiter import DoorRequest, RequestRateLimiter
 from tests.e2e.conftest import lookup_agent_id, register_inline_agent

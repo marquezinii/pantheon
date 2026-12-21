@@ -13,8 +13,8 @@ from alembic.runtime.migration import HeadMaintainer
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import SqlProject
-from omnigent.db.utils import (
+from pantheon.db.db_models import SqlProject
+from pantheon.db.utils import (
     _build_alembic_config,
     _get_current_db_revision,
     clear_engine_cache,

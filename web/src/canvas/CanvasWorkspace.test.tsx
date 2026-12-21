@@ -186,7 +186,7 @@ describe("CanvasWorkspace", () => {
     fireEvent.keyDown(divider, { key: "End" });
     expect(divider).toHaveAttribute("aria-valuenow", "812");
     expect(divider).toHaveAttribute("aria-valuemax", "812");
-    expect(localStorage.getItem("omnigent:canvas-split-ratio")).not.toBeNull();
+    expect(localStorage.getItem("pantheon:canvas-split-ratio")).not.toBeNull();
     fireEvent.keyDown(divider, { key: "Home" });
     expect(divider).toHaveAttribute("aria-valuenow", "320");
     expect(divider).toHaveAttribute("aria-valuemin", "320");
@@ -206,13 +206,13 @@ describe("CanvasWorkspace", () => {
   });
 
   it("restores and saves the default split on divider double-click", async () => {
-    localStorage.setItem("omnigent:canvas-split-ratio", "0.4");
+    localStorage.setItem("pantheon:canvas-split-ratio", "0.4");
     await renderWorkspace("/canvas/c/first?canvas=project");
     const divider = screen.getByRole("separator");
     expect(divider).toHaveAttribute("aria-valuenow", "477");
     fireEvent.doubleClick(divider);
     expect(divider).toHaveAttribute("aria-valuenow", "644");
-    expect(localStorage.getItem("omnigent:canvas-split-ratio")).toBe("0.54");
+    expect(localStorage.getItem("pantheon:canvas-split-ratio")).toBe("0.54");
   });
 
   it("switches to a single pane on narrow screens and returns to the same board", async () => {
@@ -229,7 +229,7 @@ describe("CanvasWorkspace", () => {
 
   it("restores a narrow board preference on a wide display", async () => {
     containerWidth = 2800;
-    localStorage.setItem("omnigent:canvas-split-ratio", "0.15");
+    localStorage.setItem("pantheon:canvas-split-ratio", "0.15");
     await renderWorkspace("/canvas/c/first?canvas=project");
     expect(screen.getByRole("separator")).toHaveAttribute("aria-valuenow", "419");
   });

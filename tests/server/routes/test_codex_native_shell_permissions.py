@@ -6,22 +6,22 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.entities import Conversation, SessionPermission
-from omnigent.harnesses.codex_native.shell_input import CODEX_SHELL_AUTHORIZED_HEADER
-from omnigent.runner.identity import (
+from pantheon.entities import Conversation, SessionPermission
+from pantheon.harnesses.codex_native.shell_input import CODEX_SHELL_AUTHORIZED_HEADER
+from pantheon.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.runtime import pending_inputs, set_runner_client, set_runner_router
-from omnigent.server.auth import (
+from pantheon.runtime import pending_inputs, set_runner_client, set_runner_router
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_OWNER,
     LEVEL_READ,
     UnifiedAuthProvider,
 )
-from omnigent.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.feature_flags import Feature, FeatureFlags
 from tests.server.routes.test_session_resources import (
     _ConversationStore,
     _FakeRunnerClient,
@@ -84,7 +84,7 @@ async def codex_client(
     conv = store.get_conversation(_SESSION_ID)
     assert conv is not None
     conv.harness_override = "codex-native"
-    conv.labels["omnigent.wrapper"] = "codex-native-ui"
+    conv.labels["pantheon.wrapper"] = "codex-native-ui"
     permissions = _ShellPermissionStore()
     for user, level in (
         ("viewer", LEVEL_READ),

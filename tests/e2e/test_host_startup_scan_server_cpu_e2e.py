@@ -8,10 +8,10 @@ work, backing off to every 30 seconds while it doesn't. Almost none of a host's
 sessions ever have anything to recover, so a pass should cost what its sessions with
 startup work cost, not what every session the host was ever bound to costs.
 
-This boots a real ``omnigent server`` on SQLite. In its database it registers two
+This boots a real ``pantheon server`` on SQLite. In its database it registers two
 managed hosts the way a managed launch does (``HostStore.register_managed_host`` keeps
 the hash of a launch token), binds 32 idle sessions to one and 2,000 to the other, and
-connects a real host daemon for each in turn with its token in ``OMNIGENT_HOST_TOKEN``.
+connects a real host daemon for each in turn with its token in ``PANTHEON_HOST_TOKEN``.
 The tunnel registers that host as server-managed, so the server starts its startup
 worker, as for a managed sandbox.
 
@@ -33,9 +33,9 @@ by the worker within its cadence. With the worker's page reads slowed down, requ
 the server answers meanwhile stay fast and none of those reads runs on the event loop.
 
 The budget is a constant, identical on every branch, and runs only with
-``OMNIGENT_CPU_BUDGETS=1`` where ``perf_event_open`` may count the server's threads:
+``PANTHEON_CPU_BUDGETS=1`` where ``perf_event_open`` may count the server's threads:
 
-    OMNIGENT_CPU_BUDGETS=1 .venv/bin/python -m pytest \
+    PANTHEON_CPU_BUDGETS=1 .venv/bin/python -m pytest \
         tests/e2e/test_host_startup_scan_server_cpu_e2e.py -q -s
 """
 
@@ -57,10 +57,10 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from omnigent.host.identity import HOST_TOKEN_ENV_VAR
-from omnigent.stores.conversation_store import STARTUP_LABEL
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
+from pantheon.host.identity import HOST_TOKEN_ENV_VAR
+from pantheon.stores.conversation_store import STARTUP_LABEL
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
 from tests._helpers.cpu_budget import process_tree_cpu_s, requires_cpu_budgets, server_pid
 from tests._helpers.host import Host, isolated_host
 from tests._helpers.instruction_count import count_process, instruction_counting_unavailable
@@ -104,7 +104,7 @@ PAGE_READ_DELAY_S = 1.0
 MAX_PROBE_LATENCY_S = 0.5
 MIN_PROBE_CALLS = 10
 
-_STORE = "omnigent.conversation_store."
+_STORE = "pantheon.conversation_store."
 # The worker's reads of a page of the host's sessions, before and after it filtered them.
 PAGE_READS = frozenset(
     _STORE + name
@@ -134,7 +134,7 @@ from collections import Counter
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
-from omnigent.db.query_context import current_query_name
+from pantheon.db.query_context import current_query_name
 
 _COUNTS_FILE = os.environ["E2E_STATEMENT_COUNTS_FILE"]
 _DELAY_FILE = os.environ["E2E_PAGE_READ_DELAY_FILE"]
@@ -180,7 +180,7 @@ def _publish():
 
 threading.Thread(target=_publish, name="e2e-statement-counts", daemon=True).start()
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """

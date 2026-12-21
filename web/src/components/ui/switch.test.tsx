@@ -2,17 +2,17 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Switch } from "./switch";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 
 afterEach(() => {
   cleanup();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 describe("Switch analytics (componentId)", () => {
   it("reports the new checked state and still calls the caller's onCheckedChange", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     const onCheckedChange = vi.fn();
     render(
       <Switch
@@ -34,7 +34,7 @@ describe("Switch analytics (componentId)", () => {
 
   it("emits nothing when componentId is absent", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     render(<Switch aria-label="Toggle" />);
     fireEvent.click(screen.getByRole("switch"));
     expect(analytics).not.toHaveBeenCalled();

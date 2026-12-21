@@ -26,7 +26,7 @@ describe("useResizablePanel layout", () => {
     ["the desktop app", true, true],
   ])("sizes the panel inline below md only in %s", (_name, desktopApp, inline) => {
     setInnerWidth(900);
-    if (desktopApp) vi.stubGlobal("omnigentDesktop", { kind: "electron" });
+    if (desktopApp) vi.stubGlobal("pantheonDesktop", { kind: "electron" });
 
     const { result } = renderHook(() => useResizablePanel(true));
 

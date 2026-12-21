@@ -73,7 +73,7 @@ function composerGitStatus(overrides: Record<string, unknown> = {}) {
     isWorktree: null,
     worktreePath: null,
     creationBranch: null,
-    repoNameWithOwner: "omnigent-ai/omnigent",
+    repoNameWithOwner: "marquezinii/pantheon",
     githubState: "ready",
     prCount: 0,
     prNumber: null,

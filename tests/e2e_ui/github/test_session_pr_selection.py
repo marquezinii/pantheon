@@ -231,7 +231,7 @@ def test_session_pr_list_long_title(
     stub_session_pull_requests(page, lambda: info["prs"], lambda _url: None)
     page.add_init_script(
         "window.localStorage.setItem("
-        "'omnigent:pull-request-panel-fields', JSON.stringify({repository: true}))"
+        "'pantheon:pull-request-panel-fields', JSON.stringify({repository: true}))"
     )
     page.set_viewport_size({"width": viewport_width, "height": 900})
     page.goto(f"{base_url}/c/{session_id}")

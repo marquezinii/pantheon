@@ -6,8 +6,8 @@ from pathlib import Path
 import httpx
 from playwright.sync_api import Page, expect
 
-from omnigent.harnesses.claude_native.bridge import read_transcript_items_from_offset
-from omnigent.harnesses.claude_native.forwarder import _external_conversation_item_event
+from pantheon.harnesses.claude_native.bridge import read_transcript_items_from_offset
+from pantheon.harnesses.claude_native.forwarder import _external_conversation_item_event
 from tests.e2e_ui.conftest import seed_committed_turn
 
 from .test_message_render_parity import _ASSISTANT, _USER

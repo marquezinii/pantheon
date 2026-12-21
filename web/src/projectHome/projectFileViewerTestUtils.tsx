@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { resolveIdentity } from "@/lib/identity";
 import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { FALLBACK_SERVER_INFO } from "@/lib/capabilities";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { SidebarDataProvider } from "@/hooks/useSidebarData";
 import { type ProjectFile, factoryKeys } from "@/lib/factoryApi";
 import { ProjectFileViewer } from "./ProjectFileViewer";
@@ -159,7 +159,7 @@ export async function serve(owner: string | null = OWNER) {
         : failure(state.originStatus);
     return json(page([]));
   });
-  setOmnigentHostConfig({ fetcher: globalThis.fetch });
+  setPantheonHostConfig({ fetcher: globalThis.fetch });
   await resolveIdentity();
   return state;
 }
@@ -253,8 +253,8 @@ export const writes = (state: Awaited<ReturnType<typeof serve>>) =>
   state.requests.filter((r) => r.method !== "GET");
 beforeEach(() => {
   window.sessionStorage.clear();
-  window.localStorage.removeItem("omnigent:open-links-in-app");
-  window.localStorage.removeItem("omnigent:file-view-preferences");
+  window.localStorage.removeItem("pantheon:open-links-in-app");
+  window.localStorage.removeItem("pantheon:file-view-preferences");
   window.history.replaceState({ idx: 0 }, "", "/");
   Object.defineProperty(Range.prototype, "getClientRects", {
     configurable: true,

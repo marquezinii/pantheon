@@ -12,10 +12,10 @@ afterEach(() => {
 it("applies a palette another window stored, when its storage event arrives", () => {
   const stop = followThemePaletteChanges();
   try {
-    localStorage.setItem("omnigent:ui-theme-palette", JSON.stringify("github"));
+    localStorage.setItem("pantheon:ui-theme-palette", JSON.stringify("github"));
     window.dispatchEvent(
       new StorageEvent("storage", {
-        key: "omnigent:ui-theme-palette",
+        key: "pantheon:ui-theme-palette",
         newValue: JSON.stringify("github"),
       }),
     );

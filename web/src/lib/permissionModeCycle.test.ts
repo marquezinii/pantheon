@@ -134,7 +134,7 @@ describe("permissionChipKind", () => {
     ["codex-native-ui", "codex"],
     ["cursor-native-ui", null],
   ])("maps the %s wrapper to %s", (wrapper, kind) => {
-    expect(permissionChipKind({ labels: { "omnigent.wrapper": wrapper } })).toBe(kind);
+    expect(permissionChipKind({ labels: { "pantheon.wrapper": wrapper } })).toBe(kind);
   });
 
   it("has no chip without a wrapper", () => {

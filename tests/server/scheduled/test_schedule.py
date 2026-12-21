@@ -5,9 +5,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from omnigent.entities import ScheduledTask
-from omnigent.server.scheduled.rrule import RRuleSearchError, RRuleValidationError
-from omnigent.server.scheduled.schedule import (
+from pantheon.entities import ScheduledTask
+from pantheon.server.scheduled.rrule import RRuleSearchError, RRuleValidationError
+from pantheon.server.scheduled.schedule import (
     continued_sandbox_host_id,
     is_trigger_automation,
     next_scheduled_time,
@@ -81,10 +81,10 @@ def test_sandbox_identity_is_pinned_for_any_task_id_form(
 def test_trigger_automations_are_recognized_by_their_opening_sentence(task, source) -> None:
     from dataclasses import replace
 
-    opening = f"This automation watches {source} and starts one Omnigent session per item."
+    opening = f"This automation watches {source} and starts one Pantheon session per item."
     assert is_trigger_automation(replace(task, prompt=opening, session_mode="continue"))
     # The trigger form's saved state line can come first.
-    saved = f'<!-- omnigent-trigger v1 {{"source": "{source.lower()}"}} -->\n{opening}'
+    saved = f'<!-- pantheon-trigger v1 {{"source": "{source.lower()}"}} -->\n{opening}'
     assert is_trigger_automation(replace(task, prompt=saved, session_mode="continue"))
     assert trigger_service_name(saved) == source
     # A trigger keeps one session, and the sentence has to open the prompt.
@@ -159,7 +159,7 @@ def test_persisted_schedule_keeps_local_time_across_daylight_saving(task) -> Non
 
 
 def test_persisted_schedule_propagates_search_budget_errors(task, monkeypatch) -> None:
-    monkeypatch.setattr("omnigent.server.scheduled.rrule._MAX_SEARCH_STEPS", 0)
+    monkeypatch.setattr("pantheon.server.scheduled.rrule._MAX_SEARCH_STEPS", 0)
     with pytest.raises(RRuleSearchError, match="work limit"):
         next_scheduled_time(task, task.created_at)
 
@@ -252,7 +252,7 @@ def test_a_rule_a_timer_never_saves_is_invalid(task, rule: str) -> None:
 
 
 def test_retries_of_an_occurrence_count_up_from_its_original_key() -> None:
-    from omnigent.server.scheduled.schedule import (
+    from pantheon.server.scheduled.schedule import (
         original_trigger_key,
         retry_attempt,
         retry_trigger_key,
@@ -284,7 +284,7 @@ def test_retries_of_an_occurrence_count_up_from_its_original_key() -> None:
 
 
 def test_earlier_trigger_keys_list_an_occurrences_tries_before_a_retry() -> None:
-    from omnigent.server.scheduled.schedule import earlier_trigger_keys, retry_trigger_key
+    from pantheon.server.scheduled.schedule import earlier_trigger_keys, retry_trigger_key
 
     first = retry_trigger_key("schedule:1700000000")
     third = retry_trigger_key(retry_trigger_key(first))
@@ -301,7 +301,7 @@ def test_earlier_trigger_keys_list_an_occurrences_tries_before_a_retry() -> None
     ("attempt", "step"), [(1, 30), (2, 60), (3, 120), (4, 240), (5, 300), (9, 300)]
 )
 def test_a_deferred_start_waits_half_to_all_of_its_capped_step(attempt: int, step: int) -> None:
-    from omnigent.server.scheduled.schedule import deferred_start_delay_s
+    from pantheon.server.scheduled.schedule import deferred_start_delay_s
 
     assert deferred_start_delay_s(attempt, jitter=lambda: 0.0) == step / 2
     assert deferred_start_delay_s(attempt, jitter=lambda: 1.0) == step
@@ -310,7 +310,7 @@ def test_a_deferred_start_waits_half_to_all_of_its_capped_step(attempt: int, ste
 
 @pytest.mark.parametrize("session_id", [None, "a" * 32])
 def test_manual_requests_keep_their_authorized_session_through_retries(session_id) -> None:
-    from omnigent.server.scheduled.schedule import (
+    from pantheon.server.scheduled.schedule import (
         manual_session_id,
         manual_trigger_key,
         retry_trigger_key,

@@ -12,8 +12,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.llms import context_window
-from omnigent.llms.context_window import (
+from pantheon.llms import context_window
+from pantheon.llms.context_window import (
     ModelPricing,
     _catalog_context_window,
     _encoded_context_window,
@@ -23,7 +23,7 @@ from omnigent.llms.context_window import (
     get_model_context_window,
     resolve_effective_context_window,
 )
-from omnigent.onboarding.providers import ModelInfo
+from pantheon.onboarding.providers import ModelInfo
 
 
 def test_resolve_effective_context_window_prefers_declared_window(

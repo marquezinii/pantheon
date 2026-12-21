@@ -456,9 +456,9 @@ describe("useAvailableAgents", () => {
         data: [
           { id: "ag_native", name: "claude-native-ui", harness: "claude-native", builtin: true },
           { id: "ag_kiro", name: "kiro-native-ui", harness: "kiro-native", builtin: true },
-          // Seeded via OMNIGENT_BUILTIN_AGENT_DIRS: a built-in, but not the stock wrapper.
+          // Seeded via PANTHEON_BUILTIN_AGENT_DIRS: a built-in, but not the stock wrapper.
           { id: "ag_teamresearch", name: "teamresearch", harness: "claude-native", builtin: true },
-          // Registered with `omnigent server --agent` (builtin: false).
+          // Registered with `pantheon server --agent` (builtin: false).
           {
             id: "ag_autoresearch",
             name: "autoresearch",
@@ -844,7 +844,7 @@ describe("useAvailableAgents", () => {
 
   it("lets a newer upload supersede a same-named user-registered template (builtin: false)", async () => {
     // The regression this guards: a user registers agent A as a template
-    // (e.g. `omnigent server --agent`, builtin: false), then `omnigent run`s
+    // (e.g. `pantheon server --agent`, builtin: false), then `pantheon run`s
     // a NEWER agent A whose session-scoped row has a distinct agent_id. The
     // picker must bind the newest (the upload), not the stale template.
     routeFetch({
@@ -870,7 +870,7 @@ describe("useAvailableAgents", () => {
           // A session that bound the template directly — dropped by id (the
           // template already represents it as a candidate).
           { id: "ag_template", name: "agent-a", created_at: 250 },
-          // The newer `omnigent run` upload: distinct agent_id, same name,
+          // The newer `pantheon run` upload: distinct agent_id, same name,
           // created AFTER the template — must win.
           { id: "ag_upload_v2", name: "agent-a", created_at: 300 },
         ],
@@ -1424,7 +1424,7 @@ describe("useAvailableAgents slow discovery scan", () => {
   });
 
   it("drops a suppressed built-in that session history would otherwise resurface", async () => {
-    // A deployment trimmed polly via OMNIGENT_SEEDED_AGENTS after the row was
+    // A deployment trimmed polly via PANTHEON_SEEDED_AGENTS after the row was
     // seeded, so a user's older sessions still bind it. The catalog omits the
     // row and names it as suppressed; the discovery pass must not promote it
     // back into the picker as a "custom" agent.
@@ -1575,7 +1575,7 @@ describe("useAvailableAgents user agents (scope=user)", () => {
   });
 
   it("follows the cursor past a page of one name's repeats to older agents", async () => {
-    // An older server kept a row per `omnigent run --harness codex`.
+    // An older server kept a row per `pantheon run --harness codex`.
     const codexRuns = Array.from({ length: 50 }, (_, i) => ({
       id: `ag_codex_${i}`,
       name: "codex",

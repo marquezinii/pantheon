@@ -51,7 +51,7 @@ function createSshTargetChecks(deps) {
       deps.allowServer(serverUrl);
     } catch (error) {
       allowedForRun.add(serverUrl);
-      console.warn("[omnigent] couldn't save the SSH file access approval:", error);
+      console.warn("[pantheon] couldn't save the SSH file access approval:", error);
     }
   }
 
@@ -86,7 +86,7 @@ function createSshTargetChecks(deps) {
     try {
       deps.record(serverUrl, hostId, alias);
     } catch (error) {
-      console.warn("[omnigent] couldn't record the SSH alias:", error);
+      console.warn("[pantheon] couldn't record the SSH alias:", error);
     }
     return true;
   }

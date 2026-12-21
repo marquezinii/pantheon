@@ -2,7 +2,7 @@
 # publishes (oss-publish-images.yml now builds on tags + nightly only): a broken
 # Dockerfile / lockfile / frontend build would otherwise not surface until the
 # nightly rebuild or a release. Builds the server image single-arch (linux/amd64)
-# with the GHA layer cache and runs a `omnigent --help` CLI smoke. Changes to the
+# with the GHA layer cache and runs a `pantheon --help` CLI smoke. Changes to the
 # Cloudflare deployment or JavaScript lockfiles additionally run Wrangler's full
 # dry-run, including its derived container build. Nothing is pushed or deployed.
 #
@@ -32,7 +32,7 @@ on:
       - 'deploy/docker/entrypoint.py'
       - 'deploy/cloudflare/**'
       - 'deploy/hf-spaces/Dockerfile'
-      - 'omnigent/**'
+      - 'pantheon/**'
       - 'web/**'
       - 'sdks/**'
       - 'pyproject.toml'
@@ -130,13 +130,13 @@ jobs:
           file: deploy/docker/Dockerfile
           push: false
           load: true
-          tags: omnigent-server:pr-${{ github.event.pull_request.number || github.sha }}
+          tags: pantheon-server:pr-${{ github.event.pull_request.number || github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
           provenance: false
 
       - name: CLI smoke
-        run: docker run --rm omnigent-server:pr-${{ github.event.pull_request.number || github.sha }} omnigent --help
+        run: docker run --rm pantheon-server:pr-${{ github.event.pull_request.number || github.sha }} pantheon --help
 
       - name: Set up pnpm
         if: steps.cloudflare.outputs.changed == 'true'
@@ -146,7 +146,7 @@ jobs:
         if: steps.cloudflare.outputs.changed == 'true'
         env:
           NPM_CONFIG_REGISTRY: https://registry.npmjs.org/
-        run: pnpm install --frozen-lockfile --filter omnigent-cloudflare
+        run: pnpm install --frozen-lockfile --filter pantheon-cloudflare
 
       - name: Cloudflare Worker and container dry-run
         if: steps.cloudflare.outputs.changed == 'true'
@@ -155,20 +155,20 @@ jobs:
       - name: Build and smoke-test the Cloudflare image
         if: steps.cloudflare.outputs.changed == 'true'
         run: |
-          docker build -t omnigent-cloudflare:dependency -f deploy/cloudflare/Dockerfile deploy/cloudflare
-          docker run --rm omnigent-cloudflare:dependency omnigent --help
+          docker build -t pantheon-cloudflare:dependency -f deploy/cloudflare/Dockerfile deploy/cloudflare
+          docker run --rm pantheon-cloudflare:dependency pantheon --help
 
       - name: Build and smoke-test the Hugging Face image
         if: steps.cloudflare.outputs.hf == 'true'
         run: |
-          docker build -t omnigent-hf:dependency -f deploy/hf-spaces/Dockerfile deploy/hf-spaces
-          docker run --rm omnigent-hf:dependency omnigent --help
+          docker build -t pantheon-hf:dependency -f deploy/hf-spaces/Dockerfile deploy/hf-spaces
+          docker run --rm pantheon-hf:dependency pantheon --help
 
       - name: Build and smoke-test the prebuilt image wrapper
         if: steps.cloudflare.outputs.prebuilt == 'true'
         run: |
-          docker build -t omnigent-prebuilt:dependency -f deploy/docker/Dockerfile.prebuilt .
-          docker run --rm omnigent-prebuilt:dependency omnigent --help
+          docker build -t pantheon-prebuilt:dependency -f deploy/docker/Dockerfile.prebuilt .
+          docker run --rm pantheon-prebuilt:dependency pantheon --help
 
       - name: Build UBI server image
         if: steps.cloudflare.outputs.ubi == 'true'
@@ -178,14 +178,14 @@ jobs:
           file: deploy/docker/Dockerfile.ubi
           push: false
           load: true
-          tags: omnigent-ubi:dependency
+          tags: pantheon-ubi:dependency
           cache-from: type=gha,scope=ubi
           cache-to: type=gha,scope=ubi,mode=max
           provenance: false
 
       - name: UBI CLI smoke
         if: steps.cloudflare.outputs.ubi == 'true'
-        run: docker run --rm omnigent-ubi:dependency omnigent --help
+        run: docker run --rm pantheon-ubi:dependency pantheon --help
 
   result:
     name: Docker result

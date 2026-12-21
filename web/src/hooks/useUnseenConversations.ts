@@ -60,7 +60,7 @@ const deferredSeeds = new Map<string, ReadStateSeed>();
 
 // localStorage persistence. Best-effort everywhere: storage can be
 // missing (SSR), full, or blocked — the in-memory mirror always works.
-const STORAGE_KEY = "omnigent.readState.v1";
+const STORAGE_KEY = "pantheon.readState.v1";
 // Bound growth: keep only the newest baselines; older sessions fall back
 // to the seed's read-as-of-load behavior.
 const STORAGE_MAX_ENTRIES = 1000;
@@ -195,7 +195,7 @@ async function putReadState(
     return;
   }
   try {
-    const revision = Number(response.headers.get("X-Omnigent-Read-State-Revision"));
+    const revision = Number(response.headers.get("X-Pantheon-Read-State-Revision"));
     if (Number.isSafeInteger(revision) && revision > (appliedRevision[conversationId] ?? 0)) {
       appliedRevision[conversationId] = revision;
       persistToStorage();

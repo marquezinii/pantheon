@@ -3,12 +3,12 @@
 // from open-url / second-instance / argv, the queue, and the orchestrator
 // that acts on these decisions); see README "Deep links".
 //
-// An `omnigent://<hostname>/c/<session_id>` URL names a server by host (with
+// An `pantheon://<hostname>/c/<session_id>` URL names a server by host (with
 // port if non-default) and a conversation by the SPA's own `/c/:id` route.
 // The link carries no http/https scheme — we infer it with the SAME rule the
 // setup page uses (defaultSchemeFor: http for loopback, https for remote),
 // so a deep link and a pasted URL can never disagree on scheme. The
-// workspace mount (`/omnigent`) is deliberately NOT in the link: it is
+// workspace mount (`/pantheon`) is deliberately NOT in the link: it is
 // server-determined and discovered by expandDatabricksWorkspaceUrl, exactly
 // as for a pasted workspace URL.
 
@@ -22,7 +22,7 @@ const { defaultSchemeFor } = require("./url");
 const DEEP_LINK_PATH_RE = /^\/$|^\/c\/[^/]+\/?$/;
 
 /**
- * Parse an `omnigent://` deep link into a server origin + an in-app path.
+ * Parse an `pantheon://` deep link into a server origin + an in-app path.
  *
  * The origin is the http(s) origin inferred from the link's host (loopback →
  * http, else https), normalized via normalizeUrl. The path is the SPA
@@ -31,22 +31,22 @@ const DEEP_LINK_PATH_RE = /^\/$|^\/c\/[^/]+\/?$/;
  * already emits for notification `navigatePath`, so the embedded
  * (workspace) build's `basenamedRouting` rebases it under the mount.
  *
- * @param {string} raw e.g. ``"omnigent://localhost:8000/c/conv_abc"``.
+ * @param {string} raw e.g. ``"pantheon://localhost:8000/c/conv_abc"``.
  * @returns {{ origin: string, path: string } | null} ``null`` for anything
- *   that isn't a valid `omnigent://.../c/<id>` or `omnigent://.../` link
+ *   that isn't a valid `pantheon://.../c/<id>` or `pantheon://.../` link
  *   (wrong scheme, no host, other path, unparseable input).
  */
-function parseOmnigentDeepLink(raw) {
+function parsePantheonDeepLink(raw) {
   let url;
   try {
     url = new URL(String(raw ?? ""));
   } catch {
     return null;
   }
-  if (url.protocol !== "omnigent:") return null;
-  // No host → a bare `omnigent://` or `omnigent:`; nothing to connect to.
+  if (url.protocol !== "pantheon:") return null;
+  // No host → a bare `pantheon://` or `pantheon:`; nothing to connect to.
   if (url.host === "") return null;
-  // A non-special scheme keeps an EMPTY pathname for `omnigent://host` —
+  // A non-special scheme keeps an EMPTY pathname for `pantheon://host` —
   // treat it as the server-home root so host-only links work.
   const path = url.pathname === "" ? "/" : url.pathname;
   if (!DEEP_LINK_PATH_RE.test(path)) return null;
@@ -140,11 +140,11 @@ function chooseDeepLinkStrategy(state) {
 /**
  * Claim a CLI navigation before its browser fallback deadline. Ordinary links
  * need no acknowledgment. The endpoint is always loopback, never a supplied URL.
- * @param {string} raw A parsed Omnigent deep link.
+ * @param {string} raw A parsed Pantheon deep link.
  * @returns {Promise<boolean>} Whether the desktop should handle the request.
  */
 async function acceptCliDeepLink(raw) {
-  if (!parseOmnigentDeepLink(raw)) return false;
+  if (!parsePantheonDeepLink(raw)) return false;
   const acknowledgments = new URL(raw).searchParams.getAll("desktop_ack");
   if (acknowledgments.length === 0) return true;
   if (acknowledgments.length !== 1) return false;
@@ -164,7 +164,7 @@ async function acceptCliDeepLink(raw) {
 }
 
 module.exports = {
-  parseOmnigentDeepLink,
+  parsePantheonDeepLink,
   chooseDeepLinkStrategy,
   acceptCliDeepLink,
   DEEP_LINK_PATH_RE,

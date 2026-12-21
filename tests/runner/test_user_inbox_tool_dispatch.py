@@ -7,16 +7,16 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.runner.tool_dispatch import (
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.runner.tool_dispatch import (
     _ALL_LOCAL_TOOLS,
     _NATIVE_RELAY_BUILTIN_TOOLS,
     _USER_INBOX_TOOLS,
     execute_tool,
 )
-from omnigent.spec.parser import parse_tool_groups
-from omnigent.spec.types import AgentSpec, ToolGroupsConfig
-from omnigent.tools.manager import ToolManager
+from pantheon.spec.parser import parse_tool_groups
+from pantheon.spec.types import AgentSpec, ToolGroupsConfig
+from pantheon.tools.manager import ToolManager
 
 
 class _Resp:

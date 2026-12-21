@@ -6,10 +6,10 @@ from contextlib import aclosing
 import httpx
 import pytest
 
-from omnigent.runner.tool_dispatch import execute_tool
-from omnigent.runtime import session_stream
-from omnigent.server.auth import LEVEL_READ
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.runner.tool_dispatch import execute_tool
+from pantheon.runtime import session_stream
+from pantheon.server.auth import LEVEL_READ
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio

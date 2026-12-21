@@ -11,20 +11,20 @@ import httpx
 import pytest
 from sqlalchemy import delete
 
-from omnigent.db.db_models import SqlConversationItem, current_workspace_id
-from omnigent.entities.conversation import MessageData, NewConversationItem
-from omnigent.factory.project_settings import factory_settings
-from omnigent.mcp_selection import FACTORY_MCP_SERVICE
-from omnigent.server.auth import LEVEL_EDIT
-from omnigent.server.routes._sessions.helpers import _publish_status
-from omnigent.server.routes._sessions.orchestration import (
+from pantheon.db.db_models import SqlConversationItem, current_workspace_id
+from pantheon.entities.conversation import MessageData, NewConversationItem
+from pantheon.factory.project_settings import factory_settings
+from pantheon.mcp_selection import FACTORY_MCP_SERVICE
+from pantheon.server.auth import LEVEL_EDIT
+from pantheon.server.routes._sessions.helpers import _publish_status
+from pantheon.server.routes._sessions.orchestration import (
     _forward_event_to_runner,
     _relay_runner_stream_once,
     _relinquish_session_live_state,
 )
-from omnigent.server.schemas import SessionEventInput
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.server.schemas import SessionEventInput
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.space_seed import published_space
 from tests._helpers.statements import recorded_statements
 from tests.server.routes.test_factory_identity_sessions import (
@@ -227,7 +227,7 @@ async def test_factory_turn_actor_uses_only_the_active_opening_input(
             )
         assert forwarded_item_ids[0] == opening_id
         saved = store.get_conversation(session_id)
-        assert saved is not None and saved.labels == {"omnigent.turn_actor": BOB}
+        assert saved is not None and saved.labels == {"pantheon.turn_actor": BOB}
         item_id = opening_id
         turn_id = runtime_id
         if case == "revoked-author":
@@ -235,9 +235,9 @@ async def test_factory_turn_actor_uses_only_the_active_opening_input(
                 endpoint,
                 headers={
                     **agent,
-                    "X-Omnigent-Session-Id": session_id,
-                    "X-Omnigent-Turn-Id": runtime_id,
-                    "X-Omnigent-Turn-Item-Id": opening_id,
+                    "X-Pantheon-Session-Id": session_id,
+                    "X-Pantheon-Turn-Id": runtime_id,
+                    "X-Pantheon-Turn-Item-Id": opening_id,
                 },
                 json={
                     "jsonrpc": "2.0",
@@ -431,15 +431,15 @@ async def test_factory_turn_actor_uses_only_the_active_opening_input(
             _publish_status(session_id, "running", response_id=turn_id, persist_live_status=False)
         headers = {
             **agent,
-            "X-Omnigent-Session-Id": session_id,
-            "X-Omnigent-Turn-Id": turn_id,
-            "X-Omnigent-Turn-Item-Id": item_id,
-            "X-Omnigent-Turn-Actor": "carol@example.com",
+            "X-Pantheon-Session-Id": session_id,
+            "X-Pantheon-Turn-Id": turn_id,
+            "X-Pantheon-Turn-Item-Id": item_id,
+            "X-Pantheon-Turn-Actor": "carol@example.com",
         }
         if case in {"missing-turn-header", "no-headers"}:
-            headers.pop("X-Omnigent-Turn-Id")
+            headers.pop("X-Pantheon-Turn-Id")
         if case in {"missing-item-header", "no-headers"}:
-            headers.pop("X-Omnigent-Turn-Item-Id")
+            headers.pop("X-Pantheon-Turn-Item-Id")
         tool = "ticket_create"
         arguments: dict[str, Any] = {"title": "Attributed write"}
         if case == "read-only":
@@ -470,7 +470,7 @@ async def test_factory_turn_actor_uses_only_the_active_opening_input(
                     endpoint,
                     headers={
                         **agent,
-                        "X-Omnigent-Session-Id": session_id,
+                        "X-Pantheon-Session-Id": session_id,
                     },
                     json={
                         "jsonrpc": "2.0",
@@ -503,7 +503,7 @@ async def test_factory_turn_actor_uses_only_the_active_opening_input(
             failed, events = await _call(client, agent, "ticket_events", ticket_id=ticket["id"])
             assert not failed, events
             credited_actor = events["data"][0]["user_id"]
-            assert credited_actor != headers["X-Omnigent-Turn-Actor"]
+            assert credited_actor != headers["X-Pantheon-Turn-Actor"]
             assert credited_actor == (
                 opener_author
                 if case
@@ -654,9 +654,9 @@ async def test_the_home_space_tool_acts_only_on_proof_the_owner_opened_the_turn(
         endpoint,
         headers={
             **lead,
-            "X-Omnigent-Session-Id": session_id,
-            **({} if no_proof else {"X-Omnigent-Turn-Id": runtime_id}),
-            **({} if no_proof else {"X-Omnigent-Turn-Item-Id": opening_id}),
+            "X-Pantheon-Session-Id": session_id,
+            **({} if no_proof else {"X-Pantheon-Turn-Id": runtime_id}),
+            **({} if no_proof else {"X-Pantheon-Turn-Item-Id": opening_id}),
         },
         json={
             "jsonrpc": "2.0",

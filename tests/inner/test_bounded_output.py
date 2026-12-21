@@ -10,7 +10,7 @@ from contextlib import ExitStack
 
 import pytest
 
-from omnigent.inner._bounded_output import BoundedPipeCapture, CapturedOutput, _TextPrefix
+from pantheon.inner._bounded_output import BoundedPipeCapture, CapturedOutput, _TextPrefix
 
 
 @pytest.mark.parametrize(

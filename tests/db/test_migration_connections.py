@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from alembic import command
 from alembic.script import ScriptDirectory
 
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache
+from pantheon.db.utils import _build_alembic_config, clear_engine_cache
 
 
 def _upgrade(uri: str, engine: sa.Engine, revision: str) -> None:

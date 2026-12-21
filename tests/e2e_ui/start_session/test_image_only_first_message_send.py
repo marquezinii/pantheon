@@ -115,7 +115,7 @@ async def _drive_landing_image_only(base_url: str, session_id: str, png: Path) -
             # gates Send. Set before the SPA boots.
             await page.add_init_script(
                 f"""window.localStorage.setItem(
-                    "omnigent:recent-workspaces",
+                    "pantheon:recent-workspaces",
                     JSON.stringify({{ {_HOST_ID}: ["/work/repo"] }})
                 );"""
             )

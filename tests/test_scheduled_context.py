@@ -7,19 +7,19 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
-from omnigent.entities.scheduled_task import ScheduledRunLogContext
-from omnigent.host.frames import HostLaunchRunnerFrame, decode_host_frame, encode_host_frame
-from omnigent.runner.routing import RunnerRouter
-from omnigent.runner.transports.tcp import create_tcp_client
-from omnigent.runner.transports.uds import create_uds_client
-from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-from omnigent.scheduled_context import (
+from pantheon.entities.scheduled_task import ScheduledRunLogContext
+from pantheon.host.frames import HostLaunchRunnerFrame, decode_host_frame, encode_host_frame
+from pantheon.runner.routing import RunnerRouter
+from pantheon.runner.transports.tcp import create_tcp_client
+from pantheon.runner.transports.uds import create_uds_client
+from pantheon.runner.transports.ws_tunnel.registry import TunnelRegistry
+from pantheon.scheduled_context import (
     SCHEDULED_RUN_HEADER,
     current_scheduled_run,
     parse_scheduled_run,
     scheduled_run_scope,
 )
-from omnigent.server._runner_transport import build_uds_runner
+from pantheon.server._runner_transport import build_uds_runner
 
 
 @pytest.mark.parametrize("value", [None, "not json", "{}", {"run_id": "incomplete"}, 42])

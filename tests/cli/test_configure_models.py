@@ -1,10 +1,10 @@
-"""Tests for ``omnigent setup --no-internal-beta`` (CLI model-provider config).
+"""Tests for ``pantheon setup --no-internal-beta`` (CLI model-provider config).
 
 Drives the click command tree with :class:`click.testing.CliRunner` and
 piped stdin, then asserts on the **exact config mutations** written to a
-tmp ``~/.omnigent/config.yaml`` (isolated via ``OMNIGENT_CONFIG_HOME``)
+tmp ``~/.pantheon/config.yaml`` (isolated via ``PANTHEON_CONFIG_HOME``)
 and the secret store (forced to the file backend via
-``OMNIGENT_DISABLE_KEYRING``). Each test asserts on the persisted YAML
+``PANTHEON_DISABLE_KEYRING``). Each test asserts on the persisted YAML
 shape, not just the command's exit code, so a regression in the
 add/set-default/remove write paths surfaces here rather than silently.
 
@@ -46,10 +46,10 @@ import pytest
 import yaml
 from click.testing import CliRunner
 
-from omnigent.cli import cli
-from omnigent.onboarding import harness_install, secrets
-from omnigent.onboarding import providers as provider_catalog
-from omnigent.onboarding.configure_models import (
+from pantheon.cli import cli
+from pantheon.onboarding import harness_install, secrets
+from pantheon.onboarding import providers as provider_catalog
+from pantheon.onboarding.configure_models import (
     add_menu_options,
     add_menu_options_for_family,
     build_bedrock_provider_entry,
@@ -57,7 +57,7 @@ from omnigent.onboarding.configure_models import (
     kind_glyph,
     provider_display_name,
 )
-from omnigent.onboarding.provider_config import (
+from pantheon.onboarding.provider_config import (
     ANTHROPIC_FAMILY,
     GEMINI_FAMILY,
     OPENAI_FAMILY,
@@ -71,8 +71,8 @@ from omnigent.onboarding.provider_config import (
 def isolated_config(tmp_path, monkeypatch):
     """Isolate config + secrets to a tmp dir with the file secret backend.
 
-    Sets ``OMNIGENT_CONFIG_HOME`` so config and secrets land under
-    *tmp_path*, ``OMNIGENT_DISABLE_KEYRING`` so the secret store uses the
+    Sets ``PANTHEON_CONFIG_HOME`` so config and secrets land under
+    *tmp_path*, ``PANTHEON_DISABLE_KEYRING`` so the secret store uses the
     ``0600`` JSON file (no OS keychain dependency in CI), and clears any
     ambient vendor keys so detection is deterministic.
 
@@ -80,8 +80,8 @@ def isolated_config(tmp_path, monkeypatch):
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: The tmp config-home directory path.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_DISABLE_KEYRING", "1")
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DISABLE_KEYRING", "1")
     for var in (
         "ANTHROPIC_API_KEY",
         "OPENAI_API_KEY",
@@ -103,8 +103,8 @@ def isolated_config(tmp_path, monkeypatch):
     # - _claude_login_detected: on macOS falls back to `claude auth status`
     #   which reads the Keychain (not HOME), so a real Claude subscription
     #   leaks through even with HOME redirected to tmp_path.
-    monkeypatch.setattr("omnigent.onboarding.ambient._ollama_reachable", lambda: False)
-    monkeypatch.setattr("omnigent.onboarding.ambient._claude_login_detected", lambda: False)
+    monkeypatch.setattr("pantheon.onboarding.ambient._ollama_reachable", lambda: False)
+    monkeypatch.setattr("pantheon.onboarding.ambient._claude_login_detected", lambda: False)
     return tmp_path
 
 
@@ -122,31 +122,31 @@ def _harnesses_installed(monkeypatch, tmp_path):
     :param monkeypatch: Pytest monkeypatch fixture.
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed",
+        "pantheon.onboarding.harness_install.harness_cli_installed",
         lambda family: True,
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_login",
+        "pantheon.onboarding.harness_install.harness_login",
         lambda family: True,
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_logout",
+        "pantheon.onboarding.harness_install.harness_logout",
         lambda family: True,
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_logged_in",
+        "pantheon.onboarding.harness_install.harness_cli_logged_in",
         lambda family: True,
     )
     # Genie is in the overview, so a misnumbered pick can open it. Never reach a real
     # genie binary or Genie home from here; the Genie tests stub what they need.
     real_binary = harness_install.harness_cli_binary
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_binary",
+        "pantheon.onboarding.harness_install.harness_cli_binary",
         lambda key: None if key == harness_install.GENIE_KEY else real_binary(key),
     )
     real_login = harness_install.harness_login
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_login",
+        "pantheon.onboarding.harness_install.harness_login",
         lambda family: (
             pytest.fail("a setup test reached Genie's sign-in")
             if family == harness_install.GENIE_KEY
@@ -155,7 +155,7 @@ def _harnesses_installed(monkeypatch, tmp_path):
     )
     real_install = harness_install.install_harness_cli
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.install_harness_cli",
+        "pantheon.onboarding.harness_install.install_harness_cli",
         lambda key: (
             pytest.fail("a setup test reached Genie's installer")
             if key == harness_install.GENIE_KEY
@@ -211,7 +211,7 @@ def _config_yaml(config_home) -> dict[str, object]:
 
 
 def test_configure_models_list_groups_configured_providers(isolated_config) -> None:
-    """``omnigent config list`` renders each configured provider grouped by harness.
+    """``pantheon config list`` renders each configured provider grouped by harness.
 
     Seeds two providers directly, then asserts the listing shows both
     names, their kind words, the Claude/Codex harness groups, and the
@@ -311,7 +311,7 @@ def test_configure_models_add_key_persists_catalog_default_when_declined(
     to the bundled catalog's default model for that provider, so an anthropic
     ``key`` provider always carries a real ``models.default``.
     """
-    from omnigent.onboarding.providers import default_chat_model
+    from pantheon.onboarding.providers import default_chat_model
 
     # L1 1=Claude → L2 1=+Add → anthropic menu 1=Anthropic key → key →
     # default model blank (declined) → L2 q=back → L1 q=exit. Blank model
@@ -337,7 +337,7 @@ def test_configure_models_readd_key_does_not_drop_default(isolated_config) -> No
     catalog fallback the pin would vanish. Asserts the re-added entry still
     carries a (catalog) default rather than dropping ``models`` entirely.
     """
-    from omnigent.onboarding.providers import default_chat_model
+    from pantheon.onboarding.providers import default_chat_model
 
     config_path = os.path.join(isolated_config, "config.yaml")
     with open(config_path, "w") as f:
@@ -667,7 +667,7 @@ def test_add_menu_databricks_option_gated_on_extra(monkeypatch) -> None:
     # calls this exact name, so the patch deterministically simulates a
     # bare install without touching the process-wide importlib machinery.
     monkeypatch.setattr(
-        "omnigent.onboarding.configure_models.databricks_sdk_installed",
+        "pantheon.onboarding.configure_models.databricks_sdk_installed",
         lambda: False,
     )
     options = add_menu_options()
@@ -703,7 +703,7 @@ def test_configure_models_add_databricks_aborts_without_extra(
     # cli.py's databricks branch resolves databricks_sdk_installed from the
     # source module at call time, so patching the module attribute is seen.
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed",
+        "pantheon.onboarding.databricks_config.databricks_sdk_installed",
         lambda: False,
     )
 
@@ -715,7 +715,7 @@ def test_configure_models_add_databricks_aborts_without_extra(
         )
 
     monkeypatch.setattr(
-        "omnigent.onboarding.setup.login_databricks_workspace",
+        "pantheon.onboarding.setup.login_databricks_workspace",
         _login_must_not_run,
     )
 
@@ -761,7 +761,7 @@ def test_credential_label_by_kind(
 
 @pytest.mark.parametrize("family", ["anthropic", "openai", "gemini"])
 def test_gateway_label_preserves_spelling_only_for_gemini(family):
-    from omnigent.cli_config import _family_credential_label
+    from pantheon.cli_config import _family_credential_label
 
     config = {
         "providers": {
@@ -788,7 +788,7 @@ def test_kind_glyph_uniform_display_width(kind: str) -> None:
     a VS16-forced wide emoji as the two cells terminals render). A regression
     that dropped the VS16 (or a glyph) yields width != 2.
     """
-    from omnigent.inner.banner import _display_width
+    from pantheon.inner.banner import _display_width
 
     g = kind_glyph(kind)
     width = _display_width(g)
@@ -848,7 +848,7 @@ def test_add_subscription_invokes_harness_login(isolated_config, monkeypatch) ->
     """
     calls: list[str] = []
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_login",
+        "pantheon.onboarding.harness_install.harness_login",
         lambda family: calls.append(family) or True,
     )
     (isolated_config / "config.yaml").write_text(
@@ -872,7 +872,7 @@ def test_add_subscription_aborts_when_login_fails(isolated_config, monkeypatch) 
     must not persist a subscription entry — otherwise routing would later strand
     the user at the harness's own login screen, exactly what we're fixing.
     """
-    monkeypatch.setattr("omnigent.onboarding.harness_install.harness_login", lambda family: False)
+    monkeypatch.setattr("pantheon.onboarding.harness_install.harness_login", lambda family: False)
     stdin = "\n".join(["1", "1", "2", "q", "q"]) + "\n"  # Claude → +Add → subscription
     result = CliRunner().invoke(cli, ["setup", "--no-internal-beta"], input=stdin)
     assert result.exit_code == 0, result.output
@@ -895,7 +895,7 @@ def test_remove_subscription_signs_out_and_removes(isolated_config, monkeypatch)
         )
     calls: list[str] = []
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_logout",
+        "pantheon.onboarding.harness_install.harness_logout",
         lambda family: calls.append(family) or True,
     )
     # L1 1=Claude → L2 1=select the subscription → L3 2=Remove → confirm 1=Yes
@@ -925,7 +925,7 @@ def test_remove_subscription_declined_keeps_it_and_login(isolated_config, monkey
     def _no_logout(family: str) -> bool:
         raise AssertionError("harness_logout called despite the user declining removal")
 
-    monkeypatch.setattr("omnigent.onboarding.harness_install.harness_logout", _no_logout)
+    monkeypatch.setattr("pantheon.onboarding.harness_install.harness_logout", _no_logout)
     # L1 1=Claude → L2 1=select → L3 2=Remove → confirm 2=No → L2 q → L1 q.
     stdin = "\n".join(["1", "1", "2", "2", "q", "q"]) + "\n"
     result = CliRunner().invoke(cli, ["setup", "--no-internal-beta"], input=stdin)
@@ -1050,9 +1050,9 @@ def test_render_listing_excludes_configured_subscription_clis(
     it. The CLI must be excluded once a subscription wraps it, while an
     unrelated detection still shows.
     """
-    from omnigent.onboarding.ambient import DetectedProvider
-    from omnigent.onboarding.configure_models import render_provider_listing
-    from omnigent.onboarding.provider_config import load_providers
+    from pantheon.onboarding.ambient import DetectedProvider
+    from pantheon.onboarding.configure_models import render_provider_listing
+    from pantheon.onboarding.provider_config import load_providers
 
     config: dict[str, object] = {
         "providers": {"claude-subscription": {"kind": "subscription", "cli": "claude"}}
@@ -1436,8 +1436,8 @@ def test_promote_global_auth_backfills_databricks_for_existing_configs(isolated_
     defaulting both families (the config only ever had the auth: block, so
     routing already used databricks for both).
     """
-    from omnigent.cli import _save_global_config
-    from omnigent.cli_config import _promote_global_auth_to_provider
+    from pantheon.cli import _save_global_config
+    from pantheon.cli_config import _promote_global_auth_to_provider
 
     _save_global_config({"auth": {"type": "databricks", "profile": "oss"}})
 
@@ -1463,8 +1463,8 @@ def test_promote_global_auth_respects_explicit_default(isolated_config) -> None:
     must NOT steal it — it only claims families with no existing default. Here
     an explicit anthropic key default is kept while databricks takes openai.
     """
-    from omnigent.cli import _save_global_config
-    from omnigent.cli_config import _promote_global_auth_to_provider
+    from pantheon.cli import _save_global_config
+    from pantheon.cli_config import _promote_global_auth_to_provider
 
     _save_global_config(
         {
@@ -1494,8 +1494,8 @@ def test_promote_global_auth_respects_explicit_default(isolated_config) -> None:
 
 def test_promote_global_auth_noop_without_databricks_auth(isolated_config) -> None:
     """No databricks ``auth:`` block → nothing to backfill (returns None)."""
-    from omnigent.cli import _save_global_config
-    from omnigent.cli_config import _promote_global_auth_to_provider
+    from pantheon.cli import _save_global_config
+    from pantheon.cli_config import _promote_global_auth_to_provider
 
     # An api_key auth block (not databricks) must not synthesize a databricks
     # provider, and a config with no auth: block at all is a clean no-op.
@@ -1514,8 +1514,8 @@ def _databricks_add_menu_index() -> int:
     :returns: The 1-based index of the ``databricks``-kind option within the
         Claude (anthropic) add menu, e.g. ``4``.
     """
-    from omnigent.onboarding.configure_models import add_menu_options_for_family
-    from omnigent.onboarding.provider_config import ANTHROPIC_FAMILY, DATABRICKS_KIND
+    from pantheon.onboarding.configure_models import add_menu_options_for_family
+    from pantheon.onboarding.provider_config import ANTHROPIC_FAMILY, DATABRICKS_KIND
 
     opts = add_menu_options_for_family(ANTHROPIC_FAMILY)
     return next(i for i, o in enumerate(opts) if o.kind == DATABRICKS_KIND) + 1
@@ -1555,11 +1555,11 @@ def test_configure_harnesses_add_databricks_normalizes_url_and_persists(
 
     # Patch at the source modules — the databricks branch imports these at call
     # time, so the attribute lookup resolves to these stubs.
-    monkeypatch.setattr("omnigent.onboarding.setup.login_databricks_workspace", _fake_login)
+    monkeypatch.setattr("pantheon.onboarding.setup.login_databricks_workspace", _fake_login)
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_setup.configure_ucode_for_workspace", _fake_configure_ucode
+        "pantheon.onboarding.ucode_setup.configure_ucode_for_workspace", _fake_configure_ucode
     )
-    monkeypatch.setattr("omnigent.onboarding.ucode_setup.ucode_workspace_exists", _fake_exists)
+    monkeypatch.setattr("pantheon.onboarding.ucode_setup.ucode_workspace_exists", _fake_exists)
 
     db = _databricks_add_menu_index()
     # L1 1=Claude → L2 1=+Add → add menu <db>=Databricks → workspace URL (no
@@ -1606,16 +1606,16 @@ def test_configure_harnesses_add_databricks_fails_loud_when_ucode_records_no_sta
     the command exits non-zero and ``providers`` stays empty.
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.setup.login_databricks_workspace",
+        "pantheon.onboarding.setup.login_databricks_workspace",
         lambda url, *, console=None: "my-ws",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_setup.configure_ucode_for_workspace",
+        "pantheon.onboarding.ucode_setup.configure_ucode_for_workspace",
         lambda url, *, agents=None: None,
     )
     # ucode "succeeded" but left no state for this workspace.
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_setup.ucode_workspace_exists", lambda url: False
+        "pantheon.onboarding.ucode_setup.ucode_workspace_exists", lambda url: False
     )
 
     db = _databricks_add_menu_index()
@@ -1640,19 +1640,19 @@ def test_configure_harnesses_add_databricks_under_codex_scopes_to_codex(
     whichever harness the user drilled into, so the Claude family is left
     untouched here.
     """
-    from omnigent.onboarding.configure_models import add_menu_options_for_family
-    from omnigent.onboarding.provider_config import DATABRICKS_KIND, OPENAI_FAMILY
+    from pantheon.onboarding.configure_models import add_menu_options_for_family
+    from pantheon.onboarding.provider_config import DATABRICKS_KIND, OPENAI_FAMILY
 
     setup_calls: list[tuple[str, list[str] | None]] = []
     monkeypatch.setattr(
-        "omnigent.onboarding.setup.login_databricks_workspace",
+        "pantheon.onboarding.setup.login_databricks_workspace",
         lambda url, *, console=None: "my-ws",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_setup.configure_ucode_for_workspace",
+        "pantheon.onboarding.ucode_setup.configure_ucode_for_workspace",
         lambda url, *, agents=None: setup_calls.append((url, agents)),
     )
-    monkeypatch.setattr("omnigent.onboarding.ucode_setup.ucode_workspace_exists", lambda url: True)
+    monkeypatch.setattr("pantheon.onboarding.ucode_setup.ucode_workspace_exists", lambda url: True)
 
     # Databricks position within the Codex (openai) add menu, computed live.
     codex_opts = add_menu_options_for_family(OPENAI_FAMILY)
@@ -1678,7 +1678,7 @@ def test_uninstalled_harness_shows_x_and_not_installed(isolated_config, monkeypa
     row).
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed", lambda family: False
+        "pantheon.onboarding.harness_install.harness_cli_installed", lambda family: False
     )
     result = CliRunner().invoke(cli, ["setup", "--no-internal-beta"], input="q\n")
     assert result.exit_code == 0, result.output
@@ -1767,7 +1767,7 @@ def _capture_setup_overview(
         )
         return -1
 
-    monkeypatch.setattr("omnigent.onboarding.interactive.select", _capture_select)
+    monkeypatch.setattr("pantheon.onboarding.interactive.select", _capture_select)
     result = CliRunner().invoke(cli, ["setup", "--no-internal-beta"])
     assert result.exit_code == 0, result.output
     return (
@@ -1807,7 +1807,7 @@ def test_overview_lists_all_harnesses_in_priority_order(isolated_config, monkeyp
     reintroduces a collapse row fails here. The menu also opts into the compact
     top-level rendering.
     """
-    from omnigent.onboarding import interactive
+    from pantheon.onboarding import interactive
 
     options, selectable, descriptions, compact, max_visible = _capture_setup_overview(monkeypatch)
     expected = [
@@ -1928,7 +1928,7 @@ def test_overview_shows_one_row_when_acp_agent_shadows_builtin(
     assert "ACP · grok agent" in Text.from_markup(grok_row).plain
 
 
-def test_setup_reports_invalid_acp_omnigent_mcp(isolated_config) -> None:
+def test_setup_reports_invalid_acp_pantheon_mcp(isolated_config) -> None:
     config_path = os.path.join(isolated_config, "config.yaml")
     with open(config_path, "w") as f:
         yaml.safe_dump(
@@ -1938,7 +1938,7 @@ def test_setup_reports_invalid_acp_omnigent_mcp(isolated_config) -> None:
                         {
                             "name": "OpenClaw",
                             "command": "openclaw acp",
-                            "omnigent_mcp": "false",
+                            "pantheon_mcp": "false",
                         }
                     ]
                 }
@@ -1950,7 +1950,7 @@ def test_setup_reports_invalid_acp_omnigent_mcp(isolated_config) -> None:
 
     assert result.exit_code != 0
     assert (
-        "Invalid acp.agents configuration: acp agent omnigent_mcp must be a boolean"
+        "Invalid acp.agents configuration: acp agent pantheon_mcp must be a boolean"
         in result.output
     )
 
@@ -2075,7 +2075,7 @@ def test_overview_lists_kiro_row(isolated_config, monkeypatch) -> None:
     from rich.text import Text
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed", lambda family: False
+        "pantheon.onboarding.harness_install.harness_cli_installed", lambda family: False
     )
     options, selectable, descriptions, _, _max_visible = _capture_setup_overview(monkeypatch)
     names = _overview_row_names(options, selectable)
@@ -2084,7 +2084,7 @@ def test_overview_lists_kiro_row(isolated_config, monkeypatch) -> None:
     assert "cli.kiro.dev/install" in Text.from_markup(descriptions[kiro]).plain
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed", lambda family: True
+        "pantheon.onboarding.harness_install.harness_cli_installed", lambda family: True
     )
     options, selectable, descriptions, _, _max_visible = _capture_setup_overview(monkeypatch)
     names = _overview_row_names(options, selectable)
@@ -2101,7 +2101,7 @@ def test_overview_reports_missing_cursor_cli_despite_sdk_api_key(
 
     monkeypatch.setenv("CURSOR_API_KEY", "crsr_sdk_only")
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed",
+        "pantheon.onboarding.harness_install.harness_cli_installed",
         lambda key: key != "cursor",
     )
 
@@ -2119,7 +2119,7 @@ def test_overview_reports_missing_cursor_cli_despite_sdk_api_key(
 def test_missing_cursor_cli_drillin_shows_install_and_login(isolated_config, monkeypatch) -> None:
     """The consolidated Cursor setup gives both steps needed by the web agent."""
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed",
+        "pantheon.onboarding.harness_install.harness_cli_installed",
         lambda key: key != "cursor",
     )
 
@@ -2149,7 +2149,7 @@ def test_overview_hermes_row_reflects_configured_model(isolated_config, monkeypa
     """
     from rich.text import Text
 
-    monkeypatch.setattr("omnigent.onboarding.hermes_auth.hermes_cli_installed", lambda: True)
+    monkeypatch.setattr("pantheon.onboarding.hermes_auth.hermes_cli_installed", lambda: True)
     hermes_dir = os.path.join(isolated_config, ".hermes")
     os.makedirs(hermes_dir, exist_ok=True)
     hermes_config = os.path.join(hermes_dir, "config.yaml")
@@ -2191,14 +2191,14 @@ def test_overview_truncates_long_status_for_narrow_terminal(isolated_config, mon
 
     from rich.cells import cell_len
 
-    from omnigent.onboarding import interactive
-    from omnigent.onboarding.opencode_auth import OpenCodeAuthSummary
+    from pantheon.onboarding import interactive
+    from pantheon.onboarding.opencode_auth import OpenCodeAuthSummary
 
     monkeypatch.setattr(
-        "omnigent.cli.shutil.get_terminal_size", lambda fallback: os.terminal_size((40, 24))
+        "pantheon.cli.shutil.get_terminal_size", lambda fallback: os.terminal_size((40, 24))
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.opencode_auth.opencode_auth_summary",
+        "pantheon.onboarding.opencode_auth.opencode_auth_summary",
         lambda: OpenCodeAuthSummary(
             installed=True,
             stored_providers=("anthropic", "データブリックス", "🚀provider"),
@@ -2260,7 +2260,7 @@ def test_overview_dispatches_to_correct_manager(
     """
     called: list[str] = []
     monkeypatch.setattr(
-        f"omnigent.cli_config.{manager_attr}", lambda *a, **k: called.append(manager_attr)
+        f"pantheon.cli_config.{manager_attr}", lambda *a, **k: called.append(manager_attr)
     )
     result = CliRunner().invoke(cli, ["setup", "--no-internal-beta"], input=f"{choice}\nq\n")
     assert result.exit_code == 0, result.output
@@ -2297,22 +2297,22 @@ def test_overview_genie_row_reports_genie_sign_in(
     genie_config: str | None,
     status: str,
 ) -> None:
-    """The Genie row reports genie's own install and sign-in, not an Omnigent provider.
+    """The Genie row reports genie's own install and sign-in, not an Pantheon provider.
 
-    Genie uses no Omnigent credential, so a configured OpenAI-family provider must
+    Genie uses no Pantheon credential, so a configured OpenAI-family provider must
     not turn the row green. A missing CLI reads "Not installed", like the other rows.
     """
     _write_databricks_provider(isolated_config)
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed",
+        "pantheon.onboarding.harness_install.harness_cli_installed",
         lambda key, **_kwargs: installed and key == "genie",
     )
     if genie_config is None:
         monkeypatch.setattr(
-            "omnigent.onboarding.harness_install.genie_onboarded", lambda: onboarded
+            "pantheon.onboarding.harness_install.genie_onboarded", lambda: onboarded
         )
         monkeypatch.setattr(
-            "omnigent.onboarding.harness_install.genie_workspace",
+            "pantheon.onboarding.harness_install.genie_workspace",
             lambda: ("https://workspace.example.com", "work"),
         )
     else:
@@ -2337,10 +2337,10 @@ def test_overview_genie_row_ignores_path_when_its_path_override_is_broken(
     "Needs upgrade", which a reinstall can't fix.
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed", lambda key, **_kwargs: False
+        "pantheon.onboarding.harness_install.harness_cli_installed", lambda key, **_kwargs: False
     )
     monkeypatch.setattr(
-        "omnigent._platform.resolve_cli_binary", lambda command, *_a, **_k: f"/usr/bin/{command}"
+        "pantheon._platform.resolve_cli_binary", lambda command, *_a, **_k: f"/usr/bin/{command}"
     )
     options, selectable, _descriptions, _compact, _max_visible = _capture_setup_overview(
         monkeypatch
@@ -2354,7 +2354,7 @@ def test_genie_drill_in_installs_then_runs_genie_onboarding(
     monkeypatch: pytest.MonkeyPatch, installed: bool
 ) -> None:
     """Opening Genie installs it when missing, then signs in with ``genie`` itself."""
-    from omnigent import cli_config
+    from pantheon import cli_config
 
     state = {"installed": installed, "signed_in": False}
     installs: list[tuple[str, dict[str, object]]] = []
@@ -2380,15 +2380,15 @@ def test_genie_drill_in_installs_then_runs_genie_onboarding(
         return next(choices)
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed",
+        "pantheon.onboarding.harness_install.harness_cli_installed",
         lambda key, **_kwargs: state["installed"],
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.genie_onboarded", lambda: state["signed_in"]
+        "pantheon.onboarding.harness_install.genie_onboarded", lambda: state["signed_in"]
     )
-    monkeypatch.setattr("omnigent.onboarding.harness_install.harness_login", _sign_in)
+    monkeypatch.setattr("pantheon.onboarding.harness_install.harness_login", _sign_in)
     monkeypatch.setattr(cli_config, "_prompt_install_harness", _install)
-    monkeypatch.setattr("omnigent.onboarding.interactive.select", _select)
+    monkeypatch.setattr("pantheon.onboarding.interactive.select", _select)
 
     cli_config._manage_genie_harness()
 
@@ -2402,18 +2402,18 @@ def test_genie_drill_in_stops_when_the_install_is_declined(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Declining the install returns to the overview without starting Genie."""
-    from omnigent import cli_config
+    from pantheon import cli_config
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed", lambda key, **_kwargs: False
+        "pantheon.onboarding.harness_install.harness_cli_installed", lambda key, **_kwargs: False
     )
     monkeypatch.setattr(cli_config, "_prompt_install_harness", lambda key, **_kwargs: False)
 
     def _explode(*_args: object, **_kwargs: object) -> object:
         raise AssertionError("Genie's menu or sign-in ran without Genie installed")
 
-    monkeypatch.setattr("omnigent.onboarding.harness_install.harness_login", _explode)
-    monkeypatch.setattr("omnigent.onboarding.interactive.select", _explode)
+    monkeypatch.setattr("pantheon.onboarding.harness_install.harness_login", _explode)
+    monkeypatch.setattr("pantheon.onboarding.interactive.select", _explode)
 
     cli_config._manage_genie_harness()
 
@@ -2431,7 +2431,7 @@ def test_overview_status_color_distinguishes_missing_from_unconfigured(
     """
     # Installed but unconfigured → yellow ✗ (a usable harness awaiting setup).
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed", lambda family: True
+        "pantheon.onboarding.harness_install.harness_cli_installed", lambda family: True
     )
     options, selectable, _descriptions, _compact, _max_visible = _capture_setup_overview(
         monkeypatch
@@ -2441,10 +2441,10 @@ def test_overview_status_color_distinguishes_missing_from_unconfigured(
 
     # CLI absent → red ✗ (nothing to use yet).
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed", lambda family: False
+        "pantheon.onboarding.harness_install.harness_cli_installed", lambda family: False
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_binary", lambda _key: None
+        "pantheon.onboarding.harness_install.harness_cli_binary", lambda _key: None
     )
     options, selectable, _descriptions, _compact, _max_visible = _capture_setup_overview(
         monkeypatch
@@ -2471,11 +2471,11 @@ def test_installed_native_cli_auth_unknown_rows_are_not_configured(
     the not-configured case, so ``kimi_auth_configured`` is forced ``False``.)
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed", lambda family: True
+        "pantheon.onboarding.harness_install.harness_cli_installed", lambda family: True
     )
     # Kimi's row now consults a combined auth probe; force "not configured" so
     # the assertion is deterministic regardless of the dev machine.
-    monkeypatch.setattr("omnigent.onboarding.kimi_auth.kimi_auth_configured", lambda: False)
+    monkeypatch.setattr("pantheon.onboarding.kimi_auth.kimi_auth_configured", lambda: False)
     options, selectable, descriptions, _compact, _max_visible = _capture_setup_overview(
         monkeypatch
     )
@@ -2494,9 +2494,9 @@ def test_overview_kimi_row_reflects_detected_login(isolated_config, monkeypatch)
     ready row when a login credential or a pay-per-use API key is present.
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed", lambda family: True
+        "pantheon.onboarding.harness_install.harness_cli_installed", lambda family: True
     )
-    monkeypatch.setattr("omnigent.onboarding.kimi_auth.kimi_auth_configured", lambda: True)
+    monkeypatch.setattr("pantheon.onboarding.kimi_auth.kimi_auth_configured", lambda: True)
     options, selectable, descriptions, _compact, _max_visible = _capture_setup_overview(
         monkeypatch
     )
@@ -2518,33 +2518,33 @@ def test_overview_descriptions_map_to_their_rows(isolated_config, monkeypatch) -
     """
     from rich.text import Text
 
-    from omnigent.onboarding.goose_auth import GooseConfigSummary
-    from omnigent.onboarding.hermes_auth import HermesConfigSummary
-    from omnigent.onboarding.opencode_auth import OpenCodeAuthSummary
+    from pantheon.onboarding.goose_auth import GooseConfigSummary
+    from pantheon.onboarding.hermes_auth import HermesConfigSummary
+    from pantheon.onboarding.opencode_auth import OpenCodeAuthSummary
 
-    monkeypatch.setattr("omnigent.onboarding.cursor_auth.cursor_sdk_installed", lambda: True)
+    monkeypatch.setattr("pantheon.onboarding.cursor_auth.cursor_sdk_installed", lambda: True)
     monkeypatch.setattr(
-        "omnigent.onboarding.antigravity_auth.antigravity_sdk_installed", lambda: True
+        "pantheon.onboarding.antigravity_auth.antigravity_sdk_installed", lambda: True
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed",
+        "pantheon.onboarding.harness_install.harness_cli_installed",
         lambda family: family != GEMINI_FAMILY,
     )
-    monkeypatch.setattr("omnigent.onboarding.copilot_auth.copilot_sdk_installed", lambda: True)
+    monkeypatch.setattr("pantheon.onboarding.copilot_auth.copilot_sdk_installed", lambda: True)
     # Kimi's row consults a combined auth probe; force "not configured" so the
     # hint is asserted deterministically.
-    monkeypatch.setattr("omnigent.onboarding.kimi_auth.kimi_auth_configured", lambda: False)
+    monkeypatch.setattr("pantheon.onboarding.kimi_auth.kimi_auth_configured", lambda: False)
     monkeypatch.setattr(
-        "omnigent.onboarding.opencode_auth.opencode_auth_summary",
+        "pantheon.onboarding.opencode_auth.opencode_auth_summary",
         lambda: OpenCodeAuthSummary(installed=True, stored_providers=(), env_providers=()),
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.goose_auth.goose_config_summary",
+        "pantheon.onboarding.goose_auth.goose_config_summary",
         lambda: GooseConfigSummary(installed=True, provider=None, model=None),
     )
     # Installed but no provider picked → the "Open to configure" warn hint.
     monkeypatch.setattr(
-        "omnigent.onboarding.hermes_auth.hermes_config_summary",
+        "pantheon.onboarding.hermes_auth.hermes_config_summary",
         lambda: HermesConfigSummary(installed=True, provider=None, model=None),
     )
 
@@ -2586,11 +2586,11 @@ def test_drill_into_uninstalled_installs_then_proceeds(isolated_config, monkeypa
     the install or called it for the wrong harness fails here.
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed", lambda family: False
+        "pantheon.onboarding.harness_install.harness_cli_installed", lambda family: False
     )
     installed: list[str] = []
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.install_harness_cli",
+        "pantheon.onboarding.harness_install.install_harness_cli",
         lambda family: installed.append(family) or True,
     )
     # L1 1=Claude → install prompt 1=Yes (install) → L2 credential menu q=back
@@ -2604,14 +2604,14 @@ def test_drill_into_uninstalled_installs_then_proceeds(isolated_config, monkeypa
 def test_decline_install_returns_without_installing(isolated_config, monkeypatch) -> None:
     """Choosing 'No' at the install prompt returns to the picker, no install."""
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed", lambda family: False
+        "pantheon.onboarding.harness_install.harness_cli_installed", lambda family: False
     )
 
     def _must_not_install(family: str) -> bool:
         raise AssertionError("install_harness_cli called despite declining")
 
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.install_harness_cli", _must_not_install
+        "pantheon.onboarding.harness_install.install_harness_cli", _must_not_install
     )
     # L1 1=Claude → install prompt 2=No → L1 q=exit.
     stdin = "\n".join(["1", "2", "q"]) + "\n"
@@ -2630,12 +2630,12 @@ def test_pi_add_menu_offers_keys_gateway_databricks_but_no_subscription() -> Non
     codex subscriptions must NOT (a CLI login is unusable outside its own
     CLI — offering it would configure a credential pi silently can't use).
     """
-    from omnigent.onboarding.provider_config import PI_SURFACE
+    from pantheon.onboarding.provider_config import PI_SURFACE
 
     options = add_menu_options_for_family(PI_SURFACE)
     kinds = {o.kind for o in options}
     # The pi subscription ("Pi — original auth") IS offered for pi — it lets
-    # users bypass Omnigent-managed auth and use Pi's own credentials.
+    # users bypass Pantheon-managed auth and use Pi's own credentials.
     assert any(o.kind == "subscription" and o.cli == "pi" for o in options)
     # claude/codex subscriptions must NOT appear — a CLI login is unusable
     # outside its own CLI, so offering one would configure a broken credential.
@@ -2657,7 +2657,7 @@ def test_configure_harnesses_pi_page_sets_explicit_pi_default(isolated_config) -
     scope, pi resolution must follow it, and BOTH family defaults must be
     untouched — the per-surface coexistence invariant extended to pi.
     """
-    from omnigent.onboarding.provider_config import default_provider_for_harness
+    from pantheon.onboarding.provider_config import default_provider_for_harness
 
     config_path = os.path.join(isolated_config, "config.yaml")
     with open(config_path, "w") as f:
@@ -2766,8 +2766,8 @@ def test_configure_harnesses_add_databricks_under_pi_scopes_to_pi(
     routing Claude/Codex through a workspace ucode never configured for
     them would be the regression.
     """
-    from omnigent.onboarding.configure_models import add_menu_options_for_family
-    from omnigent.onboarding.provider_config import (
+    from pantheon.onboarding.configure_models import add_menu_options_for_family
+    from pantheon.onboarding.provider_config import (
         DATABRICKS_KIND,
         PI_SURFACE,
         default_provider_for_harness,
@@ -2775,14 +2775,14 @@ def test_configure_harnesses_add_databricks_under_pi_scopes_to_pi(
 
     setup_calls: list[tuple[str, list[str] | None]] = []
     monkeypatch.setattr(
-        "omnigent.onboarding.setup.login_databricks_workspace",
+        "pantheon.onboarding.setup.login_databricks_workspace",
         lambda url, *, console=None: "my-ws",
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_setup.configure_ucode_for_workspace",
+        "pantheon.onboarding.ucode_setup.configure_ucode_for_workspace",
         lambda url, *, agents=None: setup_calls.append((url, agents)),
     )
-    monkeypatch.setattr("omnigent.onboarding.ucode_setup.ucode_workspace_exists", lambda url: True)
+    monkeypatch.setattr("pantheon.onboarding.ucode_setup.ucode_workspace_exists", lambda url: True)
 
     # Databricks position within the Pi add menu, computed live.
     pi_opts = add_menu_options_for_family(PI_SURFACE)
@@ -2816,7 +2816,7 @@ def test_add_key_does_not_steal_pi_from_fallback_default(isolated_config) -> Non
     pi scope: pi's effective default already resolves, and stealing it
     would silently re-route pi to the brand-new key.
     """
-    from omnigent.onboarding.provider_config import default_provider_for_harness
+    from pantheon.onboarding.provider_config import default_provider_for_harness
 
     config_path = os.path.join(isolated_config, "config.yaml")
     with open(config_path, "w") as f:
@@ -2861,7 +2861,7 @@ def test_credential_label_cli_config_uses_provider_name() -> None:
     The display_name is ignored so cli-config providers show consistently
     alongside other kinds (e.g. isaac-databricks-codex → Isaac-Databricks-Codex).
     """
-    from omnigent.onboarding.configure_models import credential_label
+    from pantheon.onboarding.configure_models import credential_label
 
     label = credential_label(
         "cli-config", "isaac-databricks-codex", display_name="Databricks Unity Gateway"
@@ -2874,7 +2874,7 @@ def test_credential_label_cli_config_falls_back_to_entry_name() -> None:
 
     Failure (empty/None label) would render a blank credential row.
     """
-    from omnigent.onboarding.configure_models import credential_label
+    from pantheon.onboarding.configure_models import credential_label
 
     assert credential_label("cli-config", "codex-myproxy") == "Codex-Myproxy"
 
@@ -2885,7 +2885,7 @@ def test_build_cli_config_provider_entry_shapes() -> None:
     Full-equality assertions: a drifted key would make adoption write
     entries that fail to load on the next configure open.
     """
-    from omnigent.onboarding.configure_models import build_cli_config_provider_entry
+    from pantheon.onboarding.configure_models import build_cli_config_provider_entry
 
     assert build_cli_config_provider_entry("codex", "Databricks", "Databricks Unity Gateway") == {
         "kind": "cli-config",
@@ -2971,8 +2971,8 @@ def test_add_menu_readds_dismissed_cli_config_credential(isolated_config) -> Non
     detected-config row is the only way back. Re-adding must persist the
     entry, restore it as the codex default, and clear the dismissal.
     """
-    from omnigent.onboarding.configure_models import add_menu_options_for_family
-    from omnigent.onboarding.provider_config import OPENAI_FAMILY
+    from pantheon.onboarding.configure_models import add_menu_options_for_family
+    from pantheon.onboarding.provider_config import OPENAI_FAMILY
 
     _write_codex_config_toml(isolated_config)
     config_path = os.path.join(isolated_config, "config.yaml")
@@ -3026,7 +3026,7 @@ def _cursor_sdk_present(monkeypatch):
     :param monkeypatch: Pytest monkeypatch fixture.
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.cursor_auth.cursor_sdk_installed",
+        "pantheon.onboarding.cursor_auth.cursor_sdk_installed",
         lambda: True,
     )
 
@@ -3124,7 +3124,7 @@ def _cursor_sdk_absent(monkeypatch):
     :param monkeypatch: Pytest monkeypatch fixture.
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.cursor_auth.cursor_sdk_installed",
+        "pantheon.onboarding.cursor_auth.cursor_sdk_installed",
         lambda: False,
     )
 
@@ -3157,7 +3157,7 @@ def test_cursor_drillin_offers_install_when_sdk_missing(
     assert result.exit_code == 0, result.output
     out = result.output
     assert "isn't installed" in out
-    assert "omnigent[cursor]" in out
+    assert "pantheon[cursor]" in out
 
 
 def test_cursor_key_settable_when_sdk_missing(isolated_config, _cursor_sdk_absent) -> None:
@@ -3180,7 +3180,7 @@ def test_cursor_key_settable_when_sdk_missing(isolated_config, _cursor_sdk_absen
 def test_cursor_install_now_invokes_runner_without_index(
     isolated_config, _cursor_sdk_absent, monkeypatch
 ) -> None:
-    """Choosing "install it now" shells the install with ``omnigent[cursor]``.
+    """Choosing "install it now" shells the install with ``pantheon[cursor]``.
 
     Mocks the subprocess and asserts the argv targets the extra and carries NO
     hardcoded index URL / proxy. Forces the ``uv``-absent path for determinism.
@@ -3193,9 +3193,9 @@ def test_cursor_install_now_invokes_runner_without_index(
         calls.append(argv)
         return subprocess.CompletedProcess(args=argv, returncode=0)
 
-    monkeypatch.setattr("omnigent.onboarding.extra_install._is_uv_tool_install", lambda: False)
-    monkeypatch.setattr("omnigent.onboarding.extra_install.shutil.which", lambda name: None)
-    monkeypatch.setattr("omnigent.onboarding.cursor_auth.subprocess.run", _run)
+    monkeypatch.setattr("pantheon.onboarding.extra_install._is_uv_tool_install", lambda: False)
+    monkeypatch.setattr("pantheon.onboarding.extra_install.shutil.which", lambda name: None)
+    monkeypatch.setattr("pantheon.onboarding.cursor_auth.subprocess.run", _run)
 
     # Cursor → Cursor SDK → install now → back through both menus.
     stdin = "\n".join(["4", "2", "1", "q", "q", "q"]) + "\n"
@@ -3204,7 +3204,7 @@ def test_cursor_install_now_invokes_runner_without_index(
 
     assert len(calls) == 1, f"expected exactly one install invocation, got {calls}"
     argv = calls[0]
-    assert "omnigent[cursor]" in argv
+    assert "pantheon[cursor]" in argv
     assert "install" in argv
     # No index URL / proxy is baked into committed code.
     assert not any("index" in part or "://" in part for part in argv)
@@ -3231,7 +3231,7 @@ def _antigravity_sdk_present(monkeypatch):
     :param monkeypatch: Pytest monkeypatch fixture.
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.antigravity_auth.antigravity_sdk_installed",
+        "pantheon.onboarding.antigravity_auth.antigravity_sdk_installed",
         lambda: True,
     )
 
@@ -3282,7 +3282,7 @@ def test_antigravity_sign_in_runs_agy_auth_service(
 ) -> None:
     """Selecting Antigravity sign-in launches bare ``agy`` through harness auth."""
     login = Mock(return_value=True)
-    monkeypatch.setattr("omnigent.onboarding.harness_install.harness_login", login)
+    monkeypatch.setattr("pantheon.onboarding.harness_install.harness_login", login)
 
     # L1 8=Antigravity → 2=Sign in → q back → q quit.
     result = CliRunner().invoke(
@@ -3298,13 +3298,13 @@ def test_antigravity_sign_in_runs_agy_auth_service(
 def test_antigravity_sign_in_skips_sdk_install_prompt(isolated_config, monkeypatch) -> None:
     """An installed agy can sign in even when the optional SDK is absent."""
     monkeypatch.setattr(
-        "omnigent.onboarding.antigravity_auth.antigravity_sdk_installed",
+        "pantheon.onboarding.antigravity_auth.antigravity_sdk_installed",
         lambda: False,
     )
     prompt = Mock()
-    monkeypatch.setattr("omnigent.cli_config._prompt_install_antigravity", prompt)
+    monkeypatch.setattr("pantheon.cli_config._prompt_install_antigravity", prompt)
     login = Mock(return_value=True)
-    monkeypatch.setattr("omnigent.onboarding.harness_install.harness_login", login)
+    monkeypatch.setattr("pantheon.onboarding.harness_install.harness_login", login)
 
     result = CliRunner().invoke(
         cli,
@@ -3404,11 +3404,11 @@ def _antigravity_sdk_absent(monkeypatch):
     :param monkeypatch: Pytest monkeypatch fixture.
     """
     monkeypatch.setattr(
-        "omnigent.onboarding.antigravity_auth.antigravity_sdk_installed",
+        "pantheon.onboarding.antigravity_auth.antigravity_sdk_installed",
         lambda: False,
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed",
+        "pantheon.onboarding.harness_install.harness_cli_installed",
         lambda family: family != GEMINI_FAMILY,
     )
 
@@ -3427,8 +3427,8 @@ def test_antigravity_overview_install_command_is_selection_only(
     options, selectable, descriptions, _, _max_visible = _capture_setup_overview(monkeypatch)
     names = _overview_row_names(options, selectable)
     antigravity = names.index("Antigravity")
-    assert "omnigent[antigravity]" in Text.from_markup(descriptions[antigravity]).plain
-    assert "omnigent[antigravity]" not in Text.from_markup(options[antigravity]).plain
+    assert "pantheon[antigravity]" in Text.from_markup(descriptions[antigravity]).plain
+    assert "pantheon[antigravity]" not in Text.from_markup(options[antigravity]).plain
 
 
 @pytest.fixture()
@@ -3445,7 +3445,7 @@ def _copilot_sdk_absent(monkeypatch):
     """
     for var in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
         monkeypatch.delenv(var, raising=False)
-    monkeypatch.setattr("omnigent.onboarding.copilot_auth.copilot_sdk_installed", lambda: False)
+    monkeypatch.setattr("pantheon.onboarding.copilot_auth.copilot_sdk_installed", lambda: False)
 
 
 def test_copilot_overview_install_command_is_selection_only(
@@ -3454,7 +3454,7 @@ def test_copilot_overview_install_command_is_selection_only(
     """With the copilot extra absent, the Copilot row's install command is its description.
 
     Mirrors the Cursor / Antigravity selection-only-hint contract for the third
-    soft-SDK-extra harness: the ``omnigent[copilot]`` install command is the
+    soft-SDK-extra harness: the ``pantheon[copilot]`` install command is the
     per-row description (shown only when highlighted), never baked into the
     always-visible row label.
     """
@@ -3463,7 +3463,7 @@ def test_copilot_overview_install_command_is_selection_only(
     options, selectable, descriptions, _, _max_visible = _capture_setup_overview(monkeypatch)
     names = _overview_row_names(options, selectable)
     copilot = names.index("Copilot")
-    assert "omnigent[copilot]" in Text.from_markup(descriptions[copilot]).plain
+    assert "pantheon[copilot]" in Text.from_markup(descriptions[copilot]).plain
     assert "pip install" not in Text.from_markup(options[copilot]).plain
 
 
@@ -3472,17 +3472,17 @@ def test_copilot_overview_install_command_is_selection_only(
     [
         (
             "3\n2",
-            "omnigent.onboarding.cursor_auth.cursor_sdk_installed",
+            "pantheon.onboarding.cursor_auth.cursor_sdk_installed",
             "Cursor — no API key yet",
         ),
         (
             "7",
-            "omnigent.onboarding.antigravity_auth.antigravity_sdk_installed",
+            "pantheon.onboarding.antigravity_auth.antigravity_sdk_installed",
             "Antigravity — no Gemini API key yet",
         ),
         (
             "10",
-            "omnigent.onboarding.copilot_auth.copilot_sdk_installed",
+            "pantheon.onboarding.copilot_auth.copilot_sdk_installed",
             "Copilot — no GitHub token yet",
         ),
     ],
@@ -3520,7 +3520,7 @@ def test_antigravity_drillin_offers_install_when_sdk_missing(
     assert result.exit_code == 0, result.output
     out = result.output
     assert "isn't installed" in out
-    assert "omnigent[antigravity]" in out
+    assert "pantheon[antigravity]" in out
 
 
 def test_antigravity_key_settable_when_sdk_missing(
@@ -3546,7 +3546,7 @@ def test_antigravity_key_settable_when_sdk_missing(
 def test_antigravity_install_now_invokes_runner_without_index(
     isolated_config, _antigravity_sdk_absent, monkeypatch
 ) -> None:
-    """Choosing "install it now" shells the install with ``omnigent[antigravity]``.
+    """Choosing "install it now" shells the install with ``pantheon[antigravity]``.
 
     Mocks the subprocess and asserts the argv targets the extra and carries NO
     hardcoded index URL / proxy. Forces the ``uv``-absent path for a deterministic argv.
@@ -3559,9 +3559,9 @@ def test_antigravity_install_now_invokes_runner_without_index(
         calls.append(argv)
         return subprocess.CompletedProcess(args=argv, returncode=0)
 
-    monkeypatch.setattr("omnigent.onboarding.extra_install._is_uv_tool_install", lambda: False)
-    monkeypatch.setattr("omnigent.onboarding.extra_install.shutil.which", lambda name: None)
-    monkeypatch.setattr("omnigent.onboarding.antigravity_auth.subprocess.run", _run)
+    monkeypatch.setattr("pantheon.onboarding.extra_install._is_uv_tool_install", lambda: False)
+    monkeypatch.setattr("pantheon.onboarding.extra_install.shutil.which", lambda name: None)
+    monkeypatch.setattr("pantheon.onboarding.antigravity_auth.subprocess.run", _run)
 
     # L1 8=Antigravity → install offer 1=install now →
     # key menu q=back → L1 q.
@@ -3571,7 +3571,7 @@ def test_antigravity_install_now_invokes_runner_without_index(
 
     assert len(calls) == 1, f"expected exactly one install invocation, got {calls}"
     argv = calls[0]
-    assert "omnigent[antigravity]" in argv
+    assert "pantheon[antigravity]" in argv
     assert "install" in argv
     # No index URL / proxy is baked into committed code.
     assert not any("index" in part or "://" in part for part in argv)
@@ -3587,8 +3587,8 @@ def _other_key_add_menu_index(family: str) -> int:
     :param family: The harness surface whose add menu is inspected.
     :returns: The 1-based index of the catch-all ``other``-key option.
     """
-    from omnigent.onboarding.configure_models import add_menu_options_for_family
-    from omnigent.onboarding.provider_config import KEY_KIND
+    from pantheon.onboarding.configure_models import add_menu_options_for_family
+    from pantheon.onboarding.provider_config import KEY_KIND
 
     opts = add_menu_options_for_family(family)
     return next(i for i, o in enumerate(opts) if o.kind == KEY_KIND and o.other) + 1
@@ -3603,20 +3603,20 @@ def test_configure_harnesses_add_other_key_no_remaining_providers_aborts_cleanly
     Regression for #820: when every catch-all key provider is already configured,
     ``other_key_providers()`` returns ``[]`` and the secondary ``select`` was
     handed an empty option list, raising ``ValueError: select() requires at least
-    one option`` out of ``omnigent setup``. The add branch must detect the empty
+    one option`` out of ``pantheon setup``. The add branch must detect the empty
     list, tell the user, and return — exit code 0, no traceback. Driven under Pi
     (the surface from the report), with the harness CLI forced installed so the
     drill-in reaches the add menu.
     """
-    from omnigent.onboarding.provider_config import PI_SURFACE
+    from pantheon.onboarding.provider_config import PI_SURFACE
 
     # Force the harness CLI "installed" so the Pi drill-in shows the add menu
     # rather than the install prompt, and pretend the catch-all catalog is
     # exhausted (the real-world trigger: all of Groq/DeepSeek/… already added).
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_cli_installed", lambda family: True
+        "pantheon.onboarding.harness_install.harness_cli_installed", lambda family: True
     )
-    monkeypatch.setattr("omnigent.onboarding.configure_models.other_key_providers", list)
+    monkeypatch.setattr("pantheon.onboarding.configure_models.other_key_providers", list)
 
     other = _other_key_add_menu_index(PI_SURFACE)
     # L1 7=Pi → L2 1=+Add → add menu <other>=Other provider — API key → L2 q=back → L1 q=exit.
@@ -3701,8 +3701,8 @@ def test_credential_label_bedrock_not_duplicated() -> None:
     credential after the provider id used to render 'Bedrock Bedrock'. The
     generic default collapses to 'AWS Bedrock'; a custom name is qualified.
     """
-    from omnigent.onboarding.configure_models import credential_label
-    from omnigent.onboarding.provider_config import BEDROCK_KIND
+    from pantheon.onboarding.configure_models import credential_label
+    from pantheon.onboarding.provider_config import BEDROCK_KIND
 
     assert credential_label(BEDROCK_KIND, "bedrock") == "AWS Bedrock"
     assert credential_label(BEDROCK_KIND, "nexus") == "AWS Bedrock (nexus)"
@@ -3720,10 +3720,10 @@ def test_claude_subscription_relabeled_as_managed_gateway(tmp_path, monkeypatch)
     """
     import json
 
-    from omnigent.cli_config import _compact_credential_label, _credential_label
-    from omnigent.onboarding import ambient
-    from omnigent.onboarding.ambient import DetectedProvider
-    from omnigent.onboarding.provider_config import ProviderEntry
+    from pantheon.cli_config import _compact_credential_label, _credential_label
+    from pantheon.onboarding import ambient
+    from pantheon.onboarding.ambient import DetectedProvider
+    from pantheon.onboarding.provider_config import ProviderEntry
 
     entry = ProviderEntry(name="claude", kind="subscription", cli="claude")
     det = DetectedProvider(
@@ -3783,10 +3783,10 @@ def test_kind_glyph_falls_back_to_ascii_on_non_utf8_console(
     encode and keep the listing's columns aligned (2 display cells, same as
     the emoji it replaces).
     """
-    from omnigent.inner.banner import _display_width
+    from pantheon.inner.banner import _display_width
 
     legacy, _ = _cp1252_console()
-    monkeypatch.setattr("omnigent.onboarding.configure_models.console", legacy)
+    monkeypatch.setattr("pantheon.onboarding.configure_models.console", legacy)
 
     glyph = kind_glyph(kind)
     glyph.encode("cp1252")  # raises UnicodeEncodeError if the fallback didn't kick in
@@ -3799,10 +3799,10 @@ def test_kind_glyph_keeps_emoji_on_utf8_console(monkeypatch: pytest.MonkeyPatch)
 
     from rich.console import Console
 
-    from omnigent.onboarding.configure_models import _KIND_GLYPH
+    from pantheon.onboarding.configure_models import _KIND_GLYPH
 
     utf8 = Console(file=io.TextIOWrapper(io.BytesIO(), encoding="utf-8"), force_terminal=True)
-    monkeypatch.setattr("omnigent.onboarding.configure_models.console", utf8)
+    monkeypatch.setattr("pantheon.onboarding.configure_models.console", utf8)
 
     for kind, expected in _KIND_GLYPH.items():
         assert kind_glyph(kind) == expected
@@ -3817,11 +3817,11 @@ def test_render_listing_by_harness_survives_non_utf8_console(
     legacy ANSI codepage, so writing the emoji kind glyph raised
     UnicodeEncodeError and aborted the whole command.
     """
-    from omnigent.onboarding.configure_models import render_provider_listing_by_harness
-    from omnigent.onboarding.provider_config import load_providers
+    from pantheon.onboarding.configure_models import render_provider_listing_by_harness
+    from pantheon.onboarding.provider_config import load_providers
 
     legacy, buffer = _cp1252_console()
-    monkeypatch.setattr("omnigent.onboarding.configure_models.console", legacy)
+    monkeypatch.setattr("pantheon.onboarding.configure_models.console", legacy)
 
     config: dict[str, object] = {
         "providers": {"claude-subscription": {"kind": "subscription", "cli": "claude"}}
@@ -3836,11 +3836,11 @@ def test_render_listing_by_harness_survives_non_utf8_console(
 
 def test_render_listing_survives_non_utf8_console(monkeypatch: pytest.MonkeyPatch) -> None:
     """The flat provider listing survives a legacy-codepage console too."""
-    from omnigent.onboarding.configure_models import render_provider_listing
-    from omnigent.onboarding.provider_config import load_providers
+    from pantheon.onboarding.configure_models import render_provider_listing
+    from pantheon.onboarding.provider_config import load_providers
 
     legacy, buffer = _cp1252_console()
-    monkeypatch.setattr("omnigent.onboarding.configure_models.console", legacy)
+    monkeypatch.setattr("pantheon.onboarding.configure_models.console", legacy)
 
     config: dict[str, object] = {
         "providers": {"claude-subscription": {"kind": "subscription", "cli": "claude"}}
@@ -3854,10 +3854,10 @@ def test_render_listing_survives_non_utf8_console(monkeypatch: pytest.MonkeyPatc
 
 def test_add_menu_labels_survive_non_utf8_console(monkeypatch: pytest.MonkeyPatch) -> None:
     """The ``+ Add a credential`` menu labels are cp1252-encodable as well."""
-    from omnigent.onboarding.configure_models import add_menu_options
+    from pantheon.onboarding.configure_models import add_menu_options
 
     legacy, _ = _cp1252_console()
-    monkeypatch.setattr("omnigent.onboarding.configure_models.console", legacy)
+    monkeypatch.setattr("pantheon.onboarding.configure_models.console", legacy)
 
     for option in add_menu_options():
         option.label.encode("cp1252")
@@ -3872,10 +3872,10 @@ def test_default_marker_falls_back_to_ascii_on_non_utf8_console(
     fallback the listing would still depend entirely on the stream-level
     errors relaxation to survive a legacy codepage.
     """
-    from omnigent.onboarding.configure_models import default_marker
+    from pantheon.onboarding.configure_models import default_marker
 
     legacy, _ = _cp1252_console()
-    monkeypatch.setattr("omnigent.onboarding.configure_models.console", legacy)
+    monkeypatch.setattr("pantheon.onboarding.configure_models.console", legacy)
 
     marker = default_marker()
     marker.encode("cp1252")  # raises UnicodeEncodeError if the fallback didn't kick in
@@ -3890,10 +3890,10 @@ def test_default_marker_keeps_check_mark_on_utf8_console(
 
     from rich.console import Console
 
-    from omnigent.onboarding.configure_models import default_marker
+    from pantheon.onboarding.configure_models import default_marker
 
     utf8 = Console(file=io.TextIOWrapper(io.BytesIO(), encoding="utf-8"), force_terminal=True)
-    monkeypatch.setattr("omnigent.onboarding.configure_models.console", utf8)
+    monkeypatch.setattr("pantheon.onboarding.configure_models.console", utf8)
 
     assert default_marker() == "\N{CHECK MARK}"
 
@@ -3908,11 +3908,11 @@ def test_render_listing_default_marker_survives_non_utf8_console(
     write itself must survive, proving the marker's fallback makes the
     render layer independently safe.
     """
-    from omnigent.onboarding.configure_models import render_provider_listing
-    from omnigent.onboarding.provider_config import load_providers
+    from pantheon.onboarding.configure_models import render_provider_listing
+    from pantheon.onboarding.provider_config import load_providers
 
     legacy, buffer = _cp1252_console()
-    monkeypatch.setattr("omnigent.onboarding.configure_models.console", legacy)
+    monkeypatch.setattr("pantheon.onboarding.configure_models.console", legacy)
 
     config: dict[str, object] = {
         "providers": {
@@ -3937,7 +3937,7 @@ def test_render_listing_default_marker_survives_non_utf8_console(
 
 def test_antigravity_gateway_setup_persists_native_provider(isolated_config, monkeypatch) -> None:
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed", lambda: False
+        "pantheon.onboarding.databricks_config.databricks_sdk_installed", lambda: False
     )
     # Antigravity -> native providers -> add -> gateway; retain agy's model default.
     stdin = (
@@ -3973,8 +3973,8 @@ def test_antigravity_gateway_setup_persists_native_provider(isolated_config, mon
 
 
 def test_native_gemini_key_setup_uses_agy_model_default(isolated_config) -> None:
-    from omnigent.harnesses.antigravity_native.credentials import resolve_antigravity_credentials
-    from omnigent.onboarding.gemini_gateway import GEMINI_API_BASE_URL
+    from pantheon.harnesses.antigravity_native.credentials import resolve_antigravity_credentials
+    from pantheon.onboarding.gemini_gateway import GEMINI_API_BASE_URL
 
     stdin = "\n".join(["8", "3", "1", "1", "gemini-fake-key", "", "q", "q", "q"]) + "\n"
     result = CliRunner().invoke(cli, ["setup", "--no-internal-beta"], input=stdin)
@@ -4015,20 +4015,20 @@ def test_gemini_gateway_setup_recovers_from_invalid_url(isolated_config, correct
 def test_gemini_databricks_setup_recovers_from_auth_failure(
     isolated_config, monkeypatch, failure_at
 ) -> None:
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
 
     source = Mock()
     if failure_at == "config":
         source.side_effect = ValueError("Invalid refresh token; private-config-details")
     else:
-        source.return_value.resolve.side_effect = OmnigentError(
+        source.return_value.resolve.side_effect = PantheonError(
             "Authentication failed; private-config-details"
         )
     monkeypatch.setattr(
-        "omnigent.harnesses.antigravity_native.credentials.databricks_token_source", source
+        "pantheon.harnesses.antigravity_native.credentials.databricks_token_source", source
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed", lambda: True
+        "pantheon.onboarding.databricks_config.databricks_sdk_installed", lambda: True
     )
     result = CliRunner().invoke(
         cli,
@@ -4043,15 +4043,15 @@ def test_gemini_databricks_setup_recovers_from_auth_failure(
     assert "databricks-gemini-work" not in _config_yaml(isolated_config).get("providers", {})
 
 
-@pytest.mark.parametrize("prefix", ["", "OMNIGENT_"])
+@pytest.mark.parametrize("prefix", ["", "PANTHEON_"])
 def test_setup_does_not_adopt_rejected_gemini_endpoint(isolated_config, monkeypatch, prefix):
-    from omnigent.cli_config import _adopt_detected_providers
-    from omnigent.onboarding.ambient import DetectedProvider
+    from pantheon.cli_config import _adopt_detected_providers
+    from pantheon.onboarding.ambient import DetectedProvider
 
     monkeypatch.setenv(prefix + "GEMINI_API_KEY", "fake-key")
     monkeypatch.setenv(prefix + "GOOGLE_GEMINI_BASE_URL", "https://api.openai.com/v1")
     monkeypatch.setattr(
-        "omnigent.onboarding.detected.detect_providers",
+        "pantheon.onboarding.detected.detect_providers",
         lambda: [
             DetectedProvider(
                 name="gemini",
@@ -4077,7 +4077,7 @@ def test_detected_gemini_key_invalid_endpoint_returns_to_setup(isolated_config, 
     monkeypatch.setenv("GEMINI_API_KEY", "fake-env-key")
     monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", "https://api.openai.com/v1")
     # Suppress adoption so the detected-key confirmation path is exercised independently.
-    monkeypatch.setattr("omnigent.cli_config._adopt_detected_providers", list)
+    monkeypatch.setattr("pantheon.cli_config._adopt_detected_providers", list)
     result = CliRunner().invoke(
         cli,
         ["setup", "--no-internal-beta"],
@@ -4153,7 +4153,7 @@ def test_setup_repairs_provider_default_it_does_not_serve(isolated_config, monke
     }
     config_path.write_text(yaml.safe_dump(original))
     before = config_path.read_bytes()
-    monkeypatch.setattr("omnigent.cli._stdin_is_tty", lambda: True)
+    monkeypatch.setattr("pantheon.cli._stdin_is_tty", lambda: True)
     result = CliRunner().invoke(cli, ["setup"], input=f"{choice}\nq\n")
     output = " ".join(result.output.split())
     assert "'default' names ['openai'], which it does not serve (serves ['gemini'])" in output
@@ -4193,7 +4193,7 @@ def test_setup_saves_invalid_provider_choices_only_after_every_entry(
         )
     )
     before = config_path.read_bytes()
-    monkeypatch.setattr("omnigent.cli._stdin_is_tty", lambda: True)
+    monkeypatch.setattr("pantheon.cli._stdin_is_tty", lambda: True)
     result = CliRunner().invoke(cli, ["setup"], input=f"{first}\n{second}\nq\n")
     output = " ".join(result.output.split())
     assert "provider 'workspace': a profile or connection: databricks is required" in output
@@ -4227,7 +4227,7 @@ def test_setup_removing_invalid_provider_keeps_stored_key_and_dismisses_detectio
     )
     secrets.store_secret("anthropic", "stored-key")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "fake")
-    monkeypatch.setattr("omnigent.cli._stdin_is_tty", lambda: True)
+    monkeypatch.setattr("pantheon.cli._stdin_is_tty", lambda: True)
     result = CliRunner().invoke(cli, ["setup"], input="2\nq\n")
     assert result.exit_code == 0, result.output
     assert "Remove this provider" in result.output
@@ -4248,10 +4248,10 @@ def test_setup_removing_invalid_subscription_keeps_login_and_dismisses_detection
     entry = {"kind": "subscription", "cli": "codex", "default": "anthropic"}
     (isolated_config / "config.yaml").write_text(yaml.safe_dump({"providers": {name: entry}}))
     monkeypatch.setattr(
-        "omnigent.onboarding.harness_install.harness_logout",
+        "pantheon.onboarding.harness_install.harness_logout",
         lambda family: pytest.fail("repair must not sign out"),
     )
-    monkeypatch.setattr("omnigent.cli._stdin_is_tty", lambda: True)
+    monkeypatch.setattr("pantheon.cli._stdin_is_tty", lambda: True)
     result = CliRunner().invoke(cli, ["setup"], input="2\nq\n")
     assert result.exit_code == 0, result.output
     assert "Remove this provider" in result.output
@@ -4264,11 +4264,11 @@ def test_setup_removing_invalid_subscription_keeps_login_and_dismisses_detection
 
 @pytest.mark.parametrize("cli", ["codex", ["codex"], {"name": "codex"}])
 def test_repair_removal_keeps_a_login_that_a_kept_subscription_covers(monkeypatch, cli):
-    from omnigent.cli_config import _repair_removal_dismissals
-    from omnigent.onboarding.ambient import DetectedProvider
+    from pantheon.cli_config import _repair_removal_dismissals
+    from pantheon.onboarding.ambient import DetectedProvider
 
     login = DetectedProvider(name="codex", kind="subscription", family="openai", source="login")
-    monkeypatch.setattr("omnigent.onboarding.ambient.detect_providers", lambda: [login])
+    monkeypatch.setattr("pantheon.onboarding.ambient.detect_providers", lambda: [login])
     removed = {"codex": {"kind": "subscription", "cli": cli, "default": "anthropic"}}
     kept = {"codex-subscription": {"kind": "subscription", "cli": "codex"}}
     assert _repair_removal_dismissals(removed, {}) == {"codex"}
@@ -4290,7 +4290,7 @@ def test_databricks_setup_recovers_from_malformed_profile(
     profile.write_text(profile_text)
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(profile))
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed", lambda: True
+        "pantheon.onboarding.databricks_config.databricks_sdk_installed", lambda: True
     )
     result = CliRunner().invoke(
         cli,
@@ -4318,7 +4318,7 @@ def _drive_copilot_menu(
     :param prompts: Answers for ``prompt_text`` calls, in order.
     :returns: A list of ``(header, row labels, status)`` for each menu render.
     """
-    from omnigent import cli_config
+    from pantheon import cli_config
 
     renders: list[tuple[str, list[str], str | None]] = []
     queue = list(picks)
@@ -4329,19 +4329,19 @@ def _drive_copilot_menu(
         wanted = queue.pop(0) if queue else "← Back"
         return next(i for i, label in enumerate(options) if label.startswith(wanted))
 
-    monkeypatch.setattr("omnigent.onboarding.interactive.select", fake_select)
+    monkeypatch.setattr("pantheon.onboarding.interactive.select", fake_select)
     monkeypatch.setattr(
-        "omnigent.onboarding.interactive.prompt_text", lambda *a, **k: answers.pop(0)
+        "pantheon.onboarding.interactive.prompt_text", lambda *a, **k: answers.pop(0)
     )
-    monkeypatch.setattr("omnigent.onboarding.copilot_auth.copilot_sdk_installed", lambda: True)
+    monkeypatch.setattr("pantheon.onboarding.copilot_auth.copilot_sdk_installed", lambda: True)
     monkeypatch.setattr(
-        "omnigent.onboarding.copilot_auth.gh_cli_github_token", lambda host=None: gh_login
-    )
-    monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.databricks_sdk_installed", lambda: True
+        "pantheon.onboarding.copilot_auth.gh_cli_github_token", lambda host=None: gh_login
     )
     monkeypatch.setattr(
-        "omnigent.onboarding.databricks_config.list_databricks_profiles",
+        "pantheon.onboarding.databricks_config.databricks_sdk_installed", lambda: True
+    )
+    monkeypatch.setattr(
+        "pantheon.onboarding.databricks_config.list_databricks_profiles",
         lambda: profiles or ["ws", "other"],
     )
     for var in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
@@ -4456,7 +4456,7 @@ def test_overview_copilot_row_reports_selected_databricks_backend(
     """With Databricks chosen for Copilot, the overview row names it and the profile."""
     from rich.text import Text
 
-    monkeypatch.setattr("omnigent.onboarding.copilot_auth.copilot_sdk_installed", lambda: True)
+    monkeypatch.setattr("pantheon.onboarding.copilot_auth.copilot_sdk_installed", lambda: True)
     for var in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
         monkeypatch.delenv(var, raising=False)
     (isolated_config / "config.yaml").write_text(
@@ -4520,7 +4520,7 @@ def test_copilot_menu_dotted_profile_name_is_not_treated_as_url(
     def _no_login(*_a, **_k):
         raise AssertionError("workspace login must not run for a listed profile")
 
-    monkeypatch.setattr("omnigent.onboarding.setup.login_databricks_workspace", _no_login)
+    monkeypatch.setattr("pantheon.onboarding.setup.login_databricks_workspace", _no_login)
     _drive_copilot_menu(
         monkeypatch,
         ["Use Databricks"],
@@ -4571,7 +4571,7 @@ def test_overview_copilot_row_matches_the_effective_backend(
 ) -> None:
     from rich.text import Text
 
-    monkeypatch.setattr("omnigent.onboarding.copilot_auth.copilot_sdk_installed", lambda: True)
+    monkeypatch.setattr("pantheon.onboarding.copilot_auth.copilot_sdk_installed", lambda: True)
     for var in ("COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
         monkeypatch.delenv(var, raising=False)
     block = dict(copilot_block)

@@ -22,7 +22,7 @@ import pytest
 from tests.test_setup_web_ui_build import _load_setup_module
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SCRIPTS = "omnigent/resources/skills/space/scripts"
+SCRIPTS = "pantheon/resources/skills/space/scripts"
 GENERATED = ("sdk_runtime.js", "design_kit.css", "frame_contract.json")
 UV = shutil.which("uv")
 
@@ -39,9 +39,9 @@ def _build_flags() -> list[str]:
 
 
 def _skill_files_in_checkout() -> set[str]:
-    skill = REPO_ROOT / "omnigent" / "resources" / "skills" / "space"
+    skill = REPO_ROOT / "pantheon" / "resources" / "skills" / "space"
     return {
-        path.relative_to(REPO_ROOT / "omnigent" / "resources" / "skills").as_posix()
+        path.relative_to(REPO_ROOT / "pantheon" / "resources" / "skills").as_posix()
         for path in skill.rglob("*")
         if path.is_file() and "__pycache__" not in path.parts
     }
@@ -51,7 +51,7 @@ def _skill_files_in_checkout() -> set[str]:
 def test_a_wheel_built_from_the_sdist_carries_every_preview_file(tmp_path: Path) -> None:
     if not (REPO_ROOT / "web" / "src" / "spaces").is_dir():
         pytest.skip("web/src/spaces is not in this checkout")
-    env = {**os.environ, "OMNIGENT_SKIP_WEB_UI": "true"}
+    env = {**os.environ, "PANTHEON_SKIP_WEB_UI": "true"}
     subprocess.run(
         [
             UV,
@@ -67,7 +67,7 @@ def test_a_wheel_built_from_the_sdist_carries_every_preview_file(tmp_path: Path)
         capture_output=True,
         timeout=600,
     )
-    (sdist,) = (tmp_path / "sdist").glob("omnigent-*.tar.gz")
+    (sdist,) = (tmp_path / "sdist").glob("pantheon-*.tar.gz")
     with tarfile.open(sdist) as archive:
         sdist_names = archive.getnames()
     for name in GENERATED:
@@ -88,14 +88,14 @@ def test_a_wheel_built_from_the_sdist_carries_every_preview_file(tmp_path: Path)
         capture_output=True,
         timeout=600,
     )
-    (wheel,) = (tmp_path / "wheel").glob("omnigent-*.whl")
+    (wheel,) = (tmp_path / "wheel").glob("pantheon-*.whl")
     with zipfile.ZipFile(wheel) as archive:
         wheel_names = set(archive.namelist())
-    expected = {f"omnigent/resources/skills/{path}" for path in _skill_files_in_checkout()}
+    expected = {f"pantheon/resources/skills/{path}" for path in _skill_files_in_checkout()}
     missing = sorted(expected - wheel_names)
     assert missing == [], missing
     for name in GENERATED:
-        assert f"omnigent/resources/skills/space/scripts/{name}" in wheel_names, name
+        assert f"pantheon/resources/skills/space/scripts/{name}" in wheel_names, name
     # Compiled files from a local run must not ship with the skill.
     assert not [name for name in wheel_names if "__pycache__" in name]
 
@@ -110,20 +110,20 @@ def _bundler(module, build_lib: Path):
 def test_the_skipped_ui_build_run_writes_the_three_assets_and_no_checkout_copy(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Drives ``_GenerateBuildInfo.run`` with OMNIGENT_SKIP_WEB_UI=true. The web build takes its
+    """Drives ``_GenerateBuildInfo.run`` with PANTHEON_SKIP_WEB_UI=true. The web build takes its
     early return on that flag, so it is not stubbed. The build-info writer (it writes into the
     source tree) and setuptools' base ``run`` are. The example and script copies are real."""
     module = _load_setup_module()
     if not (Path(module._REPO_ROOT) / "web" / "src" / "spaces").is_dir():
         pytest.skip("web/src/spaces is not in this checkout")
-    monkeypatch.setenv("OMNIGENT_SKIP_WEB_UI", "true")
+    monkeypatch.setenv("PANTHEON_SKIP_WEB_UI", "true")
     base = module._GenerateBuildInfo.__mro__[1]
     monkeypatch.setattr(base, "run", lambda self: None, raising=False)
     monkeypatch.setattr(module._GenerateBuildInfo, "_write_build_info", lambda self: None)
     build = module._GenerateBuildInfo.__new__(module._GenerateBuildInfo)
     build.build_lib = str(tmp_path)
     build.run()
-    scripts = tmp_path / "omnigent" / "resources" / "skills" / "space" / "scripts"
+    scripts = tmp_path / "pantheon" / "resources" / "skills" / "space" / "scripts"
     for name in GENERATED:
         assert (scripts / name).is_file(), name
     assert "(function (config)" in (scripts / "sdk_runtime.js").read_text()

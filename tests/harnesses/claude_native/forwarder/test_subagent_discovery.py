@@ -15,9 +15,9 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.harnesses.claude_native.forwarder as forwarder
-import omnigent.util.http_retry as http_retry
-from omnigent.harnesses.claude_native.bridge import (
+import pantheon.harnesses.claude_native.forwarder as forwarder
+import pantheon.util.http_retry as http_retry
+from pantheon.harnesses.claude_native.bridge import (
     record_hook_event,
 )
 from tests.harnesses.claude_native.forwarder._support import (
@@ -272,7 +272,7 @@ async def test_subagent_watcher_preserves_nested_parent_graph_across_restart(
     parent_spawn: str,
     server_requires_tool_id: bool,
 ) -> None:
-    """Nested Claude agents register under their immediate Omnigent parent."""
+    """Nested Claude agents register under their immediate Pantheon parent."""
     bridge_dir = tmp_path / "bridge"
     transcript_path = tmp_path / "session.jsonl"
     transcript_path.write_text("", encoding="utf-8")
@@ -462,7 +462,7 @@ async def test_subagent_watcher_parks_child_of_a_parked_parent(
     """A child whose parent was parked is parked too, not retried forever.
 
     When a parent's registration exhausts its retries it is parked with an empty
-    ``child_conversation_id`` — its Omnigent conversation will never exist. A
+    ``child_conversation_id`` — its Pantheon conversation will never exist. A
     child that resolves to that parent can therefore never attach; it must be
     parked (and logged) rather than silently re-resolved on every poll.
     """
@@ -505,7 +505,7 @@ async def test_subagent_watcher_parks_child_of_a_parked_parent(
             starts += 1
         return httpx.Response(202, json={})
 
-    caplog.set_level(logging.WARNING, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.WARNING, logger="pantheon.harnesses.claude_native.forwarder")
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(handler),
         base_url="http://ap",
@@ -586,7 +586,7 @@ async def test_subagent_watcher_defers_a_spawn_owned_by_two_transcripts(
             starts += 1
         return httpx.Response(202, json={})
 
-    caplog.set_level(logging.DEBUG, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.DEBUG, logger="pantheon.harnesses.claude_native.forwarder")
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(handler),
         base_url="http://ap",
@@ -644,7 +644,7 @@ async def test_subagent_watcher_defers_and_logs_when_no_transcript_owns_the_spaw
             starts += 1
         return httpx.Response(202, json={})
 
-    caplog.set_level(logging.DEBUG, logger="omnigent.harnesses.claude_native.forwarder")
+    caplog.set_level(logging.DEBUG, logger="pantheon.harnesses.claude_native.forwarder")
     async with httpx.AsyncClient(
         transport=httpx.MockTransport(handler),
         base_url="http://ap",
@@ -709,7 +709,7 @@ def _observe_subagent_scans(
             yield client
 
     monkeypatch.setattr(forwarder, "_forward_available_subagents", scan)
-    monkeypatch.setattr("omnigent.cli_auth.open_server_client", open_mock_client)
+    monkeypatch.setattr("pantheon.cli_auth.open_server_client", open_mock_client)
     return completed
 
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host.skill_content import MAX_SKILL_CONTENT_BYTES, read_skill_content
+from pantheon.host.skill_content import MAX_SKILL_CONTENT_BYTES, read_skill_content
 
 
 def test_plain_plugin_and_private_diagnostics(tmp_path, monkeypatch, caplog):
@@ -59,10 +59,10 @@ def test_plain_plugin_and_private_diagnostics(tmp_path, monkeypatch, caplog):
     ids=["ascii-at-cap", "two-byte-over-cap", "three-byte-over-cap"],
 )
 def test_content_byte_cap(monkeypatch, content, truncated):
-    from omnigent.spec.types import SkillSpec
+    from pantheon.spec.types import SkillSpec
 
     monkeypatch.setattr(
-        "omnigent.host.skill_content.resolve_harness_skills",
+        "pantheon.host.skill_content.resolve_harness_skills",
         lambda *_: [SkillSpec(name="large", description="Large", content=content)],
     )
     result = read_skill_content("claude-native", "large")
@@ -77,7 +77,7 @@ def test_content_byte_cap(monkeypatch, content, truncated):
 def test_installed_skill_identity_survives_collisions_and_invocation_filters(
     tmp_path, monkeypatch, enabled
 ):
-    from omnigent.host.plugins import discover_plugins
+    from pantheon.host.plugins import discover_plugins
 
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     claude = tmp_path / ".claude"

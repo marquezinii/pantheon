@@ -1,14 +1,14 @@
 """End-to-end test: the OpenCode-native client speaks to a REAL ``opencode serve`` 2.x.
 
-The client (``omnigent.harnesses.opencode_native.client``) is hand-shaped from the
+The client (``pantheon.harnesses.opencode_native.client``) is hand-shaped from the
 ``@opencode/cli`` 2.0.x OpenAPI, so the rest of the suite exercises it only
 against in-process fakes. This test boots a real ``opencode serve --stdio``
-through :class:`~omnigent.harnesses.opencode_native.app_server.OpenCodeNativeServer`
+through :class:`~pantheon.harnesses.opencode_native.app_server.OpenCodeNativeServer`
 and drives the provider-independent ``/api/*`` endpoints the harness relies on.
 
 Environment requirements (why this is opt-in, not pure-CI)
 ----------------------------------------------------------
-* Opt-in only: set ``OMNIGENT_E2E_OPENCODE_NATIVE=1`` and have ``opencode`` 2.0.x
+* Opt-in only: set ``PANTHEON_E2E_OPENCODE_NATIVE=1`` and have ``opencode`` 2.0.x
   on ``PATH`` (``npm i -g @opencode/cli@2.0.32``). No login or model
   credential is needed: server info, session create/get/list/context, the SSE
   stream, fork, interrupt, and the permission/form error paths are
@@ -16,7 +16,7 @@ Environment requirements (why this is opt-in, not pure-CI)
 * The heartbeat check waits up to 20 s for the server's 15 s ``: heartbeat``.
 * Run it with::
 
-    OMNIGENT_E2E_OPENCODE_NATIVE=1 .venv/bin/pytest \
+    PANTHEON_E2E_OPENCODE_NATIVE=1 .venv/bin/pytest \
         tests/e2e/test_opencode_native_wire_contract_e2e.py -v
 """
 
@@ -31,17 +31,17 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.opencode_native.app_server import (
+from pantheon.harnesses.opencode_native.app_server import (
     OpenCodeNativeServer,
     OpenCodeVersionError,
 )
-from omnigent.harnesses.opencode_native.client import OpenCodeClientError, OpenCodeEvent
+from pantheon.harnesses.opencode_native.client import OpenCodeClientError, OpenCodeEvent
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("OMNIGENT_E2E_OPENCODE_NATIVE") != "1" or shutil.which("opencode") is None,
+    os.environ.get("PANTHEON_E2E_OPENCODE_NATIVE") != "1" or shutil.which("opencode") is None,
     reason=(
         "opencode-native wire-contract e2e needs `opencode` 2.0.x on PATH; "
-        "set OMNIGENT_E2E_OPENCODE_NATIVE=1 (and `npm i -g @opencode/cli@2.0.32`) to run"
+        "set PANTHEON_E2E_OPENCODE_NATIVE=1 (and `npm i -g @opencode/cli@2.0.32`) to run"
     ),
 )
 
@@ -97,9 +97,9 @@ async def test_opencode_native_wire_contract_against_real_server() -> None:
             assert info["version"] == server.version
 
             session = await client.create_session(
-                title="omnigent-e2e",
+                title="pantheon-e2e",
                 directory=str(workspace),
-                metadata={"omnigent_conversation": "conv_e2e"},
+                metadata={"pantheon_conversation": "conv_e2e"},
             )
             assert session.id.startswith("ses")
             assert set(session.raw) >= _REQUIRED_SESSION_KEYS, (

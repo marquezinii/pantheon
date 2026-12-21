@@ -16,21 +16,21 @@ import pytest
 import sqlalchemy as sa
 from fastapi import FastAPI
 
-from omnigent.db.db_models import SqlProject
-from omnigent.entities import Project
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.sharing_policy import SharingPolicyProvider, require_factory_sharing_allowed
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_OWNER, UnifiedAuthProvider
-from omnigent.server.feature_flags import FeatureFlags, resolve_feature_flags
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.access import (
+from pantheon.db.db_models import SqlProject
+from pantheon.entities import Project
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.factory.sharing_policy import SharingPolicyProvider, require_factory_sharing_allowed
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_OWNER, UnifiedAuthProvider
+from pantheon.server.feature_flags import FeatureFlags, resolve_feature_flags
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.access import (
     GRANTABLE_LEVELS,
     LEVEL_EDIT,
     LEVEL_MANAGE,
@@ -43,7 +43,7 @@ from omnigent.stores.project_store.access import (
     ProjectGrantCleanup,
     session_level_via_project,
 )
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 
 ALICE = "alice@example.com"
@@ -119,7 +119,7 @@ def test_default_provider_refuses_every_grant_and_never_lists_the_owner(
     provider = DefaultProjectAccessProvider()
     project = _project(ALICE)
 
-    with pytest.raises(OmnigentError, match="doesn't support sharing projects"):
+    with pytest.raises(PantheonError, match="doesn't support sharing projects"):
         provider.grant(project, grantee, level, actor=ALICE)
     assert provider.level(project, BOB) is None
     # The owner's MANAGE isn't a grant: a grant can't lower it and it's never listed.
@@ -223,7 +223,7 @@ def _build_app(
         feature_flags=(
             features
             if isinstance(features, FeatureFlags)
-            else resolve_feature_flags({"OMNIGENT_FEATURES": features})
+            else resolve_feature_flags({"PANTHEON_FEATURES": features})
         ),
         project_access_provider=provider,
         **({"plane": plane} if plane is not None else {}),
@@ -264,7 +264,7 @@ def test_pilot_hook_refuses_unless_it_answers_true(
 ) -> None:
     state = SimpleNamespace(factory_sharing_allowed=hook)
     if refused:
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             require_factory_sharing_allowed(state, "owner@example.com", actor=actor)
         assert caught.value.code == ErrorCode.FORBIDDEN
         assert caught.value.message == message

@@ -27,7 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  document.cookie = "omnigent_admin_view=; Max-Age=0; Path=/";
+  document.cookie = "pantheon_admin_view=; Max-Age=0; Path=/";
 });
 
 it.each([true, false])(
@@ -104,7 +104,7 @@ it.each([true, undefined, "failed"])(
           : Promise.resolve(new Response(JSON.stringify({ user_id: "admin", is_admin: true }))),
       ),
     );
-    document.cookie = "omnigent_admin_view=off; Path=/";
+    document.cookie = "pantheon_admin_view=off; Path=/";
     const { resolveServerInfo } = await import("@/lib/capabilities");
     const info = resolveServerInfo();
     const { getCurrentAdminEligibility, resolveIdentity: resolveRealIdentity } =

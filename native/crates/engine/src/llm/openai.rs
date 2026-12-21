@@ -131,7 +131,7 @@ impl ChatModel for OpenAiClient {
             request = request.bearer_auth(key);
         }
         if self.base_url.contains("openrouter.ai") {
-            request = request.header("X-Title", "Omnigent");
+            request = request.header("X-Title", "Pantheon");
         }
         let response = send_with_retry(request).await?;
         parse_reply(&response)

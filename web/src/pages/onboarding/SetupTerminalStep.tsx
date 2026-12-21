@@ -1,7 +1,7 @@
 // Onboarding step: run the install + start/connect sequence, shown as a small
 // terminal-styled status log. When the CLI isn't installed yet, an install
 // phase runs first (streaming install_oss.sh output via onInstallLog); on
-// success the main action runs — start the local server (omnigent server
+// success the main action runs — start the local server (pantheon server
 // --background, streaming its boot log via onSetupLog) or connect to a remote
 // server. On success the window navigates away and this page is replaced.
 //
@@ -26,7 +26,7 @@ export function SetupTerminalStep({
   onSetupLog,
   onBack,
   onConnectAnyway,
-  runningLabel = "Starting Omnigent",
+  runningLabel = "Starting Pantheon",
   runningHint = "Starting the local server…",
   connection = null,
   onCancelConnect,
@@ -43,7 +43,7 @@ export function SetupTerminalStep({
   onBack: () => void;
   /** Open an existing server after setup fails, without installing or starting a runner. */
   onConnectAnyway?: () => void;
-  /** Heading + verb for the run phase ("Starting Omnigent" / "Connecting…"). */
+  /** Heading + verb for the run phase ("Starting Pantheon" / "Connecting…"). */
   runningLabel?: string;
   /** Placeholder log line for the run phase until its first line streams. */
   runningHint?: string;
@@ -120,7 +120,7 @@ export function SetupTerminalStep({
         if (canceled || !alive.current) return;
         if (!res.ok) {
           setPhase("failed");
-          setError(res.errorMessage ?? res.error ?? "Couldn't install the Omnigent CLI.");
+          setError(res.errorMessage ?? res.error ?? "Couldn't install the Pantheon CLI.");
           setErrorAction(res.errorAction);
           return;
         }
@@ -155,11 +155,11 @@ export function SetupTerminalStep({
   const streamed = lines.length > 0;
   const baseLabel =
     phase === "ready"
-      ? "Omnigent is ready"
+      ? "Pantheon is ready"
       : phase === "failed"
-        ? "Couldn't set up Omnigent"
+        ? "Couldn't set up Pantheon"
         : phase === "installing"
-          ? "Installing the Omnigent CLI"
+          ? "Installing the Pantheon CLI"
           : runningLabel;
   const phaseLabel = inProgress ? `${baseLabel}${".".repeat(dots)}` : baseLabel;
   const pendingHint = phase === "installing" ? "Installing the CLI…" : runningHint;
@@ -215,7 +215,7 @@ export function SetupTerminalStep({
               <span className="select-none" aria-hidden="true">
                 ✕
               </span>{" "}
-              {error ?? "Could not set up Omnigent."}
+              {error ?? "Could not set up Pantheon."}
             </div>
             {errorAction && (
               <div className="text-cyan-700 dark:text-cyan-300">

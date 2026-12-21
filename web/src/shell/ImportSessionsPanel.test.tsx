@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 
 import { buildImportConnectHostCommand, ImportSessionsPanel } from "./ImportSessionsPanel";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { useHosts } from "@/hooks/useHosts";
 import {
   ApiError,
@@ -179,17 +179,17 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 describe("buildImportConnectHostCommand", () => {
-  it("falls back to omnigent host when no wrapper is configured", () => {
-    expect(buildImportConnectHostCommand({ serverUrl: "https://ws.example/omnigent" })).toBe(
-      "omnigent host --server 'https://ws.example/omnigent'",
+  it("falls back to pantheon host when no wrapper is configured", () => {
+    expect(buildImportConnectHostCommand({ serverUrl: "https://ws.example/pantheon" })).toBe(
+      "pantheon host --server 'https://ws.example/pantheon'",
     );
     expect(
       buildImportConnectHostCommand({ serverUrl: "https://ws.example", connectHostCommand: "  " }),
-    ).toBe("omnigent host --server 'https://ws.example'");
+    ).toBe("pantheon host --server 'https://ws.example'");
   });
 
   it("appends a quoted --server to the configured wrapper", () => {
@@ -240,12 +240,12 @@ describe("ImportSessionsPanel", () => {
     useHostsMock.mockReturnValue({ data: [] } as unknown as ReturnType<typeof useHosts>);
     renderPanel();
     expect(screen.getByTestId("import-connect-host-command")).toHaveTextContent(
-      `omnigent host --server '${window.location.origin}'`,
+      `pantheon host --server '${window.location.origin}'`,
     );
   });
 
   it("shows the host-configured connect command with --server when no hosts are online", () => {
-    setOmnigentHostConfig({ connectHostCommand: "mycli omni" });
+    setPantheonHostConfig({ connectHostCommand: "mycli omni" });
     useHostsMock.mockReturnValue({ data: [] } as unknown as ReturnType<typeof useHosts>);
     renderPanel();
     expect(screen.getByTestId("import-connect-host-command")).toHaveTextContent(
@@ -384,7 +384,7 @@ describe("ImportSessionsPanel", () => {
   it("keeps imported progress visible when the import stops early", async () => {
     withOnlineHost();
     const message =
-      "The connection to Omnigent dropped after 2 sessions. Import again to continue — sessions already imported are skipped.";
+      "The connection to Pantheon dropped after 2 sessions. Import again to continue — sessions already imported are skipped.";
     importLocalSessionsMock.mockImplementation(async (_host, _source, _limit, onSession) => {
       onSession?.({ id: "c1", title: "First session" });
       onSession?.({ id: "c2", title: "Second session" });
@@ -536,7 +536,7 @@ describe("ImportSessionsPanel import outcomes", () => {
         error: importError({
           code: "host_disconnected",
           message:
-            "mac-laptop disconnected after 3 of 10 sessions. Reconnect it (run `omnigent host`) and import again — sessions already imported are skipped.",
+            "mac-laptop disconnected after 3 of 10 sessions. Reconnect it (run `pantheon host`) and import again — sessions already imported are skipped.",
           errorId: "err_disc",
           hostName: "mac-laptop",
         }),
@@ -561,7 +561,7 @@ describe("ImportSessionsPanel import outcomes", () => {
     );
     // Backticked commands render as copyable inline code.
     expect(screen.getByTestId("import-error-message").querySelector("code")).toHaveTextContent(
-      "omnigent host",
+      "pantheon host",
     );
     expect(screen.getByTestId("import-retry")).toHaveTextContent("Retry failed (1)");
   });
@@ -587,7 +587,7 @@ describe("ImportSessionsPanel import outcomes", () => {
     },
     {
       code: "stream_interrupted",
-      message: "The connection to Omnigent dropped after 3 sessions. Import again to continue.",
+      message: "The connection to Pantheon dropped after 3 sessions. Import again to continue.",
       retryable: true,
       refreshesHosts: false,
     },
@@ -627,7 +627,7 @@ describe("ImportSessionsPanel import outcomes", () => {
     {
       name: "host_offline 409",
       error: new ApiError(
-        "mac-laptop is offline (last seen 5 minutes ago). Start `omnigent host` on that machine, then try again.",
+        "mac-laptop is offline (last seen 5 minutes ago). Start `pantheon host` on that machine, then try again.",
         409,
         "conflict",
         null,
@@ -736,7 +736,7 @@ describe("ImportSessionsPanel import outcomes", () => {
             externalSessionId: "sess-7",
             source: "claude",
             reason:
-              "This claude session's earlier import did not finish. Run `omnigent import --harness claude --session sess-7 --force` to replace it.",
+              "This claude session's earlier import did not finish. Run `pantheon import --harness claude --session sess-7 --force` to replace it.",
             code: "import_incomplete",
             retryable: false,
           }),
@@ -746,7 +746,7 @@ describe("ImportSessionsPanel import outcomes", () => {
 
     const row = screen.getByTestId("import-failure-item");
     expect(row.querySelector("code")).toHaveTextContent(
-      "omnigent import --harness claude --session sess-7 --force",
+      "pantheon import --harness claude --session sess-7 --force",
     );
     expect(row).not.toHaveTextContent("`");
     expect(screen.queryByTestId("import-retry")).toBeNull();
@@ -804,7 +804,7 @@ describe("ImportSessionsPanel import outcomes", () => {
           code: "host_python_missing_sqlite",
           retryable: false,
           message:
-            "Your machine's Python was built without SQLite (`_sqlite3` is missing), so `omnigent host` can't read local sessions.",
+            "Your machine's Python was built without SQLite (`_sqlite3` is missing), so `pantheon host` can't read local sessions.",
           errorId: "err_sqlite",
           fixCommands: [
             { label: "macOS", command: "brew install sqlite && pyenv install --force 3.12" },
@@ -812,7 +812,7 @@ describe("ImportSessionsPanel import outcomes", () => {
               label: "Linux",
               command: "sudo apt-get install libsqlite3-dev && pyenv install --force 3.12",
             },
-            { label: null, command: "omnigent host" },
+            { label: null, command: "pantheon host" },
           ],
         }),
       }),

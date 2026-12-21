@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.server.auth import LEVEL_READ
-from omnigent.server.session_sharing import LEVEL_SPACE_TEMPLATE
-from omnigent.spaces.access import PermissionStoreSpaceAccess
-from omnigent.spaces.service import SpaceService
-from omnigent.stores.space_store import Conflict, NotFound
-from omnigent.stores.space_store.local import LocalSpaceStore
+from pantheon.server.auth import LEVEL_READ
+from pantheon.server.session_sharing import LEVEL_SPACE_TEMPLATE
+from pantheon.spaces.access import PermissionStoreSpaceAccess
+from pantheon.spaces.service import SpaceService
+from pantheon.stores.space_store import Conflict, NotFound
+from pantheon.stores.space_store.local import LocalSpaceStore
 from tests.spaces.conftest import EDIT, ON_EACH_STORE, READ, Fixture, person
 from tests.spaces.grant_store import SpaceGrantStore
 

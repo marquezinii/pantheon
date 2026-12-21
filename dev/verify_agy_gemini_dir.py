@@ -5,7 +5,7 @@ Run this on macOS (or Linux) when changing isolated relay setup. It answers
 four questions without a server, a runner, or a real agy launch:
 
 1. Does the CLI launch pass ``--gemini_dir=<per-session dir>``?
-2. Does the Omnigent MCP relay config land in that dir (so agy gets ``sys_*``)?
+2. Does the Pantheon MCP relay config land in that dir (so agy gets ``sys_*``)?
 3. Is ``HOME`` left real (so a keyring/Keychain-backed OAuth token still resolves)?
 4. Is the user's real ``~/.gemini`` left byte-for-byte untouched?
 
@@ -34,8 +34,8 @@ from typing import Any
 
 import httpx
 
-import omnigent.harnesses.antigravity_native.bridge as bridge
-import omnigent.harnesses.antigravity_native.main as agy_cli
+import pantheon.harnesses.antigravity_native.bridge as bridge
+import pantheon.harnesses.antigravity_native.main as agy_cli
 
 
 class _StubClient:
@@ -84,7 +84,7 @@ async def _run(sandbox: Path) -> tuple[list[str], dict[str, str], Path, set[str]
     Path.home = classmethod(lambda _cls: fake_home)  # type: ignore[method-assign]
     bridge.AGY_APP_DATA_DIR = real_gemini / "antigravity-cli"
     bridge._AGY_ONBOARDING_MARKER = bridge.AGY_APP_DATA_DIR / "cache" / "onboarding.json"
-    bridge._BRIDGE_ROOT = sandbox / "omnigent" / "antigravity-native"
+    bridge._BRIDGE_ROOT = sandbox / "pantheon" / "antigravity-native"
 
     # agy itself is never launched: stub the binary resolution and the terminal call.
     agy_cli.build_agy_launch = lambda **kwargs: (  # type: ignore[assignment]
@@ -147,16 +147,16 @@ def main() -> int:
     else:
         failures.append(
             f"--gemini_dir missing or wrong (got {gemini_dir_flag!r}); agy will read the "
-            "user's real ~/.gemini, so it sees no Omnigent relay and no sys_* tools"
+            "user's real ~/.gemini, so it sees no Pantheon relay and no sys_* tools"
         )
 
     # 2. The relay config, in the dir the flag points at.
     if relay_config.is_file():
-        relay = json.loads(relay_config.read_text())["mcpServers"]["omnigent"]
+        relay = json.loads(relay_config.read_text())["mcpServers"]["pantheon"]
         expected_args = [
             "-I",
             "-m",
-            "omnigent.harnesses.claude_native.bridge",
+            "pantheon.harnesses.claude_native.bridge",
             "serve-mcp",
             "--bridge-dir",
             str(bridge_dir),
@@ -168,7 +168,7 @@ def main() -> int:
             relay.get("command") == sys.executable
             and relay.get("args") == expected_args
             and "enabledTools" not in relay
-            and allowed.count("mcp(omnigent/*)") == 1
+            and allowed.count("mcp(pantheon/*)") == 1
         ):
             print("PASS  isolated relay command, unrestricted discovery and permission rule")
         else:
@@ -201,8 +201,8 @@ def main() -> int:
     print("Still worth confirming by hand on macOS (only a real agy can prove auth):")
     print("  1. agy --version                          # installed, and you are signed in")
     print("  2. agy --gemini_dir=<a fresh empty dir> --help   # the flag is accepted")
-    print("  3. omnigent antigravity --server <url>    # then in the agy TUI: /mcp")
-    print("     Expect '✓ omnigent' with sys_* tools, and NO login prompt.")
+    print("  3. pantheon antigravity --server <url>    # then in the agy TUI: /mcp")
+    print("     Expect '✓ pantheon' with sys_* tools, and NO login prompt.")
     return 0
 
 

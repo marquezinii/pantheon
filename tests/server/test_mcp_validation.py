@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.server.mcp_validation import validate_rpc_header, validate_tool_call
+from pantheon.server.mcp_validation import validate_rpc_header, validate_tool_call
 
 
 @pytest.mark.parametrize("rpc_id", [None, 0, "request"])

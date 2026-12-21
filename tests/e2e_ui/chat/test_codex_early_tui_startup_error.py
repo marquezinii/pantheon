@@ -74,7 +74,7 @@ def bad_flag_codex_session(
     ``CODEX_HOME`` cannot leak into other tests), configures a mock provider
     that routes the codex harness, and injects an unsupported launch arg so
     the real Codex TUI dies immediately. Both values of
-    ``OMNIGENT_HARNESS_STDERR_ENABLED`` exercise the startup-text export gate.
+    ``PANTHEON_HARNESS_STDERR_ENABLED`` exercise the startup-text export gate.
 
     :returns: ``(base_url, session_id, capture_enabled)``.
     """
@@ -112,25 +112,25 @@ def bad_flag_codex_session(
     base_url = f"http://127.0.0.1:{port}"
     binding_token = secrets.token_urlsafe(32)
 
-    from omnigent.runner.identity import token_bound_runner_id
+    from pantheon.runner.identity import token_bound_runner_id
 
     runner_id = token_bound_runner_id(binding_token)
 
     shared_env = {
         **_no_proxy_env(),
         "PYTHONPATH": f"{_REPO_ROOT}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
-        "OMNIGENT_CONFIG_HOME": str(config_home),
-        "OMNIGENT_CODEX_NATIVE_STATE_DIR": str(state_dir),
-        "OMNIGENT_HARNESS_STDERR_ENABLED": "1" if capture_enabled else "0",
+        "PANTHEON_CONFIG_HOME": str(config_home),
+        "PANTHEON_CODEX_NATIVE_STATE_DIR": str(state_dir),
+        "PANTHEON_HARNESS_STDERR_ENABLED": "1" if capture_enabled else "0",
         "CODEX_HOME": str(codex_home),
         "HOME": str(home_dir),
     }
-    server_env = {**shared_env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": binding_token}
+    server_env = {**shared_env, "PANTHEON_RUNNER_TUNNEL_TOKEN": binding_token}
     runner_env = {
         **shared_env,
-        "OMNIGENT_RUNNER_ID": runner_id,
-        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+        "PANTHEON_RUNNER_ID": runner_id,
+        "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+        "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
         "RUNNER_SERVER_URL": base_url,
     }
 
@@ -146,7 +146,7 @@ def bad_flag_codex_session(
             [
                 sys.executable,
                 "-m",
-                "omnigent.cli",
+                "pantheon.cli",
                 "server",
                 "--host",
                 "127.0.0.1",
@@ -163,7 +163,7 @@ def bad_flag_codex_session(
             cwd=str(_REPO_ROOT),
         )
         runner_proc = subprocess.Popen(
-            [sys.executable, "-m", "omnigent.runner._entry"],
+            [sys.executable, "-m", "pantheon.runner._entry"],
             env=runner_env,
             stdout=runner_handle,
             stderr=subprocess.STDOUT,

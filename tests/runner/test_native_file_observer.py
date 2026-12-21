@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.runner.native_file_observer import (
+from pantheon.runner.native_file_observer import (
     NativeFileChange,
     native_file_changes,
     resolve_native_original,
@@ -235,7 +235,7 @@ def test_codex_original_requires_supplied_utf8_text(current: str | None) -> None
 
 
 def test_native_original_recovery_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("omnigent.runner.native_file_observer._MAX_ORIGINAL_BYTES", 64)
+    monkeypatch.setattr("pantheon.runner.native_file_observer._MAX_ORIGINAL_BYTES", 64)
     for change in (
         NativeFileChange("file.txt", "modified", "x" * 65),
         NativeFileChange("file.txt", "modified", "é" * 33),

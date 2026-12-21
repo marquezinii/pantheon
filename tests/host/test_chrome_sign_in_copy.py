@@ -23,9 +23,9 @@ import pytest
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
-from omnigent.host import chrome_sign_in_copy
-from omnigent.host.chrome_browser_host import ChromeBrowserMode
-from omnigent.host.chrome_sign_in_copy import (
+from pantheon.host import chrome_sign_in_copy
+from pantheon.host.chrome_browser_host import ChromeBrowserMode
+from pantheon.host.chrome_sign_in_copy import (
     REFUSED_KEYCHAIN_COOLDOWN,
     REFUSED_KEYCHAIN_DENIED,
     REFUSED_KEYCHAIN_MISSING,
@@ -54,8 +54,8 @@ from omnigent.host.chrome_sign_in_copy import (
     snapshot_cookie_files,
     valid_profile_name,
 )
-from omnigent.host.frames import MAX_REPORTED_COPY_SITES
-from omnigent.runner.chrome_browser import CdpCommandError
+from pantheon.host.frames import MAX_REPORTED_COPY_SITES
+from pantheon.runner.chrome_browser import CdpCommandError
 from tests._helpers.polling import poll_until_async
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="POSIX file modes and scripts")
@@ -458,7 +458,7 @@ def test_keychain_statuses_map_to_refusals(status: int, reason: str) -> None:
 def test_an_item_that_doesnt_exist_reads_as_missing_without_a_prompt() -> None:
     # Never Chrome's item: a made-up one, which macOS answers without asking anyone.
     with pytest.raises(SignInCopyRefused) as refused:
-        read_keychain_password("omnigent-test-no-such-item", "nobody")
+        read_keychain_password("pantheon-test-no-such-item", "nobody")
 
     assert refused.value.code == REFUSED_KEYCHAIN_MISSING
 
@@ -643,7 +643,7 @@ async def test_a_copy_adds_the_decrypted_cookies_and_reads_them_back(tmp_path: P
     assert asked == ["keychain", "http://127.0.0.1:9"]
     # The everyday Chrome is only ever read, and no copy of it is left behind.
     assert sorted(path.read_bytes() for path in root.rglob("*") if path.is_file()) == before
-    assert not list(Path(tempfile.gettempdir()).glob("omnigent-cookies-*"))
+    assert not list(Path(tempfile.gettempdir()).glob("pantheon-cookies-*"))
 
 
 async def test_domains_chosen_for_one_copy_replace_the_settings(tmp_path: Path) -> None:
@@ -900,7 +900,7 @@ async def test_a_reset_while_the_prompt_is_up_stops_the_copy_before_cookies_are_
 
 
 async def test_setup_and_a_reset_wait_while_a_copy_runs() -> None:
-    from omnigent.host.chrome_profile_setup import ChromeProfileSetup
+    from pantheon.host.chrome_profile_setup import ChromeProfileSetup
 
     setup = ChromeProfileSetup(
         _FakeChrome(),  # type: ignore[arg-type]

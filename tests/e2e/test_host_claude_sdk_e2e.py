@@ -4,7 +4,7 @@ These need a real logged-in ``claude`` CLI (the SDK harness drives it) but none
 of claude-native's terminal prerequisites, so they have their own opt-in.
 Shared host and session helpers live in ``_claude_host_support``::
 
-    OMNIGENT_E2E_CLAUDE_SDK=1 \\
+    PANTHEON_E2E_CLAUDE_SDK=1 \\
     .venv/bin/python -m pytest tests/e2e/test_host_claude_sdk_e2e.py \\
         --llm-api-key "mock-key" -v
 """
@@ -37,10 +37,10 @@ from tests.e2e.test_host_claude_native_e2e import (
 )
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("OMNIGENT_E2E_CLAUDE_SDK") != "1" or shutil.which("claude") is None,
+    os.environ.get("PANTHEON_E2E_CLAUDE_SDK") != "1" or shutil.which("claude") is None,
     reason=(
         "claude-sdk host e2e needs a logged-in Claude CLI; set "
-        "OMNIGENT_E2E_CLAUDE_SDK=1 (and have `claude` installed + logged in) to run"
+        "PANTHEON_E2E_CLAUDE_SDK=1 (and have `claude` installed + logged in) to run"
     ),
 )
 
@@ -73,7 +73,7 @@ def test_clear_claude_sdk_continues_empty_on_the_same_host(
     """
     claude-sdk ``/clear`` continues in an empty session on the same host and runner.
 
-    The SDK replays the Omnigent transcript into a fresh client, so a cleared
+    The SDK replays the Pantheon transcript into a fresh client, so a cleared
     session that still recalled the planted word would mean the history came
     along. The original keeps a notice linking to the new session, and
     resuming it still recalls the word.
@@ -154,7 +154,7 @@ def test_rewind_claude_sdk_keeps_only_the_earlier_turns(
     """
     claude-sdk ``/rewind`` keeps only the turns before the chosen prompt.
 
-    The SDK replays the Omnigent transcript into a fresh client, so the
+    The SDK replays the Pantheon transcript into a fresh client, so the
     model's recall shows exactly which history the rewound session carries.
     """
     workspace = tmp_path / "rewind_sdk_ws"

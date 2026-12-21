@@ -1,4 +1,4 @@
-"""``sys_advise_models`` in the chat of a runner launched by ``omnigent host --server``.
+"""``sys_advise_models`` in the chat of a runner launched by ``pantheon host --server``.
 
 The server builds the routing backends. A runner attached from another process
 must still offer the advisor whenever its server reports

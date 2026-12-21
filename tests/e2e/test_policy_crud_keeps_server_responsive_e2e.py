@@ -29,7 +29,7 @@ from pathlib import Path
 import httpx
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.loop_responsiveness import ResponsivenessProbe, assert_responsive, rest_probe
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
@@ -81,7 +81,7 @@ async def _serve_noting_loop_thread(self, *args, **kwargs):
 
 uvicorn.server.Server.serve = _serve_noting_loop_thread
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -90,12 +90,12 @@ _POLICY_WRITE_DELAY_S = 1.0
 # every call for the whole delay.
 _MAX_PROBE_LATENCY_S = 0.5
 _MIN_PROBE_CALLS = 5
-_INTERNAL = {"Origin": OMNIGENT_INTERNAL_WS_ORIGIN}
+_INTERNAL = {"Origin": PANTHEON_INTERNAL_WS_ORIGIN}
 _URL_POLICY = {"type": "url", "handler": "https://example.com/policies/eval"}
 # Default policies take registered python handlers only.
 _DEFAULT_POLICY = {
     "type": "python",
-    "handler": "omnigent.policies.builtins.safety.max_tool_calls_per_session",
+    "handler": "pantheon.policies.builtins.safety.max_tool_calls_per_session",
 }
 
 
@@ -115,7 +115,7 @@ def _session(client: httpx.Client) -> str:
         "name": name,
         "prompt": "Answer the user.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": name,
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "unused", "base_url": "http://127.0.0.1:9/v1"},

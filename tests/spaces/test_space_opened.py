@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.spaces import service as service_module
+from pantheon.spaces import service as service_module
 from tests.spaces.conftest import READ, Fixture, GrantedAccess, person
 from tests.spaces.test_space_service import publish_board
 
@@ -171,7 +171,7 @@ def test_shared_pages_without_skipping_when_one_is_revoked_between_pages(
     "cursor", ["².abc", "1" * 40 + ".abc", "abc", "12.", ".abc", "12." + "a" * 70, 7]
 )
 def test_a_malformed_cursor_is_invalid_input(unlisted: Fixture, cursor: object) -> None:
-    from omnigent.stores.space_store import InvalidInput
+    from pantheon.stores.space_store import InvalidInput
 
     with pytest.raises(InvalidInput):
         unlisted.service(2).shared(cursor=cursor)

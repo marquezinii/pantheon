@@ -834,7 +834,7 @@ describe("a space beside a session", () => {
     });
     renderView();
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "This space needs a newer version of Omnigent",
+      "This space needs a newer version of Pantheon",
     );
     expect(screen.queryByTestId("space-frame")).toBeNull();
     expect(useSpaceRailRequest.getState().opening).toBeNull();

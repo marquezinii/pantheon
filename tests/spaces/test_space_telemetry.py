@@ -6,9 +6,9 @@ from collections.abc import Iterator
 
 import pytest
 
-from omnigent import debug_logging as dl
-from omnigent.spaces import telemetry
-from omnigent.spaces.telemetry import clean_attributes, html_size_bucket, note
+from pantheon import debug_logging as dl
+from pantheon.spaces import telemetry
+from pantheon.spaces.telemetry import clean_attributes, html_size_bucket, note
 
 _SECRET = "Quarterly board <b>SECRET</b> https://example.test/x?token=SECRET"
 

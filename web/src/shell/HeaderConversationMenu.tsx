@@ -75,7 +75,7 @@ import { type OpenSessionCommandId, useOpenSessionPaletteCommands } from "./open
 import { ProjectPicker } from "./ProjectPicker";
 import { markConversationUnread } from "@/hooks/useUnseenConversations";
 import { useAddSiblingSessionHotkey } from "@/hooks/useAddSiblingSessionHotkey";
-import { useOmnigentAnalytics } from "@/lib/analytics";
+import { usePantheonAnalytics } from "@/lib/analytics";
 import { useIsMobileViewport } from "@/hooks/useIsMobileViewport";
 import { useOpenSessionWindow } from "@/hooks/useOpenSessionWindow";
 import { isTempConvId } from "@/lib/tempConversationId";
@@ -142,7 +142,7 @@ export function HeaderConversationMenu({
   const queryClient = useQueryClient();
   const isMobile = useIsMobileViewport();
   const openSessionWindow = useOpenSessionWindow();
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = usePantheonAnalytics();
   const togglePinned = useTogglePinnedConversation();
   // The spaces this session can show, hidden ones included, for Show space.
   const spaceChoices = useSessionSpaceChoices(conversation.id, !isTempConvId(conversation.id));

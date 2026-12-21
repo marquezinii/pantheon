@@ -3,12 +3,12 @@
  *  click). Per device and on by default. The web app sends it as a header
  *  when it creates a session; the server stores it on the session and the
  *  runner hides the tools from agents in sessions created while it was off
- *  (see omnigent/tools/browser_agent_tools.py). */
+ *  (see pantheon/tools/browser_agent_tools.py). */
 
-export const BROWSER_AGENT_TOOLS_STORAGE_KEY = "omnigent:browser-agent-tools";
-export const BROWSER_AGENT_TOOLS_HEADER = "X-Omnigent-Browser-Agent-Tools";
+export const BROWSER_AGENT_TOOLS_STORAGE_KEY = "pantheon:browser-agent-tools";
+export const BROWSER_AGENT_TOOLS_HEADER = "X-Pantheon-Browser-Agent-Tools";
 /** The session label the server records the header as ("on" / "trusted"). */
-export const BROWSER_AGENT_TOOLS_LABEL = "omnigent.browser_agent_tools";
+export const BROWSER_AGENT_TOOLS_LABEL = "pantheon.browser_agent_tools";
 
 export function readBrowserAgentToolsEnabled(): boolean {
   try {
@@ -32,7 +32,7 @@ export function writeBrowserAgentToolsEnabled(enabled: boolean): void {
  *  windows) and clicks and types with trusted input. Older apps (and plain
  *  browsers) run the standard browser tools only. */
 export function desktopSupportsBrowserAgentTools(): boolean {
-  const bridge = (window as { omnigentDesktop?: { browserTabs?: unknown } }).omnigentDesktop;
+  const bridge = (window as { pantheonDesktop?: { browserTabs?: unknown } }).pantheonDesktop;
   return typeof bridge?.browserTabs === "function";
 }
 

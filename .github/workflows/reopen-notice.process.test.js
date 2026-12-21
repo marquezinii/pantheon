@@ -25,7 +25,7 @@ async function scenario(t, options = {}) {
     response.setHeader("Content-Type", "application/json");
     assert.equal(request.headers.authorization, "token fixture-only-token");
     if (request.method === "POST") {
-      assert.equal(url.pathname, "/repos/omnigent-ai/omnigent/issues/7/comments");
+      assert.equal(url.pathname, "/repos/marquezinii/pantheon/issues/7/comments");
       let body = "";
       for await (const chunk of request) body += chunk;
       const comment = JSON.parse(body);
@@ -43,11 +43,11 @@ async function scenario(t, options = {}) {
       response.end(JSON.stringify({ message: "fixture review access denied" }));
       return;
     }
-    if (url.pathname === "/repos/omnigent-ai/omnigent/pulls/7") {
+    if (url.pathname === "/repos/marquezinii/pantheon/pulls/7") {
       response.end(JSON.stringify(current));
       return;
     }
-    const base = "/repos/omnigent-ai/omnigent";
+    const base = "/repos/marquezinii/pantheon";
     const surfaces = {
       [`${base}/issues/7/comments`]: options.source === "reviews" || options.source === "inline" ? entries.filter((e) => e.body.includes("<!-- reopen-notice -->")) : entries,
       [`${base}/issues/7/timeline`]: [{ event: "closed", actor: event.sender, created_at: event.pull_request.closed_at }],
@@ -86,7 +86,7 @@ async function scenario(t, options = {}) {
       env: {
         PATH: process.env.PATH,
         GITHUB_EVENT_PATH: eventPath, GITHUB_EVENT_NAME: "pull_request_target",
-        GITHUB_REPOSITORY: "omnigent-ai/omnigent", GITHUB_ACTOR: "workflow-rerunner",
+        GITHUB_REPOSITORY: "marquezinii/pantheon", GITHUB_ACTOR: "workflow-rerunner",
         GITHUB_API_URL: endpoint, GITHUB_WORKSPACE: path.resolve(__dirname, "../.."),
         INPUT_DEBUG: "false", "INPUT_RESULT-ENCODING": "json",
         INPUT_SCRIPT: wrapper, "INPUT_GITHUB-TOKEN": "fixture-only-token",

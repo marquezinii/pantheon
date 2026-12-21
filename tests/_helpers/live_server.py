@@ -1,5 +1,5 @@
 """
-Shared startup helpers for real ``omnigent.cli server`` subprocesses.
+Shared startup helpers for real ``pantheon.cli server`` subprocesses.
 
 Use :func:`isolated_local_server` for single-user regression tests with a
 temporary database and local header auth. It owns startup, health polling,
@@ -12,7 +12,7 @@ The credential/profile-aware API provides three primitives:
 - :func:`reserve_port` — hold a free port until its process is about to bind.
 - :func:`make_live_server_fixture` — factory that builds a
   session-scoped pytest fixture starting a real
-  ``omnigent.cli server`` subprocess. The subprocess inherits
+  ``pantheon.cli server`` subprocess. The subprocess inherits
   per-harness env vars per the harness/profile selection.
 - :func:`upload_agent` — tar+gzip an agent directory and upload
   via multipart ``POST /v1/sessions``.
@@ -106,20 +106,20 @@ def local_server_env(
         "PYTHONPATH": os.pathsep.join(pythonpath),
         "NO_PROXY": "127.0.0.1,localhost",
         "no_proxy": "127.0.0.1,localhost",
-        "OMNIGENT_AUTH_PROVIDER": "header",
-        "OMNIGENT_LOCAL_SINGLE_USER": "1",
+        "PANTHEON_AUTH_PROVIDER": "header",
+        "PANTHEON_LOCAL_SINGLE_USER": "1",
     }
     for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"):
         env.pop(name, None)
     for name in list(env):
         if (
-            name.startswith(("DATABRICKS_", "OMNIGENT_OIDC_"))
+            name.startswith(("DATABRICKS_", "PANTHEON_OIDC_"))
             or name.endswith("_SECRET")
             or name
             in (
                 "ANTHROPIC_API_KEY",
-                "OMNIGENT_AUTH_ENABLED",
-                "OMNIGENT_RUNNER_TUNNEL_TOKEN",
+                "PANTHEON_AUTH_ENABLED",
+                "PANTHEON_RUNNER_TUNNEL_TOKEN",
             )
         ):
             env.pop(name, None)
@@ -131,25 +131,25 @@ def isolated_process_env(
     home: Path, overrides: Mapping[str, str | None], base_env: Mapping[str, str] | None
 ) -> dict[str, str]:
     """Build an isolated runtime environment; None overrides remove inherited keys."""
-    if {"HOME", "OMNIGENT_DATA_DIR"} & overrides.keys():
-        raise ValueError("HOME and OMNIGENT_DATA_DIR are owned by the isolated stack")
+    if {"HOME", "PANTHEON_DATA_DIR"} & overrides.keys():
+        raise ValueError("HOME and PANTHEON_DATA_DIR are owned by the isolated stack")
     env = local_server_env({}, base_env=base_env)
     # Keep the suite's private harness root so this runtime never sweeps a live one.
-    harness_tmp_parent = env.get("OMNIGENT_HARNESS_TMP_PARENT")
+    harness_tmp_parent = env.get("PANTHEON_HARNESS_TMP_PARENT")
     # A parent runner's identity, zygote FDs and logging paths cannot belong to
     # this fresh runtime. Tests opt into their required settings explicitly.
     for name in list(env):
-        if name.startswith("OMNIGENT") or name == "RUNNER_SERVER_URL":
+        if name.startswith("PANTHEON") or name == "RUNNER_SERVER_URL":
             env.pop(name)
     if harness_tmp_parent is not None:
-        env["OMNIGENT_HARNESS_TMP_PARENT"] = harness_tmp_parent
+        env["PANTHEON_HARNESS_TMP_PARENT"] = harness_tmp_parent
     env.update(
         HOME=str(home),
-        OMNIGENT_DATA_DIR=str(home / ".omnigent"),
-        OMNIGENT_AUTH_PROVIDER="header",
-        OMNIGENT_LOCAL_SINGLE_USER="1",
-        OMNIGENT_DISABLE_CATALOG_LOOKUP="1",
-        OMNIGENT_DISABLE_TELEMETRY="1",
+        PANTHEON_DATA_DIR=str(home / ".pantheon"),
+        PANTHEON_AUTH_PROVIDER="header",
+        PANTHEON_LOCAL_SINGLE_USER="1",
+        PANTHEON_DISABLE_CATALOG_LOOKUP="1",
+        PANTHEON_DISABLE_TELEMETRY="1",
     )
     for name, value in overrides.items():
         if value is None:
@@ -177,7 +177,7 @@ def terminate_process(
 def isolated_local_server(
     tmp_path: Path,
     *,
-    bootstrap: str = "from omnigent.cli import main\n\nmain()\n",
+    bootstrap: str = "from pantheon.cli import main\n\nmain()\n",
     poll_interval: float = 0.5,
     health_timeout: float = 120.0,
     env: Mapping[str, str | None] | None = None,
@@ -322,13 +322,13 @@ def start_live_server(
     extra_env: Mapping[str, str] | None = None,
 ) -> tuple[subprocess.Popen[bytes], str]:
     """
-    Spawn an ``omnigent.cli server`` subprocess and wait for
+    Spawn an ``pantheon.cli server`` subprocess and wait for
     health.
 
     :param creds: Harness credentials to thread into the subprocess.
     :param extra_env: Environment overrides for the server subprocess
         only, applied after the harness credentials, e.g.
-        ``{"OMNIGENT_DISABLE_CATALOG_LOOKUP": "0"}``. The test
+        ``{"PANTHEON_DISABLE_CATALOG_LOOKUP": "0"}``. The test
         process's own environment is left untouched.
     :param db_path: Filesystem path for the server's SQLite DB,
         e.g. ``Path("/tmp/test/db.sqlite")``. Absolute path
@@ -349,7 +349,7 @@ def start_live_server(
     # Force the subprocess to import from the worktree, not whatever's
     # installed in the venv — otherwise a branch with schema/model changes
     # runs against a stale installed copy and fails with cryptic "no such
-    # column" errors. In compat mode (OMNIGENT_COMPAT_SERVER_PYTHON set) this
+    # column" errors. In compat mode (PANTHEON_COMPAT_SERVER_PYTHON set) this
     # prepend is dropped so the pinned older build in the compat venv wins.
     apply_server_env(env, _REPO_ROOT)
     log_handle = open(log_path, "w")  # noqa: SIM115 — handle lives for Popen lifetime
@@ -361,7 +361,7 @@ def start_live_server(
             # system Python 2.7 and SyntaxError.
             server_executable(),
             "-m",
-            "omnigent.cli",
+            "pantheon.cli",
             "server",
             "--port",
             str(port),
@@ -371,7 +371,7 @@ def start_live_server(
             str(artifact_dir),
         ],
         env=env,
-        # Compat mode: neutral CWD so the worktree's omnigent/ on sys.path[0]
+        # Compat mode: neutral CWD so the worktree's pantheon/ on sys.path[0]
         # doesn't shadow the pinned old install. None (inherit) otherwise.
         cwd=compat_server_cwd(),
         stdout=log_handle,
@@ -402,7 +402,7 @@ def make_live_server_fixture(
 ):
     """
     Build a session-scoped pytest fixture starting an
-    ``omnigent.cli server`` subprocess.
+    ``pantheon.cli server`` subprocess.
 
     Returned fixture yields the server's base URL. Teardown sends
     SIGTERM, escalates to SIGKILL after 10s.

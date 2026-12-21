@@ -1,6 +1,6 @@
 //! Subscription agents driven through their official CLIs.
 //!
-//! A Claude or ChatGPT subscription cannot be called over HTTP, so Omnigent
+//! A Claude or ChatGPT subscription cannot be called over HTTP, so Pantheon
 //! runs `claude -p` and `codex exec` in the workspace, sends the prompt on
 //! stdin and reads their JSON event stream. These agents bring their own
 //! tools (files, terminal, web), so they work on the computer directly.
@@ -63,7 +63,7 @@ fn base_command(program: &Path, workspace: &Path) -> tokio::process::Command {
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GH_PROMPT_DISABLED", "1")
         .kill_on_drop(true);
-    // Omnigent may itself be started from inside an agent session (e.g. a
+    // Pantheon may itself be started from inside an agent session (e.g. a
     // Claude Code terminal). That session's variables would make the child CLI
     // think it is a nested sub-session and skip the user's own login.
     if std::env::var_os("CLAUDECODE").is_some() {
@@ -233,7 +233,7 @@ impl ClaudeStream {
 
 async fn run_codex(cli: CliRun<'_>) -> Result<String> {
     let program = resolve_executable(&cli.provider.command_or_default())?;
-    let last_message_file = std::env::temp_dir().join(format!("omnigent-codex-{}.txt", uuid::Uuid::new_v4()));
+    let last_message_file = std::env::temp_dir().join(format!("pantheon-codex-{}.txt", uuid::Uuid::new_v4()));
     let mut command = base_command(&program, cli.workspace);
     command.args(["exec", "--json", "--skip-git-repo-check", "--color", "never"]);
     command.arg("-C").arg(cli.workspace);

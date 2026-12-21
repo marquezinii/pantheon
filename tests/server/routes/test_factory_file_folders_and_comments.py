@@ -10,17 +10,17 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import file_comments, file_folders, files, redaction
-from omnigent.factory import runtime as runtime_module
-from omnigent.factory.access import FactoryCaller
-from omnigent.factory.ticket_store import TicketEventCapError
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.routes.comments import create_comments_router
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory import file_comments, file_folders, files, redaction
+from pantheon.factory import runtime as runtime_module
+from pantheon.factory.access import FactoryCaller
+from pantheon.factory.ticket_store import TicketEventCapError
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_READ, UnifiedAuthProvider
+from pantheon.server.routes.comments import create_comments_router
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import recorded_statements
 from tests.server.routes.test_factory_file_routes import (  # noqa: F401
     _created,
@@ -161,7 +161,7 @@ async def test_file_metadata_and_comments_scan_agent_text_before_storage(
         client, f"/v1/projects/{project_id}/files", f"{secret}.md", headers=headers, title=secret
     )
     assert refused.status_code == 409
-    with pytest.raises(OmnigentError) as refused_reply:
+    with pytest.raises(PantheonError) as refused_reply:
         file_comments.reply(factory, caller, saved["id"], original["id"], secret)
     assert refused_reply.value.code == ErrorCode.CONFLICT
     assert comments_store.list_page(files.files_scope(project_id))[0] == before
@@ -556,7 +556,7 @@ async def test_project_delete_retries_review_cleanup_after_storage_failure(
     assert original_comments.list_page(comment_scope)[0]
     # A lifecycle cached before replacement still targets the original project database.
     caller = FactoryCaller(ALICE, app.state.factory.project(project_id), LEVEL_EDIT, None)
-    with pytest.raises(OmnigentError) as fenced:
+    with pytest.raises(PantheonError) as fenced:
         file_folders.create_folder(app.state.factory, caller, "late")
     assert fenced.value.code == ErrorCode.CONFLICT
     if failed_scope == "folders":
@@ -575,7 +575,7 @@ async def test_project_delete_retries_review_cleanup_after_storage_failure(
 @pytest.mark.parametrize("raw", ["..", "a/./b", "/".join("x" * 9), "x" * 81, "a\x00b", "a\u200bb"])
 async def test_folder_paths_refuse_unusable_names(raw: str) -> None:
     """Critical property: folder paths refuse unusable names."""
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         file_folders.folder_path(raw)
     assert refused.value.code == ErrorCode.INVALID_INPUT
 
@@ -629,8 +629,8 @@ async def test_deletion_marker_refuses_all_file_review_writers(
     """Critical property: deletion marker refuses all file review writers."""
     from sqlalchemy import delete
 
-    from omnigent.db.db_models import SqlProject, current_workspace_id
-    from omnigent.factory.access import FactoryCaller
+    from pantheon.db.db_models import SqlProject, current_workspace_id
+    from pantheon.factory.access import FactoryCaller
 
     client, app, project_id = board
     comments_store = _with_comments(app, db_uri)
@@ -652,12 +652,12 @@ async def test_deletion_marker_refuses_all_file_review_writers(
     # Injected stores must share the project transaction engine.
     with monkeypatch.context() as patch:
         patch.setattr(comments_store, "_engine", object())
-        with pytest.raises(OmnigentError) as unsupported:
+        with pytest.raises(PantheonError) as unsupported:
             file_comments.add_comment(
                 factory, caller, saved["id"], body="Unsafe", start_index=0, end_index=1
             )
         assert unsupported.value.code == ErrorCode.CONFLICT
-        with pytest.raises(OmnigentError) as unsupported_update:
+        with pytest.raises(PantheonError) as unsupported_update:
             file_comments.update_comment(factory, caller, saved["id"], first["id"], body="Unsafe")
         assert unsupported_update.value.code == ErrorCode.CONFLICT
     expected = ErrorCode.CONFLICT if barrier == "deleting" else ErrorCode.NOT_FOUND
@@ -679,10 +679,10 @@ async def test_deletion_marker_refuses_all_file_review_writers(
     ):
         refused = await client.request(method, target, json=body, headers=AS_ALICE)
         assert refused.status_code == (409 if barrier == "deleting" else 404), refused.text
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         file_folders.register_folder(factory, caller, "late/child")
     assert refused.value.code == expected
-    with pytest.raises(OmnigentError) as reply_refused:
+    with pytest.raises(PantheonError) as reply_refused:
         file_comments.reply(factory, caller, saved["id"], first["id"], "Late reply")
     assert reply_refused.value.code == expected
     assert file_store.get(saved["id"]) == before_file
@@ -712,7 +712,7 @@ async def test_deletion_marker_refuses_all_file_review_writers(
             factory, caller, saved["id"], first["id"], status="addressed"
         ),
     ):
-        with pytest.raises(OmnigentError) as gone:
+        with pytest.raises(PantheonError) as gone:
             write()
         assert gone.value.code == ErrorCode.NOT_FOUND
     assert file_store.list(file_folders.folders_scope(project_id)).data == []

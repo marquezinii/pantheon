@@ -7,7 +7,7 @@ outgrows the model's context window. The user's own Claude settings say
 ``/compact``.
 
 Expected: Claude compacts automatically and every prompt is answered. Without
-Omnigent's launch settings keeping auto-compaction on, Claude refuses each turn
+Pantheon's launch settings keeping auto-compaction on, Claude refuses each turn
 with "Prompt is too long" (``context_length_exceeded``) once the context fills,
 and every later prompt fails the same way.
 
@@ -161,7 +161,7 @@ def test_full_context_auto_compacts_despite_user_setting(
             base_url=stack.base_url,
             trust_env=False,
             timeout=60,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         stack.start_runner(env=runner_env)
@@ -205,7 +205,7 @@ def test_self_compaction_waits_for_turn_and_preserves_followup(
     recall_marker = f"{followup_marker}_RECALL"
     summary_marker = f"SUMMARY_{marker}"
     fact = "The vault code is amber-orchid-73."
-    tool_name = "mcp__omnigent__sys_session_compact"
+    tool_name = "mcp__pantheon__sys_session_compact"
     configure_mock_llm(
         mock_url,
         [
@@ -255,7 +255,7 @@ def test_self_compaction_waits_for_turn_and_preserves_followup(
             base_url=stack.base_url,
             trust_env=False,
             timeout=60,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         stack.start_runner(env=runner_env)

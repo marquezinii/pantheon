@@ -10,7 +10,7 @@ routes to the in-app "Resume on a machine" picker — the same bind + launch pat
 This drives the REAL liveness path: it imports a genuine transcript through the
 public ``POST /v1/imports`` API and never stubs ``/health`` or the session
 snapshot. The only stubs are the host-side wire the harness can't provide (it
-spawns no ``omnigent host`` daemon): the hosts list reports one online host, the
+spawns no ``pantheon host`` daemon): the hosts list reports one online host, the
 filesystem pre-flight lists empty, and the runner launch records its body.
 """
 
@@ -94,8 +94,8 @@ def test_imported_session_resumes_onto_chosen_local_host(
     page.route(f"**/v1/hosts/{_HOST_ID}/runners", handle_runners)
 
     # Import a genuine transcript through the public API. The route stamps the
-    # ``omnigent.import.source`` label and leaves the session host-less — the
-    # exact state a real ``omnigent import`` produces.
+    # ``pantheon.import.source`` label and leaves the session host-less — the
+    # exact state a real ``pantheon import`` produces.
     resp = httpx.post(
         f"{base_url}/v1/imports",
         json={

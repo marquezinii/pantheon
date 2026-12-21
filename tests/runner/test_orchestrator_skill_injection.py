@@ -1,10 +1,10 @@
-"""Tests for ``build-omnigent`` skill injection into native agent bundles.
+"""Tests for ``build-pantheon`` skill injection into native agent bundles.
 
 The injector resolved its source path by counting ``.parent``s off its own
 module file. Moving the module one package deeper left the count stale, so
 the source directory did not exist and the ``not source.is_dir()`` guard
 returned on every call — silently injecting nothing for every
-``omnigent claude`` / ``omnigent codex`` user.
+``pantheon claude`` / ``pantheon codex`` user.
 
 These tests pin the observable outcome (the skill lands in the bundle and
 the Codex consumer resolves it) rather than the path expression, so the
@@ -17,23 +17,23 @@ from pathlib import Path
 
 import pytest
 
-import omnigent
-from omnigent.inner.codex_executor import codex_skill_sources, select_codex_skill_dirs
-from omnigent.runner.native.orchestration import (
+import pantheon
+from pantheon.inner.codex_executor import codex_skill_sources, select_codex_skill_dirs
+from pantheon.runner.native.orchestration import (
     _ensure_orchestrator_skills_in_bundle,
 )
 
-SKILL_NAME = "build-omnigent"
+SKILL_NAME = "build-pantheon"
 
 
 def test_skill_source_lives_in_the_installed_package() -> None:
     """The canonical source directory ships inside the package."""
-    source = Path(omnigent.__file__).resolve().parent / "onboarding" / "agent" / "skills"
+    source = Path(pantheon.__file__).resolve().parent / "onboarding" / "agent" / "skills"
     assert (source / SKILL_NAME / "SKILL.md").is_file()
 
 
 def test_injects_skill_into_empty_bundle(tmp_path: Path) -> None:
-    """A bare bundle gets a usable ``skills/build-omnigent`` with content."""
+    """A bare bundle gets a usable ``skills/build-pantheon`` with content."""
     _ensure_orchestrator_skills_in_bundle(tmp_path, None)
 
     target = tmp_path / "skills" / SKILL_NAME
@@ -70,7 +70,7 @@ def test_native_workflow_skills_require_server_flag_and_journal_tools(
     tmp_path: Path, workflows_enabled: bool, disabled_by: str
 ) -> None:
     """Native workflow instructions must agree with the tools advertised by the server."""
-    from omnigent.spec.types import AgentSpec, ToolGroupsConfig
+    from pantheon.spec.types import AgentSpec, ToolGroupsConfig
 
     # Memory is off so that only the workflow skills vary; the memory skill has its own test.
     with_journal, without = tmp_path / "with", tmp_path / "without"
@@ -121,8 +121,8 @@ def test_native_space_skill_follows_the_space_tools(
     tmp_path: Path, workflows_enabled: bool
 ) -> None:
     """The space skill comes with the space tools, whatever the workflow flag says."""
-    from omnigent.automations_availability import without_space_tools
-    from omnigent.spec.types import AgentSpec, ToolGroupsConfig
+    from pantheon.automations_availability import without_space_tools
+    from pantheon.spec.types import AgentSpec, ToolGroupsConfig
 
     with_spaces, without = tmp_path / "with", tmp_path / "without"
     spec = AgentSpec(spec_version=1, tool_groups=ToolGroupsConfig(journal=False, memory=False))
@@ -146,7 +146,7 @@ def test_native_memory_skill_follows_only_the_memory_tool_group(
     tmp_path: Path, workflows_enabled: bool, memory_on: bool
 ) -> None:
     """``import-memory`` is linked only when the memory group is on, never by workflows."""
-    from omnigent.spec.types import AgentSpec, ToolGroupsConfig
+    from pantheon.spec.types import AgentSpec, ToolGroupsConfig
 
     spec = AgentSpec(spec_version=1, tool_groups=ToolGroupsConfig(journal=False, memory=memory_on))
     _ensure_orchestrator_skills_in_bundle(tmp_path, spec, workflows_enabled=workflows_enabled)
@@ -161,7 +161,7 @@ def test_native_orchestrator_skill_requires_flag_and_scheduled_tasks_group(
     tmp_path: Path, scheduled_tasks_on: bool, session_triggers_enabled: bool
 ) -> None:
     """``orchestrator`` is linked only when session_triggers and scheduled_tasks are both on."""
-    from omnigent.spec.types import AgentSpec, ToolGroupsConfig
+    from pantheon.spec.types import AgentSpec, ToolGroupsConfig
 
     spec = AgentSpec(
         spec_version=1,
@@ -183,7 +183,7 @@ def test_native_orchestrator_skill_requires_flag_and_scheduled_tasks_group(
 
 def test_native_setup_project_skill_follows_only_the_session_s_own_offer(tmp_path: Path) -> None:
     """``setup-project`` is linked only while the session's init offers it, e.g. to a Lead."""
-    from omnigent.spec.types import AgentSpec, ToolGroupsConfig
+    from pantheon.spec.types import AgentSpec, ToolGroupsConfig
 
     spec = AgentSpec(
         spec_version=1,
@@ -198,9 +198,9 @@ def test_native_setup_project_skill_follows_only_the_session_s_own_offer(tmp_pat
 
 def test_a_disabled_orchestrator_skill_leaves_the_persistent_codex_home(tmp_path: Path) -> None:
     """A Codex home kept across launches loses the framework link, not a user's skill."""
-    from omnigent.inner.codex_executor import populate_codex_skills_from_bundle
-    from omnigent.runner.native.orchestration import _drop_disabled_framework_skill_links
-    from omnigent.spec.types import AgentSpec, ToolGroupsConfig
+    from pantheon.inner.codex_executor import populate_codex_skills_from_bundle
+    from pantheon.runner.native.orchestration import _drop_disabled_framework_skill_links
+    from pantheon.spec.types import AgentSpec, ToolGroupsConfig
 
     spec = AgentSpec(
         spec_version=1,

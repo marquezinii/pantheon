@@ -5,7 +5,7 @@ import { createStoredChoicePreference } from "@/lib/storedChoicePreference";
 
 import { COMMENTS_SORT_IDS, type CommentsSort } from "./pullRequestCommentsModel";
 
-export const COMMENTS_ORDER_STORAGE_KEY = "omnigent:pull-request-comments-order";
+export const COMMENTS_ORDER_STORAGE_KEY = "pantheon:pull-request-comments-order";
 
 export const commentsOrderPreference = createStoredChoicePreference<CommentsSort>(
   COMMENTS_ORDER_STORAGE_KEY,

@@ -7,8 +7,8 @@ import threading
 
 import pytest
 
-from omnigent.runner import gh_call_tally, github_resource
-from omnigent.runner.gh_call_tally import TALLY_ENV, TALLY_LOG_SECONDS, GhCallTally
+from pantheon.runner import gh_call_tally, github_resource
+from pantheon.runner.gh_call_tally import TALLY_ENV, TALLY_LOG_SECONDS, GhCallTally
 
 
 @pytest.mark.parametrize(

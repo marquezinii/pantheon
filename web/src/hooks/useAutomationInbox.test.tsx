@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { FALLBACK_SERVER_INFO } from "@/lib/capabilities";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { basenamedRouting, RoutingProvider } from "@/lib/routing";
 import { listAutomationFailures } from "@/lib/scheduledTasksApi";
 import { useAutomationInbox } from "./useAutomationInbox";
@@ -36,13 +36,13 @@ beforeEach(() => {
   viewer = "alice";
   supported = true;
   mountPath = "/mount-a";
-  setOmnigentHostConfig({ serverIdentity: "server-a" });
+  setPantheonHostConfig({ serverIdentity: "server-a" });
   vi.mocked(listAutomationFailures).mockReset().mockResolvedValue({ data: [], nextCursor: null });
 });
 afterEach(() => {
   cleanup();
   client.clear();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 it("continues across empty task pages and hides only the read occurrence", async () => {
@@ -85,7 +85,7 @@ it.each(["viewer", "backend", "mount"])(
     await waitFor(() => expect(result.current.items).toHaveLength(1));
     vi.mocked(listAutomationFailures).mockResolvedValue({ data: [], nextCursor: null });
     if (changedScope === "viewer") viewer = "bob";
-    else if (changedScope === "backend") setOmnigentHostConfig({ serverIdentity: "server-b" });
+    else if (changedScope === "backend") setPantheonHostConfig({ serverIdentity: "server-b" });
     else mountPath = "/mount-b";
     rerender();
     expect(result.current.items).toEqual([]);

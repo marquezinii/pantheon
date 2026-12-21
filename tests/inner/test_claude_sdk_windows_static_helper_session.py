@@ -13,8 +13,8 @@ import httpx
 import pytest
 import uvicorn
 
-from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-from omnigent.inner.executor import ExecutorError, TurnComplete
+from pantheon.inner.claude_sdk_executor import ClaudeSDKExecutor
+from pantheon.inner.executor import ExecutorError, TurnComplete
 from tests._helpers.live_server import reserve_port
 from tests._helpers.polling import poll_until_async
 from tests.server.integration.mock_llm_server import app as mock_gateway

@@ -89,7 +89,7 @@ async def _drive_codex_effort_prelaunch(base_url: str, session_id: str) -> None:
         browser = await pw.chromium.launch()
         # Explicit context so the `finally` can close IT before the browser —
         # closing only the browser can drop an in-flight video recording
-        # (OMNIGENT_E2E_RECORD_DIR) on the floor as a 0-byte file.
+        # (PANTHEON_E2E_RECORD_DIR) on the floor as a 0-byte file.
         context = await browser.new_context()
         page = await context.new_page()
         try:
@@ -128,7 +128,7 @@ async def _drive_codex_effort_prelaunch(base_url: str, session_id: str) -> None:
             )
             await page.add_init_script(
                 f"""window.localStorage.setItem(
-                    "omnigent:recent-workspaces",
+                    "pantheon:recent-workspaces",
                     JSON.stringify({{ {_HOST_ID}: ["/work/repo"] }})
                 );"""
             )

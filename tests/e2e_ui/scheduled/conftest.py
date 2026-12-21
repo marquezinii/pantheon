@@ -21,7 +21,7 @@ def automations_v2_server(
     built_spa: None,
     automations_v2_server_dir: Path,
 ) -> Iterator[str]:
-    """Run a server with ``OMNIGENT_FEATURES=automations_v2`` and yield its URL.
+    """Run a server with ``PANTHEON_FEATURES=automations_v2`` and yield its URL.
 
     Tests that need an online host attach one explicitly. Run now only records
     a run, so a short poll keeps the wait for it to start brief.
@@ -32,9 +32,9 @@ def automations_v2_server(
     with isolated_local_server(
         server_dir,
         env={
-            "OMNIGENT_CONFIG": str(config_path),
-            "OMNIGENT_FEATURES": "automations_v2",
-            "OMNIGENT_WEB_UI_DIST": str(_BUILD_OUTPUT),
+            "PANTHEON_CONFIG": str(config_path),
+            "PANTHEON_FEATURES": "automations_v2",
+            "PANTHEON_WEB_UI_DIST": str(_BUILD_OUTPUT),
             "PYTHONPATH": server_pythonpath(_REPO_ROOT),
         },
         executable=server_executable(),

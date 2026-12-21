@@ -27,7 +27,7 @@ def _sandbox_source(chat: ChatSessionContract) -> list[dict[str, Any]]:
         title="Delivery checkout improvements",
         host_id="source-sandbox",
         workspace="/workspace",
-        labels={"omnigent.sandbox.repo": " ".join(_REPOSITORIES)},
+        labels={"pantheon.sandbox.repo": " ".join(_REPOSITORIES)},
     )
     chat.set_items(
         [
@@ -143,7 +143,7 @@ def _sandbox_source(chat: ChatSessionContract) -> list[dict[str, Any]]:
         body = request.post_data_json
         requests.append(body)
         fork.update_session(
-            labels={"omnigent.sandbox.repo": " ".join(body.get("workspaces") or [])}
+            labels={"pantheon.sandbox.repo": " ".join(body.get("workspaces") or [])}
         )
         return {"id": _FORK_ID}
 

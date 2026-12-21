@@ -121,7 +121,7 @@ describe("outboundSessionMessage", () => {
     ["no-output", "unconfirmed"],
     ["output-error", "unconfirmed"],
   ] as const)("treats a %s call without a result as %s", (state, status) => {
-    const item = toolCall("mcp__omnigent__sys_session_message", MESSAGE_ARGS, null, state);
+    const item = toolCall("mcp__pantheon__sys_session_message", MESSAGE_ARGS, null, state);
     expect(outboundSessionMessage(item)?.status).toBe(status);
   });
 

@@ -10,8 +10,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.claude_native import mcp_controls
-from omnigent.harnesses.claude_native.mcp_controls import (
+from pantheon.harnesses.claude_native import mcp_controls
+from pantheon.harnesses.claude_native.mcp_controls import (
     McpCommandUnconfirmed,
     McpServerNameInvalid,
     claude_project_config_key,
@@ -175,8 +175,8 @@ def test_disabled_servers_are_read_for_the_launch_project(
     home.mkdir()
     workspace = _git_checkout(tmp_path / "repo") / "sub"
     workspace.mkdir()
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir(mode=0o700)
     # No launch context: the state is unknown, not empty.

@@ -12,11 +12,11 @@ from typing import cast
 
 import pytest
 
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.harnesses.codex_native.app_server import (
     _STDERR_CHUNK_LIMIT,
     CodexNativeAppServer,
 )
-from omnigent.harnesses.codex_native.bridge import read_certificate_failure
+from pantheon.harnesses.codex_native.bridge import read_certificate_failure
 
 
 @pytest.fixture

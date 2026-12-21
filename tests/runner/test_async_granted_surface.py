@@ -9,9 +9,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.inner.datamodel import OSEnvSpec
-from omnigent.runner import tool_dispatch
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from pantheon.inner.datamodel import OSEnvSpec
+from pantheon.runner import tool_dispatch
+from pantheon.spec.types import AgentSpec, ExecutorSpec
 
 pytestmark = pytest.mark.asyncio
 
@@ -188,7 +188,7 @@ async def test_native_harness_refuses_sys_os_tools_on_every_path(
         spec_version=1,
         async_enabled=True,
         os_env=os_env,
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": harness}),
     )
 
     direct = json.loads(
@@ -228,8 +228,8 @@ async def test_granted_tool_names_follow_a_routing_flip(monkeypatch: pytest.Monk
     ``sys_advise_models`` is granted only while routing answers, so a cached
     surface from before a flip would refuse the advisor call it now advertises.
     """
-    from omnigent.runtime import _globals, set_remote_routing_available
-    from omnigent.runtime.caps import RuntimeCaps
+    from pantheon.runtime import _globals, set_remote_routing_available
+    from pantheon.runtime.caps import RuntimeCaps
 
     monkeypatch.setattr(_globals, "_caps", RuntimeCaps())
     spec = AgentSpec(spec_version=1, spawn=True)
@@ -261,7 +261,7 @@ async def test_native_override_on_os_env_spec_refuses_sys_os_tools(
         spec_version=1,
         async_enabled=True,
         os_env=OSEnvSpec(),
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "claude-sdk"}),
     )
 
     direct = json.loads(
@@ -303,7 +303,7 @@ async def test_sdk_override_on_native_spec_refuses_sys_os_tools(
     spec = AgentSpec(
         spec_version=1,
         async_enabled=True,
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "claude-native"}),
     )
 
     direct = json.loads(
@@ -335,8 +335,8 @@ async def test_surface_probe_does_not_fork_the_working_tree(
     os_env_option: str,
 ) -> None:
     """Metadata probes never construct an environment, even for fork/scratch specs."""
-    from omnigent.inner import os_env as os_env_mod
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner import os_env as os_env_mod
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     create_env = Mock(side_effect=AssertionError("metadata must not construct an OS environment"))
     monkeypatch.setattr(os_env_mod, "create_os_environment", create_env)

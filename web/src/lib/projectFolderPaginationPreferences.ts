@@ -3,10 +3,10 @@
 
 import { createStoredPreference } from "./storedChoicePreference";
 
-export const PROJECT_FOLDER_COLLAPSE_STORAGE_KEY = "omnigent:project-folder-collapse";
-export const PROJECT_FOLDER_PAGE_SIZE_STORAGE_KEY = "omnigent:project-folder-page-size";
+export const PROJECT_FOLDER_COLLAPSE_STORAGE_KEY = "pantheon:project-folder-collapse";
+export const PROJECT_FOLDER_PAGE_SIZE_STORAGE_KEY = "pantheon:project-folder-page-size";
 // Earlier builds stored "all" here to list every session in a folder.
-const LEGACY_PAGINATION_STORAGE_KEY = "omnigent:project-folder-pagination";
+const LEGACY_PAGINATION_STORAGE_KEY = "pantheon:project-folder-pagination";
 
 export const DEFAULT_PROJECT_FOLDER_COLLAPSE = true;
 

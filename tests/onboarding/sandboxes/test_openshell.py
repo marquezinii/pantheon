@@ -1,4 +1,4 @@
-"""Tests for :mod:`omnigent.onboarding.sandboxes.openshell`."""
+"""Tests for :mod:`pantheon.onboarding.sandboxes.openshell`."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from typing import Any
 import click
 import pytest
 
-from omnigent.onboarding.sandboxes.base import DEFAULT_HOST_IMAGE, SandboxGoneError
-from omnigent.onboarding.sandboxes.openshell import (
+from pantheon.onboarding.sandboxes.base import DEFAULT_HOST_IMAGE, SandboxGoneError
+from pantheon.onboarding.sandboxes.openshell import (
     _PUT_CHUNK_BYTES,
     HOST_IMAGE_ENV_VAR,
     SANDBOX_ENV_PASSTHROUGH_ENV_VAR,
@@ -228,7 +228,7 @@ def test_run_background_uses_exec_background(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(launcher, "_openshell", lambda: fake)
 
     result = launcher.run_background(
-        "sb-1", "ENV=val omnigent host --server https://s", log_path="/tmp/host.log"
+        "sb-1", "ENV=val pantheon host --server https://s", log_path="/tmp/host.log"
     )
 
     assert result.returncode == 0
@@ -236,7 +236,7 @@ def test_run_background_uses_exec_background(monkeypatch: pytest.MonkeyPatch) ->
     [(name, command)] = fake.background_calls
     assert name == "sb-1"
     assert command[:2] == ["bash", "-lc"]
-    assert "omnigent host --server https://s" in command[2]
+    assert "pantheon host --server https://s" in command[2]
     assert ">> /tmp/host.log 2>&1 < /dev/null" in command[2]
     assert fake.exec_calls == []
 
@@ -471,7 +471,7 @@ def test_exec_foreground_returns_exit_code(monkeypatch: pytest.MonkeyPatch) -> N
     launcher = OpenShellSandboxLauncher()
     monkeypatch.setattr(launcher, "_openshell", lambda: fake)
 
-    rc = launcher.exec_foreground("sb-1", "omnigent host --server https://s")
+    rc = launcher.exec_foreground("sb-1", "pantheon host --server https://s")
 
     assert rc == 0
     [(name, command)] = fake.foreground_calls
@@ -481,7 +481,7 @@ def test_exec_foreground_returns_exit_code(monkeypatch: pytest.MonkeyPatch) -> N
     # (fails closed if it already exists) so /tmp can't be pre-seeded.
     assert command[2].startswith("mkdir -m 700 /tmp/oa-foreground-")
     assert "echo $$ > /tmp/oa-foreground-" in command[2] and "/pid" in command[2]
-    assert "exec omnigent host --server https://s" in command[2]
+    assert "exec pantheon host --server https://s" in command[2]
     # A normal exit cleans up the run dir so it isn't orphaned in /tmp.
     assert len(fake.exec_calls) == 1
     cleanup = fake.exec_calls[0][1]
@@ -496,7 +496,7 @@ def test_exec_foreground_ctrl_c_kills_remote(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(launcher, "_openshell", lambda: fake)
 
     with pytest.raises(KeyboardInterrupt):
-        launcher.exec_foreground("sb-1", "omnigent host --server https://s")
+        launcher.exec_foreground("sb-1", "pantheon host --server https://s")
 
     # The interrupt handler signals only a numeric pid read back from the
     # private pidfile, then drops the dir.
@@ -765,7 +765,7 @@ def test_client_execute_pins_sandbox_home(sdk: _SDKState) -> None:
     Execs run with cwd + ``$HOME`` set to the non-root sandbox user's home.
 
     OpenShell runs as the ``sandbox`` user; without this the host image's
-    ``/root`` cwd/home is unreadable to it and ``omnigent host`` crashes.
+    ``/root`` cwd/home is unreadable to it and ``pantheon host`` crashes.
     """
     client = _OpenShellClient()
 
@@ -847,7 +847,7 @@ def test_client_connect_error_raises(sdk: _SDKState) -> None:
 
 
 def test_launcher_workspace_from_env(sdk: _SDKState, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Workspace resolves from ``OMNIGENT_OPENSHELL_WORKSPACE`` when not explicit."""
+    """Workspace resolves from ``PANTHEON_OPENSHELL_WORKSPACE`` when not explicit."""
     monkeypatch.setenv(WORKSPACE_ENV_VAR, "team-alpha")
     launcher = OpenShellSandboxLauncher()
     assert launcher._workspace == "team-alpha"

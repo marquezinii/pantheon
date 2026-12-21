@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useCallback, useSyncExternalStore } from "react";
-import { getOmnigentPollIntervals } from "@/lib/host";
+import { getPantheonPollIntervals } from "@/lib/host";
 import { authenticatedFetch } from "@/lib/identity";
 import { setSessionParent } from "@/lib/sessionHost";
 import { isTempConvId } from "@/lib/tempConversationId";
@@ -16,7 +16,7 @@ export const MAX_TREE_DEPTH = 3;
 /**
  * Optional staleness-floor poll for every child list in the Agents rail's tree,
  * in both its list and graph views, behind the watch-set push. An embedding host
- * can set it via OmnigentHostConfig; absent that (standalone, or the value unset)
+ * can set it via PantheonHostConfig; absent that (standalone, or the value unset)
  * no interval is passed and pushes alone apply.
  */
 export function treePollArgs(): [] | [number] {
@@ -26,7 +26,7 @@ export function treePollArgs(): [] | [number] {
 
 /** {@link treePollArgs} as one value, for a call that passes further arguments. */
 export function treePollMs(): number | undefined {
-  const seconds = getOmnigentPollIntervals()?.childSessions;
+  const seconds = getPantheonPollIntervals()?.childSessions;
   return seconds && seconds > 0 ? seconds * 1000 : undefined;
 }
 

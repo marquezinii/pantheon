@@ -50,7 +50,7 @@ export function withTicketFilters(
 
 /** The saved choice's key for one viewer on one project. */
 export function ticketFilterStorageKey(projectId: string, viewerId: string): string {
-  return `omnigent.factoryBoard.ticketFilters.${viewerId}.${projectId}`;
+  return `pantheon.factoryBoard.ticketFilters.${viewerId}.${projectId}`;
 }
 
 /** The saved choice under *storageKey*; none when there's no key or the saved value is unreadable. */

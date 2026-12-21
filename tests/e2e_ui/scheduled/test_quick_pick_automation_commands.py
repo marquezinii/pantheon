@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from playwright.sync_api import Page, expect
 
-from omnigent.db.utils import builtin_agent_id
-from omnigent.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
+from pantheon.db.utils import builtin_agent_id
+from pantheon.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
 from tests._helpers.polling import poll_until
 from tests.e2e_ui._quick_pick_palette import enable_quick_pick_palette, run_palette_command
 from tests.e2e_ui.scheduled.test_scheduled_tasks_page import _create_task, _open_automations_page

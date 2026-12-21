@@ -15,7 +15,7 @@ schema. Ordinary ORM comment queries still omit the column in this release.
 ## Deployment order
 
 1. Merge and release this schema-only change first. Run the normal database
-   migration deployment (`omnigent debug db-upgrade <database-uri>`) and verify
+   migration deployment (`pantheon debug db-upgrade <database-uri>`) and verify
    the database reached `f9b3e6c2a401`. Database startup also runs this chain.
 2. Deploy the reader-compatibility application to every server and runner that
    reads these databases. It maps the column, excludes anchored rows from legacy

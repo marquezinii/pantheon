@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.e2e import test_runner_tunnel_mid_turn_reconnect_grace_e2e as rig
 from tests.e2e.conftest import lookup_agent_id, register_inline_agent
 
@@ -23,7 +23,7 @@ _READ_OUTAGE_BOOTSTRAP = """
 import sys
 from pathlib import Path
 
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 fault_file = Path(sys.argv.pop(1))
 del sys.argv[1:5]
@@ -39,7 +39,7 @@ for name in ('get_conversation', 'get_runner_liveness'):
     setattr(SqlAlchemyConversationStore, name,
             unavailable_when_armed(getattr(SqlAlchemyConversationStore, name)))
 
-from omnigent.cli import main
+from pantheon.cli import main
 main()
 """
 

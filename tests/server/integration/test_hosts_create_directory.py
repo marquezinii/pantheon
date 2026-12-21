@@ -22,7 +22,7 @@ from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.host.frames import (
+from pantheon.host.frames import (
     CAP_CLONE_REPOSITORY,
     HostCloneRepositoryFrame,
     HostCloneRepositoryResultFrame,
@@ -32,14 +32,14 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes import hosts as hosts_routes
-from omnigent.server.routes.host_tunnel import create_host_tunnel_router
-from omnigent.server.routes.hosts import create_hosts_router
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes import hosts as hosts_routes
+from pantheon.server.routes.host_tunnel import create_host_tunnel_router
+from pantheon.server.routes.hosts import create_hosts_router
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.host_store import HostStore
 from tests.server.helpers import websocket_scope as _websocket_scope
 
 # Same liveness-race flake guard as test_hosts_filesystem.py: the mock

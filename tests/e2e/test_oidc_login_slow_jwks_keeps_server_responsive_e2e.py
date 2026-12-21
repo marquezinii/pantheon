@@ -73,7 +73,7 @@ async def _serve_noting_loop_thread(self, *args, **kwargs):
 
 uvicorn.server.Server.serve = _serve_noting_loop_thread
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -195,15 +195,15 @@ def test_an_oidc_sign_in_with_a_slow_jwks_keeps_other_requests_fast(tmp_path: Pa
             server_bootstrap=_JWKS_FETCH_THREADS_BOOTSTRAP,
             server_env={
                 "E2E_JWKS_FETCH_HITS_FILE": str(hits_file),
-                "OMNIGENT_AUTH_PROVIDER": "oidc",
-                "OMNIGENT_OIDC_ISSUER": idp.url,
-                "OMNIGENT_OIDC_CLIENT_ID": _CLIENT_ID,
-                "OMNIGENT_OIDC_CLIENT_SECRET": "e2e-secret",
-                "OMNIGENT_OIDC_REDIRECT_URI": "http://127.0.0.1/auth/callback",
-                "OMNIGENT_OIDC_COOKIE_SECRET": secrets.token_hex(32),
-                "OMNIGENT_OIDC_AUTHORIZATION_ENDPOINT": f"{idp.url}/authorize",
-                "OMNIGENT_OIDC_TOKEN_ENDPOINT": f"{idp.url}/token",
-                "OMNIGENT_OIDC_JWKS_URI": f"{idp.url}/jwks",
+                "PANTHEON_AUTH_PROVIDER": "oidc",
+                "PANTHEON_OIDC_ISSUER": idp.url,
+                "PANTHEON_OIDC_CLIENT_ID": _CLIENT_ID,
+                "PANTHEON_OIDC_CLIENT_SECRET": "e2e-secret",
+                "PANTHEON_OIDC_REDIRECT_URI": "http://127.0.0.1/auth/callback",
+                "PANTHEON_OIDC_COOKIE_SECRET": secrets.token_hex(32),
+                "PANTHEON_OIDC_AUTHORIZATION_ENDPOINT": f"{idp.url}/authorize",
+                "PANTHEON_OIDC_TOKEN_ENDPOINT": f"{idp.url}/token",
+                "PANTHEON_OIDC_JWKS_URI": f"{idp.url}/jwks",
             },
             server_cwd=_REPO,
             health_timeout=300,

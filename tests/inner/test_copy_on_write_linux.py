@@ -13,16 +13,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec, WritePathSpec
-from omnigent.inner.os_env import create_os_environment
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.runner.tool_dispatch import _execute_os_env_tool, _execute_terminal_tool
-from omnigent.sandbox.copy_on_write import (
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec, WritePathSpec
+from pantheon.inner.os_env import create_os_environment
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.runner.tool_dispatch import _execute_os_env_tool, _execute_terminal_tool
+from pantheon.sandbox.copy_on_write import (
     SHARED_ENVIRONMENT_VAR,
     CopyOnWriteEnvironment,
     export_shared_environment,
 )
-from omnigent.terminals.registry import TerminalRegistry
+from pantheon.terminals.registry import TerminalRegistry
 
 pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Linux OverlayFS required")
 
@@ -31,7 +31,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "linux", reason="Linux OverlayFS
 def cow_spec(tmp_path: Path):
     bwrap = shutil.which("bwrap")
     if not bwrap or "--tmp-overlay" not in subprocess.check_output([bwrap, "--help"], text=True):
-        if os.environ.get("OMNIGENT_TEST_REQUIRE_COW"):
+        if os.environ.get("PANTHEON_TEST_REQUIRE_COW"):
             pytest.fail("Bubblewrap 0.11+ required")
         pytest.skip("Bubblewrap 0.11+ required")
     deps = tmp_path / "dependencies"
@@ -58,7 +58,7 @@ def cow_spec(tmp_path: Path):
     try:
         probe.prepare_sandbox(probe.sandbox)
     except OSError as exc:
-        if os.environ.get("OMNIGENT_TEST_REQUIRE_COW"):
+        if os.environ.get("PANTHEON_TEST_REQUIRE_COW"):
             raise
         pytest.skip(str(exc))
     finally:

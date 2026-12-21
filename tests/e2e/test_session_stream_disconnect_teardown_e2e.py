@@ -66,7 +66,7 @@ def _load_and_record(self):
 uvicorn.Config.__init__ = _with_http
 uvicorn.Config.load = _load_and_record
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -157,7 +157,7 @@ def _alice_idle(idle: bool) -> Callable[[str, dict[str, Any]], bool]:
 
 @contextmanager
 def _server(tmp_path: Path, serving: str) -> Iterator[tuple[str, Path | None]]:
-    env: dict[str, str | None] = {"OMNIGENT_LOCAL_SINGLE_USER": "0"}
+    env: dict[str, str | None] = {"PANTHEON_LOCAL_SINGLE_USER": "0"}
     if serving == "two-process":
         # The plane pair's Unix sockets live under the data dir, and a socket
         # path must stay under 108 bytes, so give this server a short root.

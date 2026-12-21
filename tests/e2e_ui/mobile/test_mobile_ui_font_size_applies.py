@@ -4,7 +4,7 @@ On a phone-sized viewport the Settings > Appearance "Interface font size"
 stepper persists the chosen px value, but the visible UI never changes size.
 
 The stepper (``UiFontSizeControl`` in ``pages/SettingsPage.tsx``) writes the
-choice to ``localStorage["omnigent:ui-font-size"]`` and sets
+choice to ``localStorage["pantheon:ui-font-size"]`` and sets
 ``--desktop-ui-font-size`` on ``<html>`` (``lib/uiFontPreferences.ts``). In
 ``index.css`` the typography mapping that reads that variable is gated
 ``@media (width >= 1181px)``; without a fix the ``@media (width < 1181px)``
@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from playwright.sync_api import Page, ViewportSize, expect
 
-STORAGE_KEY = "omnigent:ui-font-size"
+STORAGE_KEY = "pantheon:ui-font-size"
 GROUP_NAME = "Interface font size"
 
 # Phone-sized viewport: comfortably below the 1181px breakpoint where

@@ -103,7 +103,7 @@ describe("VegaLiteChart", () => {
       // A root style write that leaves the colors alone keeps the drawn chart.
       const drawnTitle = axisTitle();
       await act(async () => {
-        scopeRoot.style.setProperty("--omnigent-native-top-bar", "20px");
+        scopeRoot.style.setProperty("--pantheon-native-top-bar", "20px");
       });
       expect(axisTitle()).toBe(drawnTitle);
       expect(drawnTitle?.isConnected).toBe(true);

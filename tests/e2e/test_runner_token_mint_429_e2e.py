@@ -211,7 +211,7 @@ class _MintLimitingProxy:
 
 def _runner_log_tail(host_home: Path) -> str:
     """Return the tail of the host-launched runners' logs, for failure messages."""
-    logs = sorted((host_home / ".omnigent" / "logs" / "runner").glob("runner-*.log"))
+    logs = sorted((host_home / ".pantheon" / "logs" / "runner").glob("runner-*.log"))
     return "\n".join(f"--- {log.name}\n{log.read_text(errors='replace')[-3000:]}" for log in logs)
 
 

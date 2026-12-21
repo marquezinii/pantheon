@@ -10,7 +10,7 @@ prompt_toolkit's ``Unhandled exception in event loop`` /
 ``Press ENTER to continue...`` pause.
 
 The fault is injected with a transparent TCP proxy between the REPL and
-the Omnigent server that aborts exactly ONE connection: the first one
+the Pantheon server that aborts exactly ONE connection: the first one
 carrying an elicitation ``/resolve`` request, before any response bytes
 are sent. Every other request (including a retry of the same resolve)
 passes through untouched — the server and runner stay healthy the whole
@@ -37,7 +37,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests.e2e.conftest import configure_mock_llm, find_free_port, reset_mock_llm
 
 pexpect = pytest.importorskip("pexpect")
@@ -61,7 +61,7 @@ def _strip_ansi(text: str) -> str:
 class _FaultProxy:
     """Transparent TCP proxy that aborts ONE elicitation-resolve request.
 
-    Forwards all bytes between clients and the upstream Omnigent server.
+    Forwards all bytes between clients and the upstream Pantheon server.
     The first client connection whose bytes carry an elicitation
     ``/resolve`` HTTP request is aborted (RST, no response) — a transient
     transport interruption exactly at the verdict POST. Everything else,
@@ -190,7 +190,7 @@ def proxied_gated_session(
     """Boot server + runner with the always-ask agent, create a session,
     and put a one-shot fault proxy in front of the server.
     """
-    from omnigent.chat import _start_local_server, _stop_local_server, _wait_for_server
+    from pantheon.chat import _start_local_server, _stop_local_server, _wait_for_server
 
     reset_mock_llm(mock_llm_server_url)
     # The always-ask policy gates the turn BEFORE the LLM; once the
@@ -203,7 +203,7 @@ def proxied_gated_session(
     }
     os.environ["OPENAI_API_KEY"] = "mock-key"
     os.environ["OPENAI_BASE_URL"] = f"{mock_llm_server_url}/v1"
-    # The spawned server + runner import omnigent from the worktree, and
+    # The spawned server + runner import pantheon from the worktree, and
     # loopback traffic must bypass any ambient corporate proxy.
     existing_pp = os.environ.get("PYTHONPATH", "")
     os.environ["PYTHONPATH"] = (
@@ -233,7 +233,7 @@ def proxied_gated_session(
             resp = client.post(
                 "/v1/sessions",
                 json={"agent_id": agent_id},
-                headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
             )
             resp.raise_for_status()
             session_id = str(resp.json()["id"])
@@ -273,8 +273,8 @@ def proxied_gated_session(
 
 
 def _build_repl_env(tmp_home: Path) -> dict[str, str]:
-    """Env for the spawned ``omnigent attach`` REPL (pure client)."""
-    from tests.e2e.omnigent._pexpect_harness import ensure_repl_test_theme_env
+    """Env for the spawned ``pantheon attach`` REPL (pure client)."""
+    from tests.e2e.pantheon._pexpect_harness import ensure_repl_test_theme_env
 
     sdk_paths = [
         str(_REPO_ROOT / "sdks" / "python-client"),
@@ -284,7 +284,7 @@ def _build_repl_env(tmp_home: Path) -> dict[str, str]:
     merged_pp = (
         os.pathsep.join([*sdk_paths, existing_pp]) if existing_pp else os.pathsep.join(sdk_paths)
     )
-    config_home = tmp_home / ".omnigent"
+    config_home = tmp_home / ".pantheon"
     config_home.mkdir(parents=True, exist_ok=True)
     (config_home / "config.yaml").write_text(
         "auto_open_conversation: false\ntui:\n  theme: dark\n",
@@ -293,9 +293,9 @@ def _build_repl_env(tmp_home: Path) -> dict[str, str]:
     env.update(
         {
             "HOME": str(tmp_home),
-            "OMNIGENT_CONFIG_HOME": str(config_home),
-            "OMNIGENT_SKIP_ONBOARD": "1",
-            "OMNIGENT_NO_UPDATE_CHECK": "1",
+            "PANTHEON_CONFIG_HOME": str(config_home),
+            "PANTHEON_SKIP_ONBOARD": "1",
+            "PANTHEON_NO_UPDATE_CHECK": "1",
             "PYTHONPATH": merged_pp,
             "TERM": "xterm-256color",
             "LINES": "40",
@@ -362,7 +362,7 @@ def test_repl_survives_transient_transport_error_on_elicitation_resolve(
         sys.executable,
         [
             "-m",
-            "omnigent.cli",
+            "pantheon.cli",
             "attach",
             sess.session_id,
             "--server",

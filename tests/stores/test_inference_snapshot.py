@@ -11,16 +11,16 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.compression import decode, encode
-from omnigent.db.db_models import (
+from pantheon.db.compression import decode, encode
+from pantheon.db.db_models import (
     SqlAgent,
     SqlConversation,
     SqlConversationMetadata,
     current_workspace_id,
 )
-from omnigent.entities import Conversation
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.entities import Conversation
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 @pytest.fixture(params=["conversation_store", "split_db_conversation_store"])
@@ -152,7 +152,7 @@ def test_oversized_snapshot_rejected_before_creating_rows(
 ) -> None:
     snapshot = {"catalog": random.Random(0).randbytes(100_000).hex()}
     assert len(encode(json.dumps(snapshot))) > 65_535
-    with pytest.raises(OmnigentError, match="compressed storage limit") as error:
+    with pytest.raises(PantheonError, match="compressed storage limit") as error:
         _create_session(store, bundled=bundled, snapshot=snapshot)
     assert error.value.code == ErrorCode.INVALID_INPUT
     for engine, model in [
@@ -175,7 +175,7 @@ def test_legacy_snapshot_reads_and_inherits_compression(
     raw = json.dumps(snapshot)
     with store._engine.begin() as connection:
         connection.execute(
-            sa.text("UPDATE omnigent_conversation_metadata SET inference_snapshot = :value"),
+            sa.text("UPDATE pantheon_conversation_metadata SET inference_snapshot = :value"),
             {"value": raw if as_text else raw.encode()},
         )
     fetched = store.get_conversation(source.id)
@@ -202,13 +202,13 @@ def test_oversized_legacy_snapshot_cannot_create_child_or_fork(
     raw = json.dumps({"catalog": random.Random(0).randbytes(100_000).hex()})
     with store._engine.begin() as connection:
         connection.execute(
-            sa.text("UPDATE omnigent_conversation_metadata SET inference_snapshot = :value"),
+            sa.text("UPDATE pantheon_conversation_metadata SET inference_snapshot = :value"),
             {"value": raw.encode()},
         )
     for bundled in (False, True):
-        with pytest.raises(OmnigentError, match="compressed storage limit"):
+        with pytest.raises(PantheonError, match="compressed storage limit"):
             _create_session(store, bundled=bundled, parent_id=source.id)
-    with pytest.raises(OmnigentError, match="compressed storage limit"):
+    with pytest.raises(PantheonError, match="compressed storage limit"):
         store.fork_conversation(source.id)
     with store._conv_engine.connect() as connection:
         assert connection.scalar(sa.select(sa.func.count()).select_from(SqlConversation)) == 1

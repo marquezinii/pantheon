@@ -12,30 +12,30 @@ import pytest_asyncio
 import sqlalchemy as sa
 from fastapi import FastAPI
 
-from omnigent.db.account_authority import account_authority_scope, current_account_user
-from omnigent.db.db_models import DEFAULT_WORKSPACE_ID, workspace_scope
-from omnigent.factory.beta import (
+from pantheon.db.account_authority import account_authority_scope, current_account_user
+from pantheon.db.db_models import DEFAULT_WORKSPACE_ID, workspace_scope
+from pantheon.factory.beta import (
     hooks,
     tools,
 )
-from omnigent.factory.beta import pr_metrics as metrics
-from omnigent.factory.beta.tools import BetaTool, BetaToolCall
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.runtime import FactoryRuntime, SessionTurnEnd
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.runner.identity import token_bound_runner_id
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import session_hooks
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ, UnifiedAuthProvider
-from omnigent.server.feature_flags import Feature, FeatureFlags, resolve_feature_flags
-from omnigent.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.factory.beta import pr_metrics as metrics
+from pantheon.factory.beta.tools import BetaTool, BetaToolCall
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.runtime import FactoryRuntime, SessionTurnEnd
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.runner.identity import token_bound_runner_id
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import session_hooks
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ, UnifiedAuthProvider
+from pantheon.server.feature_flags import Feature, FeatureFlags, resolve_feature_flags
+from pantheon.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests.budgets import budget
 from tests.server.helpers import create_test_session
 from tests.server.test_factory_tools_and_hooks import TOKEN, _rpc
@@ -87,7 +87,7 @@ def beta_app(
         artifact_store=artifacts,
         agent_cache=AgentCache(artifact_store=artifacts, cache_dir=tmp_path / "cache"),
         project_store=SqlAlchemyProjectStore(db_uri),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": features}),
+        feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": features}),
         project_access_provider=SqlProjectShareProvider(db_uri),
         plane=plane,
         **accounts,
@@ -253,7 +253,7 @@ async def test_with_no_listed_callbacks_nothing_joins(
 @pytest.fixture
 def marks(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Sessions marked by a test callback using a temporary document kind."""
-    from omnigent.factory.beta.kinds import DOC_KINDS, SESSION_ID, DocKind, Scope, key_format
+    from pantheon.factory.beta.kinds import DOC_KINDS, SESSION_ID, DocKind, Scope, key_format
 
     monkeypatch.setitem(
         DOC_KINDS,
@@ -294,7 +294,7 @@ async def test_hooks_joined_with_factory_off_write_once_it_turns_on(
     async with app.router.lifespan_context(app):
         await _turn_end(session_id, db_uri)
         assert marks == []
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
         await _turn_end(session_id, db_uri)
         assert marks == [session_id]
         assert app.state.factory.beta.get_doc(
@@ -415,7 +415,7 @@ async def test_turn_end_usage_follows_the_background_gate_after_startup(
     # Guards late enablement, user-context isolation and closed-callback SQL budgets.
     import sqlalchemy as sa
 
-    from omnigent.factory.beta import usage
+    from pantheon.factory.beta import usage
     from tests._helpers.statements import recorded_statements
 
     class PilotFlags(FeatureFlags):
@@ -457,7 +457,7 @@ async def test_turn_end_usage_follows_the_background_gate_after_startup(
     assert usage.telemetry(runtime.beta, project)["counts"].get("turn.ended", 0) == 0
 
     if not pilot:
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
     app.state.factory_background_gate = True
     for _ in range(2):
         with account_authority_scope(owner, None):
@@ -478,7 +478,7 @@ async def test_turn_end_usage_follows_the_background_gate_after_startup(
             assert session_hooks.flush_session_hooks(timeout=budget(5.0))
         assert statements == []
     assert usage.telemetry(runtime.beta, project)["counts"].get("turn.ended") == 1
-    app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+    app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": ""})
     with recorded_statements(engines=[sa.Engine]) as statements:
         session_hooks.notify_turn_end(conversation, None, "completed")
         assert session_hooks.flush_session_hooks(timeout=budget(5.0))
@@ -489,18 +489,18 @@ async def test_turn_end_usage_follows_the_background_gate_after_startup(
 @pytest.mark.parametrize("lead", [False, True], ids=["role", "lead"])
 async def test_role_working_state_survives_a_session_replacement(make: Any, lead: bool) -> None:
     # A real tool write and session-init envelope guard against losing work across role sessions.
-    from omnigent.factory.beta.tools import BetaToolProvider
-    from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-    from omnigent.factory.instructions import FactoryInstructionsProvider
-    from omnigent.runner.session_init_protocol import (
+    from pantheon.factory.beta.tools import BetaToolProvider
+    from pantheon.factory.identity_store import LEAD_IDENTITY_UUID
+    from pantheon.factory.instructions import FactoryInstructionsProvider
+    from pantheon.runner.session_init_protocol import (
         build_runner_session_init_payload,
         parse_runner_session_init_envelope,
     )
-    from omnigent.server.session_instructions import (
+    from pantheon.server.session_instructions import (
         register_session_instructions_provider,
         with_session_instructions,
     )
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
     app, _, project_id, old_id = await make("factory", opted_in=True)
     factory = app.state.factory
@@ -567,10 +567,10 @@ async def test_role_working_state_survives_a_session_replacement(make: Any, lead
 )
 async def test_working_state_guidance_limits_and_gates(make: Any, case: str) -> None:
     # The real-store grid guards clipping, closed-gate budgets and startup text during outages.
-    from omnigent.factory.beta.memory import WORKING_STATE_GUIDANCE_BYTES
-    from omnigent.factory.beta.tools import BetaToolProvider
-    from omnigent.factory.instructions import FactoryInstructionsProvider
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.factory.beta.memory import WORKING_STATE_GUIDANCE_BYTES
+    from pantheon.factory.beta.tools import BetaToolProvider
+    from pantheon.factory.instructions import FactoryInstructionsProvider
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
     from tests._helpers.statements import recorded_statements
 
     app, _, project_id, session_id = await make("factory", opted_in=True)
@@ -602,7 +602,7 @@ async def test_working_state_guidance_limits_and_gates(make: Any, case: str) -> 
         result = await tools.call(session, "memory_delete", {"path": "working-state"}, None)
         assert not result.get("isError"), result
     if case == "flag-off":
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": ""})
     if case == "non-factory":
         factory.settings.update(project_id, actor_user_id=None, changes={"enabled": False})
     if case == "beta-not-ready":
@@ -612,11 +612,11 @@ async def test_working_state_guidance_limits_and_gates(make: Any, case: str) -> 
         session = sessions.get_conversation(session_id)
         baseline = provider.current_instructions(session)
     if case == "outage":
-        from omnigent.runner.session_init_protocol import (
+        from pantheon.runner.session_init_protocol import (
             build_runner_session_init_payload,
             parse_runner_session_init_envelope,
         )
-        from omnigent.server.session_instructions import (
+        from pantheon.server.session_instructions import (
             register_session_instructions_provider,
             with_session_instructions,
         )

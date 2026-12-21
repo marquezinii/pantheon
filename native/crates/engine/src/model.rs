@@ -35,7 +35,7 @@ pub enum FeedKind {
     Final,
     /// Something went wrong.
     Error,
-    /// Status notes from Omnigent itself.
+    /// Status notes from Pantheon itself.
     Info,
 }
 

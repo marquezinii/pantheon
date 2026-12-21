@@ -35,7 +35,7 @@ describe("normalizeServerUrl", () => {
     expect(normalizeServerUrl(" example.com/path?extra=value#fragment ")).toBe(
       "https://example.com/",
     );
-    expect(normalizeServerUrl("http://workspace.cloud.databricks.com/omnigent?o=123#session")).toBe(
+    expect(normalizeServerUrl("http://workspace.cloud.databricks.com/pantheon?o=123#session")).toBe(
       "https://workspace.cloud.databricks.com/?o=123",
     );
     expect(normalizeServerUrl("http://workspace.cloud.databricks.com:8080/?o=123")).toBe(

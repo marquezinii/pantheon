@@ -10,16 +10,16 @@ from typing import Any
 
 import pytest
 
-from omnigent.db.db_models import DEFAULT_WORKSPACE_ID
-from omnigent.db.envelope import (
+from pantheon.db.db_models import DEFAULT_WORKSPACE_ID
+from pantheon.db.envelope import (
     FACTORY_ENVELOPE_DOMAIN,
     EnvelopeCipherUnavailableError,
     set_envelope_cipher,
 )
-from omnigent.factory.background import set_background_scope
-from omnigent.factory.beta import cost, hooks
-from omnigent.factory.beta.cost import spend, total_key
-from omnigent.factory.beta.store import (
+from pantheon.factory.background import set_background_scope
+from pantheon.factory.beta import cost, hooks
+from pantheon.factory.beta.cost import spend, total_key
+from pantheon.factory.beta.store import (
     BetaStoreError,
     SqlAlchemyBetaFactoryStore,
     day_of,

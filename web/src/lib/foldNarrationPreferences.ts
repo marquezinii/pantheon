@@ -4,7 +4,7 @@
 
 import { createStoredChoicePreference } from "./storedChoicePreference";
 
-export const FOLD_ASSISTANT_NARRATION_STORAGE_KEY = "omnigent:fold-assistant-narration";
+export const FOLD_ASSISTANT_NARRATION_STORAGE_KEY = "pantheon:fold-assistant-narration";
 
 export const DEFAULT_FOLD_ASSISTANT_NARRATION = false;
 

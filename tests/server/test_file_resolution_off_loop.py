@@ -14,19 +14,19 @@ from pathlib import Path
 
 import httpx
 
-from omnigent._wrapper_labels import CLAUDE_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
-from omnigent.server.routes._sessions.orchestration import (
+from pantheon._wrapper_labels import CLAUDE_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
+from pantheon.server.routes._sessions.orchestration import (
     _forward_event_to_runner,
     _forward_native_terminal_message,
 )
-from omnigent.server.schemas import SessionEventInput
-from omnigent.stores.artifact_store import ArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.server.schemas import SessionEventInput
+from pantheon.stores.artifact_store import ArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from tests.budgets import budget
 
 _ORCHESTRATION = (
-    Path(__file__).resolve().parents[2] / "omnigent/server/routes/_sessions/orchestration.py"
+    Path(__file__).resolve().parents[2] / "pantheon/server/routes/_sessions/orchestration.py"
 )
 _IMAGE_BYTES = b"\x89PNG\r\n\x1a\npixel-data"
 

@@ -49,7 +49,7 @@ vi.mock("@/lib/hostPullRequestReads", async (importOriginal) => ({
   },
 }));
 
-import { PullRequestListField } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import { PullRequestListField } from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 import { SidebarDataProvider } from "@/hooks/useSidebarData";
 import { createGitHubCooldowns } from "@/lib/githubCooldown";
 import { createGitHubReadBudgets } from "@/lib/githubReadBudget";
@@ -66,7 +66,7 @@ import { usePullRequestListEntries } from "./usePullRequestListEntries";
 
 const SESSION = "session-1";
 const URL = "https://github.com/acme/app/pull/7";
-const SCOPE = JSON.stringify(["https://omnigent.example.com", "/api"]);
+const SCOPE = JSON.stringify(["https://pantheon.example.com", "/api"]);
 const NAMESPACE: Namespace = {
   id: JSON.stringify(["v1", SCOPE, "user-1"]),
   scope: SCOPE,

@@ -16,9 +16,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import github_resource as github
-from omnigent.runner import pull_request_metadata as metadata
-from omnigent.runner.session_prs import PullRequestRef
+from pantheon.runner import github_resource as github
+from pantheon.runner import pull_request_metadata as metadata
+from pantheon.runner.session_prs import PullRequestRef
 
 GHES = "code.example.com"
 PR = "https://github.com/example-org/example-repo/pull/7"

@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from omnigent.server.inbox_chart import InboxChartV1
+from pantheon.server.inbox_chart import InboxChartV1
 
 _CHART: dict[str, Any] = {
     "version": 1,

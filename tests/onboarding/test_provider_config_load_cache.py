@@ -10,8 +10,8 @@ from typing import Any
 import pytest
 import yaml
 
-from omnigent.inference_config import load_runtime_inference_config
-from omnigent.onboarding import provider_config
+from pantheon.inference_config import load_runtime_inference_config
+from pantheon.onboarding import provider_config
 
 _CONFIG = """\
 providers:
@@ -29,8 +29,8 @@ _EXPECTED = yaml.safe_load(_CONFIG)
 @pytest.fixture
 def config_file(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     """A fresh config home with an empty cache; returns the config.yaml path."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.delenv("OMNIGENT_INFERENCE_CONFIG", raising=False)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("PANTHEON_INFERENCE_CONFIG", raising=False)
     monkeypatch.setattr(provider_config, "_cached_config", None)
     return tmp_path / "config.yaml"
 

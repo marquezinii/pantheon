@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.runner import pending_approvals
-from omnigent.runner.proxy_mcp_manager import ProxyMcpManager
-from omnigent.spec.types import AgentSpec, MCPServerConfig
+from pantheon.runner import pending_approvals
+from pantheon.runner.proxy_mcp_manager import ProxyMcpManager
+from pantheon.spec.types import AgentSpec, MCPServerConfig
 
 pytestmark = pytest.mark.asyncio
 
@@ -28,7 +28,7 @@ async def test_registry_discovery_and_fresh_native_manager_use_service_route():
         body = json.loads(request.content)
         calls.append(body)
         assert request.url.path == "/v1/mcp/tracker"
-        assert request.headers["X-Omnigent-Session-Id"] == "session-test"
+        assert request.headers["X-Pantheon-Session-Id"] == "session-test"
         if body["method"] == "tools/list":
             result = {"tools": [{"name": "read_ticket", "inputSchema": {"type": "object"}}]}
         else:
@@ -72,7 +72,7 @@ async def test_registry_approval_retry_keeps_route_and_context(monkeypatch):
         body = json.loads(request.content)
         calls.append(body)
         assert request.url.path == "/v1/mcp/tracker"
-        assert request.headers["X-Omnigent-Session-Id"] == "session-test"
+        assert request.headers["X-Pantheon-Session-Id"] == "session-test"
         assert body["params"]["name"] == "read_ticket"
         if len(calls) == 1:
             result = {

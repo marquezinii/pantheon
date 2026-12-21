@@ -5,9 +5,9 @@ from __future__ import annotations
 import logging
 import unittest
 
-from omnigent.errors import ErrorCode
-from omnigent.host.frames import HARNESS_NOT_CONFIGURED_ERROR_CODE, WORKSPACE_MISSING_ERROR_CODE
-from omnigent.server.routes._sessions import helpers
+from pantheon.errors import ErrorCode
+from pantheon.host.frames import HARNESS_NOT_CONFIGURED_ERROR_CODE, WORKSPACE_MISSING_ERROR_CODE
+from pantheon.server.routes._sessions import helpers
 
 
 class HostLaunchRefusalLogLevelTest(unittest.TestCase):

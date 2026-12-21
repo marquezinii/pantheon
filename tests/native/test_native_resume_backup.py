@@ -1,11 +1,11 @@
 """Cold resume keeps the first local transcript it replaces.
 
 A Claude or Codex cold resume rewrites the local transcript from the session's
-Omnigent items. For an imported session those items can be a trimmed copy, so
+Pantheon items. For an imported session those items can be a trimmed copy, so
 the rewrite used to lose the rest of the user's original history. Before
 replacing an existing file the resume now hard-links it to
-``<name>.jsonl.omnigent-backup``, once: later resumes replace only the live
-file. These tests drive both resume paths against a mock Omnigent server, and
+``<name>.jsonl.pantheon-backup``, once: later resumes replace only the live
+file. These tests drive both resume paths against a mock Pantheon server, and
 check that the import listing never treats a backup as a session.
 """
 
@@ -21,14 +21,14 @@ from unittest import mock
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native import main as claude_main
-from omnigent.harnesses.codex_native import main as codex_main
-from omnigent.native import _native_resume_backup as backup_module
-from omnigent.native._native_resume_backup import (
+from pantheon.harnesses.claude_native import main as claude_main
+from pantheon.harnesses.codex_native import main as codex_main
+from pantheon.native import _native_resume_backup as backup_module
+from pantheon.native._native_resume_backup import (
     keep_original_resume_transcript,
     resume_backup_path,
 )
-from omnigent.session_import import local as local_module
+from pantheon.session_import import local as local_module
 
 _CLAUDE_ID = "a1b2c3d4-1234-5678-9abc-def012345670"
 _CODEX_ID = "0199a5c0-1234-7abc-8def-0123456789ab"
@@ -93,7 +93,7 @@ class TestClaudeResumeBackup:
             / claude_main._sanitize_claude_project_name(str(self.workspace))
             / f"{_CLAUDE_ID}.jsonl"
         )
-        self.backup = self.target.with_name(f"{_CLAUDE_ID}.jsonl.omnigent-backup")
+        self.backup = self.target.with_name(f"{_CLAUDE_ID}.jsonl.pantheon-backup")
 
     def write_original(self) -> bytes:
         self.target.parent.mkdir(parents=True)
@@ -147,7 +147,7 @@ class TestClaudeResumeBackup:
 
     @pytest.mark.asyncio
     async def test_a_resume_copy_keeps_no_backup(self) -> None:
-        # A resume copy is Omnigent's own file, not the user's transcript.
+        # A resume copy is Pantheon's own file, not the user's transcript.
         self.write_original()
         await self.resume(_items("copy"), resume_copy=True)
         assert _texts(self.target) == ["copy"]
@@ -215,7 +215,7 @@ class TestCodexResumeBackup:
             / "01"
             / f"rollout-2026-10-01T00-00-00-{_CODEX_ID}.jsonl"
         )
-        self.backup = self.target.with_name(self.target.name + ".omnigent-backup")
+        self.backup = self.target.with_name(self.target.name + ".pantheon-backup")
 
     def write_original(self) -> bytes:
         self.target.parent.mkdir(parents=True)
@@ -246,7 +246,7 @@ class TestCodexResumeBackup:
                 external_session_id=_CODEX_ID,
                 codex_home=self.codex_home,
                 workspace=self.workspace,
-                model_provider="omnigent_databricks",
+                model_provider="pantheon_databricks",
                 codex_path=None,
             )
 
@@ -325,7 +325,7 @@ class TestCodexResumeBackup:
 
 class TestKeepOriginalHelper:
     def test_backup_name_keeps_jsonl_before_the_suffix(self, tmp_path: Path) -> None:
-        assert resume_backup_path(tmp_path / "x.jsonl") == tmp_path / "x.jsonl.omnigent-backup"
+        assert resume_backup_path(tmp_path / "x.jsonl") == tmp_path / "x.jsonl.pantheon-backup"
 
     def test_an_existing_backup_is_never_replaced(self, tmp_path: Path) -> None:
         target = tmp_path / "s.jsonl"
@@ -371,9 +371,9 @@ class TestImportListingIgnoresBackups:
         project.mkdir(parents=True)
         record = {"type": "user", "cwd": "/repo", "message": {"role": "user", "content": "hi"}}
         (project / f"{_CLAUDE_ID}.jsonl").write_text(json.dumps(record) + "\n")
-        (project / f"{_CLAUDE_ID}.jsonl.omnigent-backup").write_text(json.dumps(record) + "\n")
+        (project / f"{_CLAUDE_ID}.jsonl.pantheon-backup").write_text(json.dumps(record) + "\n")
         # A backup whose live file is gone is not listed either.
-        (project / "b2b2b2b2-1234-5678-9abc-def012345670.jsonl.omnigent-backup").write_text(
+        (project / "b2b2b2b2-1234-5678-9abc-def012345670.jsonl.pantheon-backup").write_text(
             json.dumps(record) + "\n"
         )
         assert local_module.list_recent_local_session_ids("claude", limit=10) == (_CLAUDE_ID,)
@@ -387,9 +387,9 @@ class TestImportListingIgnoresBackups:
         }
         name = f"rollout-2026-10-01T00-00-00-{_CODEX_ID}.jsonl"
         (day / name).write_text(json.dumps(meta) + "\n")
-        (day / f"{name}.omnigent-backup").write_text(json.dumps(meta) + "\n")
+        (day / f"{name}.pantheon-backup").write_text(json.dumps(meta) + "\n")
         other = "0199a5c0-1234-7abc-8def-0123456789ac"
-        (day / f"rollout-2026-10-01T00-00-00-{other}.jsonl.omnigent-backup").write_text(
+        (day / f"rollout-2026-10-01T00-00-00-{other}.jsonl.pantheon-backup").write_text(
             json.dumps(meta) + "\n"
         )
         assert local_module.list_recent_local_session_ids("codex", limit=10) == (_CODEX_ID,)

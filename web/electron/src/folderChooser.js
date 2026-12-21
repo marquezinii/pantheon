@@ -11,7 +11,7 @@ function registerFolderChooser({ ipcMain, dialog, windowFor, isPinnedOriginSende
   // Windows with a chooser already up; a second click must not queue another.
   const choosing = new Set();
 
-  ipcMain.handle("omnigent:choose-directory", async (event, defaultPath) => {
+  ipcMain.handle("pantheon:choose-directory", async (event, defaultPath) => {
     if (!isPinnedOriginSender(event) || choosing.has(event.sender.id)) return null;
     choosing.add(event.sender.id);
     try {
@@ -27,7 +27,7 @@ function registerFolderChooser({ ipcMain, dialog, windowFor, isPinnedOriginSende
   });
 
   // The preload resolves the path; main releases it only to the pinned page.
-  ipcMain.handle("omnigent:dropped-file-path", (event, filePath) =>
+  ipcMain.handle("pantheon:dropped-file-path", (event, filePath) =>
     isPinnedOriginSender(event) && typeof filePath === "string" ? filePath : "",
   );
 }

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import httpx
 
-from omnigent.server.routes.device_auth import _AUTHORIZE_RATE_MAX
+from pantheon.server.routes.device_auth import _AUTHORIZE_RATE_MAX
 from tests._helpers.live_server import isolated_local_server
 
 
@@ -12,15 +12,15 @@ def test_device_authorization_rate_limit_over_http(tmp_path: Path) -> None:
     with isolated_local_server(
         tmp_path / "server",
         env={
-            "OMNIGENT_AUTH_PROVIDER": "accounts",
-            "OMNIGENT_LOCAL_SINGLE_USER": None,
-            "OMNIGENT_ACCOUNTS_BASE_URL": "http://127.0.0.1",
-            "OMNIGENT_ACCOUNTS_COOKIE_SECRET": "ab" * 32,
-            "OMNIGENT_ACCOUNTS_INIT_ADMIN_USERNAME": "admin",
-            "OMNIGENT_ACCOUNTS_INIT_ADMIN_PASSWORD": "test-password-only",
-            "OMNIGENT_ACCOUNTS_AUTO_OPEN": "0",
-            "OMNIGENT_ADMIN_CREDENTIALS_PATH": str(tmp_path / "admin-credentials"),
-            "OMNIGENT_DEVICE_GRANT_ENABLED": "1",
+            "PANTHEON_AUTH_PROVIDER": "accounts",
+            "PANTHEON_LOCAL_SINGLE_USER": None,
+            "PANTHEON_ACCOUNTS_BASE_URL": "http://127.0.0.1",
+            "PANTHEON_ACCOUNTS_COOKIE_SECRET": "ab" * 32,
+            "PANTHEON_ACCOUNTS_INIT_ADMIN_USERNAME": "admin",
+            "PANTHEON_ACCOUNTS_INIT_ADMIN_PASSWORD": "test-password-only",
+            "PANTHEON_ACCOUNTS_AUTO_OPEN": "0",
+            "PANTHEON_ADMIN_CREDENTIALS_PATH": str(tmp_path / "admin-credentials"),
+            "PANTHEON_DEVICE_GRANT_ENABLED": "1",
         },
     ) as base_url:
         with httpx.Client(base_url=base_url, timeout=30, trust_env=False) as client:

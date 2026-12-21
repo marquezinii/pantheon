@@ -118,7 +118,7 @@ _ITEMS_BODY = {
     "has_more": False,
 }
 # Claude-native launch catalog, mirroring the model-picker e2e. The
-# ``omnigent.wrapper`` label below is what makes the composer render the config
+# ``pantheon.wrapper`` label below is what makes the composer render the config
 # gear (modelPickerKind="claude") + its read-only model/effort label, so the
 # baseline actually captures that surface. ``llm_model`` binds Sonnet 5 as the
 # resolved model so the label reads a friendly name.
@@ -143,7 +143,7 @@ _SESSION_BODY = {
     "created_at": _UPDATED_AT_S,
     "updated_at": _UPDATED_AT_S,
     # claude-native wrapper: drives the composer gear + model/effort label.
-    "labels": {"omnigent.wrapper": "claude-code-native-ui"},
+    "labels": {"pantheon.wrapper": "claude-code-native-ui"},
     "harness": "claude",
     "llm_model": "system.ai.claude-sonnet-5",
     "model_options": _MODEL_OPTIONS,
@@ -185,7 +185,7 @@ def test_chat_conversation_matches_baseline(
 
     :param snapshot_page: page pinned to a fixed viewport + light palette (see
         the suite ``conftest.py``).
-    :param live_server: Base URL of the spawned ``omnigent server`` serving the
+    :param live_server: Base URL of the spawned ``pantheon server`` serving the
         built SPA. Every data call the chat bind makes is stubbed below, so no
         real session / LLM is involved.
     :param fulfill_json: 200-JSON route helper (suite ``conftest.py``).

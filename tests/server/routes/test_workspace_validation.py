@@ -1,5 +1,5 @@
 """
-Tests for ``omnigent.server.routes._workspace_validation``.
+Tests for ``pantheon.server.routes._workspace_validation``.
 
 Drives the validator with a fake host that auto-replies to
 ``host.stat`` frames with controlled outcomes — covers each of the
@@ -18,16 +18,16 @@ from typing import Any
 import pytest
 from fastapi import HTTPException
 
-from omnigent.host.frames import (
+from pantheon.host.frames import (
     HostHelloFrame,
     HostStatFrame,
     decode_host_frame,
 )
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes._session_create_validation import (
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes._session_create_validation import (
     validate_factory_project_runtime_config,
 )
-from omnigent.server.routes._workspace_validation import (
+from pantheon.server.routes._workspace_validation import (
     WorkspaceValidationError,
     validate_workspace,
 )

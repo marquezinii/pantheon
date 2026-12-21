@@ -18,12 +18,12 @@ import {
 
 function setBridge(bridge: Record<string, unknown> | undefined) {
   if (bridge) {
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       ...bridge,
     };
   } else {
-    delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+    delete (window as unknown as Record<string, unknown>).pantheonDesktop;
   }
 }
 

@@ -1,8 +1,8 @@
-"""Omnigent tool errors reach the model as MCP errors on the Claude Agent SDK harness.
+"""Pantheon tool errors reach the model as MCP errors on the Claude Agent SDK harness.
 
 The SDK builds the wire ``isError`` from the handler's snake_case ``is_error``
 only (``CallToolResult(isError=result.get("is_error", False))``). Before the fix
-every ``{"error": ...}`` and ``{"blocked": true}`` Omnigent result, every tool
+every ``{"error": ...}`` and ``{"blocked": true}`` Pantheon result, every tool
 exception and the missing-executor path reached the model unflagged.
 
 These tests are deliberately not skippable. ``claude-agent-sdk`` is a baseline
@@ -35,11 +35,11 @@ import pytest
 from claude_agent_sdk._internal.query import Query
 from mcp.types import CallToolRequest, CallToolRequestParams
 
-from omnigent.inner.claude_sdk_executor import _build_mcp_tools
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.os_env import create_os_environment
-from omnigent.tools.base import ToolContext
-from omnigent.tools.builtins.os_env import build_os_env_tools
+from pantheon.inner.claude_sdk_executor import _build_mcp_tools
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.os_env import create_os_environment
+from pantheon.tools.base import ToolContext
+from pantheon.tools.builtins.os_env import build_os_env_tools
 
 _SCHEMA = {
     "name": "any_tool",
@@ -62,7 +62,7 @@ _SUCCESS_RESULTS = [
 
 def _server(executor: Any) -> Any:
     tools = _build_mcp_tools([_SCHEMA], executor)
-    return claude_agent_sdk.create_sdk_mcp_server(name="omnigent", tools=tools)["instance"]
+    return claude_agent_sdk.create_sdk_mcp_server(name="pantheon", tools=tools)["instance"]
 
 
 async def _call_public(executor: Any) -> dict[str, Any]:
@@ -81,11 +81,11 @@ async def _call_wire(executor: Any) -> dict[str, Any]:
     query = Query(
         transport=object(),  # type: ignore[arg-type]  # never used by this path
         is_streaming_mode=True,
-        sdk_mcp_servers={"omnigent": _server(executor)},
+        sdk_mcp_servers={"pantheon": _server(executor)},
     )
     try:
         init = await query._handle_sdk_mcp_request(
-            "omnigent",
+            "pantheon",
             {
                 "jsonrpc": "2.0",
                 "id": 1,
@@ -99,10 +99,10 @@ async def _call_wire(executor: Any) -> dict[str, Any]:
         )
         assert init is not None and "result" in init, init
         await query._handle_sdk_mcp_request(
-            "omnigent", {"jsonrpc": "2.0", "method": "notifications/initialized"}
+            "pantheon", {"jsonrpc": "2.0", "method": "notifications/initialized"}
         )
         response = await query._handle_sdk_mcp_request(
-            "omnigent",
+            "pantheon",
             {
                 "jsonrpc": "2.0",
                 "id": 2,
@@ -176,7 +176,7 @@ async def test_real_shell_tool_nonzero_exit_is_flagged(
     """The real ``sys_os_shell`` tool behind the SDK MCP server.
 
     The shell tool reports a nonzero exit with a truthy top-level ``error``
-    (``omnigent.inner.os_env``). ``_build_mcp_tools`` already meant to flag that
+    (``pantheon.inner.os_env``). ``_build_mcp_tools`` already meant to flag that
     (it set ``isError``), but the SDK reads only ``is_error``, so before this fix
     a failed command reached the model as a success. A zero exit stays unflagged.
     """

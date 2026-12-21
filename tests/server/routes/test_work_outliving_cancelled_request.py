@@ -7,7 +7,7 @@ import logging
 
 import pytest
 
-from omnigent.server.routes.sessions import routes_core
+from pantheon.server.routes.sessions import routes_core
 from tests._helpers.polling import poll_until_async
 
 

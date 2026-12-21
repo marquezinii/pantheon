@@ -1036,8 +1036,8 @@ def review_comments(review: str, *, head_sha: str, run_id: str, run_url: str) ->
             else f"<!-- polly-review-part:{run_id}:{part}/{count} -->"
         )
         title = (
-            '## <img src="https://raw.githubusercontent.com/omnigent-ai/omnigent/main/'
-            'docs/images/omnigent-logo.svg" alt="" height="20" valign="middle" /> Polly AI Review'
+            '## <img src="https://raw.githubusercontent.com/marquezinii/pantheon/main/'
+            'docs/images/pantheon-logo.svg" alt="" height="20" valign="middle" /> Polly AI Review'
         )
         note = ""
         if count > 1:

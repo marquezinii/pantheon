@@ -23,14 +23,14 @@ let openOrNavigate: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   openOrNavigate = vi.fn().mockResolvedValue({ ok: true });
   Object.assign(window, {
-    omnigentDesktop: { kind: "electron", browserOpenOrNavigate: openOrNavigate },
+    pantheonDesktop: { kind: "electron", browserOpenOrNavigate: openOrNavigate },
   });
   writeOpenLinksInApp(true);
 });
 
 afterEach(() => {
   cleanup();
-  delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
   window.localStorage.clear();
 });
 

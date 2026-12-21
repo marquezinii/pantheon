@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from omnigent.tools.base import Tool
-from omnigent.tools.browser_agent_tools import (
+from pantheon.tools.base import Tool
+from pantheon.tools.browser_agent_tools import (
     ADVANCED_BROWSER_TOOL_NAMES,
     BROWSER_AGENT_TOOLS_HEADER,
     BROWSER_AGENT_TOOLS_LABEL,
@@ -20,7 +20,7 @@ from omnigent.tools.browser_agent_tools import (
     filter_native_relay_browser_tools,
     filter_turn_browser_tools,
 )
-from omnigent.tools.builtins.browser import (
+from pantheon.tools.builtins.browser import (
     BROWSER_TOOL_NAMES,
     BrowserClickTool,
     BrowserNavigateTool,
@@ -28,7 +28,7 @@ from omnigent.tools.builtins.browser import (
     BrowserSnapshotTool,
     BrowserTypeTool,
 )
-from omnigent.tools.builtins.browser_advanced import register_browser_agent_tools
+from pantheon.tools.builtins.browser_advanced import register_browser_agent_tools
 
 BASIC = {
     "browser_navigate",
@@ -191,7 +191,7 @@ async def test_native_relay_uses_given_labels_without_fetching() -> None:
 
 async def test_native_relay_fetches_labels_when_unknown() -> None:
     with patch(
-        "omnigent.runner.native.orchestration._session_labels_for_runner_spawn",
+        "pantheon.runner.native.orchestration._session_labels_for_runner_spawn",
         AsyncMock(return_value={BROWSER_AGENT_TOOLS_LABEL: "on"}),
     ) as fetch:
         filtered = await filter_native_relay_browser_tools(
@@ -209,7 +209,7 @@ async def test_native_relay_without_labels_or_client_is_off() -> None:
 
 
 def test_select_schema_states_the_executors_value_limits() -> None:
-    from omnigent.tools.builtins.browser_advanced import BrowserSelectOptionTool
+    from pantheon.tools.builtins.browser_advanced import BrowserSelectOptionTool
 
     schema = BrowserSelectOptionTool().get_schema()
     values = schema["function"]["parameters"]["properties"]["values"]
@@ -222,7 +222,7 @@ def test_snapshot_description_admits_older_apps_lack_viewport_metadata() -> None
 
 @pytest.mark.parametrize("label", [None, "on", "trusted"])
 async def test_native_relay_shows_what_the_hosts_chrome_performs(label: str | None) -> None:
-    from omnigent.runner.chrome_browser_agent import HOST_CHROME_BROWSER_TOOLS
+    from pantheon.runner.chrome_browser_agent import HOST_CHROME_BROWSER_TOOLS
 
     filtered = await filter_native_relay_browser_tools(
         _flat(),

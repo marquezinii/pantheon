@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent.runner import github_resource
-from omnigent.runner.session_prs import PullRequestRef
+from pantheon.runner import github_resource
+from pantheon.runner.session_prs import PullRequestRef
 
 
 @pytest.fixture(autouse=True)

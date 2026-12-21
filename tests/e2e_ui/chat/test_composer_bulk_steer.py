@@ -17,7 +17,7 @@ def test_bulk_steer_retries_the_whole_queue(
     """Exercise newline, normal send, bulk steering, and retry through the real composer."""
     base_url, session_id = seeded_session
     page.add_init_script(
-        "localStorage.setItem('omnigent:composer-submit-with-mod-enter', "
+        "localStorage.setItem('pantheon:composer-submit-with-mod-enter', "
         f"{json.dumps(str(alternate_send).lower())});"
     )
     posted: list[tuple[str, str]] = []
@@ -41,7 +41,7 @@ def test_bulk_steer_retries_the_whole_queue(
 
     page.route("**/v1/sessions/*/events", respond_to_send)
     # Queue busy follow-ups instead of steering them (Always steer defaults on).
-    page.add_init_script("localStorage.setItem('omnigent:always-steer', 'false')")
+    page.add_init_script("localStorage.setItem('pantheon:always-steer', 'false')")
     page.goto(f"{base_url}/c/{session_id}")
     composer = page.get_by_label("Message the agent")
     expect(composer).to_be_visible(timeout=30_000)

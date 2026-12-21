@@ -94,8 +94,8 @@ const STATUS_TEXT = {
   "waiting-for-browser": () =>
     "Finish signing in in your browser. This window updates when you're done.",
   "confirm-code": (status) => `Confirm this code in your browser: ${status.code}`,
-  installing: () => `Installing Omnigent on ${destination}. This can take a few minutes.`,
-  "starting-host": () => `Starting the Omnigent host on ${destination}...`,
+  installing: () => `Installing Pantheon on ${destination}. This can take a few minutes.`,
+  "starting-host": () => `Starting the Pantheon host on ${destination}...`,
 };
 
 function showStatus(kind, text) {
@@ -119,7 +119,7 @@ const PROMPT_COPY = {
   confirm: { title: "Trust this machine?", ok: "Trust", input: null },
   secret: { title: "SSH asks for a secret", ok: "Continue", input: "password" },
   text: { title: "SSH asks a question", ok: "Continue", input: "text" },
-  install: { title: "Install Omnigent?", ok: "Install", input: null },
+  install: { title: "Install Pantheon?", ok: "Install", input: null },
 };
 
 window.sshConnect.onPrompt(({ id, kind, text }) => {

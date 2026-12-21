@@ -26,11 +26,11 @@ import httpx
 import pytest
 from mcp.types import ElicitRequestFormParams, ErrorData
 
-from omnigent.planes.routes import iter_effective_routes
-from omnigent.runner import pending_approvals
-from omnigent.runner.mcp_manager import RunnerMcpManager
-from omnigent.tools._elicitation_schema import build_accept_content_from_schema
-from omnigent.util import http_retry
+from pantheon.planes.routes import iter_effective_routes
+from pantheon.runner import pending_approvals
+from pantheon.runner.mcp_manager import RunnerMcpManager
+from pantheon.tools._elicitation_schema import build_accept_content_from_schema
+from pantheon.util import http_retry
 
 ELICIT_ID = "elicit_env_choice"
 SESSION = "conv_mcp_elicit"
@@ -399,11 +399,11 @@ async def test_runner_approval_content_and_decline_interrupt_ownership(
 
     Every other test here calls ``resolve`` directly, which is precisely the
     line the old handler never reached with content. Posting the approval the
-    way the Omnigent server posts it is what proves the handler forwards it.
+    way the Pantheon server posts it is what proves the handler forwards it.
     """
     import httpx
 
-    from omnigent.runner import create_runner_app
+    from pantheon.runner import create_runner_app
     from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient
     from tests.runner.helpers import NullServerClient
 
@@ -454,8 +454,8 @@ async def test_runner_approval_content_and_decline_interrupt_ownership(
 async def test_reconnecting_session_stream_replays_only_unanswered_forms(
     sdk_permission: bool,
 ) -> None:
-    from omnigent.runner import create_runner_app
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runner import create_runner_app
+    from pantheon.runtime import pending_elicitations
     from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient, _sse
     from tests.runner.helpers import NullServerClient
 
@@ -548,8 +548,8 @@ async def test_reconnecting_session_stream_replays_only_unanswered_forms(
 async def test_dead_sdk_harness_drops_only_its_own_pending_forms(
     successor: bool, prompt_kind: str
 ) -> None:
-    from omnigent.runner import create_runner_app
-    from omnigent.runtime import pending_elicitations
+    from pantheon.runner import create_runner_app
+    from pantheon.runtime import pending_elicitations
     from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient, _sse
     from tests.runner.helpers import NullServerClient
 
@@ -711,7 +711,7 @@ async def test_a_wrongly_typed_answer_declines_rather_than_substituting() -> Non
 
 
 def _mrtr_request(schema: dict[str, Any] | None) -> dict[str, Any]:
-    """Build an ``inputRequests`` entry like the Omnigent server sends."""
+    """Build an ``inputRequests`` entry like the Pantheon server sends."""
     params: dict[str, Any] = {"message": "Which environment?", "mode": "form"}
     if schema is not None:
         params["requestedSchema"] = schema
@@ -720,7 +720,7 @@ def _mrtr_request(schema: dict[str, Any] | None) -> dict[str, Any]:
 
 def test_proxy_input_response_carries_the_conforming_answer() -> None:
     """The MRTR retry forwards the person's answer when it fits the schema."""
-    from omnigent.runner.proxy_mcp_manager import _input_response
+    from pantheon.runner.proxy_mcp_manager import _input_response
 
     verdict = pending_approvals.Verdict(approved=True, content={"answer": "prod"})
 
@@ -731,7 +731,7 @@ def test_proxy_input_response_carries_the_conforming_answer() -> None:
 
 def test_proxy_input_response_declines_a_nonconforming_answer() -> None:
     """Browser content that fails schema validation never crosses the wire."""
-    from omnigent.runner.proxy_mcp_manager import _input_response
+    from pantheon.runner.proxy_mcp_manager import _input_response
 
     verdict = pending_approvals.Verdict(
         approved=True, content={"answer": "prod", "extra": "smuggled"}
@@ -744,7 +744,7 @@ def test_proxy_input_response_declines_a_nonconforming_answer() -> None:
 
 def test_proxy_input_response_bare_accept_and_decline() -> None:
     """No content means a bare accept; a refusal is a decline either way."""
-    from omnigent.runner.proxy_mcp_manager import _input_response
+    from pantheon.runner.proxy_mcp_manager import _input_response
 
     accept = _input_response(pending_approvals.Verdict(approved=True), _mrtr_request(ENV_SCHEMA))
     decline = _input_response(pending_approvals.Verdict(approved=False), _mrtr_request(ENV_SCHEMA))
@@ -761,7 +761,7 @@ def test_proxy_bare_accept_auto_fills_a_consent_shaped_required_schema() -> None
     can answer — like the policy-ASK ``{"approved": boolean}`` — is filled
     rather than declined. Declining here inverted the person's yes.
     """
-    from omnigent.runner.proxy_mcp_manager import _input_response
+    from pantheon.runner.proxy_mcp_manager import _input_response
 
     policy_ask_schema: dict[str, Any] = {
         "type": "object",
@@ -786,7 +786,7 @@ def test_proxy_bare_accept_declines_when_required_fields_cannot_be_filled() -> N
     exceeded") — so the proxy declines instead of sending a body the
     server's own schema will refuse.
     """
-    from omnigent.runner.proxy_mcp_manager import _input_response
+    from pantheon.runner.proxy_mcp_manager import _input_response
 
     required_schema: dict[str, Any] = {
         "type": "object",
@@ -806,7 +806,7 @@ def test_proxy_bare_accept_declines_when_required_fields_cannot_be_filled() -> N
 
 def _validate(content: dict[str, Any], prop: dict[str, Any]) -> dict[str, Any] | None:
     """Validate one-field content against a one-property schema."""
-    from omnigent.tools._elicitation_schema import validate_content_against_schema
+    from pantheon.tools._elicitation_schema import validate_content_against_schema
 
     schema = {"type": "object", "properties": {"field": prop}}
     return validate_content_against_schema(cast(Any, {"field": content["field"]}), schema)

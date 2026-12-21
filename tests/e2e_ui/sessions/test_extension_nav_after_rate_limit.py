@@ -26,7 +26,7 @@ _CATALOG = json.dumps(
                 "object": "extension",
                 "id": "example.hello",
                 "display_name": "Hello Extension",
-                "distribution": "omnigent-hello-extension",
+                "distribution": "pantheon-hello-extension",
                 "version": "0.1.0",
                 "extension_api": 1,
                 "status": "enabled",

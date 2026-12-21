@@ -14,11 +14,11 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import create_engine
 
-from omnigent.db.db_models import ConversationBase
+from pantheon.db.db_models import ConversationBase
 
 _SCRIPT = Path(__file__).resolve().parents[2] / "dev/omnidev/fixtures/seed_sidebar_metadata.py"
-_REPO_0 = "omnigent.sandbox.repo.0"
-_REPO_1 = "omnigent.sandbox.repo.1"
+_REPO_0 = "pantheon.sandbox.repo.0"
+_REPO_1 = "pantheon.sandbox.repo.1"
 
 
 def _seeder() -> ModuleType:
@@ -102,10 +102,10 @@ def test_leaves_every_other_session_untouched(tmp_path: Path) -> None:
         assert after[session_id] == before[session_id]
     assert all(after[f][0] != before[f][0] for f in fixtures)
     # LAYOUT gives the first and third sessions a repo.
-    assert after[fixtures[0]][1] == [(_REPO_0, "https://github.com/omnigent-ai/omnigent#main")]
+    assert after[fixtures[0]][1] == [(_REPO_0, "https://github.com/marquezinii/pantheon#main")]
     assert after[fixtures[1]][1] == []
     assert after[fixtures[2]][1] == [
-        (_REPO_0, "https://github.com/omnigent-ai/web-ui#fix/sidebar")
+        (_REPO_0, "https://github.com/marquezinii/web-ui#fix/sidebar")
     ]
 
 

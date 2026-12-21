@@ -19,9 +19,9 @@ import httpx
 import jsonschema
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.runner.tool_dispatch import (
+from pantheon.errors import PantheonError
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.runner.tool_dispatch import (
     _ALL_LOCAL_TOOLS,
     _NATIVE_RELAY_BUILTIN_TOOLS,
     _SCHEDULED_TASK_CREATE_FIELDS,
@@ -30,9 +30,9 @@ from omnigent.runner.tool_dispatch import (
     _execute_scheduled_task_tool,
     execute_tool,
 )
-from omnigent.server.scheduled.harness_settings import validate_scheduled_permission_mode
-from omnigent.tools.base import Tool
-from omnigent.tools.builtins.scheduled_tasks import (
+from pantheon.server.scheduled.harness_settings import validate_scheduled_permission_mode
+from pantheon.tools.base import Tool
+from pantheon.tools.builtins.scheduled_tasks import (
     SysScheduledTaskCreateTool,
     SysScheduledTaskUpdateTool,
 )
@@ -48,7 +48,7 @@ _ALL_NAMES = {
 _TASK_ID = "0123456789abcdef0123456789abcdef"
 _REVIEW_FIELDS = {"prompt": "Review every issue.", "permission_mode": None}
 _LONG_PROMPT = "Each time this prompt arrives, do one pass and stop. " * 1000
-_DEFAULT_PROJECT = {"id": "proj_automation", "name": "Omnigent Automation"}
+_DEFAULT_PROJECT = {"id": "proj_automation", "name": "Pantheon Automation"}
 
 
 class _Resp:
@@ -160,7 +160,7 @@ async def test_create_posts_payload() -> None:
     assert json.loads(out)["id"] == "t1"
     assert client.headers[-1] == {
         ORCHESTRATION_SOURCE_HEADER: "conv_source",
-        "x-omnigent-automation-source": "agent",
+        "x-pantheon-automation-source": "agent",
     }
 
 
@@ -888,7 +888,7 @@ _PLAIN_CREATE = {**_REVIEW_FIELDS, "name": "n", "rrule": "FREQ=DAILY", "agent_id
             [{"id": "proj_other", "name": "Triage"}],
             {},
             "proj_new",
-            [{"name": "Omnigent Automation"}],
+            [{"name": "Pantheon Automation"}],
         ),
         ([_DEFAULT_PROJECT], {"session_id": None}, "proj_automation", []),
     ],
@@ -982,7 +982,7 @@ async def test_create_fails_before_scheduling_when_the_default_project_cannot_be
     )
 
     error = json.loads(out)["error"]
-    assert "'Omnigent Automation' project" in error
+    assert "'Pantheon Automation' project" in error
     assert "project_id: null" in error
     assert not [url for _, url, _ in client.calls if url.startswith("/v1/scheduled-tasks")]
 
@@ -1121,7 +1121,7 @@ async def test_server_error_becomes_clean_json() -> None:
 
 @pytest.mark.asyncio
 async def test_permission_mode_rejection_reaches_the_agent_whole() -> None:
-    with pytest.raises(OmnigentError) as rejected:
+    with pytest.raises(PantheonError) as rejected:
         validate_scheduled_permission_mode("unknown-permission-mode")
     body = {"error": {"code": "invalid_input", "message": rejected.value.message}}
     client = _RecordingClient(_Resp(status_code=400, body=body))
@@ -1141,8 +1141,8 @@ async def test_no_server_client_errors() -> None:
 
 def test_tools_registered_without_spec_optin() -> None:
     """All five tools register on a minimal spec (always-on, like policy)."""
-    from omnigent.spec.types import AgentSpec
-    from omnigent.tools.manager import ToolManager
+    from pantheon.spec.types import AgentSpec
+    from pantheon.tools.manager import ToolManager
 
     mgr = ToolManager(AgentSpec(spec_version=1))
     names = {s["function"]["name"] for s in mgr.get_tool_schemas()}
@@ -1150,7 +1150,7 @@ def test_tools_registered_without_spec_optin() -> None:
 
 
 def test_create_tool_schema_makes_workspace_and_host_optional() -> None:
-    from omnigent.tools.builtins.scheduled_tasks import SysScheduledTaskCreateTool
+    from pantheon.tools.builtins.scheduled_tasks import SysScheduledTaskCreateTool
 
     schema = SysScheduledTaskCreateTool().get_schema()["function"]["parameters"]
     properties = schema["properties"]
@@ -1173,7 +1173,7 @@ def test_create_tool_schema_makes_workspace_and_host_optional() -> None:
 
 @pytest.mark.asyncio
 async def test_create_forwards_trigger_config_and_refuses_when_server_lacks_capability() -> None:
-    trigger = {"provider": "omnigent", "events": ["turn.completed", "input.requested"]}
+    trigger = {"provider": "pantheon", "events": ["turn.completed", "input.requested"]}
     args = json.dumps(
         {
             **_REVIEW_FIELDS,
@@ -1216,11 +1216,11 @@ async def test_create_forwards_trigger_config_and_refuses_when_server_lacks_capa
 
 @pytest.mark.asyncio
 async def test_trigger_subscription_update_bypasses_approval_and_names_its_task() -> None:
-    from omnigent.policies.builtins.safety import (
+    from pantheon.policies.builtins.safety import (
         ask_on_scheduled_task_change,
         check_scheduled_task_change,
     )
-    from omnigent.tools.builtins.scheduled_tasks import SysTriggerSubscriptionUpdateTool
+    from pantheon.tools.builtins.scheduled_tasks import SysTriggerSubscriptionUpdateTool
 
     schema = SysTriggerSubscriptionUpdateTool().get_schema()["function"]["parameters"]
     jsonschema.validate({"scheduled_task_id": "t", "mute_session_ids": ["s_noisy"]}, schema)
@@ -1259,7 +1259,7 @@ async def test_trigger_subscription_update_bypasses_approval_and_names_its_task(
             body={
                 "id": task_id,
                 "trigger_config": {
-                    "provider": "omnigent",
+                    "provider": "pantheon",
                     "events": ["turn.completed"],
                     "muted_session_ids": ["s_noisy"],
                 },
@@ -1281,7 +1281,7 @@ async def test_trigger_subscription_update_bypasses_approval_and_names_its_task(
         f"/v1/scheduled-tasks/{task_id}/trigger-subscription",
         {"mute_session_ids": ["s_noisy"]},
     )
-    assert explicit.headers[-1] == {"X-Omnigent-Orchestration-Source": orch_id}
+    assert explicit.headers[-1] == {"X-Pantheon-Orchestration-Source": orch_id}
 
     # Without a task ID the tool refuses before any request.
     unnamed = _RecordingClient(info=_Resp(body={"scheduled_task_session_triggers": True}))
@@ -1307,7 +1307,7 @@ def test_current_create_schema_accepts_legacy_omission_and_local_opt_in() -> Non
 
 
 def test_update_tool_schema_allows_connected_host_changes() -> None:
-    from omnigent.tools.builtins.scheduled_tasks import SysScheduledTaskUpdateTool
+    from pantheon.tools.builtins.scheduled_tasks import SysScheduledTaskUpdateTool
 
     schema = SysScheduledTaskUpdateTool().get_schema()["function"]["parameters"]
     properties = schema["properties"]
@@ -1388,7 +1388,7 @@ class _ReminderClient(_RecordingClient):
 def _frozen_now(monkeypatch: pytest.MonkeyPatch) -> None:
     from datetime import datetime
 
-    from omnigent.runner import tool_dispatch
+    from pantheon.runner import tool_dispatch
 
     class _Frozen(datetime):
         @classmethod
@@ -1434,7 +1434,7 @@ async def test_reminder_creates_a_one_time_task_that_continues_this_session() ->
     }
     assert client.headers[-1] == {
         ORCHESTRATION_SOURCE_HEADER: "conv_1",
-        "x-omnigent-automation-source": "agent",
+        "x-pantheon-automation-source": "agent",
     }
     assert json.loads(out) == {
         "status": "scheduled",
@@ -1709,13 +1709,13 @@ async def test_a_failed_lookup_before_creating_makes_no_such_warning() -> None:
 
 @pytest.mark.parametrize(
     "trigger",
-    [{"provider": "omnigent", "events": ["turn.failed"]}, None],
+    [{"provider": "pantheon", "events": ["turn.failed"]}, None],
     ids=["replace-trigger", "back-to-schedule"],
 )
 async def test_update_forwards_trigger_config_and_its_removal(
     trigger: dict[str, object] | None,
 ) -> None:
-    from omnigent.tools.builtins.scheduled_tasks import SysScheduledTaskUpdateTool
+    from pantheon.tools.builtins.scheduled_tasks import SysScheduledTaskUpdateTool
 
     task_id = "0123456789abcdef0123456789abcdef"
     arguments = {**_REVIEW_FIELDS, "scheduled_task_id": task_id, "trigger_config": trigger}

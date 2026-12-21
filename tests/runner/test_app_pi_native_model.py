@@ -23,14 +23,14 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.entities.session_resources import SessionResourceView
-from omnigent.runner.native.orchestration import (
+from pantheon.entities.session_resources import SessionResourceView
+from pantheon.runner.native.orchestration import (
     ResolvedSpec,
     _auto_create_pi_terminal,
     _pi_native_model_from_spec,
 )
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.spec.types import AgentSpec, ExecutorSpec
 from tests._helpers.pi_native import seed_pi_own_login_catalog
 from tests._helpers.polling import poll_until_async
 
@@ -110,9 +110,9 @@ async def test_auto_create_pi_terminal_threads_spec_model_into_models_json(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    import omnigent.harnesses.pi_native.bridge as pi_bridge
-    import omnigent.harnesses.pi_native.credentials as creds
-    from omnigent.runner.native.orchestration import _cancel_auto_forwarder_task
+    import pantheon.harnesses.pi_native.bridge as pi_bridge
+    import pantheon.harnesses.pi_native.credentials as creds
+    from pantheon.runner.native.orchestration import _cancel_auto_forwarder_task
 
     cached_auth = auth_path is not None
     if cached_auth and (os.name != "posix" or shutil.which("node") is None):
@@ -130,12 +130,12 @@ async def test_auto_create_pi_terminal_threads_spec_model_into_models_json(
     # Redirect the bridge tree into tmp so the generated managed Pi config dir
     # (and its models.json) lands somewhere isolated and inspectable.
     monkeypatch.setattr(pi_bridge, "_BRIDGE_ROOT", tmp_path / "pi-native")
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(workspace))
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(workspace))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://ap.example")
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: None)
+    monkeypatch.setattr("pantheon.runner._entry._make_auth_token_factory", lambda: None)
     # Resolve a Pi executable without requiring the real binary on PATH.
     monkeypatch.setattr(
-        "omnigent.harnesses.pi_native.main.resolve_pi_executable", lambda: "/usr/bin/pi"
+        "pantheon.harnesses.pi_native.main.resolve_pi_executable", lambda: "/usr/bin/pi"
     )
 
     # ``resolve_pi_native_provider``'s default config_loader is bound at def
@@ -199,7 +199,7 @@ async def test_auto_create_pi_terminal_threads_spec_model_into_models_json(
             launched["args"] = list(spec.args)
             launched["env"] = dict(spec.env)
             if cached_auth:
-                auth_dir = Path(spec.env["OMNIGENT_PI_NATIVE_AUTH_DIR"])
+                auth_dir = Path(spec.env["PANTHEON_PI_NATIVE_AUTH_DIR"])
                 cache = next(auth_dir.glob("token-*.json"))
                 cached = json.loads(cache.read_text())
                 assert cached["token"] == "cached-key"
@@ -217,7 +217,7 @@ async def test_auto_create_pi_terminal_threads_spec_model_into_models_json(
         spec_version=1,
         name="pi-model-e2e",
         executor=ExecutorSpec(
-            type="omnigent",
+            type="pantheon",
             config={"harness": "pi-native"},
             model="claude-opus-4-7",
         ),
@@ -232,7 +232,7 @@ async def test_auto_create_pi_terminal_threads_spec_model_into_models_json(
             agent_spec=spec,
         )
         if cached_auth:
-            auth_dir = Path(launched["env"]["OMNIGENT_PI_NATIVE_AUTH_DIR"])
+            auth_dir = Path(launched["env"]["PANTHEON_PI_NATIVE_AUTH_DIR"])
             cache = next(auth_dir.glob("token-*.json"))
             await poll_until_async(
                 lambda: json.loads(cache.read_text())["token"] == "refreshed-key", timeout_s=5
@@ -252,7 +252,7 @@ async def test_auto_create_pi_terminal_threads_spec_model_into_models_json(
     # The managed config dir env was set and its models.json selects the override.
     agent_dir = Path(launched["env"]["PI_CODING_AGENT_DIR"])
     models = json.loads((agent_dir / "models.json").read_text(encoding="utf-8"))
-    entry = models["providers"]["omnigent"]["models"][0]
+    entry = models["providers"]["pantheon"]["models"][0]
     assert entry["id"] == "claude-opus-4-7"
     assert entry.get("reasoning") is True
 
@@ -272,18 +272,18 @@ async def test_auto_create_pi_terminal_no_spec_model_uses_provider_default(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    import omnigent.harnesses.pi_native.bridge as pi_bridge
-    import omnigent.harnesses.pi_native.credentials as creds
+    import pantheon.harnesses.pi_native.bridge as pi_bridge
+    import pantheon.harnesses.pi_native.credentials as creds
 
     session_id = "conv_pi_model_default"
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     monkeypatch.setattr(pi_bridge, "_BRIDGE_ROOT", tmp_path / "pi-native")
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(workspace))
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(workspace))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://ap.example")
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: None)
+    monkeypatch.setattr("pantheon.runner._entry._make_auth_token_factory", lambda: None)
     monkeypatch.setattr(
-        "omnigent.harnesses.pi_native.main.resolve_pi_executable", lambda: "/usr/bin/pi"
+        "pantheon.harnesses.pi_native.main.resolve_pi_executable", lambda: "/usr/bin/pi"
     )
 
     real_resolve = creds.resolve_pi_native_provider
@@ -338,7 +338,7 @@ async def test_auto_create_pi_terminal_no_spec_model_uses_provider_default(
     spec = AgentSpec(
         spec_version=1,
         name="pi-default",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "pi-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "pi-native"}),
     )
 
     await _auto_create_pi_terminal(
@@ -352,7 +352,7 @@ async def test_auto_create_pi_terminal_no_spec_model_uses_provider_default(
     assert captured["model"] is None
     agent_dir = Path(launched["env"]["PI_CODING_AGENT_DIR"])
     models = json.loads((agent_dir / "models.json").read_text(encoding="utf-8"))
-    entry = models["providers"]["omnigent"]["models"][0]
+    entry = models["providers"]["pantheon"]["models"][0]
     assert entry["id"] == "claude-sonnet-4-6"
     assert entry.get("reasoning") is True
 
@@ -361,20 +361,20 @@ async def _launch_pi_with_tunnel_token(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, session_id: str
 ) -> dict[str, Any]:
     """Launch a Pi terminal with a tunnel binding token; return its extension config."""
-    import omnigent.harnesses.pi_native.bridge as pi_bridge
-    import omnigent.harnesses.pi_native.credentials as creds
-    from omnigent.runner.identity import RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR
+    import pantheon.harnesses.pi_native.bridge as pi_bridge
+    import pantheon.harnesses.pi_native.credentials as creds
+    from pantheon.runner.identity import RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     monkeypatch.setattr(pi_bridge, "_BRIDGE_ROOT", tmp_path / "pi-native")
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(workspace))
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(workspace))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://ap.example")
     # No Databricks bearer (guest-on-shared-host), but a tunnel binding token.
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: None)
+    monkeypatch.setattr("pantheon.runner._entry._make_auth_token_factory", lambda: None)
     monkeypatch.setenv(RUNNER_TUNNEL_BINDING_TOKEN_ENV_VAR, "tok-abc")
     monkeypatch.setattr(
-        "omnigent.harnesses.pi_native.main.resolve_pi_executable", lambda: "/usr/bin/pi"
+        "pantheon.harnesses.pi_native.main.resolve_pi_executable", lambda: "/usr/bin/pi"
     )
 
     real_resolve = creds.resolve_pi_native_provider
@@ -423,7 +423,7 @@ async def _launch_pi_with_tunnel_token(
     spec = AgentSpec(
         spec_version=1,
         name="pi-tunnel-token",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "pi-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "pi-native"}),
     )
 
     await _auto_create_pi_terminal(
@@ -453,7 +453,7 @@ async def test_auto_create_pi_terminal_bakes_tunnel_token_into_config(
     token. It must land in ``config.json``'s ``authHeaders`` at launch — the
     per-turn refresh runs env-scrubbed and can only preserve it, never mint it.
     """
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER
+    from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER
 
     config = await _launch_pi_with_tunnel_token(tmp_path, monkeypatch, "conv_pi_tunnel_token")
     assert config["authHeaders"][RUNNER_TUNNEL_TOKEN_HEADER] == "tok-abc"
@@ -464,8 +464,8 @@ async def test_auto_create_pi_terminal_registers_no_tools_when_browser_filter_fa
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A failed browser-tool filter leaves Pi with no Omnigent tools, not the unfiltered set."""
-    import omnigent.tools.browser_agent_tools as browser_agent_tools
+    """A failed browser-tool filter leaves Pi with no Pantheon tools, not the unfiltered set."""
+    import pantheon.tools.browser_agent_tools as browser_agent_tools
 
     async def _fail(*_args: Any, **_kwargs: Any) -> list[dict[str, Any]]:
         raise KeyError("schema")
@@ -482,9 +482,9 @@ async def test_auto_create_pi_terminal_cold_resume_keeps_persisted_pi_login_pick
 ) -> None:
     """Cold resume keeps a persisted Pi own-login pick on Pi's login: with an
     OpenRouter ``default: pi`` provider, ``--model openai-codex/gpt-5.6-sol`` passes
-    through with no managed config dir instead of ``omnigent/...`` on the gateway."""
-    import omnigent.harnesses.pi_native.bridge as pi_bridge
-    import omnigent.harnesses.pi_native.credentials as creds
+    through with no managed config dir instead of ``pantheon/...`` on the gateway."""
+    import pantheon.harnesses.pi_native.bridge as pi_bridge
+    import pantheon.harnesses.pi_native.credentials as creds
 
     def _openrouter_pi_default_config() -> dict[str, Any]:
         return {
@@ -508,11 +508,11 @@ async def test_auto_create_pi_terminal_cold_resume_keeps_persisted_pi_login_pick
     seed_pi_own_login_catalog(own_login_dir, "openai-codex", ["gpt-5.6-sol"])
     monkeypatch.setenv(creds.PI_CODING_AGENT_DIR_ENV_VAR, str(own_login_dir))
     monkeypatch.setattr(pi_bridge, "_BRIDGE_ROOT", tmp_path / "pi-native")
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(workspace))
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(workspace))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://ap.example")
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: None)
+    monkeypatch.setattr("pantheon.runner._entry._make_auth_token_factory", lambda: None)
     monkeypatch.setattr(
-        "omnigent.harnesses.pi_native.main.resolve_pi_executable", lambda: "/usr/bin/pi"
+        "pantheon.harnesses.pi_native.main.resolve_pi_executable", lambda: "/usr/bin/pi"
     )
 
     real_resolve = creds.resolve_pi_native_provider
@@ -569,7 +569,7 @@ async def test_auto_create_pi_terminal_cold_resume_keeps_persisted_pi_login_pick
     spec = AgentSpec(
         spec_version=1,
         name="pi-cold-resume-own-login",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "pi-native"}, model=None),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "pi-native"}, model=None),
     )
 
     await _auto_create_pi_terminal(

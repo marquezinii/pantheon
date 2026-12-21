@@ -401,7 +401,7 @@ describe("side-chat working indicator", () => {
     expect(screen.getByText("Earlier session history")).toBeInTheDocument();
     expect(screen.getByTestId("working-indicator")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(localStorage.getItem(`omnigent.sideChatInherited:${childId}`)).toBeNull();
+    expect(localStorage.getItem(`pantheon.sideChatInherited:${childId}`)).toBeNull();
   });
   it("shows progress before a native child's first transcript bubble arrives", () => {
     renderPane(<SideChatPane childId={childId} />);
@@ -525,7 +525,7 @@ describe("side-chat working indicator", () => {
 it.each(["confirmed", "rejected"])(
   "holds a follow-up until the child's settings update is %s, including after remount",
   async (outcome) => {
-    mockSession.labels = { "omnigent.wrapper": "claude-code-native-ui" };
+    mockSession.labels = { "pantheon.wrapper": "claude-code-native-ui" };
     mockSession.snapshot = {
       id: childId,
       harness: "claude-native",
@@ -2482,14 +2482,14 @@ describe("history a side chat copied from its parent", () => {
     };
   }
   function listSideChat() {
-    mockSession.labels = { "omnigent.side_chat": "1" };
+    mockSession.labels = { "pantheon.side_chat": "1" };
     mockSession.snapshot = { sideChatParentId: "conv_main" };
   }
 
   it("hides exactly the items the fork copied, on any device", () => {
     listSideChat();
     // This browser's own snapshot would hide nothing; the fork's copies say otherwise.
-    localStorage.setItem(`omnigent.sideChatInherited:${childId}`, "[]");
+    localStorage.setItem(`pantheon.sideChatInherited:${childId}`, "[]");
     const copied = childId.slice(0, 12);
     conversationRegistry.acquire(childId).setState({
       sessionHarness: "openai-agents",
@@ -2569,7 +2569,7 @@ describe("history a side chat copied from its parent", () => {
 
     expect(screen.queryByText("Copied reply")).toBeNull();
     expect(screen.getByText("Asked in the side chat")).toBeInTheDocument();
-    expect(localStorage.getItem(`omnigent.sideChatInherited:${childId}`)).toBeNull();
+    expect(localStorage.getItem(`pantheon.sideChatInherited:${childId}`)).toBeNull();
   });
 
   it.each([false, true])(
@@ -2595,7 +2595,7 @@ describe("history a side chat copied from its parent", () => {
 
       expect(screen.getByText("A new side-chat turn")).toBeInTheDocument();
       expect(screen.queryByText("Copied reply")).toBeNull();
-      const saved = localStorage.getItem(`omnigent.sideChatInherited:${childId}`);
+      const saved = localStorage.getItem(`pantheon.sideChatInherited:${childId}`);
       expect(saved === null ? null : JSON.parse(saved)).toEqual(failed ? null : [copied.id]);
       if (failed) {
         failedSession.id = null;
@@ -2609,7 +2609,7 @@ describe("history a side chat copied from its parent", () => {
 
   it("uses a saved legacy boundary when the snapshot fails", () => {
     failedSession.id = childId;
-    localStorage.setItem(`omnigent.sideChatInherited:${childId}`, '["legacy_copy"]');
+    localStorage.setItem(`pantheon.sideChatInherited:${childId}`, '["legacy_copy"]');
     conversationRegistry.acquire(childId).setState({
       sessionHarness: "openai-agents",
       loadingConversation: false,
@@ -2623,7 +2623,7 @@ describe("history a side chat copied from its parent", () => {
 
     expect(screen.queryByText("Copied reply")).toBeNull();
     expect(screen.getByText("A saved side-chat turn")).toBeInTheDocument();
-    expect(localStorage.getItem(`omnigent.sideChatInherited:${childId}`)).toBe('["legacy_copy"]');
+    expect(localStorage.getItem(`pantheon.sideChatInherited:${childId}`)).toBe('["legacy_copy"]');
   });
 
   it("leaves a listed Codex side chat's own transcript alone", () => {
@@ -2644,7 +2644,7 @@ describe("history a side chat copied from its parent", () => {
 
     expect(screen.getByText("Asked in the Codex side chat")).toBeInTheDocument();
     expect(screen.getByText("Followed up")).toBeInTheDocument();
-    expect(localStorage.getItem(`omnigent.sideChatInherited:${childId}`)).toBeNull();
+    expect(localStorage.getItem(`pantheon.sideChatInherited:${childId}`)).toBeNull();
   });
 
   it("hides nothing when the fork copied nothing", () => {
@@ -2660,17 +2660,17 @@ describe("history a side chat copied from its parent", () => {
     );
 
     expect(screen.getByText("Asked in the side chat")).toBeInTheDocument();
-    expect(localStorage.getItem(`omnigent.sideChatInherited:${childId}`)).toBeNull();
+    expect(localStorage.getItem(`pantheon.sideChatInherited:${childId}`)).toBeNull();
   });
 });
 
 describe("side chat closed by the server", () => {
   it.each<Record<string, string>>([
-    { "omnigent.closed": "true" },
+    { "pantheon.closed": "true" },
     {
-      "omnigent.closed": "true",
-      "omnigent.wrapper": "codex-native-ui-subagent",
-      "omnigent.codex_native.agent_nickname": "Side chat",
+      "pantheon.closed": "true",
+      "pantheon.wrapper": "codex-native-ui-subagent",
+      "pantheon.codex_native.agent_nickname": "Side chat",
     },
   ])("is read-only when closed without recovery support (%j)", (labels) => {
     mockSession.labels = labels;
@@ -2685,10 +2685,10 @@ describe("side chat closed by the server", () => {
 
   it("sends another message to a closed Codex side chat", async () => {
     mockSession.labels = {
-      "omnigent.closed": "true",
-      "omnigent.wrapper": "codex-native-ui-subagent",
-      "omnigent.codex_native.agent_nickname": "Side chat",
-      "omnigent.codex_native.side_chat_resume": "true",
+      "pantheon.closed": "true",
+      "pantheon.wrapper": "codex-native-ui-subagent",
+      "pantheon.codex_native.agent_nickname": "Side chat",
+      "pantheon.codex_native.side_chat_resume": "true",
     };
     conversationRegistry.acquire(childId).setState({ sessionStatus: "idle" });
     renderPane(<SideChatPane childId={childId} />);
@@ -2705,10 +2705,10 @@ describe("side chat closed by the server", () => {
 
   it("preserves read-only access for a closed Codex side chat", () => {
     mockSession.labels = {
-      "omnigent.closed": "true",
-      "omnigent.wrapper": "codex-native-ui-subagent",
-      "omnigent.codex_native.agent_nickname": "Side chat",
-      "omnigent.codex_native.side_chat_resume": "true",
+      "pantheon.closed": "true",
+      "pantheon.wrapper": "codex-native-ui-subagent",
+      "pantheon.codex_native.agent_nickname": "Side chat",
+      "pantheon.codex_native.side_chat_resume": "true",
     };
     renderPane(<SideChatPane childId={childId} readOnly />);
 
@@ -3039,7 +3039,7 @@ describe("side-chat slash commands", () => {
     // The child names its parent, but that snapshot is still loading, so the skill
     // target is unresolved. Reporting discovery as in-flight (not "unavailable")
     // is what later gates a quickly typed /skill from going out as plaintext.
-    mockSession.labels = { "omnigent.side_chat.source_id": "conv_parent" };
+    mockSession.labels = { "pantheon.side_chat.source_id": "conv_parent" };
     loadingSession.id = "conv_parent";
     skillsFixture.current = { skills: [], skillsStatus: "loading" };
     renderPane(<SideChatPane childId={childId} />);
@@ -3924,7 +3924,7 @@ describe("Send to main chat", () => {
   ]);
 
   function renderSideChat({ orchestration = true, answered = true, idle = true } = {}) {
-    mockSession.labels = { "omnigent.side_chat": "1" };
+    mockSession.labels = { "pantheon.side_chat": "1" };
     mockSession.snapshot = { sideChatParentId: "conv_main" };
     conversationRegistry.acquire(childId).setState({
       sessionStatus: idle ? "idle" : "running",

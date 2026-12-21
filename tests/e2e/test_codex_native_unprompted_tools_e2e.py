@@ -1,8 +1,8 @@
-"""Native Codex runs Omnigent's unprompted tools without a default approval.
+"""Native Codex runs Pantheon's unprompted tools without a default approval.
 
-A real server and runner, the Codex CLI with its app-server, and the Omnigent MCP relay
+A real server and runner, the Codex CLI with its app-server, and the Pantheon MCP relay
 run unchanged; only the Responses model is scripted. Each session calls every journal,
-timer and reminder tool, or every newly unprompted tool, once in one Omnigent Codex
+timer and reminder tool, or every newly unprompted tool, once in one Pantheon Codex
 mode, and must get each call's own result with no approval card and without asking
 Codex's automatic reviewer. Controls: a tool left prompting still raises a card;
 deleting another session's reminder or archiving another session still asks; and an
@@ -33,8 +33,8 @@ import httpx
 import pytest
 
 from dev.repro_env.runtime import write_model_config
-from omnigent.native.permission_modes import PERMISSION_LAUNCH_ARGS
-from omnigent.stores.conversation_store import CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY
+from pantheon.native.permission_modes import PERMISSION_LAUNCH_ARGS
+from pantheon.stores.conversation_store import CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY
 from tests._helpers.compat import resolve_server_version
 from tests._helpers.mock_llm import advertised_tool_names
 from tests._helpers.native_session import create_native_session
@@ -86,25 +86,25 @@ pytestmark = [
 ]
 
 _MODEL = "gpt-4o"
-_NAMESPACE = "mcp__omnigent"
+_NAMESPACE = "mcp__pantheon"
 _REVIEWER = "codex-auto-review"
 # Not pre-approved, so Codex keeps its card for it.
 _NEIGHBOUR_CALL = ("sys_session_create", {"agent": "unprompted-control"})
-# A journal tool, a newly unprompted sys_ tool and another Omnigent tool.
+# A journal tool, a newly unprompted sys_ tool and another Pantheon tool.
 _ASKED_CALLS = (
     ("sys_journal_write_note", {"step": "check", "body": NOTE_BODY}),
     ("sys_session_list", {}),
     ("load_skill", {"name": "workflow"}),
 )
 _ASK_TABLE = "".join(
-    f'[mcp_servers.omnigent.tools.{name}]\napproval_mode = "prompt"\n' for name, _ in _ASKED_CALLS
+    f'[mcp_servers.pantheon.tools.{name}]\napproval_mode = "prompt"\n' for name, _ in _ASKED_CALLS
 )
 _ASK_OVERRIDE = [
     arg
     for name, _ in _ASKED_CALLS
-    for arg in ("-c", f'mcp_servers.omnigent.tools.{name}.approval_mode="prompt"')
+    for arg in ("-c", f'mcp_servers.pantheon.tools.{name}.approval_mode="prompt"')
 ]
-# Each Omnigent Codex mode as a session selects it; bypass is a label with no launch flags.
+# Each Pantheon Codex mode as a session selects it; bypass is a label with no launch flags.
 _MODES: dict[str, dict[str, Any]] = {
     mode: (
         {"labels": {CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY: "1"}}
@@ -128,7 +128,7 @@ class _CodexStack:
         managed_config: str | None,
     ) -> None:
         self.mock_url = mock_url
-        config = root / "omnigent-config"
+        config = root / "pantheon-config"
         write_model_config(config, mock_url, "claude-sonnet-4-20250514", _MODEL)
         source_home = root / "codex-home"
         source_home.mkdir()
@@ -142,8 +142,8 @@ class _CodexStack:
             tempfile.TemporaryDirectory(prefix="codex-unprompted-", dir="/tmp")
         )
         env = {
-            "OMNIGENT_CONFIG_HOME": str(config),
-            "OMNIGENT_CODEX_NATIVE_STATE_DIR": native_state,
+            "PANTHEON_CONFIG_HOME": str(config),
+            "PANTHEON_CODEX_NATIVE_STATE_DIR": native_state,
             "CODEX_HOME": str(source_home),
             "TERM": "xterm-256color",
         }
@@ -161,7 +161,7 @@ class _CodexStack:
                 base_url=self.stack.base_url,
                 timeout=60,
                 trust_env=False,
-                headers={"x-omnigent-background-session-titles": "off"},
+                headers={"x-pantheon-background-session-titles": "off"},
             )
         )
 

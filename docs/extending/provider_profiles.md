@@ -1,21 +1,21 @@
 # Provider-owned sandbox profiles
 
 A customer sandbox provider owns its configurations, revisions and access policy.
-Omnigent displays approved choices and passes the selected ID and exact revision
+Pantheon displays approved choices and passes the selected ID and exact revision
 to that provider before launch, reuse, wake or replacement. Customers can use
 Okta, Google Groups, or their existing policy service inside the controller;
-Omnigent does not synchronize groups or manage identities.
+Pantheon does not synchronize groups or manage identities.
 
 There is no admin configuration editor. **No database migration, table, column,
 index, or backfill is required.** Session references use protected labels in the
 existing conversation store. A capable controller also retains the assignment on
-its sandbox resource, so it survives deletion of every Omnigent session.
+its sandbox resource, so it survives deletion of every Pantheon session.
 
 ## Enable the feature
 
 Install a provider through the existing
-[`omnigent.sandbox_providers` entry point](sandbox_providers.md#creating-a-community-sandbox-provider).
-Enable `OMNIGENT_FEATURES=sandbox_profiles` on the server, preserving any other
+[`pantheon.sandbox_providers` entry point](sandbox_providers.md#creating-a-community-sandbox-provider).
+Enable `PANTHEON_FEATURES=sandbox_profiles` on the server, preserving any other
 feature overrides. Both the server flag and the provider's `manages_profiles`
 capability are required. Ordinary providers keep their deployment defaults.
 Older servers and flag-off clients do not display or query profile choices.
@@ -31,8 +31,8 @@ pin that release as the minimum SDK version when distributing your plugin.
 
 ```python
 from typing import ClassVar
-from omnigent.onboarding.sandboxes.base import SandboxHostLauncher
-from omnigent.onboarding.sandboxes.profiles import (
+from pantheon.onboarding.sandboxes.base import SandboxHostLauncher
+from pantheon.onboarding.sandboxes.profiles import (
     ProviderSandboxProfile, SandboxProfileContext,
     SandboxProfileAccessDenied, SandboxProfileChanged,
 )
@@ -57,22 +57,22 @@ class CustomerLauncher(SandboxHostLauncher):
 ```
 
 This sketch omits the existing provisioning and cleanup methods. See the
-[complete HTTP adapter](../../examples/sandbox-profile-provider/src/omnigent/community/sandbox/profile_demo/controller.py)
+[complete HTTP adapter](../../examples/sandbox-profile-provider/src/pantheon/community/sandbox/profile_demo/controller.py)
 for configuration, credentials, request limits and lifecycle wiring.
 
 Declare the same capability in the plugin's `SandboxProviderMetadata`:
 
 ```python
-from omnigent.onboarding.sandboxes.registry import SandboxProviderMetadata
+from pantheon.onboarding.sandboxes.registry import SandboxProviderMetadata
 
 SandboxProviderMetadata(
     name="customer",
-    launcher_class="omnigent.community.sandbox.customer:CustomerLauncher",
+    launcher_class="pantheon.community.sandbox.customer:CustomerLauncher",
     manages_profiles=True,
 )
 ```
 
-This default-false metadata lets Omnigent check support without importing or
+This default-false metadata lets Pantheon check support without importing or
 constructing a launcher. Embedding deployments that construct
 `ManagedSandboxConfig` directly also set `manages_profiles=True`. The launcher
 capability and metadata must agree; a mismatch rejects profile launches.
@@ -174,14 +174,14 @@ controller's existing metadata/tags. For example:
 Your controller can return this field in its existing GET sandbox response.
 Alternatively, your plugin can read existing resource tags. Map the adapter to
 those APIs. The example's `/profiles` and `/sandboxes` URLs are illustrative,
-not a mandatory customer protocol. Omnigent's existing host detail API gains an
+not a mandatory customer protocol. Pantheon's existing host detail API gains an
 optional expansion: `GET /v1/hosts/{id}?include=sandbox_profile`. After host access
 checks it returns the public assignment, or `sandbox_profile: null` and a
 sanitized `sandbox_profile_error`. No user/workspace identity is exposed.
 Launch admission performs the same discovery, so recovery does not depend on
 whether a client requested the expansion.
 
-Without the lookup capability, Omnigent can recover a host's reference from
+Without the lookup capability, Pantheon can recover a host's reference from
 surviving sessions using existing host metadata queries. Conflicting references
 are rejected. After the last session is deleted, a provider without controller
 lookup cannot recover the assignment; it must not silently launch with defaults.
@@ -194,11 +194,11 @@ exact revision, then configure **this launcher instance**. Both run synchronousl
 in worker threads. Bound all external calls with timeouts, response-size limits
 and bounded pagination. Discovery and selection must not allocate infrastructure.
 
-Each provider may return at most 1,000 unique profiles. Omnigent loads and sorts
+Each provider may return at most 1,000 unique profiles. Pantheon loads and sorts
 the complete authorized catalog before applying search and pagination; the
 20-result picker cap limits the response, not the work performed by the provider.
 
-| Provider result | Omnigent behavior |
+| Provider result | Pantheon behavior |
 | --- | --- |
 | Empty catalog | No available profiles; launch remains blocked. |
 | `SandboxProfileAccessDenied` | Sanitized 403; no default fallback. |
@@ -208,7 +208,7 @@ the complete authorized catalog before applying search and pagination; the
 | Other provider exception | Generic 503; private errors are not returned to clients. |
 
 Providers using connected user accounts declare `owner_credential_provider` and
-implement the existing `bind_owner_credential(resolve)` hook. Omnigent binds the
+implement the existing `bind_owner_credential(resolve)` hook. Pantheon binds the
 workspace-scoped owner resolver before discovery/selection. There is no fallback
 to a service credential if the user's connection is missing. Providers using a
 customer service credential leave that capability unset and authorize the trusted
@@ -251,7 +251,7 @@ profile. Retry after an error or select an ordinary connected host to continue.
 | Programmatic managed create | `sys_session_create(placement="managed")` accepts `sandbox_provider`, `sandbox_profile_id`, and `sandbox_profile_revision`, with the same authorization as the composer. Explicit profile selections require the existing `/v1/info` response to advertise `features.sandbox_profiles: true`; otherwise no create request is sent. Provider-only launches retain their existing behavior, or take the default profile on a profile-managing provider that has one. |
 | Scheduled fresh sandbox | Creating/updating a task rejects a default provider requiring profiles before saving, unless that provider has a default profile. Each fire then authorizes and saves the default for its session. Otherwise use a connected host or an ordinary default provider. Already-saved unsupported tasks fail closed at launch. |
 
-Omnigent stores the accepted provider/ID/revision, public display snapshot and
+Pantheon stores the accepted provider/ID/revision, public display snapshot and
 execution identity under reserved `sandbox_profile:*` session labels. Generic
 create, update, delete and fork-label APIs cannot forge or modify them. Public
 session responses hide that namespace and expose a typed `sandbox_profile`
@@ -338,7 +338,7 @@ behavior with either flag setting. The reserved label namespace applies globally
 To roll back, stop new profiled launches and drain their running sandboxes before
 disabling the flag or using an older server. A flag-off server does not enforce
 profile authorization, so disabling it is not an access-revocation mechanism.
-Omnigent rejects unselected fresh profile launches before invoking the launcher. Custom
+Pantheon rejects unselected fresh profile launches before invoking the launcher. Custom
 callers invoking a launcher directly must enforce selection themselves; the
 file-backed example inherits lifecycle methods without its own selection guard.
 Keep the controller and stable provider configuration available for cleanup and

@@ -21,23 +21,23 @@ import pytest
 from fastapi import FastAPI
 from pydantic import ValidationError
 
-from omnigent.errors import OmnigentError
-from omnigent.planes.routes import iter_effective_routes
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.artifact_store.s3 import S3ArtifactStore
-from omnigent.stores.memory_store.hindsight_store import HindsightMemoryStore
-from omnigent.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
+from pantheon.errors import PantheonError
+from pantheon.planes.routes import iter_effective_routes
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.artifact_store.s3 import S3ArtifactStore
+from pantheon.stores.memory_store.hindsight_store import HindsightMemoryStore
+from pantheon.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
 from tests._helpers.providers import isolate_provider_resolution
 
 _ENTRYPOINT_MODULE = "deploy.docker.entrypoint"
 _BOOT_MODULES = (
     "fastapi",
-    "omnigent.db.utils",
-    "omnigent.runtime",
-    "omnigent.server.app",
-    "omnigent.server.server_config",
-    "omnigent.stores.agent_store.sqlalchemy_store",
-    "omnigent.stores.artifact_store.local",
+    "pantheon.db.utils",
+    "pantheon.runtime",
+    "pantheon.server.app",
+    "pantheon.server.server_config",
+    "pantheon.stores.agent_store.sqlalchemy_store",
+    "pantheon.stores.artifact_store.local",
     "uvicorn",
 )
 
@@ -97,7 +97,7 @@ def test_run_migrations_uses_central_schema_initializer(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from deploy.docker.entrypoint import run_migrations
-    from omnigent.db import utils
+    from pantheon.db import utils
 
     engine = MagicMock()
     create_engine = MagicMock(return_value=engine)
@@ -105,9 +105,9 @@ def test_run_migrations_uses_central_schema_initializer(
     monkeypatch.setattr(utils, "_create_engine", create_engine)
     monkeypatch.setattr(utils, "_initialize_or_verify_schema", initialize)
 
-    run_migrations("cockroachdb://root@db/omnigent")
+    run_migrations("cockroachdb://root@db/pantheon")
 
-    normalized = "cockroachdb+psycopg://root@db/omnigent"
+    normalized = "cockroachdb+psycopg://root@db/pantheon"
     create_engine.assert_called_once_with(normalized)
     initialize.assert_called_once_with(engine, normalized)
     engine.dispose.assert_called_once_with()
@@ -117,7 +117,7 @@ def test_run_migrations_preserves_sqlite_startup(tmp_path: Path) -> None:
     from sqlalchemy import create_engine
 
     from deploy.docker.entrypoint import run_migrations
-    from omnigent.db.utils import _get_current_db_revision, _get_head_db_revision
+    from pantheon.db.utils import _get_current_db_revision, _get_head_db_revision
 
     database_url = f"sqlite:///{tmp_path / 'entrypoint.db'}"
     run_migrations(database_url)
@@ -130,7 +130,7 @@ def test_run_migrations_preserves_sqlite_startup(tmp_path: Path) -> None:
 
 
 # ── artifact-store resolution + selection ────────────────────────────────
-# OMNIGENT_ARTIFACT_URI=s3://… selects the remote S3ArtifactStore (durable on an
+# PANTHEON_ARTIFACT_URI=s3://… selects the remote S3ArtifactStore (durable on an
 # ephemeral/multi-replica deploy); anything else falls back to local. The URI is
 # validated up front (must be s3://), mirroring how DATABASE_URL picks the DB.
 
@@ -143,12 +143,12 @@ def _entrypoint_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     isolate_provider_resolution(monkeypatch, tmp_path / "providers")
     config_file = tmp_path / "config.yaml"
     config_file.write_text("{}\n")
-    monkeypatch.setenv("OMNIGENT_CONFIG", str(config_file))
-    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost:5432/omnigent")
+    monkeypatch.setenv("PANTHEON_CONFIG", str(config_file))
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@localhost:5432/pantheon")
     monkeypatch.setenv("ARTIFACT_DIR", str(tmp_path / "artifacts"))
-    monkeypatch.setenv("OMNIGENT_AUTH_ENABLED", "0")
-    monkeypatch.delenv("OMNIGENT_ARTIFACT_URI", raising=False)
-    monkeypatch.delenv("OMNIGENT_MCP_REGISTRY", raising=False)
+    monkeypatch.setenv("PANTHEON_AUTH_ENABLED", "0")
+    monkeypatch.delenv("PANTHEON_ARTIFACT_URI", raising=False)
+    monkeypatch.delenv("PANTHEON_MCP_REGISTRY", raising=False)
 
 
 def test_resolve_config_captures_s3_artifact_uri(
@@ -156,7 +156,7 @@ def test_resolve_config_captures_s3_artifact_uri(
 ) -> None:
     from deploy.docker.entrypoint import _resolve_config
 
-    monkeypatch.setenv("OMNIGENT_ARTIFACT_URI", "s3://my-bucket/artifacts")
+    monkeypatch.setenv("PANTHEON_ARTIFACT_URI", "s3://my-bucket/artifacts")
     assert _resolve_config().artifact_store_uri == "s3://my-bucket/artifacts"
 
 
@@ -171,7 +171,7 @@ def test_resolve_config_rejects_non_s3_artifact_uri(
 ) -> None:
     from deploy.docker.entrypoint import _resolve_config
 
-    monkeypatch.setenv("OMNIGENT_ARTIFACT_URI", "gs://my-bucket")
+    monkeypatch.setenv("PANTHEON_ARTIFACT_URI", "gs://my-bucket")
     with pytest.raises(RuntimeError, match="s3://"):
         _resolve_config()
 
@@ -190,7 +190,7 @@ def test_select_artifact_store(
 
     resolved = _ResolvedConfig(
         cfg={},
-        database_url="postgresql://u:p@localhost/omnigent",
+        database_url="postgresql://u:p@localhost/pantheon",
         artifact_dir=tmp_path,
         artifact_store_uri=artifact_store_uri,
         host="0.0.0.0",
@@ -199,7 +199,7 @@ def test_select_artifact_store(
     assert isinstance(_select_artifact_store(resolved), expected_type)
 
 
-# ── config wiring parity with `omnigent server` ───────────────────────────
+# ── config wiring parity with `pantheon server` ───────────────────────────
 # build_app on a migrated SQLite DB must honour the same config keys the CLI
 # passes to create_app / RuntimeCaps, rather than silently dropping them.
 
@@ -219,8 +219,8 @@ def _build_app_from_config(
 def test_build_app_passes_configured_policy_and_debug_router_modules(
     _entrypoint_env: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from omnigent.runtime import get_caps
-    from omnigent.server import app as server_app
+    from pantheon.runtime import get_caps
+    from pantheon.server import app as server_app
 
     create_app_kwargs: dict[str, object] = {}
     real_create_app = server_app.create_app
@@ -251,16 +251,16 @@ def test_build_app_passes_configured_policy_and_debug_router_modules(
 def test_build_app_wires_both_routing_backends(
     _entrypoint_env: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from omnigent.runtime import get_caps
-    from omnigent.server.smart_routing import ExternalRoutingClient, LLMRoutingClient
+    from pantheon.runtime import get_caps
+    from pantheon.server.smart_routing import ExternalRoutingClient, LLMRoutingClient
 
     # Stub the policy-LLM plumbing so the built-in judge needs no credential.
     monkeypatch.setattr(
-        "omnigent.runtime.policies.builder._resolve_server_llm_connection",
+        "pantheon.runtime.policies.builder._resolve_server_llm_connection",
         lambda server_llm: None,
     )
     monkeypatch.setattr(
-        "omnigent.runtime.policies.builder._build_policy_llm_client",
+        "pantheon.runtime.policies.builder._build_policy_llm_client",
         lambda server_llm, connection: MagicMock(),
     )
 
@@ -298,15 +298,15 @@ def test_resolve_execution_timeout(cfg: dict[str, int], expected_timeout: int) -
 
 
 # ── MCP registry wiring ───────────────────────────────────────────────────
-# OMNIGENT_MCP_REGISTRY must mount the managed-MCP routes in the container,
-# exactly as it does under `omnigent server`.
+# PANTHEON_MCP_REGISTRY must mount the managed-MCP routes in the container,
+# exactly as it does under `pantheon server`.
 
 
 @pytest.mark.parametrize("catalog_kind", ["public", "invalid", "missing_cipher"])
 def test_build_app_mounts_mcp_registry_from_env(
     _entrypoint_env: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, catalog_kind: str
 ) -> None:
-    from omnigent.server import mcp_registry
+    from pantheon.server import mcp_registry
 
     monkeypatch.setattr(mcp_registry, "build_secret_cipher", lambda: None)
     auth = "bearer" if catalog_kind == "missing_cipher" else "none"
@@ -321,7 +321,7 @@ def test_build_app_mounts_mcp_registry_from_env(
     )
     if catalog_kind == "invalid":
         registry_file.write_text("unexpected: true\n")
-    monkeypatch.setenv("OMNIGENT_MCP_REGISTRY", str(registry_file))
+    monkeypatch.setenv("PANTHEON_MCP_REGISTRY", str(registry_file))
 
     if catalog_kind == "invalid":
         with pytest.raises(ValidationError) as error:
@@ -354,7 +354,7 @@ def test_build_app_mounts_mcp_registry_from_env(
 def test_build_app_defaults_memory_store_to_sqlalchemy(
     _entrypoint_env: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from omnigent.server import app as server_app
+    from pantheon.server import app as server_app
 
     create_app_kwargs: dict[str, object] = {}
     real_create_app = server_app.create_app
@@ -373,12 +373,12 @@ def test_build_app_defaults_memory_store_to_sqlalchemy(
 def test_build_app_wires_hindsight_memory_store(
     _entrypoint_env: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from omnigent.server import app as server_app
+    from pantheon.server import app as server_app
 
     created: list[tuple[str | None, str]] = []
     monkeypatch.setenv("HINDSIGHT_API_KEY", "key-from-env")
     monkeypatch.setattr(
-        "omnigent.stores.memory_store.hindsight_store.create_hindsight_client",
+        "pantheon.stores.memory_store.hindsight_store.create_hindsight_client",
         lambda api_url, api_key: created.append((api_url, api_key)) or object(),
     )
 
@@ -413,7 +413,7 @@ def test_build_app_wires_hindsight_memory_store(
         ("memory: hindsight\n", ValueError, "Invalid 'memory' section"),
         (
             "memory:\n  backend: hindsight\n  hindsight:\n    api_key: env:HINDSIGHT_API_KEY\n",
-            OmnigentError,
+            PantheonError,
             "HINDSIGHT_API_KEY",
         ),
     ],

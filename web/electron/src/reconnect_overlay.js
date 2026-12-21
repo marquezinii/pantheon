@@ -98,7 +98,7 @@ function createReconnectOverlay({ WebContentsView, ipcMain, overlayPage, preload
   }
 
   function registerIpc() {
-    ipcMain.on("omnigent:reconnect-overlay-cancel", (event) => {
+    ipcMain.on("pantheon:reconnect-overlay-cancel", (event) => {
       const parent = parentForSender(event);
       if (!parent || parent.isDestroyed() || !isShown(parent)) return;
       onCancel(parent);

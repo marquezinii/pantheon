@@ -25,7 +25,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import (
@@ -69,10 +69,10 @@ def test_stop_clears_a_stale_running_session(
     """Stop on an idle session whose row still says ``running`` settles it to ``idle``."""
     mock = isolated_mock_llm_server_url
     env = {
-        "OMNIGENT_AUTH_PROVIDER": "header",
-        "OMNIGENT_LOCAL_SINGLE_USER": "1",
-        "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
+        "PANTHEON_AUTH_PROVIDER": "header",
+        "PANTHEON_LOCAL_SINGLE_USER": "1",
+        "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
     }
     base_env = {k: v for k, v in os.environ.items() if k in {"PATH", "LANG", "TMPDIR"}}
     spec = {

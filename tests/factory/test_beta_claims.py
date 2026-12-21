@@ -9,29 +9,29 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db import envelope
-from omnigent.db.beta_factory_models import SqlBetaFactoryDoc
-from omnigent.db.db_models import current_workspace_id
-from omnigent.db.utils import get_or_create_engine
-from omnigent.errors import OmnigentError
-from omnigent.factory.beta import kinds
-from omnigent.factory.beta import store as beta_store
-from omnigent.factory.beta.kinds import COUNTER_KIND_CODE
-from omnigent.factory.beta.slack_manager import (
+from pantheon.db import envelope
+from pantheon.db.beta_factory_models import SqlBetaFactoryDoc
+from pantheon.db.db_models import current_workspace_id
+from pantheon.db.utils import get_or_create_engine
+from pantheon.errors import PantheonError
+from pantheon.factory.beta import kinds
+from pantheon.factory.beta import store as beta_store
+from pantheon.factory.beta.kinds import COUNTER_KIND_CODE
+from pantheon.factory.beta.slack_manager import (
     manager_configuration,
     stop_deleted_project_managers,
 )
-from omnigent.factory.beta.store import (
+from pantheon.factory.beta.store import (
     WORKSPACE_SCOPE,
     Claimed,
     SqlAlchemyBetaFactoryStore,
     day_of,
 )
-from omnigent.factory.beta.workers import run_sweep
-from omnigent.factory.runtime import BETA_RETENTION_INTERVAL_SECONDS, FactoryRuntime
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.access import DefaultProjectAccessProvider
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.factory.beta.workers import run_sweep
+from pantheon.factory.runtime import BETA_RETENTION_INTERVAL_SECONDS, FactoryRuntime
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.access import DefaultProjectAccessProvider
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests.db.test_envelope import _XorCipher
 from tests.factory._beta_helpers import FakeClock
 
@@ -290,7 +290,7 @@ def test_watcher_binding_transitions_compare_the_previous_value(
         project, BINDING, binding, before, claim_kind=CLAIM, expected_metadata=before
     )
     assert store.get_doc(project, BINDING, binding).payload == winner
-    from omnigent.factory.beta.store import BetaRevisionConflictError
+    from pantheon.factory.beta.store import BetaRevisionConflictError
 
     with pytest.raises(BetaRevisionConflictError):
         store.delete_with_claim(
@@ -305,7 +305,7 @@ def test_displaced_watcher_cleanup_deletes_only_its_generated_watcher(
     store: SqlAlchemyBetaFactoryStore, project: str, clock: FakeClock, db_uri: str, kind: str
 ) -> None:
     """Retirement deletes the link's displaced watcher, never one that targets other work."""
-    from omnigent.factory.beta.slack_manager import (
+    from pantheon.factory.beta.slack_manager import (
         cleanup_pending_manager,
         pending_manager_retirement,
     )
@@ -356,9 +356,9 @@ def test_slack_unlink_stops_only_the_owners_manager(
 ) -> None:
     from sqlalchemy import event
 
-    from omnigent.factory.beta.slack_manager import stop_manager
-    from omnigent.server.auth import LEVEL_READ
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.factory.beta.slack_manager import stop_manager
+    from pantheon.server.auth import LEVEL_READ
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     # Factory must never delete a task it did not create, even when grant cleanup fails.
     store = SqlAlchemyScheduledTaskStore(db_uri)
@@ -382,7 +382,7 @@ def test_slack_unlink_stops_only_the_owners_manager(
         "manager_task_id": task_id,
         "created_manager_task_id": task_id if created_by_link else None,
     }
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         stop_manager(store, project_id, binding, actor="other@example.com")
     assert store.get(task_id).state == "active"
 

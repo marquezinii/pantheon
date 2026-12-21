@@ -10,10 +10,10 @@ from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
-from omnigent_client.tools import ToolState, tool
+from pantheon_client.tools import ToolState, tool
 from pydantic import BaseModel
 
-from omnigent.tools import _runner
+from pantheon.tools import _runner
 
 
 @tool
@@ -235,7 +235,7 @@ def test_main_executes_tool_module(tmp_path: Path, monkeypatch: pytest.MonkeyPat
         tmp_path,
         "tool_mod.py",
         """
-        from omnigent_client.tools import tool
+        from pantheon_client.tools import tool
 
         @tool
         def greet(name: str) -> str:
@@ -264,7 +264,7 @@ def test_main_injects_tool_state_for_stateful_tools(
         tmp_path,
         "stateful_tool.py",
         """
-        from omnigent_client.tools import ToolState, tool
+        from pantheon_client.tools import ToolState, tool
 
         @tool
         def remember(value: str, tool_state: ToolState) -> str:
@@ -302,7 +302,7 @@ def test_main_surfaces_tool_exceptions(tmp_path: Path, monkeypatch: pytest.Monke
         tmp_path,
         "boom_tool.py",
         """
-        from omnigent_client.tools import tool
+        from pantheon_client.tools import tool
 
         @tool
         def explode() -> str:

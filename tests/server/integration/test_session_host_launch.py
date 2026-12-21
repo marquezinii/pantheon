@@ -34,11 +34,11 @@ import pytest
 from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 
-from omnigent.cli_invocation import cli_invocation
-from omnigent.entities import Conversation, MessageData, NewConversationItem
-from omnigent.entities.scheduled_task import ScheduledRunLogContext
-from omnigent.host.connect import HostProcess
-from omnigent.host.frames import (
+from pantheon.cli_invocation import cli_invocation
+from pantheon.entities import Conversation, MessageData, NewConversationItem
+from pantheon.entities.scheduled_task import ScheduledRunLogContext
+from pantheon.host.connect import HostProcess
+from pantheon.host.frames import (
     HARNESS_NOT_CONFIGURED_ERROR_CODE,
     WORKSPACE_MISSING_ERROR_CODE,
     HostHarnessReadinessFrame,
@@ -55,26 +55,26 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.host.identity import HostIdentity
-from omnigent.runner.identity import token_bound_runner_id
-from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.scheduled_context import scheduled_run_scope
-from omnigent.server.app import create_app
-from omnigent.server.host_registry import HostConnection
-from omnigent.server.routes._host_launch import (
+from pantheon.host.identity import HostIdentity
+from pantheon.runner.identity import token_bound_runner_id
+from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.scheduled_context import scheduled_run_scope
+from pantheon.server.app import create_app
+from pantheon.server.host_registry import HostConnection
+from pantheon.server.routes._host_launch import (
     LAUNCH_TIMEOUT_ENV_VAR,
     resolve_launch_timeout_s,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests.budgets import Deadline, budget
 from tests.debug_log_helpers import capture_debug_rows
 from tests.server.helpers import create_test_agent
@@ -177,8 +177,8 @@ async def test_host_notifications_survive_recovery_retirement(
     monkeypatch: pytest.MonkeyPatch,
     retirement: str,
 ) -> None:
-    from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-    from omnigent.server.startup_inputs import ManagedStartupInputs
+    from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+    from pantheon.server.startup_inputs import ManagedStartupInputs
     from tests._helpers.polling import poll_until_async
 
     app = _host_app(
@@ -205,7 +205,7 @@ async def test_host_notifications_survive_recovery_retirement(
     service = app.state.host_session_recoverer
     monkeypatch.setattr(service, "retire_disabled", retire)
     announced, startup = Mock(), Mock()
-    monkeypatch.setattr("omnigent.server.app.announce_hosts_changed", announced)
+    monkeypatch.setattr("pantheon.server.app.announce_hosts_changed", announced)
     monkeypatch.setattr(ManagedStartupInputs, "host_changed", startup)
     comm = await _connect_host(app)
     try:
@@ -563,7 +563,7 @@ async def test_inline_launch_stamps_terminal_view_label_at_creation(
     app: FastAPI,
     db_uri: str,
 ) -> None:
-    """A host-launched SDK session carries ``omnigent.ui: terminal`` in
+    """A host-launched SDK session carries ``pantheon.ui: terminal`` in
     the create response itself.
 
     The runner stamps this label only *after* auto-creating its REPL
@@ -591,7 +591,7 @@ async def test_inline_launch_stamps_terminal_view_label_at_creation(
 
     assert resp.status_code == 201, f"expected 201, got {resp.status_code}: {resp.text}"
     body = resp.json()
-    assert body["labels"].get("omnigent.ui") == "terminal", (
+    assert body["labels"].get("pantheon.ui") == "terminal", (
         f"create response must carry the terminal-view label; got {body['labels']}"
     )
     # The stamp merges over caller labels rather than replacing them.
@@ -599,7 +599,7 @@ async def test_inline_launch_stamps_terminal_view_label_at_creation(
     # Persisted, not just echoed — the snapshot a reloading UI reads is the row.
     conv = SqlAlchemyConversationStore(db_uri).get_conversation(body["id"])
     assert conv is not None
-    assert conv.labels.get("omnigent.ui") == "terminal"
+    assert conv.labels.get("pantheon.ui") == "terminal"
 
 
 async def test_inline_launch_gives_genie_no_terminal_view_label(
@@ -607,14 +607,14 @@ async def test_inline_launch_gives_genie_no_terminal_view_label(
     app: FastAPI,
     db_uri: str,
 ) -> None:
-    """A host-launched genie session gets no ``omnigent.ui`` label.
+    """A host-launched genie session gets no ``pantheon.ui`` label.
 
     Its runner hosts no REPL terminal (genie has no TUI yet), so the label would
     show a Terminal view stuck on "Starting up…".
     """
     comm = await _connect_host(app)
     agent = await create_test_agent(
-        client, executor={"type": "omnigent", "config": {"harness": "genie"}}
+        client, executor={"type": "pantheon", "config": {"harness": "genie"}}
     )
 
     responder = asyncio.create_task(_serve_one_launch(comm, launch_status="launched"))
@@ -625,10 +625,10 @@ async def test_inline_launch_gives_genie_no_terminal_view_label(
     await responder
 
     assert resp.status_code == 201, resp.text
-    assert "omnigent.ui" not in resp.json()["labels"]
+    assert "pantheon.ui" not in resp.json()["labels"]
     conv = SqlAlchemyConversationStore(db_uri).get_conversation(resp.json()["id"])
     assert conv is not None
-    assert "omnigent.ui" not in conv.labels
+    assert "pantheon.ui" not in conv.labels
 
 
 @pytest.mark.parametrize("harness", ["pi-native", "native-pi", "claude-native", "codex-native"])
@@ -643,7 +643,7 @@ async def test_inline_launch_stamps_terminal_view_label_for_custom_native_harnes
     agent = await create_test_agent(
         client,
         name="custom-native-agent",
-        executor={"type": "omnigent", "config": {"harness": harness}},
+        executor={"type": "pantheon", "config": {"harness": harness}},
     )
 
     responder = asyncio.create_task(_serve_one_launch(comm, launch_status="launched"))
@@ -660,7 +660,7 @@ async def test_inline_launch_stamps_terminal_view_label_for_custom_native_harnes
 
     assert resp.status_code == 201, f"expected 201, got {resp.status_code}: {resp.text}"
     body = resp.json()
-    expected_labels = {"env": "test", "omnigent.ui": "terminal", "omnigent.client_surface": "cli"}
+    expected_labels = {"env": "test", "pantheon.ui": "terminal", "pantheon.client_surface": "cli"}
     assert body["labels"] == expected_labels
     store = SqlAlchemyConversationStore(db_uri)
     conv = store.get_conversation(body["id"])
@@ -673,7 +673,7 @@ async def test_inline_launch_stamps_terminal_view_label_for_custom_native_harnes
     assert row["labels"] == expected_labels
 
     # Existing sessions can predate the creation-time label.
-    store.delete_label(body["id"], "omnigent.ui")
+    store.delete_label(body["id"], "pantheon.ui")
     snapshot = await client.get(f"/v1/sessions/{body['id']}")
     assert snapshot.status_code == 200
     assert snapshot.json()["labels"] == expected_labels
@@ -696,7 +696,7 @@ async def test_custom_native_terminal_view_uses_harness_override(
     """Only the effective native harness grants terminal access without a host."""
     agent = await create_test_agent(
         client,
-        executor={"type": "omnigent", "config": {"harness": spec_harness}},
+        executor={"type": "pantheon", "config": {"harness": spec_harness}},
     )
     response = await client.post(
         "/v1/sessions",
@@ -704,11 +704,11 @@ async def test_custom_native_terminal_view_uses_harness_override(
     )
     assert response.status_code == 201, response.text
     body = response.json()
-    assert (body["labels"].get("omnigent.ui") == "terminal") is terminal_view
-    assert "omnigent.wrapper" not in body["labels"]
+    assert (body["labels"].get("pantheon.ui") == "terminal") is terminal_view
+    assert "pantheon.wrapper" not in body["labels"]
     snapshot = await client.get(f"/v1/sessions/{body['id']}")
     assert snapshot.status_code == 200
-    assert (snapshot.json()["labels"].get("omnigent.ui") == "terminal") is terminal_view
+    assert (snapshot.json()["labels"].get("pantheon.ui") == "terminal") is terminal_view
 
 
 async def test_native_subagent_mirror_does_not_gain_terminal_view(
@@ -718,7 +718,7 @@ async def test_native_subagent_mirror_does_not_gain_terminal_view(
     agent = await create_test_agent(
         client,
         name="custom-native-parent",
-        executor={"type": "omnigent", "config": {"harness": "claude-native"}},
+        executor={"type": "pantheon", "config": {"harness": "claude-native"}},
     )
     response = await client.post(
         f"/v1/sessions/{agent['_session_id']}/events",
@@ -737,7 +737,7 @@ async def test_native_subagent_mirror_does_not_gain_terminal_view(
     snapshot = await client.get(f"/v1/sessions/{child_id}")
     assert snapshot.status_code == 200
     assert snapshot.json()["harness"] == "claude-native"
-    assert "omnigent.ui" not in snapshot.json()["labels"]
+    assert "pantheon.ui" not in snapshot.json()["labels"]
 
 
 async def test_unbound_session_skips_terminal_view_label(
@@ -753,7 +753,7 @@ async def test_unbound_session_skips_terminal_view_label(
     resp = await client.post("/v1/sessions", json={"agent_id": agent["id"]})
 
     assert resp.status_code == 201, f"expected 201, got {resp.status_code}: {resp.text}"
-    assert "omnigent.ui" not in resp.json()["labels"]
+    assert "pantheon.ui" not in resp.json()["labels"]
 
 
 async def test_inline_launch_failure_still_returns_bound_session(
@@ -945,7 +945,7 @@ async def test_inline_launch_connection_loss_still_returns_bound_session(
 
 
 _HARNESS_REFUSAL = (
-    "harness 'codex' is not configured on host 'laptop' — run `omnigent setup` on that machine"
+    "harness 'codex' is not configured on host 'laptop' — run `pantheon setup` on that machine"
 )
 _WORKSPACE_MISSING_ERROR = "workspace path does not exist: /deleted/worktree"
 
@@ -958,7 +958,7 @@ async def test_inline_create_harness_not_configured_stays_lenient(
     """A ``harness_not_configured`` refusal at CREATE is fully lenient.
 
     The picker's readiness data can be stale (the user may have run
-    ``omnigent setup`` since the host last connected), so create never
+    ``pantheon setup`` since the host last connected), so create never
     gates on it: the session opens (201), the binding is kept, and —
     unlike the earlier design — NO transcript item is written at create
     time. The error is deferred to the first-message relaunch (the real
@@ -972,7 +972,7 @@ async def test_inline_create_harness_not_configured_stays_lenient(
     comm = await _connect_host(app)
     agent = await create_test_agent(
         client,
-        executor={"type": "omnigent", "config": {"harness": "codex"}},
+        executor={"type": "pantheon", "config": {"harness": "codex"}},
     )
 
     responder = asyncio.create_task(
@@ -1022,7 +1022,7 @@ async def test_inline_create_harness_not_configured_stays_lenient(
             HARNESS_NOT_CONFIGURED_ERROR_CODE,
             HARNESS_NOT_CONFIGURED_ERROR_CODE,
             _HARNESS_REFUSAL,
-            ("omnigent setup", "harness 'codex' is not configured"),
+            ("pantheon setup", "harness 'codex' is not configured"),
             None,
         ),
         (
@@ -1082,12 +1082,12 @@ async def test_message_relaunch_deterministic_failure_persists_error_turn(
     ``runner_unavailable`` and no error item is written — both assertions
     below fail.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events as routes_events_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events as routes_events_module
 
     if wrapper_command is not None:
-        monkeypatch.setenv("OMNIGENT_WRAPPER_COMMAND", wrapper_command)
+        monkeypatch.setenv("PANTHEON_WRAPPER_COMMAND", wrapper_command)
 
     # Grace=0 so the message takes the relaunch branch immediately instead
     # of waiting for the (never-connecting) create-bound runner.
@@ -1104,7 +1104,7 @@ async def test_message_relaunch_deterministic_failure_persists_error_turn(
     comm = await _connect_host(app)
     agent = await create_test_agent(
         client,
-        executor={"type": "omnigent", "config": {"harness": "codex"}},
+        executor={"type": "pantheon", "config": {"harness": "codex"}},
     )
     # Create with a successful create-time launch so the session binds a
     # runner_id (the fake runner never actually connects).
@@ -1250,7 +1250,7 @@ async def _inline_launch_session(
     :param harness: Optional native harness for the uploaded agent.
     :returns: ``{"id": <session id>, "runner_id": <token-bound id>}``.
     """
-    executor = {"type": "omnigent", "config": {"harness": harness}} if harness else None
+    executor = {"type": "pantheon", "config": {"harness": harness}} if harness else None
     agent = await create_test_agent(client, executor=executor)
     launch_responder = asyncio.create_task(_serve_one_launch(comm, launch_status="launched"))
     create_resp = await client.post(
@@ -1266,7 +1266,7 @@ async def _offline_native_host_session(client: httpx.AsyncClient, app: FastAPI) 
     """Create a native host session, then disconnect its host tunnel."""
     comm = await _connect_host(app)
     agent = await create_test_agent(
-        client, executor={"type": "omnigent", "config": {"harness": "codex-native"}}
+        client, executor={"type": "pantheon", "config": {"harness": "codex-native"}}
     )
     responder = asyncio.create_task(_serve_one_launch(comm, launch_status="launched"))
     response = await client.post(
@@ -1300,10 +1300,10 @@ async def test_list_preserves_resumable_offline_host_turn(
     """A list read cannot end a bounded hold or turn unreachable Stop into success."""
     from dataclasses import replace
 
-    from omnigent.server import session_live_state
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions.orchestration import HOST_OFFLINE_HOLD_S
-    from omnigent.stores.conversation_store import RUNNER_LIVENESS_TTL_S
+    from pantheon.server import session_live_state
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes._sessions.orchestration import HOST_OFFLINE_HOLD_S
+    from pantheon.stores.conversation_store import RUNNER_LIVENESS_TTL_S
 
     session_id = await _offline_native_host_session(client, app)
     hosts = app.state.host_store
@@ -1364,9 +1364,9 @@ async def test_offline_host_skips_runner_grace_before_refusing_native_send(
     has_runner_binding: bool,
 ) -> None:
     """An absent host gets reconnect grace without a redundant runner wait."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     session_id = await _offline_native_host_session(client, app)
     if not has_runner_binding:
@@ -1377,7 +1377,7 @@ async def test_offline_host_skips_runner_grace_before_refusing_native_send(
     monkeypatch.setattr(sessions_module, "_HOST_RECONNECT_GRACE_S", reconnect_grace_s)
     wait_for_runner = AsyncMock(side_effect=AssertionError("entered runner connect grace"))
     monkeypatch.setattr(routes_events, "_wait_for_runner_client", wait_for_runner)
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.sessions")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.sessions")
 
     started = time.monotonic()
     response = await client.post(
@@ -1423,8 +1423,8 @@ async def test_inherited_session_send_refuses_when_routing_host_is_offline(
     Side chats and sub-agents have no direct host binding. Their routing host
     still owns the shared runner, so its absence must not become a failed turn.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     source_id = await _offline_native_host_session(client, app)
     store = SqlAlchemyConversationStore(db_uri)
@@ -1436,8 +1436,8 @@ async def test_inherited_session_send_refuses_when_routing_host_is_offline(
             runner_id=source.runner_id,
             labels={
                 **(source.labels or {}),
-                "omnigent.side_chat": "1",
-                "omnigent.side_chat.source_id": source_id,
+                "pantheon.side_chat": "1",
+                "pantheon.side_chat.source_id": source_id,
             },
         )
     else:
@@ -1450,7 +1450,7 @@ async def test_inherited_session_send_refuses_when_routing_host_is_offline(
     set_runner_client(None)
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(sessions_module, "_HOST_RECONNECT_GRACE_S", 0.05)
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.sessions")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.sessions")
 
     response = await client.post(
         f"/v1/sessions/{derived.id}/events",
@@ -1479,18 +1479,18 @@ async def test_offline_host_send_held_by_client_records_nothing(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A client that resends after reconnect gets a refusal, not a failed turn."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     session_id = await _offline_native_host_session(client, app)
     set_runner_client(None)
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(sessions_module, "_HOST_RECONNECT_GRACE_S", 0.05)
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.sessions")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.sessions")
 
     response = await client.post(
         f"/v1/sessions/{session_id}/events",
-        headers={"x-omnigent-hold-when-host-offline": "on"},
+        headers={"x-pantheon-hold-when-host-offline": "on"},
         json={
             "type": "message",
             "data": {"role": "user", "content": [{"type": "input_text", "text": "hello"}]},
@@ -1520,14 +1520,14 @@ async def test_host_reconnect_on_another_replica_redirects_without_failing_input
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A host returning elsewhere during grace must not create a failed turn."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     session_id = await _offline_native_host_session(client, app)
     set_runner_client(None)
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(sessions_module, "_HOST_RECONNECT_GRACE_S", budget(2.0))
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.sessions")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.sessions")
     pending = asyncio.create_task(
         client.post(
             f"/v1/sessions/{session_id}/events",
@@ -1561,9 +1561,9 @@ async def test_host_and_runner_reconnect_during_offline_lookup_reuses_original(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A stale offline read cannot rotate work that reconnected during it."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     session_id = await _offline_native_host_session(client, app)
     store = SqlAlchemyConversationStore(db_uri)
@@ -1636,8 +1636,8 @@ async def test_concurrent_sends_after_host_reconnect_share_one_launch(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Waiting senders ride one replacement and initialize before dispatch."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     comm = await _connect_host(app)
     session = await _inline_launch_session(client, comm)
@@ -1647,7 +1647,7 @@ async def test_concurrent_sends_after_host_reconnect_share_one_launch(
     set_runner_client(None)
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(sessions_module, "_HOST_RECONNECT_GRACE_S", budget(5.0))
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.sessions")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.sessions")
     requests: list[httpx.Request] = []
 
     def accept(request: httpx.Request) -> httpx.Response:
@@ -1713,9 +1713,9 @@ async def test_send_rides_replacement_started_during_host_grace(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A send leaving host grace must join an already-booting replacement."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     comm = await _connect_host(app)
     session = await _inline_launch_session(client, comm)
@@ -1822,7 +1822,7 @@ async def _stop_host_session(
     :param session_id: Session to stop, e.g. ``"d1f9214d74c38b9f9a9db17ed8352dc4"``.
     :returns: The ``runner_id`` the host was told to stop.
     """
-    from omnigent.runtime import set_runner_client
+    from pantheon.runtime import set_runner_client
 
     def _runner_handler(request: httpx.Request) -> httpx.Response:
         """204 every runner POST (pane-kill forward) and snapshot GET."""
@@ -1888,8 +1888,8 @@ async def test_stop_session_requires_confirmed_host_runner_exit(
     runner_status: str | None,
 ) -> None:
     """An unacknowledged stop succeeds only when the host confirms the runner is gone."""
-    from omnigent.server.routes import sessions
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.routes import sessions
+    from pantheon.server.routes.sessions import routes_events
 
     comm = await _connect_host(app)
     session = await _inline_launch_session(client, comm)
@@ -1927,14 +1927,14 @@ async def test_stopped_host_session_writes_no_label_and_host_stays_online(
     """After Stop, no marker is written and the host stays reachable.
 
     Stop is non-sticky (WS-S2): it kills the host-launched runner but
-    writes NO persistent marker. With the host's ``omnigent host``
+    writes NO persistent marker. With the host's ``pantheon host``
     tunnel still open, ``GET /health`` keeps reporting ``host_online:
     true`` — the relaunch affordance the open-session view needs — so the
     next message auto-relaunches via the normal dispatch path (covered by
     :func:`test_stopped_host_session_message_relaunches_runner`).
 
     Asserts the post-Stop liveness reports the host still online and that
-    NO ``omnigent.stopped`` label is persisted. Mutation check: re-add a
+    NO ``pantheon.stopped`` label is persisted. Mutation check: re-add a
     sticky stop-label write and the no-label assertion fails.
     """
     comm = await _connect_host(app)
@@ -1953,10 +1953,10 @@ async def test_stopped_host_session_writes_no_label_and_host_stays_online(
     )
 
     # Stop is non-sticky: no persistent marker is written. A re-introduced
-    # sticky label would resurface the retired omnigent.stopped behavior.
+    # sticky label would resurface the retired pantheon.stopped behavior.
     snap = await client.get(f"/v1/sessions/{session_id}")
-    assert "omnigent.stopped" not in snap.json()["labels"], (
-        f"Stop must NOT persist any omnigent.stopped label; got {snap.json()['labels']!r}"
+    assert "pantheon.stopped" not in snap.json()["labels"], (
+        f"Stop must NOT persist any pantheon.stopped label; got {snap.json()['labels']!r}"
     )
 
 
@@ -1980,8 +1980,8 @@ async def test_stopped_host_session_message_relaunches_runner(
     to the relaunch branch and no launch frame is sent — the first
     assertion fails.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
 
@@ -2050,9 +2050,9 @@ async def test_server_written_turn_relaunches_an_idle_sessions_runner_on_its_hos
     turn for that session must be saved and sent through the message route, which
     launches one. Mutation check: count only managed hosts in ``drains_here`` and the
     turn is neither accepted nor saved."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.startup_inputs import deliver_turn
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.startup_inputs import deliver_turn
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     app = _host_app(db_uri, tmp_path, project_store=SqlAlchemyProjectStore(db_uri))
@@ -2099,9 +2099,9 @@ async def test_message_relaunch_classifies_replacement_runner_liveness(
     liveness_source: str,
 ) -> None:
     """Only the replacement's sibling heartbeat can redirect a failed connect."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     comm = await _connect_host(app)
@@ -2109,7 +2109,7 @@ async def test_message_relaunch_classifies_replacement_runner_liveness(
     session_id = session["id"]
     old_runner_id = session["runner_id"]
     store = SqlAlchemyConversationStore(db_uri)
-    store.set_labels(session_id, {"omnigent.wrapper": wrapper})
+    store.set_labels(session_id, {"pantheon.wrapper": wrapper})
     old_stamp = int(time.time())
     store.touch_runner_liveness([old_runner_id], old_stamp)
     own_stamps = {old_runner_id: old_stamp}
@@ -2163,9 +2163,9 @@ async def test_message_relaunch_never_connected_names_phase_and_logs_error(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Name the failed phase in the 503 and log a correlated ERROR."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     # Bound the connect wait for this test.
@@ -2229,9 +2229,9 @@ async def test_message_relaunch_reports_exit_cause_when_status_beats_exit_report
     status verdict can arrive first. The 503 must carry the reported cause,
     not the generic never-connected message.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(routes_events, "_HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2)
@@ -2330,9 +2330,9 @@ async def test_message_relaunch_host_failure_uncategorized_reports_startup_failu
 ) -> None:
     """Report an uncategorized host refusal as a failed start, not launch."""
     caplog.set_level(logging.WARNING)
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(routes_events, "_HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2)
@@ -2393,10 +2393,10 @@ async def test_message_relaunch_unacknowledged_launch_is_not_claimed_as_launched
 ) -> None:
     """Do not claim a launch when the host never acknowledged it."""
     caplog.set_level(logging.WARNING)
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import helpers as sessions_helpers
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes._sessions import helpers as sessions_helpers
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(routes_events, "_HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2)
@@ -2472,11 +2472,11 @@ async def _native_host_session(
     No runner ever registers for the launched binding, so the next message
     finds no runner and takes the host relaunch path.
     """
-    from omnigent.runtime import set_runner_client
+    from pantheon.runtime import set_runner_client
 
     session = await _inline_launch_session(client, comm)
     SqlAlchemyConversationStore(db_uri).set_labels(
-        session["id"], {"omnigent.wrapper": "claude-code-native-ui"}
+        session["id"], {"pantheon.wrapper": "claude-code-native-ui"}
     )
     set_runner_client(None)
     return session["id"]
@@ -2555,13 +2555,13 @@ async def test_message_relaunch_resolves_runner_client_that_misses_after_connect
     Mutation check: resolve with a single lookup after the connect and the send
     fails 503 instead of reaching the runner.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
     from tests._helpers.polling import poll_until_async
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(sessions_module, "_RUNNER_CLIENT_RESOLVE_RETRY_S", 0.05)
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.sessions")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.sessions")
 
     comm = await _connect_host(app)
     session = await _inline_launch_session(client, comm)
@@ -2646,9 +2646,9 @@ async def test_message_relaunch_waits_longer_for_a_runner_the_host_spawned(
     A busy machine can take a few seconds past the 30 s budget to boot the
     runner; the message must reach it instead of failing as unavailable.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     base_timeout_s = 1.0
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
@@ -2711,12 +2711,12 @@ async def test_native_message_relaunch_runner_never_connects_keeps_runner_failed
     The host acknowledged the launch, so the failure is the runner's, not the
     host's. It lands at the existing connect deadline, without any client lookup.
     """
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(routes_events, "_HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.3)
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.sessions")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.sessions")
 
     comm = await _connect_host(app)
     session_id = await _native_host_session(client, app, db_uri, comm)
@@ -2759,10 +2759,10 @@ async def test_saved_native_input_runner_never_connects_fails_once(
     The real saved-input dispatch launches; the send route raises instead of persisting a
     failure turn, so the input fails through its delivery path. Later recovery passes skip it.
     """
-    from omnigent.entities import MessageData, NewConversationItem
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
-    from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+    from pantheon.entities import MessageData, NewConversationItem
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
+    from pantheon.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(routes_events, "_HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.3)
@@ -2838,14 +2838,14 @@ async def test_native_message_relaunch_unanswered_launch_is_not_host_offline_whi
     Nothing shows a runner failed to start, so the message is not consumed and the
     host is not called offline; the client keeps the message to resend.
     """
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import helpers as sessions_helpers
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes._sessions import helpers as sessions_helpers
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(routes_events, "_HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2)
     monkeypatch.setattr(sessions_helpers, "_HOST_LAUNCH_RESULT_TIMEOUT_S", 0.2)
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.sessions")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.sessions")
 
     comm = await _connect_host(app)
     session_id = await _native_host_session(client, app, db_uri, comm)
@@ -2875,14 +2875,14 @@ async def test_native_message_relaunch_host_lost_after_launch_refuses_unconsumed
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A host lost before acknowledging launch leaves the send unconsumed."""
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import helpers as sessions_helpers
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes._sessions import helpers as sessions_helpers
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(routes_events, "_HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2)
     monkeypatch.setattr(sessions_helpers, "_HOST_LAUNCH_RESULT_TIMEOUT_S", 0.2)
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.sessions")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.sessions")
 
     comm = await _connect_host(app)
     session_id = await _native_host_session(client, app, db_uri, comm)
@@ -2916,9 +2916,9 @@ async def test_message_relaunch_pre_connect_exit_surfaces_report_when_visible(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Include a visible pre-connect exit report in the 503 detail."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     # Let the report, not the timeout, settle the send.
@@ -2954,10 +2954,10 @@ async def test_message_relaunch_pre_connect_exit_withholds_log_tail_from_non_own
 
     Operators still receive the full report in the correlated ERROR.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.host_registry import RunnerExitReports
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.host_registry import RunnerExitReports
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(routes_events, "_HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 5.0)
@@ -3035,8 +3035,8 @@ async def test_host_reports_runner_unknown_skips_connect_grace(
     ``_answer_runner_status_then_wait_for_launch`` times out and returns
     ``None``, failing the assertion.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     # Long grace: a blind wait would take this long; the verdict must beat it.
     # Scaled with the budget below so the 2:5 margin that detects a blind wait
@@ -3108,8 +3108,8 @@ async def test_host_session_message_relaunches_offline_runner(
     returns ``None`` and the first assertion fails. Make ``replace_runner_id``
     a no-op and the runner_id-rotation assertion fails.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
 
@@ -3203,8 +3203,8 @@ async def test_unbound_host_session_relaunch_names_no_superseded_runner(
     the launch frame named no runners explicitly, the host would stop every
     runner it launched for this session, including the successor's.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
 
@@ -3245,7 +3245,7 @@ async def test_first_message_during_host_spawn_does_not_launch_replacement(
     tmp_path: Path,
 ) -> None:
     """Drive real host status and server recovery while the initial spawn is paused."""
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     comm = await _connect_host(app)
     agent = await create_test_agent(client)
@@ -3323,7 +3323,7 @@ async def test_first_message_during_host_spawn_does_not_launch_replacement(
             return fake_runner
         return None
 
-    monkeypatch.setattr("omnigent.host.connect.harness_is_configured", lambda _harness: True)
+    monkeypatch.setattr("pantheon.host.connect.harness_is_configured", lambda _harness: True)
     monkeypatch.setattr(host, "_current_auth_token", lambda **_kwargs: None)
     monkeypatch.setattr(host, "_spawn_runner_proc", _spawn)
     monkeypatch.setattr(host, "_watch_runner", AsyncMock())
@@ -3416,10 +3416,10 @@ async def test_host_session_message_waits_for_bound_runner_before_relaunch(
     and this test observes a second host launch frame plus a changed
     conversation ``runner_id``.
     """
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     if sign_in_pending:
-        from omnigent.server.routes._sessions import orchestration
+        from pantheon.server.routes._sessions import orchestration
 
         monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.05)
         monkeypatch.setattr(orchestration, "_HOST_RUNNER_STARTUP_POLL_S", 0.01, raising=False)
@@ -3553,9 +3553,9 @@ async def test_pending_sign_in_interruption_does_not_consume_input(
     monkeypatch: pytest.MonkeyPatch,
     interruption: str,
 ) -> None:
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes._sessions import orchestration
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.05)
     monkeypatch.setattr(orchestration, "_HOST_RUNNER_STARTUP_POLL_S", 0.01)
@@ -3634,7 +3634,7 @@ async def test_relaunch_posts_session_init_before_forwarding_message(
     deferred. Their first input still needs the handshake; a second input
     must reuse the completed initialization.
     """
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
 
@@ -3728,7 +3728,7 @@ async def test_relaunch_posts_session_init_before_forwarding_message(
 
     monkeypatch.setattr(sessions_module, "_ensure_runner_relay_ready", _noop_relay_ready)
 
-    from omnigent.server import child_session_recovery
+    from pantheon.server import child_session_recovery
 
     restorations: list[str] = []
     schedule_restoration = child_session_recovery.schedule_child_restoration
@@ -3792,7 +3792,7 @@ async def test_relaunch_posts_session_init_before_forwarding_message(
     )
     assert len(init_bodies) == 1, "later messages must reuse completed initialization"
     assert restorations == [session_id], "later messages must not schedule child recovery again"
-    from omnigent.runner.session_init_protocol import parse_runner_session_init_envelope
+    from pantheon.runner.session_init_protocol import parse_runner_session_init_envelope
 
     envelope = parse_runner_session_init_envelope(init_bodies[0])
     assert envelope is not None and envelope.suppress_recovery_turn
@@ -3832,8 +3832,8 @@ async def test_codex_goal_relaunch_posts_session_init_before_goal_event(
     500s. Moving the init after the goal-event forward fails the ordering
     assertion.
     """
-    from omnigent._wrapper_labels import CODEX_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
-    from omnigent.server.routes.codex import sessions as codex_sessions_module
+    from pantheon._wrapper_labels import CODEX_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
+    from pantheon.server.routes.codex import sessions as codex_sessions_module
 
     # Inline-launch a host-bound session (the goal relaunch path bails early
     # unless ``conv.host_id`` is set), then mark it codex-native so the goal
@@ -4042,7 +4042,7 @@ async def _serve_fs_requests(
 ) -> None:
     """Answer the host's ``host.fs_request`` round-trips from a real dir.
 
-    Runs the production :class:`omnigent.workspace_fs.WorkspaceReader`
+    Runs the production :class:`pantheon.workspace_fs.WorkspaceReader`
     against ``workspace_root`` — a real on-disk directory the test
     controls — for each fs request the server proxies, replying with the
     same ``host.fs_result`` shape the real host daemon sends. This is the
@@ -4058,8 +4058,8 @@ async def _serve_fs_requests(
     """
     from pathlib import Path
 
-    from omnigent.host.frames import HostFsRequestFrame, HostFsResultFrame
-    from omnigent.workspace_fs import WorkspaceReader, WorkspaceReaderError
+    from pantheon.host.frames import HostFsRequestFrame, HostFsResultFrame
+    from pantheon.workspace_fs import WorkspaceReader, WorkspaceReaderError
 
     reader = WorkspaceReader(Path(workspace_root))
     deadline = Deadline(30.0)
@@ -4145,8 +4145,8 @@ async def test_offline_runner_serves_file_content_and_changes_from_host(
     (ws / "hello.txt").write_text("changed on disk\n")
     (ws / "new.txt").write_text("brand new\n")
 
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.runtime import _globals, set_runner_router
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.runtime import _globals, set_runner_router
 
     comm = await _connect_host(app)
     session = await _inline_launch_session(client, comm)
@@ -4163,7 +4163,7 @@ async def test_offline_runner_serves_file_content_and_changes_from_host(
             conversation: Conversation | None = None,
         ) -> object:
             del session_id, conversation
-            raise OmnigentError("runner is offline", code=ErrorCode.RUNNER_UNAVAILABLE)
+            raise PantheonError("runner is offline", code=ErrorCode.RUNNER_UNAVAILABLE)
 
     prior_router = _globals._runner_router
     set_runner_router(_OfflineRunnerRouter())  # type: ignore[arg-type]
@@ -4213,8 +4213,8 @@ async def test_offline_runner_no_host_still_returns_503(
     client shows its reconnect affordance rather than a blank success.
     Guards against the fallback masking a genuinely unreachable workspace.
     """
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.runtime import _globals, set_runner_router
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.runtime import _globals, set_runner_router
 
     comm = await _connect_host(app)
     session = await _inline_launch_session(client, comm)
@@ -4228,7 +4228,7 @@ async def test_offline_runner_no_host_still_returns_503(
             conversation: Conversation | None = None,
         ) -> object:
             del session_id, conversation
-            raise OmnigentError("runner is offline", code=ErrorCode.RUNNER_UNAVAILABLE)
+            raise PantheonError("runner is offline", code=ErrorCode.RUNNER_UNAVAILABLE)
 
     prior_router = _globals._runner_router
     set_runner_router(_OfflineRunnerRouter())  # type: ignore[arg-type]
@@ -4268,15 +4268,15 @@ async def test_message_relaunch_workspace_missing_persists_error_turn(
     ``_ensure_runner_relay_ready`` and the message 503s with
     ``runner_unavailable`` and no error item is written.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
 
     comm = await _connect_host(app)
     agent = await create_test_agent(
         client,
-        executor={"type": "omnigent", "config": {"harness": "claude-native"}},
+        executor={"type": "pantheon", "config": {"harness": "claude-native"}},
     )
     create_responder = asyncio.create_task(_serve_one_launch(comm, launch_status="launched"))
     create_resp = await client.post(
@@ -4353,9 +4353,9 @@ async def test_message_relaunch_recreated_workspace_continues_with_notice(
     generic never-connected 503; the assertions pin which path the launch
     took, not the runner outcome.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(routes_events, "_HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2)
@@ -4401,9 +4401,9 @@ async def test_retry_session_relaunches_dead_runner_without_mutating_history(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Retry relaunches one dead runner and confirms its recovered lifecycle."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     comm = await _connect_host(app)
@@ -4450,9 +4450,9 @@ async def test_retry_session_single_flight_launches_and_rotates_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Concurrent retries share one host launch and one binding rotation."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     comm = await _connect_host(app)
@@ -4508,7 +4508,7 @@ async def test_retry_session_single_flight_evicts_after_only_waiter_cancelled(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A settled recovery is not reused after its only waiter is cancelled."""
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.routes.sessions import routes_events
 
     session_id = "cancelled-retry-waiter"
     first_started = asyncio.Event()
@@ -4588,8 +4588,8 @@ async def test_retry_session_host_refusal_is_typed_and_does_not_persist(
     expected_status: int,
 ) -> None:
     """Retry host refusals stay typed and never enter message persistence."""
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     comm = await _connect_host(app)
@@ -4635,8 +4635,8 @@ async def test_relaunch_stops_the_superseded_runner(
     ``_launch_runner_on_host_locked`` and no stop frame arrives — the
     stop-frame assertion fails.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
 
@@ -4714,9 +4714,9 @@ async def test_ordinary_launch_retries_cancelled_recovery(
     cancel_after_rotation: bool,
     snapshot_after_rotation: bool,
 ) -> None:
-    from omnigent.db.utils import now_epoch
-    from omnigent.server.routes._sessions.helpers import _launch_runner_on_host_impl
-    from omnigent.session_recovery import SessionRecovery
+    from pantheon.db.utils import now_epoch
+    from pantheon.server.routes._sessions.helpers import _launch_runner_on_host_impl
+    from pantheon.session_recovery import SessionRecovery
 
     comm = await _connect_host(app)
     session = await _inline_launch_session(client, comm)
@@ -4797,8 +4797,8 @@ async def test_concurrent_relaunches_are_single_flight(
     reports ``workspace_recreated`` so the same lock must also leave exactly
     one recovery notice, never one per rider.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
 
@@ -4936,11 +4936,11 @@ async def test_relaunch_recovers_only_a_rejected_enqueue(
     """Ordinary launches retry once; recovery waits for the replacement's own request."""
     from dataclasses import replace
 
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import helpers as sessions_helpers
-    from omnigent.session_recovery import SessionRecovery
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.server.host_registry import HostRegistry
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes._sessions import helpers as sessions_helpers
+    from pantheon.session_recovery import SessionRecovery
 
     store = SqlAlchemyConversationStore(db_uri)
     conv = store.create_conversation()
@@ -5023,7 +5023,7 @@ async def test_relaunch_recovers_only_a_rejected_enqueue(
         )
 
     if scenario == "denied":
-        with pytest.raises(OmnigentError) as rejected:
+        with pytest.raises(PantheonError) as rejected:
             await launch()
         assert rejected.value.code == ErrorCode.UNAUTHORIZED
     elif scenario == "cancelled":
@@ -5070,15 +5070,15 @@ async def test_rider_of_a_refused_relaunch_surfaces_the_refusal(
     Both messages must return promptly, and every error turn they leave
     behind must carry the actionable refusal.
     """
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
 
     comm = await _connect_host(app)
     agent = await create_test_agent(
         client,
-        executor={"type": "omnigent", "config": {"harness": "codex"}},
+        executor={"type": "pantheon", "config": {"harness": "codex"}},
     )
     create_responder = asyncio.create_task(_serve_one_launch(comm, launch_status="launched"))
     create_resp = await client.post(
@@ -5156,7 +5156,7 @@ async def test_rider_of_a_refused_relaunch_surfaces_the_refusal(
     # says so, so a sender that needs the prompt to run doesn't count it as sent.
     for response in (first, second):
         assert response.json()["rejected"] is True, response.text
-        assert "omnigent setup" in response.json()["reason"], response.text
+        assert "pantheon setup" in response.json()["reason"], response.text
     # Reaching here at all is the guard: a rider that loses the refusal falls
     # into the 30s connect wait and the wait_for above fires. What the
     # transcript must show is that every banner carries the actionable
@@ -5170,7 +5170,7 @@ async def test_rider_of_a_refused_relaunch_surfaces_the_refusal(
             f"a racing caller surfaced a non-actionable error instead of the "
             f"host refusal: {item!r}"
         )
-        assert "omnigent setup" in item["message"], item
+        assert "pantheon setup" in item["message"], item
 
 
 # ── Sub-agent children riding the parent's shared runner ─────────────────────
@@ -5249,7 +5249,7 @@ async def _inline_child_session(client: httpx.AsyncClient, parent_id: str) -> di
 
 
 async def _drain_detached_stops() -> None:
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     await asyncio.gather(*list(orchestration._detached_stop_tasks), return_exceptions=True)
 
@@ -5258,8 +5258,8 @@ async def _drain_detached_stops() -> None:
 def _shared_runner_family(
     monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[dict[str, str]]:
-    from omnigent.runtime import set_runner_client
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runtime import set_runner_client
+    from pantheon.server.routes import sessions as sessions_module
 
     monkeypatch.setattr(sessions_module, "_ARCHIVE_STOP_UNDO_GRACE_S", 0.0)
     set_runner_client(None)
@@ -5280,9 +5280,9 @@ async def test_archiving_child_does_not_stop_parents_shared_runner(
     _shared_runner_family: dict[str, str],
 ) -> None:
     """An idle child's archive releases its backend without stopping its parent."""
-    from omnigent.runner import create_runner_app
-    from omnigent.runner.native import orchestration as native
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.runner import create_runner_app
+    from pantheon.runner.native import orchestration as native
+    from pantheon.server.routes import sessions as sessions_module
 
     comm = await _connect_host(app)
     parent = await _inline_launch_session(client, comm)
@@ -5346,7 +5346,7 @@ async def test_unbinding_child_before_archive_does_not_stop_parents_shared_runne
     _shared_runner_family: dict[str, str],
 ) -> None:
     """Clearing the child's runner first does not help once its idle status heals the binding."""
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     comm = await _connect_host(app)
     parent = await _inline_launch_session(client, comm)
@@ -5408,7 +5408,7 @@ async def test_stopping_child_does_not_stop_parents_shared_runner(
     cleanup_status: int,
 ) -> None:
     """Child control follows its runner even when the host reconnects elsewhere."""
-    from omnigent.runner.routing import RunnerRouter
+    from pantheon.runner.routing import RunnerRouter
 
     comm = await _connect_host(app)
     parent = await _inline_launch_session(client, comm)
@@ -5481,9 +5481,9 @@ async def test_child_relaunch_does_not_stop_parents_shared_runner(
     _shared_runner_family: dict[str, str],
 ) -> None:
     """A child's relaunch must not reap the runner it inherited from its parent."""
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import helpers as sessions_helpers
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes._sessions import helpers as sessions_helpers
+    from pantheon.server.routes.sessions import routes_events
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     monkeypatch.setattr(routes_events, "_HOST_RELAUNCH_RUNNER_CONNECT_TIMEOUT_S", 0.2)
@@ -5637,7 +5637,7 @@ async def _side_chat_with_exited_source_runner(
     :returns: The host communicator, staged runners, source session
         (``id`` + ``runner_id``), and the side chat's id.
     """
-    from omnigent.server.routes import sessions as sessions_module
+    from pantheon.server.routes import sessions as sessions_module
 
     monkeypatch.setattr(sessions_module, "_HOST_BOUND_RUNNER_CONNECT_GRACE_S", 0.0)
     store = SqlAlchemyConversationStore(db_uri)
@@ -5651,7 +5651,7 @@ async def _side_chat_with_exited_source_runner(
     comm = await _connect_host(app)
     agent = await create_test_agent(
         client,
-        executor=None if harness is None else {"type": "omnigent", "config": {"harness": harness}},
+        executor=None if harness is None else {"type": "pantheon", "config": {"harness": harness}},
     )
     responder = asyncio.create_task(_serve_one_launch(comm, launch_status="launched"))
     created = await client.post(
@@ -5752,9 +5752,9 @@ async def test_side_chat_retry_relaunches_exited_source_runner(
         (
             HARNESS_NOT_CONFIGURED_ERROR_CODE,
             "harness 'claude-native' is not configured on host 'laptop' — "
-            "run `omnigent setup` on that machine",
+            "run `pantheon setup` on that machine",
             "harness 'claude-native' is not configured on host 'laptop' — "
-            "run `omnigent setup` on that machine",
+            "run `pantheon setup` on that machine",
         ),
         (
             WORKSPACE_MISSING_ERROR_CODE,
@@ -5872,7 +5872,7 @@ async def test_switch_host_stops_before_releasing_the_old_binding(
     runner_on_target: bool,
 ) -> None:
     """A routed Stop reaches the old replica before the move forgets its runner."""
-    from omnigent.runner.routing import RunnerRouter
+    from pantheon.runner.routing import RunnerRouter
 
     first_comm = await _connect_host(app)
     session = await _inline_launch_session(client, first_comm)
@@ -5939,9 +5939,9 @@ async def test_recovery_binding_is_durable_before_host_receives_launch(
 ) -> None:
     from dataclasses import replace
 
-    from omnigent.runner.identity import token_bound_runner_id
-    from omnigent.server.routes.sessions import _launch_runner_on_host
-    from omnigent.session_recovery import SessionRecovery
+    from pantheon.runner.identity import token_bound_runner_id
+    from pantheon.server.routes.sessions import _launch_runner_on_host
+    from pantheon.session_recovery import SessionRecovery
 
     comm = await _connect_host(app)
     agent = await create_test_agent(client)

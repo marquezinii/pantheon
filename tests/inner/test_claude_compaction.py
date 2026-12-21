@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.inner.claude_compaction import ClaudeCompactionTranscript
+from pantheon.inner.claude_compaction import ClaudeCompactionTranscript
 
 
 @pytest.mark.parametrize("preservation", ["messages", "segment", "none"])
@@ -223,7 +223,7 @@ def test_subagent_compaction_does_not_replace_parent_context() -> None:
 def test_custom_transport_preserves_permission_routing_and_live_stderr_callback() -> None:
     from claude_agent_sdk import ClaudeAgentOptions
 
-    from omnigent.inner.claude_compaction import compaction_transport
+    from pantheon.inner.claude_compaction import compaction_transport
 
     async def gate(*args):
         raise AssertionError("transport construction must not invoke the permission gate")
@@ -261,8 +261,8 @@ async def test_transport_answers_mcp_forms_without_blocking_other_control_frames
     from claude_agent_sdk import ClaudeAgentOptions
     from claude_agent_sdk._internal.transport.subprocess_cli import SubprocessCLITransport
 
-    from omnigent.inner.claude_compaction import compaction_transport
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from pantheon.inner.claude_compaction import compaction_transport
+    from pantheon.inner.claude_sdk_executor import ClaudeSDKExecutor
 
     started, release, finished, written = (asyncio.Event() for _ in range(4))
     request = {"subtype": "elicitation", "message": "Which environment?"}
@@ -344,7 +344,7 @@ async def test_duplicate_inflight_elicitation_keeps_original_request(monkeypatch
     from claude_agent_sdk import ClaudeAgentOptions
     from claude_agent_sdk._internal.transport.subprocess_cli import SubprocessCLITransport
 
-    from omnigent.inner.claude_compaction import compaction_transport
+    from pantheon.inner.claude_compaction import compaction_transport
 
     started = {key: asyncio.Event() for key in ("a", "b")}
     released = {key: asyncio.Event() for key in ("a", "b")}

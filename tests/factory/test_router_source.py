@@ -5,9 +5,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.router_source import require_router_source
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory.router_source import require_router_source
+from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
 
 # A decimal session id, which normalize_uuid passes through unchanged.
 SESSION = "9007199254740993"
@@ -34,16 +34,16 @@ def test_a_decimal_session_id_is_compared_as_given(header: str, accepted: bool) 
         require_coordination=lambda *args, **kwargs: checked.append(args),
     )
     request = SimpleNamespace(
-        headers={"X-Omnigent-Session-Id": header, RUNNER_TUNNEL_TOKEN_HEADER: TOKEN}
+        headers={"X-Pantheon-Session-Id": header, RUNNER_TUNNEL_TOKEN_HEADER: TOKEN}
     )
     caller = SimpleNamespace(source_session_id=SESSION, project=project)
-    refusal = OmnigentError("Only the router", code=ErrorCode.FORBIDDEN)
+    refusal = PantheonError("Only the router", code=ErrorCode.FORBIDDEN)
     if accepted:
         assert require_router_source(
             request, factory, caller, action="Choosing", refusal=refusal
         ) == (source, project)
         assert checked == [(SESSION, "Choosing")]
     else:
-        with pytest.raises(OmnigentError) as raised:
+        with pytest.raises(PantheonError) as raised:
             require_router_source(request, factory, caller, action="Choosing", refusal=refusal)
         assert raised.value is refusal and checked == []

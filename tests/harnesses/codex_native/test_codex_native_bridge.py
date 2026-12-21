@@ -13,9 +13,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.harnesses.codex_egress import CertificateFailure
-from omnigent.harnesses.codex_native import bridge as codex_native_bridge
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.harnesses.codex_egress import CertificateFailure
+from pantheon.harnesses.codex_native import bridge as codex_native_bridge
+from pantheon.harnesses.codex_native.bridge import (
     CODEX_APP_SERVER_STOPPED,
     CodexNativeBridgeState,
     cancel_pending_mcp_startup,
@@ -54,7 +54,7 @@ from omnigent.harnesses.codex_native.bridge import (
     write_codex_config_model,
     write_policy_hook_config,
 )
-from omnigent.process_logging import data_dir
+from pantheon.process_logging import data_dir
 from tests._helpers.native_bridge import write_dead_owner_marker
 
 
@@ -86,40 +86,40 @@ def test_codex_mcp_config_overrides_isolate_the_bridge_relay(tmp_path: Path) -> 
     """codex launches serve-mcp with ``-I`` and the runner's data dir.
 
     The MCP server starts in the session workspace, and without ``-I`` python puts
-    that cwd on ``sys.path``, so a workspace that is an omnigent checkout supplies
+    that cwd on ``sys.path``, so a workspace that is an pantheon checkout supplies
     the bridge's own package. Every other native bridge passes ``-I`` here. codex
-    also drops ``OMNIGENT_DATA_DIR`` from an MCP server's env, so the relay gets it
+    also drops ``PANTHEON_DATA_DIR`` from an MCP server's env, so the relay gets it
     pinned to find the bridge root that holds its bridge dir.
 
     :param tmp_path: Stands in for the per-session bridge dir.
     """
     overrides = codex_mcp_config_overrides(tmp_path)
 
-    prefix = "mcp_servers.omnigent.args="
+    prefix = "mcp_servers.pantheon.args="
     raw = next(o[len(prefix) :] for o in overrides if o.startswith(prefix))
     assert json.loads(raw)[:4] == [
         "-I",
         "-m",
-        "omnigent.harnesses.codex_native.mcp_bridge",
+        "pantheon.harnesses.codex_native.mcp_bridge",
         "serve-mcp",
     ]
-    env_prefix = "mcp_servers.omnigent.env.OMNIGENT_DATA_DIR="
+    env_prefix = "mcp_servers.pantheon.env.PANTHEON_DATA_DIR="
     raw_data_dir = next(o[len(env_prefix) :] for o in overrides if o.startswith(env_prefix))
     assert json.loads(raw_data_dir) == str(data_dir())
 
 
-def test_codex_gives_omnigent_tools_longer_than_the_runner_waits_for_a_person(
+def test_codex_gives_pantheon_tools_longer_than_the_runner_waits_for_a_person(
     tmp_path: Path,
 ) -> None:
     """A tool waiting on a person, such as a workflow question, outlives Codex's 60 s default.
 
     :param tmp_path: Stands in for the per-session bridge dir.
     """
-    from omnigent.runner import pending_approvals
+    from pantheon.runner import pending_approvals
 
     overrides = codex_mcp_config_overrides(tmp_path)
 
-    prefix = "mcp_servers.omnigent.tool_timeout_sec="
+    prefix = "mcp_servers.pantheon.tool_timeout_sec="
     timeout = next(int(o[len(prefix) :]) for o in overrides if o.startswith(prefix))
     assert timeout > pending_approvals._DEFAULT_WAIT_SECONDS
 
@@ -130,14 +130,14 @@ def test_codex_mcp_config_overrides_pin_a_relative_data_dir_as_absolute(
     """The relay starts in the session workspace, so it must get an absolute data dir.
 
     :param tmp_path: Stands in for the host's launch directory.
-    :param monkeypatch: Sets a relative ``OMNIGENT_DATA_DIR`` and the cwd.
+    :param monkeypatch: Sets a relative ``PANTHEON_DATA_DIR`` and the cwd.
     """
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", "state")
+    monkeypatch.setenv("PANTHEON_DATA_DIR", "state")
 
     overrides = codex_mcp_config_overrides(tmp_path / "bridge")
 
-    env_prefix = "mcp_servers.omnigent.env.OMNIGENT_DATA_DIR="
+    env_prefix = "mcp_servers.pantheon.env.PANTHEON_DATA_DIR="
     raw_data_dir = next(o[len(env_prefix) :] for o in overrides if o.startswith(env_prefix))
     pinned = Path(json.loads(raw_data_dir))
     assert pinned.is_absolute()
@@ -301,7 +301,7 @@ def bridge_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     :returns: Prepared bridge directory.
     """
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "codex-native"
+        "pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "codex-native"
     )
     return prepare_bridge_dir("bridge_test")
 
@@ -401,7 +401,7 @@ def test_read_codex_config_effort_none_when_unparsable(bridge_dir: Path) -> None
 def test_write_codex_config_model_replaces_top_level_key(bridge_dir: Path) -> None:
     """The existing top-level ``model`` line is replaced, sections untouched.
 
-    An Omnigent-initiated switch (routing / web picker) must land on the same
+    An Pantheon-initiated switch (routing / web picker) must land on the same
     key an in-TUI ``/model`` writes, or the forwarder's next config re-read
     mirrors the stale launch model back and reverts the switch.
     """
@@ -437,7 +437,7 @@ def test_write_codex_config_model_creates_missing_file(bridge_dir: Path) -> None
 def test_write_codex_config_effort_replaces_top_level_key(bridge_dir: Path) -> None:
     """The existing top-level ``model_reasoning_effort`` line is replaced.
 
-    An Omnigent-initiated effort change (web composer gear) must land on the
+    An Pantheon-initiated effort change (web composer gear) must land on the
     same key an in-TUI ``/model`` writes, or a fresh forwarder state (thread
     resume / reconnect) re-reads the stale launch effort and mirrors it back,
     silently reverting the composer's pick.
@@ -575,10 +575,10 @@ def test_write_codex_config_effort_false_on_undecodable_or_malformed_file(
 
 def test_policy_hook_config_round_trips(bridge_dir: Path) -> None:
     """
-    Written Omnigent coordinates read back verbatim for the policy hook.
+    Written Pantheon coordinates read back verbatim for the policy hook.
 
     The codex hook subprocess depends on this exact payload to reach the
-    Omnigent server. A failure (dropped/renamed field) would leave the hook
+    Pantheon server. A failure (dropped/renamed field) would leave the hook
     unable to POST, silently disabling enforcement.
     """
     write_policy_hook_config(
@@ -595,7 +595,7 @@ def test_policy_hook_config_round_trips(bridge_dir: Path) -> None:
 
 def test_policy_hook_config_absent_returns_none(bridge_dir: Path) -> None:
     """
-    Reading before any write returns None (no Omnigent server configured).
+    Reading before any write returns None (no Pantheon server configured).
 
     The hook treats None as "nothing to enforce" and no-ops. A failure
     (e.g. raising, or returning a partial dict) would crash the hook or
@@ -940,7 +940,7 @@ def test_clear_active_turn_id_logs_on_cleared_error_without_propagating(
     def boom() -> None:
         raise RuntimeError("idle publish failed")
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.harnesses.codex_native.bridge"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.harnesses.codex_native.bridge"):
         cleared = clear_active_turn_id_if_matches(bridge_dir, "turn_a", on_cleared=boom)
 
     assert cleared is True
@@ -1204,7 +1204,7 @@ def test_settle_pending_mcp_startup_drops_only_starting(bridge_dir: Path) -> Non
     """
     Settling drops unresolved ``starting`` entries and keeps terminal ones.
 
-    Codex never delivers per-server outcomes to Omnigent's observer
+    Codex never delivers per-server outcomes to Pantheon's observer
     connection, so at settle the unresolved entries are removed rather
     than guessed; a locally-cancelled server must survive so the web band
     can keep saying it was cancelled. A second settle is a no-op.
@@ -1229,7 +1229,7 @@ def test_fail_pending_mcp_startup_marks_only_starting(bridge_dir: Path) -> None:
     ``starting`` the band has nothing to spin on, so a second call is a no-op.
     """
     update_mcp_server_startup(bridge_dir, "safe", "starting")
-    update_mcp_server_startup(bridge_dir, "omnigent", "ready")
+    update_mcp_server_startup(bridge_dir, "pantheon", "ready")
     update_mcp_server_startup(bridge_dir, "storage-console", "cancelled")
 
     servers, changed = fail_pending_mcp_startup(bridge_dir, "app-server stopped")
@@ -1237,7 +1237,7 @@ def test_fail_pending_mcp_startup_marks_only_starting(bridge_dir: Path) -> None:
     assert changed is True
     assert servers == {
         "safe": {"status": "failed", "error": "app-server stopped"},
-        "omnigent": {"status": "ready", "error": None},
+        "pantheon": {"status": "ready", "error": None},
         "storage-console": {"status": "cancelled", "error": None},
     }
     assert read_mcp_startup(bridge_dir) == servers
@@ -1298,7 +1298,7 @@ def test_child_usage_baseline_storage_failure_keeps_recorded_baselines(
 
     with (
         monkeypatch.context() as patch,
-        caplog.at_level(logging.WARNING, logger="omnigent.harnesses.codex_native.bridge"),
+        caplog.at_level(logging.WARNING, logger="pantheon.harnesses.codex_native.bridge"),
     ):
         patch.setattr(patched_owner, patched_name, storage_error)
         record_child_usage_baseline(bridge_dir, "thread_new", (300, 0, 30))
@@ -1324,10 +1324,10 @@ def test_prepare_bridge_dir_writes_owner_pid_marker(
     prune the dir only when its owner is provably dead."""
     import os
 
-    from omnigent.harnesses.codex_native.bridge import prepare_bridge_dir
+    from pantheon.harnesses.codex_native.bridge import prepare_bridge_dir
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "codex-native"
+        "pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", tmp_path / "codex-native"
     )
 
     bridge_dir = prepare_bridge_dir("bridge_owner")
@@ -1344,8 +1344,8 @@ def test_prune_orphaned_bridge_dirs_retains_recent_dead_owner_bridge(
     """Recent dead-owner bridges remain fully intact during the grace period."""
     root = tmp_path / "codex-native"
     root.mkdir(parents=True)
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda _pid: False)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
+    monkeypatch.setattr("pantheon.inner.terminal._process_alive", lambda _pid: False)
     now = 2_000_000_000.0
     monkeypatch.setattr(codex_native_bridge.time, "time", lambda: now)
 
@@ -1394,8 +1394,8 @@ def test_prune_orphaned_bridge_dirs_removes_expired_bridge(
     """A dead-owner bridge inactive for 7 days is removed wholesale."""
     root = tmp_path / "codex-native"
     root.mkdir(parents=True)
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda _pid: False)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
+    monkeypatch.setattr("pantheon.inner.terminal._process_alive", lambda _pid: False)
     now = 2_000_000_000.0
     monkeypatch.setattr(codex_native_bridge.time, "time", lambda: now)
 
@@ -1432,8 +1432,8 @@ def test_prune_orphaned_bridge_dirs_uses_latest_rollout_activity(
     """A recent rollout keeps a bridge whose launch and owner marker are old."""
     root = tmp_path / "codex-native"
     root.mkdir(parents=True)
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda _pid: False)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
+    monkeypatch.setattr("pantheon.inner.terminal._process_alive", lambda _pid: False)
     now = 2_000_000_000.0
     monkeypatch.setattr(codex_native_bridge.time, "time", lambda: now)
 
@@ -1467,8 +1467,8 @@ def test_prune_orphaned_bridge_dirs_retains_bridge_when_rollout_scan_fails(
     """An incomplete rollout scan fails closed instead of deleting the bridge."""
     root = tmp_path / "codex-native"
     root.mkdir(parents=True)
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda _pid: False)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
+    monkeypatch.setattr("pantheon.inner.terminal._process_alive", lambda _pid: False)
     now = 2_000_000_000.0
     monkeypatch.setattr(codex_native_bridge.time, "time", lambda: now)
 
@@ -1502,8 +1502,8 @@ def test_prune_orphaned_bridge_dirs_keeps_live_and_unmarked_bridges(
     """Live-owner and unmarked bridges remain even when old."""
     root = tmp_path / "codex-native"
     root.mkdir(parents=True)
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
-    monkeypatch.setattr("omnigent.inner.terminal._process_alive", lambda pid: pid == os.getpid())
+    monkeypatch.setattr("pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
+    monkeypatch.setattr("pantheon.inner.terminal._process_alive", lambda pid: pid == os.getpid())
     now = 2_000_000_000.0
     monkeypatch.setattr(codex_native_bridge.time, "time", lambda: now)
     expired_at = now - codex_native_bridge._ORPHAN_RETENTION_SECONDS - 1
@@ -1556,7 +1556,7 @@ def test_prune_orphaned_bridge_dirs_removes_expired_unmarked_bridge(
     """A pre-marker bridge inactive for 7 days is removed instead of kept forever."""
     root = tmp_path / "codex-native"
     root.mkdir(parents=True)
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
     now = 2_000_000_000.0
     monkeypatch.setattr(codex_native_bridge.time, "time", lambda: now)
     expired_at = now - codex_native_bridge._ORPHAN_RETENTION_SECONDS - 1
@@ -1573,7 +1573,7 @@ def test_prune_orphaned_bridge_dirs_keeps_unmarked_bridge_with_recent_writes(
     """A recent top-level file or rollout keeps an otherwise old unmarked bridge."""
     root = tmp_path / "codex-native"
     root.mkdir(parents=True)
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
     now = 2_000_000_000.0
     monkeypatch.setattr(codex_native_bridge.time, "time", lambda: now)
     expired_at = now - codex_native_bridge._ORPHAN_RETENTION_SECONDS - 1
@@ -1599,7 +1599,7 @@ def test_prune_orphaned_bridge_dirs_keeps_unmarked_non_bridge_siblings(
     """Old unmarked dirs not named like a bridge digest, e.g. process-owners, stay."""
     root = tmp_path / "codex-native"
     root.mkdir(parents=True)
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
     now = 2_000_000_000.0
     monkeypatch.setattr(codex_native_bridge.time, "time", lambda: now)
     expired_at = now - codex_native_bridge._ORPHAN_RETENTION_SECONDS - 1
@@ -1616,12 +1616,12 @@ def test_prune_keeps_expired_standalone_launch_state(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Old launch state under a session digest survives while its bridge lives elsewhere."""
-    from omnigent.harnesses.codex_native.state import read_launch_state, write_launch_state
+    from pantheon.harnesses.codex_native.state import read_launch_state, write_launch_state
 
     root = tmp_path / "codex-native"
     root.mkdir(parents=True)
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
-    monkeypatch.setenv("OMNIGENT_CODEX_NATIVE_STATE_DIR", str(root))
+    monkeypatch.setattr("pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
+    monkeypatch.setenv("PANTHEON_CODEX_NATIVE_STATE_DIR", str(root))
     now = 2_000_000_000.0
     monkeypatch.setattr(codex_native_bridge.time, "time", lambda: now)
     expired_at = now - codex_native_bridge._ORPHAN_RETENTION_SECONDS - 1
@@ -1647,7 +1647,7 @@ def test_prune_removes_expired_unmarked_bridge_that_also_holds_launch_state(
     """Launch state alongside old bridge files does not pin the whole bridge."""
     root = tmp_path / "codex-native"
     root.mkdir(parents=True)
-    monkeypatch.setattr("omnigent.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
+    monkeypatch.setattr("pantheon.harnesses.codex_native.bridge._BRIDGE_ROOT", root)
     now = 2_000_000_000.0
     monkeypatch.setattr(codex_native_bridge.time, "time", lambda: now)
     expired_at = now - codex_native_bridge._ORPHAN_RETENTION_SECONDS - 1

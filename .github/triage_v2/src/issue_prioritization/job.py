@@ -75,7 +75,7 @@ def main() -> None:
     parser.add_argument("--github-app-private-key-secret-key", default="github-app-private-key")
     parser.add_argument(
         "--legacy-priority-bot-logins",
-        default="github-actions[bot],omnigent-ci[bot]",
+        default="github-actions[bot],pantheon-ci[bot]",
     )
     parser.add_argument("--allow-github-writes", default="false")
     args = parser.parse_args()

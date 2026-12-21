@@ -6,11 +6,11 @@ from uuid import uuid4
 
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder
-from omnigent.inner.executor import NativeTurnAcceptance
-from omnigent.native.input_completion import disarm, observe
-from omnigent.runner import create_runner_app
-from omnigent.runner.native_input_completion import NATIVE_INPUT_END, NativeInputCompletions
+from pantheon.harnesses.codex_native import forwarder
+from pantheon.inner.executor import NativeTurnAcceptance
+from pantheon.native.input_completion import disarm, observe
+from pantheon.runner import create_runner_app
+from pantheon.runner.native_input_completion import NATIVE_INPUT_END, NativeInputCompletions
 from tests.runner.conftest import (
     _drain_session_event_queue,
     _FakeProcessManager,
@@ -130,7 +130,7 @@ async def test_only_an_armed_real_codex_boundary_notifies_its_observer(
 ):
     from unittest.mock import AsyncMock
 
-    from omnigent.native.input_completion import arm
+    from pantheon.native.input_completion import arm
 
     posted = AsyncMock(return_value=True)
     observer = Mock()
@@ -158,14 +158,14 @@ async def test_only_an_armed_real_codex_boundary_notifies_its_observer(
 async def test_an_armed_claude_runner_confirms_only_its_exact_receipt(tmp_path, monkeypatch):
     from unittest.mock import AsyncMock
 
-    from omnigent.harnesses.claude_native import bridge
-    from omnigent.harnesses.claude_native.input_completion import ClaudeInputBoundaries
-    from omnigent.native.input_completion import ARMED_MARKER
+    from pantheon.harnesses.claude_native import bridge
+    from pantheon.harnesses.claude_native.input_completion import ClaudeInputBoundaries
+    from pantheon.native.input_completion import ARMED_MARKER
     from tests.harnesses.claude_native.forwarder.test_input_completion import append
 
     sid, input_id = uuid4().hex, uuid4().hex
     monkeypatch.setattr(
-        "omnigent.runner.app._claude_native_bridge_id_for_session", AsyncMock(return_value=sid)
+        "pantheon.runner.app._claude_native_bridge_id_for_session", AsyncMock(return_value=sid)
     )
     monkeypatch.setattr(bridge, "bridge_dir_for_bridge_id", lambda _bridge_id: tmp_path)
     harness = _ScriptedHarnessClient(

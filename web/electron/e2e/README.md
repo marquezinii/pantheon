@@ -18,14 +18,14 @@ browser page. The desktop shell is different on two counts:
    `web/electron` package, run with `node --test` (the same runner as the rest
    of `web/electron/test/`), not pytest.
 
-The harness still spawns the **same** mock-LLM + `omnigent server` pair the
+The harness still spawns the **same** mock-LLM + `pantheon server` pair the
 Python suite spawns (`desktopHarness.js` mirrors the env + argv of
 `tests/e2e_ui/conftest.py`), so the shell talks to the same deterministic fake
 backend — no real provider creds.
 
 ## Files
 
-- `desktopHarness.js` — spawns the mock LLM + `omnigent server`, and launches
+- `desktopHarness.js` — spawns the mock LLM + `pantheon server`, and launches
   the real desktop shell under `_electron.launch({ recordVideo })` in an
   isolated `userData` dir. `launchDesktop({ serverUrl })` pre-seeds a saved
   server so the app boots straight into the shell (skip connect); omit it to
@@ -63,21 +63,21 @@ are absent (e.g. a `--filter web`-only checkout), so those runs stay green.
 cd web/electron
 # after building the SPA (see above):
 node --test e2e/desktop_connect.e2e.js
-# headless CI (needs a virtual display; set OMNIGENT_PW_NO_SANDBOX so Electron's
+# headless CI (needs a virtual display; set PANTHEON_PW_NO_SANDBOX so Electron's
 # Chromium starts under xvfb / as root / in a container — same flag the Python
 # e2e_ui suite uses):
-OMNIGENT_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_connect.e2e.js
+PANTHEON_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_connect.e2e.js
 ```
 
-`spawnServer` runs `omnigent server` via `python3` by default; point it at the
-right interpreter with `OMNIGENT_PYTHON` when your `omnigent` lives in a venv:
+`spawnServer` runs `pantheon server` via `python3` by default; point it at the
+right interpreter with `PANTHEON_PYTHON` when your `pantheon` lives in a venv:
 
 ```bash
-OMNIGENT_PYTHON=/path/to/.venv/bin/python node --test e2e/desktop_connect.e2e.js
+PANTHEON_PYTHON=/path/to/.venv/bin/python node --test e2e/desktop_connect.e2e.js
 ```
 
 The recorded video normally lands in `e2e/recordings/<slug>/`.
-The cookie-isolation test instead uses `OMNIGENT_DESKTOP_RECORD_DIR`, or prints
+The cookie-isolation test instead uses `PANTHEON_DESKTOP_RECORD_DIR`, or prints
 the temporary directory where it retains recordings when that variable is unset.
 
 Playwright writes one raw
@@ -106,17 +106,17 @@ The same picker and fixtures run in headless Chromium in the regular UI CI suite
 ```bash
 # From the repository root after installing dependencies:
 pnpm --filter web run build
-pnpm --filter omnigent-desktop-electron run build:overlay
-OMNIGENT_PYTHON="$PWD/.venv/bin/python" \
+pnpm --filter pantheon-desktop-electron run build:overlay
+PANTHEON_PYTHON="$PWD/.venv/bin/python" \
   node --test --test-concurrency=1 web/electron/e2e/desktop_design_prompt.e2e.js
 ```
 
 Run on an interactive desktop and keep the test app foregrounded for its native
-focus assertions. `OMNIGENT_DESKTOP_EXECUTABLE` may point to a packaged
-**Omnigent Dev** binary (`pnpm run build`); a release build accepts no debugger,
+focus assertions. `PANTHEON_DESKTOP_EXECUTABLE` may point to a packaged
+**Pantheon Dev** binary (`pnpm run build`); a release build accepts no debugger,
 so Playwright can't attach to it.
-`OMNIGENT_DESKTOP_COMPOSITED_VIDEO=1` records the native window on macOS (requires
-Screen Recording permission). Set `OMNIGENT_DESKTOP_RECORD_DIR` outside the
+`PANTHEON_DESKTOP_COMPOSITED_VIDEO=1` records the native window on macOS (requires
+Screen Recording permission). Set `PANTHEON_DESKTOP_RECORD_DIR` outside the
 checkout; each fixture's subdirectory receives `design-prompt-native.mov`.
 These captures include both the shell and embedded browser; Playwright's renderer
 recordings do not capture their native composition.
@@ -141,16 +141,16 @@ localhost permission lasts only until the desktop app restarts.
 ```sh
 # From the repository root, after installing Python and desktop dependencies:
 pnpm --filter web run build
-pnpm --filter omnigent-desktop-electron run build:overlay
-OMNIGENT_PYTHON="$PWD/.venv/bin/python" \
+pnpm --filter pantheon-desktop-electron run build:overlay
+PANTHEON_PYTHON="$PWD/.venv/bin/python" \
   node --test web/electron/e2e/desktop_ssh_preview.e2e.js
 ```
 
 The full UI CI lane runs this on shard 0 under Xvfb and uploads recordings.
-On macOS, set `OMNIGENT_DESKTOP_NATIVE_DIALOGS=1` for real dialogs and
-`OMNIGENT_DESKTOP_COMPOSITED_VIDEO=1` for native window recordings. Grant
+On macOS, set `PANTHEON_DESKTOP_NATIVE_DIALOGS=1` for real dialogs and
+`PANTHEON_DESKTOP_COMPOSITED_VIDEO=1` for native window recordings. Grant
 Accessibility and Screen Recording permissions to the test terminal. Keep
-`OMNIGENT_DESKTOP_RECORD_DIR` outside tracked files. To compare revisions,
+`PANTHEON_DESKTOP_RECORD_DIR` outside tracked files. To compare revisions,
 copy the test and its two `fixtures/preview*.cjs` files unchanged to each
 checkout and build each checkout's own SPA and overlays.
 
@@ -163,10 +163,10 @@ browser tools must remain blocked without repeated prompts.
 ## Authoring a desktop reproduction
 
 For macOS titlebar clearance, build the SPA and run
-`OMNIGENT_PYTHON="$PWD/.venv/bin/python" node --test web/electron/e2e/desktop_titlebar_zoom.e2e.js`
+`PANTHEON_PYTHON="$PWD/.venv/bin/python" node --test web/electron/e2e/desktop_titlebar_zoom.e2e.js`
 from the repository root. This checks real Electron zoom from 50% to 150%,
 14px/16px roots, sidebar toggling, and reloading at 80%. Set
-`OMNIGENT_DESKTOP_RECORD_DIR` outside the checkout to retain the recording.
+`PANTHEON_DESKTOP_RECORD_DIR` outside the checkout to retain the recording.
 Native traffic lights require a human visual check: use View → Zoom Out and
 Actual Size, then collapse/reopen the sidebar and open Settings.
 
@@ -174,7 +174,7 @@ Actual Size, then collapse/reopen the sidebar and open Settings.
 find with Ctrl+F (bar closed and open, and inside the bar) and Edit → Find…,
 checking the bar's query and match count. It needs Linux, an X display with
 XTEST, and a built SPA:
-`OMNIGENT_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_find_selection_prefill.e2e.js`
+`PANTHEON_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_find_selection_prefill.e2e.js`
 from `web/electron`.
 
 1. Copy `desktop_connect.e2e.js` to `e2e/desktop_<slug>.e2e.js`.
@@ -224,8 +224,8 @@ the document guard skips cache reads.
 Run with the prerequisites above:
 
 ```sh
-OMNIGENT_DESKTOP_RECORD_DIR=/absolute/path/outside/repo \
-  OMNIGENT_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_navigation_policy.e2e.js
+PANTHEON_DESKTOP_RECORD_DIR=/absolute/path/outside/repo \
+  PANTHEON_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_navigation_policy.e2e.js
 ```
 
 The recording and `network-evidence.json` are retained together, including partial

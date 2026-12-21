@@ -28,8 +28,8 @@ from tests.e2e_ui.conftest import configure_mock_llm, reset_mock_llm
 
 CREDENTIAL_FAILURE_MESSAGE = "Host credential service could not supply workspace credentials"
 
-_MARKER_ENV = "OMNIGENT_TEST_CREDENTIAL_FAULT_MARKER"
-_MESSAGE_ENV = "OMNIGENT_TEST_CREDENTIAL_FAULT_MESSAGE"
+_MARKER_ENV = "PANTHEON_TEST_CREDENTIAL_FAULT_MARKER"
+_MESSAGE_ENV = "PANTHEON_TEST_CREDENTIAL_FAULT_MESSAGE"
 _ASSISTANT = '[data-testid="message-bubble"][data-role="assistant"]'
 _USER = '[data-testid="message-bubble"][data-role="user"]'
 _ERROR_PILL = '[data-testid="error-pill"][data-level="error"]'
@@ -49,8 +49,8 @@ executor:
 RUNNER_BOOTSTRAP = textwrap.dedent(
     f"""\
     import os, pathlib
-    import omnigent.runner._entry as entry
-    from omnigent.inner.databricks_executor import DatabricksAuthError
+    import pantheon.runner._entry as entry
+    from pantheon.inner.databricks_executor import DatabricksAuthError
 
     marker = pathlib.Path(os.environ[{_MARKER_ENV!r}])
     message = os.environ[{_MESSAGE_ENV!r}]
@@ -115,7 +115,7 @@ def open_session(page: Page, stack: ServerRunner, session_id: str) -> None:
 
 
 def hold_for_recording(page: Page, milliseconds: int) -> None:
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         page.wait_for_timeout(milliseconds)
 
 
@@ -155,7 +155,7 @@ def run_scripted_turn(page: Page, mock_url: str) -> dict[str, str]:
 def save_observation(
     name: str, page: Page, observed: dict[str, str], stack: ServerRunner, session_id: str
 ) -> None:
-    directory = os.environ.get("OMNIGENT_E2E_RECORD_DIR")
+    directory = os.environ.get("PANTHEON_E2E_RECORD_DIR")
     if not directory:
         return
     items = httpx.get(

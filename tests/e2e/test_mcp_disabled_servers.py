@@ -1,4 +1,4 @@
-"""Real native CLIs must omit disabled or non-allowlisted servers and retain the Omnigent relay.
+"""Real native CLIs must omit disabled or non-allowlisted servers and retain the Pantheon relay.
 
 CI pins Claude 2.1.295 and Codex 0.142.0 in setup-harness-cli/manifest.json.
 """
@@ -40,7 +40,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 def _mcp_failure_metadata(requests: list[dict], home: Path, session_id: str, harness: str) -> dict:
     """Project bounded requests and applicable Codex bridge evidence without contents."""
-    servers = ("off_fixture", "on_fixture", "omnigent")
+    servers = ("off_fixture", "on_fixture", "pantheon")
     controls = ("sys_session_get_info", "sys_session_create", "sys_terminal_list")
     known_names = (*servers, *controls, *(f"mcp__{name}" for name in servers))
     remaining = 64
@@ -107,7 +107,7 @@ def _mcp_failure_metadata(requests: list[dict], home: Path, session_id: str, har
         )
     ]
     bridge = (
-        home / ".omnigent" / "codex-native" / hashlib.sha256(session_id.encode()).hexdigest()[:32]
+        home / ".pantheon" / "codex-native" / hashlib.sha256(session_id.encode()).hexdigest()[:32]
     )
 
     def record(filename: str) -> tuple[str, object]:
@@ -117,7 +117,7 @@ def _mcp_failure_metadata(requests: list[dict], home: Path, session_id: str, har
         try:
             if any(
                 parent.is_symlink()
-                for parent in (home, home / ".omnigent", bridge.parent, bridge, path)
+                for parent in (home, home / ".pantheon", bridge.parent, bridge, path)
             ):
                 return "symlink", None
             fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0))
@@ -178,7 +178,7 @@ def _journey_server(
 ) -> Iterator[str]:
     env = {"PYTHONPATH": server_pythonpath(_REPO_ROOT)}
     if mcp_flags and compat_server_python() is None:
-        env["OMNIGENT_FEATURES"] = (
+        env["PANTHEON_FEATURES"] = (
             "mcp_disabled_servers,mcp_disabled_servers_claude,mcp_disabled_servers_codex"
         )
     with isolated_local_server(
@@ -308,7 +308,7 @@ def test_disabled_server_absent_from_real_native_session(
                 "CLAUDE_CONFIG_DIR": None,
                 "CODEX_HOME": None,
                 "CLAUDE_ENV_FILE": None,
-                "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "OMNIGENT_WRAPPER_BYPASS",
+                "PANTHEON_RUNNER_ENV_PASSTHROUGH": "PANTHEON_WRAPPER_BYPASS",
             },
             ready=lambda host: host.wait_online(client, timeout=90),
         ) as host,
@@ -360,7 +360,7 @@ def test_disabled_server_absent_from_real_native_session(
                 requests = get_mock_requests(mock_llm_server_url, key=model)
                 tools = advertised_tool_names(requests)
                 return all(
-                    any(marker in name for name in tools) for marker in ("on_fixture", "omnigent")
+                    any(marker in name for name in tools) for marker in ("on_fixture", "pantheon")
                 )
 
             try:
@@ -395,6 +395,6 @@ def test_disabled_server_absent_from_real_native_session(
                 requests = []
             assert any("on_fixture" in name for name in tools), tools
             assert not any("off_fixture" in name for name in tools), tools
-            assert any("omnigent" in name for name in tools), sorted(tools)
+            assert any("pantheon" in name for name in tools), sorted(tools)
         finally:
             client.delete(f"/v1/sessions/{session_id}")

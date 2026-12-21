@@ -2,9 +2,9 @@
 
 import { isFeatureEnabled, type ServerInfo } from "./capabilities";
 
-const OWNER_STORAGE_KEY = "omnigent:sidebar-owner:v2";
-const LEGACY_OWNER_STORAGE_KEY = "omnigent:sidebar-owner";
-const ARCHIVED_STORAGE_KEY = "omnigent:session-filter";
+const OWNER_STORAGE_KEY = "pantheon:sidebar-owner:v2";
+const LEGACY_OWNER_STORAGE_KEY = "pantheon:sidebar-owner";
+const ARCHIVED_STORAGE_KEY = "pantheon:session-filter";
 
 /**
  * Which slice of sessions the sidebar shows. Mirrors the sidebar's tab

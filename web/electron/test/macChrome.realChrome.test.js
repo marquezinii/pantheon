@@ -1,5 +1,5 @@
 // Opt-in check of src/macChrome.js against the Mac's real Google Chrome, in a
-// throwaway profile: OMNIGENT_REAL_CHROME_TEST=1 node --test test/macChrome.realChrome.test.js
+// throwaway profile: PANTHEON_REAL_CHROME_TEST=1 node --test test/macChrome.realChrome.test.js
 // Skipped everywhere else, CI included.
 
 const { describe, it, after } = require("node:test");
@@ -20,7 +20,7 @@ const {
 } = require("../src/macChrome");
 
 const enabled =
-  process.env.OMNIGENT_REAL_CHROME_TEST === "1" &&
+  process.env.PANTHEON_REAL_CHROME_TEST === "1" &&
   process.platform === "darwin" &&
   fs.existsSync(CHROME_EXECUTABLE);
 const userDataPath = fs.mkdtempSync(path.join(os.tmpdir(), "mac-chrome-real-"));
@@ -40,7 +40,7 @@ const isAlive = (pid) => {
 
 describe(
   "macChrome — real Google Chrome",
-  { skip: !enabled && "set OMNIGENT_REAL_CHROME_TEST=1 on a Mac with Chrome" },
+  { skip: !enabled && "set PANTHEON_REAL_CHROME_TEST=1 on a Mac with Chrome" },
   () => {
     const owner = new MacChrome({ userDataPath, server: "https://real.example.com", user: "me" });
     after(async () => {

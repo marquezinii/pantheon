@@ -326,7 +326,7 @@ describe("deleting a session an automation runs from", () => {
   const AUTOMATION_SOURCE: Conversation = {
     ...CONV,
     git_branch: null,
-    labels: { "omnigent.scheduled_task_source": "st_1" },
+    labels: { "pantheon.scheduled_task_source": "st_1" },
   };
 
   beforeEach(() => {

@@ -200,11 +200,11 @@ def _build_mock_workspace_writer_bundle(mock_llm_server_url: str) -> bytes:
 # ── Workspace-rooted server+runner (for the agent-write tests) ─────────────────
 #
 # The shared ``live_server`` fixture spawns its runner with no
-# ``OMNIGENT_RUNNER_WORKSPACE``. That leaves the runner with no filesystem
+# ``PANTHEON_RUNNER_WORKSPACE``. That leaves the runner with no filesystem
 # registry (so ``GET .../changes`` is always empty) AND resolves the agent's
 # ``sys_os_write`` cwd to a throwaway ``/tmp`` dir (so writes never land where a
 # watcher could see them) — see ``_effective_runner_os_env_spec`` and
-# ``_resolve_session_fs_registry`` in ``omnigent/runner/app.py``. The agent-write
+# ``_resolve_session_fs_registry`` in ``pantheon/runner/app.py``. The agent-write
 # tests below need both pointed at a real workspace, so they use a dedicated
 # server+runner pair rooted at an isolated, throwaway **git** workspace (a git
 # tree so the diff test's ``git show HEAD`` baseline works and new files surface
@@ -243,9 +243,9 @@ def fs_workspace(tmp_path_factory: pytest.TempPathFactory) -> Path:
         [
             "git",
             "-c",
-            "user.email=e2e@omnigent.test",
+            "user.email=e2e@pantheon.test",
             "-c",
-            "user.name=omnigent-e2e",
+            "user.name=pantheon-e2e",
             "commit",
             "-q",
             "-m",
@@ -268,8 +268,8 @@ def fs_ws_stack(
     env = {
         "OPENAI_API_KEY": llm_api_key,
         "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
     }
     with server_runner(
         tmp_path_factory.mktemp("fs_ws_stack"),
@@ -366,7 +366,7 @@ def test_filesystem_download_returns_complete_file_past_read_cap(
     :param databricks_workspace_host: Workspace host URL when the
         test suite routes LLM calls through Databricks model serving.
     """
-    from omnigent.runner.environment_filesystem import _MAX_READ_BYTES
+    from pantheon.runner.environment_filesystem import _MAX_READ_BYTES
 
     session_id = _create_bound_session(
         http_client,
@@ -514,7 +514,7 @@ def test_filesystem_changes_appear_after_agent_write(
       boundary causes the file to be invisible.
 
     Uses the isolated git-workspace server+runner (``fs_ws_*``) rather than the
-    shared ``live_server``: the runner needs ``OMNIGENT_RUNNER_WORKSPACE`` set so
+    shared ``live_server``: the runner needs ``PANTHEON_RUNNER_WORKSPACE`` set so
     it builds a filesystem registry and resolves ``sys_os_write`` into the
     watched tree (see the fixtures above). The agent writes into the throwaway
     workspace, so no repo-tree cleanup is needed.
@@ -765,7 +765,7 @@ def test_diff_endpoint_shows_git_diff_for_modified_file(
 def _git(repository: Path, *arguments: str) -> str:
     """Run git in *repository* with an inline identity, returning its stdout."""
     return subprocess.check_output(
-        ["git", "-c", "user.email=e2e@omnigent.test", "-c", "user.name=e2e", *arguments],
+        ["git", "-c", "user.email=e2e@pantheon.test", "-c", "user.name=e2e", *arguments],
         cwd=repository,
         text=True,
     )
@@ -830,8 +830,8 @@ def _mock_stack_env(mock_llm_server_url: str) -> dict[str, str]:
     return {
         "OPENAI_API_KEY": "mock-key",
         "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
     }
 
 

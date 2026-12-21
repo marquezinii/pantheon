@@ -346,7 +346,7 @@ it.each(["continue", "new"] as const)(
   async (sessionMode) => {
     renderRow(
       task({
-        prompt: "This automation watches Slack and starts one Omnigent session",
+        prompt: "This automation watches Slack and starts one Pantheon session",
         rrule: "FREQ=MINUTELY;INTERVAL=10",
         sessionMode,
         nextRunAt: "2026-03-10T14:00:00Z",

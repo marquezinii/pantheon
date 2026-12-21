@@ -6,8 +6,8 @@ the runner so downstream stores the right ``ErrorData.source`` (llm vs execution
 
 from __future__ import annotations
 
-from omnigent.entities.conversation import ErrorData
-from omnigent.server.routes._sessions.helpers import _error_item_from_sse
+from pantheon.entities.conversation import ErrorData
+from pantheon.server.routes._sessions.helpers import _error_item_from_sse
 
 
 def _failed_event(
@@ -66,7 +66,7 @@ def test_response_failed_propagates_llm_source() -> None:
 
 def test_response_failed_propagates_harness_source() -> None:
     """A ``response.failed`` with ``source="harness"`` (Claude Code crash) is stored
-    as ``source="harness"`` so users can see it's a harness fault, not Omnigent."""
+    as ``source="harness"`` so users can see it's a harness fault, not Pantheon."""
     item = _error_item_from_sse(
         _failed_event(source="harness", code="connection_error", message="harness died"),
         response_id="resp_1",

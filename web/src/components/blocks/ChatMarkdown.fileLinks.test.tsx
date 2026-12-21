@@ -833,19 +833,19 @@ describe("person mention pills", () => {
 
   it("uses the same safe matcher for role chips and keeps the role's avatar identity", () => {
     renderMarkdown(
-      "Ask @OMNIGENT ENGINEER, @Omnigent Engineer Lead! @Build/Test-owner. @Ann Lee. @Unknown @Engineer " +
-        "é@Omnigent Engineer @Omnigent Engineerño @Omnigent Engineer.other " +
-        "`@Omnigent Engineer` ``@Omnigent Engineer``\n" +
-        "~~~\n@Omnigent Engineer\n~~~\n" +
-        "[linked @Omnigent Engineer](https://example.test) " +
-        '[@Omnigent Engineer](#mention "omnigent-person-mention:0")',
+      "Ask @PANTHEON ENGINEER, @Pantheon Engineer Lead! @Build/Test-owner. @Ann Lee. @Unknown @Engineer " +
+        "é@Pantheon Engineer @Pantheon Engineerño @Pantheon Engineer.other " +
+        "`@Pantheon Engineer` ``@Pantheon Engineer``\n" +
+        "~~~\n@Pantheon Engineer\n~~~\n" +
+        "[linked @Pantheon Engineer](https://example.test) " +
+        '[@Pantheon Engineer](#mention "pantheon-person-mention:0")',
       [],
       FILE_VIEWER,
       "loading",
       {
         roleMentions: [
-          { form: "Omnigent Engineer", label: "Omnigent Engineer", roleId: "engineer" },
-          { form: "Omnigent Engineer Lead", label: "Omnigent Engineer Lead", roleId: "lead" },
+          { form: "Pantheon Engineer", label: "Pantheon Engineer", roleId: "engineer" },
+          { form: "Pantheon Engineer Lead", label: "Pantheon Engineer Lead", roleId: "lead" },
           { form: "Build/Test-owner", label: "Build/Test-owner", roleId: "builder" },
         ],
         personMentions: [{ form: "ann lee", label: "Ann Lee" }],
@@ -854,15 +854,15 @@ describe("person mention pills", () => {
     const pills = screen.getAllByTestId("role-mention-pill");
     expect(pills).toHaveLength(3);
     expect(pills[2]).toHaveTextContent("@Build/Test-owner");
-    expect(pills[0]).toHaveTextContent("@Omnigent Engineer");
-    expect(pills[1]).toHaveTextContent("@Omnigent Engineer Lead");
+    expect(pills[0]).toHaveTextContent("@Pantheon Engineer");
+    expect(pills[1]).toHaveTextContent("@Pantheon Engineer Lead");
     expect(pills[0].querySelector('[data-slot="avatar-fallback"]')).toHaveStyle({
       backgroundColor: userColor("engineer"),
     });
     expect(pills[0].closest("a")).toBeNull();
     expect(screen.getByTestId("person-mention-pill")).toHaveTextContent("@Ann Lee");
-    expect(screen.getByRole("link", { name: "linked @Omnigent Engineer" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "@Omnigent Engineer" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "linked @Pantheon Engineer" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "@Pantheon Engineer" })).toBeVisible();
     expect(document.querySelectorAll("code")).toHaveLength(3);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -888,8 +888,8 @@ describe("person mention pills", () => {
   });
 
   it("chips trusted plain text without changing code, links, URLs or authored markers", () => {
-    const marker = '[@CEO](#mention "omnigent-mention:person:CEO")';
-    const personMarker = '[@Ann Lee](#mention "omnigent-person-mention:Ann Lee")';
+    const marker = '[@CEO](#mention "pantheon-mention:person:CEO")';
+    const personMarker = '[@Ann Lee](#mention "pantheon-person-mention:Ann Lee")';
     renderMarkdown(
       "Ask @Ann Lee, not é@Ann Lee or @Ann Leeño. " +
         "`@Ann Lee` ``@Ann Lee``\n" +

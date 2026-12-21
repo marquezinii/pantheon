@@ -1,6 +1,6 @@
-"""Generate the protobuf bindings for every API schema under ``omnigent/api/``.
+"""Generate the protobuf bindings for every API schema under ``pantheon/api/``.
 
-Each API ships a protobuf schema (e.g. ``omnigent/api/routing/v1/routing.proto``)
+Each API ships a protobuf schema (e.g. ``pantheon/api/routing/v1/routing.proto``)
 and the runtime imports its generated modules: ``*_pb2`` for messages, plus
 ``*_connect`` (Connect RPC server and client stubs) for schemas that declare a
 service. Schemas that declare a service also get TypeScript bindings
@@ -40,9 +40,9 @@ from pathlib import Path
 
 # Repo root (this file lives in ``scripts/``). ``--proto_path`` is rooted here so
 # generated package paths match the imports the runtime uses (and each proto's
-# ``package`` line), e.g. ``omnigent/api/routing/v1/routing_pb2``.
+# ``package`` line), e.g. ``pantheon/api/routing/v1/routing_pb2``.
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-_API_ROOT = Path("omnigent/api")
+_API_ROOT = Path("pantheon/api")
 # The plugin sits next to the interpreter in the venv that has the dev dependencies.
 _CONNECT_PLUGIN = Path(sys.executable).parent / "protoc-gen-connectrpc"
 # The TypeScript generator is a web devDependency.

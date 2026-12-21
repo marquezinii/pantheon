@@ -19,9 +19,9 @@ export const REJOIN_INTERVAL_MS = 5_000;
 /** How long a tab the leader turned away waits before asking again with the same ids. */
 export const REJECTION_RETRY_MS = 60_000;
 
-const CHANNEL_PREFIX = "omnigent:session-updates:v1:";
-const LEADER_LOCK_PREFIX = "omnigent:session-updates:v1:leader:";
-const TAB_LOCK_PREFIX = "omnigent:session-updates:v1:tab:";
+const CHANNEL_PREFIX = "pantheon:session-updates:v1:";
+const LEADER_LOCK_PREFIX = "pantheon:session-updates:v1:leader:";
+const TAB_LOCK_PREFIX = "pantheon:session-updates:v1:tab:";
 
 export interface TicketWatch {
   project_id: string;

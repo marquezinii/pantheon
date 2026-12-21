@@ -7,7 +7,7 @@ of cyclic SQLAlchemy objects (subquery column proxies and annotations) per page,
 polling tabs keep the server's collector busy and trigger frequent full collections,
 each of which holds the GIL while it walks the heap.
 
-This boots a real ``omnigent server`` on SQLite with the factory on and opts a project
+This boots a real ``pantheon server`` on SQLite with the factory on and opts a project
 in. Through the API it seeds a 50-card stage whose cards link to real sessions (one of
 them archived) and to sessions that no longer exist, with open asks on some cards. It
 then fetches the stage page repeatedly, as a polling tab does. A test-owned
@@ -90,7 +90,7 @@ def _serve():
 _gc.callbacks.append(_on_gc)
 _threading.Thread(target=_serve, name="test-board-gc-probe", daemon=True).start()
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -223,7 +223,7 @@ def test_board_stage_pages_fill_cards_without_per_page_cyclic_garbage(tmp_path: 
         isolated_local_server(
             tmp_path / "server",
             bootstrap=_GC_PROBE_BOOTSTRAP,
-            env={_PROBE_ENV: str(probe_dir), "OMNIGENT_FEATURES": "factory"},
+            env={_PROBE_ENV: str(probe_dir), "PANTHEON_FEATURES": "factory"},
             extra_args=["--agent", str(agent)],
         ) as base_url,
         isolated_host(tmp_path / "host", base_url) as host,

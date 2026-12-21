@@ -18,8 +18,8 @@ function loadPreload({ platform = "linux", fullScreen = false } = {}) {
   const ipcRenderer = {
     invoke: async (channel, args, ...rest) => {
       invokes.push({ channel, args, ...(rest.some((arg) => arg !== undefined) ? { rest } : {}) });
-      if (channel === "omnigent:get-update-status") return updateStatus;
-      if (channel === "omnigent:is-full-screen") return fullScreen;
+      if (channel === "pantheon:get-update-status") return updateStatus;
+      if (channel === "pantheon:is-full-screen") return fullScreen;
       return null;
     },
     send: (channel, args) => sends.push({ channel, args }),
@@ -56,7 +56,7 @@ function loadPreload({ platform = "linux", fullScreen = false } = {}) {
     },
   });
   return {
-    desktop: exposed.get("omnigentDesktop"),
+    desktop: exposed.get("pantheonDesktop"),
     setStatus: (status) => {
       updateStatus = status;
     },
@@ -72,10 +72,10 @@ function loadPreload({ platform = "linux", fullScreen = false } = {}) {
 }
 
 describe("floating panel launch notes", () => {
-  const NOTE = "omnigent:floating-composer:launch-note";
-  const NOTES = "omnigent:floating-composer:launch-notes";
-  const WITHDRAW = "omnigent:floating-composer:launch-note-withdraw";
-  const SETTLE = "omnigent:floating-composer:launch-note-settle";
+  const NOTE = "pantheon:floating-composer:launch-note";
+  const NOTES = "pantheon:floating-composer:launch-notes";
+  const WITHDRAW = "pantheon:floating-composer:launch-note-withdraw";
+  const SETTLE = "pantheon:floating-composer:launch-note-settle";
   const takerSignals = (h) =>
     h.sends.filter((send) => send.channel === NOTES).map((send) => send.args);
   const show = {
@@ -129,7 +129,7 @@ describe("floating panel launch notes", () => {
     h.desktop.floatingComposer.openInMainWindow("/c/conv_1", { text: "old" }, note);
     h.desktop.floatingComposer.openInMainWindow("/c/conv_1");
     const opens = h.invokes.filter(
-      (invoke) => invoke.channel === "omnigent:floating-composer:open-in-main-window",
+      (invoke) => invoke.channel === "pantheon:floating-composer:open-in-main-window",
     );
     assert.deepEqual(
       opens.map(({ args, rest }) => [args, ...(rest ?? [])]),
@@ -166,7 +166,7 @@ describe("macOS fullscreen titlebar bridge", () => {
     await Promise.resolve();
     assert.equal(h.hasAttribute("data-electron-full-screen"), true);
 
-    h.emit("omnigent:full-screen-changed", false);
+    h.emit("pantheon:full-screen-changed", false);
     assert.equal(h.hasAttribute("data-electron-full-screen"), false);
   });
 });
@@ -175,11 +175,11 @@ describe("local folder bridge", () => {
   it("forwards the folder chooser and resolves dropped file paths", async () => {
     const h = loadPreload();
     await h.desktop.chooseDirectory("/Users/me");
-    assert.deepEqual(h.invokes.at(-1), { channel: "omnigent:choose-directory", args: "/Users/me" });
+    assert.deepEqual(h.invokes.at(-1), { channel: "pantheon:choose-directory", args: "/Users/me" });
     // main, not the preload, decides whether the page may see the path.
     await h.desktop.getPathForFile({ path: "/Users/me/app" });
     assert.deepEqual(h.invokes.at(-1), {
-      channel: "omnigent:dropped-file-path",
+      channel: "pantheon:dropped-file-path",
       args: "/Users/me/app",
     });
   });
@@ -201,7 +201,7 @@ describe("terminal local paths bridge", () => {
 
     // Copies in this realm: the preload builds its values in the harness's context.
     assert.deepEqual(JSON.parse(JSON.stringify(h.invokes.at(-1))), {
-      channel: "omnigent:terminal-local-paths",
+      channel: "pantheon:terminal-local-paths",
       args: {
         requestId: "drop-1",
         sessionHostId: "host_1",
@@ -232,7 +232,7 @@ describe("terminal local paths bridge", () => {
       });
     }
     assert.equal(
-      h.invokes.filter((invoke) => invoke.channel === "omnigent:terminal-local-paths").length,
+      h.invokes.filter((invoke) => invoke.channel === "pantheon:terminal-local-paths").length,
       0,
     );
   });
@@ -241,7 +241,7 @@ describe("terminal local paths bridge", () => {
     const h = loadPreload();
     h.desktop.cancelTerminalLocalPaths("drop-1");
     assert.deepEqual(h.sends.at(-1), {
-      channel: "omnigent:terminal-local-paths-cancel",
+      channel: "pantheon:terminal-local-paths-cancel",
       args: "drop-1",
     });
   });
@@ -253,12 +253,12 @@ describe("browser action bridge", () => {
     const params = { ref: 2, text: "hello" };
     await h.desktop.browserPerformAction("conversation", "type", params);
     const { channel, args } = h.invokes.at(-1);
-    assert.equal(channel, "omnigent:browser-perform-action");
+    assert.equal(channel, "pantheon:browser-perform-action");
     assert.equal(args.conversationId, "conversation");
     assert.equal(args.action, "type");
     assert.deepEqual(args.params, params);
     await h.desktop.browserExecute("conversation", "legacy input");
-    assert.equal(h.invokes.at(-1).channel, "omnigent:browser-execute");
+    assert.equal(h.invokes.at(-1).channel, "pantheon:browser-execute");
     assert.equal(h.invokes.at(-1).args.js, "legacy input");
   });
 });
@@ -272,17 +272,17 @@ describe("server-page update bridge", () => {
     await h.desktop.previewNotificationSound("Ping");
     await h.desktop.openNotificationSettings();
     assert.deepEqual(h.invokes, [
-      { channel: "omnigent:get-notification-settings", args: undefined },
-      { channel: "omnigent:set-notification-settings", args: patch },
-      { channel: "omnigent:preview-notification-sound", args: "Ping" },
-      { channel: "omnigent:open-notification-settings", args: undefined },
+      { channel: "pantheon:get-notification-settings", args: undefined },
+      { channel: "pantheon:set-notification-settings", args: patch },
+      { channel: "pantheon:preview-notification-sound", args: "Ping" },
+      { channel: "pantheon:open-notification-settings", args: undefined },
     ]);
     const received = [];
     const unsubscribe = h.desktop.onNotificationModeChanged((mode) => received.push(mode));
-    h.emit("omnigent:notification-mode-changed", "always");
+    h.emit("pantheon:notification-mode-changed", "always");
     assert.deepEqual(received, ["always"]);
     unsubscribe();
-    assert.equal(h.hasListener("omnigent:notification-mode-changed"), false);
+    assert.equal(h.hasListener("pantheon:notification-mode-changed"), false);
   });
   it("hides every shell-owned update prompt state, including download progress", async () => {
     const h = loadPreload();
@@ -318,7 +318,7 @@ describe("server-page update bridge", () => {
     await h.desktop.browserSetForwardedChords([chord]);
     assert.deepEqual(
       h.invokes
-        .filter(({ channel }) => channel === "omnigent:browser-set-forwarded-chords")
+        .filter(({ channel }) => channel === "pantheon:browser-set-forwarded-chords")
         // The preload builds the payload in its own realm; compare its plain values.
         .map(({ args }) => JSON.parse(JSON.stringify(args))),
       [{ chords: [chord] }],
@@ -338,7 +338,7 @@ describe("server-page update bridge", () => {
     await h.desktop.browserCancelRecentSessionSwitch();
 
     assert.ok(
-      h.invokes.some(({ channel }) => channel === "omnigent:browser-cancel-recent-session-switch"),
+      h.invokes.some(({ channel }) => channel === "pantheon:browser-cancel-recent-session-switch"),
     );
   });
 
@@ -350,7 +350,7 @@ describe("server-page update bridge", () => {
 
     assert.deepEqual(
       h.invokes
-        .filter(({ channel }) => channel === "omnigent:browser-set-recent-session-switch-supported")
+        .filter(({ channel }) => channel === "pantheon:browser-set-recent-session-switch-supported")
         .map(({ args }) => args.supported),
       [true, false],
     );
@@ -372,7 +372,7 @@ describe("server-page update bridge", () => {
     await h.desktop.browserSetOpenTabSupported(false);
     assert.deepEqual(
       h.invokes
-        .filter(({ channel }) => channel === "omnigent:browser-set-open-tab-supported")
+        .filter(({ channel }) => channel === "pantheon:browser-set-open-tab-supported")
         .map(({ args }) => args.supported),
       [true, false],
     );
@@ -385,19 +385,19 @@ describe("desktop command bridge", () => {
     const received = [];
     const unsubscribe = h.desktop.onDesktopCommand((payload) => received.push(payload));
 
-    h.emit("omnigent:desktop-command", {
+    h.emit("pantheon:desktop-command", {
       command: "close",
       browserViewId: "browser-tab:s:t",
       closingQuits: true,
     });
-    h.emit("omnigent:desktop-command", { command: "new-terminal", browserViewId: 7 });
-    h.emit("omnigent:desktop-command", {
+    h.emit("pantheon:desktop-command", { command: "new-terminal", browserViewId: 7 });
+    h.emit("pantheon:desktop-command", {
       command: "quit",
       quitDetail: "The local server will stop.",
     });
-    h.emit("omnigent:desktop-command", { command: "quit", quitDetail: 1 });
-    h.emit("omnigent:desktop-command", { command: 5 });
-    h.emit("omnigent:desktop-command", null);
+    h.emit("pantheon:desktop-command", { command: "quit", quitDetail: 1 });
+    h.emit("pantheon:desktop-command", { command: 5 });
+    h.emit("pantheon:desktop-command", null);
     assert.deepEqual(JSON.parse(JSON.stringify(received)), [
       {
         command: "close",
@@ -416,7 +416,7 @@ describe("desktop command bridge", () => {
     ]);
 
     unsubscribe();
-    assert.equal(h.hasListener("omnigent:desktop-command"), false);
+    assert.equal(h.hasListener("pantheon:desktop-command"), false);
   });
 
   it("advertises exactly the menu commands main routes to the page", () => {
@@ -436,7 +436,7 @@ describe("desktop command bridge", () => {
     h.desktop.setDesktopCommandState(undefined);
     assert.deepEqual(JSON.parse(JSON.stringify(h.sends)), [
       {
-        channel: "omnigent:set-desktop-command-state",
+        channel: "pantheon:set-desktop-command-state",
         args: {
           commands: ["close", "3"],
           sessionPinned: false,
@@ -445,7 +445,7 @@ describe("desktop command bridge", () => {
         },
       },
       {
-        channel: "omnigent:set-desktop-command-state",
+        channel: "pantheon:set-desktop-command-state",
         args: {
           commands: ["go-back"],
           sessionPinned: false,
@@ -454,7 +454,7 @@ describe("desktop command bridge", () => {
         },
       },
       {
-        channel: "omnigent:set-desktop-command-state",
+        channel: "pantheon:set-desktop-command-state",
         args: {
           commands: [],
           sessionPinned: false,
@@ -465,14 +465,14 @@ describe("desktop command bridge", () => {
     ]);
 
     await h.desktop.closeWindow();
-    assert.deepEqual(h.invokes.at(-1), { channel: "omnigent:close-window", args: undefined });
+    assert.deepEqual(h.invokes.at(-1), { channel: "pantheon:close-window", args: undefined });
 
     await h.desktop.openSessionWindow("conv_1");
-    assert.deepEqual(h.invokes.at(-1), { channel: "omnigent:open-session-window", args: "conv_1" });
+    assert.deepEqual(h.invokes.at(-1), { channel: "pantheon:open-session-window", args: "conv_1" });
 
     await h.desktop.confirmQuit({ dontAskAgain: "yes" });
     assert.deepEqual(JSON.parse(JSON.stringify(h.invokes.at(-1))), {
-      channel: "omnigent:confirm-quit",
+      channel: "pantheon:confirm-quit",
       args: { dontAskAgain: false },
     });
   });
@@ -485,11 +485,11 @@ describe("browser view bridge", () => {
     await h.desktop.browserSetActive("browser-tab:s:t", { focus: true });
     assert.deepEqual(JSON.parse(JSON.stringify(h.invokes.slice(-2))), [
       {
-        channel: "omnigent:browser-set-active",
+        channel: "pantheon:browser-set-active",
         args: { conversationId: "browser-tab:s:t", focus: false },
       },
       {
-        channel: "omnigent:browser-set-active",
+        channel: "pantheon:browser-set-active",
         args: { conversationId: "browser-tab:s:t", focus: true },
       },
     ]);
@@ -498,7 +498,7 @@ describe("browser view bridge", () => {
   it("asks main which page has keyboard focus", async () => {
     const h = loadPreload();
     await h.desktop.browserFocusedView();
-    assert.equal(h.invokes.at(-1).channel, "omnigent:browser-focused-view");
+    assert.equal(h.invokes.at(-1).channel, "pantheon:browser-focused-view");
   });
 });
 
@@ -507,17 +507,17 @@ describe("global show shortcut bridge", () => {
     const h = loadPreload();
 
     await h.desktop.getGlobalShortcut();
-    assert.equal(h.invokes.at(-1).channel, "omnigent:get-global-shortcut");
+    assert.equal(h.invokes.at(-1).channel, "pantheon:get-global-shortcut");
 
     await h.desktop.setGlobalShortcut({ enabled: true, accelerator: "Control+Shift+K", extra: 1 });
     assert.deepEqual(JSON.parse(JSON.stringify(h.invokes.at(-1))), {
-      channel: "omnigent:set-global-shortcut",
+      channel: "pantheon:set-global-shortcut",
       args: { enabled: true, accelerator: "Control+Shift+K" },
     });
     // Turning off sends no chord, so the shell keeps its saved one.
     await h.desktop.setGlobalShortcut({ enabled: false, extra: 1 });
     assert.deepEqual(JSON.parse(JSON.stringify(h.invokes.at(-1))), {
-      channel: "omnigent:set-global-shortcut",
+      channel: "pantheon:set-global-shortcut",
       args: { enabled: false },
     });
     await h.desktop.setGlobalShortcut({ enabled: false, accelerator: "Alt+J" });
@@ -527,14 +527,14 @@ describe("global show shortcut bridge", () => {
     });
 
     await h.desktop.recordGlobalShortcut();
-    assert.equal(h.invokes.at(-1).channel, "omnigent:record-global-shortcut");
+    assert.equal(h.invokes.at(-1).channel, "pantheon:record-global-shortcut");
     await h.desktop.cancelGlobalShortcutRecording();
-    assert.equal(h.invokes.at(-1).channel, "omnigent:cancel-global-shortcut-recording");
+    assert.equal(h.invokes.at(-1).channel, "pantheon:cancel-global-shortcut-recording");
   });
 
   it("lets the floating panel hear that it took the keyboard, until it stops listening", () => {
     const h = loadPreload({ platform: "darwin" });
-    const channel = "omnigent:floating-composer:shown";
+    const channel = "pantheon:floating-composer:shown";
     assert.equal(typeof h.desktop.floatingComposer.onShown("not a function"), "function");
     assert.equal(h.hasListener(channel), false);
     let heard = 0;
@@ -548,7 +548,7 @@ describe("global show shortcut bridge", () => {
   it("forwards the floating panel's ready signal on its own channel", () => {
     const h = loadPreload({ platform: "darwin" });
     h.desktop.floatingComposer.ready();
-    assert.equal(h.sends.at(-1).channel, "omnigent:floating-composer:ready");
+    assert.equal(h.sends.at(-1).channel, "pantheon:floating-composer:ready");
   });
 
   it("names the shortcut by id for the shell to check, and drops ids that aren't strings", async () => {
@@ -556,20 +556,20 @@ describe("global show shortcut bridge", () => {
     const sent = () => JSON.parse(JSON.stringify(h.invokes.at(-1)));
 
     await h.desktop.getGlobalShortcut("floatingComposer");
-    assert.deepEqual(sent(), { channel: "omnigent:get-global-shortcut", args: "floatingComposer" });
+    assert.deepEqual(sent(), { channel: "pantheon:get-global-shortcut", args: "floatingComposer" });
     await h.desktop.setGlobalShortcut({ enabled: false }, "floatingComposer");
     assert.deepEqual(sent(), {
-      channel: "omnigent:set-global-shortcut",
+      channel: "pantheon:set-global-shortcut",
       args: { enabled: false },
       rest: ["floatingComposer"],
     });
     await h.desktop.recordGlobalShortcut("floatingComposer");
     assert.deepEqual(sent(), {
-      channel: "omnigent:record-global-shortcut",
+      channel: "pantheon:record-global-shortcut",
       args: "floatingComposer",
     });
     await h.desktop.getGlobalShortcut({ id: "floatingComposer" });
-    assert.deepEqual(sent(), { channel: "omnigent:get-global-shortcut" });
+    assert.deepEqual(sent(), { channel: "pantheon:get-global-shortcut" });
   });
 });
 
@@ -581,7 +581,7 @@ describe("system dictation bridge", () => {
     const h = loadPreload({ platform: "darwin" });
     await h.desktop.startSystemDictation();
     assert.deepEqual(h.invokes.at(-1), {
-      channel: "omnigent:start-system-dictation",
+      channel: "pantheon:start-system-dictation",
       args: undefined,
     });
   });

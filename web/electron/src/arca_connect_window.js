@@ -193,8 +193,8 @@ function createArcaConnectFlow({
       let scrimVisible = true;
       const scrim = Promise.resolve(
         parentWin?.webContents?.insertCSS?.(`
-          :root:not(:has(.omnigent-app))::after,
-          .omnigent-app > .text-foreground::after {
+          :root:not(:has(.pantheon-app))::after,
+          .pantheon-app > .text-foreground::after {
             content: "" !important;
             position: fixed !important;
             inset: 0 !important;

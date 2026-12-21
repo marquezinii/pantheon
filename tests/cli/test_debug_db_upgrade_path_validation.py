@@ -1,4 +1,4 @@
-"""Tests for ``omnigent debug db-upgrade`` SQLite path validation.
+"""Tests for ``pantheon debug db-upgrade`` SQLite path validation.
 
 ``db-upgrade`` used to hand its URL straight to ``create_engine`` /
 ``_run_migrations``. For a file-backed SQLite URL that meant a typo'd path
@@ -18,7 +18,7 @@ import click
 import pytest
 from click.testing import CliRunner
 
-from omnigent.cli import _require_existing_sqlite_db, cli
+from pantheon.cli import _require_existing_sqlite_db, cli
 
 
 def test_missing_parent_dir_raises_actionable_error(tmp_path: Path) -> None:

@@ -20,10 +20,10 @@ feature to work on both.
   cleanup. If it cannot be done yet, open an issue naming the gap and reference
   it in the PR.
 - Share one implementation. Put logic both harnesses need in a module the SDK
-  can import in process, as `omnigent/inner/hook_scripts/subagent_router.py`
+  can import in process, as `pantheon/inner/hook_scripts/subagent_router.py`
   does for the native hook and the SDK's `PreToolUse` callback.
 - Update the `claude-sdk` and `claude-native` entries in `_BUILTIN_CAPABILITIES`
-  (`omnigent/harness_plugins.py`) in the same change, so `/v1/harnesses` and the
+  (`pantheon/harness_plugins.py`) in the same change, so `/v1/harnesses` and the
   harness bench report what each harness does.
 - Gate web UI on the capability `/v1/harnesses` declares (as
   `web/src/lib/agentLabels.ts` does for `workspace_file_mentions`), not on a
@@ -161,7 +161,7 @@ Use `just` for common tasks; run `just --list` for grouped recipes.
 
 - `just ensure` — install/check prerequisites, including the git hooks
 - `just run-ios` / `just run-android` — build/run mobile apps
-- `just dev` / `just dev-mobile` — start the omnigent dev pod
+- `just dev` / `just dev-mobile` — start the pantheon dev pod
 - `just dev ui` — run only this checkout's UI against an existing server
   (`--server <url>`, `--prod` for the production build, `--https` for HTTP/2)
 - `just electron-dev` / `just electron-build` — Electron desktop shell
@@ -170,14 +170,14 @@ Use `just` for common tasks; run `just --list` for grouped recipes.
 
 ### Local development database
 
-- Always use the shared `~/.omnigent/chat.db` when starting or reusing a local
-  Omnigent development backend, unless the user explicitly requests isolated data.
+- Always use the shared `~/.pantheon/chat.db` when starting or reusing a local
+  Pantheon development backend, unless the user explicitly requests isolated data.
 - Reuse a healthy backend using that database when available. Otherwise pass
-  `--database-uri "sqlite:///$HOME/.omnigent/chat.db"` explicitly to
-  `uv run --no-sync omnigent server`; do not let worktree-specific state or the
+  `--database-uri "sqlite:///$HOME/.pantheon/chat.db"` explicitly to
+  `uv run --no-sync pantheon server`; do not let worktree-specific state or the
   default `omnidev` pod select a separate database.
 - For `server --background`, set
-  `OMNIGENT_DATABASE_URI="sqlite:///$HOME/.omnigent/chat.db"` in the environment;
+  `PANTHEON_DATABASE_URI="sqlite:///$HOME/.pantheon/chat.db"` in the environment;
   the background launcher does not forward the `--database-uri` option.
 - Point the frontend and host at the same backend, and verify the backend's
   resolved database URI before reporting that the development servers are ready.
@@ -261,7 +261,7 @@ checkout or worktree that has the change:
   (`web/src/lib/uiFeatureOverrides.ts`), tell them to turn it on for their
   browser: ⌘K (Ctrl+K) → **Override UI feature flag…** → the flag → On. If that
   command is missing, search ⌘K for **Enable feature preview: new QuickPick
-  command palette** first. Other flags need `OMNIGENT_FEATURES` on the server
+  command palette** first. Other flags need `PANTHEON_FEATURES` on the server
   (see `designs/FEATURE_FLAGS.md`).
 
 Use `feature-map/README.md` and the relevant maps as references for user-facing
@@ -302,7 +302,7 @@ instructions:
 
 - Agent-spec and per-request instructions are user-authored. Framework-owned
   instructions are additive runtime behavior and are appended after them in
-  `omnigent/runtime/prompt.py`.
+  `pantheon/runtime/prompt.py`.
 - Keep the canonical instruction text and lifecycle gate in the owning framework
   module. Harness adapters should only transport the composed instructions; do
   not duplicate policy across adapters or add lifecycle metadata to `AgentSpec`.

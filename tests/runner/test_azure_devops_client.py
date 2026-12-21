@@ -1,4 +1,4 @@
-"""Tests for :mod:`omnigent.runner.azure_devops_client`.
+"""Tests for :mod:`pantheon.runner.azure_devops_client`.
 
 Nothing here reaches the network or runs a real ``az``. Every test replaces
 ``subprocess.run`` and the client talks to a recording :class:`httpx.MockTransport`.
@@ -19,15 +19,15 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import azure_devops_client
-from omnigent.runner.azure_devops_client import (
+from pantheon.runner import azure_devops_client
+from pantheon.runner.azure_devops_client import (
     AzureDevOpsClient,
     AzureDevOpsError,
     AzureToken,
     reset_token_cache,
     resolve_token,
 )
-from omnigent.util.tls import client_ssl_context
+from pantheon.util.tls import client_ssl_context
 from tests.runner.azure_devops_fixtures import (
     RecordingTransport,
     assert_only_dev_azure_com,
@@ -87,7 +87,7 @@ def _refuse_subprocess(*args: Any, **kwargs: Any) -> None:
 
 def write_token_file(home: Path, content: object) -> None:
     """Write ``content`` (a string, or a value to dump as JSON) as the token file."""
-    path = home / ".config" / "omnigent" / "azure-devops" / "token.json"
+    path = home / ".config" / "pantheon" / "azure-devops" / "token.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content if isinstance(content, str) else json.dumps(content), encoding="utf-8")
 
@@ -108,7 +108,7 @@ def home(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
     monkeypatch.setenv("HOME", str(home_dir))
     monkeypatch.setenv("USERPROFILE", str(home_dir))
     monkeypatch.delenv("AZURE_DEVOPS_EXT_PAT", raising=False)
-    monkeypatch.delenv("OMNIGENT_AZURE_DEVOPS_TIMEOUT_SECONDS", raising=False)
+    monkeypatch.delenv("PANTHEON_AZURE_DEVOPS_TIMEOUT_SECONDS", raising=False)
     monkeypatch.setattr(azure_devops_client.shutil, "which", lambda _cmd, **_kw: None)
     monkeypatch.setattr(azure_devops_client, "_AZ_FALLBACK_PATHS", ())
     monkeypatch.setattr(azure_devops_client.subprocess, "run", _refuse_subprocess)
@@ -234,7 +234,7 @@ def test_az_command_line_and_epoch_expiry(clock: Clock, fake_az: FakeAz) -> None
 def test_az_timeout_follows_env(
     clock: Clock, fake_az: FakeAz, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_AZURE_DEVOPS_TIMEOUT_SECONDS", "4")
+    monkeypatch.setenv("PANTHEON_AZURE_DEVOPS_TIMEOUT_SECONDS", "4")
     fake_az.outcome = az_ok(accessToken="az-token", expires_on=NOW + 3600)
 
     resolve_token()
@@ -853,7 +853,7 @@ def test_request_timeout_follows_env(
     expected: float,
 ) -> None:
     if raw is not None:
-        monkeypatch.setenv("OMNIGENT_AZURE_DEVOPS_TIMEOUT_SECONDS", raw)
+        monkeypatch.setenv("PANTHEON_AZURE_DEVOPS_TIMEOUT_SECONDS", raw)
 
     with AzureDevOpsClient("contoso", TOKEN, transport=ado_transport) as ado:
         assert ado._client.timeout == httpx.Timeout(expected)
@@ -919,7 +919,7 @@ def test_module_imports_nothing_from_the_provider_layer() -> None:
             imported.add(node.module)
             imported.update(f"{node.module}.{alias.name}" for alias in node.names)
 
-    forbidden = ("omnigent.git_providers", "omnigent.runner.github_resource", "web")
+    forbidden = ("pantheon.git_providers", "pantheon.runner.github_resource", "web")
     offenders = {
         name
         for name in imported

@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host.workspace_git import files as files_module
-from omnigent.host.workspace_git.files import WorkspaceFiles, workspace_files
-from omnigent.host.workspace_git.runner import Deadline, GitError
+from pantheon.host.workspace_git import files as files_module
+from pantheon.host.workspace_git.files import WorkspaceFiles, workspace_files
+from pantheon.host.workspace_git.runner import Deadline, GitError
 from tests.host.test_workspace_git_runner import _fake_git, _git, _repository
 
 pytestmark = pytest.mark.skipif(
@@ -151,7 +151,7 @@ async def test_a_tracked_listing_failure_is_an_error(
 async def test_a_listing_past_its_cap_keeps_whole_records_and_says_so(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("omnigent.host.workspace_git.files.TRACKED_LISTING_BYTES", 20)
+    monkeypatch.setattr("pantheon.host.workspace_git.files.TRACKED_LISTING_BYTES", 20)
     root = _fake_git(
         tmp_path, monkeypatch, 'printf "aaaa\\0bbbb\\0cccc\\0dddd\\0eeee\\0\\377\\0"\n'
     )

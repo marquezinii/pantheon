@@ -6,7 +6,7 @@ import json
 from collections.abc import Sequence
 from pathlib import Path
 
-from omnigent.inner.sandbox import SandboxPolicy
+from pantheon.inner.sandbox import SandboxPolicy
 
 CAPTURED_DOCTOR = json.loads(
     (Path(__file__).with_name("fixtures") / "claude-doctor-2.1.323.json").read_text(

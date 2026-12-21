@@ -1,4 +1,4 @@
-"""Live CockroachDB compatibility checks selected by OMNIGENT_TEST_DB_URI."""
+"""Live CockroachDB compatibility checks selected by PANTHEON_TEST_DB_URI."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from alembic import command
 from packaging.version import Version
 from sqlalchemy import Engine, inspect, text
 
-from omnigent.db.cockroachdb import (
+from pantheon.db.cockroachdb import (
     _CRDB_BOOTSTRAP_MARKER_TABLE,
     _CRDB_BOOTSTRAP_MARKER_TOKEN,
     CRDB_BASELINE_REVISION,
@@ -17,7 +17,7 @@ from omnigent.db.cockroachdb import (
     _crdb_server_version,
     _prepare_crdb_schema_transaction,
 )
-from omnigent.db.utils import (
+from pantheon.db.utils import (
     _build_alembic_config,
     _ensure_conversation_tables,
     _get_current_db_revision,
@@ -47,7 +47,7 @@ def test_cockroachdb_requires_every_branch_above_its_baseline(
 def _crdb_engine(db_uri: str) -> Engine:
     engine = get_or_create_engine(db_uri)
     if not is_cockroachdb(engine.dialect.name):
-        pytest.skip("requires OMNIGENT_TEST_DB_URI pointing to CockroachDB")
+        pytest.skip("requires PANTHEON_TEST_DB_URI pointing to CockroachDB")
     return engine
 
 
@@ -58,9 +58,9 @@ def test_cockroachdb_bootstrap_is_at_head(db_uri: str) -> None:
 
 def test_cockroachdb_server_matches_matrix_version(db_uri: str) -> None:
     engine = _crdb_engine(db_uri)
-    expected = os.environ.get("OMNIGENT_TEST_CRDB_VERSION")
+    expected = os.environ.get("PANTHEON_TEST_CRDB_VERSION")
     if not expected:
-        pytest.skip("requires OMNIGENT_TEST_CRDB_VERSION from the compatibility matrix")
+        pytest.skip("requires PANTHEON_TEST_CRDB_VERSION from the compatibility matrix")
     assert _crdb_server_version(engine) == Version(expected)
 
 
@@ -173,8 +173,8 @@ def test_cockroachdb_resumes_empty_revision_and_repairs_indexes(db_uri: str) -> 
 def test_account_generation_backfill_resumes_after_schema_commit(db_uri) -> None:
     from sqlalchemy import event
 
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.server.device_grant_store import DeviceGrantStore
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.server.device_grant_store import DeviceGrantStore
 
     engine = _crdb_engine(db_uri)
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -221,7 +221,7 @@ def test_project_preferences_copy_retries_serialization_failures(
 ) -> None:
     from sqlalchemy import event
 
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
 
     engine = _crdb_engine(db_uri)
     accounts = SqlAlchemyAccountStore(db_uri)

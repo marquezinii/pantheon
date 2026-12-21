@@ -108,7 +108,7 @@ def credential_runner(
 
     with server_runner(tmp_path / "stack", workspace=tmp_path / "workspace") as stack:
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        enable_https(server, stack.runner_home / ".cache/omnigent-egress")
+        enable_https(server, stack.runner_home / ".cache/pantheon-egress")
         worker = threading.Thread(target=server.serve_forever, daemon=True)
         worker.start()
         try:
@@ -116,7 +116,7 @@ def credential_runner(
             shim = tmp_path / "provider-shim"
             shim.mkdir()
             (shim / "sitecustomize.py").write_text(f"""
-from omnigent.inner.claude_model_access import _ClaudeRelay
+from pantheon.inner.claude_model_access import _ClaudeRelay
 original_init = _ClaudeRelay.__init__
 def local_provider(self, **kwargs):
     original_init(self, **kwargs)
@@ -130,7 +130,7 @@ _ClaudeRelay.__init__ = local_provider
                     base_url=stack.base_url,
                     timeout=30,
                     trust_env=False,
-                    headers={"x-omnigent-background-session-titles": "off"},
+                    headers={"x-pantheon-background-session-titles": "off"},
                 ) as client,
             ):
                 yield client, stack.runner_id, "https://localhost"
@@ -223,7 +223,7 @@ def test_claude_sdk_credential_proxy_survives_transport_and_renews(
                 "tool_calls": [
                     {
                         "call_id": f"call_{uuid.uuid4().hex}",
-                        "name": "mcp__omnigent__sys_os_shell",
+                        "name": "mcp__pantheon__sys_os_shell",
                         "arguments": json.dumps({"command": "\n".join(commands)}),
                     }
                 ]

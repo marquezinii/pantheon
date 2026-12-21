@@ -19,9 +19,9 @@ import pytest
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve
 
-from omnigent.inner.egress.ca import ensure_ca
-from omnigent.inner.egress.certs import HostCertCache
-from omnigent.util.ws_proxy import (
+from pantheon.inner.egress.ca import ensure_ca
+from pantheon.inner.egress.certs import HostCertCache
+from pantheon.util.ws_proxy import (
     open_proxy_connect_socket,
     redact_proxy_url,
     ws_env_proxy_url,
@@ -155,11 +155,11 @@ def test_redact_proxy_url(userinfo):
     [("http_proxy", "socks5"), ("ALL_PROXY", "socks5"), ("http_proxy", "https")],
 )
 def test_unsupported_scheme_warns_once_without_credentials(monkeypatch, caplog, variable, scheme):
-    from omnigent.util import ws_proxy
+    from pantheon.util import ws_proxy
 
     monkeypatch.setattr(ws_proxy, "_warned_proxy_env", set())
     env = {variable: f"{scheme}://user:secret@p:1"}
-    with caplog.at_level(logging.WARNING, logger="omnigent.util.ws_proxy"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.util.ws_proxy"):
         assert ws_env_proxy_url(_TUNNEL_URL, env) is None
         assert ws_env_proxy_url(_TUNNEL_URL, env) is None
     warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
@@ -247,7 +247,7 @@ async def test_connect_tunnel(userinfo, ws_url, authority):
     ],
 )
 async def test_connect_error(monkeypatch, reply, error):
-    from omnigent.util import ws_proxy
+    from pantheon.util import ws_proxy
 
     dialed = []
     dial_proxy = ws_proxy._dial_proxy
@@ -284,7 +284,7 @@ def _held_dial(monkeypatch) -> tuple[socket.socket, threading.Event, threading.E
 
     :returns: The socket, an event set once the worker starts, and the release event.
     """
-    from omnigent.util import ws_proxy
+    from pantheon.util import ws_proxy
 
     sock, started, release = socket.socket(), threading.Event(), threading.Event()
 
@@ -325,7 +325,7 @@ async def test_connect_timeout_bounds_a_slow_dial(monkeypatch):
 @pytest.mark.parametrize("dial_fails", [False, True])
 async def test_connect_timeout_race_with_completed_dial(monkeypatch, dial_fails):
     """A deadline that fires as the dial completes closes its socket or keeps its error."""
-    from omnigent.util import ws_proxy
+    from pantheon.util import ws_proxy
 
     sock = None if dial_fails else socket.socket()
 
@@ -358,7 +358,7 @@ async def test_connect_timeout_race_with_completed_dial(monkeypatch, dial_fails)
 
 def test_proxy_dial_shares_one_budget_across_addresses(monkeypatch):
     """A refused address falls through to the next; a blackholed one ends the dial."""
-    from omnigent.util import ws_proxy
+    from pantheon.util import ws_proxy
 
     addresses = [("192.0.2.1", 3128), ("192.0.2.2", 3128), ("192.0.2.3", 3128)]
     clock = [100.0]
@@ -401,7 +401,7 @@ def test_proxy_dial_shares_one_budget_across_addresses(monkeypatch):
 
 def test_proxy_dial_skips_an_address_whose_socket_cannot_be_created(monkeypatch):
     """An address family the host cannot open falls through to the next address."""
-    from omnigent.util import ws_proxy
+    from pantheon.util import ws_proxy
 
     connected = []
 

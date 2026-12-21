@@ -10,8 +10,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.factory.runtime import TicketActivityChange
-from omnigent.factory.ticket_store import NOTIFICATION_PENDING
+from pantheon.factory.runtime import TicketActivityChange
+from pantheon.factory.ticket_store import NOTIFICATION_PENDING
 from tests._helpers.github_attachments import solid_png
 from tests.server.routes.test_factory_board_reads import ALICE, Board
 from tests.server.routes.test_factory_board_reads import board as board
@@ -102,8 +102,8 @@ async def test_a_stage_edit_records_no_ticket_automation(plane_app, db_uri: str)
     """With event triggers on and a ``ticket.updated`` automation, a stage edit's push still
     plans its move and records no automation occurrence. Here the ticket listener records
     occurrences; a push-only move doesn't reach it."""
-    from omnigent.server.scheduled.session_triggers import EVENT_TRIGGER_RULE, invalidate_tasks
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.server.scheduled.session_triggers import EVENT_TRIGGER_RULE, invalidate_tasks
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     tasks = SqlAlchemyScheduledTaskStore(db_uri)
     tasks.configure_dispatch(True)
@@ -118,7 +118,7 @@ async def test_a_stage_edit_records_no_ticket_automation(plane_app, db_uri: str)
         host_id=uuid.uuid4().hex,
         session_mode="new",
         session_id=None,
-        trigger_config={"provider": "omnigent", "events": ["ticket.updated"]},
+        trigger_config={"provider": "pantheon", "events": ["ticket.updated"]},
     )
     invalidate_tasks()
     app = plane_app(

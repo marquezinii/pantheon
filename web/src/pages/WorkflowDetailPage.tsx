@@ -541,7 +541,7 @@ function WorkflowDetail({ workflowId }: { workflowId: string }) {
             <div
               data-testid="workflow-planner-panel"
               className={cn(
-                "bg-background pt-[calc(var(--omnigent-header-height)+var(--omnigent-inset-top))] pb-[var(--omnigent-inset-bottom)]",
+                "bg-background pt-[calc(var(--pantheon-header-height)+var(--pantheon-inset-top))] pb-[var(--pantheon-inset-bottom)]",
                 plannerFillsPage ? "absolute inset-0" : "h-full border-l border-border",
               )}
             >

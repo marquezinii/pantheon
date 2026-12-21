@@ -50,7 +50,7 @@ _COMPOSER_PLACEHOLDER = "Send a message…"
 _FAKE_HOST_ID = "host_test_managed"
 _FAKE_HOST = {
     "host_id": _FAKE_HOST_ID,
-    "name": "omnigent-arclet-1234",
+    "name": "pantheon-arclet-1234",
     "owner": "local",
     "status": "offline",
     "sandbox_provider": "arclet",
@@ -59,7 +59,7 @@ _FAKE_HOST = {
 # (STARTING_GRACE_S) — see useSessionLiveness row 2.
 _OLD_CREATED_AT = 1_700_000_000
 # Keeps each status visible long enough to read, only when recording.
-_HOLD_MS = 1_500 if os.environ.get("OMNIGENT_E2E_RECORD_DIR") else 0
+_HOLD_MS = 1_500 if os.environ.get("PANTHEON_E2E_RECORD_DIR") else 0
 
 
 def _force_host_asleep(
@@ -449,7 +449,7 @@ def test_wake_stuck_on_stage_brings_reconnect_host_back(
 
 
 # Slows typing to a readable pace, only when recording.
-_TYPING_DELAY_MS = 90 if os.environ.get("OMNIGENT_E2E_RECORD_DIR") else 0
+_TYPING_DELAY_MS = 90 if os.environ.get("PANTHEON_E2E_RECORD_DIR") else 0
 
 
 def test_typing_a_prompt_prewarms_asleep_sandbox(
@@ -476,7 +476,7 @@ def test_typing_a_prompt_prewarms_asleep_sandbox(
     toasts = page.locator("[data-sonner-toast]")
     old_prompt = "Summarize yesterday's failing test run"
     page.add_init_script(
-        f"localStorage.setItem({json.dumps(f'omnigent:prompt-history:{session_id}')},"
+        f"localStorage.setItem({json.dumps(f'pantheon:prompt-history:{session_id}')},"
         f" {json.dumps(json.dumps([old_prompt]))});"
     )
 

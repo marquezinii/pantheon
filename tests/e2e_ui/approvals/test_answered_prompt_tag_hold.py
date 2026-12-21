@@ -61,7 +61,7 @@ def _pending_card(page: Page) -> Locator:
 def _open_session(page: Page, base_url: str, session_id: str) -> None:
     """Open the chat with the workspace rail collapsed, so only the sidebar and card show."""
     page.add_init_script(
-        "window.localStorage.setItem('omnigent:default-workspace-panel', 'collapsed')"
+        "window.localStorage.setItem('pantheon:default-workspace-panel', 'collapsed')"
     )
     page.goto(f"{base_url}/c/{session_id}")
 

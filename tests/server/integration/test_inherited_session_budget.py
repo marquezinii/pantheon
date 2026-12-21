@@ -9,16 +9,16 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runtime import _globals, get_caps
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.runtime.caps import RuntimeCaps
-from omnigent.server.app import create_app
-from omnigent.server.routes import sessions as sessions_routes
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from pantheon.runtime import _globals, get_caps
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.runtime.caps import RuntimeCaps
+from pantheon.server.app import create_app
+from pantheon.server.routes import sessions as sessions_routes
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
@@ -80,7 +80,7 @@ async def _create_budget_tree(
         json={
             "name": "session_cost_budget",
             "type": "python",
-            "handler": "omnigent.policies.builtins.cost.cost_budget",
+            "handler": "pantheon.policies.builtins.cost.cost_budget",
             "factory_params": params,
         },
     )
@@ -149,7 +149,7 @@ async def test_descendant_without_inherited_policies_gets_allow_window(
         execution_timeout=get_caps().execution_timeout,
         native_hook_allow_cache_seconds=lambda: 60.0,
     )
-    monkeypatch.setattr("omnigent.server.routes.sessions.get_caps", lambda: caps)
+    monkeypatch.setattr("pantheon.server.routes.sessions.get_caps", lambda: caps)
     agent = await create_test_agent(client)
     response = await client.post("/v1/sessions", json={"agent_id": agent["id"]})
     assert response.status_code == 201, response.text
@@ -166,7 +166,7 @@ async def test_descendant_without_inherited_policies_gets_allow_window(
         json={
             "name": "session_cost_budget",
             "type": "python",
-            "handler": "omnigent.policies.builtins.cost.cost_budget",
+            "handler": "pantheon.policies.builtins.cost.cost_budget",
             "factory_params": {"max_cost_usd": 50.0},
         },
     )
@@ -215,7 +215,7 @@ async def test_parent_tool_restriction_preserves_agent_scope(
                 "parent_read_only": {
                     "type": "function",
                     "function": {
-                        "path": "omnigent.policies.builtins.orchestration.read_only_os",
+                        "path": "pantheon.policies.builtins.orchestration.read_only_os",
                         "arguments": {"deny_reason": "Delegate writes to the worker."},
                     },
                 },

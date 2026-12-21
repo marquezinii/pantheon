@@ -975,7 +975,7 @@ const taskKit = new Function(
   saveTextEntry: (options: unknown) => Promise<boolean>;
 };
 
-/** A stand-in for Omnigent's sessions API: its report, and each Answer it was asked for. */
+/** A stand-in for Pantheon's sessions API: its report, and each Answer it was asked for. */
 function fakeSessions({ canList = true }: { canList?: boolean } = {}) {
   const fake = {
     starts: 0,
@@ -1162,7 +1162,7 @@ describe("task and conversation helpers", () => {
     expect(panel.textContent).toContain(line);
   });
 
-  it("offers Answer only for a task whose session Omnigent reports waiting", async () => {
+  it("offers Answer only for a task whose session Pantheon reports waiting", async () => {
     const sessions = fakeSessions();
     const render = vi.fn();
     const errs = new Map<string, { message: string }>();
@@ -1499,7 +1499,7 @@ describe("createPendingInput settlement", () => {
     version,
     value: { title: id, status, session_id: sessionId },
   });
-  // Omnigent's report: the sessions still waiting, and which of the previous ones were answered.
+  // Pantheon's report: the sessions still waiting, and which of the previous ones were answered.
   const report = (
     sessions: ReturnType<typeof fakeSessions>,
     waiting: string[],

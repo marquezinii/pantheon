@@ -13,7 +13,7 @@ import { matchesShortcut } from "@/lib/shortcuts/registry";
 /** Surfaces that keep bracket chords (Monaco outdent/indent, the PTY, the palette). */
 const BRACKET_OWNING_SURFACES = ".xterm, .monaco-editor, [cmdk-input]";
 /** Sent by the Back/Forward buttons; the bound hook takes the step. */
-const HISTORY_NAVIGATION_REQUEST_EVENT = "omnigent:history-navigation";
+const HISTORY_NAVIGATION_REQUEST_EVENT = "pantheon:history-navigation";
 
 export type HistoryNavigationDirection = -1 | 1;
 

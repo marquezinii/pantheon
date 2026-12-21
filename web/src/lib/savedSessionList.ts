@@ -5,12 +5,12 @@
 import { hashKey, type QueryClient, type QueryKey } from "@tanstack/react-query";
 import type { Conversation, SessionSortBy } from "@/hooks/useConversations";
 import { durableServerScope } from "./durableServerScope";
-import { getOmnigentPersistSessionList } from "./host";
+import { getPantheonPersistSessionList } from "./host";
 import type { ConversationsInfiniteData } from "./sessionListCache";
 import { filterSessionScope } from "./sessionVisibility";
 import { compareSessionRows } from "./sidebarData";
 
-const STORAGE_PREFIX = "omnigent:session-list:v1:";
+const STORAGE_PREFIX = "pantheon:session-list:v1:";
 const SAVED_SESSION_LIST_VERSION = 1;
 
 /** A saved list older than this is too stale to stand in for the real one. */
@@ -32,7 +32,7 @@ interface SavedSessionList {
  * or the viewer is unknown, or the host turned saving off.
  */
 export function savedSessionListKey(userId: string | null): string | null {
-  if (!getOmnigentPersistSessionList()) return null;
+  if (!getPantheonPersistSessionList()) return null;
   const server = durableServerScope();
   if (!server || !userId) return null;
   return `${STORAGE_PREFIX}${JSON.stringify([server, userId])}`;
@@ -262,7 +262,7 @@ export function saveSessionList(
   userId: string | null,
   sortBy: SessionSortBy,
 ): () => void {
-  if (!getOmnigentPersistSessionList()) {
+  if (!getPantheonPersistSessionList()) {
     clearSavedSessionLists();
     return () => {};
   }
@@ -280,7 +280,7 @@ export function saveSessionList(
     if (timer !== null) clearTimeout(timer);
     timer = null;
     if (savedSessionListKey(userId) !== key) {
-      if (!getOmnigentPersistSessionList()) clearSavedSessionLists();
+      if (!getPantheonPersistSessionList()) clearSavedSessionLists();
       return;
     }
     const data = queryClient.getQueryData<ConversationsInfiniteData>(queryKey);

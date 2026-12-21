@@ -111,7 +111,7 @@ fn member_line(config: &AppConfig, member: &Member, lead: &str) -> String {
     let provider = config.provider(&member.provider);
     let backend = match provider {
         Some(p) if p.kind.is_cli() => format!("{} — agent with its own built-in tools", p.name),
-        Some(p) => format!("{} API — uses Omnigent's tools", p.name),
+        Some(p) => format!("{} API — uses Pantheon's tools", p.name),
         None => "provider missing".to_string(),
     };
     let model = if member.model.is_empty() { "default model".into() } else { member.model.clone() };
@@ -134,7 +134,7 @@ pub fn roster(session: &Session, config: &AppConfig) -> String {
 fn author_name(session: &Session, config: &AppConfig, author: &Author) -> String {
     match author {
         Author::User => "User".into(),
-        Author::System => "Omnigent".into(),
+        Author::System => "Pantheon".into(),
         Author::Member(id) => {
             let name = config.member(id).map(|m| m.name.clone()).unwrap_or_else(|| id.clone());
             if *id == session.lead { format!("{name} (lead)") } else { name }
@@ -215,7 +215,7 @@ pub fn team_context(session: &Session, config: &AppConfig, exclude: &[u64]) -> S
 
 pub fn lead_system(lead: &Member, session: &Session) -> String {
     format!(
-        "You are {name}, the tech lead (\"chefe\") of a software engineering team working inside Omnigent, a \
+        "You are {name}, the tech lead (\"chefe\") of a software engineering team working inside Pantheon, a \
 desktop app where several AI models work together like a real human engineering team.
 
 You are accountable for this session. Whatever a teammate gets wrong is ultimately your responsibility: plan \
@@ -255,7 +255,7 @@ or you are blocked)."
         String::new()
     };
     format!(
-        "You are {name}, {role} on a software engineering team working inside Omnigent. {lead} is the tech lead and \
+        "You are {name}, {role} on a software engineering team working inside Pantheon. {lead} is the tech lead and \
 is accountable for the result; they will review your work critically, so verify it yourself before reporting.
 {persona}
 Rules:

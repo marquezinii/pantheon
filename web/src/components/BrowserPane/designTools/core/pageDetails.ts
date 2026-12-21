@@ -1,4 +1,4 @@
-// What a page says about an element itself through `window.omnigentPageDetails` (read by
+// What a page says about an element itself through `window.pantheonPageDetails` (read by
 // pageReact/bridge.ts): details only the page knows, such as which template drew it. It's the
 // page's word: plain strings only, clamped, and labelled as the page's in the prompts.
 import { quoted } from "./quotedText";

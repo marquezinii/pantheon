@@ -1,6 +1,6 @@
 "use strict";
 
-const PENDING_CHANNEL = "omnigent:browser-webauthn-pending";
+const PENDING_CHANNEL = "pantheon:browser-webauthn-pending";
 // Debounce so requests that settle within the delay never open a window.
 const SHOW_DELAY_MS = 300;
 const MAX_PROMPT_FAILURES = 3;

@@ -12,7 +12,7 @@ import {
 import type { SidebarCustomOrder } from "@/lib/sidebarViewPreferences";
 import { isIndentedSibling, isSessionPinned, orderSessionFamilies } from "@/lib/sessionFamilies";
 
-export const PINNED_CONVERSATION_IDS_STORAGE_KEY = "omnigent:pinned-conversation-ids";
+export const PINNED_CONVERSATION_IDS_STORAGE_KEY = "pantheon:pinned-conversation-ids";
 
 // ── Legacy localStorage pin helpers ───────────────────────────────────────
 //
@@ -98,17 +98,17 @@ export function setLegacyPinnedConversationId(id: string, pinned: boolean): void
 
 // Titles of sidebar sections the user has collapsed, e.g. ["Archived"].
 // Keyed by display title — stable identifiers for these fixed groups.
-export const COLLAPSED_SIDEBAR_SECTIONS_STORAGE_KEY = "omnigent:collapsed-sidebar-sections";
+export const COLLAPSED_SIDEBAR_SECTIONS_STORAGE_KEY = "pantheon:collapsed-sidebar-sections";
 
 // Names of project folders the user has expanded. Project folders default to
 // COLLAPSED (so the sidebar stays short as project count grows), so this is
 // the inverse of the fixed-section collapse set: a project shows its rows only
 // when its name is present here.
-export const EXPANDED_PROJECT_SECTIONS_STORAGE_KEY = "omnigent:expanded-project-sections";
+export const EXPANDED_PROJECT_SECTIONS_STORAGE_KEY = "pantheon:expanded-project-sections";
 
 // Ids of session families (a session and its nested agents) the user has
 // collapsed. Families default to expanded, so only collapsed ids are stored.
-export const COLLAPSED_SESSION_FAMILIES_STORAGE_KEY = "omnigent:collapsed-session-families";
+export const COLLAPSED_SESSION_FAMILIES_STORAGE_KEY = "pantheon:collapsed-session-families";
 // A family deleted while collapsed never leaves the list, so keep only the newest ids.
 export const MAX_STORED_COLLAPSED_SESSION_FAMILIES = 500;
 
@@ -586,7 +586,7 @@ export function dedupeConversationsById(conversations: readonly Conversation[]):
 
 // Order pinned conversations by when they were pinned, not by `updated_at` —
 // a pinned session holds its slot even when a new message bumps its
-// `updated_at`. The `omnigent.pinned` label value is the epoch-ms pin time,
+// `updated_at`. The `pantheon.pinned` label value is the epoch-ms pin time,
 // or a value between two neighbours once the user drags to reorder (see
 // `pinOrderWrites`); sort ascending so a freshly pinned session lands at the
 // bottom. A missing/unparseable value sinks to the bottom, stably.
@@ -605,7 +605,7 @@ function pinnedSortValue(c: Conversation): number {
   return raw ? Number(raw) : NaN;
 }
 
-/** A pin label rewrite: the new `omnigent.pinned` sort value for one session. */
+/** A pin label rewrite: the new `pantheon.pinned` sort value for one session. */
 export interface PinOrderWrite {
   id: string;
   pinnedAt: number;

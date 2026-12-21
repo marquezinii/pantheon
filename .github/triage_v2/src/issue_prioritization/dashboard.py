@@ -85,7 +85,7 @@ def _ranking_dataset() -> dict[str, object]:
             "  upvote_count,\n",
             "  CONCAT_WS(', ', mutation_blocked) AS mutation_blocked,\n",
             "  url\n",
-            "FROM main.team_eng_omnigent.issue_scores_latest\n",
+            "FROM main.team_eng_pantheon.issue_scores_latest\n",
             "ORDER BY rank ",
         ],
     }
@@ -163,7 +163,7 @@ def _ranking_widget(y: int) -> dict[str, object]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Prepare a local issue-ranking patch for an Omnigent dashboard export."
+        description="Prepare a local issue-ranking patch for an Pantheon dashboard export."
     )
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)

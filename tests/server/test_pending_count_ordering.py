@@ -11,11 +11,11 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import event
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.db.utils import get_or_create_engine
-from omnigent.runtime import pending_elicitations
-from omnigent.server import session_live_state
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.db.db_models import workspace_scope
+from pantheon.db.utils import get_or_create_engine
+from pantheon.runtime import pending_elicitations
+from pantheon.server import session_live_state
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 @pytest.fixture()
@@ -124,7 +124,7 @@ def test_failed_write_is_dropped_and_the_next_same_count_can_write(
     def fail_once(_conn: Any, _cursor: Any, statement: str, *_args: Any) -> None:
         nonlocal attempts
         if statement.startswith(
-            "UPDATE omnigent_conversation_metadata SET pending_elicitation_count"
+            "UPDATE pantheon_conversation_metadata SET pending_elicitation_count"
         ):
             attempts += 1
             if attempts == 1:
@@ -208,7 +208,7 @@ def test_failed_newer_count_still_fences_an_older_notification(
 
     def fail_write(_conn: Any, _cursor: Any, statement: str, *_args: Any) -> None:
         if statement.startswith(
-            "UPDATE omnigent_conversation_metadata SET pending_elicitation_count"
+            "UPDATE pantheon_conversation_metadata SET pending_elicitation_count"
         ):
             raise OSError("write failed")
 
@@ -247,7 +247,7 @@ def test_submission_does_not_wait_for_a_slow_database(
 
     def hold_write(_conn: Any, _cursor: Any, statement: str, *_args: Any) -> None:
         if statement.startswith(
-            "UPDATE omnigent_conversation_metadata SET pending_elicitation_count"
+            "UPDATE pantheon_conversation_metadata SET pending_elicitation_count"
         ):
             parked.set()
             assert release.wait(10)

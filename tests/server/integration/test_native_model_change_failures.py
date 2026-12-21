@@ -15,14 +15,14 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.harnesses.claude_native import bridge as claude_bridge
-from omnigent.harnesses.claude_native import main as claude_native
-from omnigent.harnesses.codex_native import app_server
-from omnigent.harnesses.codex_native import bridge as codex_bridge
-from omnigent.inner.databricks_executor import DatabricksAuthError
-from omnigent.runner import create_runner_app, native_controls
-from omnigent.runner._entry import _RunnerDatabricksAuth
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.harnesses.claude_native import bridge as claude_bridge
+from pantheon.harnesses.claude_native import main as claude_native
+from pantheon.harnesses.codex_native import app_server
+from pantheon.harnesses.codex_native import bridge as codex_bridge
+from pantheon.inner.databricks_executor import DatabricksAuthError
+from pantheon.runner import create_runner_app, native_controls
+from pantheon.runner._entry import _RunnerDatabricksAuth
+from pantheon.runner.transports.ws_tunnel.frames import (
     Frame,
     HelloFrame,
     RequestFrame,
@@ -30,14 +30,14 @@ from omnigent.runner.transports.ws_tunnel.frames import (
     ResponseHeadFrame,
     decode_frame,
 )
-from omnigent.runner.transports.ws_tunnel.registry import RunnerSession, TunnelRegistry
-from omnigent.runner.transports.ws_tunnel.serve import dispatch_via_asgi
-from omnigent.runner.transports.ws_tunnel.transport import WSTunnelTransport
-from omnigent.runtime import session_stream
-from omnigent.server.routes.sessions import routes_core
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.terminals.registry import TerminalRegistry
+from pantheon.runner.transports.ws_tunnel.registry import RunnerSession, TunnelRegistry
+from pantheon.runner.transports.ws_tunnel.serve import dispatch_via_asgi
+from pantheon.runner.transports.ws_tunnel.transport import WSTunnelTransport
+from pantheon.runtime import session_stream
+from pantheon.server.routes.sessions import routes_core
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
+from pantheon.terminals.registry import TerminalRegistry
 from tests.runner.conftest import (
     _FakeProcessManager,
     _ScriptedHarnessClient,
@@ -216,13 +216,13 @@ async def native_session(
     requested_model = "claude-opus-4-7" if is_claude else "gpt-6-sol"
     wrapper = "claude-code-native-ui" if is_claude else "codex-native-ui"
     agent = await create_test_agent(
-        client, executor={"type": "omnigent", "config": {"harness": harness}}
+        client, executor={"type": "pantheon", "config": {"harness": harness}}
     )
     created = await client.post(
         "/v1/sessions",
         json={
             "agent_id": agent["id"],
-            "labels": {"omnigent.wrapper": wrapper},
+            "labels": {"pantheon.wrapper": wrapper},
             "model_override": previous_model,
             "reasoning_effort": "high",
         },
@@ -324,7 +324,7 @@ async def native_session(
                 )
                 assert initialized.status_code == 201, initialized.text
                 monkeypatch.setattr(
-                    "omnigent.server.routes.sessions._get_runner_client",
+                    "pantheon.server.routes.sessions._get_runner_client",
                     AsyncMock(return_value=runner),
                 )
                 monkeypatch.setattr(
@@ -531,7 +531,7 @@ async def test_refused_model_change_keeps_the_new_replicas_same_selection(
     """A stale refusal cannot restore over the same model confirmed on another replica."""
     import time
 
-    from omnigent.server.routes.sessions import routes_events
+    from pantheon.server.routes.sessions import routes_events
 
     session = native_session
     assert session.claude is not None

@@ -10,19 +10,19 @@ import pytest
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from omnigent.errors import OmnigentError
-from omnigent.host.frames import (
+from pantheon.errors import PantheonError
+from pantheon.host.frames import (
     CAP_PLUGINS,
     HostHelloFrame,
     HostPluginsFrame,
     HostPluginsResultFrame,
 )
-from omnigent.server.host_registry import HostConnection, HostRegistry
-from omnigent.server.routes.plugins import (
+from pantheon.server.host_registry import HostConnection, HostRegistry
+from pantheon.server.routes.plugins import (
     create_plugins_router,
     request_host_plugins,
 )
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.host_store import HostStore
 from tests.server.helpers import sent_to_host
 
 _HOST_ID = "a828988dc0b441fb8d04dad3761773b9"
@@ -73,8 +73,8 @@ def plugins_app(db_uri: str) -> tuple[FastAPI, HostRegistry, HostStore]:
     app = FastAPI()
     app.include_router(create_plugins_router(registry, hosts, auth_provider=_Auth()), prefix="/v1")
 
-    @app.exception_handler(OmnigentError)
-    async def handle_error(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def handle_error(request: Request, exc: PantheonError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"detail": exc.message})
 
     return app, registry, hosts
@@ -153,7 +153,7 @@ async def test_proxy_cleans_up_unanswered_requests(
     registry = HostRegistry()
     conn = _register(registry, CAP_PLUGINS)
     if outcome == "timeout":
-        monkeypatch.setattr("omnigent.server.routes.plugins._PLUGINS_TIMEOUT_S", 0.01)
+        monkeypatch.setattr("pantheon.server.routes.plugins._PLUGINS_TIMEOUT_S", 0.01)
     else:
         registry.deregister(conn.host_id)
     with pytest.raises(HTTPException) as exc_info:

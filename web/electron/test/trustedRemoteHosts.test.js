@@ -12,7 +12,7 @@ const {
   isTrustedRemoteContext,
 } = require("../src/trustedRemoteHosts");
 
-const SERVER = "https://sandbox.example.com:8443/omnigent";
+const SERVER = "https://sandbox.example.com:8443/pantheon";
 const HOST = "sandbox-host-1";
 const entry = { serverUrl: trustedRemoteTarget(SERVER), hostId: HOST };
 const context = { serverTarget: trustedRemoteTarget(SERVER), sourceHostId: HOST };
@@ -22,12 +22,12 @@ describe("trusted remote hosts", () => {
     assert.equal(trustedRemoteTarget(`${SERVER}/`), trustedRemoteTarget(SERVER));
     assert.equal(trustedRemoteTarget(`${SERVER}#section`), trustedRemoteTarget(SERVER));
     assert.equal(
-      trustedRemoteTarget("https://sandbox.example.com:8443/omnigent?b=2&a=1"),
-      trustedRemoteTarget("https://sandbox.example.com:8443/omnigent?a=1&b=2"),
+      trustedRemoteTarget("https://sandbox.example.com:8443/pantheon?b=2&a=1"),
+      trustedRemoteTarget("https://sandbox.example.com:8443/pantheon?a=1&b=2"),
     );
     assert.notEqual(trustedRemoteTarget("https://sandbox.example.com:8443/other"), entry.serverUrl);
-    assert.equal(trustedRemoteTarget("ftp://sandbox.example.com/omnigent"), null);
-    assert.equal(trustedRemoteTarget("https://user:pass@sandbox.example.com/omnigent"), null);
+    assert.equal(trustedRemoteTarget("ftp://sandbox.example.com/pantheon"), null);
+    assert.equal(trustedRemoteTarget("https://user:pass@sandbox.example.com/pantheon"), null);
     assert.equal(trustedRemoteTarget("not a url"), null);
   });
 

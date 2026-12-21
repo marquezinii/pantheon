@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.kimi_native.credentials import (
+from pantheon.harnesses.kimi_native.credentials import (
     KIMI_CODE_HOME_ENV_VAR,
     build_kimi_session_home,
     render_kimi_hooks_toml,
@@ -38,13 +38,13 @@ def test_render_hooks_toml_is_valid_and_complete() -> None:
     events = {h["event"] for h in parsed["hooks"]}
     assert events == {"PreToolUse", "PermissionRequest"}
     for hook in parsed["hooks"]:
-        assert "omnigent.harnesses.kimi_native.hook" in hook["command"]
+        assert "pantheon.harnesses.kimi_native.hook" in hook["command"]
         assert "/tmp/b r" in hook["command"]  # space-bearing path round-trips
         # ``-I`` (isolated mode) is mandatory: kimi runs the hook with cwd set to
         # the session workspace, so without it a workspace containing its own
-        # ``omnigent/`` shadows the install and the hook dies on ImportError
+        # ``pantheon/`` shadows the install and the hook dies on ImportError
         # before publishing the approval card.
-        assert " -I -m omnigent.harnesses.kimi_native.hook" in hook["command"]
+        assert " -I -m pantheon.harnesses.kimi_native.hook" in hook["command"]
         # Pinned above kimi's 30s default so the permission hook survives a slow
         # web verdict (else the injected keystroke never lands); 600 is kimi's
         # ceiling.
@@ -66,7 +66,7 @@ def test_build_session_home_preserves_user_config_and_appends_hooks(
     # User config preserved …
     assert parsed["default_model"] == "kimi-code/x"
     assert "managed" in parsed["providers"]
-    # … and the Omnigent hooks appended.
+    # … and the Pantheon hooks appended.
     assert {h["event"] for h in parsed["hooks"]} == {"PreToolUse", "PermissionRequest"}
 
 
@@ -177,15 +177,15 @@ def test_ci_headers_survive_kimi_private_home(
     tmp_path, monkeypatch, caplog, context, provider_config
 ) -> None:
     """Native setup adds CI headers without changing provider settings or user files."""
-    from omnigent.databricks_ai_gateway import REQUEST_TAGS_HEADER
+    from pantheon.databricks_ai_gateway import REQUEST_TAGS_HEADER
 
-    monkeypatch.delenv("OMNIGENT_CI_PIPELINE", raising=False)
-    monkeypatch.delenv("OMNIGENT_CI_CONTEXT", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_PIPELINE", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_CONTEXT", raising=False)
     if context is not None:
-        monkeypatch.setenv("OMNIGENT_CI_CONTEXT", context)
+        monkeypatch.setenv("PANTHEON_CI_CONTEXT", context)
     if context in (None, "invalid"):
         monkeypatch.setattr(
-            "omnigent.databricks_ai_gateway.urlparse",
+            "pantheon.databricks_ai_gateway.urlparse",
             lambda _: pytest.fail("Disabled telemetry must not parse URLs"),
         )
     user_home = _fake_user_home(tmp_path, monkeypatch)
@@ -245,7 +245,7 @@ base_url = "https://test.cloud.databricks.com/ai-gateway/codex/v1"
 api_key = "test-key"
 """
     (user_home / "config.toml").write_text(original)
-    monkeypatch.setenv("OMNIGENT_CI_CONTEXT", '{"pipeline":"repro-agent"}')
+    monkeypatch.setenv("PANTHEON_CI_CONTEXT", '{"pipeline":"repro-agent"}')
 
     def fail_serialization(config):
         if failure == "exception":
@@ -291,10 +291,10 @@ base_url = "https://[invalid"
 def test_kimi_does_not_tag_invalid_legacy_or_mixed_route_config(
     monkeypatch, caplog, config, opted_in
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_CI_PIPELINE", raising=False)
-    monkeypatch.delenv("OMNIGENT_CI_CONTEXT", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_PIPELINE", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_CONTEXT", raising=False)
     if opted_in:
-        monkeypatch.setenv("OMNIGENT_CI_CONTEXT", '{"pipeline":"repro-agent"}')
+        monkeypatch.setenv("PANTHEON_CI_CONTEXT", '{"pipeline":"repro-agent"}')
     assert with_kimi_ci_request_tags(config) == config
     if "https://[invalid" in config:
         assert ("malformed provider URL" in caplog.text) == opted_in

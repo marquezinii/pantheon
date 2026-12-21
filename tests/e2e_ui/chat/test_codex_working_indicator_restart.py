@@ -17,7 +17,7 @@ from tests.codex_parity.helpers import (
 from tests.e2e_ui.conftest import MockedCodexNativeSession
 from tests.e2e_ui.messages.test_message_render_parity import _select_view_mode, _send
 
-_PROMPT = "Keep working while the Omnigent server restarts."
+_PROMPT = "Keep working while the Pantheon server restarts."
 _SLEEP_COMMAND = "sleep 25"
 # Codex returns a shell call after at most 30s, so a chain of calls that each finish
 # inside that cap keeps the turn running for about two and a half minutes.

@@ -1,11 +1,11 @@
-"""Tests for :mod:`omnigent.onboarding.sandboxes.types`."""
+"""Tests for :mod:`pantheon.onboarding.sandboxes.types`."""
 
 from __future__ import annotations
 
 import click
 import pytest
 
-from omnigent.onboarding.sandboxes.types import (
+from pantheon.onboarding.sandboxes.types import (
     HostContext,
     RepoWorkspace,
     SandboxCapabilities,
@@ -130,7 +130,7 @@ def test_sandbox_command_error_carries_fields() -> None:
 
 def test_sandbox_capability_error_is_click_exception() -> None:
     """SandboxCapabilityError is catchable as click.ClickException (transition)."""
-    from omnigent.onboarding.sandboxes import SandboxCapabilityError
+    from pantheon.onboarding.sandboxes import SandboxCapabilityError
 
     with pytest.raises(click.ClickException):
         raise SandboxCapabilityError("not supported")

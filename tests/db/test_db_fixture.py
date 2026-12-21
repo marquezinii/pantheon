@@ -8,7 +8,7 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.engine import Engine
 
-from omnigent.db import utils
+from pantheon.db import utils
 from tests import conftest as database_fixtures
 
 

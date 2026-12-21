@@ -12,8 +12,8 @@ import psutil
 import pytest
 from click import ClickException
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
 from tests._helpers.statements import is_write_statement
@@ -30,7 +30,7 @@ import os
 from pathlib import Path
 from sqlalchemy import Engine
 from tests._helpers.statements import recorded_statements
-from omnigent.cli import main
+from pantheon.cli import main
 
 with recorded_statements(engines=[Engine], path=Path(os.environ["PLANE_SQL_RECORD"])):
     main()
@@ -54,12 +54,12 @@ def test_two_process_planes_share_data_without_sharing_routes_or_workers(
     base_env = {
         key: value
         for key, value in os.environ.items()
-        if key in {"PATH", "LANG", "OMNIGENT_RUNNER_HOST_OWNS_GLOBAL_CLEANUP"}
+        if key in {"PATH", "LANG", "PANTHEON_RUNNER_HOST_OWNS_GLOBAL_CLEANUP"}
     }
     server_env = {
-        "OMNIGENT_FEATURES": "factory",
-        "OMNIGENT_RUNNER_ZYGOTE": "0",
-        "OMNIGENT_RUNNER_HOST_OWNS_GLOBAL_CLEANUP": "1",
+        "PANTHEON_FEATURES": "factory",
+        "PANTHEON_RUNNER_ZYGOTE": "0",
+        "PANTHEON_RUNNER_HOST_OWNS_GLOBAL_CLEANUP": "1",
     }
     if supervised:
         observer = tmp_path / "project-observer"
@@ -70,7 +70,7 @@ if "--plane" in sys.argv and sys.argv[sys.argv.index("--plane") + 1] == "project
     from pathlib import Path
     from sqlalchemy import Engine
     from tests._helpers.statements import recorded_statements
-    os.environ["OMNIGENT_HARNESS_TMP_PARENT"] = os.environ["PLANE_PROJECT_HARNESSES"]
+    os.environ["PANTHEON_HARNESS_TMP_PARENT"] = os.environ["PLANE_PROJECT_HARNESSES"]
     recording = recorded_statements(engines=[Engine], path=Path(os.environ["PLANE_SQL_RECORD"]))
     recording.__enter__()
 """)
@@ -96,8 +96,8 @@ if "--plane" in sys.argv and sys.argv[sys.argv.index("--plane") + 1] == "project
         httpx.Client(
             base_url=session.base_url,
             headers={
-                "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                "x-omnigent-background-session-titles": "off",
+                "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
+                "x-pantheon-background-session-titles": "off",
             },
             timeout=30,
             trust_env=False,
@@ -115,15 +115,15 @@ if "--plane" in sys.argv and sys.argv[sys.argv.index("--plane") + 1] == "project
         with ExitStack() as resources:
             assert session.server is not None
             if supervised:
-                pair_root = session.server_home / ".omnigent"
+                pair_root = session.server_home / ".pantheon"
                 record = json.loads((pair_root / "plane-pair.json").read_text())
                 project_pid = record["children"][0]["pid"]
-                token = psutil.Process(project_pid).environ()["OMNIGENT_PLANE_TOKEN"]
+                token = psutil.Process(project_pid).environ()["PANTHEON_PLANE_TOKEN"]
                 reader = resources.enter_context(
                     httpx.Client(
                         transport=httpx.HTTPTransport(uds=str(pair_root / "plane-project.sock")),
                         base_url="http://project-plane",
-                        headers={"X-Omnigent-Plane-Token": token},
+                        headers={"X-Pantheon-Plane-Token": token},
                         timeout=30,
                         trust_env=False,
                     )
@@ -138,7 +138,7 @@ if "--plane" in sys.argv and sys.argv[sys.argv.index("--plane") + 1] == "project
                         server_env={
                             **server_env,
                             "PLANE_SQL_RECORD": str(sql_record),
-                            "OMNIGENT_HARNESS_TMP_PARENT": str(harness_root),
+                            "PANTHEON_HARNESS_TMP_PARENT": str(harness_root),
                         },
                         base_env=base_env,
                         server_args=["--plane", "project", "--no-open"],
@@ -169,8 +169,8 @@ if "--plane" in sys.argv and sys.argv[sys.argv.index("--plane") + 1] == "project
             session.start_runner(
                 cwd=_REPO,
                 env={
-                    "OMNIGENT_RUNNER_ZYGOTE": "0",
-                    "OMNIGENT_RUNNER_HOST_OWNS_GLOBAL_CLEANUP": "1",
+                    "PANTHEON_RUNNER_ZYGOTE": "0",
+                    "PANTHEON_RUNNER_HOST_OWNS_GLOBAL_CLEANUP": "1",
                 },
             )
             model = "plane-smoke-model"
@@ -222,8 +222,8 @@ if "--plane" in sys.argv and sys.argv[sys.argv.index("--plane") + 1] == "project
 _PAIR_LAUNCHER = """
 import socket, sys
 from pathlib import Path
-from omnigent.host.local_server import server_config_signature
-from omnigent.planes.supervisor import PairLease, run_pair
+from pantheon.host.local_server import server_config_signature
+from pantheon.planes.supervisor import PairLease, run_pair
 
 root = Path(sys.argv[1])
 with socket.socket() as listener:
@@ -269,9 +269,9 @@ import json, os, signal, socket, sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 if "--plane" in sys.argv:
-    from omnigent.planes.supervisor import _identity
+    from pantheon.planes.supervisor import _identity
     plane = sys.argv[sys.argv.index("--plane") + 1]
-    root = Path(os.environ["OMNIGENT_DATA_DIR"])
+    root = Path(os.environ["PANTHEON_DATA_DIR"])
     identity_file = root / (plane + ".identity.tmp")
     identity_file.write_text(json.dumps(_identity(os.getpid())))
     identity_file.replace(root / (plane + ".identity.json"))
@@ -286,7 +286,7 @@ if "--plane" in sys.argv:
         def do_GET(self):
             self.send_response(
                 401
-                if plane == "project" and not self.headers.get("X-Omnigent-Plane-Token")
+                if plane == "project" and not self.headers.get("X-Pantheon-Plane-Token")
                 else 200
             )
             self.end_headers()
@@ -295,21 +295,21 @@ if "--plane" in sys.argv:
     if plane == "project":
         class UnixHTTPServer(HTTPServer):
             address_family = socket.AF_UNIX
-        server = UnixHTTPServer(os.environ["OMNIGENT_PLANE_PROJECT_SOCKET"], Health)
+        server = UnixHTTPServer(os.environ["PANTHEON_PLANE_PROJECT_SOCKET"], Health)
     else:
         server = HTTPServer(("127.0.0.1", 0), Health, bind_and_activate=False)
         server.socket.close()
-        server.socket = socket.socket(fileno=int(os.environ["OMNIGENT_PLANE_PUBLIC_FD"]))
+        server.socket = socket.socket(fileno=int(os.environ["PANTHEON_PLANE_PUBLIC_FD"]))
     server.serve_forever(poll_interval=0.05)
 """)
         env = {
             "PATH": os.environ["PATH"],
             "PYTHONPATH": f"{observer}{os.pathsep}{_REPO}",
-            "OMNIGENT_DATA_DIR": directory,
-            "OMNIGENT_CONFIG_HOME": str(root / "config"),
-            "OMNIGENT_AUTH_ENABLED": "0",
-            "OMNIGENT_PLANE_LOCAL_PAIR": "1",
-            "OMNIGENT_RUNNER_HOST_OWNS_GLOBAL_CLEANUP": "1",
+            "PANTHEON_DATA_DIR": directory,
+            "PANTHEON_CONFIG_HOME": str(root / "config"),
+            "PANTHEON_AUTH_ENABLED": "0",
+            "PANTHEON_PLANE_LOCAL_PAIR": "1",
+            "PANTHEON_RUNNER_HOST_OWNS_GLOBAL_CLEANUP": "1",
             "PAIR_GRID_CASE": case,
         }
         children = []
@@ -368,7 +368,7 @@ if "--plane" in sys.argv:
                     else 0
                 )
                 assert parent.returncode == expected, log.read()
-                from omnigent.planes.supervisor import _process
+                from pantheon.planes.supervisor import _process
 
                 assert all(_process(child) is None for child in children)
                 assert not record_path.exists()
@@ -383,7 +383,7 @@ if "--plane" in sys.argv:
                     )
             finally:
                 terminate_process(parent)
-                from omnigent.planes.supervisor import _process
+                from pantheon.planes.supervisor import _process
 
                 capture_children()
                 for child in children:
@@ -415,8 +415,8 @@ import os, subprocess, sys, threading, time
 from pathlib import Path
 if "--plane" in sys.argv:
     def capture():
-        names = ("OMNIGENT_PLANE_TOKEN", "OMNIGENT_PLANE_INTERNAL_SOCKET",
-                 "OMNIGENT_PLANE_PROJECT_SOCKET")
+        names = ("PANTHEON_PLANE_TOKEN", "PANTHEON_PLANE_INTERNAL_SOCKET",
+                 "PANTHEON_PLANE_PROJECT_SOCKET")
         deadline = time.monotonic() + 30
         while any(name in os.environ for name in names) and time.monotonic() < deadline:
             time.sleep(0.05)
@@ -433,17 +433,17 @@ if "--plane" in sys.argv:
             "PATH": os.environ["PATH"],
             "PYTHONPATH": f"{observer}{os.pathsep}{_REPO}",
             "PLANE_ENV_REPORT_DIR": str(reports),
-            "OMNIGENT_RUNNER_HOST_OWNS_GLOBAL_CLEANUP": os.environ.get(
-                "OMNIGENT_RUNNER_HOST_OWNS_GLOBAL_CLEANUP", "1"
+            "PANTHEON_RUNNER_HOST_OWNS_GLOBAL_CLEANUP": os.environ.get(
+                "PANTHEON_RUNNER_HOST_OWNS_GLOBAL_CLEANUP", "1"
             ),
-            "OMNIGENT_SERVER_TWO_PROCESS": "1",
-            "OMNIGENT_DATA_DIR": directory,
-            "OMNIGENT_CONFIG_HOME": str(root / "config"),
-            "OMNIGENT_AUTH_ENABLED": "0",
-            "OMNIGENT_RUNNER_ZYGOTE": "0",
-            "OMNIGENT_FEATURES": "factory",
+            "PANTHEON_SERVER_TWO_PROCESS": "1",
+            "PANTHEON_DATA_DIR": directory,
+            "PANTHEON_CONFIG_HOME": str(root / "config"),
+            "PANTHEON_AUTH_ENABLED": "0",
+            "PANTHEON_RUNNER_ZYGOTE": "0",
+            "PANTHEON_FEATURES": "factory",
         }
-        plain_command = [sys.executable, "-m", "omnigent.cli", "server", "--no-open"]
+        plain_command = [sys.executable, "-m", "pantheon.cli", "server", "--no-open"]
         command = [*plain_command, "--two-process"]
         owned = {}
         foreground = None
@@ -458,13 +458,13 @@ if "--plane" in sys.argv:
                     owned[(entry["pid"], entry["started"])] = entry
 
         def cleanup():
-            from omnigent.planes.supervisor import _identity, _process
+            from pantheon.planes.supervisor import _identity, _process
 
             remember_record()
             # A failed background command can detach before writing any record.
             for process in psutil.process_iter():
                 try:
-                    if process.environ().get("OMNIGENT_DATA_DIR") == directory:
+                    if process.environ().get("PANTHEON_DATA_DIR") == directory:
                         entry = _identity(process.pid)
                         owned[(entry["pid"], entry["started"])] = entry
                 except (psutil.Error, ClickException):
@@ -520,14 +520,14 @@ if "--plane" in sys.argv:
         def remote_runner(url):
             from websockets.sync.client import connect
 
-            from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-            from omnigent.runner.transports.ws_tunnel.frames import HelloFrame, encode_frame
+            from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+            from pantheon.runner.transports.ws_tunnel.frames import HelloFrame, encode_frame
 
             token = "remote-token-bound-runner"
             runner_id = token_bound_runner_id(token)
             with connect(
                 url.replace("http://", "ws://") + f"/v1/runners/{runner_id}/tunnel",
-                origin=OMNIGENT_INTERNAL_WS_ORIGIN,
+                origin=PANTHEON_INTERNAL_WS_ORIGIN,
                 additional_headers={
                     RUNNER_TUNNEL_TOKEN_HEADER: token,
                     "X-Forwarded-For": "10.24.0.1",
@@ -656,10 +656,10 @@ if "--plane" in sys.argv:
                 elif case == "background":
                     foreground.terminate()
                     foreground.wait(timeout=30)
-                    env["OMNIGENT_RUNNER_TUNNEL_TOKEN"] = "configured-local-runner-token"
+                    env["PANTHEON_RUNNER_TUNNEL_TOKEN"] = "configured-local-runner-token"
                     record = background()
                 elif case == "remote-runner":
-                    assert "OMNIGENT_RUNNER_TUNNEL_TOKEN" not in env
+                    assert "PANTHEON_RUNNER_TUNNEL_TOKEN" not in env
                     remote_runner(record["url"])
                     continue
                 elif case == "descendant-environment":
@@ -706,7 +706,7 @@ if "--plane" in sys.argv:
                     poll_until(lambda pid=old_parent: gone(pid), timeout_s=10, interval_s=0.1)
                     record = background()
                     assert record["parent"]["pid"] != old_parent
-                    from omnigent.planes.supervisor import _process
+                    from pantheon.planes.supervisor import _process
 
                     assert all(_process(child) is None for child in previous_children), (
                         "Crash recovery leaked the previous generation before cleanup"
@@ -721,16 +721,16 @@ if "--plane" in sys.argv:
                 for item in record["children"]:
                     assert "--two-process" not in psutil.Process(item["pid"]).cmdline()
                 assert (
-                    child_envs[0]["OMNIGENT_PLANE_TOKEN"] == child_envs[1]["OMNIGENT_PLANE_TOKEN"]
+                    child_envs[0]["PANTHEON_PLANE_TOKEN"] == child_envs[1]["PANTHEON_PLANE_TOKEN"]
                 )
-                assert len(bytes.fromhex(child_envs[0]["OMNIGENT_PLANE_TOKEN"])) == 32
-                assert child_envs[0].get("OMNIGENT_RUNNER_TUNNEL_TOKEN") == child_envs[1].get(
-                    "OMNIGENT_RUNNER_TUNNEL_TOKEN"
+                assert len(bytes.fromhex(child_envs[0]["PANTHEON_PLANE_TOKEN"])) == 32
+                assert child_envs[0].get("PANTHEON_RUNNER_TUNNEL_TOKEN") == child_envs[1].get(
+                    "PANTHEON_RUNNER_TUNNEL_TOKEN"
                 )
-                if "OMNIGENT_RUNNER_TUNNEL_TOKEN" in env:
+                if "PANTHEON_RUNNER_TUNNEL_TOKEN" in env:
                     assert (
-                        child_envs[0]["OMNIGENT_RUNNER_TUNNEL_TOKEN"]
-                        == env["OMNIGENT_RUNNER_TUNNEL_TOKEN"]
+                        child_envs[0]["PANTHEON_RUNNER_TUNNEL_TOKEN"]
+                        == env["PANTHEON_RUNNER_TUNNEL_TOKEN"]
                     )
                 for name in ("plane-session.sock", "plane-project.sock"):
                     assert stat.S_IMODE((root / name).stat().st_mode) == 0o600
@@ -742,7 +742,7 @@ if "--plane" in sys.argv:
                     )
                 transport = httpx.HTTPTransport(uds=str(root / "plane-session.sock"))
                 with httpx.Client(transport=transport, base_url="http://session-plane") as client:
-                    for headers in ({}, {"X-Omnigent-Plane-Token": "wrong"}):
+                    for headers in ({}, {"X-Pantheon-Plane-Token": "wrong"}):
                         assert (
                             client.post(
                                 "/internal/v1/sessions/missing/turns", json={}, headers=headers
@@ -781,7 +781,7 @@ if "--plane" in sys.argv:
                             sys.executable,
                             "-c",
                             "import sys; from pathlib import Path; "
-                            "from omnigent.planes.supervisor import adoptable; "
+                            "from pantheon.planes.supervisor import adoptable; "
                             "assert adoptable(Path(sys.argv[1])) is None",
                             str(root),
                         ],

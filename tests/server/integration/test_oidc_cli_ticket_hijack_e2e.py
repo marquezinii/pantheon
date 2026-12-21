@@ -10,8 +10,8 @@ import httpx
 import jwt
 import pytest
 
-from omnigent.server.device_grant_store import DeviceGrantStore
-from omnigent.server.oidc import derive_code_challenge, generate_code_verifier
+from pantheon.server.device_grant_store import DeviceGrantStore
+from pantheon.server.oidc import derive_code_challenge, generate_code_verifier
 from tests.server.integration.oidc_fixtures import (
     TEST_SIGNING_KEY,
 )
@@ -82,7 +82,7 @@ async def test_attacker_ticket_not_redeemable_after_passive_victim_signin(
 
         if login_url == "/auth/cli-upgrade":
             page = await victim_browser.get(login_url)
-            assert "Update Omnigent to sign in" in page.text
+            assert "Update Pantheon to sign in" in page.text
             # Even placing the notice marker into a real login cannot redeem it.
             login_url = f"/auth/login?ticket={ticket}"
 
@@ -98,7 +98,7 @@ async def test_attacker_ticket_not_redeemable_after_passive_victim_signin(
         # 4. Victim returns from the IdP and signs in normally. There is no
         # explicit "approve this CLI login" step in this journey.
         with patch(
-            "omnigent.server.routes.auth.httpx.AsyncClient",
+            "pantheon.server.routes.auth.httpx.AsyncClient",
             return_value=_mock_idp_for(_VICTIM_EMAIL),
         ):
             callback = await victim_browser.get(

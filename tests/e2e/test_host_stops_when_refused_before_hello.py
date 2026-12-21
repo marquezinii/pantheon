@@ -30,7 +30,7 @@ from urllib.parse import urlparse
 
 import pytest
 
-from omnigent.host import HOST_FATAL_EXIT_CODE
+from pantheon.host import HOST_FATAL_EXIT_CODE
 from tests._helpers.host import isolated_host
 
 _BAN = "Execution is temporarily disabled by an administrator."
@@ -172,7 +172,7 @@ def test_host_refused_at_admission_stops_even_when_closed_before_its_hello(
     try:
         door_url = f"http://127.0.0.1:{door.port}"
         # No runner launches here; skip the host's prewarmed runner zygote.
-        env = {"OMNIGENT_RUNNER_ZYGOTE": "0"}
+        env = {"PANTHEON_RUNNER_ZYGOTE": "0"}
         with isolated_host(tmp_path / "host", door_url, env=env) as host:
             deadline = time.monotonic() + _WATCH_S
             while host.proc.poll() is None and time.monotonic() < deadline:

@@ -14,7 +14,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from omnigent.harnesses.devin_native.subagents import (
+from pantheon.harnesses.devin_native.subagents import (
     SUBAGENT_ROOT_PREFIX,
     chain_index_for_report,
     completed_agent_ids,
@@ -148,7 +148,7 @@ class TestTranscriptItems:
         # leaving the child with only the (repeated) task. A reasoning node is
         # included because ReasoningData requires `summary` — a content-only
         # reasoning item is exactly the bug this guards.
-        from omnigent.entities.conversation import parse_item_data
+        from pantheon.entities.conversation import parse_item_data
 
         chain = [
             {"chat_message": {"role": "user", "content": "do the thing"}},

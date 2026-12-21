@@ -6,7 +6,7 @@ Terminals in application-cursor-keys mode (DECCKM — e.g. fish 4.x under
 Ghostty leaves cursor keys in application mode) send arrow presses as SS3
 sequences (``ESC O A`` / ``ESC O B``) instead of CSI sequences
 (``ESC [ A`` / ``ESC [ B``). The setup menu's raw-termios reader in
-``omnigent.onboarding.interactive.select`` parses only the CSI form, so
+``pantheon.onboarding.interactive.select`` parses only the CSI form, so
 in such terminals Up/Down do nothing while single-byte keys (j/k, Enter,
 Esc) keep working — exactly the reported symptom.
 
@@ -69,7 +69,7 @@ def _spawn_setup(tmp_path: Path) -> pexpect.spawn:
     }
     child = pexpect.spawn(
         sys.executable,
-        ["-m", "omnigent", "setup"],
+        ["-m", "pantheon", "setup"],
         env=env,
         encoding=None,
         dimensions=(40, 120),
@@ -164,7 +164,7 @@ def test_setup_menu_arrows_move_selection_in_application_cursor_mode(
             "application-cursor-keys/DECCKM mode, e.g. fish 4.x under "
             "Ghostty, sends for the Down arrow) did not move the "
             "`omni setup` menu selection; select() in "
-            "omnigent/onboarding/interactive.py parses only the CSI form "
+            "pantheon/onboarding/interactive.py parses only the CSI form "
             "(ESC [ B) and silently drops SS3 arrows"
         )
 

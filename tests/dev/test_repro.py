@@ -30,7 +30,7 @@ def test_prepared_agent_does_not_dirty_repro_worktree(
     real_run = subprocess.run
 
     def run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
-        if cmd[0] == "omnigent":
+        if cmd[0] == "pantheon":
             launched.update(cmd=cmd, cwd=kwargs["cwd"])
             return subprocess.CompletedProcess(cmd, 0)
         return real_run(cmd, **kwargs)
@@ -60,7 +60,7 @@ def git_status(worktree: Path) -> str:
     ).stdout
 
 
-LINEAR_URL = "https://linear.app/omnigent/issue/OMNI-7"
+LINEAR_URL = "https://linear.app/pantheon/issue/OMNI-7"
 
 
 @pytest.mark.parametrize(
@@ -69,7 +69,7 @@ LINEAR_URL = "https://linear.app/omnigent/issue/OMNI-7"
         (LINEAR_URL, "", True),
         # CI's credential proxy already owns the real token for the sandbox.
         (LINEAR_URL, "proxy-token", False),
-        ("https://github.com/omnigent-ai/omnigent/issues/7", "", False),
+        ("https://github.com/marquezinii/pantheon/issues/7", "", False),
     ],
 )
 def test_launch_env_forwards_the_linear_key_only_without_the_credential_proxy(
@@ -77,7 +77,7 @@ def test_launch_env_forwards_the_linear_key_only_without_the_credential_proxy(
 ) -> None:
     monkeypatch.setenv("LINEAR_API_KEY", "lin-key")
     monkeypatch.delenv("DATABRICKS_LINEAR_API_KEY", raising=False)
-    monkeypatch.setenv("OMNIGENT_RUNNER_ENV_PASSTHROUGH", "OTHER")
+    monkeypatch.setenv("PANTHEON_RUNNER_ENV_PASSTHROUGH", "OTHER")
     if proxy_token:
         monkeypatch.setenv("DATABRICKS_REPRO_LINEAR_TOKEN", proxy_token)
     else:
@@ -87,4 +87,4 @@ def test_launch_env_forwards_the_linear_key_only_without_the_credential_proxy(
 
     assert ("DATABRICKS_LINEAR_API_KEY" in env) is forwarded
     expected = "OTHER,DATABRICKS_LINEAR_API_KEY" if forwarded else "OTHER"
-    assert env["OMNIGENT_RUNNER_ENV_PASSTHROUGH"] == expected
+    assert env["PANTHEON_RUNNER_ENV_PASSTHROUGH"] == expected

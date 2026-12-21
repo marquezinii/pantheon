@@ -251,7 +251,7 @@ function AskAgainButton({ kind, space }: { kind: SpaceConsentKind; space: Space 
   if (forgetFailed) {
     return (
       <span role="alert" className="ml-1 text-destructive">
-        This browser wouldn’t forget it. Omnigent will ask again in this tab only.
+        This browser wouldn’t forget it. Pantheon will ask again in this tab only.
       </span>
     );
   }

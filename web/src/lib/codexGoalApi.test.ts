@@ -87,7 +87,7 @@ describe("codex goal API", () => {
       },
     });
     expect(mockAuthenticatedFetch).toHaveBeenCalledWith("/v1/sessions/conv%20a%2Fb/codex_goal", {
-      headers: { "X-Omnigent-Codex-Goal-Read": "strict" },
+      headers: { "X-Pantheon-Codex-Goal-Read": "strict" },
       signal: expect.any(AbortSignal),
     });
   });
@@ -128,7 +128,7 @@ describe("codex goal API", () => {
 
     const [url, init] = mockAuthenticatedFetch.mock.calls[0];
     expect(url).toBe("/v1/sessions/conv/codex_goal");
-    expect(new Headers(init?.headers).get("X-Omnigent-Codex-Goal-Read")).toBe(header);
+    expect(new Headers(init?.headers).get("X-Pantheon-Codex-Goal-Read")).toBe(header);
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
@@ -142,7 +142,7 @@ describe("codex goal API", () => {
     });
     expect(
       new Headers(mockAuthenticatedFetch.mock.calls[0][1]?.headers).has(
-        "X-Omnigent-Codex-Goal-Read",
+        "X-Pantheon-Codex-Goal-Read",
       ),
     ).toBe(false);
   });
@@ -362,7 +362,7 @@ describe("codex goal API", () => {
       message: "runner is asleep",
     });
     expect(mockAuthenticatedFetch).toHaveBeenCalledWith("/v1/sessions/conv/codex_goal", {
-      headers: { "X-Omnigent-Codex-Goal-Read": "strict" },
+      headers: { "X-Pantheon-Codex-Goal-Read": "strict" },
       signal: expect.any(AbortSignal),
     });
   });
@@ -381,7 +381,7 @@ describe("codex goal API", () => {
       message: "harness mismatch",
     });
     expect(mockAuthenticatedFetch).toHaveBeenCalledWith("/v1/sessions/conv/codex_goal", {
-      headers: { "X-Omnigent-Codex-Goal-Read": "strict" },
+      headers: { "X-Pantheon-Codex-Goal-Read": "strict" },
       signal: expect.any(AbortSignal),
     });
   });
@@ -401,7 +401,7 @@ describe("codex goal API", () => {
     });
     expect(
       new Headers(mockAuthenticatedFetch.mock.calls[0][1]?.headers).has(
-        "X-Omnigent-Codex-Goal-Read",
+        "X-Pantheon-Codex-Goal-Read",
       ),
     ).toBe(false);
   });

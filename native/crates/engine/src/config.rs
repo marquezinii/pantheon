@@ -39,7 +39,7 @@ impl ProviderKind {
         }
     }
 
-    /// CLI agents bring their own tools; API agents use Omnigent's.
+    /// CLI agents bring their own tools; API agents use Pantheon's.
     pub fn is_cli(self) -> bool {
         matches!(self, ProviderKind::ClaudeCode | ProviderKind::Codex)
     }
@@ -337,16 +337,16 @@ fn unique_id(base: &str, taken: impl Fn(&str) -> bool) -> String {
     (2..).map(|n| format!("{base}-{n}")).find(|c| !taken(c)).expect("infinite iterator")
 }
 
-/// Root folder for Omnigent's own files. `OMNIGENT_HOME` overrides it.
+/// Root folder for Pantheon's own files. `PANTHEON_HOME` overrides it.
 pub fn home_dir() -> PathBuf {
-    if let Ok(custom) = std::env::var("OMNIGENT_HOME")
+    if let Ok(custom) = std::env::var("PANTHEON_HOME")
         && !custom.trim().is_empty()
     {
         return PathBuf::from(custom);
     }
-    directories::ProjectDirs::from("ai", "Omnigent", "Omnigent")
+    directories::ProjectDirs::from("ai", "Pantheon", "Pantheon")
         .map(|dirs| dirs.data_dir().to_path_buf())
-        .unwrap_or_else(|| PathBuf::from(".omnigent"))
+        .unwrap_or_else(|| PathBuf::from(".pantheon"))
 }
 
 pub fn config_path() -> PathBuf {

@@ -29,9 +29,9 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runtime.policies import builder
-from omnigent.runtime.policies.builder import load_session_usage
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.runtime.policies import builder
+from pantheon.runtime.policies.builder import load_session_usage
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 from tests.server.helpers import create_test_agent

@@ -19,13 +19,13 @@ import pexpect
 import pyte
 import pytest
 
-from omnigent.harnesses.pi_native.credentials import (
+from pantheon.harnesses.pi_native.credentials import (
     pi_native_provider_launch,
     resolve_pi_native_provider,
 )
-from omnigent.models.model_catalog import ModelEntry
-from omnigent.models.model_metadata import ModelCapability, ModelMetadata, ModelWireAPI
-from omnigent.onboarding.providers import ModelInfo
+from pantheon.models.model_catalog import ModelEntry
+from pantheon.models.model_metadata import ModelCapability, ModelMetadata, ModelWireAPI
+from pantheon.onboarding.providers import ModelInfo
 from tests.e2e.conftest import configure_mock_llm, get_mock_requests, reset_mock_llm
 
 pytestmark = [
@@ -84,14 +84,14 @@ def _managed_pi(
             "providers": {"demo": {"kind": "databricks", "default": True, "profile": "PI_TEST"}}
         }
         monkeypatch.setattr(
-            "omnigent.inner.databricks_executor._read_databrickscfg_host", lambda _: base_url
+            "pantheon.inner.databricks_executor._read_databrickscfg_host", lambda _: base_url
         )
         monkeypatch.setattr(
-            "omnigent.inner.codex_executor._databricks_codex_auth_command",
+            "pantheon.inner.codex_executor._databricks_codex_auth_command",
             lambda *_: "printf %s synthetic-model-scope-key",
         )
         monkeypatch.setattr(
-            "omnigent.harnesses.pi_native.credentials.resolve_databricks_workspace",
+            "pantheon.harnesses.pi_native.credentials.resolve_databricks_workspace",
             lambda _: SimpleNamespace(host=base_url, token="synthetic-model-scope-key"),
         )
     else:
@@ -160,9 +160,9 @@ def test_managed_shortlist_can_select_another_model(
         models={"default": "demo-fast", "balanced": "demo-balanced", "quality": "demo-quality"},
     ) as tui:
         tui.send("/model\r")
-        picker = tui.wait_for(lambda text: "demo-quality [omnigent]" in text)
-        assert "demo-fast [omnigent]" in picker
-        assert "demo-balanced [omnigent]" in picker
+        picker = tui.wait_for(lambda text: "demo-quality [pantheon]" in text)
+        assert "demo-fast [pantheon]" in picker
+        assert "demo-balanced [pantheon]" in picker
         assert "[anthropic]" not in picker
 
         tui.send("\x1b[B\r")
@@ -170,7 +170,7 @@ def test_managed_shortlist_can_select_another_model(
         tui.send("/model\r")
         tui.wait_for(
             lambda text: any(
-                "demo-balanced [omnigent]" in line and "✓" in line for line in text.splitlines()
+                "demo-balanced [pantheon]" in line and "✓" in line for line in text.splitlines()
             )
         )
 
@@ -182,11 +182,11 @@ def test_default_only_provider_preserves_existing_pi_scope(
         tmp_path,
         monkeypatch,
         models={"default": "demo-fast"},
-        enabled_models=["omnigent/demo-fast", "anthropic/claude-sonnet-4-5"],
+        enabled_models=["pantheon/demo-fast", "anthropic/claude-sonnet-4-5"],
     ) as tui:
         tui.send("/model\r")
         picker = tui.wait_for(lambda text: "claude-sonnet-4-5 [anthropic]" in text)
-        assert "demo-fast [omnigent]" in picker
+        assert "demo-fast [pantheon]" in picker
 
 
 @pytest.mark.parametrize(
@@ -232,12 +232,12 @@ def test_generic_provider_delivers_effort_through_native_tool_turn(
             ),
         )
         monkeypatch.setattr(
-            "omnigent.models.model_catalog.fetch_databricks_model_service_entries",
+            "pantheon.models.model_catalog.fetch_databricks_model_service_entries",
             lambda *_, **__: [entry],
         )
-        monkeypatch.setattr("omnigent.models.model_catalog.catalog_model_entries", lambda *_: [])
+        monkeypatch.setattr("pantheon.models.model_catalog.catalog_model_entries", lambda *_: [])
     monkeypatch.setattr(
-        "omnigent.onboarding.providers.find_catalog_models",
+        "pantheon.onboarding.providers.find_catalog_models",
         lambda _: [ModelInfo(name=model, provider="openai", supports_reasoning=True)],
     )
     gateway_chat = databricks and wire_api == "chat"

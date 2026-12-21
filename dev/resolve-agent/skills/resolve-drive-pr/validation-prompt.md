@@ -4,7 +4,7 @@ Now that the fix is green and reviewed, give the human an **agent-ready prompt**
 that reproduces the original journey and confirms the fix — the fastest way for
 them to trust it without reading the diff. Build it from the recovered `journey`,
 `facets`, and `bug_url`: a self-contained natural-language instruction they can
-paste to an Omnigent agent (driving the UI preview from 4.1, or their own local
+paste to an Pantheon agent (driving the UI preview from 4.1, or their own local
 app) that (a) walks the exact steps that used to fail and (b) states the corrected
 behavior to look for. Keep it copy-pasteable and specific — concrete inputs,
 routes, or clicks; the expected *correct* result for each live facet; and for a
@@ -13,15 +13,15 @@ compound bug, every reproduced facet.
 Put it where it belongs for the path you're on, and carry the same text in the
 `validation_prompt` handoff field either way:
 - **Direct author path (your PR already exists):** treat
-  `.omnigent/pr-body.md` as the source of truth for the complete description
+  `.pantheon/pr-body.md` as the source of truth for the complete description
   through the final handoff, not merely as input to initial PR creation. Add the
   **"Validate the fix live"** section to that saved file, preserve the existing
   template sections, run the template validator again, then sync that exact file
-  with `gh pr edit <pr> --body-file .omnigent/pr-body.md`. Never make a live-body
+  with `gh pr edit <pr> --body-file .pantheon/pr-body.md`. Never make a live-body
   edit without making the same edit in the saved file first.
 - **Workflow-owned author path (no PR exists yet):** before the final handoff,
   generate the bare `validation_prompt` from the recovered journey and add a
-  **"Validate the fix live"** section to `.omnigent/pr-body.md`. Since there is
+  **"Validate the fix live"** section to `.pantheon/pr-body.md`. Since there is
   no preview URL or PR number yet, use the server-surface command without
   `--server`, or plain instructions to check out the eventual PR for a
   runner/`both` surface. Validate the saved body, make no `gh` call, and leave it
@@ -52,13 +52,13 @@ If a later push changes the evidence, repeat this review before the handoff.
   > Run this against the deployed UI preview (attaches your own host, which carries
   > your model credentials):
   > ```
-  > omnigent claude -p 'Reproduce and validate a bug fix. Steps: <the journey —
+  > pantheon claude -p 'Reproduce and validate a bug fix. Steps: <the journey —
   > concrete inputs/clicks/routes>. Before this fix, <the buggy behavior>. Confirm
   > the fix by checking that <the corrected behavior / value for each live facet>.
   > Report whether each step now behaves correctly.' --server <url>
   > ```
   > No preview URL? Drop `--server <url>` to run against your own local app. Or paste
-  > just the prompt to an agent already connected to an Omnigent app.
+  > just the prompt to an agent already connected to an Pantheon app.
 
 - **`runner` or `both` surface** — the preview's server carries the fix but the
   reviewer's local runner would not, so **do not** lead with `--server <preview>`
@@ -70,7 +70,7 @@ If a later push changes the evidence, repeat this review before the handoff.
   > runner):
   > ```
   > gh pr checkout <pr>
-  > omnigent claude -p 'Reproduce and validate a bug fix. Steps: <the journey>.
+  > pantheon claude -p 'Reproduce and validate a bug fix. Steps: <the journey>.
   > Before this fix, <the buggy behavior>. Confirm the fix by checking that <the
   > corrected behavior>. Report whether each step now behaves correctly.' --server ''
   > ```

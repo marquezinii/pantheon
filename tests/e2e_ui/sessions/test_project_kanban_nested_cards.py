@@ -23,9 +23,9 @@ from playwright.sync_api import Locator, Page, expect
 from tests._helpers.session import post_session_bundle
 from tests.e2e_ui.conftest import _build_hello_world_bundle
 
-_NESTED_CARDS_STORAGE_KEY = "omnigent:project-kanban-nested-cards"
+_NESTED_CARDS_STORAGE_KEY = "pantheon:project-kanban-nested-cards"
 # Long enough for a viewer of a recording to read each state; no pause otherwise.
-_HOLD_MS = 1500 if os.environ.get("OMNIGENT_E2E_RECORD_DIR") else 0
+_HOLD_MS = 1500 if os.environ.get("PANTHEON_E2E_RECORD_DIR") else 0
 _VIEWPORT = {"width": 1440, "height": 900}
 
 

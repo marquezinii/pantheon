@@ -1,7 +1,7 @@
-"""A remote ``omnigent claude --resume`` waits calmly while the session's runner is offline.
+"""A remote ``pantheon claude --resume`` waits calmly while the session's runner is offline.
 
 Run on a machine other than the session's runner, for example a laptop attached to a
-remote host, ``omnigent claude --resume <id>`` attaches through the server's terminal
+remote host, ``pantheon claude --resume <id>`` attaches through the server's terminal
 WebSocket. When that runner goes offline, the server accepts each attach and closes it
 with 1013, "session runner is not connected". The wrapper redialled every 5 s for as long
 as it stayed open, printed a reconnect line each time, and while attached read the
@@ -33,7 +33,7 @@ import httpx
 import pexpect
 import pytest
 
-from omnigent.testing.process_reaper import find_leaked_omnigent_processes
+from pantheon.testing.process_reaper import find_leaked_pantheon_processes
 from tests._helpers.live_server import isolated_process_env
 from tests._helpers.server_runner import server_runner
 
@@ -301,7 +301,7 @@ def test_remote_attach_waits_calmly_while_the_runner_is_offline(tmp_path: Path) 
         env = isolated_process_env(wrapper_home, {"PATH": path, "TERM": "xterm-256color"}, None)
         child = pexpect.spawn(
             sys.executable,
-            ["-m", "omnigent.cli", "claude", "--server", door.url, "--resume", session_id],
+            ["-m", "pantheon.cli", "claude", "--server", door.url, "--resume", session_id],
             env=env,
             cwd=str(workspace),
             dimensions=(50, 200),
@@ -323,7 +323,7 @@ def test_remote_attach_waits_calmly_while_the_runner_is_offline(tmp_path: Path) 
             _, healthy_reads = door.counts_between(healthy_start, time.monotonic())
 
             # The runner goes offline: its host and every process the host started.
-            killed = find_leaked_omnigent_processes(stack.runner_home / ".omnigent")
+            killed = find_leaked_pantheon_processes(stack.runner_home / ".pantheon")
             for proc in killed:
                 with contextlib.suppress(Exception):
                     proc.kill()

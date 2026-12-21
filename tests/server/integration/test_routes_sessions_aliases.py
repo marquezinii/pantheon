@@ -29,8 +29,8 @@ import contextlib
 import httpx
 import pytest
 
-from omnigent.entities.conversation import MessageData, NewConversationItem
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.entities.conversation import MessageData, NewConversationItem
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.server.helpers import (
     create_test_session,
 )
@@ -268,13 +268,13 @@ async def test_delete_session_when_runner_offline(
     """
     from unittest.mock import ANY, Mock
 
-    from omnigent.errors import ErrorCode, OmnigentError
+    from pantheon.errors import ErrorCode, PantheonError
 
     snapshot = await create_test_session(client)
     conv_id = snapshot["id"]
 
     offline = Mock(
-        side_effect=OmnigentError(
+        side_effect=PantheonError(
             "runner 'runner_token_offline' is offline", code=ErrorCode.RUNNER_UNAVAILABLE
         )
     )
@@ -307,10 +307,10 @@ async def test_delete_session_cancels_relays_waiting_out_runner_grace(
     Otherwise the grace expiry would fail the deleted session's (and its
     sub-agent's) turn with ``runner_disconnected``.
     """
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.runtime import _globals, set_runner_router
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.runtime import _globals, set_runner_router
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.server.routes._sessions import orchestration
 
     monkeypatch.setattr(orchestration, "RUNNER_DISCONNECT_GRACE_S", 60.0)
     monkeypatch.setattr(orchestration, "_RELAY_RETRY_INTERVAL_S", 0.01)
@@ -321,7 +321,7 @@ async def test_delete_session_cancels_relays_waiting_out_runner_grace(
     class _OfflineRunnerRouter:
         def client_for_session_resources(self, session_id: str) -> object:
             del session_id
-            raise OmnigentError(
+            raise PantheonError(
                 "runner 'runner_dropped' is offline",
                 code=ErrorCode.RUNNER_UNAVAILABLE,
             )

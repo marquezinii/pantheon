@@ -184,7 +184,7 @@ describe("useShellCloseCheck", () => {
       await vi.waitFor(() => expect(decide).toHaveBeenCalled());
     });
     expect(decide).toHaveBeenCalledExactlyOnceWith({ close: "now" });
-    expect(info).toHaveBeenCalledWith("[omnigent] shell close check", {
+    expect(info).toHaveBeenCalledWith("[pantheon] shell close check", {
       event: "shell_close_check",
       trigger: "pane_close",
       decision: "closed_without_asking",

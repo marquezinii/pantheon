@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.db.db_models import (
+from pantheon.db.db_models import (
     InvalidUuidError,
     Uuid16,
     normalize_uuid,
     uuid_to_bytes,
 )
-from omnigent.util.uuid import parse_uuid
+from pantheon.util.uuid import parse_uuid
 
 _HEX = "a1b2c3d4e5f67890abcdef1234567890"
 

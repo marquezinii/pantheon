@@ -504,7 +504,7 @@ def test_scheduled_task_row_run_controls(
     if native_ios:
         page.set_viewport_size({"width": 420, "height": 912})
         page.add_init_script("""
-            window.omnigentNative = {
+            window.pantheonNative = {
               kind: "ios",
               setBadgeCount: function () {},
               notify: function () { return Promise.resolve(false); },
@@ -1172,7 +1172,7 @@ def test_scheduled_task_trigger_template_creates_polling_manager_task(
         _pick_select_option(page, "task-trigger-scope-operator", "in")
     page.get_by_test_id("task-trigger-scope").fill(scope)
     page.get_by_test_id("task-trigger-add-condition").click()
-    page.get_by_test_id("task-trigger-condition-0-value").fill("omnigent")
+    page.get_by_test_id("task-trigger-condition-0-value").fill("pantheon")
     page.get_by_role("tab", name="Instructions", exact=True).click()
     page.get_by_test_id("task-trigger-instructions").fill("Triage the ticket.")
     page.get_by_test_id("create-scheduled-task-submit").click()
@@ -1185,13 +1185,13 @@ def test_scheduled_task_trigger_template_creates_polling_manager_task(
     created = next(t for t in tasks if t["name"] == name)
     assert created["session_mode"] == "continue", created
     projects = httpx.get(f"{live_server}/v1/projects", timeout=10).json()["data"]
-    automation_projects = [p for p in projects if p["name"] == "Omnigent Automation"]
+    automation_projects = [p for p in projects if p["name"] == "Pantheon Automation"]
     assert len(automation_projects) == 1
     assert created["project_id"] == automation_projects[0]["id"]
     expect(_row_by_name(page, name)).to_contain_text("Runs when new items match")
     expect(_row_by_name(page, name).get_by_test_id("task-next-run")).to_have_count(0)
     # The prompt's details are covered by the dialog and renderer tests.
-    assert f'({project_query} AND labels = "omnigent")' in created["prompt"], created
+    assert f'({project_query} AND labels = "pantheon")' in created["prompt"], created
     expect(page.get_by_role("region", name="Suggested Automations")).to_be_visible()
     if entry.startswith("new-automation"):
         return
@@ -1206,7 +1206,7 @@ def test_scheduled_task_trigger_template_creates_polling_manager_task(
     expect(page.get_by_test_id("schedule-preset-trigger")).to_have_count(0)
     expect(page.get_by_test_id("task-trigger-cadence")).to_have_count(0)
     expect(page.get_by_test_id("task-trigger-scope")).to_have_value(scope)
-    expect(condition).to_have_value("omnigent")
+    expect(condition).to_have_value("pantheon")
     expect(instructions).to_have_value("Triage the ticket.")
     expect(page.get_by_role("button", name="System prompt", exact=True)).to_have_count(0)
     expect(page.get_by_test_id("task-trigger-preview")).to_have_count(0)
@@ -1215,7 +1215,7 @@ def test_scheduled_task_trigger_template_creates_polling_manager_task(
     page.get_by_test_id("create-scheduled-task-submit").click()
     expect(page.get_by_role("dialog")).to_have_count(0)
     saved = httpx.get(f"{live_server}/v1/scheduled-tasks/{created['id']}", timeout=10).json()
-    assert saved["prompt"].startswith("<!-- omnigent-trigger v1 "), saved
+    assert saved["prompt"].startswith("<!-- pantheon-trigger v1 "), saved
     assert "Investigate the ticket and propose a fix." in saved["prompt"], saved
     assert "Triage the ticket." not in saved["prompt"], saved
 
@@ -1231,7 +1231,7 @@ def test_scheduled_task_trigger_template_creates_polling_manager_task(
     expect(page.get_by_role("dialog")).to_have_count(0)
     updated = httpx.get(f"{live_server}/v1/scheduled-tasks/{created['id']}", timeout=10).json()
     assert 'labels = "triage"' in updated["prompt"], updated
-    assert 'labels = "omnigent"' not in updated["prompt"], updated
+    assert 'labels = "pantheon"' not in updated["prompt"], updated
     page.get_by_test_id("task-detail-edit").click()
     expect(condition).to_have_value("triage")
     page.get_by_role("button", name="Cancel", exact=True).click()

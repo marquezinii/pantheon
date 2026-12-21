@@ -11,12 +11,12 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.policies.types import EvaluationContext
-from omnigent.runtime.policies.builder import any_policies_apply, build_policy_engine
-from omnigent.spec.parser import parse
-from omnigent.spec.types import AgentSpec, Phase, PolicyAction
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.entities import Conversation
+from pantheon.policies.types import EvaluationContext
+from pantheon.runtime.policies.builder import any_policies_apply, build_policy_engine
+from pantheon.spec.parser import parse
+from pantheon.spec.types import AgentSpec, Phase, PolicyAction
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
 
@@ -161,21 +161,21 @@ async def test_watch_registration_honors_shell_deny_policies(
     benign_expected: PolicyAction,
 ) -> None:
     """Configured shell DENY guardrails (e.g. ``blast_radius``) hard-deny ``sys_watch_set``."""
-    from omnigent.policies.function import resolve_function_policy
-    from omnigent.runtime.policies.engine import PolicyEngine
-    from omnigent.spec.types import FunctionPolicySpec, FunctionRef
+    from pantheon.policies.function import resolve_function_policy
+    from pantheon.runtime.policies.engine import PolicyEngine
+    from pantheon.spec.types import FunctionPolicySpec, FunctionRef
 
     _spec, conv = _no_guardrails_spec(tmp_path, conversation_store)
     guard_path = (
-        "omnigent.policies.builtins.safety.check_scheduled_task_change"
+        "pantheon.policies.builtins.safety.check_scheduled_task_change"
         if skip_review
-        else "omnigent.policies.builtins.safety.ask_on_scheduled_task_change"
+        else "pantheon.policies.builtins.safety.ask_on_scheduled_task_change"
     )
     blast_spec = FunctionPolicySpec(
         name="blast_radius",
         on=None,
         function=FunctionRef(
-            path="omnigent.policies.builtins.orchestration.blast_radius", arguments={}
+            path="pantheon.policies.builtins.orchestration.blast_radius", arguments={}
         ),
     )
     sched_spec = FunctionPolicySpec(

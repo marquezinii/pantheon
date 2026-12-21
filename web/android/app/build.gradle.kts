@@ -28,7 +28,7 @@ fun signingValue(
     envKey: String,
 ): String? = keystoreProps.getProperty(propKey) ?: System.getenv(envKey)
 
-val storeFilePath = signingValue("storeFile", "OMNIGENT_KEYSTORE_FILE")
+val storeFilePath = signingValue("storeFile", "PANTHEON_KEYSTORE_FILE")
 
 // Version is overridable at build time so release builds can be stamped without
 // editing this file: ./gradlew bundleRelease -PversionCode=10 -PversionName=0.2.0
@@ -39,9 +39,9 @@ fun buildProperty(key: String): String? =
 val appVersionCode = buildProperty("versionCode")?.toIntOrNull() ?: 9
 val appVersionName = buildProperty("versionName") ?: "0.1.3"
 // The public first-party Databricks client the desktop and iOS apps use too.
-val databricksOAuthClientId = buildProperty("databricksOAuthClientId") ?: "omnigent"
+val databricksOAuthClientId = buildProperty("databricksOAuthClientId") ?: "pantheon"
 val databricksOAuthRedirectUrl =
-    buildProperty("databricksOAuthRedirectUrl") ?: "ai.omnigent.android://mobile-redirect"
+    buildProperty("databricksOAuthRedirectUrl") ?: "ai.pantheon.android://mobile-redirect"
 val databricksOAuthRedirectUri = URI(databricksOAuthRedirectUrl)
 require(
     (
@@ -49,7 +49,7 @@ require(
             !databricksOAuthRedirectUri.host.isNullOrBlank() &&
             !databricksOAuthRedirectUri.path.isNullOrBlank()
     ) ||
-        databricksOAuthRedirectUrl == "ai.omnigent.android://mobile-redirect",
+        databricksOAuthRedirectUrl == "ai.pantheon.android://mobile-redirect",
 ) {
     "databricksOAuthRedirectUrl must be an HTTPS URL with a host and path or the Android private callback"
 }
@@ -58,11 +58,11 @@ fun quotedBuildConfig(value: String): String =
     "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
 android {
-    namespace = "ai.omnigent.android"
+    namespace = "ai.pantheon.android"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "ai.omnigent.android"
+        applicationId = "ai.pantheon.android"
         minSdk = 28
         targetSdk = 36
         versionCode = appVersionCode
@@ -95,9 +95,9 @@ android {
         if (storeFilePath != null) {
             create("release") {
                 storeFile = file(storeFilePath)
-                storePassword = signingValue("storePassword", "OMNIGENT_KEYSTORE_PASSWORD")
-                keyAlias = signingValue("keyAlias", "OMNIGENT_KEY_ALIAS")
-                keyPassword = signingValue("keyPassword", "OMNIGENT_KEY_PASSWORD")
+                storePassword = signingValue("storePassword", "PANTHEON_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "PANTHEON_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "PANTHEON_KEY_PASSWORD")
             }
         }
     }
@@ -225,7 +225,7 @@ tasks.register("runDebug") {
             "am",
             "start",
             "-n",
-            "ai.omnigent.android/.MainActivity",
+            "ai.pantheon.android/.MainActivity",
         ).inheritIO().start().waitFor()
     }
 }
@@ -289,7 +289,7 @@ private val webDir = rootProject.projectDir.parentFile
  *  `pnpm`, whose grandchild vite process is hard to kill reliably). */
 private val viteEntry = File(webDir, "node_modules/vite/bin/vite.js")
 
-/** Backend (omnigent server) port — Vite proxies /v1 here (OMNIGENT_URL default
+/** Backend (pantheon server) port — Vite proxies /v1 here (PANTHEON_URL default
  *  is http://localhost:6767 per web/vite.config.ts). Override with -PbackendPort=. */
 private val screenshotBackendPort =
     (project.findProperty("backendPort") as? String)?.toIntOrNull() ?: 6767
@@ -336,7 +336,7 @@ private fun waitForPort(
 private var devServerProcess: Process? = null
 private var devServerStartedByUs = false
 
-/** The backend (omnigent server) process we started. */
+/** The backend (pantheon server) process we started. */
 private var backendProcess: Process? = null
 private var backendTempDir: Path? = null
 
@@ -441,12 +441,12 @@ tasks.register("stopWebDevServer") {
 }
 
 // ---------------------------------------------------------------------------
-// Backend (omnigent server) — isolated, in a temp dir, no auth.
+// Backend (pantheon server) — isolated, in a temp dir, no auth.
 //
-// `startBackendServer` launches `omnigent server` with OMNIGENT_DATA_DIR /
-// OMNIGENT_CONFIG_HOME pointed at a throwaway mktemp dir so it never touches
-// the user's real ~/.omnigent. On loopback it's single-user (no login wall).
-// Vite proxies /v1 to this backend (OMNIGENT_URL default = localhost:6767),
+// `startBackendServer` launches `pantheon server` with PANTHEON_DATA_DIR /
+// PANTHEON_CONFIG_HOME pointed at a throwaway mktemp dir so it never touches
+// the user's real ~/.pantheon. On loopback it's single-user (no login wall).
+// Vite proxies /v1 to this backend (PANTHEON_URL default = localhost:6767),
 // so the SPA in the WebView gets real data — populated session list + a
 // session page with content. `seedDemoSession` creates a session with a user
 // message via POST /v1/sessions; `stopBackendServer` tears it down + cleans
@@ -455,7 +455,7 @@ tasks.register("stopWebDevServer") {
 
 tasks.register("startBackendServer") {
     description =
-        "Start an isolated omnigent backend server (temp data dir, no auth) for real SPA data"
+        "Start an isolated pantheon backend server (temp data dir, no auth) for real SPA data"
     group = "verification"
     doLast {
         // Reuse an already-running backend on the configured port.
@@ -465,7 +465,7 @@ tasks.register("startBackendServer") {
             )
             return@doLast
         }
-        backendTempDir = Files.createTempDirectory("omnigent-screenshot")
+        backendTempDir = Files.createTempDirectory("pantheon-screenshot")
         val dataDir = backendTempDir!!.resolve("data").toFile().apply { mkdirs() }
         val configDir = backendTempDir!!.resolve("config").toFile().apply { mkdirs() }
         val artifactsDir = backendTempDir!!.resolve("artifacts").toFile().apply { mkdirs() }
@@ -483,7 +483,7 @@ tasks.register("startBackendServer") {
             }
         val pb =
             ProcessBuilder(
-                "omnigent",
+                "pantheon",
                 "server",
                 "--host",
                 "127.0.0.1",
@@ -496,9 +496,9 @@ tasks.register("startBackendServer") {
                 *agentArg.toTypedArray(),
             ).directory(rootProject.projectDir.parentFile)
                 .redirectErrorStream(true)
-        pb.environment()["OMNIGENT_DATA_DIR"] = dataDir.absolutePath
-        pb.environment()["OMNIGENT_CONFIG_HOME"] = configDir.absolutePath
-        pb.environment()["OMNIGENT_DATABASE_URI"] = dbUri
+        pb.environment()["PANTHEON_DATA_DIR"] = dataDir.absolutePath
+        pb.environment()["PANTHEON_CONFIG_HOME"] = configDir.absolutePath
+        pb.environment()["PANTHEON_DATABASE_URI"] = dbUri
         backendProcess = pb.start()
         logger.lifecycle(
             "recordScreenshots: starting backend on 127.0.0.1:$screenshotBackendPort (data dir: $backendTempDir) ...",
@@ -571,7 +571,7 @@ tasks.register("stopBackendServer") {
 }
 
 /** Application id of the app under test. */
-private val screenshotAppId = "ai.omnigent.android"
+private val screenshotAppId = "ai.pantheon.android"
 
 /** Test component (test package / instrumentation runner) for `am instrument`. */
 private val screenshotTestComponent =
@@ -641,7 +641,7 @@ tasks.register("recordScreenshots") {
                     "-r",
                     "-e",
                     "class",
-                    "ai.omnigent.android.ScreenshotTest",
+                    "ai.pantheon.android.ScreenshotTest",
                     "-e",
                     "screen",
                     screen,

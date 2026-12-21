@@ -3,7 +3,7 @@ import { ImageIcon } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { withBasePath } from "@/lib/basePath";
-import { getOmnigentHostConfig } from "@/lib/host";
+import { getPantheonHostConfig } from "@/lib/host";
 import { authenticatedFetch } from "@/lib/identity";
 import { registerRateLimitRecovery } from "@/lib/throttleWindow";
 import { ZoomableImage } from "@/components/ImageLightbox";
@@ -102,7 +102,7 @@ function UnavailableImage({
 export function SessionImage({ path, alt, className, variant }: SessionImageProps) {
   // Host config is installed once at embed startup and never changes, so it's
   // safe to branch on it before any hooks. Hooks live in the embedded child.
-  if (!getOmnigentHostConfig().fetcher) {
+  if (!getPantheonHostConfig().fetcher) {
     // Share sizing and error handling with transcript-carried images.
     return (
       <InlineImage

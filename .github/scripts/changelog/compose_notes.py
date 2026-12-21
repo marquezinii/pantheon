@@ -87,7 +87,7 @@ def compose_notes(
             (
                 "This release was shaped by the people who filed issues, opened PRs, and "
                 + "talked through feature requests with us on our Discord! Thank you for "
-                + "building omnigent with us, keep the bug reports, ideas and contributions "
+                + "building pantheon with us, keep the bug reports, ideas and contributions "
                 + "coming :)"
             ),
             "",

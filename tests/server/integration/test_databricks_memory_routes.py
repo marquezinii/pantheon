@@ -6,10 +6,10 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.cli import _create_memory_store
-from omnigent.errors import ErrorCode
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.stores.memory_store import MemoryStore
+from pantheon.cli import _create_memory_store
+from pantheon.errors import ErrorCode
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.stores.memory_store import MemoryStore
 from tests.server.integration import test_memory_routes as journeys
 from tests.stores.managed_memory_api import (
     HOST,

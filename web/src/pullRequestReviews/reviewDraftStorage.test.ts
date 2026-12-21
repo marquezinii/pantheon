@@ -30,9 +30,9 @@ describe("review drafts kept for this window", () => {
 
   it("skips another store's drafts and anything it can't read", () => {
     drafts("other").save("pr", { body: "Elsewhere" });
-    window.sessionStorage.setItem("omnigent:review-drafts:v1:test:broken", "{not json");
+    window.sessionStorage.setItem("pantheon:review-drafts:v1:test:broken", "{not json");
     window.sessionStorage.setItem(
-      "omnigent:review-drafts:v1:test:wrong",
+      "pantheon:review-drafts:v1:test:wrong",
       JSON.stringify({ v: 1, key: "wrong", value: { body: 3 } }),
     );
     const onReadError = vi.fn();
@@ -51,7 +51,7 @@ describe("review drafts kept for this window", () => {
 
   it("never reads drafts other windows share in localStorage", () => {
     window.localStorage.setItem(
-      "omnigent:review-drafts:v1:test:pr",
+      "pantheon:review-drafts:v1:test:pr",
       JSON.stringify({ v: 1, key: "pr", value: { body: "Shared" } }),
     );
     expect(drafts().loadAll()).toEqual([]);

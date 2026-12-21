@@ -36,11 +36,11 @@ def test_bundle_vars_provide_a_valid_empty_feature_source(
     deploy_mod: ModuleType, features: str, expected: str
 ) -> None:
     args = Namespace(
-        app_name="omnigent",
-        lakebase_branch="projects/omnigent/branches/production",
-        lakebase_database="projects/omnigent/branches/production/databases/databricks-postgres",
-        volume_name="main.omnigent.artifacts",
-        otel_table_schema="main.omnigent_logs",
+        app_name="pantheon",
+        lakebase_branch="projects/pantheon/branches/production",
+        lakebase_database="projects/pantheon/branches/production/databases/databricks-postgres",
+        volume_name="main.pantheon.artifacts",
+        otel_table_schema="main.pantheon_logs",
         features=features,
     )
 

@@ -174,7 +174,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
   resetWorkspaceFastTrackForTests();
   resetCodeHostContextReads();
 });
@@ -202,7 +202,7 @@ function installFastTrackShell(
   const githubQuery = vi.fn(async (operation: string, account: { login: string }) =>
     operation === "account_status" ? { ok: true, data: { login: account.login } } : suggestions,
   );
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).pantheonDesktop = {
     kind: "electron",
     githubQuery,
     getDesktopFeatures: async () => ({
@@ -297,7 +297,7 @@ describe("AttachPullRequestDialog", () => {
             else waiting.push(resolve);
           }),
       );
-      (window as unknown as Record<string, unknown>).omnigentDesktop = {
+      (window as unknown as Record<string, unknown>).pantheonDesktop = {
         kind: "electron",
         workspaceRequest,
         getDesktopFeatures: async () => ({
@@ -836,7 +836,7 @@ describe("a typed number resolved from the checkout's repositories", () => {
 
   /** A shell serving a checkout with a github.com remote and one on an unknown host. */
   function installContextShell() {
-    (window as unknown as Record<string, unknown>).omnigentDesktop = {
+    (window as unknown as Record<string, unknown>).pantheonDesktop = {
       kind: "electron",
       workspaceRequest: async (request: { url: string }) =>
         String(request.url).endsWith("/repository-context")

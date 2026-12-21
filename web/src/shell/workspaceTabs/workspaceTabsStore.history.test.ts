@@ -322,7 +322,7 @@ const traces: Trace[] = [
     setup: async () => new StoreWorkspace(tab("F", file("a"))),
     steps: [
       {
-        name: "omnigent://terminal/k1 with current",
+        name: "pantheon://terminal/k1 with current",
         run: (ws) => ws.openSelected(tab("T1", { kind: "terminal", key: "k1" }), "current"),
         timeline: "[F:a, T1*]",
         selected: "T1",

@@ -1,6 +1,6 @@
 """Tests for the helpers both OAuth grant routers share.
 
-:mod:`omnigent.server.routes._oauth` holds the pieces the device grant and the
+:mod:`pantheon.server.routes._oauth` holds the pieces the device grant and the
 client-credentials grant answer with identically: the RFC 6749 §5.1 no-store
 header pair, the error-response factory that carries it, and the per-key
 sliding-window throttle. What is covered here is what a single shared object
@@ -21,15 +21,15 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from omnigent.server.accounts_config import AccountsConfig
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.device_grant_store import DeviceGrantStore
-from omnigent.server.routes._oauth import (
+from pantheon.server.accounts_config import AccountsConfig
+from pantheon.server.auth import UnifiedAuthProvider
+from pantheon.server.device_grant_store import DeviceGrantStore
+from pantheon.server.routes._oauth import (
     NO_STORE_HEADERS,
     SlidingWindowRateLimiter,
     oauth_error,
 )
-from omnigent.server.routes.device_auth import create_device_auth_router
+from pantheon.server.routes.device_auth import create_device_auth_router
 
 _COOKIE_SECRET = b"d" * 32
 
@@ -182,7 +182,7 @@ def test_full_limiter_reclaims_new_keys_recorded_after_a_clock_rollback() -> Non
 
 def _device_app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     """Mount only the device-grant router, with no client secret configured."""
-    monkeypatch.delenv("OMNIGENT_DEVICE_CLIENT_SECRET", raising=False)
+    monkeypatch.delenv("PANTHEON_DEVICE_CLIENT_SECRET", raising=False)
     provider = UnifiedAuthProvider(
         source="accounts",
         accounts_config=AccountsConfig(

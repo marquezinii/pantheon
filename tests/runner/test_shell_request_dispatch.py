@@ -19,15 +19,15 @@ from unittest.mock import AsyncMock, Mock
 import psutil
 import pytest
 
-from omnigent.inner import os_env as os_env_module
-from omnigent.inner._bwrap_shell_request import BwrapShellRequest
-from omnigent.inner.async_utils import run_sync_cleanup
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.os_env import CallerProcessOSEnvironment, OSEnvironment, _HelperProcessClient
-from omnigent.inner.sandbox import SandboxPolicy, resolve_sandbox
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.runner.tool_dispatch import _execute_os_env_tool
-from omnigent.spec.types import AgentSpec
+from pantheon.inner import os_env as os_env_module
+from pantheon.inner._bwrap_shell_request import BwrapShellRequest
+from pantheon.inner.async_utils import run_sync_cleanup
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.os_env import CallerProcessOSEnvironment, OSEnvironment, _HelperProcessClient
+from pantheon.inner.sandbox import SandboxPolicy, resolve_sandbox
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.runner.tool_dispatch import _execute_os_env_tool
+from pantheon.spec.types import AgentSpec
 from tests._helpers.polling import poll_until_async
 from tests._helpers.shell_lifecycle import detached_output_command
 
@@ -61,9 +61,9 @@ def _fake_environments(monkeypatch: pytest.MonkeyPatch, cwd: Path) -> list[Mock]
         environments.append(environment)
         return environment
 
-    monkeypatch.setattr("omnigent.inner.os_env.create_os_environment", create)
+    monkeypatch.setattr("pantheon.inner.os_env.create_os_environment", create)
     monkeypatch.setattr(
-        "omnigent.runner.resource_registry.resolve_sandbox",
+        "pantheon.runner.resource_registry.resolve_sandbox",
         lambda *_: SandboxPolicy(
             backend_type="linux_bwrap",
             active=True,
@@ -74,7 +74,7 @@ def _fake_environments(monkeypatch: pytest.MonkeyPatch, cwd: Path) -> list[Mock]
         ),
     )
     monkeypatch.setattr(
-        "omnigent.inner._bwrap_shell_request.request_launcher", lambda *_: "/supported/bwrap"
+        "pantheon.inner._bwrap_shell_request.request_launcher", lambda *_: "/supported/bwrap"
     )
     return environments
 
@@ -183,7 +183,7 @@ async def test_claude_sdk_shell_applies_credential_isolation_before_the_reusable
     environments = _fake_environments(monkeypatch, tmp_path)
     access = object()
     resolve = Mock(return_value=access)
-    monkeypatch.setattr("omnigent.runtime.workflow.claude_terminal_model_access", resolve)
+    monkeypatch.setattr("pantheon.runtime.workflow.claude_terminal_model_access", resolve)
     registry = SessionResourceRegistry()
     spec = _spec(tmp_path)
     assert spec.os_env is not None
@@ -230,7 +230,7 @@ async def _helper_process(
 
 
 def _require_request_launcher(spec: AgentSpec, cwd: Path) -> None:
-    from omnigent.inner._bwrap_shell_request import request_launcher
+    from pantheon.inner._bwrap_shell_request import request_launcher
 
     assert spec.os_env is not None
     policy = resolve_sandbox(spec.os_env, cwd)
@@ -245,7 +245,7 @@ def _require_request_launcher(spec: AgentSpec, cwd: Path) -> None:
 async def test_real_runner_shell_requests_retire_descendants_and_keep_only_clean_helpers(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, ending: str
 ) -> None:
-    from omnigent.inner import _bwrap_request_control as request_control
+    from pantheon.inner import _bwrap_request_control as request_control
 
     spec = _spec(tmp_path, write_paths=["."])
     _require_request_launcher(spec, tmp_path)
@@ -397,12 +397,12 @@ async def test_real_runner_shell_requests_retire_descendants_and_keep_only_clean
 async def test_real_claude_sdk_requests_have_private_relays_and_parent_owned_credentials(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, backend: str
 ) -> None:
-    from omnigent.inner.claude_model_access import ClaudeModelAccess
+    from pantheon.inner.claude_model_access import ClaudeModelAccess
 
     if backend == "linux_bwrap":
-        from omnigent.inner import _bwrap_shell_request as shell_request
+        from pantheon.inner import _bwrap_shell_request as shell_request
     else:
-        from omnigent.inner import _posix_shell_request as shell_request
+        from pantheon.inner import _posix_shell_request as shell_request
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -428,12 +428,12 @@ async def test_real_claude_sdk_requests_have_private_relays_and_parent_owned_cre
     )
     monkeypatch.setenv("ANTHROPIC_API_KEY", "synthetic-parent-only-secret")
     monkeypatch.setattr(
-        "omnigent.runtime.workflow.claude_terminal_model_access", lambda *_a, **_k: access
+        "pantheon.runtime.workflow.claude_terminal_model_access", lambda *_a, **_k: access
     )
     upstream = AsyncMock(
         side_effect=AssertionError("No provider or other upstream request is allowed")
     )
-    monkeypatch.setattr("omnigent.inner.egress.proxy._open_upstream", upstream)
+    monkeypatch.setattr("pantheon.inner.egress.proxy._open_upstream", upstream)
     starts: list[_HelperProcessClient] = []
     start = _HelperProcessClient._start_locked
 
@@ -575,7 +575,7 @@ print(json.dumps({
 async def test_real_runner_shell_bounds_output_and_preserves_invalid_byte_timeouts(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: str, backend: str
 ) -> None:
-    from omnigent.inner._bounded_output import BoundedPipeCapture, CapturedOutput
+    from pantheon.inner._bounded_output import BoundedPipeCapture, CapturedOutput
 
     monkeypatch.setenv("LC_ALL", "en_US.UTF-8" if sys.platform == "darwin" else "C.UTF-8")
     spec = _spec(tmp_path, backend=backend)

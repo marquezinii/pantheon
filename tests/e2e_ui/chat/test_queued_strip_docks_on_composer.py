@@ -56,11 +56,11 @@ def test_queued_strip_attaches_to_composer(
     base_url, session_id = seeded_session
     context = browser.new_context(
         color_scheme="light",
-        record_video_dir=os.environ.get("OMNIGENT_E2E_RECORD_DIR"),
+        record_video_dir=os.environ.get("PANTHEON_E2E_RECORD_DIR"),
     )
     page = context.new_page()
     # Queue busy follow-ups instead of steering them (Always steer defaults on).
-    page.add_init_script("localStorage.setItem('omnigent:always-steer', 'false')")
+    page.add_init_script("localStorage.setItem('pantheon:always-steer', 'false')")
 
     # Every message text POSTed to the /events endpoint, in arrival order.
     # Each is acked immediately; no session.status event ever follows, so

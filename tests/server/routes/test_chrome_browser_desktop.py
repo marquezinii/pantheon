@@ -17,32 +17,32 @@ import sqlalchemy as sa
 from fastapi import FastAPI
 from pydantic import BaseModel, ValidationError
 
-from omnigent.db.utils import get_or_create_engine
-from omnigent.runner.identity import (
+from pantheon.db.utils import get_or_create_engine
+from pantheon.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.server.auth import (
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_READ,
     RESERVED_USER_PUBLIC,
 )
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.permissions import project_session_access_scope
-from omnigent.server.routes import sessions as sessions_routes
-from omnigent.server.routes._mac_chrome_input import session_takes_only_owner_input
-from omnigent.server.routes.chrome_browser_desktop import ChromeBrowserDesktopBinding
-from omnigent.server.routes.sessions import routes_browser
-from omnigent.server.routes.sessions.routes_browser import BrowserActionClaimRequest
-from omnigent.stores.conversation_store import (
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.permissions import project_session_access_scope
+from pantheon.server.routes import sessions as sessions_routes
+from pantheon.server.routes._mac_chrome_input import session_takes_only_owner_input
+from pantheon.server.routes.chrome_browser_desktop import ChromeBrowserDesktopBinding
+from pantheon.server.routes.sessions import routes_browser
+from pantheon.server.routes.sessions.routes_browser import BrowserActionClaimRequest
+from pantheon.stores.conversation_store import (
     CHROME_BROWSER_DESKTOP_DEVICE_LABEL_KEY,
     SIDE_CHAT_LABEL_KEY,
     SIDE_CHAT_SOURCE_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import recorded_statements
 from tests.server.helpers import create_test_agent
 from tests.server.integration.test_browser_action_bridge import _drain_until_action_request
@@ -267,7 +267,7 @@ async def test_no_rest_view_shows_the_chrome_browsers_labels(
     """The owner's desktop and the provenance marks are server-owned: not in a session's
     view, a session list or a child's summary, for anyone; the owner reads the binding
     through its own route."""
-    from omnigent.chrome_browser_desktop_binding import FOREIGN_INPUT_LABEL_KEY
+    from pantheon.chrome_browser_desktop_binding import FOREIGN_INPUT_LABEL_KEY
 
     permissions = SqlAlchemyPermissionStore(db_uri)
     permissions.ensure_user(_EDITOR["X-Forwarded-Email"])
@@ -300,7 +300,7 @@ async def test_no_rest_view_shows_the_chrome_browsers_labels(
 
     for view in views:
         assert view.status_code == 200, view.text
-        assert "omnigent.chrome_browser." not in view.text
+        assert "pantheon.chrome_browser." not in view.text
         assert "device-secret" not in view.text
     assert "w:kid" in views[2].text
 
@@ -327,7 +327,7 @@ async def test_a_write_accepted_from_someone_else_is_marked_whatever_the_replica
     """Another replica changes an editor's grant; this replica's short-lived access cache
     still holds the old one. Whichever the route goes by, a write it accepts is marked and
     one it refuses isn't."""
-    from omnigent.chrome_browser_desktop_binding import FOREIGN_INPUT_LABEL_KEY
+    from pantheon.chrome_browser_desktop_binding import FOREIGN_INPUT_LABEL_KEY
     from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
 
     # Another replica: its own store and cache, so its writes don't evict this one's.
@@ -370,7 +370,7 @@ async def test_a_binding_racing_a_session_delete_answers_404_and_leaves_no_label
     session_id: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.routes import chrome_browser_desktop
+    from pantheon.server.routes import chrome_browser_desktop
 
     is_session_owner = chrome_browser_desktop.is_session_owner
 
@@ -400,7 +400,7 @@ async def test_an_ownership_change_after_authorization_still_refuses_the_binding
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The reused row carries no ownership: the owner check reads the grant itself."""
-    from omnigent.server.routes import chrome_browser_desktop
+    from pantheon.server.routes import chrome_browser_desktop
 
     require_access_and_level = chrome_browser_desktop.require_access_and_level
     permissions = SqlAlchemyPermissionStore(db_uri)

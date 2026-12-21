@@ -17,7 +17,7 @@ import httpx
 import pytest
 import uvicorn
 
-from omnigent.inner.claude_gateway_shim import (
+from pantheon.inner.claude_gateway_shim import (
     ClaudeGatewayShim,
     gateway_body_transform,
     restore_thinking_display,
@@ -323,7 +323,7 @@ async def test_shim_forwards_non_opus_and_non_messages_traffic_verbatim(upstream
     [
         (
             "https://ws.cloud.databricks.com/ai-gateway/anthropic",
-            "omnigent-desktop, ug, inner",
+            "pantheon-desktop, ug, inner",
         ),
         ("https://ws.cloud.databricks.com/serving-endpoints/anthropic", "ug, inner"),
     ],
@@ -332,7 +332,7 @@ async def test_shim_forwards_non_opus_and_non_messages_traffic_verbatim(upstream
 async def test_shim_restores_gateway_attribution_after_cli_settings(
     upstream_url: str, surfaces: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_CLIENT_SURFACE", "desktop")
+    monkeypatch.setenv("PANTHEON_CLIENT_SURFACE", "desktop")
     requests: list[httpx.Request] = []
 
     def record(request: httpx.Request) -> httpx.Response:
@@ -363,7 +363,7 @@ async def test_shim_restores_gateway_attribution_after_cli_settings(
         assert str(request.url) == upstream_url + "/v1/messages"
         assert request.headers["Databricks-Custom-Client-Surfaces"] == surfaces
         assert request.headers["Databricks-Custom-Coding-Agent"] == (
-            "claude-code" if surfaces.startswith("omnigent") else "stale-agent"
+            "claude-code" if surfaces.startswith("pantheon") else "stale-agent"
         )
         assert request.headers["Authorization"] == "Bearer synthetic-key"
         assert request.headers.get_list("anthropic-beta") == ["one", "two"]
@@ -425,11 +425,11 @@ async def test_gateway_executor_routes_new_client_through_shim(monkeypatch) -> N
     """
     from claude_agent_sdk import ClaudeAgentOptions
 
-    from omnigent.inner.claude_sdk_executor import ClaudeSDKExecutor
-    from omnigent.inner.databricks_executor import DatabricksCredentials
+    from pantheon.inner.claude_sdk_executor import ClaudeSDKExecutor
+    from pantheon.inner.databricks_executor import DatabricksCredentials
 
     monkeypatch.setattr(
-        "omnigent.inner.databricks_executor._read_databrickscfg",
+        "pantheon.inner.databricks_executor._read_databrickscfg",
         lambda profile=None: DatabricksCredentials(
             host="https://example.databricks.com", token="dapi_test_token"
         ),

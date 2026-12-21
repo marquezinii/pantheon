@@ -22,28 +22,28 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.entities.session_resources import terminal_resource_id
-from omnigent.harnesses.opencode_native.app_server import (
+from pantheon.entities.session_resources import terminal_resource_id
+from pantheon.harnesses.opencode_native.app_server import (
     OpenCodeVersionError,
     check_opencode_version,
     parse_opencode_version,
 )
-from omnigent.harnesses.opencode_native.bridge import (
+from pantheon.harnesses.opencode_native.bridge import (
     OPENCODE_NATIVE_BRIDGE_ID_LABEL_KEY,
     bridge_dir_for_bridge_id,
     read_bridge_state,
 )
-from omnigent.native.native_coding_agents import OPENCODE_NATIVE_AGENT_NAME
+from pantheon.native.native_coding_agents import OPENCODE_NATIVE_AGENT_NAME
 from tests.e2e.helpers import POLL_INTERVAL_S
 
 TURN_TIMEOUT_S = 240.0
 TERMINAL_TIMEOUT_S = 90.0
-ASK_ON_OS_TOOLS = "omnigent.policies.builtins.safety.ask_on_os_tools"
+ASK_ON_OS_TOOLS = "pantheon.policies.builtins.safety.ask_on_os_tools"
 
 
 def require_opencode() -> None:
-    """Skip, or fail under ``OMNIGENT_E2E_OPENCODE_REQUIRED=1``, without a supported CLI."""
-    required = os.environ.get("OMNIGENT_E2E_OPENCODE_REQUIRED") == "1"
+    """Skip, or fail under ``PANTHEON_E2E_OPENCODE_REQUIRED=1``, without a supported CLI."""
+    required = os.environ.get("PANTHEON_E2E_OPENCODE_REQUIRED") == "1"
     binary = shutil.which("opencode")
     reason = None
     if binary is None:
@@ -279,7 +279,7 @@ class OpenCodeHost:
         """Create a fresh workspace dir with a known marker file."""
         path = self.root / f"{name}-{uuid.uuid4().hex[:8]}"
         path.mkdir(parents=True)
-        (path / "omnigent_marker.txt").write_text("marker\n")
+        (path / "pantheon_marker.txt").write_text("marker\n")
         return path
 
     def create_session(self, workspace: Path, *, model: str | None = None) -> str:

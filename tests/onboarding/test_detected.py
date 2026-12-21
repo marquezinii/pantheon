@@ -1,9 +1,9 @@
-"""Tests for omnigent.onboarding.detected — ambient → provider bridge.
+"""Tests for pantheon.onboarding.detected — ambient → provider bridge.
 
 Covers synthesizing config-shape provider entries from ambient detections,
 the read-time merge (explicit wins; detected auto-default per family), and
 the adopt set ``configure harnesses`` persists. Detections are constructed as
-real :class:`~omnigent.onboarding.ambient.DetectedProvider` objects (not
+real :class:`~pantheon.onboarding.ambient.DetectedProvider` objects (not
 mocks) so a regression in field handling surfaces here.
 """
 
@@ -11,13 +11,13 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.onboarding.ambient import DetectedProvider
-from omnigent.onboarding.detected import (
+from pantheon.onboarding.ambient import DetectedProvider
+from pantheon.onboarding.detected import (
     effective_config_with_detected,
     providers_to_adopt,
     synthesize_detected_entries,
 )
-from omnigent.onboarding.provider_config import (
+from pantheon.onboarding.provider_config import (
     ANTHROPIC_FAMILY,
     GEMINI_FAMILY,
     OPENAI_FAMILY,
@@ -68,17 +68,17 @@ def test_synthesize_env_key_anthropic(monkeypatch: pytest.MonkeyPatch) -> None:
     assert entries["anthropic"]["anthropic"]["base_url"] == "https://api.anthropic.com"
 
 
-def test_synthesize_env_key_preserves_omnigent_prefixed_source() -> None:
+def test_synthesize_env_key_preserves_pantheon_prefixed_source() -> None:
     """A prefixed detection keeps the prefixed env ref in provider config."""
     det = DetectedProvider(
         name="anthropic",
         kind="key",
         family=ANTHROPIC_FAMILY,
-        source="$OMNIGENT_ANTHROPIC_API_KEY",
+        source="$PANTHEON_ANTHROPIC_API_KEY",
     )
     entries = synthesize_detected_entries([det])
 
-    assert entries["anthropic"]["anthropic"]["api_key_ref"] == ("env:OMNIGENT_ANTHROPIC_API_KEY")
+    assert entries["anthropic"]["anthropic"]["api_key_ref"] == ("env:PANTHEON_ANTHROPIC_API_KEY")
 
 
 def test_synthesize_env_key_openrouter_uses_vendor_endpoint_and_chat_wire() -> None:
@@ -415,7 +415,7 @@ def test_cli_config_detection_wins_codex_default_over_login() -> None:
     Detection priority (config provider first) mirrors codex's own
     resolution — config.toml's default provider beats auth.json. Failure
     means an isaac-configured machine with a stray auth.json would default
-    omnigents to the ChatGPT login while plain ``codex`` uses the gateway.
+    pantheons to the ChatGPT login while plain ``codex`` uses the gateway.
     """
     merged = effective_config_with_detected({}, [_codex_config_det(), _codex_login()])
     default = default_provider_for_harness(merged, "codex")
@@ -494,7 +494,7 @@ def test_malformed_dismissed_detections_treated_as_empty() -> None:
     accidentally dismiss everything; the next dismissal write self-heals
     the key into a proper list.
     """
-    from omnigent.onboarding.detected import dismissed_detection_names
+    from pantheon.onboarding.detected import dismissed_detection_names
 
     assert dismissed_detection_names({"dismissed_detections": "oops"}) == frozenset()
     # Non-string members are ignored; string members still count.
@@ -518,12 +518,12 @@ def test_resolve_named_provider_prefers_explicit_entry_without_detection(
     Pricing calls this per usage event, so an explicit named provider must not
     trigger an Ollama socket probe or CLI subprocess on every turn.
     """
-    from omnigent.onboarding.detected import resolve_named_provider
+    from pantheon.onboarding.detected import resolve_named_provider
 
     def _no_probe() -> list[DetectedProvider]:
         raise AssertionError("explicit named provider must not run ambient detection")
 
-    monkeypatch.setattr("omnigent.onboarding.detected.detect_providers", _no_probe)
+    monkeypatch.setattr("pantheon.onboarding.detected.detect_providers", _no_probe)
     config = {
         "providers": {
             "expensive-named": {
@@ -547,10 +547,10 @@ def test_resolve_named_provider_falls_back_to_detected_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A name that only ambient detection provides still resolves, as at launch."""
-    from omnigent.onboarding.detected import resolve_named_provider
+    from pantheon.onboarding.detected import resolve_named_provider
 
     monkeypatch.setattr(
-        "omnigent.onboarding.detected.detect_providers", lambda: [_anthropic_key()]
+        "pantheon.onboarding.detected.detect_providers", lambda: [_anthropic_key()]
     )
 
     entry = resolve_named_provider("anthropic", {"providers": {}})
@@ -562,9 +562,9 @@ def test_resolve_named_provider_falls_back_to_detected_name(
 def test_resolve_named_provider_returns_none_for_unknown_name(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.onboarding.detected import resolve_named_provider
+    from pantheon.onboarding.detected import resolve_named_provider
 
-    monkeypatch.setattr("omnigent.onboarding.detected.detect_providers", list)
+    monkeypatch.setattr("pantheon.onboarding.detected.detect_providers", list)
 
     assert resolve_named_provider("no-such-provider", {"providers": {}}) is None
 
@@ -577,10 +577,10 @@ def test_resolve_named_provider_uses_local_config_under_sandbox_overlay(
     Mirrors the launch resolver's fallback so pricing and launch agree on the
     provider a session was started with.
     """
-    from omnigent.onboarding.detected import resolve_named_provider
+    from pantheon.onboarding.detected import resolve_named_provider
 
-    monkeypatch.setenv("OMNIGENT_INFERENCE_CONFIG", "/nonexistent/overlay.json")
-    monkeypatch.setattr("omnigent.onboarding.detected.detect_providers", list)
+    monkeypatch.setenv("PANTHEON_INFERENCE_CONFIG", "/nonexistent/overlay.json")
+    monkeypatch.setattr("pantheon.onboarding.detected.detect_providers", list)
     local = {
         "providers": {
             "local-named": {
@@ -589,7 +589,7 @@ def test_resolve_named_provider_uses_local_config_under_sandbox_overlay(
             }
         }
     }
-    monkeypatch.setattr("omnigent.onboarding.provider_config._load_config", lambda: local)
+    monkeypatch.setattr("pantheon.onboarding.provider_config._load_config", lambda: local)
 
     entry = resolve_named_provider("local-named", {"providers": {}})
 

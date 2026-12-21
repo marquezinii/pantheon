@@ -1,4 +1,4 @@
-# Omnigent UBI images: server (default target) + host (`--target host`).
+# Pantheon UBI images: server (default target) + host (`--target host`).
 #
 # Red Hat Universal Base Image (UBI 9) variant of the standard Dockerfile,
 # for RHEL/OpenShift environments that require UBI-compliant containers.
@@ -6,10 +6,10 @@
 #
 # Build (from repo root):
 #
-#   docker build -t omnigent-server:ubi \
+#   docker build -t pantheon-server:ubi \
 #                -f deploy/docker/Dockerfile.ubi .
 #
-#   docker build -t omnigent-host:ubi --target host \
+#   docker build -t pantheon-host:ubi --target host \
 #                -f deploy/docker/Dockerfile.ubi .
 
 ARG PYTHON_VERSION=3.12
@@ -59,10 +59,10 @@ WORKDIR /build
 COPY pyproject.toml setup.py ./
 COPY LICENSE NOTICE ./
 COPY sdks/ ./sdks/
-COPY omnigent/ ./omnigent/
+COPY pantheon/ ./pantheon/
 COPY examples/ ./examples/
-# setup.py's _bundle_scripts copies this into omnigent/resources/scripts/
-# and aborts the build when it's absent (`omnigent uninstall` needs it).
+# setup.py's _bundle_scripts copies this into pantheon/resources/scripts/
+# and aborts the build when it's absent (`pantheon uninstall` needs it).
 COPY scripts/uninstall_oss.sh ./scripts/uninstall_oss.sh
 
 RUN python -m venv /opt/venv
@@ -76,8 +76,8 @@ FROM builder AS server-builder
 
 ARG PYPI_INDEX_URL=https://pypi.org/simple
 
-COPY --from=web-builder /web/omnigent/server/static/web-ui ./omnigent/server/static/web-ui
-RUN test -f ./omnigent/server/static/web-ui/index.html \
+COPY --from=web-builder /web/pantheon/server/static/web-ui ./pantheon/server/static/web-ui
+RUN test -f ./pantheon/server/static/web-ui/index.html \
     || (echo "ERROR: SPA bundle missing after web-builder stage — check the web build." && exit 1)
 
 RUN uv pip install --no-cache-dir --index-url ${PYPI_INDEX_URL} 'psycopg[binary]>=3.1,<4'
@@ -160,7 +160,7 @@ ENV AGY_VERSION=${AGY_VERSION} \
 
 # GitHub CLI (`gh`) — the read-only "GitHub" side panel shells out to it (and
 # agents reach for it), authenticated per-user from the credential broker (see
-# omnigent/runner/github_resource.py). Not an npm package, so fetch the immutable
+# pantheon/runner/github_resource.py). Not an npm package, so fetch the immutable
 # per-arch tarball from the versioned GitHub release, verify sha256, install the
 # binary on the shared PATH, and assert the version. Mirrors the block in
 # deploy/docker/Dockerfile — keep GH_VERSION + both SHA256s in sync with it.
@@ -187,7 +187,7 @@ RUN set -eu; \
 COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder /build /build
 
-RUN echo 'export PATH="/opt/venv/bin:${PATH}"' > /etc/profile.d/omnigent-venv.sh
+RUN echo 'export PATH="/opt/venv/bin:${PATH}"' > /etc/profile.d/pantheon-venv.sh
 
 # Optional extra harness CLIs, off by default — see install-harness-cli.sh and
 # deploy/docker/README.md for names, pins, and the npm: escape hatch. Kept at
@@ -205,7 +205,7 @@ RUN if [ -n "${EXTRA_HARNESS_CLIS}" ]; then \
 # nor the uv-built venv ships bytecode and PYTHONDONTWRITEBYTECODE stops caching,
 # so every Python start (host, runner, git helper) would recompile its imports.
 RUN python -c "import compileall, os, sys; [compileall.compile_dir(path, quiet=2, workers=0) for path in sys.path if os.path.isdir(path)]" \
- && python -c "import importlib.util as u, os, sys; missing = [name for name in ('asyncio', 'httpx', 'omnigent.host.connect') if not os.path.exists(u.cache_from_source(u.find_spec(name).origin))]; sys.exit(f'no bytecode for {missing}' if missing else 0)"
+ && python -c "import importlib.util as u, os, sys; missing = [name for name in ('asyncio', 'httpx', 'pantheon.host.connect') if not os.path.exists(u.cache_from_source(u.find_spec(name).origin))]; sys.exit(f'no bytecode for {missing}' if missing else 0)"
 
 WORKDIR /root
 CMD ["sleep", "infinity"]

@@ -20,8 +20,8 @@ from sqlalchemy.dialects import mysql, postgresql, sqlite
 from sqlalchemy.exc import DBAPIError, OperationalError
 from sqlalchemy.orm import Session
 
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities import (
+from pantheon.db.utils import get_or_create_engine
+from pantheon.entities import (
     CompactionData,
     Conversation,
     ErrorData,
@@ -32,15 +32,15 @@ from omnigent.entities import (
     ReasoningData,
     ResourceEventData,
 )
-from omnigent.errors import StaleCursorError
-from omnigent.server.auth import LEVEL_READ, RESERVED_USER_LOCAL
-from omnigent.session_import import (
+from pantheon.errors import StaleCursorError
+from pantheon.server.auth import LEVEL_READ, RESERVED_USER_LOCAL
+from pantheon.session_import import (
     IMPORT_EXTERNAL_SESSION_ID_LABEL_KEY,
     IMPORT_SOURCE_LABEL_KEY,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.automatic_updates import EXPIRED_AUTOMATIC_LABEL, record_expired_automatic
-from omnigent.stores.conversation_store import (
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.automatic_updates import EXPIRED_AUTOMATIC_LABEL, record_expired_automatic
+from pantheon.stores.conversation_store import (
     PENDING_INPUT_RESPONSE_ID,
     PROJECT_IDENTITY_LABEL_KEY,
     ROLE_APPROVAL_REQUIRED_LABEL_KEY,
@@ -53,17 +53,17 @@ from omnigent.stores.conversation_store import (
     ConversationUpdateResult,
     LabelChange,
 )
-from omnigent.stores.conversation_store.activity_error import (
+from pantheon.stores.conversation_store.activity_error import (
     LATEST_ACTIVITY_ERROR_LABEL_KEY,
     LATEST_ACTIVITY_ERROR_RESPONSE_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     _MAX_EXTERNAL_ID_PROBES,
     SqlAlchemyConversationStore,
     _external_session_probe,
 )
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import is_write_statement, recorded_statements
 
 _SEARCHER = "searcher@example.com"
@@ -135,7 +135,7 @@ def test_a_label_write_requiring_its_conversation_writes_nothing_once_it_is_gone
 ) -> None:
     """Labels have no foreign key, so the plain write leaves an orphan; the required one
     refuses."""
-    from omnigent.stores.conversation_store import ConversationNotFoundError
+    from pantheon.stores.conversation_store import ConversationNotFoundError
 
     gone = conversation_store.create_conversation()
     asyncio.run(conversation_store.delete_conversation(gone.id))
@@ -317,7 +317,7 @@ def test_overlapping_run_attempts_preserve_the_last_sent_run(
     expected: str | None,
 ) -> None:
     """Separate replicas settle overlapping attempts without reviving an unsent run."""
-    from omnigent.stores.conversation_store import (
+    from pantheon.stores.conversation_store import (
         SCHEDULED_TASK_PENDING_RUN_LABEL_PREFIX,
         SCHEDULED_TASK_RUN_LABEL_KEY,
     )
@@ -345,7 +345,7 @@ def test_fork_drops_the_run_interruption_label(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
     """A fork is a new run, so the source's interrupted turn must not list it in the Inbox."""
-    from omnigent.stores.conversation_store import RUN_INTERRUPTED_AT_LABEL_KEY
+    from pantheon.stores.conversation_store import RUN_INTERRUPTED_AT_LABEL_KEY
 
     source = conversation_store.create_conversation()
     conversation_store.set_labels(source.id, {RUN_INTERRUPTED_AT_LABEL_KEY: "1700000000"})
@@ -359,7 +359,7 @@ def test_fork_drops_the_chrome_browser_desktop_binding(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
     """A fork is a new session; its owner binds it to a desktop separately."""
-    from omnigent.chrome_browser_desktop_binding import (
+    from pantheon.chrome_browser_desktop_binding import (
         CHROME_BROWSER_DESKTOP_DEVICE_LABEL_KEY,
         new_desktop_binding,
     )
@@ -379,7 +379,7 @@ def test_fork_reads_no_grants_to_decide_its_provenance(
     conversation_store: SqlAlchemyConversationStore, forked_by_owner: bool | None
 ) -> None:
     """The caller decides ownership by key; the fork never scans the source's grants."""
-    from omnigent.chrome_browser_desktop_binding import FOREIGN_INPUT_LABEL_KEY
+    from pantheon.chrome_browser_desktop_binding import FOREIGN_INPUT_LABEL_KEY
     from tests._helpers.statements import recorded_statements
 
     source = conversation_store.create_conversation()
@@ -403,7 +403,7 @@ def test_a_fork_is_tracked_only_from_a_tracked_root(
     from_child: bool,
 ) -> None:
     """A fork's history is its source tree's; it never gets a stamp of its own."""
-    from omnigent.chrome_browser_desktop_binding import PROVENANCE_TRACKED_LABEL_KEY
+    from pantheon.chrome_browser_desktop_binding import PROVENANCE_TRACKED_LABEL_KEY
 
     root = conversation_store.create_conversation(
         labels={PROVENANCE_TRACKED_LABEL_KEY: "1"} if root_tracked else None
@@ -428,7 +428,7 @@ def test_fork_drops_the_automation_run_label(
 ) -> None:
     """A fork serves no automation run, so its journal entries are not the run's,
     and the automation doesn't share the sessions it launches."""
-    from omnigent.stores.conversation_store import (
+    from pantheon.stores.conversation_store import (
         SCHEDULED_TASK_ACTIVITY_LABEL_KEY,
         SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
         SCHEDULED_TASK_LAUNCH_LABEL_KEY,
@@ -463,7 +463,7 @@ def test_fork_drops_the_automation_run_label(
 
 def test_worker_finds_its_creator_run_by_the_stored_creator_id(db_uri: str) -> None:
     """A store that names sessions by other ids still gives a worker its creator's run."""
-    from omnigent.stores.conversation_store import (
+    from pantheon.stores.conversation_store import (
         CREATED_BY_SESSION_LABEL_KEY,
         SCHEDULED_TASK_ORIGIN_LABEL_KEY,
     )
@@ -498,7 +498,7 @@ def test_fork_drops_sandbox_repo_label(
     sandbox would get the source's repo re-cloned into it on the first
     relaunch; the host id routes requests to the source's host, while the fork
     launches its own. The fork's own launch re-stamps whatever it resolves."""
-    from omnigent.server.managed_hosts import MANAGED_REPO_LABEL_KEY, REQUESTED_HOST_ID_LABEL_KEY
+    from pantheon.server.managed_hosts import MANAGED_REPO_LABEL_KEY, REQUESTED_HOST_ID_LABEL_KEY
 
     source = conversation_store.create_conversation()
     conversation_store.set_labels(
@@ -522,7 +522,7 @@ def test_fork_drops_the_automation_source_label(
 ) -> None:
     """Deleting a session deletes the automation its label names, so a fork of an
     automation's copy must not name that automation too."""
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_SOURCE_LABEL_KEY
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_SOURCE_LABEL_KEY
 
     source = conversation_store.create_conversation()
     conversation_store.set_labels(
@@ -542,7 +542,7 @@ def test_fork_of_a_closed_child_is_open(
 ) -> None:
     """Forking a closed child (a stopped side chat, a closed sub-agent) is how
     the user continues it, so the fork must not inherit the seal."""
-    from omnigent.util.session_lifecycle import CLOSED_LABEL_KEY, is_session_closed
+    from pantheon.util.session_lifecycle import CLOSED_LABEL_KEY, is_session_closed
 
     parent = conversation_store.create_conversation()
     child = conversation_store.create_conversation(
@@ -568,11 +568,11 @@ def test_fork_of_a_closed_child_is_open(
 def test_fork_drops_per_repo_sandbox_labels(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
-    """The per-repo family (``omnigent.sandbox.repo.<index>``) is dropped by
+    """The per-repo family (``pantheon.sandbox.repo.<index>``) is dropped by
     prefix on a fork, for the same reason as the legacy single label: the fork's
     own launch re-stamps whatever it resolves, so inheriting the source's would
     re-clone them even into a fork that asked for an empty sandbox."""
-    from omnigent.server.managed_hosts import MANAGED_REPO_LABEL_KEY
+    from pantheon.server.managed_hosts import MANAGED_REPO_LABEL_KEY
 
     source = conversation_store.create_conversation()
     conversation_store.set_labels(
@@ -597,7 +597,7 @@ def test_fork_drops_per_user_pin_and_mute_labels(
     mutes: no user's per-user key rides along (those keys have a dynamic
     suffix, so a prefix drop is required). Nor a user's running ``/loop``, whose
     timer stays with the source, nor the mark that the source was superseded."""
-    from omnigent.stores.conversation_store import (
+    from pantheon.stores.conversation_store import (
         LOOP_TIMER_LABEL_KEY,
         LOOP_TIMER_SUPERSEDED_LABEL_KEY,
         muted_label_key,
@@ -629,9 +629,9 @@ def test_fork_drops_per_user_pin_and_mute_labels(
 
 def test_side_chats_page_by_parent_in_id_order(tmp_path: Path) -> None:
     """A parent's side chats, generic and Codex, page in id order and nothing else is listed."""
-    # Split databases: the listing must read only the Omnigent side.
+    # Split databases: the listing must read only the Pantheon side.
     store = SqlAlchemyConversationStore(
-        f"sqlite:///{tmp_path}/omnigent.db", f"sqlite:///{tmp_path}/conversations.db"
+        f"sqlite:///{tmp_path}/pantheon.db", f"sqlite:///{tmp_path}/conversations.db"
     )
     parent = store.create_conversation()
     generic = [store.create_conversation(side_chat_parent_id=parent.id) for _ in range(2)]
@@ -640,7 +640,7 @@ def test_side_chats_page_by_parent_in_id_order(tmp_path: Path) -> None:
     )
     store.create_conversation(side_chat_parent_id=store.create_conversation().id)
     store.create_conversation(kind="sub_agent", parent_conversation_id=parent.id)
-    store.set_labels(codex.id, {"omnigent.closed": "true"})
+    store.set_labels(codex.id, {"pantheon.closed": "true"})
 
     queries = []
 
@@ -710,7 +710,7 @@ def test_create_persists_initial_labels_and_overrides(
     """Create returns the initial session state without a follow-up update."""
     created = conversation_store.create_conversation(
         labels={
-            "omnigent.ui": "terminal",
+            "pantheon.ui": "terminal",
             "custom": "value",
             "long": "x" * 257,
         },
@@ -722,7 +722,7 @@ def test_create_persists_initial_labels_and_overrides(
     )
 
     assert created.labels == {
-        "omnigent.ui": "terminal",
+        "pantheon.ui": "terminal",
         "custom": "value",
         "long": "x" * 256,
     }
@@ -744,7 +744,7 @@ def test_create_persists_initial_labels_and_overrides(
 
 def test_create_with_existing_caller_supplied_id_raises(db_uri: str) -> None:
     """A stable caller id turns a retry from another store into a typed conflict."""
-    from omnigent.stores.conversation_store import ConversationAlreadyExistsError
+    from pantheon.stores.conversation_store import ConversationAlreadyExistsError
 
     conversation_id = "a" * 32
     first_store = SqlAlchemyConversationStore(db_uri)
@@ -758,7 +758,7 @@ def test_create_with_existing_caller_supplied_id_raises(db_uri: str) -> None:
 
 def test_create_retries_metadata_phase_after_conversation_commit(tmp_path: Path) -> None:
     """A metadata 40001 replays only that phase after the AP row commits."""
-    from omnigent.db.db_models import SqlConversation, SqlConversationMetadata
+    from pantheon.db.db_models import SqlConversation, SqlConversationMetadata
 
     conversation_id = "b" * 32
     metadata_uri = f"sqlite:///{tmp_path / 'metadata.db'}"
@@ -821,7 +821,7 @@ def test_get_conversations_bulk(
     b = conversation_store.create_conversation(title="beta")
     # Label only one row to prove labels are joined per-id, not smeared
     # across the batch or dropped for the unlabeled row.
-    conversation_store.set_labels(a.id, {"omnigent.ui": "terminal"})
+    conversation_store.set_labels(a.id, {"pantheon.ui": "terminal"})
 
     result = conversation_store.get_conversations([a.id, b.id, "5eca720dc2bc6cdc3a99028d7bd0f917"])
 
@@ -832,7 +832,7 @@ def test_get_conversations_bulk(
     assert result[a.id].title == "alpha"
     assert result[b.id].title == "beta"
     # Labels are attached to the row they belong to and only that row.
-    assert result[a.id].labels == {"omnigent.ui": "terminal"}
+    assert result[a.id].labels == {"pantheon.ui": "terminal"}
     assert result[b.id].labels == {}
 
     conversation_store.set_labels(
@@ -846,15 +846,15 @@ def test_get_conversations_bulk(
 
     event.listen(conversation_store._conv_engine, "before_cursor_execute", capture)
     try:
-        projected = conversation_store.get_conversations([a.id, b.id], label_keys=("omnigent.ui",))
+        projected = conversation_store.get_conversations([a.id, b.id], label_keys=("pantheon.ui",))
     finally:
         event.remove(conversation_store._conv_engine, "before_cursor_execute", capture)
-    assert projected[a.id].labels == {"omnigent.ui": "terminal"}
+    assert projected[a.id].labels == {"pantheon.ui": "terminal"}
     assert projected[b.id].labels == {}
     assert len(queries) == 1
     statement, parameters = queries[0]
     assert "conversation_labels.key IN" in statement.replace('"', "").replace("`", "")
-    assert "omnigent.ui" in (parameters.values() if isinstance(parameters, dict) else parameters)
+    assert "pantheon.ui" in (parameters.values() if isinstance(parameters, dict) else parameters)
     if conversation_store._conv_engine.dialect.name == "sqlite":
         with conversation_store._conv_engine.connect() as connection:
             plan = str(
@@ -876,7 +876,7 @@ def test_bulk_label_read_selects_conversation_ids_without_a_row_processor() -> N
     """The id is hex-encoded once per conversation, so no Python callback runs per label row."""
     from sqlalchemy.dialects import mysql
 
-    from omnigent.stores.conversation_store.sqlalchemy_store import _SELECT_BULK_LABELS
+    from pantheon.stores.conversation_store.sqlalchemy_store import _SELECT_BULK_LABELS
 
     dialect = mysql.dialect()
     id_type = _SELECT_BULK_LABELS.selected_columns[0].type
@@ -904,7 +904,7 @@ def test_get_session_activity(
     conversation_store.set_blocked_on(a.id, "permission prompt")
     conversation_store.touch_runner_liveness(["runner_activity"], 1_800_000_000)
     conversation_store.set_labels(
-        a.id, {"omnigent.ui": "terminal", SCHEDULED_TASK_RUN_LABEL_KEY: "run_current"}
+        a.id, {"pantheon.ui": "terminal", SCHEDULED_TASK_RUN_LABEL_KEY: "run_current"}
     )
     conversation_store.set_session_usage(a.id, {"total_cost_usd": cost})
     child = conversation_store.create_conversation(
@@ -1075,7 +1075,7 @@ def test_latest_message_items_query_omits_search_text(
     ``search_text`` differs from its visible text and asserts the returned item
     still carries the visible text, proving the preview reads ``data``.
     """
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         _latest_message_items_query,
     )
 
@@ -1311,7 +1311,7 @@ def test_update_conversation_with_changes_skips_write_for_identical_values(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
     """Resending current values writes nothing; a real change still writes and stamps."""
-    from omnigent.db.db_models import SqlConversation
+    from pantheon.db.db_models import SqlConversation
 
     conv = conversation_store.create_conversation(labels={"existing": "kept"})
     settings: dict[str, Any] = {
@@ -1503,7 +1503,7 @@ def test_update_archived_bumps_updated_at(
 
     # Pin the clock past created_at so the new updated_at is unambiguous.
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch",
+        "pantheon.stores.conversation_store.sqlalchemy_store.now_epoch",
         lambda: created_at + 100,
     )
     updated = conversation_store.update_conversation(conv.id, archived=True)
@@ -1556,7 +1556,7 @@ def test_agent_output_append_reads_conversation_and_run_labels_with_the_lock(
 ) -> None:
     """Agent output reads the row and run labels with the lock, still latches activity,
     and ends a run interruption."""
-    from omnigent.stores.conversation_store import (
+    from pantheon.stores.conversation_store import (
         RUN_INTERRUPTED_AT_LABEL_KEY,
         SCHEDULED_TASK_ACTIVITY_LABEL_KEY,
         SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
@@ -1603,8 +1603,8 @@ def test_agent_output_append_keeps_a_newer_run_interruption(
     """Output ends only the interruption it read, not one committed after that read."""
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlConversationLabel
-    from omnigent.stores.conversation_store import RUN_INTERRUPTED_AT_LABEL_KEY
+    from pantheon.db.db_models import SqlConversationLabel
+    from pantheon.stores.conversation_store import RUN_INTERRUPTED_AT_LABEL_KEY
 
     conversation = conversation_store.create_conversation()
     conversation_store.set_labels(conversation.id, {RUN_INTERRUPTED_AT_LABEL_KEY: "1700000000"})
@@ -1644,7 +1644,7 @@ def test_user_message_append_keeps_run_interruption(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
     """Only agent output shows an interrupted run continued; a queued user message doesn't."""
-    from omnigent.stores.conversation_store import RUN_INTERRUPTED_AT_LABEL_KEY
+    from pantheon.stores.conversation_store import RUN_INTERRUPTED_AT_LABEL_KEY
 
     conversation = conversation_store.create_conversation()
     conversation_store.set_labels(conversation.id, {RUN_INTERRUPTED_AT_LABEL_KEY: "1700000000"})
@@ -1777,7 +1777,7 @@ def test_append_retry_reuses_prepared_id_and_encoded_payload(
 
     from sqlalchemy.exc import DBAPIError
 
-    from omnigent.session_recovery import RECOVERY_PROMPT, SessionRecovery
+    from pantheon.session_recovery import RECOVERY_PROMPT, SessionRecovery
 
     class SerializationFailure(Exception):
         sqlstate = "40001"
@@ -1816,7 +1816,7 @@ def test_append_retry_reuses_prepared_id_and_encoded_payload(
         return item_id
 
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.generate_item_id",
+        "pantheon.stores.conversation_store.sqlalchemy_store.generate_item_id",
         generate_id,
     )
     store = RecordingStore(db_uri)
@@ -2085,9 +2085,9 @@ def test_position_not_enforced_by_db(
     code catches a position IntegrityError. This documents that raw
     duplicate-position inserts are accepted at the DB level.
     """
-    from omnigent.db.db_models import SqlConversationItem
-    from omnigent.db.enum_codecs import encode_item_status, encode_item_type
-    from omnigent.db.utils import generate_item_id
+    from pantheon.db.db_models import SqlConversationItem
+    from pantheon.db.enum_codecs import encode_item_status, encode_item_type
+    from pantheon.db.utils import generate_item_id
 
     conv = conversation_store.create_conversation()
     conversation_store.append(
@@ -2481,7 +2481,7 @@ def test_list_items_cursor_scoped_to_conversation(
     items"), and must never silently use the other conversation's
     position as a cutoff.
     """
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     conv = conversation_store.create_conversation()
     other = conversation_store.create_conversation()
@@ -2563,7 +2563,7 @@ def test_list_items_large_page_reads_in_bounded_statements(
     bounded per-statement reads, while the returned page stays identical:
     complete, ordered, and correctly flagged ``has_more``.
     """
-    from omnigent.db.db_models import SqlConversationItem
+    from pantheon.db.db_models import SqlConversationItem
 
     conv = conversation_store.create_conversation()
     items = _append_n_messages(conversation_store, conv.id, 550)
@@ -2663,7 +2663,7 @@ def test_search(
     conversation_store: SqlAlchemyConversationStore = request.getfixturevalue(store_fixture)
     if force_fallback:
         monkeypatch.setattr(
-            "omnigent.stores.conversation_store.sqlalchemy_store._supports_fts5",
+            "pantheon.stores.conversation_store.sqlalchemy_store._supports_fts5",
             lambda _dialect: False,
         )
     conv = conversation_store.create_conversation()
@@ -3374,8 +3374,8 @@ async def test_delete_serializes_with_startup_failure_labels(
     """A failure writer racing label cleanup must find the conversation deleted."""
     from sqlalchemy import func, select
 
-    from omnigent.db.db_models import SqlConversationLabel
-    from omnigent.stores.conversation_store import ConversationNotFoundError
+    from pantheon.db.db_models import SqlConversationLabel
+    from pantheon.stores.conversation_store import ConversationNotFoundError
 
     store = conversation_store
     root = store.create_conversation(labels={"kept-until-delete": "yes"})
@@ -3485,8 +3485,8 @@ async def test_delete_conversation_scopes_policy_cleanup(
     """Session deletion constrains policy scope so it seeks ix_policies_scope_session."""
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlPolicy
-    from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+    from pantheon.db.db_models import SqlPolicy
+    from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
 
     doomed = conversation_store.create_conversation(title="doomed")
     kept = conversation_store.create_conversation(title="kept")
@@ -3647,7 +3647,7 @@ def test_list_items_type_filter_returns_only_matching_type(
     list_items(type=...) returns only items of the specified type,
     while list_items() without a filter returns all types.
     """
-    from omnigent.entities import CompactionData
+    from pantheon.entities import CompactionData
 
     conv = conversation_store.create_conversation()
 
@@ -3723,7 +3723,7 @@ def test_list_items_type_filter_with_order_and_limit(
     list_items(type="compaction", order="desc", limit=1) returns only
     the most recently appended compaction item.
     """
-    from omnigent.entities import CompactionData
+    from pantheon.entities import CompactionData
 
     conv = conversation_store.create_conversation()
 
@@ -3918,7 +3918,7 @@ def test_append_bumps_updated_at(
     Appending items to a conversation advances updated_at
     to the current time.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     # Freeze time at creation
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
@@ -3964,7 +3964,7 @@ def test_resource_event_only_append_preserves_updated_at(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Operational resource cleanup must not look like new conversation activity."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
     conv = conversation_store.create_conversation()
@@ -3986,7 +3986,7 @@ def test_mixed_resource_and_message_append_bumps_updated_at(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A mixed batch remains real activity when it contains a new message."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
     conv = conversation_store.create_conversation()
@@ -4009,7 +4009,7 @@ def test_resource_event_with_duplicate_message_preserves_updated_at(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A resource event plus a deduplicated message contains no new activity."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
     conv = conversation_store.create_conversation()
@@ -4038,7 +4038,7 @@ def test_update_title_bumps_updated_at(
     """
     Updating the title of a conversation advances updated_at.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
     conv = conversation_store.create_conversation()
@@ -4069,7 +4069,7 @@ def test_runner_host_rebind_does_not_bump_updated_at(
     last-seen baseline, so a rebind that stamped ``now`` would flag a
     long-quiet conversation as unread with nothing new to read.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     host_id = "292dfcdf8a31f1319b469f4fa179ac6b"
     _register_host(db_uri, host_id)
@@ -4109,7 +4109,7 @@ def test_list_conversations_sort_by_updated_at(
     Sorting by updated_at returns conversations in order of
     last activity, not creation order.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     # Create conv_a at t=100, conv_b at t=200
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 100)
@@ -4163,7 +4163,7 @@ def test_list_conversations_sort_by_updated_at_with_pagination(
     Cursor-based pagination works correctly when sorting
     by updated_at.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     # Create 3 conversations with distinct updated_at values
     ids = []
@@ -4242,7 +4242,7 @@ def test_create_duplicate_title_under_same_parent_raises(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
     """The app-level ``(parent, title)`` check rejects sibling duplicates."""
-    from omnigent.stores.conversation_store import NameAlreadyExistsError
+    from pantheon.stores.conversation_store import NameAlreadyExistsError
 
     parent = conversation_store.create_conversation()
     conversation_store.create_conversation(
@@ -4429,7 +4429,7 @@ def test_list_child_conversation_ids_by_parent_groups_direct_subagents(
 def test_project_conversation_id_pages_keep_scope_and_resume_removed_members(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     project = uuid.uuid4().hex
     root = conversation_store.create_conversation(project_id=project)
@@ -4549,7 +4549,7 @@ def test_list_conversations_filtered_by_agent_id_returns_matching_only(
     agent_store: SqlAlchemyAgentStore,
 ) -> None:
     """
-    Powers Omnigent mode ``--continue`` (resume the most-recent
+    Powers Pantheon mode ``--continue`` (resume the most-recent
     conversation for *this agent*). Two agents, three
     conversations: agent_alpha owns convs 1+2, agent_beta
     owns conv 3. Filtering by agent_alpha returns exactly the
@@ -4700,7 +4700,7 @@ def test_list_conversations_filter_orders_by_sort_by(
     :param agent_store: The agent store fixture.
     :param monkeypatch: Pytest monkeypatch for time control.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     alpha = agent_store.create(
         agent_id="56d6facd8237c8523d783d591fa43baa",
@@ -4803,7 +4803,7 @@ def test_replace_runner_id_allows_internal_non_session_conversation(
 def test_list_runner_session_statuses_pages(
     conversation_store: SqlAlchemyConversationStore, limit: int
 ) -> None:
-    from omnigent.db.db_models import (
+    from pantheon.db.db_models import (
         SqlConversationMetadata,
         current_workspace_id,
         workspace_scope,
@@ -4851,12 +4851,12 @@ def test_settle_intentionally_stopped_session_requires_current_runner(
     conversation_store: SqlAlchemyConversationStore,
     status: str | None,
 ) -> None:
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     conv = conversation_store.create_conversation(runner_id="runner-stopped")
     if status is not None:
         conversation_store.set_session_live_status(conv.id, status)
-    conversation_store.set_labels(conv.id, {"omnigent.last_task_error_code": "preserved"})
+    conversation_store.set_labels(conv.id, {"pantheon.last_task_error_code": "preserved"})
     before = conversation_store.get_conversation(conv.id)
     with workspace_scope(424242):
         assert not conversation_store.settle_intentionally_stopped_session(
@@ -4876,7 +4876,7 @@ def test_settle_intentionally_stopped_session_requires_current_runner(
 def test_intentional_stop_preserves_unknown_live_status(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
-    from omnigent.db.db_models import SqlConversationMetadata, current_workspace_id
+    from pantheon.db.db_models import SqlConversationMetadata, current_workspace_id
 
     conv = conversation_store.create_conversation(runner_id="runner-stopped")
     metadata_key = (current_workspace_id(), conv.id)
@@ -4930,7 +4930,7 @@ def test_runner_session_status_page_uses_runner_index(
 def test_runner_host_lookup_is_bounded(
     conversation_store: SqlAlchemyConversationStore, host_count: int, sessions_per_host: int
 ) -> None:
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     hosts = [f"{value:032x}" for value in range(1, host_count + 1)]
     for host_id in [None, *hosts]:
@@ -4973,8 +4973,8 @@ def test_runner_host_lookup_is_bounded(
 def test_list_host_ids_for_runner_reads_metadata_only(
     conversation_store: SqlAlchemyConversationStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.db.db_models import workspace_scope
-    from omnigent.stores.conversation_store import sqlalchemy_store
+    from pantheon.db.db_models import workspace_scope
+    from pantheon.stores.conversation_store import sqlalchemy_store
 
     session_ids = sorted(
         conversation_store.create_conversation(runner_id="runner-target").id for _ in range(5)
@@ -5016,7 +5016,7 @@ def test_list_host_ids_for_runner_reads_metadata_only(
     assert conversation_store.list_host_ids_for_runner("runner-missing") == set()
     assert len(queries) == 3, queries
     for statement, _ in queries:
-        assert "omnigent_conversation_metadata" in statement, statement
+        assert "pantheon_conversation_metadata" in statement, statement
         assert "LIMIT" in statement, statement
         assert not re.search(r"\b(conversations|conversation_labels)\b", statement), statement
     if conversation_store._engine.dialect.name == "sqlite":
@@ -5036,7 +5036,7 @@ def test_list_host_ids_for_runner_reads_metadata_only(
 def test_runner_host_lookup_fails_closed_at_safety_budget(conversation_store, row_count):
     from sqlalchemy import func, insert, select
 
-    from omnigent.db.db_models import SqlConversationMetadata, current_workspace_id
+    from pantheon.db.db_models import SqlConversationMetadata, current_workspace_id
 
     host_id = "a" * 32
     with conversation_store._session_immediate("seed_runner_lookup_budget") as session:
@@ -5061,7 +5061,7 @@ def test_runner_host_lookup_fails_closed_at_safety_budget(conversation_store, ro
     writes = []
 
     def capture(_conn, cursor, statement, _params, _context, _executemany):
-        if statement.lstrip().upper().startswith("UPDATE omnigent_conversation_metadata".upper()):
+        if statement.lstrip().upper().startswith("UPDATE pantheon_conversation_metadata".upper()):
             writes.append(cursor.rowcount)
 
     event.listen(conversation_store._engine, "after_cursor_execute", capture)
@@ -5090,7 +5090,7 @@ def test_runner_host_lookup_fails_closed_at_safety_budget(conversation_store, ro
 def test_runner_host_lookup_retains_snapshot_during_rotation(conversation_store):
     from sqlalchemy import insert, update
 
-    from omnigent.db.db_models import SqlConversationMetadata, current_workspace_id
+    from pantheon.db.db_models import SqlConversationMetadata, current_workspace_id
 
     host_id = "a" * 32
     replacement_id, source_id = "0" * 32, "f" * 32
@@ -5199,8 +5199,8 @@ def test_list_conversations_by_runner_id_hydrates_labels(
     conversation_store.set_labels(
         bound.id,
         {
-            "omnigent.fork.carry_history": "1",
-            "omnigent.fork.source_external_session_id": "src-claude-sid",
+            "pantheon.fork.carry_history": "1",
+            "pantheon.fork.source_external_session_id": "src-claude-sid",
         },
     )
 
@@ -5208,8 +5208,8 @@ def test_list_conversations_by_runner_id_hydrates_labels(
 
     assert [c.id for c in result] == [bound.id]
     assert result[0].labels == {
-        "omnigent.fork.carry_history": "1",
-        "omnigent.fork.source_external_session_id": "src-claude-sid",
+        "pantheon.fork.carry_history": "1",
+        "pantheon.fork.source_external_session_id": "src-claude-sid",
     }
 
 
@@ -5251,7 +5251,7 @@ def test_reassign_runner_with_host_copies_trusted_binding(
     def capture(_connection, _cursor, statement, parameters, _context, _executemany):
         if (
             statement.lstrip().upper().startswith("SELECT")
-            and "omnigent_conversation_metadata.runner_id =" in statement
+            and "pantheon_conversation_metadata.runner_id =" in statement
         ):
             queries.append((statement, parameters))
 
@@ -5334,7 +5334,7 @@ def test_reassign_runner_with_host_rejects_stale_expected_runner(
 def test_runner_transfer_bounds_residual_host_filter(conversation_store, db_uri, operation):
     from sqlalchemy import insert
 
-    from omnigent.db.db_models import SqlConversationMetadata
+    from pantheon.db.db_models import SqlConversationMetadata
 
     store = conversation_store
     host_id, runner_id = "a" * 32, "runner-with-hostless-history"
@@ -5389,7 +5389,7 @@ def test_reassign_runner_with_host_concurrent_detaches_keep_one_direct_binding(
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
 
-    from omnigent.db.db_models import current_workspace_id, workspace_scope
+    from pantheon.db.db_models import current_workspace_id, workspace_scope
 
     store = conversation_store
     host_id, runner_id = "a" * 32, "runner-shared"
@@ -5552,7 +5552,7 @@ def test_set_host_id_missing_conversation_raises(
     If it silently succeeds, the guard clause is missing and a
     stale host_id could be written to a phantom row.
     """
-    from omnigent.stores.conversation_store import ConversationNotFoundError
+    from pantheon.stores.conversation_store import ConversationNotFoundError
 
     with pytest.raises(ConversationNotFoundError):
         conversation_store.set_host_id(
@@ -5687,7 +5687,7 @@ def test_clear_host_binding_missing_conversation_raises(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
     """clear_host_binding raises for an unknown conversation id."""
-    from omnigent.stores.conversation_store import ConversationNotFoundError
+    from pantheon.stores.conversation_store import ConversationNotFoundError
 
     with pytest.raises(ConversationNotFoundError):
         conversation_store.clear_host_binding("ad563e906854634c49e1a6fd2fbb31d4")
@@ -5902,7 +5902,7 @@ def test_create_session_with_agent_top_level_unchanged(
     Verify the no-parent path still creates a top-level default row.
 
     The parent support must not disturb the existing multipart create
-    contract (CLI ``omnigent run`` sessions): kind stays "default",
+    contract (CLI ``pantheon run`` sessions): kind stays "default",
     no parent link, and the row roots its own tree.
     """
     created = conversation_store.create_session_with_agent(
@@ -5931,7 +5931,7 @@ def test_create_session_with_agent_missing_parent_fails_loud(
     must fail loud so no half-linked child row (and no orphaned agent
     row) is committed.
     """
-    from omnigent.stores.conversation_store import ConversationNotFoundError
+    from pantheon.stores.conversation_store import ConversationNotFoundError
 
     with pytest.raises(ConversationNotFoundError):
         conversation_store.create_session_with_agent(
@@ -6372,7 +6372,7 @@ def test_find_conversation_by_external_session_id_returns_earliest(
     fall back to the (random) id order; pin distinct stamps to assert the
     created_at ordering itself.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
     first = conversation_store.create_conversation(title="first")
@@ -6428,7 +6428,7 @@ def test_set_external_session_id_missing_conversation_raises(
     routes translate this into a 404, so silently no-oping here would
     let the route return 200 for a write that never happened.
     """
-    from omnigent.stores.conversation_store import ConversationNotFoundError
+    from pantheon.stores.conversation_store import ConversationNotFoundError
 
     with pytest.raises(ConversationNotFoundError):
         conversation_store.set_external_session_id(
@@ -6526,10 +6526,10 @@ def test_fork_marks_source_workspace_failures_as_notices(
         workspace="/missing-workspace", host_id=host_id, runner_id="source-runner"
     )
     source_labels = {
-        "omnigent.last_task_error_code": last_error_code,
-        "omnigent.last_task_error_message": "Source launch failed",
-        "omnigent.last_task_error_item_id": "source-error",
-        "omnigent.last_task_error_title": "Source failure",
+        "pantheon.last_task_error_code": last_error_code,
+        "pantheon.last_task_error_message": "Source launch failed",
+        "pantheon.last_task_error_item_id": "source-error",
+        "pantheon.last_task_error_title": "Source failure",
         "kept": "yes",
     }
     conversation_store.set_labels(source.id, source_labels)
@@ -6567,7 +6567,7 @@ def test_fork_marks_source_workspace_failures_as_notices(
     assert fork.workspace is None and fork.host_id is None and fork.runner_id is None
     assert fork.labels["kept"] == "yes"
     if last_error_code == "workspace_missing":
-        assert not any(key.startswith("omnigent.last_task_error_") for key in fork.labels)
+        assert not any(key.startswith("pantheon.last_task_error_") for key in fork.labels)
     else:
         assert all(fork.labels[key] == value for key, value in source_labels.items())
     fork_items = conversation_store.list_items(fork.id).data
@@ -6862,8 +6862,8 @@ def test_fork_batches_item_inserts(
     workspace_id: int,
 ) -> None:
     """Copied rows must ride chunked multi-row INSERTs, never one statement per row."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
-    from omnigent.db.db_models import SqlConversationItem, workspace_scope
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
+    from pantheon.db.db_models import SqlConversationItem, workspace_scope
 
     dialect_name = conversation_store._conv_engine.dialect.name
     column_count = len(SqlConversationItem.__table__.columns)
@@ -6942,7 +6942,7 @@ def test_fork_streams_history_read_only_under_mysqlclient(
     driver: str,
 ) -> None:
     """Only mysqlclient's fork history read opts into a streaming cursor."""
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     @contextmanager
     def recorded_history_reads() -> Iterator[list[bool]]:
@@ -6988,8 +6988,8 @@ def test_fork_streams_history_read_only_under_mysqlclient(
 
 def test_bulk_insert_bind_budget_per_dialect() -> None:
     """The bind budget tracks the dialect's per-query ceiling."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
-    from omnigent.db.db_models import SqlConversationItem
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
+    from pantheon.db.db_models import SqlConversationItem
 
     columns = len(SqlConversationItem.__table__.columns)
     # Cloudflare D1 caps a query at 100 bound parameters: a 10-column table
@@ -7003,7 +7003,7 @@ def test_bulk_insert_bind_budget_per_dialect() -> None:
 
 def test_estimated_row_bytes_counts_every_bound_value_and_escaping() -> None:
     """The row estimate covers all bound columns, UTF-8 growth and escaping."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     overhead = store_mod._BULK_VALUE_OVERHEAD_BYTES
     headroom = store_mod._BULK_VALUE_ESCAPE_HEADROOM
@@ -7050,7 +7050,7 @@ def test_bulk_insert_budget_bytes_dialect_aware() -> None:
         def execute(self, statement):
             raise AssertionError(f"non-MySQL dialect must not run queries: {statement}")
 
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     # The budget must follow this connection's max_allowed_packet, not a
     # compiled-in server default, reading it once per fork.
@@ -7076,8 +7076,8 @@ def test_fork_item_chunks_respect_byte_budget(
     larger than the budget goes in a statement of its own and the copy
     stays intact."""
 
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
-    from omnigent.db.db_models import SqlConversationItem
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
+    from pantheon.db.db_models import SqlConversationItem
 
     column_count = len(SqlConversationItem.__table__.columns)
     bind_rows = store_mod._bulk_insert_max_rows(
@@ -7169,8 +7169,8 @@ def test_fork_chunk_failure_rolls_back_partial_copy(
     already be on the wire when a later one fails; the whole copy rides the
     single fork transaction, so nothing may survive the failure.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
-    from omnigent.db.db_models import SqlConversationItem
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
+    from pantheon.db.db_models import SqlConversationItem
 
     columns = len(SqlConversationItem.__table__.columns)
     # Force small chunks: 5 items copy as 2+2+1, so the second statement
@@ -7229,7 +7229,7 @@ def test_fork_conversation_preserves_item_timestamps(
     up_to_response_id: str | None,
 ) -> None:
     """Copied history keeps its timing; the fork and new items use the current time."""
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     current_time = 1000
     monkeypatch.setattr(store_mod, "now_epoch", lambda: current_time)
@@ -7795,16 +7795,16 @@ def test_fork_conversation_drops_instance_scoped_labels(
     conversation_store.set_labels(
         source.id,
         {
-            "omnigent.claude_native.bridge_id": source.id,
-            "omnigent.codex_native.bridge_id": source.id,
-            "omnigent.last_context_tokens": "39903",
-            "omnigent.last_context_window": "1000000",
+            "pantheon.claude_native.bridge_id": source.id,
+            "pantheon.codex_native.bridge_id": source.id,
+            "pantheon.last_context_tokens": "39903",
+            "pantheon.last_context_window": "1000000",
             # The dangerous bypass opt-in must NOT ride into the fork.
-            "omnigent.codex_native.bypass_sandbox": "1",
+            "pantheon.codex_native.bypass_sandbox": "1",
             # Creation origin belongs to the source, not the fork.
-            "omnigent.created_by_session_id": "original-manager",
+            "pantheon.created_by_session_id": "original-manager",
             # An ordinary, non-instance label that SHOULD carry over.
-            "omnigent.wrapper": "claude-code-native-ui",
+            "pantheon.wrapper": "claude-code-native-ui",
         },
     )
 
@@ -7814,7 +7814,7 @@ def test_fork_conversation_drops_instance_scoped_labels(
     # source's per-instance state. A bridge-id here would re-introduce
     # the cross-bridge bug; the metrics would show the source's stale
     # usage.
-    assert fork.labels == {"omnigent.wrapper": "claude-code-native-ui"}, (
+    assert fork.labels == {"pantheon.wrapper": "claude-code-native-ui"}, (
         f"Fork must drop instance-scoped labels, kept {fork.labels!r}"
     )
     assert fork.session_todos == []
@@ -7838,18 +7838,18 @@ def test_fork_extra_labels_rearm_bypass_over_the_always_drop(
         bundle_location="c1a2b3c4d5e6f7081920314253647586/fakehash",
     )
     source = conversation_store.create_conversation(agent_id="c1a2b3c4d5e6f7081920314253647586")
-    conversation_store.set_labels(source.id, {"omnigent.codex_native.bypass_sandbox": "1"})
+    conversation_store.set_labels(source.id, {"pantheon.codex_native.bypass_sandbox": "1"})
 
     # Same-agent fork WITHOUT the opt-in: the source's label is dropped.
     plain = conversation_store.fork_conversation(source.id)
-    assert "omnigent.codex_native.bypass_sandbox" not in plain.labels
+    assert "pantheon.codex_native.bypass_sandbox" not in plain.labels
 
     # WITH the opt-in via extra_labels: armed on the fork despite the drop.
     armed = conversation_store.fork_conversation(
         source.id,
-        extra_labels={"omnigent.codex_native.bypass_sandbox": "1"},
+        extra_labels={"pantheon.codex_native.bypass_sandbox": "1"},
     )
-    assert armed.labels.get("omnigent.codex_native.bypass_sandbox") == "1", (
+    assert armed.labels.get("pantheon.codex_native.bypass_sandbox") == "1", (
         f"extra_labels must re-arm bypass over the always-drop, got {armed.labels!r}"
     )
 
@@ -7864,7 +7864,7 @@ def test_fork_conversation_stamps_source_external_session_id(
     NULL.
 
     A native harness launching the clone uses
-    ``omnigent.fork.source_external_session_id`` to resume + branch the
+    ``pantheon.fork.source_external_session_id`` to resume + branch the
     source's local transcript (Claude Code ``--fork-session``), so the
     clone opens with prior history. The clone is NOT that session, so its
     own ``external_session_id`` must remain unset until it captures its
@@ -7881,11 +7881,11 @@ def test_fork_conversation_stamps_source_external_session_id(
     fork = conversation_store.fork_conversation(source.id)
 
     # Directive carries the SOURCE's claude uuid for the resume+fork launch.
-    assert fork.labels.get("omnigent.fork.source_external_session_id") == "claude-uuid-abc", (
+    assert fork.labels.get("pantheon.fork.source_external_session_id") == "claude-uuid-abc", (
         f"Fork should carry the source's external session id, got {fork.labels!r}"
     )
     # The clone is a fresh session — it has no native session of its own
-    # yet. Copying external_session_id would make two Omnigent sessions claim
+    # yet. Copying external_session_id would make two Pantheon sessions claim
     # the same Claude session.
     reloaded = conversation_store.get_conversation(fork.id)
     assert reloaded is not None
@@ -7908,7 +7908,7 @@ def test_fork_conversation_no_external_session_id_no_directive(
 
     fork = conversation_store.fork_conversation(source.id)
 
-    assert "omnigent.fork.source_external_session_id" not in fork.labels, (
+    assert "pantheon.fork.source_external_session_id" not in fork.labels, (
         f"No source native session → no resume directive, got {fork.labels!r}"
     )
 
@@ -7994,13 +7994,13 @@ def test_fork_conversation_truncated_drops_external_session_directive(
 ) -> None:
     """A truncated fork omits the native resume directive but keeps carry-history.
 
-    If ``omnigent.fork.source_external_session_id`` were stamped, the
+    If ``pantheon.fork.source_external_session_id`` were stamped, the
     runner would clone the source's FULL native transcript and resume
     it — resurrecting the truncated turns. The directive must be
     omitted so the runner's carry-history fork-rebuild path
     synthesizes the transcript from the truncated items instead.
     """
-    from omnigent.stores.conversation_store import (
+    from pantheon.stores.conversation_store import (
         FORK_CARRY_HISTORY_LABEL_KEY,
         FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY,
     )
@@ -8042,7 +8042,7 @@ def test_fork_of_a_fork_drops_inherited_native_directive(
     transcript, bringing back discarded turns or handing the target a
     transcript in the wrong format.
     """
-    from omnigent.stores.conversation_store import FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY
+    from pantheon.stores.conversation_store import FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY
 
     agent_store.create(
         agent_id="9d1f0e2c3b4a49588f7e6d5c4b3a2910",
@@ -8076,14 +8076,14 @@ def test_fork_conversation_cross_family_drops_external_session_directive(
     """``resume_source_native_session=False`` omits the native resume directive.
 
     A cross-family fork (e.g. codex-native source → claude-native target)
-    must not stamp ``omnigent.fork.source_external_session_id``: the
+    must not stamp ``pantheon.fork.source_external_session_id``: the
     source's native transcript is the wrong format for the target harness,
     and the runner's clone path launches FRESH when its clone attempt
     fails — silently losing history. Omitting the directive routes the
     runner to the carry-history rebuild path (native transcript built from
-    the copied Omnigent items) instead.
+    the copied Pantheon items) instead.
     """
-    from omnigent.stores.conversation_store import (
+    from pantheon.stores.conversation_store import (
         FORK_CARRY_HISTORY_LABEL_KEY,
         FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY,
     )
@@ -8126,7 +8126,7 @@ def test_fork_conversation_up_to_last_response_keeps_external_directive(
     kept — the runner can still clone the source's native transcript
     verbatim (full fidelity) instead of rebuilding from items.
     """
-    from omnigent.stores.conversation_store import FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY
+    from pantheon.stores.conversation_store import FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY
 
     agent_store.create(
         agent_id="c774126dd8d6bf6ca0d1baba1893dec2",
@@ -8181,7 +8181,7 @@ def test_fork_conversation_before_item_drops_the_item_and_later_history(
     first item leaves nothing to copy; unknown or combined cutoffs fail. A
     fork that copies no items behaves the same and accepts no cutoff.
     """
-    from omnigent.stores.conversation_store import FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY
+    from pantheon.stores.conversation_store import FORK_SOURCE_EXTERNAL_SESSION_LABEL_KEY
 
     agent_store.create(
         agent_id="5b0d3c5e1f7a4f6e9a2b8c4d1e3f5a7b",
@@ -8252,7 +8252,7 @@ def test_continuation_fork_and_host_teardown_serialize_on_the_host_row(
     the continuation, rather than tear the host down under it. (SQLite already
     serializes the two writes; the row lock matters on Postgres and MySQL.)
     """
-    from omnigent.db.utils import now_epoch
+    from pantheon.db.utils import now_epoch
 
     hosts = HostStore(db_uri)
     host_id = uuid.uuid4().hex
@@ -8280,7 +8280,7 @@ def test_continuation_fork_and_host_teardown_serialize_on_the_host_row(
             or torn_down
             or not statement.lstrip()
             .upper()
-            .startswith("INSERT INTO OMNIGENT_CONVERSATION_METADATA")
+            .startswith("INSERT INTO PANTHEON_CONVERSATION_METADATA")
         ):
             return
         deleter.start()
@@ -8425,9 +8425,9 @@ def test_instance_scoped_label_keys_match_harness_constants() -> None:
     forks would re-inherit the source's bridge. Importing the real
     constants here makes that rename fail loudly at test time.
     """
-    from omnigent.harnesses.claude_native.bridge import BRIDGE_ID_LABEL_KEY
-    from omnigent.harnesses.codex_native.bridge import CODEX_NATIVE_BRIDGE_ID_LABEL_KEY
-    from omnigent.stores.conversation_store import _INSTANCE_SCOPED_LABEL_KEYS
+    from pantheon.harnesses.claude_native.bridge import BRIDGE_ID_LABEL_KEY
+    from pantheon.harnesses.codex_native.bridge import CODEX_NATIVE_BRIDGE_ID_LABEL_KEY
+    from pantheon.stores.conversation_store import _INSTANCE_SCOPED_LABEL_KEYS
 
     # Each harness's canonical bridge-id key must be in the denylist; a
     # miss means a rename slipped past the store's hard-coded literal.
@@ -8448,8 +8448,8 @@ def test_fork_only_dropped_label_keys_match_sandbox_repo_constant() -> None:
     the first relaunch. Importing the real constant here makes that rename
     fail loudly at test time.
     """
-    from omnigent.server.managed_hosts import MANAGED_REPO_LABEL_KEY, REQUESTED_HOST_ID_LABEL_KEY
-    from omnigent.stores.conversation_store import _FORK_ONLY_DROPPED_LABEL_KEYS
+    from pantheon.server.managed_hosts import MANAGED_REPO_LABEL_KEY, REQUESTED_HOST_ID_LABEL_KEY
+    from pantheon.stores.conversation_store import _FORK_ONLY_DROPPED_LABEL_KEYS
 
     assert MANAGED_REPO_LABEL_KEY in _FORK_ONLY_DROPPED_LABEL_KEYS
     assert REQUESTED_HOST_ID_LABEL_KEY in _FORK_ONLY_DROPPED_LABEL_KEYS
@@ -8553,13 +8553,13 @@ def test_fork_conversation_carry_history_into_native_stamps_label(
 ) -> None:
     """``carry_history_into_native=True`` stamps the carry-history directive.
 
-    The runner reads ``omnigent.fork.carry_history`` to decide whether a
+    The runner reads ``pantheon.fork.carry_history`` to decide whether a
     native target rebuilds its transcript (vs launching fresh). The label
     must be set only when the flag is passed; the default leaves it off so
     a normal fork into a native target doesn't trigger a rebuild from the
     wrong items.
     """
-    from omnigent.stores.conversation_store import FORK_CARRY_HISTORY_LABEL_KEY
+    from pantheon.stores.conversation_store import FORK_CARRY_HISTORY_LABEL_KEY
 
     agent_store.create(
         agent_id="69ca49f61d21b0fe5219340e39afecf4",
@@ -8619,7 +8619,7 @@ def test_get_session_connectivity_batches_runner_and_host(
     This is the bulk read powering the ``/health`` online-dot path: it
     replaced an N+1 fan-out of ``get_conversation`` (plus a labels query
     each). Liveness is now purely "is the tunnel up / is the host
-    fresh" — the retired ``omnigent.stopped`` marker is no longer a
+    fresh" — the retired ``pantheon.stopped`` marker is no longer a
     field on the result. The test pins both binding fields the dot
     decision needs, across a mix of bindings in one call:
 
@@ -8657,7 +8657,7 @@ def test_get_session_connectivity_reports_needs_workspace_for_fork(
     The fork-source label surfaces as ``needs_workspace=True``.
 
     A fork of a session that had a working directory carries the
-    ``omnigent.fork.source_id`` label (set by ``fork_conversation``).
+    ``pantheon.fork.source_id`` label (set by ``fork_conversation``).
     ``get_session_connectivity`` must report ``needs_workspace=True`` for
     it — that flag is what makes ``_bulk_session_liveness`` mark the
     unbound clone offline so the UI prompts for a directory instead of
@@ -8665,7 +8665,7 @@ def test_get_session_connectivity_reports_needs_workspace_for_fork(
     """
     fork = conversation_store.create_conversation()
     conversation_store.set_labels(
-        fork.id, {"omnigent.fork.source_id": "e9f8f58523cec9a57d3bdf93be543e8c"}
+        fork.id, {"pantheon.fork.source_id": "e9f8f58523cec9a57d3bdf93be543e8c"}
     )
     plain = conversation_store.create_conversation()
 
@@ -8685,14 +8685,14 @@ def test_get_session_connectivity_reports_imported(
     """
     The import-source label surfaces as ``imported=True``.
 
-    An imported transcript carries the ``omnigent.import.source`` label and
+    An imported transcript carries the ``pantheon.import.source`` label and
     has no live executor, so ``get_session_connectivity`` must report
     ``imported=True`` — the flag that makes ``_bulk_session_liveness`` mark
     the unbound import offline so the open view offers the resume picker
     instead of treating it as a reachable in-process session.
     """
     imported = conversation_store.create_conversation()
-    conversation_store.set_labels(imported.id, {"omnigent.import.source": "claude"})
+    conversation_store.set_labels(imported.id, {"pantheon.import.source": "claude"})
     plain = conversation_store.create_conversation()
 
     result = conversation_store.get_session_connectivity([imported.id, plain.id])
@@ -8776,7 +8776,7 @@ def test_get_session_owner_returns_highest_level_grantee(
     db_uri: str,
 ) -> None:
     """The owner is the max-``level`` grantee, regardless of grant order."""
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from pantheon.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -8807,8 +8807,8 @@ def test_get_session_owner_excludes_public_sentinel(
     db_uri: str,
 ) -> None:
     """A session with only a public grant (no real owner) returns None."""
-    from omnigent.server.auth import RESERVED_USER_PUBLIC
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from pantheon.server.auth import RESERVED_USER_PUBLIC
+    from pantheon.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -8912,7 +8912,7 @@ def test_set_session_state_overwrites(
     conversation_store.set_session_state(conv.id, {"v": 1})
     conversation_store.set_session_state(
         conv.id,
-        {"v": 2, "new_key": True, "_omnigent_native_plan_snapshot_v1": [{"forged": 1}]},
+        {"v": 2, "new_key": True, "_pantheon_native_plan_snapshot_v1": [{"forged": 1}]},
     )
 
     fetched = conversation_store.get_conversation(conv.id)
@@ -8979,7 +8979,7 @@ def _stored_next_position(
     conversation_store: SqlAlchemyConversationStore, conversation_id: str
 ) -> int | None:
     """Read the raw ``conversations.next_position`` counter for assertions."""
-    from omnigent.db.db_models import SqlConversation
+    from pantheon.db.db_models import SqlConversation
 
     with conversation_store._session("test_setup") as session:
         row = session.get(SqlConversation, (0, conversation_id))
@@ -8994,7 +8994,7 @@ def _stored_positions(
     truth ``list_items`` (which hides ``position``) cannot assert on."""
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlConversationItem
+    from pantheon.db.db_models import SqlConversationItem
 
     with conversation_store._session("test_setup") as session:
         return sorted(
@@ -9046,7 +9046,7 @@ def test_append_reads_counter_not_max_scan(
     scan: advancing the counter past the real max makes the next item land at
     the counter value, which a scan-based implementation could never produce.
     """
-    from omnigent.db.db_models import SqlConversation
+    from pantheon.db.db_models import SqlConversation
 
     conv = conversation_store.create_conversation()
     conversation_store.append(conv.id, [_user_message("a"), _user_message("b")])
@@ -9097,7 +9097,7 @@ def test_append_falls_back_to_scan_when_counter_null(
     MAX(position) scan to place items correctly, then persists the advanced
     counter so subsequent appends are scan-free.
     """
-    from omnigent.db.db_models import SqlConversation
+    from pantheon.db.db_models import SqlConversation
 
     conv = conversation_store.create_conversation()
     if preexisting:
@@ -9176,7 +9176,7 @@ def test_fork_retry_reuses_prepared_ids_and_encoded_payloads(
         return item_id
 
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.generate_item_id",
+        "pantheon.stores.conversation_store.sqlalchemy_store.generate_item_id",
         generate_id,
     )
     retrying_ap_maker = _RetryOnceMaker(store._conv_session_immediate)
@@ -9312,7 +9312,7 @@ def test_list_projects_scoped_by_accessible_by(
 ) -> None:
     """When ``accessible_by`` is set, only projects on sessions the user has a
     permission row for are returned — mirroring the list_conversations ACL."""
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from pantheon.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -9402,8 +9402,8 @@ def test_set_conversation_project_files_and_unfiles(
     monkeypatch,
 ) -> None:
     """``set_conversation_project`` sets and clears first-class membership."""
-    from omnigent.db.db_models import SqlPreference, current_workspace_id
-    from omnigent.errors import OmnigentError
+    from pantheon.db.db_models import SqlPreference, current_workspace_id
+    from pantheon.errors import PantheonError
 
     project_id = "b" * 32
     conv = conversation_store.create_conversation()
@@ -9428,7 +9428,7 @@ def test_set_conversation_project_files_and_unfiles(
     conversation_store.add_new_sibling(conv.id, sibling.id, user_id="alice")
     with monkeypatch.context() as patch:
         patch.setattr(conversation_store, "get_conversation", lambda _: standalone)
-        with pytest.raises(OmnigentError, match="family changed"):
+        with pytest.raises(PantheonError, match="family changed"):
             conversation_store.set_conversation_project(conv.id, project_id)
     assert all(
         member.project_id is None for member in conversation_store.get_session_family(conv.id)
@@ -9441,7 +9441,7 @@ def test_set_conversation_project_unknown_session_returns_false(
     history_exists: bool,
 ) -> None:
     """Filing a session without metadata updates nothing and returns ``False``."""
-    from omnigent.db.db_models import SqlConversationMetadata, current_workspace_id
+    from pantheon.db.db_models import SqlConversationMetadata, current_workspace_id
 
     session_id = "f" * 32
     if history_exists:
@@ -9463,7 +9463,7 @@ def test_list_conversations_filters_by_project_name_dual_read(
     ``metadata.project_id`` points at the owner's project of that name) OR the
     legacy ``omni_project`` label with that value. ``""`` returns sessions in
     NEITHER (unfiled)."""
-    from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+    from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
     project_store = SqlAlchemyProjectStore(db_uri)
     # Single-user: null owner. The route passes owned_by=None to match.
@@ -9510,7 +9510,7 @@ def test_unfiled_page_probes_project_membership_by_session(
         plan = _explain_driver(store, statement, parameters)
         steps = plan.split(" | ")
         [labels] = [step for step in steps if "conversation_labels" in step]
-        [metadata] = [step for step in steps if "omnigent_conversation_metadata" in step]
+        [metadata] = [step for step in steps if "pantheon_conversation_metadata" in step]
         assert all(key in labels for key in ("workspace_id=?", "conversation_id=?", "key=?")), plan
         assert "workspace_id=? AND id=?" in metadata, plan
 
@@ -9522,10 +9522,10 @@ def test_list_conversations_filters_by_pinned_label(
 ) -> None:
     """``list_conversations(pinned=True, pinned_owner=<user>)`` returns only the
     sessions THAT user has pinned — matched by their per-user
-    ``omnigent.pinned.<user>`` label, not a shared key (see ``pinned_label_key``).
+    ``pantheon.pinned.<user>`` label, not a shared key (see ``pinned_label_key``).
     Key-presence based (the value is the epoch-ms pin time). Another user's pin
     on the same session does not match; clearing the label drops it."""
-    from omnigent.stores.conversation_store import pinned_label_key
+    from pantheon.stores.conversation_store import pinned_label_key
 
     pinned = conversation_store.create_conversation(title="pinned")
     other = conversation_store.create_conversation(title="other")
@@ -9560,7 +9560,7 @@ def test_list_conversations_filters_by_pinned_label(
 @pytest.mark.parametrize("length", [105, 106, 112, 113, 128, 200])
 @pytest.mark.parametrize("family", [False, True])
 def test_pinned_label_key_fits_column_for_long_user_ids(length, family) -> None:
-    from omnigent.stores.conversation_store import family_pinned_label_key, pinned_label_key
+    from pantheon.stores.conversation_store import family_pinned_label_key, pinned_label_key
 
     key_for = family_pinned_label_key if family else pinned_label_key
     assert key_for("alice@example.com").endswith(".alice@example.com")
@@ -9577,7 +9577,7 @@ def test_list_projects_owned_by_excludes_shared_only_projects(
     """``owned_by`` restricts to projects the user OWNS, not ones merely shared
     with them — so a project whose sessions are only shared to the user (owned
     by someone else) does not surface as one of their own sidebar folders."""
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from pantheon.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -9610,7 +9610,7 @@ def test_list_conversations_owned_by_excludes_shared_sessions(
     """``owned_by`` on a project filter returns only sessions the user owns; a
     session shared with them (read grant) under the same project is excluded so
     it stays out of the owner-only project folder."""
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from pantheon.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -9646,8 +9646,8 @@ def test_list_conversations_shared_only_returns_accessible_but_not_owned(
 ) -> None:
     """``shared_only=True`` returns sessions Alice can access but does NOT own —
     i.e. sessions shared with her by another user. Her own sessions are excluded."""
-    from omnigent.db.db_models import workspace_scope
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from pantheon.db.db_models import workspace_scope
+    from pantheon.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -9720,7 +9720,7 @@ def test_list_conversations_shared_only_empty_when_no_shared_sessions(
 ) -> None:
     """``shared_only=True`` returns an empty list when the user owns everything
     accessible to them (single-user / no sharing scenario)."""
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from pantheon.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -9762,7 +9762,7 @@ def test_live_state_columns_round_trip_without_bumping_updated_at(
     ``live_status`` (enum round-trip), ``pending_elicitation_count``,
     ``background_work_running``, ``blocked_on``.
     """
-    from omnigent.stores.conversation_store import runner_seen_is_fresh
+    from pantheon.stores.conversation_store import runner_seen_is_fresh
 
     conv_a = conversation_store.create_conversation(title="a")
     conv_b = conversation_store.create_conversation(title="b")
@@ -9889,8 +9889,8 @@ def test_runner_change_resets_a_flag_stored_after_the_row_was_read(
     """
     from sqlalchemy.orm import object_session
 
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
-    from omnigent.db.db_models import SqlConversationMetadata
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
+    from pantheon.db.db_models import SqlConversationMetadata
 
     conv = conversation_store.create_conversation(title="background")
     assert conversation_store.set_runner_id(conv.id, "runner_a")
@@ -10052,8 +10052,8 @@ def test_live_state_writes_via_chokepoint_land_in_scoped_workspace(
     """
     import time
 
-    from omnigent.db.db_models import workspace_scope
-    from omnigent.server import session_live_state
+    from pantheon.db.db_models import workspace_scope
+    from pantheon.server import session_live_state
 
     ws = 987654  # any non-default (non-zero) workspace
     try:
@@ -10110,7 +10110,7 @@ def _stored_item_data(store: SqlAlchemyConversationStore, conversation_id: str) 
     order — what actually sits in the row before :func:`_to_item` decodes it."""
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlConversationItem
+    from pantheon.db.db_models import SqlConversationItem
 
     with store._conv_session("test_setup") as session:
         return list(
@@ -10210,15 +10210,15 @@ def test_item_reads_release_connection_before_decoding(
 
     from sqlalchemy.pool import QueuePool
 
-    from omnigent.db.utils import create_small_pool_engine, make_named_managed_session_maker
-    from omnigent.entities import ConversationItem
+    from pantheon.db.utils import create_small_pool_engine, make_named_managed_session_maker
+    from pantheon.entities import ConversationItem
 
     store = SqlAlchemyConversationStore(db_uri)
     engine = create_small_pool_engine(db_uri, pool_size=1, pool_timeout=0.1)
     pool = engine.pool
     assert isinstance(pool, QueuePool)
     store._conv_session = make_named_managed_session_maker(
-        engine, query_name_prefix="omnigent.conversation_store"
+        engine, query_name_prefix="pantheon.conversation_store"
     )
     monkeypatch.setattr(
         store,
@@ -10315,7 +10315,7 @@ def test_item_search_text_seam_redirects_persisted_value(db_uri: str) -> None:
     """
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlConversationItem
+    from pantheon.db.db_models import SqlConversationItem
 
     class _CustomSearchTextStore(SqlAlchemyConversationStore):
         def _item_search_text(self, item: NewConversationItem) -> str:
@@ -10348,7 +10348,7 @@ def test_item_search_text_seam_redirects_persisted_value(db_uri: str) -> None:
 
 
 def _acl_perms(db_uri: str):
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from pantheon.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
 
@@ -10369,7 +10369,7 @@ def _spread_created_at(store: SqlAlchemyConversationStore, ids: list[str]) -> No
     """
     from sqlalchemy import update as sa_update
 
-    from omnigent.db.db_models import SqlConversation as _Conv
+    from pantheon.db.db_models import SqlConversation as _Conv
 
     base = 2_000_000_000
     with store._conv_session("test_setup") as session:
@@ -10484,8 +10484,8 @@ def _bulk_seed_conversations_and_grants(
 
     from sqlalchemy import insert as sa_insert
 
-    from omnigent.db.db_models import SqlConversation as _Conv
-    from omnigent.db.db_models import SqlSessionPermission as _Perm
+    from pantheon.db.db_models import SqlConversation as _Conv
+    from pantheon.db.db_models import SqlSessionPermission as _Perm
 
     base = 1_900_000_000
     conv_rows = []
@@ -10652,7 +10652,7 @@ def test_list_cursor_on_ungranted_session_reveals_nothing(
     Otherwise which of the caller's own sessions come back would reveal how the
     private session's sort key compares with theirs.
     """
-    from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
+    from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ
 
     store: SqlAlchemyConversationStore = request.getfixturevalue(store_fixture)
     perms = _acl_perms(store._engine.url.render_as_string(hide_password=False))
@@ -11044,7 +11044,7 @@ def test_get_item_returns_the_persisted_item_or_none(
     """``get_item`` is the point lookup the native mirror path uses to spot a retry."""
     from sqlalchemy.exc import MultipleResultsFound
 
-    from omnigent.db.db_models import SqlConversationItem, current_workspace_id
+    from pantheon.db.db_models import SqlConversationItem, current_workspace_id
 
     conv = conversation_store.create_conversation()
     stable = "cd" * 16
@@ -11193,7 +11193,7 @@ def test_repeated_persisted_twin_batch_leaves_conversation_metadata_alone(
     after it already persisted: every item resolves to the stored row, so
     nothing inserts and the conversation must not look active.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "now_epoch", lambda: 1000)
     conv = conversation_store.create_conversation()
@@ -11225,7 +11225,7 @@ def test_append_probes_stable_ids_in_bounded_batches(
     An import can carry more stable ids than one statement may bind, and a
     re-post spanning several batches must still dedupe every persisted id.
     """
-    import omnigent.stores.conversation_store.sqlalchemy_store as store_mod
+    import pantheon.stores.conversation_store.sqlalchemy_store as store_mod
 
     monkeypatch.setattr(store_mod, "_APPEND_STABLE_ID_PROBE_BATCH", 2)
     conv = conversation_store.create_conversation()
@@ -11289,8 +11289,8 @@ def test_get_conversation_costs_one_checkout(
 ) -> None:
     """One logical read = one pool checkout, and it still returns every field.
 
-    ``get_conversation`` reads the AP ``conversations`` row plus the Omnigent
-    ``omnigent_conversation_metadata`` row. In single-DB mode both live on one
+    ``get_conversation`` reads the AP ``conversations`` row plus the Pantheon
+    ``pantheon_conversation_metadata`` row. In single-DB mode both live on one
     engine, so the whole read must share a single checkout — every extra
     checkout is a ``pool_pre_ping`` round trip on Lakebase, on the hottest read
     in the product. Counting checkouts (not milliseconds) keeps this immune to
@@ -11315,7 +11315,7 @@ def test_get_conversation_costs_one_checkout(
     assert conv is not None
     # AP-table fields.
     assert conv.title == "budget"
-    # Omnigent-metadata fields — all None if the metadata read were dropped.
+    # Pantheon-metadata fields — all None if the metadata read were dropped.
     assert (conv.runner_id, conv.host_id) == (
         "runner_budget",
         "4f64b6ee625f4e8259185c35c6e63f3d",
@@ -11328,7 +11328,7 @@ def test_get_conversation_keeps_distinct_query_names(
     conversation_store: SqlAlchemyConversationStore,
 ) -> None:
     """Sharing one checkout must not collapse the three reads' semantic names."""
-    from omnigent.db import current_query_name
+    from pantheon.db import current_query_name
 
     created = conversation_store.create_conversation(title="named")
     conversation_store.set_labels(created.id, {"tag": "value"})
@@ -11354,9 +11354,9 @@ def test_get_conversation_keeps_distinct_query_names(
         event.remove(engine, "before_cursor_execute", _capture)
 
     assert names == [
-        "omnigent.conversation_store.select_conversation_by_id",
-        "omnigent.conversation_store.select_conversation_metadata_by_id",
-        "omnigent.conversation_store.select_conversation_labels",
+        "pantheon.conversation_store.select_conversation_by_id",
+        "pantheon.conversation_store.select_conversation_metadata_by_id",
+        "pantheon.conversation_store.select_conversation_labels",
     ], names
 
 
@@ -11364,12 +11364,12 @@ def _seed_session_read_variants(store: SqlAlchemyConversationStore) -> list[str]
     """Seed a fully populated session, its sub-agent and a session without metadata."""
     from sqlalchemy import delete, insert, update
 
-    from omnigent.db.db_models import (
+    from pantheon.db.db_models import (
         SqlConversationLabel,
         SqlConversationMetadata,
         current_workspace_id,
     )
-    from omnigent.session_recovery import RECOVERY_LABEL_PREFIX
+    from pantheon.session_recovery import RECOVERY_LABEL_PREFIX
 
     parent = store.create_conversation(
         title="populated",
@@ -11430,14 +11430,14 @@ def _orm_loaded_conversation(
     """Build the entity from ORM loads of its rows, as an independent reference."""
     from sqlalchemy import select
 
-    from omnigent.db.db_models import (
+    from pantheon.db.db_models import (
         SqlConversation,
         SqlConversationLabel,
         SqlConversationMetadata,
         current_workspace_id,
     )
-    from omnigent.session_recovery import RECOVERY_LABEL_PREFIX
-    from omnigent.stores.conversation_store.sqlalchemy_store import _to_conversation
+    from pantheon.session_recovery import RECOVERY_LABEL_PREFIX
+    from pantheon.stores.conversation_store.sqlalchemy_store import _to_conversation
 
     key = (current_workspace_id(), conversation_id)
     with Session(store._conv_engine) as ap_session, Session(store._engine) as meta_session:
@@ -11472,7 +11472,7 @@ def test_session_reads_return_what_orm_row_loads_return(
     session without metadata, label-key selection, filtered recovery labels, missing and
     duplicate ids, workspace isolation, and single- and split-database stores.
     """
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     store: SqlAlchemyConversationStore = request.getfixturevalue(store_fixture)
     ids = _seed_session_read_variants(store)
@@ -11506,7 +11506,7 @@ def test_session_reads_return_what_orm_row_loads_return(
 def test_session_list_pages_preserve_entities_without_orm_hydration(
     request: pytest.FixtureRequest, store_fixture: str, page_limit: int
 ) -> None:
-    from omnigent.db.db_models import SqlConversation, SqlConversationMetadata, workspace_scope
+    from pantheon.db.db_models import SqlConversation, SqlConversationMetadata, workspace_scope
 
     store: SqlAlchemyConversationStore = request.getfixturevalue(store_fixture)
     ids = _seed_session_read_variants(store)
@@ -11656,7 +11656,7 @@ def test_runner_write_checks_expected_binding(
 def test_reassign_runner_accepts_profile_and_host_atomically(
     conversation_store: SqlAlchemyConversationStore, db_uri: str, binding_state: str
 ) -> None:
-    from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+    from pantheon.stores.sandbox_profile_store import SandboxProfileStore
 
     store = conversation_store
     profiles = SandboxProfileStore(store)
@@ -11741,7 +11741,7 @@ _ACCEPTED_PROFILE = {
 
 @pytest.mark.parametrize("changed_field", list(_ACCEPTED_PROFILE))
 def test_profiled_host_binding_preserves_accepted_snapshot(conversation_store, changed_field):
-    from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+    from pantheon.stores.sandbox_profile_store import SandboxProfileStore
 
     profiles = SandboxProfileStore(conversation_store)
     conversation = conversation_store.create_conversation()
@@ -11773,8 +11773,8 @@ def test_profiled_host_binding_preserves_accepted_snapshot(conversation_store, c
 def test_profiled_host_binding_recovers_after_shared_host_deletion(
     conversation_store, db_uri, pending_cleanup
 ):
-    from omnigent.db.utils import now_epoch
-    from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+    from pantheon.db.utils import now_epoch
+    from pantheon.stores.sandbox_profile_store import SandboxProfileStore
 
     hosts = HostStore(db_uri)
     profiles = SandboxProfileStore(conversation_store)
@@ -11816,12 +11816,12 @@ def test_profiled_host_binding_recovers_after_shared_host_deletion(
         assert profiles.get_session_snapshot(conversation.id) == _ACCEPTED_PROFILE
 
 
-@pytest.mark.parametrize("failure_table", ["omnigent_conversation_metadata"])
+@pytest.mark.parametrize("failure_table", ["pantheon_conversation_metadata"])
 def test_profiled_host_binding_commits_atomically(conversation_store, db_uri, failure_table):
     from sqlalchemy import event
 
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+    from pantheon.db.utils import get_or_create_engine
+    from pantheon.stores.sandbox_profile_store import SandboxProfileStore
 
     engine = get_or_create_engine(db_uri)
     profiles = SandboxProfileStore(conversation_store)
@@ -11857,7 +11857,7 @@ def test_profiled_host_binding_commits_atomically(conversation_store, db_uri, fa
 def test_profiled_host_rollback_preserves_prior_and_newer_bindings(
     conversation_store, db_uri, accepted, binding_state
 ):
-    from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+    from pantheon.stores.sandbox_profile_store import SandboxProfileStore
 
     profiles = SandboxProfileStore(conversation_store)
     conversation = conversation_store.create_conversation()
@@ -11945,7 +11945,7 @@ def test_host_transfer_rollback_keeps_session_rebindable_after_source_deletion(
 
 @pytest.mark.parametrize("change", ["profile", "workspace"])
 def test_profiled_host_binding_rejects_stale_rollback_state(conversation_store, db_uri, change):
-    from omnigent.stores.sandbox_profile_store import SandboxProfileStore
+    from pantheon.stores.sandbox_profile_store import SandboxProfileStore
 
     profiles = SandboxProfileStore(conversation_store)
     conversation = conversation_store.create_conversation()
@@ -12144,9 +12144,9 @@ def test_spawn_tree_usage_reads_hierarchy_and_usage_without_labels(
 async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
 
-    from omnigent.db.db_models import workspace_scope
-    from omnigent.errors import OmnigentError
-    from omnigent.stores.conversation_store import (
+    from pantheon.db.db_models import workspace_scope
+    from pantheon.errors import PantheonError
+    from pantheon.stores.conversation_store import (
         FAMILY_PIN_LABEL_PREFIX,
         family_pinned_label_key,
         pinned_label_key,
@@ -12209,7 +12209,7 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
         first.id,
         second.id,
     }
-    assert all("omnigent.session_family_id" not in member.labels for member in family)
+    assert all("pantheon.session_family_id" not in member.labels for member in family)
     with workspace_scope(424242):
         other_source = store.create_conversation(conversation_id=source.id)
         other_sibling = store.create_conversation(conversation_id="6" * 32)
@@ -12234,13 +12234,13 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
     assert [member.id for member in store.get_session_family(fork.id)] == [fork.id]
     assert not any(key.startswith(FAMILY_PIN_LABEL_PREFIX) for key in fork.labels)
     for parent in (source, fork):
-        with pytest.raises(OmnigentError, match="no longer available"):
+        with pytest.raises(PantheonError, match="no longer available"):
             store.add_new_sibling(parent.id, first.id, user_id=user_id)
     store.set_labels(first.id, {pinned_label_key(user_id): "234"})
     store.set_family_pin(source.id, "", user_id=user_id)
     assert store.get_conversation(first.id).labels[pinned_label_key(user_id)] == "234"
     project_id = "4" * 32
-    with pytest.raises(OmnigentError, match="representative"):
+    with pytest.raises(PantheonError, match="representative"):
         store.set_conversation_project(first.id, project_id)
     store.set_conversation_project(source.id, project_id)
     assert all(member.project_id == project_id for member in store.get_session_family(second.id))
@@ -12285,7 +12285,7 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
     assert store.get_conversation(another_sibling.id).project_id is None
     assert "omni_project" not in store.get_conversation(another_sibling.id).labels
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store._FAMILY_READ_BATCH_SIZE", 1
+        "pantheon.stores.conversation_store.sqlalchemy_store._FAMILY_READ_BATCH_SIZE", 1
     )
     query_sizes = []
 
@@ -12316,9 +12316,9 @@ async def test_sibling_family_lifecycle(tmp_path, split_database, user_id, monke
 async def test_live_family_limit_cleans_up_rejected_creation(
     conversation_store, monkeypatch, cleanup_failed, caplog
 ):
-    from omnigent.errors import OmnigentError
-    from omnigent.server.session_families import complete_sibling_creation
-    from omnigent.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS
+    from pantheon.errors import PantheonError
+    from pantheon.server.session_families import complete_sibling_creation
+    from pantheon.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS
 
     store = conversation_store
     source = store.create_conversation()
@@ -12335,7 +12335,7 @@ async def test_live_family_limit_cleans_up_rejected_creation(
             raise RuntimeError("cleanup database unavailable")
 
         monkeypatch.setattr(store, "delete_conversation", fail_cleanup)
-    with pytest.raises(OmnigentError, match="Archive finished sessions"):
+    with pytest.raises(PantheonError, match="Archive finished sessions"):
         await complete_sibling_creation(store, source.id, rejected.id, user_id="alice")
     if cleanup_failed:
         assert "Failed to discard rejected sibling" in caplog.text
@@ -12346,8 +12346,8 @@ async def test_live_family_limit_cleans_up_rejected_creation(
 
 
 def test_sibling_room_check_refuses_only_what_admission_refuses(conversation_store):
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.stores.conversation_store import (
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.stores.conversation_store import (
         ARCHIVED_AT_LABEL_KEY,
         MAX_SESSION_FAMILY_MEMBERS,
     )
@@ -12361,7 +12361,7 @@ def test_sibling_room_check_refuses_only_what_admission_refuses(conversation_sto
         worker = store.create_conversation()
         store.add_new_sibling(source.id, worker.id, user_id="alice")
         workers.append(worker.id)
-    with pytest.raises(OmnigentError, match="Archive finished sessions") as full:
+    with pytest.raises(PantheonError, match="Archive finished sessions") as full:
         store.check_sibling_room(source.id)
     assert full.value.code == ErrorCode.INVALID_INPUT
     # An archived worker is room: admission detaches it for the newcomer.
@@ -12370,7 +12370,7 @@ def test_sibling_room_check_refuses_only_what_admission_refuses(conversation_sto
     store.check_sibling_room(workers[1])
     admitted = store.create_conversation()
     store.add_new_sibling(workers[1], admitted.id, user_id="alice")
-    with pytest.raises(OmnigentError, match="Archive finished sessions"):
+    with pytest.raises(PantheonError, match="Archive finished sessions"):
         store.check_sibling_room(workers[1])
     assert len(store.get_session_family(source.id)) == MAX_SESSION_FAMILY_MEMBERS
 
@@ -12384,10 +12384,10 @@ def test_sibling_room_check_follows_a_store_that_maps_ids_and_leaves_out_members
     # who doesn't own every member.
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlConversationMetadata, current_workspace_id
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.db.db_models import SqlConversationMetadata, current_workspace_id
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     class MappedFamilyStore(SqlAlchemyConversationStore):
         orphans: set[str] = set()
@@ -12412,7 +12412,7 @@ def test_sibling_room_check_follows_a_store_that_maps_ids_and_leaves_out_members
         def _family_member_ids(self, session, family_id):
             ids = super()._family_member_ids(session, family_id)
             if self.non_owner:
-                raise OmnigentError(
+                raise PantheonError(
                     "Only the owner of every session can change the family",
                     code=ErrorCode.FORBIDDEN,
                 )
@@ -12428,7 +12428,7 @@ def test_sibling_room_check_follows_a_store_that_maps_ids_and_leaves_out_members
             return [member for member in ids if member not in self.orphans]
 
     store = (
-        MappedFamilyStore(f"sqlite:///{tmp_path}/omnigent.db", f"sqlite:///{tmp_path}/conv.db")
+        MappedFamilyStore(f"sqlite:///{tmp_path}/pantheon.db", f"sqlite:///{tmp_path}/conv.db")
         if split
         else MappedFamilyStore(db_uri)
     )
@@ -12445,7 +12445,7 @@ def test_sibling_room_check_follows_a_store_that_maps_ids_and_leaves_out_members
     # One free slot, named by the caller's id rather than the stored one.
     store.check_sibling_room(source)
     store.add_new_sibling(source, new_member(), user_id="alice")
-    with pytest.raises(OmnigentError, match="Archive finished sessions"):
+    with pytest.raises(PantheonError, match="Archive finished sessions"):
         store.check_sibling_room(source)
 
     # A member admission leaves out makes room, and the check writes nothing itself.
@@ -12458,9 +12458,9 @@ def test_sibling_room_check_follows_a_store_that_maps_ids_and_leaves_out_members
     # A caller who doesn't own every member gets admission's refusal, not family-full.
     store.orphans = set()
     store.non_owner = True
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         store.check_sibling_room(source)
-    with pytest.raises(OmnigentError) as admission:
+    with pytest.raises(PantheonError) as admission:
         store.add_new_sibling(source, new_member(), user_id="alice")
     assert refused.value.code == ErrorCode.FORBIDDEN
     assert (refused.value.code, str(refused.value)) == (
@@ -12474,8 +12474,8 @@ def test_sibling_room_check_defers_when_the_source_changes_before_the_lock(
     conversation_store, monkeypatch, change
 ):
     # A changed source must defer to admission's current-state checks.
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS, sqlalchemy_store
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS, sqlalchemy_store
 
     store = conversation_store
     root = store.create_conversation()
@@ -12510,7 +12510,7 @@ def test_sibling_room_check_defers_when_the_source_changes_before_the_lock(
         store.add_new_sibling(source, joined.id, user_id="alice")
         assert {member.id for member in store.get_session_family(source)} == {source, joined.id}
     else:
-        with pytest.raises(OmnigentError, match="no longer available") as refused:
+        with pytest.raises(PantheonError, match="no longer available") as refused:
             store.add_new_sibling(source, joined.id, user_id="alice")
         assert refused.value.code == ErrorCode.CONFLICT
 
@@ -12518,7 +12518,7 @@ def test_sibling_room_check_defers_when_the_source_changes_before_the_lock(
 @pytest.mark.parametrize("collision", [False, True], ids=["key-member", "fresh-key"])
 def test_full_family_protects_its_key_member_and_source(conversation_store, collision):
     # A fresh family key does not identify its starter, so archive order must decide.
-    from omnigent.stores.conversation_store import (
+    from pantheon.stores.conversation_store import (
         ARCHIVED_AT_LABEL_KEY,
         MAX_SESSION_FAMILY_MEMBERS,
     )
@@ -12573,8 +12573,8 @@ def test_failed_family_membership_preserves_source_pin(
 ):
     import asyncio
 
-    from omnigent.server.session_families import complete_sibling_creation
-    from omnigent.stores.conversation_store import (
+    from pantheon.server.session_families import complete_sibling_creation
+    from pantheon.stores.conversation_store import (
         family_pinned_label_key,
         pinned_label_key,
         sqlalchemy_store,
@@ -12591,9 +12591,9 @@ def test_failed_family_membership_preserves_source_pin(
         # Faults at real commit boundaries must never strand a detached worker's actor pin.
         from sqlalchemy import select
 
-        from omnigent.db import current_query_name
-        from omnigent.db.db_models import SqlConversationLabel, current_workspace_id
-        from omnigent.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS
+        from pantheon.db import current_query_name
+        from pantheon.db.db_models import SqlConversationLabel, current_workspace_id
+        from pantheon.stores.conversation_store import MAX_SESSION_FAMILY_MEMBERS
 
         workers = []
         for _ in range(MAX_SESSION_FAMILY_MEMBERS - 1):
@@ -12719,13 +12719,13 @@ def test_failed_family_membership_preserves_source_pin(
 
 @pytest.mark.parametrize("store_name", ["conversation_store", "split_db_conversation_store"])
 def test_move_one_session_between_nests(request, store_name, monkeypatch):
-    from omnigent.errors import OmnigentError
-    from omnigent.stores.conversation_store import family_pinned_label_key, pinned_label_key
+    from pantheon.errors import PantheonError
+    from pantheon.stores.conversation_store import family_pinned_label_key, pinned_label_key
 
     store = request.getfixturevalue(store_name)
     clock = [100]
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: clock[0]
+        "pantheon.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: clock[0]
     )
     moved = store.create_conversation(host_id="b" * 32, runner_id="c" * 32, workspace="/workspace")
     clock[0] = 200
@@ -12760,7 +12760,7 @@ def test_move_one_session_between_nests(request, store_name, monkeypatch):
     assert store.get_conversation(fresh.id).labels[family_pinned_label_key("owner")] == "345"
     assert store.get_conversation(fresh.id).family_id != store.get_conversation(moved.id).family_id
     child = store.create_conversation(parent_conversation_id=head.id)
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         store.set_session_nest(child.id, head.id, user_id="owner")
     assert store.get_conversation(child.id).family_id is None
 
@@ -12830,18 +12830,18 @@ def test_failed_family_project_move_preserves_legacy_membership(
 
 
 def test_generic_label_writes_cannot_change_family_pins(conversation_store) -> None:
-    from omnigent.errors import OmnigentError
+    from pantheon.errors import PantheonError
 
     store = conversation_store
     source = store.create_conversation()
-    key = "omnigent.family_pinned.alice"
+    key = "pantheon.family_pinned.alice"
     for operation in (
         lambda: store.create_conversation(labels={key: source.id}),
         lambda: store.set_labels(source.id, {key: source.id}),
         lambda: store.update_conversation_with_changes(source.id, label_updates={key: source.id}),
         lambda: store.delete_label(source.id, key),
     ):
-        with pytest.raises(OmnigentError, match="server-owned"):
+        with pytest.raises(PantheonError, match="server-owned"):
             operation()
 
 
@@ -12849,7 +12849,7 @@ def test_family_membership_is_independent_of_labels(conversation_store) -> None:
     store = conversation_store
     source = store.create_conversation()
     sibling = store.create_conversation()
-    key = "omnigent.session_family_id"
+    key = "pantheon.session_family_id"
     standalone = store.create_conversation(labels={key: source.id})
     assert standalone.family_id is None
     assert [member.id for member in store.get_session_family(standalone.id)] == [standalone.id]

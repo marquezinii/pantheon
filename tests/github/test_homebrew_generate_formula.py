@@ -1,6 +1,6 @@
 """Regression tests for Homebrew's Pillow resources and source-build mirrors.
 
-`brew install omnigent-ai/tap/omnigent` fails on macOS with "error building
+`brew install marquezinii/tap/pantheon` fails on macOS with "error building
 wheel for pillow": the generated formula ships pillow as an sdist resource, so
 Homebrew builds it from source inside its sandbox, where the image-library
 headers pillow's build needs (libjpeg, zlib, ...) are not available — the
@@ -28,7 +28,7 @@ from textwrap import dedent
 
 _SCRIPT_DIR = Path(__file__).resolve().parents[2] / ".github" / "scripts" / "homebrew"
 _SCRIPT = _SCRIPT_DIR / "generate_formula.py"
-_TEMPLATE = _SCRIPT_DIR / "omnigent.rb.template"
+_TEMPLATE = _SCRIPT_DIR / "pantheon.rb.template"
 
 _spec = importlib.util.spec_from_file_location("generate_formula", _SCRIPT)
 assert _spec and _spec.loader, f"Could not load spec for {_SCRIPT}"
@@ -70,11 +70,11 @@ _PILLOW_FILES = [
     },
 ]
 
-_OMNIGENT_FILES = [
+_PANTHEON_FILES = [
     {
-        "filename": "omnigent-0.10.0.tar.gz",
+        "filename": "pantheon-0.10.0.tar.gz",
         "packagetype": "sdist",
-        "url": "https://files.pythonhosted.org/packages/11/22/omnigent-0.10.0.tar.gz",
+        "url": "https://files.pythonhosted.org/packages/11/22/pantheon-0.10.0.tar.gz",
         "digests": {"sha256": "d" * 64},
     },
 ]
@@ -91,8 +91,8 @@ def _generate_formula_with_pillow(monkeypatch) -> str:
         return {"pillow": PILLOW_VERSION}
 
     def fake_pypi_release_files(name, version, api_base=gf.PYPI_JSON_API):
-        if name == "omnigent":
-            return _OMNIGENT_FILES
+        if name == "pantheon":
+            return _PANTHEON_FILES
         if name == "pillow":
             assert version == PILLOW_VERSION
             return _PILLOW_FILES
@@ -129,7 +129,7 @@ def _pillow_stanza(formula: str) -> str:
 def test_pillow_resource_is_not_the_sdist(monkeypatch) -> None:
     """The formula must not build pillow from source.
 
-    Emitting `pillow-<ver>.tar.gz` makes `brew install omnigent` compile
+    Emitting `pillow-<ver>.tar.gz` makes `brew install pantheon` compile
     pillow inside the Homebrew sandbox, which fails ("error building wheel
     for pillow"): the build needs libjpeg/zlib headers the formula does not
     depend on. Pillow ships macOS wheels for the brewed CPython, so the sdist
@@ -138,7 +138,7 @@ def test_pillow_resource_is_not_the_sdist(monkeypatch) -> None:
     formula = _generate_formula_with_pillow(monkeypatch)
     stanza = _pillow_stanza(formula)
     assert f"pillow-{PILLOW_VERSION}.tar.gz" not in stanza, (
-        "the generated formula pins pillow's sdist, so `brew install omnigent` "
+        "the generated formula pins pillow's sdist, so `brew install pantheon` "
         "builds pillow from source and fails with 'error building wheel for "
         "pillow' (no libjpeg/zlib in the formula's depends_on). The generator "
         "must select pillow's pre-built macOS wheels instead."
@@ -157,7 +157,7 @@ def test_pillow_resource_pins_macos_wheels(monkeypatch) -> None:
     wheel_urls = [f["url"] for f in _PILLOW_FILES if f["packagetype"] == "bdist_wheel"]
     assert any(url in stanza for url in wheel_urls), (
         "pillow's resource stanza references no macOS wheel; the formula must "
-        "install pillow from a pre-built wheel so `brew install omnigent` does "
+        "install pillow from a pre-built wheel so `brew install pantheon` does "
         "not compile it from source."
     )
 
@@ -266,7 +266,7 @@ def test_resolve_closure_passes_uv_toml_exemptions_to_uv(monkeypatch) -> None:
         gf.DEFAULT_INDEX_URL,
         "uv",
         7,
-        exemptions={"certifi": "2026-10-21T00:00:00Z", "omnigent": "2000-01-01T00:00:00Z"},
+        exemptions={"certifi": "2026-10-21T00:00:00Z", "pantheon": "2000-01-01T00:00:00Z"},
     )
 
     assert closure == {"certifi": "2026.10.19"}
@@ -277,4 +277,4 @@ def test_resolve_closure_passes_uv_toml_exemptions_to_uv(monkeypatch) -> None:
     assert cutoffs["certifi"] == "2026-10-21T00:00:00Z"
     # The packages being released are always exempt up to now, even if uv.toml dates them earlier.
     assert set(gf.LOCKSTEP_PACKAGES) <= cutoffs.keys()
-    assert cutoffs["omnigent"] > "2026-01-01"
+    assert cutoffs["pantheon"] > "2026-01-01"

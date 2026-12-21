@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.spaces.frame_errors import (
+from pantheon.spaces.frame_errors import (
     FRAME_ERROR_DETAILS,
     ReportRateLimiter,
     frame_error_fields,
 )
-from omnigent.stores.space_store import InvalidInput
+from pantheon.stores.space_store import InvalidInput
 
 
 def test_every_category_is_listed_with_its_details() -> None:

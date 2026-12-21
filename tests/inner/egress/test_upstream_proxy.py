@@ -5,9 +5,9 @@ import threading
 
 import pytest
 
-from omnigent.inner.egress.ca import ensure_ca
-from omnigent.inner.egress.certs import HostCertCache
-from omnigent.inner.egress.proxy import _open_upstream
+from pantheon.inner.egress.ca import ensure_ca
+from pantheon.inner.egress.certs import HostCertCache
+from pantheon.inner.egress.proxy import _open_upstream
 
 
 async def _serve(handler):

@@ -43,7 +43,7 @@ permissions:
 
 env:
   # No web SPA build during `uv sync`; this job never serves the bundle.
-  OMNIGENT_SKIP_WEB_UI: "true"
+  PANTHEON_SKIP_WEB_UI: "true"
   UV_INDEX_URL: https://pypi.org/simple
   PIP_INDEX_URL: https://pypi.org/simple
 
@@ -100,8 +100,8 @@ jobs:
 
       - name: Import + CLI smoke
         run: |
-          uv run python -c "import omnigent; print('import omnigent OK')"
-          uv run omnigent --help
+          uv run python -c "import pantheon; print('import pantheon OK')"
+          uv run pantheon --help
 
       - name: Windows-support unit tests (hard)
         run: >-

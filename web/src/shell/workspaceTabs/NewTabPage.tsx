@@ -1,7 +1,7 @@
 // The page an empty workspace tab shows: the workspace's apps as cards over a
 // filterable, keyboard-driven list. Picking one turns the tab into that app; the tab store
 // decides how (show a place, or run a command such as starting a shell). The
-// shell chooser is part of the tab's place (`omnigent://new?app=terminal`), so
+// shell chooser is part of the tab's place (`pantheon://new?app=terminal`), so
 // links, restore and Back can open it, and opening it updates the tab.
 
 import {

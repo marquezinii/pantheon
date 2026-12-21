@@ -27,15 +27,15 @@ from typing import Any
 
 import pytest
 
-from omnigent.runtime.prompt import SUBAGENT_WAKE_NOTICE_SHAPE
-from omnigent.spec import AgentSpec
-from omnigent.tools.builtins.async_inbox import (
+from pantheon.runtime.prompt import SUBAGENT_WAKE_NOTICE_SHAPE
+from pantheon.spec import AgentSpec
+from pantheon.tools.builtins.async_inbox import (
     SysCallAsyncTool,
     SysCancelAsyncTool,
     SysCancelTaskTool,
     SysReadInboxTool,
 )
-from omnigent.tools.manager import ToolManager
+from pantheon.tools.manager import ToolManager
 
 
 @pytest.fixture()
@@ -369,7 +369,7 @@ def test_yaml_async_true_sets_flag(tmp_path: Any) -> None:
     LLM-spec-author-facing surface; the dataclass field name is
     internal.
     """
-    from omnigent.spec import parse
+    from pantheon.spec import parse
 
     (tmp_path / "config.yaml").write_text("spec_version: 1\nasync: true\n")
     spec = parse(tmp_path)
@@ -382,12 +382,12 @@ def test_yaml_async_omitted_defaults_true(tmp_path: Any) -> None:
     ``async_enabled=True``.
 
     Matches the legacy inner stack's default at
-    ``omnigent/inner/datamodel.py::AgentDef.async_enabled``
+    ``pantheon/inner/datamodel.py::AgentDef.async_enabled``
     so the same YAML produces the same tool surface under
-    Omnigent mode and the legacy path. Pinning this so a future
+    Pantheon mode and the legacy path. Pinning this so a future
     parser refactor can't silently revert the default.
     """
-    from omnigent.spec import parse
+    from pantheon.spec import parse
 
     (tmp_path / "config.yaml").write_text("spec_version: 1\n")
     spec = parse(tmp_path)
@@ -405,7 +405,7 @@ def test_yaml_async_false_disables(tmp_path: Any) -> None:
     ``True``, but the off path must remain wired for the
     times an author needs it.
     """
-    from omnigent.spec import parse
+    from pantheon.spec import parse
 
     (tmp_path / "config.yaml").write_text("spec_version: 1\nasync: false\n")
     spec = parse(tmp_path)

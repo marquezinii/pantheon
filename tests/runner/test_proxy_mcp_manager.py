@@ -23,19 +23,19 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import mcp_execution_registry as mcp_execution_registry_mod
-from omnigent.runner import pending_approvals, proxy_mcp_manager
-from omnigent.runner.mcp_execution_registry import (
+from pantheon.runner import mcp_execution_registry as mcp_execution_registry_mod
+from pantheon.runner import pending_approvals, proxy_mcp_manager
+from pantheon.runner.mcp_execution_registry import (
     MCP_OPERATION_ID_PARAM,
     RUNNER_MCP_EXECUTION_DETACHED_CODE,
     McpExecutionRegistry,
     McpExecutionResult,
 )
-from omnigent.runner.mcp_manager import McpSchemasResult
-from omnigent.runner.proxy_mcp_manager import ProxyMcpManager
-from omnigent.runtime.tool_call_deadline import ToolCallDeadline, bind_tool_call_deadline
-from omnigent.spec.types import AgentSpec, MCPServerConfig
-from omnigent.util import http_retry
+from pantheon.runner.mcp_manager import McpSchemasResult
+from pantheon.runner.proxy_mcp_manager import ProxyMcpManager
+from pantheon.runtime.tool_call_deadline import ToolCallDeadline, bind_tool_call_deadline
+from pantheon.spec.types import AgentSpec, MCPServerConfig
+from pantheon.util import http_retry
 
 # ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -431,7 +431,7 @@ async def test_schemas_for_injects_empty_properties_when_missing() -> None:
 async def test_schemas_for_http_error_returns_failure() -> None:
     """An HTTP 500 from the proxy must surface as a failure, not raise.
 
-    Failure means an Omnigent server error crashes the harness instead of surfacing
+    Failure means an Pantheon server error crashes the harness instead of surfacing
     as a graceful tool-unavailable message to the LLM.
     """
     transport = _StubTransport([httpx.Response(status_code=500)])
@@ -921,7 +921,7 @@ async def test_call_tool_http_failure_keeps_operation_evidence_without_replaying
 async def test_call_tool_failed_diagnostics_preserves_original_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.runner import proxy_mcp_manager
+    from pantheon.runner import proxy_mcp_manager
 
     def broken_sink(*args: Any, **kwargs: Any) -> None:
         raise ValueError("logging unavailable")
@@ -942,7 +942,7 @@ async def test_call_tool_failed_diagnostics_preserves_original_error(
 async def test_call_tool_server_reattach_failure_keeps_operation_evidence(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, retained: bool
 ) -> None:
-    from omnigent.runner import proxy_mcp_manager
+    from pantheon.runner import proxy_mcp_manager
 
     monkeypatch.setattr(proxy_mcp_manager, "_SERVER_RECONNECT_WAIT_S", 0.0)
     request_id = "00000000-0000-4000-8000-000000000001"
@@ -986,8 +986,8 @@ async def test_call_tool_server_reattach_failure_keeps_operation_evidence(
 
 def test_proxy_call_timeout_exceeds_forward_timeout() -> None:
     """The outer MCP proxy timeout must exceed the AP→runner timeout."""
-    from omnigent.harnesses.claude_native.bridge import _TOOL_CALL_MAX_TIMEOUT_S
-    from omnigent.runner.tool_dispatch import (
+    from pantheon.harnesses.claude_native.bridge import _TOOL_CALL_MAX_TIMEOUT_S
+    from pantheon.runner.tool_dispatch import (
         _OS_ENV_SHELL_DEFAULT_TIMEOUT_S,
         _RUNNER_EXECUTION_TIMEOUT_S,
         MCP_PROXY_CALL_TIMEOUT_S,
@@ -1016,7 +1016,7 @@ def test_proxy_call_timeout_exceeds_forward_timeout() -> None:
 @pytest.mark.asyncio
 async def test_call_tool_uses_configured_read_timeout() -> None:
     """``call_tool`` must POST with the configured proxy read timeout."""
-    from omnigent.runner.tool_dispatch import MCP_PROXY_CALL_TIMEOUT_S
+    from pantheon.runner.tool_dispatch import MCP_PROXY_CALL_TIMEOUT_S
 
     captured: dict[str, object] = {}
 
@@ -1051,7 +1051,7 @@ async def test_reattach_uses_new_connection_without_disrupting_shared_requests()
     """A retained tool survives a replica change while an old HTTP socket stays live."""
     from contextlib import suppress
 
-    from omnigent.cli_auth import open_server_client
+    from pantheon.cli_auth import open_server_client
 
     registry = McpExecutionRegistry()
     pending_approvals.reset_for_tests()

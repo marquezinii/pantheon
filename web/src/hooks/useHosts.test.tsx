@@ -242,7 +242,7 @@ describe("useHosts", () => {
       rerender({ id });
       await waitFor(() =>
         expect(
-          client.getQueryState(["host-file-mentions", id, host.getOmnigentServerIdentity()])
+          client.getQueryState(["host-file-mentions", id, host.getPantheonServerIdentity()])
             ?.status,
         ).toBe(status),
       );
@@ -507,7 +507,7 @@ describe("useHosts", () => {
   it("polls /v1/hosts at a host-supplied interval", async () => {
     // A positive host value replaces the 60 s default poll.
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    host.setOmnigentHostConfig({ pollIntervals: { hosts: 10 } });
+    host.setPantheonHostConfig({ pollIntervals: { hosts: 10 } });
     fetchMock.mockImplementation(async () => mockResponse({ hosts: [] }));
     try {
       const { result } = renderHook(() => useHosts(), { wrapper });
@@ -517,7 +517,7 @@ describe("useHosts", () => {
       await act(async () => vi.advanceTimersByTimeAsync(10_000));
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     } finally {
-      host.setOmnigentHostConfig({});
+      host.setPantheonHostConfig({});
       vi.useRealTimers();
     }
   });
@@ -554,7 +554,7 @@ describe("useHosts", () => {
         scenario !== "flag disabled",
       );
       if (scenario === "host override")
-        host.setOmnigentHostConfig({ pollIntervals: { hosts: 10 } });
+        host.setPantheonHostConfig({ pollIntervals: { hosts: 10 } });
       fetchMock.mockImplementation(async () =>
         mockResponse({ hosts: [] }, scenario === "failed read" ? 503 : 200),
       );
@@ -571,7 +571,7 @@ describe("useHosts", () => {
         );
         await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
       } finally {
-        host.setOmnigentHostConfig({});
+        host.setPantheonHostConfig({});
         vi.useRealTimers();
       }
     },
@@ -843,7 +843,7 @@ describe("useHostModelOptions", () => {
   });
 
   it("isolates identical host and harness catalogs across servers in one QueryClient", async () => {
-    const server = vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue("server-a");
+    const server = vi.spyOn(host, "getPantheonServerIdentity").mockReturnValue("server-a");
     const models = [{ id: "model-a", displayName: "Model A" }];
     fetchMock.mockResolvedValueOnce(mockResponse({ models }));
     const { result, rerender } = renderHook(

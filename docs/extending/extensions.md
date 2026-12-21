@@ -1,13 +1,13 @@
 # Extensions
 
-Omnigent extensions are operator-installed Python distributions that contribute
+Pantheon extensions are operator-installed Python distributions that contribute
 validated application metadata. V1 supports namespaced browser pages and links
 in the primary sidebar.
 
 ## Trust model
 
 Installing a Python distribution is a full-code-trust operation: Python entry
-points execute in the Omnigent server process while their manifests are loaded.
+points execute in the Pantheon server process while their manifests are loaded.
 Only administrators should install extension packages.
 
 Browser UI receives a separate boundary. It runs in an opaque-origin sandboxed
@@ -36,7 +36,7 @@ packages are not supported.
 
 ## Installation and diagnostics
 
-Declare an `omnigent.extensions` entry point, install the wheel in the server's
+Declare an `pantheon.extensions` entry point, install the wheel in the server's
 Python environment, and restart the server. Installation implies enablement for
 V1; there is no separate enable switch.
 

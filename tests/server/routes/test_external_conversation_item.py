@@ -1,8 +1,8 @@
 """Tests for externally-forwarded conversation-item parsing."""
 
-from omnigent.entities import ConversationItem, MessageData
-from omnigent.server.routes.sessions import _parse_external_conversation_item
-from omnigent.server.schemas import SessionEventInput
+from pantheon.entities import ConversationItem, MessageData
+from pantheon.server.routes.sessions import _parse_external_conversation_item
+from pantheon.server.schemas import SessionEventInput
 
 
 def test_native_message_stream_id_survives_snapshot_serialization() -> None:

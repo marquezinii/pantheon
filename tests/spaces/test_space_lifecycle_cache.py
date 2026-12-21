@@ -10,10 +10,10 @@ from typing import Any
 
 import pytest
 
-from omnigent.spaces.service import SpaceService, SpaceViewer
-from omnigent.stores.space_store import NotFound
-from omnigent.stores.space_store.cache import SpaceCache
-from omnigent.stores.space_store.deadline import WriteDeadlineExceeded, write_fence
+from pantheon.spaces.service import SpaceService, SpaceViewer
+from pantheon.stores.space_store import NotFound
+from pantheon.stores.space_store.cache import SpaceCache
+from pantheon.stores.space_store.deadline import WriteDeadlineExceeded, write_fence
 from tests.spaces.conftest import ON_PRODUCTION_HANDLES, Fixture, person
 from tests.spaces.test_space_templates import revision
 
@@ -24,7 +24,7 @@ def _late_on_the_third_staged_file(
     """Make the deadline pass while the third temp file of an operation is written, then run
     *while_late* there, still inside the write. Only the file-open boundary is patched; the
     store's staging and its fence checks run unchanged."""
-    from omnigent.stores.space_store import deadline as deadline_module
+    from pantheon.stores.space_store import deadline as deadline_module
 
     now = [0.0]
     monkeypatch.setattr(deadline_module, "time", SimpleNamespace(monotonic=lambda: now[0]))
@@ -133,8 +133,8 @@ def test_a_creation_whose_write_passes_its_deadline_leaves_no_space(
 ) -> None:
     # Expire the fence after creation becomes visible, then verify rollback removes stored and
     # cached state.
-    from omnigent.server.auth import LEVEL_READ
-    from omnigent.spaces.access import PermissionStoreSpaceAccess
+    from pantheon.server.auth import LEVEL_READ
+    from pantheon.spaces.access import PermissionStoreSpaceAccess
     from tests.spaces.grant_store import SpaceGrantStore
 
     grants = SpaceGrantStore(db_uri)
@@ -184,9 +184,9 @@ def test_a_create_that_fails_only_in_its_answer_leaves_the_space_it_made(
     # A permission-read failure in the answer must leave the completed space intact.
     import sqlalchemy as sa
 
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.spaces.access import PermissionStoreSpaceAccess
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.db.utils import get_or_create_engine
+    from pantheon.spaces.access import PermissionStoreSpaceAccess
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     access = PermissionStoreSpaceAccess(spaces.store, SqlAlchemyPermissionStore(db_uri))
     service = SpaceService(spaces.store, access, SpaceViewer(person(1)), cache=SpaceCache())

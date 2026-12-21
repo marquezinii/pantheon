@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.cli import _build_host_daemon_env
-from omnigent.host import service as host_service
+from pantheon.cli import _build_host_daemon_env
+from pantheon.host import service as host_service
 
 SCRIPT = Path(__file__).resolve().parents[2] / "dev/dogfood/dogfood.py"
 spec = importlib.util.spec_from_file_location("dogfood", SCRIPT)
@@ -25,8 +25,8 @@ spec.loader.exec_module(dogfood)
 def make_config(tmp_path: Path, **environ: str) -> "dogfood.Config":
     return dogfood.load_config(
         {
-            "OMNIGENT_DOGFOOD_HOME": str(tmp_path / "home"),
-            "OMNIGENT_DOGFOOD_SERVER": "https://omnigent.example.com",
+            "PANTHEON_DOGFOOD_HOME": str(tmp_path / "home"),
+            "PANTHEON_DOGFOOD_SERVER": "https://pantheon.example.com",
             **environ,
         }
     )
@@ -35,9 +35,9 @@ def make_config(tmp_path: Path, **environ: str) -> "dogfood.Config":
 def test_environment_overrides_saved_settings_and_defaults_apply(tmp_path: Path) -> None:
     home = tmp_path / "home"
     saved = {
-        "OMNIGENT_DOGFOOD_SERVER": "https://saved.example.com",
-        "OMNIGENT_DOGFOOD_KEEP": "3",
-        "OMNIGENT_DOGFOOD_UV_SYNC_ARGS": "--extra all --index-url https://mirror.example.com/simple",
+        "PANTHEON_DOGFOOD_SERVER": "https://saved.example.com",
+        "PANTHEON_DOGFOOD_KEEP": "3",
+        "PANTHEON_DOGFOOD_UV_SYNC_ARGS": "--extra all --index-url https://mirror.example.com/simple",
         "Q": "it's",
     }
     # Private from creation on, not only after a chmod: settings can hold index credentials.
@@ -52,7 +52,7 @@ def test_environment_overrides_saved_settings_and_defaults_apply(tmp_path: Path)
     assert dogfood.read_env_file(home / "config.env") == saved
 
     config = dogfood.load_config(
-        {"OMNIGENT_DOGFOOD_HOME": str(home), "OMNIGENT_DOGFOOD_SERVER": "https://env.example.com"}
+        {"PANTHEON_DOGFOOD_HOME": str(home), "PANTHEON_DOGFOOD_SERVER": "https://env.example.com"}
     )
 
     assert config.server == "https://env.example.com"
@@ -66,44 +66,44 @@ def test_environment_overrides_saved_settings_and_defaults_apply(tmp_path: Path)
     )
     assert make_config(tmp_path / "fresh").uv_sync_args == ("--frozen", "--extra", "all")
     assert config.current == home / "current"
-    assert make_config(tmp_path, OMNIGENT_DOGFOOD_KEEP="1").keep == 2
+    assert make_config(tmp_path, PANTHEON_DOGFOOD_KEEP="1").keep == 2
     with pytest.raises(dogfood.DogfoodError, match="numeric"):
-        make_config(tmp_path, OMNIGENT_DOGFOOD_HEALTH_TIMEOUT="soon")
+        make_config(tmp_path, PANTHEON_DOGFOOD_HEALTH_TIMEOUT="soon")
 
 
-def test_omnigent_commands_never_inherit_a_wrapper_or_the_calling_session(tmp_path: Path) -> None:
+def test_pantheon_commands_never_inherit_a_wrapper_or_the_calling_session(tmp_path: Path) -> None:
     caller = {
         "PATH": "/usr/bin",
-        "OMNIGENT_WRAPPER_COMMAND": "corp omni",
-        "OMNIGENT_RUNNER_ID": "runner_1",
+        "PANTHEON_WRAPPER_COMMAND": "corp omni",
+        "PANTHEON_RUNNER_ID": "runner_1",
         "HARNESS_CLAUDE_NATIVE_REQUEST_SESSION_ID": "s1",
         "TMUX": "/tmp/tmux.sock",
-        "OMNIGENT_DATABRICKS_ORG_PIN": "https://omnigent.example.com?o=1",
-        "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "PROVIDER_KEY",
+        "PANTHEON_DATABRICKS_ORG_PIN": "https://pantheon.example.com?o=1",
+        "PANTHEON_RUNNER_ENV_PASSTHROUGH": "PROVIDER_KEY",
         "BASH_FUNC_helper%%": "() { true; }",
     }
 
     assert dogfood.host_enable_environment(make_config(tmp_path), caller) == {
         "PATH": "/usr/bin",
-        "OMNIGENT_DATABRICKS_ORG_PIN": "https://omnigent.example.com?o=1",
-        "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "PROVIDER_KEY",
+        "PANTHEON_DATABRICKS_ORG_PIN": "https://pantheon.example.com?o=1",
+        "PANTHEON_RUNNER_ENV_PASSTHROUGH": "PROVIDER_KEY",
     }
     # Where an operator requires the wrapper, only the opt-in adds the bypass, and only here.
-    guarded = {"PATH": "/bin", "OMNIGENT_REQUIRE_WRAPPER": "1"}
-    assert "OMNIGENT_WRAPPER_BYPASS" not in dogfood.host_enable_environment(
+    guarded = {"PATH": "/bin", "PANTHEON_REQUIRE_WRAPPER": "1"}
+    assert "PANTHEON_WRAPPER_BYPASS" not in dogfood.host_enable_environment(
         make_config(tmp_path), guarded
     )
-    opted_in = make_config(tmp_path, OMNIGENT_DOGFOOD_ALLOW_UNWRAPPED="1")
+    opted_in = make_config(tmp_path, PANTHEON_DOGFOOD_ALLOW_UNWRAPPED="1")
     dogfood.check_wrapper_policy(opted_in, guarded)
-    assert dogfood.host_enable_environment(opted_in, guarded)["OMNIGENT_WRAPPER_BYPASS"] == "1"
-    assert "OMNIGENT_WRAPPER_BYPASS" not in dogfood.host_enable_environment(
+    assert dogfood.host_enable_environment(opted_in, guarded)["PANTHEON_WRAPPER_BYPASS"] == "1"
+    assert "PANTHEON_WRAPPER_BYPASS" not in dogfood.host_enable_environment(
         opted_in, {"PATH": "/bin"}
     )
 
 
 SYSTEMD_WRAPPED = b"""[Service]
 Environment="PATH=/usr/bin"
-ExecStart="/opt/tools/corp" "omni" "host-service-entry" "--server" "https://omnigent.example.com"
+ExecStart="/opt/tools/corp" "omni" "host-service-entry" "--server" "https://pantheon.example.com"
 """
 
 
@@ -125,7 +125,7 @@ def test_prune_keeps_current_previous_and_newest(tmp_path: Path) -> None:
 def test_detached_update_passes_only_allowlisted_names_and_never_writes_tokens(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    config = make_config(tmp_path, OMNIGENT_DOGFOOD_PASS_ENV="EXTRA_FLAG,MULTILINE")
+    config = make_config(tmp_path, PANTHEON_DOGFOOD_PASS_ENV="EXTRA_FLAG,MULTILINE")
     calls: list[tuple[list[str], dict[str, str]]] = []
 
     def fake_run(argv, **kwargs):
@@ -143,7 +143,7 @@ def test_detached_update_passes_only_allowlisted_names_and_never_writes_tokens(
         "OPENAI_API_KEY": "tok-secret-3",
         "EXTRA_FLAG": "1",
         "MULTILINE": "first\nsecond",
-        "OMNIGENT_DOGFOOD_SERVER": "https://omnigent.example.com",
+        "PANTHEON_DOGFOOD_SERVER": "https://pantheon.example.com",
     }
 
     dogfood.detach(config, caller, ["update"])
@@ -151,14 +151,14 @@ def test_detached_update_passes_only_allowlisted_names_and_never_writes_tokens(
 
     (argv, env), (second_argv, _) = calls
     assert "--setenv=PATH" in argv and "--setenv=EXTRA_FLAG" in argv
-    assert "OMNIGENT_DOGFOOD_SERVER" in env and "GITHUB_TOKEN" not in env
+    assert "PANTHEON_DOGFOOD_SERVER" in env and "GITHUB_TOKEN" not in env
     assert env["MULTILINE"] == "first\nsecond" and "--setenv=MULTILINE" in argv
     assert not any("tok-secret" in part for part in argv)
     assert argv[-2:] == ["update", "--foreground"]
     # The updater's interpreter ignores PYTHONPATH/PYTHONHOME from the user manager.
     script = argv.index(str(system_script(config)))
     assert argv[script - 2 : script] == [sys.executable, "-I"]
-    assert env["OMNIGENT_DOGFOOD_DETACHED"] == "1"
+    assert env["PANTHEON_DOGFOOD_DETACHED"] == "1"
     # A stop's SIGTERM ends the drain at once, but the rollback it starts needs the host's
     # own stop (systemd's default 90 s) and the health wait before systemd may SIGKILL it.
     (stop_timeout,) = [a for a in argv if a.startswith("--property=TimeoutStopSec=")]
@@ -178,14 +178,14 @@ def test_update_lock_allows_one_update_at_a_time(system, tmp_path: Path) -> None
     config = system.config
     saved = config.home / "config.env"
     # Two first setups for different servers both passed the saved-server check.
-    loser = make_config(tmp_path, OMNIGENT_DOGFOOD_SERVER="https://other.example.com")
-    loser_environ = environ_for(tmp_path, OMNIGENT_DOGFOOD_SERVER=loser.server)
+    loser = make_config(tmp_path, PANTHEON_DOGFOOD_SERVER="https://other.example.com")
+    loser_environ = environ_for(tmp_path, PANTHEON_DOGFOOD_SERVER=loser.server)
     with dogfood.update_lock(config):
         with pytest.raises(dogfood.DogfoodError, match="Another"):
             with dogfood.update_lock(config):
                 pass
         # The winner has saved its settings and holds the lock; the loser changes nothing.
-        dogfood.write_env_file(saved, {"OMNIGENT_DOGFOOD_SERVER": config.server})
+        dogfood.write_env_file(saved, {"PANTHEON_DOGFOOD_SERVER": config.server})
         winner = saved.read_bytes()
         with pytest.raises(dogfood.DogfoodError, match="Another"):
             dogfood.do_setup(loser, runner(), loser_environ)
@@ -200,23 +200,23 @@ def test_update_lock_allows_one_update_at_a_time(system, tmp_path: Path) -> None
 def test_operator_wrapper_requirement_stops_every_host_command(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_DOGFOOD_HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("OMNIGENT_DOGFOOD_SERVER", "https://omnigent.example.com")
-    monkeypatch.setenv("OMNIGENT_REQUIRE_WRAPPER", "1")
+    monkeypatch.setenv("PANTHEON_DOGFOOD_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("PANTHEON_DOGFOOD_SERVER", "https://pantheon.example.com")
+    monkeypatch.setenv("PANTHEON_REQUIRE_WRAPPER", "1")
     started: list[object] = []
     monkeypatch.setattr(dogfood.subprocess, "Popen", lambda *args, **kwargs: started.append(args))
     monkeypatch.setattr(dogfood.subprocess, "run", lambda *args, **kwargs: started.append(args))
 
     for command in (["setup"], ["update"], ["rollback"]):
         assert dogfood.main(command) == 1
-        assert "OMNIGENT_DOGFOOD_ALLOW_UNWRAPPED=1" in capsys.readouterr().err
+        assert "PANTHEON_DOGFOOD_ALLOW_UNWRAPPED=1" in capsys.readouterr().err
 
     assert started == []
     assert not (tmp_path / "home").exists()
 
 
 class FakeSystem:
-    """Stands in for every subprocess the script runs: git, uv, pnpm, omnigent, systemctl."""
+    """Stands in for every subprocess the script runs: git, uv, pnpm, pantheon, systemctl."""
 
     def __init__(self, tmp_path: Path, config: "dogfood.Config") -> None:
         self.config = config
@@ -290,7 +290,7 @@ class FakeSystem:
 
     def daemons(self, argv: list[str], env: dict[str, str]) -> list[dict[str, object]]:
         found = []
-        if self.host_pid is not None and env.get("OMNIGENT_DATA_DIR") == self.host_data_dir:
+        if self.host_pid is not None and env.get("PANTHEON_DATA_DIR") == self.host_data_dir:
             # The release the host process runs, not whatever `current` names now.
             healthy = self.host_release not in self.broken
             found.append(
@@ -303,7 +303,7 @@ class FakeSystem:
                 }
             )
         for data_dir, pid in self.other_hosts.items():
-            if env.get("OMNIGENT_DATA_DIR") == data_dir:
+            if env.get("PANTHEON_DATA_DIR") == data_dir:
                 found.append(
                     {
                         "process": "online",
@@ -318,7 +318,7 @@ class FakeSystem:
             found.append({"process": "online", "host_status": "online", "pid": 999})
         return found
 
-    def omnigent(self, args: list[str], env: dict[str, str]) -> tuple[int, str]:
+    def pantheon(self, args: list[str], env: dict[str, str]) -> tuple[int, str]:
         if args[:2] == ["host", "status"]:
             if self.on_status is not None:
                 self.on_status()
@@ -342,7 +342,7 @@ class FakeSystem:
                 patch.setattr(os, "environ", dict(env))
                 environment = _build_host_daemon_env(server_url=self.config.server)
             python = self.config.current / ".venv" / "bin" / "python"
-            command = [str(python), "-P", "-m", "omnigent.host.service_entry"]
+            command = [str(python), "-P", "-m", "pantheon.host.service_entry"]
             self.unit.parent.mkdir(parents=True, exist_ok=True)
             self.unit.write_bytes(
                 host_service._systemd_unit(
@@ -354,7 +354,7 @@ class FakeSystem:
                 return code, ""
             self.host_pid = self.service_pid = self.new_pid()
             self.host_release = self.running_release()
-            self.host_data_dir = env.get("OMNIGENT_DATA_DIR")
+            self.host_data_dir = env.get("PANTHEON_DATA_DIR")
             self.events.append(("enable", self.host_release))
             return 0, ""
         if args[:2] == ["host", "disable"]:
@@ -394,8 +394,8 @@ class FakeSystem:
                 self.on_build()
         elif "-I" in argv and "-c" in argv:
             code = self.code("smoke")
-        elif "-m" in argv and "omnigent" in argv:
-            code, out = self.omnigent(argv[argv.index("omnigent") + 1 :], dict(env or {}))
+        elif "-m" in argv and "pantheon" in argv:
+            code, out = self.pantheon(argv[argv.index("pantheon") + 1 :], dict(env or {}))
         elif argv[0] == "systemctl" and "stop" in argv and dogfood.HOST_SYSTEMD_UNIT in argv:
             self.events.append(("stop", self.running_release()))
             if self.host_release in self.stop_fails and self.host_pid is not None:
@@ -440,8 +440,8 @@ class FakeSystem:
 def system(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FakeSystem:
     config = make_config(
         tmp_path,
-        OMNIGENT_DOGFOOD_HEALTH_TIMEOUT="0.2",
-        OMNIGENT_DOGFOOD_DRAIN_TIMEOUT="0.2",
+        PANTHEON_DOGFOOD_HEALTH_TIMEOUT="0.2",
+        PANTHEON_DOGFOOD_DRAIN_TIMEOUT="0.2",
     )
     fake = FakeSystem(tmp_path, config)
     monkeypatch.setattr(dogfood.subprocess, "run", fake)
@@ -461,7 +461,7 @@ def environ_for(tmp_path: Path, **extra: str) -> dict[str, str]:
     return {
         "PATH": "/usr/bin",
         "XDG_CONFIG_HOME": str(tmp_path / "xdg"),
-        "OMNIGENT_CONFIG_HOME": str(tmp_path / "omnigent-config"),
+        "PANTHEON_CONFIG_HOME": str(tmp_path / "pantheon-config"),
         **extra,
     }
 
@@ -488,11 +488,11 @@ def test_update_moves_both_links_and_restarts_the_installed_unit(system, tmp_pat
         system,
         tmp_path,
         "a",
-        OMNIGENT_DISABLE_KEYRING="1",
-        OMNIGENT_RUNNER_ENV_PASSTHROUGH="ANTHROPIC_CUSTOM_HEADERS",
+        PANTHEON_DISABLE_KEYRING="1",
+        PANTHEON_RUNNER_ENV_PASSTHROUGH="ANTHROPIC_CUSTOM_HEADERS",
         ANTHROPIC_CUSTOM_HEADERS=headers,
         # Set for setup only: the host registers there, and the update must look there.
-        OMNIGENT_DATA_DIR=str(tmp_path / "data 100%"),
+        PANTHEON_DATA_DIR=str(tmp_path / "data 100%"),
     )
     system.running_sessions.append({"id": "s1", "status": "running"})
     installed = system.unit.read_bytes()
@@ -510,7 +510,7 @@ def test_update_moves_both_links_and_restarts_the_installed_unit(system, tmp_pat
     assert system.events == [("stop", "a" * 12), ("start", "b" * 12)]
     # A detached update sees only an allowlisted environment, so it must not rewrite the unit.
     assert system.unit.read_bytes() == installed
-    assert b"OMNIGENT_DISABLE_KEYRING=1" in installed
+    assert b"PANTHEON_DISABLE_KEYRING=1" in installed
     last_update = dogfood.read_state(system.config)["last_update"]
     # The drain saw the running turn, and the health check saw the new host.
     assert (last_update["result"], last_update["drain_timed_out"]) == ("ok", True)
@@ -720,7 +720,7 @@ def test_setup_refuses_a_host_unit_it_did_not_write_and_gives_the_manual_steps(
         system.fragment = str(foreign)
     if where == "during the drain":
         # A re-run drains dogfood's own host; meanwhile the user installs their own with
-        # `omnigent host enable --force`, which is idle, so the drain ends.
+        # `pantheon host enable --force`, which is idle, so the drain ends.
         install(system, tmp_path, "a")
         system.running_sessions.append({"id": "s1", "status": "running"})
         probes = {"n": 0}
@@ -736,7 +736,7 @@ def test_setup_refuses_a_host_unit_it_did_not_write_and_gives_the_manual_steps(
         system.commands.clear()
     foreign.parent.mkdir(parents=True, exist_ok=True)
     if where == "during the build":
-        # The user runs their own `omnigent host enable` while setup builds.
+        # The user runs their own `pantheon host enable` while setup builds.
         system.on_build = lambda: foreign.write_bytes(unit)
     elif where != "during the drain":
         foreign.write_bytes(unit)
@@ -746,7 +746,7 @@ def test_setup_refuses_a_host_unit_it_did_not_write_and_gives_the_manual_steps(
 
     message = str(refused.value)
     assert "never replaces a host service it didn't write" in message
-    assert "omnigent host disable" in message and f"Keep a copy of {foreign}" in message
+    assert "pantheon host disable" in message and f"Keep a copy of {foreign}" in message
     assert shlex.join(dogfood.service_command(unit)) in message
     assert foreign.read_bytes() == unit
     assert system.unit.exists() == (where != "elsewhere")
@@ -789,8 +789,8 @@ def test_setup_refuses_a_running_host_it_did_not_start(system, tmp_path, case) -
     if case == "another registry":
         # dogfood's host runs in the default registry; one started by hand runs in the one
         # this setup names, where `host enable --force` would replace it.
-        extra["OMNIGENT_DATA_DIR"] = str(tmp_path / "other-data")
-        system.other_hosts[extra["OMNIGENT_DATA_DIR"]] = 4242
+        extra["PANTHEON_DATA_DIR"] = str(tmp_path / "other-data")
+        system.other_hosts[extra["PANTHEON_DATA_DIR"]] = 4242
     else:
         # A host started by hand serves the server; dogfood's own unit, if any, is stopped.
         system.service_pid = None
@@ -822,7 +822,7 @@ def test_the_installed_copy_reinstalls_itself_without_error(tmp_path, monkeypatc
     spec.loader.exec_module(copy)
 
     assert (
-        copy.install_self(copy.load_config({"OMNIGENT_DOGFOOD_HOME": str(config.home)}))
+        copy.install_self(copy.load_config({"PANTHEON_DOGFOOD_HOME": str(config.home)}))
         == installed
     )
     assert installed.read_bytes() == SCRIPT.read_bytes()
@@ -832,7 +832,7 @@ def test_only_the_unit_dogfood_recorded_is_its_own(system, tmp_path) -> None:
     config, environ = system.config, environ_for(tmp_path)
     system.unit.parent.mkdir(parents=True)
     python = config.current / ".venv" / "bin" / "python"
-    system.unit.write_text(f'[Service]\nExecStart="{python}" "-P" "-m" "omnigent"\n')
+    system.unit.write_text(f'[Service]\nExecStart="{python}" "-P" "-m" "pantheon"\n')
     # Running from the dogfood home isn't enough without the record.
     assert not dogfood.existing_host(config, environ).ours
     system.unit.write_bytes(SYSTEMD_WRAPPED)
@@ -856,11 +856,11 @@ def test_only_the_unit_dogfood_recorded_is_its_own(system, tmp_path) -> None:
     assert dogfood.existing_host(config, environ).overrides == (override,)
     # systemd also applies the unit's truncated-prefix drop-ins and the user's own
     # `service.d/` for every user service; either can set ExecStart.
-    for applies in ("omnigent-.service.d/override.conf", "service.d/override.conf"):
+    for applies in ("pantheon-.service.d/override.conf", "service.d/override.conf"):
         system.drop_ins = [str(system.unit.parent / applies)]
         assert not dogfood.existing_host(config, environ).ours, applies
     system.drop_ins = []
-    system.fragment = "/etc/systemd/user/omnigent-host.service"
+    system.fragment = "/etc/systemd/user/pantheon-host.service"
     assert not dogfood.existing_host(config, environ).ours
     system.fragment = None
     system.unit.write_bytes(SYSTEMD_WRAPPED + b"# edited by the user\n")
@@ -870,11 +870,11 @@ def test_only_the_unit_dogfood_recorded_is_its_own(system, tmp_path) -> None:
 @pytest.mark.parametrize(
     "drop_in_dir",
     [
-        "{config}/omnigent-host.service.d",
+        "{config}/pantheon-host.service.d",
         # systemd also reads user-level drop-ins from the data and runtime directories.
         "/home/u/.local/share/systemd/user/service.d",
         "/run/user/1000/systemd/user/service.d",
-        "/run/user/1000/systemd/transient/omnigent-host.service.d",
+        "/run/user/1000/systemd/transient/pantheon-host.service.d",
     ],
 )
 def test_update_and_setup_refuse_a_dogfood_unit_a_drop_in_overrides(
@@ -968,7 +968,7 @@ def test_interrupting_a_setup_rerun_puts_both_links_back(system, tmp_path, after
         system.on_enable = interrupt_once
 
     with pytest.raises(KeyboardInterrupt):
-        install(system, tmp_path, "b", OMNIGENT_DISABLE_KEYRING="1")
+        install(system, tmp_path, "b", PANTHEON_DISABLE_KEYRING="1")
 
     assert links(system.config) == ("a", "z")
     assert system.host_release == "a" * 12
@@ -1020,13 +1020,13 @@ def test_setup_rerun_drains_for_a_bounded_time_then_replaces_the_host(
 
 def use_environ(monkeypatch: pytest.MonkeyPatch, system: FakeSystem, tmp_path: Path, **extra: str):
     """Point `main` at the fixture's home and fake services through the real environment."""
-    monkeypatch.delenv("OMNIGENT_REQUIRE_WRAPPER", raising=False)
+    monkeypatch.delenv("PANTHEON_REQUIRE_WRAPPER", raising=False)
     for name, value in {
         **environ_for(tmp_path),
-        "OMNIGENT_DOGFOOD_HOME": str(system.config.home),
-        "OMNIGENT_DOGFOOD_SERVER": system.config.server,
-        "OMNIGENT_DOGFOOD_HEALTH_TIMEOUT": "0.2",
-        "OMNIGENT_DOGFOOD_LOG": str(tmp_path / "run.log"),
+        "PANTHEON_DOGFOOD_HOME": str(system.config.home),
+        "PANTHEON_DOGFOOD_SERVER": system.config.server,
+        "PANTHEON_DOGFOOD_HEALTH_TIMEOUT": "0.2",
+        "PANTHEON_DOGFOOD_LOG": str(tmp_path / "run.log"),
         **extra,
     }.items():
         monkeypatch.setenv(name, value)
@@ -1076,8 +1076,8 @@ def test_a_shadow_checkout_on_pythonpath_never_stands_in_for_the_release(
     system, tmp_path, monkeypatch
 ) -> None:
     shadow = tmp_path / "checkout"
-    (shadow / "omnigent").mkdir(parents=True)
-    (shadow / "omnigent" / "__init__.py").write_text("raise SystemExit('imported the checkout')\n")
+    (shadow / "pantheon").mkdir(parents=True)
+    (shadow / "pantheon" / "__init__.py").write_text("raise SystemExit('imported the checkout')\n")
     monkeypatch.setenv("PYTHONPATH", str(shadow))
     caller = environ_for(tmp_path, PYTHONPATH=str(shadow), PYTHONHOME=str(shadow))
 
@@ -1089,11 +1089,11 @@ def test_a_shadow_checkout_on_pythonpath_never_stands_in_for_the_release(
         dogfood.detach_environment(system.config, caller),
     ):
         assert not {"PYTHONPATH", "PYTHONHOME"} & set(env)
-    index = next(i for i, argv in enumerate(system.commands) if "import omnigent.cli" in str(argv))
+    index = next(i for i, argv in enumerate(system.commands) if "import pantheon.cli" in str(argv))
     smoke, env = system.commands[index], system.envs[index]
     assert env is not None and "PYTHONPATH" not in env
     # Run the real smoke import with this interpreter: it must not import the shadow checkout.
-    probe = [sys.executable, *smoke[1:-1], "import omnigent; print(omnigent.__file__)"]
+    probe = [sys.executable, *smoke[1:-1], "import pantheon; print(pantheon.__file__)"]
     # subprocess.run is the fake here, so start the probe with Popen.
     with dogfood.subprocess.Popen(
         probe, env=env, cwd=tmp_path, text=True, stdout=-1, stderr=-1
@@ -1110,7 +1110,7 @@ def test_every_host_command_refuses_where_dogfood_cannot_run(
     use_environ(monkeypatch, system, tmp_path)
     if case == "macOS":
         monkeypatch.setattr(dogfood.platform, "system", lambda: "Darwin")
-        alternative = "omnigent host enable"
+        alternative = "pantheon host enable"
     else:
         monkeypatch.setattr(
             dogfood.shutil, "which", lambda name: None if name == "systemd-run" else name
@@ -1128,9 +1128,9 @@ def test_every_host_command_refuses_where_dogfood_cannot_run(
 
 def test_a_server_other_than_the_saved_one_is_refused(system, tmp_path, monkeypatch, capsys):
     dogfood.write_env_file(
-        system.config.home / "config.env", {"OMNIGENT_DOGFOOD_SERVER": system.config.server}
+        system.config.home / "config.env", {"PANTHEON_DOGFOOD_SERVER": system.config.server}
     )
-    use_environ(monkeypatch, system, tmp_path, OMNIGENT_DOGFOOD_SERVER="https://other.example.com")
+    use_environ(monkeypatch, system, tmp_path, PANTHEON_DOGFOOD_SERVER="https://other.example.com")
 
     for command in (["setup"], ["update"], ["rollback"]):
         assert dogfood.main(command) == 1
@@ -1139,7 +1139,7 @@ def test_a_server_other_than_the_saved_one_is_refused(system, tmp_path, monkeypa
 
     assert system.commands == []
     saved = dogfood.read_env_file(system.config.home / "config.env")
-    assert saved["OMNIGENT_DOGFOOD_SERVER"] == system.config.server
+    assert saved["PANTHEON_DOGFOOD_SERVER"] == system.config.server
 
 
 def test_a_stop_signal_during_the_drain_ends_the_update_at_once(system, tmp_path, monkeypatch):
@@ -1216,7 +1216,7 @@ def test_the_stop_timeout_covers_the_rollback_a_stop_signal_starts(
 ) -> None:
     install(system, tmp_path, "z")
     install(system, tmp_path, "a")
-    use_environ(monkeypatch, system, tmp_path, OMNIGENT_DOGFOOD_HEALTH_TIMEOUT="10")
+    use_environ(monkeypatch, system, tmp_path, PANTHEON_DOGFOOD_HEALTH_TIMEOUT="10")
     # systemd SIGKILLs the updater this long after the stop's SIGTERM.
     budget = dogfood.rollback_stop_timeout(dogfood.load_config(os.environ))
     system.latest = "b" * 40
@@ -1265,7 +1265,7 @@ def test_the_detached_updater_keeps_only_the_allowlist_from_the_user_manager(
         monkeypatch,
         system,
         tmp_path,
-        OMNIGENT_DOGFOOD_DETACHED="1",
+        PANTHEON_DOGFOOD_DETACHED="1",
         MANAGER_SECRET="tok-manager",
         PYTHONPATH=str(tmp_path / "shadow"),
     )
@@ -1284,8 +1284,8 @@ def test_the_detached_updater_keeps_only_the_allowlist_from_the_user_manager(
 def test_setup_and_update_refuse_a_remote_url_with_credentials(
     system, tmp_path, monkeypatch, capsys, command
 ) -> None:
-    remote = "https://builder:tok-remote-secret@git.example.com/omnigent.git"
-    use_environ(monkeypatch, system, tmp_path, OMNIGENT_DOGFOOD_REMOTE=remote)
+    remote = "https://builder:tok-remote-secret@git.example.com/pantheon.git"
+    use_environ(monkeypatch, system, tmp_path, PANTHEON_DOGFOOD_REMOTE=remote)
 
     # An update clones too when there's no repo/ yet, e.g. after it was deleted.
     assert dogfood.main(command) == 1
@@ -1321,7 +1321,7 @@ def test_a_setup_rerun_whose_host_enable_fails_leaves_the_old_host_running(
     system.events.clear()
     capsys.readouterr()
 
-    assert install(system, tmp_path, target, OMNIGENT_DISABLE_KEYRING="1") == 1
+    assert install(system, tmp_path, target, PANTHEON_DISABLE_KEYRING="1") == 1
 
     assert links(system.config) == ("a", "z")
     assert system.host_pid is not None and system.host_release == "a" * 12
@@ -1363,11 +1363,11 @@ def test_a_link_flip_that_fails_after_the_stop_still_starts_the_old_host(
 @pytest.mark.parametrize(
     ("remote", "refused"),
     [
-        ("ssh://git@git.example.com/omnigent.git", False),
-        ("git@git.example.com:omnigent.git", False),
-        ("https://git.example.com/omnigent.git", False),
-        ("https://tok-only@git.example.com/omnigent.git", True),
-        ("ssh://builder:tok-pass@git.example.com/omnigent.git", True),
+        ("ssh://git@git.example.com/pantheon.git", False),
+        ("git@git.example.com:pantheon.git", False),
+        ("https://git.example.com/pantheon.git", False),
+        ("https://tok-only@git.example.com/pantheon.git", True),
+        ("ssh://builder:tok-pass@git.example.com/pantheon.git", True),
     ],
 )
 def test_only_remotes_that_carry_a_secret_count_as_credentials(remote, refused) -> None:
@@ -1422,7 +1422,7 @@ def test_a_full_disk_during_the_switch_still_leaves_a_host_running(
 def test_status_probes_end_at_the_drain_and_health_deadlines(tmp_path) -> None:
     # A real process: `host status` that takes far longer than either deadline.
     config = make_config(
-        tmp_path, OMNIGENT_DOGFOOD_DRAIN_TIMEOUT="1", OMNIGENT_DOGFOOD_HEALTH_TIMEOUT="1"
+        tmp_path, PANTHEON_DOGFOOD_DRAIN_TIMEOUT="1", PANTHEON_DOGFOOD_HEALTH_TIMEOUT="1"
     )
     python = dogfood.release_python(config.releases / ("a" * 12))
     python.parent.mkdir(parents=True)

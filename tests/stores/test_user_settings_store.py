@@ -7,10 +7,10 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import column, insert, table
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.db.utils import get_or_create_engine
-from omnigent.server.server_config import SESSION_TITLE_INSTRUCTIONS_MAX_CHARS
-from omnigent.stores.user_settings_store import (
+from pantheon.db.db_models import workspace_scope
+from pantheon.db.utils import get_or_create_engine
+from pantheon.server.server_config import SESSION_TITLE_INSTRUCTIONS_MAX_CHARS
+from pantheon.stores.user_settings_store import (
     SESSION_TITLE_INSTRUCTIONS_PREFERENCE_KEY,
     UserSettingsStore,
     open_user_settings_store,

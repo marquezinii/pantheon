@@ -41,7 +41,7 @@ async def _drive_adjacent_selector(base_url: str, session_id: str, width: int, t
             )
             await page.add_init_script(
                 f'localStorage.setItem("web-theme", "{theme}");'
-                'localStorage.setItem("omnigent:ui-font-size", "16");'
+                'localStorage.setItem("pantheon:ui-font-size", "16");'
             )
             await page.goto(f"{base_url}/")
             draft = page.get_by_test_id("new-chat-landing-input")

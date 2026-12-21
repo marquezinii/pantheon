@@ -9,7 +9,7 @@ sink (the exfil security scan flags that co-occurrence).
 
 from __future__ import annotations
 
-from omnigent.server.github_app import GitHubAppConfig
+from pantheon.server.github_app import GitHubAppConfig
 
 
 def make_config() -> GitHubAppConfig:

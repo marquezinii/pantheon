@@ -7,17 +7,17 @@ import uuid
 
 import pytest
 
-from omnigent.factory import slack_trigger
-from omnigent.factory.beta.slack_manager import manager_configuration
+from pantheon.factory import slack_trigger
+from pantheon.factory.beta.slack_manager import manager_configuration
 
 
 def test_an_oversized_trigger_header_is_not_decoded(monkeypatch: pytest.MonkeyPatch) -> None:
     project_id, binding_id = uuid.uuid4().hex, uuid.uuid4().hex
     manager = manager_configuration(project_id, binding_id, "C0EXAMPLE")["prompt"]
     header, body = manager.split("\n", 1)
-    config = json.loads(header.removeprefix("<!-- omnigent-trigger v1 ").removesuffix(" -->"))
+    config = json.loads(header.removeprefix("<!-- pantheon-trigger v1 ").removesuffix(" -->"))
     oversized = {**config, "instructions": "x" * 100_000}
-    prompt = f"<!-- omnigent-trigger v1 {json.dumps(oversized)} -->\n{body}"
+    prompt = f"<!-- pantheon-trigger v1 {json.dumps(oversized)} -->\n{body}"
     decoded: list[str] = []
     real_loads = json.loads
 

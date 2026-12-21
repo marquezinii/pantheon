@@ -86,7 +86,7 @@ it.each([true, false])(
       permission_level: null,
       project_id: projectId,
       status: "idle",
-      labels: { "omnigent.project_identity_id": id },
+      labels: { "pantheon.project_identity_id": id },
       family: { id: "team", representative_id: "lead", pinned: false },
       ...extra,
     });

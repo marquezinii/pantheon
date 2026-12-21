@@ -21,30 +21,30 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.db.account_authority import account_authority_scope, current_account_user
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.entities import MessageData, NewConversationItem
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.mcp_selection import MCP_SELECTION_PREFIX
-from omnigent.server import session_wake
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.managed_hosts import MANAGED_REPO_LABEL_KEY, REQUESTED_HOST_ID_LABEL_KEY
-from omnigent.server.permissions import project_session_levels
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.startup_inputs import (
+from pantheon.db.account_authority import account_authority_scope, current_account_user
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.entities import MessageData, NewConversationItem
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.mcp_selection import MCP_SELECTION_PREFIX
+from pantheon.server import session_wake
+from pantheon.server.accounts_store import SqlAlchemyAccountStore
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_OWNER
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.managed_hosts import MANAGED_REPO_LABEL_KEY, REQUESTED_HOST_ID_LABEL_KEY
+from pantheon.server.permissions import project_session_levels
+from pantheon.server.schemas import SessionEventInput
+from pantheon.server.startup_inputs import (
     STARTUP_LABEL,
     ManagedStartupInputs,
     StartupInputContext,
     deliver_turn,
     deliver_turn_result,
 )
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import recorded_statements
 from tests.budgets import budget
@@ -131,7 +131,7 @@ async def test_idle_factory_remote_turn_uses_the_real_saved_input_path_once(
     rotate_owner: bool,
 ) -> None:
     """Guard remote saves with recovery flags off, live enable and overlapping pod drains."""
-    from omnigent.server.routes._sessions.helpers import _publish_status
+    from pantheon.server.routes._sessions.helpers import _publish_status
 
     app, client = client_for("")
     elsewhere, _other_client = client_for("factory", host_sharded=True)
@@ -267,7 +267,7 @@ async def test_idle_factory_membership_tracks_session_lifecycle(
     db_uri: str, client_for: Any, action: str
 ) -> None:
     """Guard stale idle membership that would keep polling after a session leaves."""
-    from omnigent.server.routes._sessions.helpers import _publish_status
+    from pantheon.server.routes._sessions.helpers import _publish_status
 
     app, client = client_for("factory")
     store = SqlAlchemyConversationStore(db_uri)
@@ -603,7 +603,7 @@ async def test_a_turn_is_saved_once_and_delivered_in_order_where_its_runner_is(
                 await expire(session_id, item_id, pending_id)
 
             monkeypatch.setattr(inputs, "_expire_unconfirmed", expire_after_signal)
-            monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
+            monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
         inputs.dispatch = dispatch
         # A replica without the runner cannot resume either accepted turn.
         inputs.runner_changed(here, RUNNER)
@@ -737,7 +737,7 @@ async def test_a_turn_to_an_asleep_role_wakes_it_once_and_is_delivered_after_it_
         await connected.wait()
         return object(), kwargs["conv"]
 
-    monkeypatch.setattr("omnigent.server.routes.sessions.ensure_runner_connected", wake)
+    monkeypatch.setattr("pantheon.server.routes.sessions.ensure_runner_connected", wake)
     turn = "a" * 32
     factory_options = {"factory_delivery": True} if Feature.FACTORY in flags else {}
     try:
@@ -759,7 +759,7 @@ async def test_a_turn_to_an_asleep_role_wakes_it_once_and_is_delivered_after_it_
         assert pending.data.startup_options.factory_delivery is receipt_enabled
         assert conversations.factory_delivery_saved(session.id, turn) is receipt_enabled
         if receipt_enabled:
-            from omnigent.stores.factory_delivery import FactoryDeliveryCollision
+            from pantheon.stores.factory_delivery import FactoryDeliveryCollision
 
             with pytest.raises(FactoryDeliveryCollision):
                 await deliver_turn(
@@ -901,8 +901,8 @@ async def test_dropped_automatic_turn_gets_one_note_and_refused_notes_fail_visib
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Disabled accounting drops quietly without writing failure details."""
-    from omnigent.server.startup_inputs import automatic_kind
-    from omnigent.stores.automatic_updates import parse_automatic_expiry
+    from pantheon.server.startup_inputs import automatic_kind
+    from pantheon.stores.automatic_updates import parse_automatic_expiry
 
     app, client = client_for("factory,saved_message_delivery" if accounting_enabled else "factory")
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -924,7 +924,7 @@ async def test_dropped_automatic_turn_gets_one_note_and_refused_notes_fail_visib
     sent: list[str] = []
     inputs.dispatch = refuse
     runner = _stub_runner(monkeypatch)
-    monkeypatch.setattr("omnigent.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr("pantheon.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
     try:
         with recorded_statements(db_uri) as statements:
             assert await deliver_turn(

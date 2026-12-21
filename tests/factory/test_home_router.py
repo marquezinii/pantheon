@@ -9,10 +9,10 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from omnigent.factory.home_router import home_space_router_session
-from omnigent.server.auth import LEVEL_EDIT
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
+from pantheon.factory.home_router import home_space_router_session
+from pantheon.server.auth import LEVEL_EDIT
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
 from tests._helpers.home_space import (
     ALICE,
     BOB,
@@ -57,7 +57,7 @@ async def test_the_linked_space_routes_to_the_live_lead_session(linked, db_uri: 
         "project_shares",
         "project_identities",
         "conversations",
-        "omnigent_conversation_metadata",
+        "pantheon_conversation_metadata",
         "conversation_labels",
     ]
     # Closing the router session ends its routing, without any other change to the project.

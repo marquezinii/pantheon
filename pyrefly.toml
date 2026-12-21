@@ -1,6 +1,6 @@
 project-includes = [
-    "omnigent/**/*.py",
-    "omnigent/**/*.pyi",
+    "pantheon/**/*.py",
+    "pantheon/**/*.pyi",
     "sdks/python-client/**/*.py",
 ]
 
@@ -54,7 +54,7 @@ ignore-missing-imports = [
     "modal.*",
     "numpy",
     "numpy.*",
-    "omnigent.onboarding.internal_beta",
+    "pantheon.onboarding.internal_beta",
     "openshell",
     "openshell.*",
 ]

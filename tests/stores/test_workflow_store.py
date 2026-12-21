@@ -12,17 +12,17 @@ from threading import Barrier
 import pytest
 from sqlalchemy import Update, event, select
 
-from omnigent.db import compression
-from omnigent.db.db_models import (
+from pantheon.db import compression
+from pantheon.db.db_models import (
     MAX_STORED_VALUE_BYTES,
     SqlPreference,
     SqlWorkflow,
     workspace_scope,
 )
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities.workflow import InvalidWorkflowError, Workflow
-from omnigent.server.auth import RESERVED_USER_LOCAL
-from omnigent.stores.workflow_store import (
+from pantheon.db.utils import get_or_create_engine
+from pantheon.entities.workflow import InvalidWorkflowError, Workflow
+from pantheon.server.auth import RESERVED_USER_LOCAL
+from pantheon.stores.workflow_store import (
     WorkflowNameTakenError,
     WorkflowStore,
     workflow_page_cursor,
@@ -350,7 +350,7 @@ def test_a_failed_save_releases_its_id_and_an_invalid_one_allocates_none(
 ) -> None:
     store = _AllocatingWorkflows(db_uri, release_error=release_error)
     deploy = _save(store, "deploy")
-    with caplog.at_level(logging.ERROR, logger="omnigent.stores.workflow_store"):
+    with caplog.at_level(logging.ERROR, logger="pantheon.stores.workflow_store"):
         # The name conflict, not the release, reaches the caller.
         with pytest.raises(WorkflowNameTakenError):
             _save(store, "deploy")

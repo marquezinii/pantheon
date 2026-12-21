@@ -12,7 +12,7 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.testing.process_reaper import reap_leaked_omnigent_processes
+from pantheon.testing.process_reaper import reap_leaked_pantheon_processes
 from tests._helpers.native_session import NativeHarness, create_native_session
 from tests._helpers.server_runner import server_runner
 
@@ -54,8 +54,8 @@ def test_offline_native_host_refuses_input_and_keeps_reconnect_action(
     server_bootstrap = (
         "import json, time\n"
         "from pathlib import Path\n"
-        "from omnigent.server.routes import sessions\n"
-        "from omnigent.server.routes.sessions import routes_events\n"
+        "from pantheon.server.routes import sessions\n"
+        "from pantheon.server.routes.sessions import routes_events\n"
         f"host_grace_s = {host_grace_s!r}\n"
         "if host_grace_s is not None:\n"
         "    sessions._HOST_RECONNECT_GRACE_S = host_grace_s\n"
@@ -73,7 +73,7 @@ def test_offline_native_host_refuses_input_and_keeps_reconnect_action(
         "    'bound_runner', sessions._wait_for_runner_client)\n"
         "routes_events._wait_for_host_reconnect = observe_wait(\n"
         "    'host_reconnect', routes_events._wait_for_host_reconnect)\n"
-        "from omnigent.cli import cli\n"
+        "from pantheon.cli import cli\n"
         "cli()\n"
     )
     with (
@@ -82,7 +82,7 @@ def test_offline_native_host_refuses_input_and_keeps_reconnect_action(
     ):
         stack.start_host(
             env={
-                "OMNIGENT_RUNNER_ZYGOTE": "0",
+                "PANTHEON_RUNNER_ZYGOTE": "0",
                 "OPENAI_API_KEY": "mock-key",
                 "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
                 "ANTHROPIC_API_KEY": "mock-key",
@@ -115,7 +115,7 @@ def test_offline_native_host_refuses_input_and_keeps_reconnect_action(
         assert stack.host is not None
         stack.host.kill()
         stack.host.wait(timeout=10.0)
-        _, survivors = reap_leaked_omnigent_processes(stack.runner_home / ".omnigent", timeout=2.0)
+        _, survivors = reap_leaked_pantheon_processes(stack.runner_home / ".pantheon", timeout=2.0)
         assert not survivors
         _wait_until(
             lambda: any(
@@ -184,7 +184,7 @@ def test_offline_native_host_refuses_input_and_keeps_reconnect_action(
 
         held = page.request.post(
             f"{stack.base_url}/v1/sessions/{session_id}/events",
-            headers={"x-omnigent-hold-when-host-offline": "on"},
+            headers={"x-pantheon-hold-when-host-offline": "on"},
             data={
                 "type": "message",
                 "data": {"role": "user", "content": [{"type": "input_text", "text": marker}]},

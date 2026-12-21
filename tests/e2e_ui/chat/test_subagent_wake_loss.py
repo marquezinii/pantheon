@@ -23,7 +23,7 @@ Excluded from default ``pytest`` runs. Invoke with::
 
     pytest tests/e2e_ui/chat/test_subagent_wake_loss.py -v --timeout=600
 
-Record the journey by setting ``OMNIGENT_E2E_RECORD_DIR`` (the test drives
+Record the journey by setting ``PANTHEON_E2E_RECORD_DIR`` (the test drives
 Playwright manually and injects ``record_video_dir`` itself).
 """
 
@@ -83,7 +83,7 @@ def _register_parent_with_researcher(
 ) -> str:
     """Register the orchestrator agent and create its runner-bound session.
 
-    Uses the same omnigent-flavored single-file spec + agent-id lookup the
+    Uses the same pantheon-flavored single-file spec + agent-id lookup the
     ``tests/e2e`` suite uses (``register_inline_agent``), then binds a fresh
     session to the stack's runner.
 
@@ -93,7 +93,7 @@ def _register_parent_with_researcher(
     :param mock_base: Mock LLM ``/v1`` base URL.
     :returns: The new session id.
     """
-    from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+    from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
     from tests.e2e.conftest import lookup_agent_id, register_inline_agent
 
     parent_name = register_inline_agent(
@@ -130,7 +130,7 @@ def _register_parent_with_researcher(
     create = stack.client.post(
         "/v1/sessions",
         json={"agent_id": agent_id},
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     create.raise_for_status()
     session_id = str(create.json()["id"])
@@ -204,7 +204,7 @@ def _run_browser_journey(
     mock_llm_server_url: str,
 ) -> bool:
     """Drive the synchronous Playwright journey outside pytest's asyncio loop."""
-    record_dir = os.environ.get("OMNIGENT_E2E_RECORD_DIR")
+    record_dir = os.environ.get("PANTHEON_E2E_RECORD_DIR")
     auto_woken = False
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)

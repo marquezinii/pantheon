@@ -28,8 +28,8 @@ async function run({
     paginate: async (method, params) => {
       reads.push(method);
       assert.equal(params.per_page, 100);
-      assert.equal(params.owner, "omnigent-ai");
-      assert.equal(params.repo, "omnigent");
+      assert.equal(params.owner, "marquezinii");
+      assert.equal(params.repo, "pantheon");
       assert.equal(params.issue_number ?? params.pull_number, 7);
       if (failRead === method) throw new Error("API unavailable");
       return pages[method];
@@ -46,7 +46,7 @@ async function run({
     },
   };
   const context = {
-    repo: { owner: "omnigent-ai", repo: "omnigent" }, actor: "workflow-rerunner",
+    repo: { owner: "marquezinii", repo: "pantheon" }, actor: "workflow-rerunner",
     payload: { pull_request: pr, sender: { login: closer, type: "User" } },
   };
   await script({ github, context, core: { info: () => {} } });

@@ -24,7 +24,7 @@ const session = (id: string, title: string, fields: Partial<Conversation>) =>
     title,
     created_at: 1,
     family,
-    labels: { "omnigent.last_task_error_at": String(fields.updated_at) },
+    labels: { "pantheon.last_task_error_at": String(fields.updated_at) },
     ...fields,
   }) as Conversation;
 // The board's own classifier: the Unread lane comes from the browser's unread

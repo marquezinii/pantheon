@@ -10,7 +10,7 @@ vi.mock("@/lib/identity", async (importOriginal) => ({
 }));
 vi.mock("@/lib/host", async (importOriginal) => ({
   ...(await importOriginal<typeof HostModule>()),
-  getOmnigentServerIdentity: () => "https://server.example.com",
+  getPantheonServerIdentity: () => "https://server.example.com",
 }));
 
 import {

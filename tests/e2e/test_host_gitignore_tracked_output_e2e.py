@@ -12,9 +12,9 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.api.workspace.v1alpha1.workspace_connect import WorkspaceServiceClientSync
-from omnigent.api.workspace.v1alpha1.workspace_pb2 import ListDirectoryRequest
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.api.workspace.v1alpha1.workspace_connect import WorkspaceServiceClientSync
+from pantheon.api.workspace.v1alpha1.workspace_pb2 import ListDirectoryRequest
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.host.test_workspace_git_runner import _git, _repository
@@ -25,7 +25,7 @@ def test_ignored_subtrees_with_many_tracked_files_remain_visible_over_the_host_t
     tmp_path: Path,
 ) -> None:
     with server_runner(
-        tmp_path / "stack", server_env={"OMNIGENT_FEATURES": "workspace_api_server_access"}
+        tmp_path / "stack", server_env={"PANTHEON_FEATURES": "workspace_api_server_access"}
     ) as stack:
         root = _repository(stack.workspace)
         (root / ".gitignore").write_text("vendor/\nempty/\n*.log\n")
@@ -49,7 +49,7 @@ def test_ignored_subtrees_with_many_tracked_files_remain_visible_over_the_host_t
             "name": "gitignore-tracked-output",
             "prompt": "Answer the user.",
             "executor": {
-                "type": "omnigent",
+                "type": "pantheon",
                 "model": "unused",
                 "config": {"harness": "openai-agents"},
                 "auth": {
@@ -66,7 +66,7 @@ def test_ignored_subtrees_with_many_tracked_files_remain_visible_over_the_host_t
                 "/v1/sessions",
                 bundle_files({"config.yaml": yaml.safe_dump(config).encode()}),
                 metadata={"host_id": stack.host_id, "workspace": str(root)},
-                headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
             )
             created.raise_for_status()
             session_id = created.json()["session_id"]

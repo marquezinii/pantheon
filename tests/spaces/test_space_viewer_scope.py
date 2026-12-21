@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.runtime.space_data_stream import SpaceUpdateHub
-from omnigent.spaces.constraints import ConstraintViolation
-from omnigent.spaces.service import SpaceError, SpaceService, SpaceViewer
-from omnigent.stores.space_store import InvalidInput, NotFound
+from pantheon.runtime.space_data_stream import SpaceUpdateHub
+from pantheon.spaces.constraints import ConstraintViolation
+from pantheon.spaces.service import SpaceError, SpaceService, SpaceViewer
+from pantheon.stores.space_store import InvalidInput, NotFound
 from tests.spaces.conftest import ON_PRODUCTION_HANDLES, READ, Fixture, delivered, person, watch
 
 COLLECTIONS = {
@@ -185,7 +185,7 @@ def test_a_copy_never_takes_viewer_records(spaces: Fixture) -> None:
 
 
 def test_a_users_first_per_space_folder_marks_their_files(spaces: Fixture) -> None:
-    from omnigent.spaces.service import SPACE_FOLDERS_MARKER
+    from pantheon.spaces.service import SPACE_FOLDERS_MARKER
     from tests.spaces.conftest import DATA_EDIT
 
     app = publish(spaces.service(1))
@@ -238,7 +238,7 @@ def _previous_release_service():
     from pathlib import Path
 
     shown = subprocess.run(
-        ["git", "show", "origin/main:omnigent/spaces/service.py"],
+        ["git", "show", "origin/main:pantheon/spaces/service.py"],
         capture_output=True,
         text=True,
         check=False,

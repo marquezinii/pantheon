@@ -11,7 +11,7 @@ export function showToast(
   opts?: { duration?: number; /** A toast with the same id replaces this one. */ id?: string },
 ): string | number {
   if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("omnigent:toast", { detail: { content } }));
+    window.dispatchEvent(new CustomEvent("pantheon:toast", { detail: { content } }));
   }
   return toast(content, {
     ...(opts?.id !== undefined ? { id: opts.id } : {}),

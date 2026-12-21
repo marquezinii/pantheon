@@ -17,7 +17,7 @@ from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 
-from omnigent.db.utils import (
+from pantheon.db.utils import (
     _build_alembic_config,
     _get_current_db_revision,
     _get_head_db_revision,
@@ -56,7 +56,7 @@ def database(tmp_path: Path) -> Iterator[tuple[str, sa.Engine]]:
 
 def test_the_migrations_have_one_head() -> None:
     config = Config()
-    config.set_main_option("script_location", os.path.join("omnigent", "db", "migrations"))
+    config.set_main_option("script_location", os.path.join("pantheon", "db", "migrations"))
     script = ScriptDirectory.from_config(config)
     heads = script.get_heads()
     assert len(heads) == 1

@@ -13,15 +13,15 @@ import httpx
 import pytest
 from connectrpc.code import Code
 
-from omnigent.api.workspace.v1alpha1 import workspace_pb2 as pb
-from omnigent.host import workspace_service
-from omnigent.host.frames import HostWorkspaceCallFrame
-from omnigent.host.workspace_methods import DECLARED_NOT_SERVED, WORKSPACE_METHODS
-from omnigent.host.workspace_pull_requests import PULL_REQUEST_OPS
-from omnigent.host.workspace_service import start_workspace_socket
-from omnigent.host.workspace_tokens import mint_token
-from omnigent.server.workspace_access import METHOD_GATES, gate_for
-from omnigent.workspace_fs import WorkspaceReader
+from pantheon.api.workspace.v1alpha1 import workspace_pb2 as pb
+from pantheon.host import workspace_service
+from pantheon.host.frames import HostWorkspaceCallFrame
+from pantheon.host.workspace_methods import DECLARED_NOT_SERVED, WORKSPACE_METHODS
+from pantheon.host.workspace_pull_requests import PULL_REQUEST_OPS
+from pantheon.host.workspace_service import start_workspace_socket
+from pantheon.host.workspace_tokens import mint_token
+from pantheon.server.workspace_access import METHOD_GATES, gate_for
+from pantheon.workspace_fs import WorkspaceReader
 from tests._helpers.connect_stream import connect_frame, end_of_stream_code
 from tests.host import test_workspace_api_pull_requests as server_tests
 from tests.host import test_workspace_pull_requests as host_tests
@@ -48,7 +48,7 @@ def _streams(name: str) -> bool:
 
 @pytest.fixture(autouse=True)
 def _own_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
 
 
 def test_the_schema_is_the_served_table_and_the_declared_not_served_ones() -> None:
@@ -104,7 +104,7 @@ async def test_the_direct_socket_lists_none_and_refuses_each(
         workspace=str(tmp_path),
     )
     headers = {"Authorization": f"Bearer {token}"}
-    service = "/omnigent.api.workspace.v1alpha1.WorkspaceService"
+    service = "/pantheon.api.workspace.v1alpha1.WorkspaceService"
     try:
         transport = httpx.AsyncHTTPTransport(uds=str(listener.path))
         async with httpx.AsyncClient(transport=transport, base_url="http://workspace") as http:

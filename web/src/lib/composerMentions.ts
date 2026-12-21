@@ -183,7 +183,7 @@ export function rankMentionEntries<T extends { name: string; type: string }>(
     .slice(0, cap);
 }
 
-/** Another Omnigent session tagged through the composer's ``@`` menu. */
+/** Another Pantheon session tagged through the composer's ``@`` menu. */
 export interface SessionMention {
   /** Session id the agent passes to the ``sys_session_*`` tools. */
   id: string;
@@ -201,7 +201,7 @@ export interface SessionMention {
  * ``[Tagged sessions:`` prefix only, so the wording can be tuned freely. It
  * rides in the message because native TUI harnesses never see framework prompt
  * text. Keep in sync with ``_SESSION_MENTION_HINT_RE`` in
- * ``omnigent/entities/conversation.py``.
+ * ``pantheon/entities/conversation.py``.
  */
 export const SESSION_MENTION_HINT =
   "[Tagged sessions: read with sys_session_get_history; if asked to message one, use " +

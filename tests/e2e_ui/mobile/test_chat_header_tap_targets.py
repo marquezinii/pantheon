@@ -64,16 +64,16 @@ def _new_mobile_page(browser: Browser) -> tuple[BrowserContext, Page]:
         viewport=_MOBILE_VIEWPORT,
         has_touch=True,
         is_mobile=True,
-        record_video_dir=os.environ.get("OMNIGENT_E2E_RECORD_DIR"),
+        record_video_dir=os.environ.get("PANTHEON_E2E_RECORD_DIR"),
     )
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         context.add_init_script(_TOUCH_DOT_SCRIPT)
     return context, context.new_page()
 
 
 def _beat(page: Page) -> None:
     """Pause briefly between journey steps -- only while filming a clip."""
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         page.wait_for_timeout(900)
 
 

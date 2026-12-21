@@ -90,7 +90,7 @@ function pinnedValue(value: string | undefined): string | undefined {
 // What the dialog last started a session with, per scope (see choicesScope), so
 // the next one in the same scope starts there. Nothing here is shared with the
 // new-session page or another scope.
-const CHOICES_KEY = "omnigent:workflow-session-choices";
+const CHOICES_KEY = "pantheon:workflow-session-choices";
 
 interface SessionChoices {
   projectId: string | null;

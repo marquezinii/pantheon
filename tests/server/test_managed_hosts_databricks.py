@@ -8,10 +8,10 @@ from dataclasses import replace
 import pytest
 from fastapi import HTTPException
 
-from omnigent.db.utils import now_epoch
-from omnigent.onboarding.sandboxes.base import OwnerCredentialMissingError
-from omnigent.onboarding.sandboxes.databricks_sandbox import DatabricksSandboxLauncher
-from omnigent.server.managed_hosts import (
+from pantheon.db.utils import now_epoch
+from pantheon.onboarding.sandboxes.base import OwnerCredentialMissingError
+from pantheon.onboarding.sandboxes.databricks_sandbox import DatabricksSandboxLauncher
+from pantheon.server.managed_hosts import (
     DATABRICKS_MANAGED_TOKEN_TTL_S,
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
@@ -21,7 +21,7 @@ from omnigent.server.managed_hosts import (
     relaunch_managed_host,
     resume_managed_host,
 )
-from omnigent.stores.host_store import Host, HostStore
+from pantheon.stores.host_store import Host, HostStore
 from tests.server.helpers import FakeSandboxLauncher
 
 _WS = "https://ws.cloud.databricks.com"
@@ -31,7 +31,7 @@ def test_full_section_reaches_the_launcher() -> None:
     cfg = parse_sandbox_config(
         {
             "provider": "databricks",
-            "server_url": "https://omnigent.example.com/",
+            "server_url": "https://pantheon.example.com/",
             "databricks": {
                 "sandbox_id_prefix": "team",
                 "inactivity_timeout_s": 3600,
@@ -71,7 +71,7 @@ def test_workspace_host_alone_uses_defaults() -> None:
     assert cfg is not None
     launcher = cfg.default.launcher_factory()
     assert isinstance(launcher, DatabricksSandboxLauncher)
-    assert launcher._prefix == "omnigent"
+    assert launcher._prefix == "pantheon"
     assert launcher._proxy_bearer is False
     # Every sandbox runs as its owner; nothing falls back to the server identity.
     assert launcher.owner_credential_provider == "databricks"
@@ -135,7 +135,7 @@ def test_build_owner_launcher_without_a_resolver_refuses_not_falls_back() -> Non
     cfg = _owner_deployment()
     launcher = build_owner_launcher(cfg.default, cfg, "alice@example.com")
 
-    with pytest.raises(OwnerCredentialMissingError, match="OMNIGENT_DATABRICKS_CLIENT_ID"):
+    with pytest.raises(OwnerCredentialMissingError, match="PANTHEON_DATABRICKS_CLIENT_ID"):
         launcher.prepare()
 
 
@@ -267,7 +267,7 @@ async def test_first_launch_failure_terminates_the_sandbox_as_its_owner(db_uri: 
 def test_inactivity_timeout_must_outlast_the_keepalive(
     monkeypatch: pytest.MonkeyPatch, timeout_s: int, ok: bool
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_MANAGED_KEEPALIVE_INTERVAL_S", raising=False)
+    monkeypatch.delenv("PANTHEON_MANAGED_KEEPALIVE_INTERVAL_S", raising=False)
     raw = {
         "provider": "databricks",
         "server_url": "https://x.example",

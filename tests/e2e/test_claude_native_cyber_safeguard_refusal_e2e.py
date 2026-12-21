@@ -27,7 +27,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.native_session import create_native_session
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import send_user_text
@@ -205,7 +205,7 @@ def test_cyber_safeguard_refusal_is_a_content_policy_refusal(
         launched = client.post(
             f"/v1/sessions/{session_id}/resources/terminals",
             json={"terminal": "claude", "session_key": "main", "ensure_native_terminal": True},
-            headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+            headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
             timeout=90,
         )
         assert launched.status_code == 200, launched.text

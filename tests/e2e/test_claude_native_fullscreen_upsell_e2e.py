@@ -2,7 +2,7 @@
 
 Claude Code shows "Try the new fullscreen renderer?" at startup to existing
 users whose renderer flag is off. It fires no hook, and its pre-selected answer
-restarts Claude into a renderer Omnigent does not read. Omnigent's pre-launch
+restarts Claude into a renderer Pantheon does not read. Pantheon's pre-launch
 config seeding must decline it so the first message is delivered.
 """
 
@@ -22,13 +22,13 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.terminals import TerminalRegistry
+from pantheon.harnesses.claude_native import bridge
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from pantheon.terminals import TerminalRegistry
 from tests._helpers.polling import wait_for_terminal_screen
 from tests.server.integration.mock_llm_server import anthropic_sse_text_response
 
-_CLAUDE_BINARY = os.environ.get("OMNIGENT_E2E_CLAUDE_FULLSCREEN_UPSELL_BIN") or shutil.which(
+_CLAUDE_BINARY = os.environ.get("PANTHEON_E2E_CLAUDE_FULLSCREEN_UPSELL_BIN") or shutil.which(
     "claude"
 )
 
@@ -98,7 +98,7 @@ async def test_real_claude_fullscreen_upsell_does_not_block_first_message(
     (config_dir / "settings.json").write_text(json.dumps({"disableAllHooks": True}))
     monkeypatch.setattr(bridge, "_BRIDGE_ROOT", tmp_path / "bridges")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config_dir))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "omnigent-data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "pantheon-data"))
     session_id = uuid.uuid4().hex
     bridge_dir = bridge.prepare_bridge_dir(session_id, workspace=workspace, launch_model=_MODEL)
     terminals = TerminalRegistry()

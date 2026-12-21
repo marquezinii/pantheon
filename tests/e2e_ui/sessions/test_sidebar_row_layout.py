@@ -97,7 +97,7 @@ def test_session_row_uses_full_title_width_until_actions_are_revealed(
     _set_title(base_url, session_id, title)
 
     page.add_init_script(
-        'localStorage.setItem("omnigent:panel-size-preferences",'
+        'localStorage.setItem("pantheon:panel-size-preferences",'
         f" JSON.stringify({{sidebarWidthPx: {sidebar_width}}}));"
     )
     if sidebar_width == 280:
@@ -193,8 +193,8 @@ def test_session_row_uses_full_title_width_until_actions_are_revealed(
         base_url,
         session_id,
         labels={
-            "omnigent.muted": "1",
-            "omnigent.pinned": str(int(datetime.now(UTC).timestamp() * 1000)),
+            "pantheon.muted": "1",
+            "pantheon.pinned": str(int(datetime.now(UTC).timestamp() * 1000)),
         },
     )
     poll_until(

@@ -3,7 +3,7 @@
 The migration tests here run Alembic upgrades/downgrades, and each schema
 change commits under SERIALIZABLE isolation. CockroachDB's descriptor and
 system tables are cluster-wide — shared even across the per-worker test
-databases (``omnigent_test_w0``, ``omnigent_test_w1``, …) — so DDL from
+databases (``pantheon_test_w0``, ``pantheon_test_w1``, …) — so DDL from
 parallel workers contends on them and CockroachDB aborts a transaction with
 ``RETRY_SERIALIZABLE``. The tests invoke migrations directly, bypassing the
 product's serialization-retry path, so a losing worker surfaces the abort as
@@ -32,12 +32,12 @@ if TYPE_CHECKING:
     from filelock import BaseFileLock
 
 # One lock file per runner; all workers on the host contend on it.
-_CRDB_SCHEMA_LOCK = Path(tempfile.gettempdir()) / "omnigent-crdb-schema-ddl.lock"
+_CRDB_SCHEMA_LOCK = Path(tempfile.gettempdir()) / "pantheon-crdb-schema-ddl.lock"
 _CALL_PASSED = pytest.StashKey[bool]()
 
 
 def _uses_cockroachdb() -> bool:
-    return "cockroachdb" in os.environ.get("OMNIGENT_TEST_DB_URI", "")
+    return "cockroachdb" in os.environ.get("PANTHEON_TEST_DB_URI", "")
 
 
 def _crdb_schema_lock() -> BaseFileLock:

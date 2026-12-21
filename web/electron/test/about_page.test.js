@@ -87,7 +87,7 @@ function makePage(initialStatus = { state: "idle" }, getStatus) {
       addEventListener: (name, listener) => documentListeners.set(name, listener),
     },
     window: {
-      omnigentAbout: api,
+      pantheonAbout: api,
       addEventListener: (name, listener) => windowListeners.set(name, listener),
     },
   };
@@ -114,7 +114,7 @@ describe("About page desktop update flow", () => {
 
     assert.deepEqual(page.order, ["subscribe", "snapshot"]);
     assert.equal(page.elements["product-kind"].textContent, "macOS");
-    assert.equal(page.elements["desktop-heading"].textContent, "Omnigent macOS app");
+    assert.equal(page.elements["desktop-heading"].textContent, "Pantheon macOS app");
     assert.equal(page.elements["desktop-check"].hidden, true);
     assert.equal(page.elements["desktop-update-now"].hidden, false);
     assert.equal(

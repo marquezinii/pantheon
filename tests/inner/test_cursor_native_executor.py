@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.cursor_native.bridge import (
+from pantheon.harnesses.cursor_native.bridge import (
     BRIDGE_DIR_ENV_VAR,
     FORK_HISTORY_CLOSE_TAG,
     FORK_HISTORY_OPEN_TAG,
@@ -35,14 +35,14 @@ from omnigent.harnesses.cursor_native.bridge import (
     write_mcp_config,
     write_tmux_target,
 )
-from omnigent.inner import cursor_native_executor as cne
-from omnigent.inner.cursor_native_executor import (
+from pantheon.inner import cursor_native_executor as cne
+from pantheon.inner.cursor_native_executor import (
     CursorNativeExecutor,
     _content_to_text,
     _latest_user_text,
 )
-from omnigent.inner.executor import ExecutorError
-from omnigent.inner.native_attachments import attachment_cache_dir
+from pantheon.inner.executor import ExecutorError
+from pantheon.inner.native_attachments import attachment_cache_dir
 
 
 class TestContentExtraction:
@@ -129,7 +129,7 @@ class TestForkPreamble:
         assert wrapped.count(FORK_HISTORY_CLOSE_TAG) == 1
         assert wrapped.count(FORK_HISTORY_OPEN_TAG) == 1
         # The defanged form stays readable.
-        assert "[/omnigent_fork_history]" in wrapped
+        assert "[/pantheon_fork_history]" in wrapped
 
 
 class TestRunTurnPreambleInjection:
@@ -230,8 +230,8 @@ class TestBridge:
         ``_ensure_secure_dir``, which only accepts dirs below a known bridge root,
         so mirror the real ``<uid-scoped temp>/cursor-native/<digest>`` layout.
         """
-        root = tmp_path / "omnigent-test" / "cursor-native"
-        monkeypatch.setattr("omnigent.harnesses.cursor_native.bridge._BRIDGE_ROOT", root)
+        root = tmp_path / "pantheon-test" / "cursor-native"
+        monkeypatch.setattr("pantheon.harnesses.cursor_native.bridge._BRIDGE_ROOT", root)
         return root / "sess"
 
     def test_bridge_dir_is_deterministic_and_session_scoped(self) -> None:
@@ -258,14 +258,14 @@ class TestBridge:
     def test_read_tmux_info_missing(self, tmp_path: Path) -> None:
         assert read_tmux_info(tmp_path) is None
 
-    def test_build_mcp_config_registers_omnigent_relay(self, tmp_path: Path) -> None:
+    def test_build_mcp_config_registers_pantheon_relay(self, tmp_path: Path) -> None:
         config = build_mcp_config(tmp_path, python_executable="python-test")
-        server = config["mcpServers"]["omnigent"]
+        server = config["mcpServers"]["pantheon"]
         assert server["command"] == "python-test"
         assert server["args"] == [
             "-I",
             "-m",
-            "omnigent.harnesses.claude_native.bridge",
+            "pantheon.harnesses.claude_native.bridge",
             "serve-mcp",
             "--bridge-dir",
             str(tmp_path),
@@ -283,14 +283,14 @@ class TestBridge:
     ) -> None:
         workspace = tmp_path / "workspace"
         monkeypatch.setattr(
-            "omnigent.harnesses.cursor_native.bridge.approve_mcp_server_for_workspace",
+            "pantheon.harnesses.cursor_native.bridge.approve_mcp_server_for_workspace",
             lambda _workspace: pytest.fail("approval must happen after tool relay starts"),
         )
         path = write_mcp_config(workspace, bridge_dir, python_executable="python-test")
 
         assert path == workspace / ".cursor" / "mcp.json"
         payload = json.loads(path.read_text(encoding="utf-8"))
-        assert payload["mcpServers"]["omnigent"]["command"] == "python-test"
+        assert payload["mcpServers"]["pantheon"]["command"] == "python-test"
         assert json.loads((bridge_dir / "bridge.json").read_text(encoding="utf-8"))["token"]
 
     def test_write_mcp_config_preserves_user_servers(
@@ -313,7 +313,7 @@ class TestBridge:
 
         payload = json.loads(path.read_text(encoding="utf-8"))
         assert payload["mcpServers"]["atlassian"] == {"command": "atlassian-mcp"}
-        assert payload["mcpServers"]["omnigent"]["command"] == "python-test"
+        assert payload["mcpServers"]["pantheon"]["command"] == "python-test"
         assert payload["someOtherKey"] == {"keep": True}
 
     @pytest.mark.parametrize("body", ["[]", "null", '"text"', '{"mcpServers": null}', "not json"])
@@ -328,7 +328,7 @@ class TestBridge:
         path = write_mcp_config(workspace, bridge_dir, python_executable="python-test")
 
         payload = json.loads(path.read_text(encoding="utf-8"))
-        assert payload["mcpServers"]["omnigent"]["command"] == "python-test"
+        assert payload["mcpServers"]["pantheon"]["command"] == "python-test"
 
     def test_write_mcp_bridge_config_is_idempotent(self, bridge_dir: Path) -> None:
         write_mcp_bridge_config(bridge_dir)
@@ -347,7 +347,7 @@ class TestBridge:
             tmp_path / ".cursor" / "projects" / "Users-corey.zumar" / "mcp-disabled.json"
         )
         disabled_path.parent.mkdir(parents=True)
-        disabled_path.write_text('["omnigent", "other"]\n', encoding="utf-8")
+        disabled_path.write_text('["pantheon", "other"]\n', encoding="utf-8")
 
         enable_mcp_for_workspace(Path("/Users/corey.zumar"))
 
@@ -360,7 +360,7 @@ class TestBridge:
         config_path = tmp_path / ".cursor" / "cli-config.json"
         config_path.parent.mkdir(parents=True)
         config_path.write_text(
-            '{"permissions": {"allow": ["Shell(ls)", "Mcp(omnigent:sys_os_read)"]}}\n',
+            '{"permissions": {"allow": ["Shell(ls)", "Mcp(pantheon:sys_os_read)"]}}\n',
             encoding="utf-8",
         )
 
@@ -368,8 +368,8 @@ class TestBridge:
 
         allow = json.loads(config_path.read_text(encoding="utf-8"))["permissions"]["allow"]
         assert "Shell(ls)" in allow
-        assert allow.count("Mcp(omnigent:sys_os_read)") == 1
-        assert "Mcp(omnigent:sys_session_send)" in allow
+        assert allow.count("Mcp(pantheon:sys_os_read)") == 1
+        assert "Mcp(pantheon:sys_session_send)" in allow
 
     def test_approve_mcp_server_for_workspace_uses_cursor_cli(
         self, tmp_path: Path, monkeypatch
@@ -377,7 +377,7 @@ class TestBridge:
         calls: list[dict[str, object]] = []
 
         monkeypatch.setattr(
-            "omnigent.harnesses.cursor_native.main.resolve_cursor_executable",
+            "pantheon.harnesses.cursor_native.main.resolve_cursor_executable",
             lambda: "/bin/cursor-agent-test",
         )
 
@@ -391,7 +391,7 @@ class TestBridge:
 
         assert calls == [
             {
-                "args": (["/bin/cursor-agent-test", "mcp", "enable", "omnigent"],),
+                "args": (["/bin/cursor-agent-test", "mcp", "enable", "pantheon"],),
                 "kwargs": {
                     "cwd": tmp_path,
                     "stdin": subprocess.DEVNULL,
@@ -406,26 +406,26 @@ class TestBridge:
 
 class TestRegistration:
     def test_harness_is_registered(self) -> None:
-        from omnigent.runtime.harnesses import _HARNESS_MODULES
+        from pantheon.runtime.harnesses import _HARNESS_MODULES
 
-        assert _HARNESS_MODULES["cursor-native"] == "omnigent.inner.cursor_native_harness"
+        assert _HARNESS_MODULES["cursor-native"] == "pantheon.inner.cursor_native_harness"
 
     def test_harness_is_allowlisted(self) -> None:
-        from omnigent.spec._omnigent_compat import OMNIGENT_HARNESSES
+        from pantheon.spec._pantheon_compat import PANTHEON_HARNESSES
 
-        assert "cursor-native" in OMNIGENT_HARNESSES
+        assert "cursor-native" in PANTHEON_HARNESSES
 
     def test_cursor_native_is_terminal_native(self) -> None:
-        # cursor-native launches the cursor-agent TUI in an omnigent terminal
+        # cursor-native launches the cursor-agent TUI in an pantheon terminal
         # (like claude/codex/pi-native), so the runner must treat it as a native
         # terminal harness.
-        from omnigent.harness_aliases import is_native_harness
+        from pantheon.harness_aliases import is_native_harness
 
         assert is_native_harness("cursor-native") is True
         assert is_native_harness("native-cursor") is True
 
     def test_native_coding_agent_record(self) -> None:
-        from omnigent.native.native_coding_agents import native_coding_agent_for_harness
+        from pantheon.native.native_coding_agents import native_coding_agent_for_harness
 
         agent = native_coding_agent_for_harness("cursor-native")
         assert agent is not None

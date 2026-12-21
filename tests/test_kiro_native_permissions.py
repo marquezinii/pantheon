@@ -12,9 +12,9 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.harnesses.kiro_native import permissions as knp
-from omnigent.harnesses.kiro_native.bridge import acp_record_path
-from omnigent.harnesses.kiro_native.permissions import (
+from pantheon.harnesses.kiro_native import permissions as knp
+from pantheon.harnesses.kiro_native.bridge import acp_record_path
+from pantheon.harnesses.kiro_native.permissions import (
     kiro_permission_elicitation_id,
     parse_permission_request,
 )
@@ -269,7 +269,7 @@ async def test_post_external_elicitation_resolved_shape() -> None:
 async def test_write_permission_matches_recorded_path_before_delivering(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, action, path, trusted_write, keys
 ) -> None:
-    from omnigent.harnesses.kiro_native import bridge
+    from pantheon.harnesses.kiro_native import bridge
     from tests.test_kiro_native_bridge import _WRITE_PERMISSION_PANE, _install_fake_tmux
 
     elapsed = 0.0
@@ -420,7 +420,7 @@ async def test_supervise_mirror_parks_then_releases_on_permission_response(
     # Patch the factory, not httpx.AsyncClient: SessionRoutingTransport builds its own
     # inner AsyncClient, which would otherwise be recorded as the posting client.
     monkeypatch.setattr(
-        "omnigent.cli_auth.open_server_client", lambda *_a, **_kw: _FakeAsyncClient()
+        "pantheon.cli_auth.open_server_client", lambda *_a, **_kw: _FakeAsyncClient()
     )
 
     started = asyncio.Event()

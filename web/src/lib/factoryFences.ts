@@ -1,5 +1,5 @@
 // Fenced blocks a Factory role writes in its chat replies, which the chat draws as cards.
-// The server writes them too (`mandate_proposal_fence` in omnigent/factory/beta/mandates.py),
+// The server writes them too (`mandate_proposal_fence` in pantheon/factory/beta/mandates.py),
 // and both sides' tests pin the format. The setup-project skill writes the team block.
 import { LEAD_IDENTITY_ID } from "@/lib/factoryApi";
 

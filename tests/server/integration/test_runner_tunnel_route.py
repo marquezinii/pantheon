@@ -22,11 +22,11 @@ from fastapi.responses import JSONResponse
 from starlette.requests import HTTPConnection
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from omnigent.errors import OmnigentError
-from omnigent.runner import create_runner_app
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.runner.transports.ws_tunnel.diagnostics import OutboundFrame, TunnelDiagnostics
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.errors import PantheonError
+from pantheon.runner import create_runner_app
+from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from pantheon.runner.transports.ws_tunnel.diagnostics import OutboundFrame, TunnelDiagnostics
+from pantheon.runner.transports.ws_tunnel.frames import (
     EVENT_INGEST_CAPABILITY,
     EventAckFrame,
     EventBatchFrame,
@@ -38,13 +38,13 @@ from omnigent.runner.transports.ws_tunnel.frames import (
     decode_frame,
     encode_frame,
 )
-from omnigent.runner.transports.ws_tunnel.registry import RunnerSession, TunnelRegistry
-from omnigent.runner.transports.ws_tunnel.serve import dispatch_via_asgi
-from omnigent.runner.transports.ws_tunnel.transport import WSTunnelTransport
-from omnigent.server import tunnel_handshake
-from omnigent.server.auth import RESERVED_USER_LOCAL, AuthProvider
-from omnigent.server.disconnect_evidence import DisconnectEvidence
-from omnigent.server.routes.runner_tunnel import create_runner_tunnel_router
+from pantheon.runner.transports.ws_tunnel.registry import RunnerSession, TunnelRegistry
+from pantheon.runner.transports.ws_tunnel.serve import dispatch_via_asgi
+from pantheon.runner.transports.ws_tunnel.transport import WSTunnelTransport
+from pantheon.server import tunnel_handshake
+from pantheon.server.auth import RESERVED_USER_LOCAL, AuthProvider
+from pantheon.server.disconnect_evidence import DisconnectEvidence
+from pantheon.server.routes.runner_tunnel import create_runner_tunnel_router
 from tests.budgets import budget
 from tests.runner.helpers import NullServerClient
 from tests.server.helpers import wait_for_tunnel_registration
@@ -339,7 +339,7 @@ async def test_ws_tunnel_status_reports_registration(
     :returns: None.
     """
     registry = app.state.tunnel_registry
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
 
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app),
@@ -412,7 +412,7 @@ async def test_server_retirement_logs_one_structured_disconnect(
     delay_retirement: bool,
 ) -> None:
     """Retiring a runner records the close even without a peer close reply."""
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     route_app = _tunnel_route_app()
     communicator = await _connect_route(route_app.app, _TUNNEL_PATH)
     try:
@@ -424,7 +424,7 @@ async def test_server_retirement_logs_one_structured_disconnect(
                 callbacks.append(callback)
 
             monkeypatch.setattr(
-                "omnigent.runner.transports.ws_tunnel.registry._call_session_soon_threadsafe",
+                "pantheon.runner.transports.ws_tunnel.registry._call_session_soon_threadsafe",
                 defer_retirement,
             )
         if from_thread:
@@ -468,7 +468,7 @@ async def test_abnormal_peer_disconnect_preserves_code_during_registry_cleanup(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Cleanup must not emit an extra retirement code for a peer disconnect."""
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     route_app = _tunnel_route_app()
     communicator = await _connect_route(route_app.app, _TUNNEL_PATH)
     try:
@@ -503,11 +503,11 @@ async def test_tunnel_close_race_logs_each_helper_outcome(
     peer_code: int,
 ) -> None:
     """A failed sender must not hide the receive helper's peer-close evidence."""
-    from omnigent.runner.transports.ws_tunnel.frames import RUNNER_IDLE_SHUTDOWN_CLOSE_REASON
-    from omnigent.server import shutdown_state
-    from omnigent.server.routes import runner_tunnel
+    from pantheon.runner.transports.ws_tunnel.frames import RUNNER_IDLE_SHUTDOWN_CLOSE_REASON
+    from pantheon.server import shutdown_state
+    from pantheon.server.routes import runner_tunnel
 
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     monkeypatch.setattr(shutdown_state, "_marked_at", None)
     frame_in_transport = asyncio.Event()
     peer_closed = asyncio.Event()
@@ -641,7 +641,7 @@ async def test_simultaneous_retirement_and_peer_disconnect_logs_once(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A completed receive error wins over a normally completed sender."""
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     registry = TunnelRegistry()
     resume_handler = asyncio.Event()
 
@@ -677,7 +677,7 @@ async def test_simultaneous_retirement_and_peer_disconnect_logs_once(
 async def test_slow_recovery_continues_without_closing_healthy_tunnel(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, fail_recovery: bool
 ) -> None:
-    from omnigent.server.routes import runner_tunnel
+    from pantheon.server.routes import runner_tunnel
 
     monkeypatch.setattr(runner_tunnel, "_RUNNER_RECOVERY_SLOW_SEC", 0.01)
     caplog.set_level(logging.INFO, logger=runner_tunnel.__name__)
@@ -734,7 +734,7 @@ async def test_slow_recovery_continues_without_closing_healthy_tunnel(
 async def test_tunnel_end_cancels_and_joins_only_its_recovery(
     end: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     registry = TunnelRegistry()
     entered, replacement_entered = asyncio.Event(), asyncio.Event()
     cancelled: list[RunnerSession] = []
@@ -812,7 +812,7 @@ async def test_replacement_logs_close_for_only_the_retired_connection(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """A replacement's close belongs to the old generation, not the new one."""
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     route_app = _tunnel_route_app()
     first = await _connect_route(route_app.app, _TUNNEL_PATH)
     second = await _connect_route(route_app.app, _TUNNEL_PATH)
@@ -1589,7 +1589,7 @@ async def test_ws_tunnel_managed_resolver_none_still_rejects() -> None:
 async def test_ws_tunnel_loopback_unauthenticated_registers_as_local() -> None:
     """Auth-enabled server still accepts the local loopback runner.
 
-    ``omnigent server`` starts an unauthenticated runner that connects
+    ``pantheon server`` starts an unauthenticated runner that connects
     over loopback with no credentials. The fail-closed gate
     applies only to non-loopback peers, so this runner must still
     register — owned by the reserved single-user identity, not rejected
@@ -2113,10 +2113,10 @@ def _mint_route_app(
     auth_provider: AuthProvider | None,
     resolve_managed_runner_owner: Callable[[str], str | None] | None,
 ) -> FastAPI:
-    """Tunnel-route app with the ``OmnigentError`` -> HTTP handler installed.
+    """Tunnel-route app with the ``PantheonError`` -> HTTP handler installed.
 
     The bare :func:`_tunnel_route_app` omits ``create_app``'s exception
-    handler, so the mint endpoint's ``OmnigentError`` would surface as a
+    handler, so the mint endpoint's ``PantheonError`` would surface as a
     raw 500. Install the same mapping here so the tests assert the real
     401 / 400 statuses the endpoint intends.
 
@@ -2129,8 +2129,8 @@ def _mint_route_app(
         resolve_managed_runner_owner=resolve_managed_runner_owner,
     ).app
 
-    @app.exception_handler(OmnigentError)
-    async def _handle(request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def _handle(request: Request, exc: PantheonError) -> JSONResponse:
         """Map the application error to its HTTP status (mirrors create_app)."""
         return JSONResponse(
             status_code=exc.http_status,
@@ -2150,7 +2150,7 @@ async def _post_mint_token(
 
     :param app: The tunnel-route app under test.
     :param runner_id: Path runner id.
-    :param token: Binding token for the ``X-Omnigent-Runner-Tunnel-Token``
+    :param token: Binding token for the ``X-Pantheon-Runner-Tunnel-Token``
         header, or ``None`` to omit it.
     :returns: The HTTP response.
     """
@@ -2288,8 +2288,8 @@ async def test_ping_loop_restamps_runner_liveness(
 
     :returns: None.
     """
-    import omnigent.server.routes.runner_tunnel as tunnel_mod
-    from omnigent.server import session_live_state
+    import pantheon.server.routes.runner_tunnel as tunnel_mod
+    from pantheon.server import session_live_state
 
     monkeypatch.setattr(tunnel_mod, "PING_INTERVAL_S", 0.02)
     # Never trip the ping-timeout path during the test.
@@ -2342,11 +2342,11 @@ async def test_ping_timeout_closes_tunnel_and_names_the_connection(
     :param retire_during_timeout: Retire after the ping loop observes a timeout.
     :returns: None.
     """
-    import omnigent.server.routes.runner_tunnel as tunnel_mod
+    import pantheon.server.routes.runner_tunnel as tunnel_mod
 
     monkeypatch.setattr(tunnel_mod, "PING_INTERVAL_S", 0.02)
     monkeypatch.setattr(tunnel_mod, "PING_MISS_THRESHOLD", 1)
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     route_app = _tunnel_route_app()
     if retire_during_timeout:
         seconds_since_last_frame = route_app.registry.seconds_since_last_frame
@@ -2423,8 +2423,8 @@ async def test_ping_timeout_closes_tunnel_and_names_the_connection(
 async def test_app_heartbeat_round_trip_is_retained_on_disconnect(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    from omnigent.server import managed_host_keepalive
-    from omnigent.server.routes import runner_tunnel
+    from pantheon.server import managed_host_keepalive
+    from pantheon.server.routes import runner_tunnel
 
     monkeypatch.setattr(runner_tunnel, "PING_INTERVAL_S", 0.02)
     monkeypatch.setattr(runner_tunnel, "PING_MISS_THRESHOLD", 1000)
@@ -2434,7 +2434,7 @@ async def test_app_heartbeat_round_trip_is_retained_on_disconnect(
         "record_pong",
         lambda runner_id, keep_warm: reports.append((runner_id, keep_warm)),
     )
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     route_app = _tunnel_route_app()
     communicator = await _connect_route(route_app.app, _TUNNEL_PATH)
     try:
@@ -2473,8 +2473,8 @@ async def test_first_app_ping_is_sent_at_connect(monkeypatch: pytest.MonkeyPatch
     """With managed sandboxes, the first pong carries the runner's first
     keep-warm report, so it must not wait a whole ping interval; later pings keep
     the normal interval."""
-    from omnigent.server import managed_host_keepalive
-    from omnigent.server.routes import runner_tunnel
+    from pantheon.server import managed_host_keepalive
+    from pantheon.server.routes import runner_tunnel
 
     monkeypatch.setattr(runner_tunnel, "PING_INTERVAL_S", 60.0)
     monkeypatch.setattr(managed_host_keepalive, "is_enabled", lambda: True)
@@ -2496,14 +2496,14 @@ async def test_ping_timeout_retains_blocked_send_and_queued_heartbeats(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """The timeout still fires when the sender is stuck, and cleanup preserves proof."""
-    from omnigent.runner.transports.ws_tunnel import diagnostics as diagnostics_module
-    from omnigent.server.routes import runner_tunnel
+    from pantheon.runner.transports.ws_tunnel import diagnostics as diagnostics_module
+    from pantheon.server.routes import runner_tunnel
 
     monkeypatch.setattr(diagnostics_module, "_SAMPLE_INTERVAL_S", 0.005)
     monkeypatch.setattr(diagnostics_module, "_SLOW_OPERATION_S", 0.01)
     monkeypatch.setattr(runner_tunnel, "PING_INTERVAL_S", 0.05)
     monkeypatch.setattr(runner_tunnel, "PING_MISS_THRESHOLD", 3)
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     route_app = _tunnel_route_app()
 
     async def blocked_sender_app(scope, receive, send):
@@ -2585,7 +2585,7 @@ async def test_keepalive_loop_fires_faster_than_the_ping_interval(
 ) -> None:
     """The keepalive loop runs on its own cadence, decoupled from the 30s ping
     loop, so a short interval yields several refreshes within one ping period."""
-    from omnigent.server.routes import runner_tunnel
+    from pantheon.server.routes import runner_tunnel
 
     calls: list[str] = []
     monkeypatch.setattr(
@@ -2635,7 +2635,7 @@ class _FakeSenderWebSocket:
 
 
 async def test_sender_diagnostics_exclude_retirement_sentinel_from_queue_depth() -> None:
-    from omnigent.server.routes import runner_tunnel
+    from pantheon.server.routes import runner_tunnel
 
     registry = TunnelRegistry()
     ws = _FakeSenderWebSocket()
@@ -2660,7 +2660,7 @@ async def test_sender_loop_swallows_send_after_close_race() -> None:
 
     from starlette.websockets import WebSocketState
 
-    from omnigent.server.routes import runner_tunnel
+    from pantheon.server.routes import runner_tunnel
 
     ws = _FakeSenderWebSocket(
         raises=RuntimeError('Cannot call "send" once a close message has been sent.'),
@@ -2686,7 +2686,7 @@ async def test_sender_loop_ends_quietly_when_the_peer_close_was_received() -> No
 
     from starlette.websockets import WebSocketState
 
-    from omnigent.server.routes import runner_tunnel
+    from pantheon.server.routes import runner_tunnel
 
     ws = _FakeSenderWebSocket(
         raises=RuntimeError(_UVICORN_SEND_AFTER_CLOSE),
@@ -2761,9 +2761,9 @@ async def test_peer_close_racing_a_send_keeps_the_peer_close_reason(
 ) -> None:
     """A frame sent after the runner's idle-shutdown close arrived must not turn
     that close into a tunnel error that drops the reason the disconnect hook reads."""
-    from omnigent.runner.transports.ws_tunnel.frames import RUNNER_IDLE_SHUTDOWN_CLOSE_REASON
+    from pantheon.runner.transports.ws_tunnel.frames import RUNNER_IDLE_SHUTDOWN_CLOSE_REASON
 
-    caplog.set_level(logging.INFO, logger="omnigent.server.routes.runner_tunnel")
+    caplog.set_level(logging.INFO, logger="pantheon.server.routes.runner_tunnel")
     # The finished helpers are checked in set order, so repeat to cover both.
     for attempt in range(8):
         reasons = await _peer_close_racing_a_send(
@@ -2780,7 +2780,7 @@ async def test_sender_loop_reraises_send_failure_while_connected() -> None:
 
     from starlette.websockets import WebSocketState
 
-    from omnigent.server.routes import runner_tunnel
+    from pantheon.server.routes import runner_tunnel
 
     ws = _FakeSenderWebSocket(
         raises=RuntimeError('Cannot call "send" once a close message has been sent.'),
@@ -2801,7 +2801,7 @@ async def test_sender_loop_ends_quietly_when_a_close_wins_mid_send() -> None:
 
     from starlette.websockets import WebSocket
 
-    from omnigent.server.routes import runner_tunnel
+    from pantheon.server.routes import runner_tunnel
 
     close_sent = asyncio.Event()
     frame_in_transport = asyncio.Event()

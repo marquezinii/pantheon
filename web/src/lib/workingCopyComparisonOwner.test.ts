@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { NestedRepositoryHandling } from "@/gen/omnigent/api/workspace/v1alpha1/workspace_pb";
+import { NestedRepositoryHandling } from "@/gen/pantheon/api/workspace/v1alpha1/workspace_pb";
 import type { ComparisonWorkspace, RevisionSpec } from "@/lib/customComparison";
 import type { BranchPointComparison, BranchPointListing } from "@/lib/workingCopyComparison";
 import type { WorkingCopyBaseIntent } from "@/lib/workingCopyBasePreference";

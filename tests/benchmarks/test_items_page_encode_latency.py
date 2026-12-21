@@ -2,7 +2,7 @@
 
 Native-harness resumes page a session's history 1000 items at a time (``limit=1000&order=asc``).
 Serializing such a page runs on the server's event loop, so every other request waits for it.
-This boots a real ``omnigent server`` (``BenchEnvironment``), seeds one session through the
+This boots a real ``pantheon server`` (``BenchEnvironment``), seeds one session through the
 public events API with items shaped like native transcripts (chat turns, tool calls and outputs,
 assistant blocks with nested tool input, and compaction snapshots), then fetches the page while a
 second connection polls another session every ``PROBE_INTERVAL_S``. A probe request in flight
@@ -10,10 +10,10 @@ while the page serializes takes as long as the stall, so the probe's worst laten
 page is the stall every other user of the server sees (``tests/_helpers/loop_responsiveness``).
 
 Budgets are constants, identical on every branch. Wall-clock asserts are noise-prone on shared
-CI runners, so the module runs only with ``OMNIGENT_LATENCY_BUDGETS=1``, set by hand on a quiet
+CI runners, so the module runs only with ``PANTHEON_LATENCY_BUDGETS=1``, set by hand on a quiet
 machine (no CI lane sets it):
 
-    OMNIGENT_LATENCY_BUDGETS=1 .venv/bin/python -m pytest \
+    PANTHEON_LATENCY_BUDGETS=1 .venv/bin/python -m pytest \
         tests/benchmarks/test_items_page_encode_latency.py -q -s
 """
 
@@ -30,12 +30,12 @@ from typing import Any
 import httpx
 import pytest
 
-from dev.benchmarks.omnigent.environment import BenchEnvironment
+from dev.benchmarks.pantheon.environment import BenchEnvironment
 from tests._helpers.loop_responsiveness import ResponsivenessProbe, rest_probe
 
 pytestmark = pytest.mark.skipif(
-    os.environ.get("OMNIGENT_LATENCY_BUDGETS") != "1",
-    reason="latency budgets run in the latency lane (OMNIGENT_LATENCY_BUDGETS=1)",
+    os.environ.get("PANTHEON_LATENCY_BUDGETS") != "1",
+    reason="latency budgets run in the latency lane (PANTHEON_LATENCY_BUDGETS=1)",
 )
 
 PAGE_ITEMS = 1000

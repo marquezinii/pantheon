@@ -7,11 +7,11 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import LargeBinary, event, func, select, type_coerce
 
-from omnigent.db.compression import decode
-from omnigent.db.db_models import SqlPreference, workspace_scope
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.preference_sync import MAX_CONFLICTS, PreferenceMutation, PreferenceSnapshot
-from omnigent.stores.preference_store.sqlalchemy_store import (
+from pantheon.db.compression import decode
+from pantheon.db.db_models import SqlPreference, workspace_scope
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.preference_sync import MAX_CONFLICTS, PreferenceMutation, PreferenceSnapshot
+from pantheon.stores.preference_store.sqlalchemy_store import (
     SqlAlchemyPreferenceStore,
     _fingerprint,
 )
@@ -103,7 +103,7 @@ def test_independent_keys_and_delayed_receipt(store):
         {"expected_version": 1},
         {"resolves": [uuid4()]},
     ):
-        with pytest.raises(OmnigentError, match="Operation ID"):
+        with pytest.raises(PantheonError, match="Operation ID"):
             store.apply(original.model_copy(update=changes), user_id="alice")
     assert store.read(user_id="alice") == snapshot
     assert store.apply(original, user_id="alice") == receipt
@@ -146,7 +146,7 @@ def test_oversized_conflict_preserves_state_and_operation_id(db_uri):
     assert len(oversized.model_dump_json().encode()) > 16000
     with store._session("inspect_before_rejected_edit") as session:
         before = session.execute(select(SqlPreference.key, SqlPreference.value)).all()
-    with pytest.raises(OmnigentError, match="storage limit") as error:
+    with pytest.raises(PantheonError, match="storage limit") as error:
         store.apply(oversized, user_id=name)
     assert error.value.code == ErrorCode.INVALID_INPUT
     with store._session("inspect_after_rejected_edit") as session:
@@ -253,7 +253,7 @@ def test_invalid_conflict_in_resolution_batch_rolls_back(store, invalid):
     before = store.read(user_id="alice")
     resolution = mutation(store, version=1, resolves=[valid.operation_id, invalid_id])
 
-    with pytest.raises(OmnigentError, match="Conflict no longer") as error:
+    with pytest.raises(PantheonError, match="Conflict no longer") as error:
         store.apply(resolution, user_id="alice")
 
     assert error.value.code == ErrorCode.CONFLICT
@@ -267,9 +267,9 @@ def test_invalid_conflict_in_resolution_batch_rolls_back(store, invalid):
 
 
 def test_reject_invalid_resolution_without_changes(store):
-    with pytest.raises(OmnigentError, match="Conflict no longer"):
+    with pytest.raises(PantheonError, match="Conflict no longer"):
         store.apply(mutation(store, resolves=[uuid4()]), user_id="alice")
-    with pytest.raises(OmnigentError, match="ahead"):
+    with pytest.raises(PantheonError, match="ahead"):
         store.apply(mutation(store, version=1), user_id="alice")
     assert store.read(user_id="alice").revision == 0
     store.apply(mutation(store), user_id="alice")
@@ -282,7 +282,7 @@ def test_reject_invalid_resolution_without_changes(store):
         value="pi-native",
         resolves=[conflict.operation_id],
     )
-    with pytest.raises(OmnigentError, match="Conflict no longer"):
+    with pytest.raises(PantheonError, match="Conflict no longer"):
         store.apply(wrong_key, user_id="alice")
     assert store.read(user_id="alice") == before
     # Rejection must not reserve the operation ID.
@@ -301,17 +301,17 @@ def test_isolation_and_read_does_not_initialize(store, db_uri):
     store.apply(operation, user_id="alice")
     assert store.read(user_id=None).entries == []
     assert store.read(user_id="bob").entries == []
-    with pytest.raises(OmnigentError, match="authenticated context"):
+    with pytest.raises(PantheonError, match="authenticated context"):
         store.apply(operation, user_id="bob")
     with workspace_scope(17):
         assert store.read(user_id="alice").entries == []
-        with pytest.raises(OmnigentError, match="authenticated context"):
+        with pytest.raises(PantheonError, match="authenticated context"):
             store.apply(operation, user_id="alice")
         store.apply(mutation(store, value="workspace-model"), user_id="alice")
     other = SqlAlchemyPreferenceStore(db_uri, authority_id="other-authority")
-    with pytest.raises(OmnigentError, match="authority"):
+    with pytest.raises(PantheonError, match="authority"):
         other.read(user_id="alice")
-    with pytest.raises(OmnigentError, match="authority"):
+    with pytest.raises(PantheonError, match="authority"):
         other.apply(mutation(other), user_id="alice")
     assert store.read(user_id="alice").entries[0].value == "model-a"
 
@@ -343,7 +343,7 @@ def test_concurrent_stores_preserve_competing_edits(store, db_uri, same_operatio
 
 
 def test_history_limit_preserves_receipts(store, monkeypatch):
-    import omnigent.stores.preference_store.sqlalchemy_store as module
+    import pantheon.stores.preference_store.sqlalchemy_store as module
 
     monkeypatch.setattr(module, "MAX_OPERATIONS", 2)
     operation = mutation(store)
@@ -351,9 +351,9 @@ def test_history_limit_preserves_receipts(store, monkeypatch):
     conflict = mutation(store, value="alternative")
     store.apply(conflict, user_id="alice")
     before = store.read(user_id="alice")
-    with pytest.raises(OmnigentError, match="history is full"):
+    with pytest.raises(PantheonError, match="history is full"):
         store.apply(mutation(store, version=1, value="model-b"), user_id="alice")
-    with pytest.raises(OmnigentError, match="history is full"):
+    with pytest.raises(PantheonError, match="history is full"):
         store.apply(
             mutation(store, version=1, value="alternative", resolves=[conflict.operation_id]),
             user_id="alice",
@@ -364,18 +364,18 @@ def test_history_limit_preserves_receipts(store, monkeypatch):
 
 
 def test_key_and_conflict_limits_preserve_existing_values(store, monkeypatch):
-    import omnigent.stores.preference_store.sqlalchemy_store as module
+    import pantheon.stores.preference_store.sqlalchemy_store as module
 
     monkeypatch.setattr(module, "MAX_KEYS", 1)
     monkeypatch.setattr(module, "MAX_CONFLICTS", 1)
     store.apply(mutation(store), user_id="alice")
-    with pytest.raises(OmnigentError, match="key limit"):
+    with pytest.raises(PantheonError, match="key limit"):
         store.apply(
             mutation(store, key={"kind": "model", "name": "opencode_model"}), user_id="alice"
         )
     alternative = mutation(store, value="model-b")
     store.apply(alternative, user_id="alice")
-    with pytest.raises(OmnigentError, match="outstanding"):
+    with pytest.raises(PantheonError, match="outstanding"):
         store.apply(mutation(store, value="model-c"), user_id="alice")
     resolved = mutation(store, version=1, resolves=[alternative.operation_id])
     assert store.apply(resolved, user_id="alice").status == "unchanged"
@@ -384,8 +384,8 @@ def test_key_and_conflict_limits_preserve_existing_values(store, monkeypatch):
 
 
 def test_account_deletion_cleans_preferences_and_revokes_stale_write(store, db_uri):
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.db.account_authority import account_authority_scope
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
 
     accounts = SqlAlchemyAccountStore(db_uri)
     accounts.create_user_with_password("alice", "test-hash", is_admin=False)
@@ -396,7 +396,7 @@ def test_account_deletion_cleans_preferences_and_revokes_stale_write(store, db_u
     assert accounts.delete_user("alice") is True
     assert store.read(user_id="alice").entries == []
     with account_authority_scope("alice", generation):
-        with pytest.raises(OmnigentError, match="revoked"):
+        with pytest.raises(PantheonError, match="revoked"):
             store.apply(operation, user_id="alice")
     with store._engine.connect() as connection:
         assert connection.scalar(select(func.count()).select_from(SqlPreference)) == 0
@@ -443,19 +443,19 @@ def test_page_cursor_rejects_revision_or_identity_changes(store):
     store.apply(mutation(store, value="other"), user_id="alice")
     cursor = store.read(user_id="alice", limit=1).next_cursor
     assert cursor is not None
-    with pytest.raises(OmnigentError, match="identity"):
+    with pytest.raises(PantheonError, match="identity"):
         store.read(user_id="bob", cursor=cursor)
-    with workspace_scope(17), pytest.raises(OmnigentError, match="identity"):
+    with workspace_scope(17), pytest.raises(PantheonError, match="identity"):
         store.read(user_id="alice", cursor=cursor)
     store.apply(mutation(store, value=None, version=1), user_id="alice")
-    with pytest.raises(OmnigentError, match="revision changed"):
+    with pytest.raises(PantheonError, match="revision changed"):
         store.read(user_id="alice", cursor=cursor)
     assert store.read(user_id="alice", limit=1).revision == 3
     for invalid in ("", "not-a-cursor", "x" * 4097):
-        with pytest.raises(OmnigentError, match="cursor"):
+        with pytest.raises(PantheonError, match="cursor"):
             store.read(user_id="alice", cursor=invalid)
     for invalid_limit in (0, 101, True):
-        with pytest.raises(OmnigentError, match="page size"):
+        with pytest.raises(PantheonError, match="page size"):
             store.read(user_id="alice", limit=invalid_limit)
 
 
@@ -541,7 +541,7 @@ def test_page_never_labels_concurrent_rows_with_an_old_revision(store):
 
 
 def test_configuration_snapshot_is_atomic_bounded_and_isolated(store, db_uri):
-    from omnigent.configuration_profile import ConfigurationSave, PortableConfiguration
+    from pantheon.configuration_profile import ConfigurationSave, PortableConfiguration
 
     initial = store.read_configuration(user_id="alice")
     assert initial.configuration is None and initial.revision == 0
@@ -558,7 +558,7 @@ def test_configuration_snapshot_is_atomic_bounded_and_isolated(store, db_uri):
     def save(edit):
         try:
             return store.save_configuration(edit, user_id="alice")
-        except OmnigentError as error:
+        except PantheonError as error:
             assert error.code == ErrorCode.CONFLICT
             return None
 
@@ -571,11 +571,11 @@ def test_configuration_snapshot_is_atomic_bounded_and_isolated(store, db_uri):
     assert store.read_configuration(user_id="bob").configuration is None
     with workspace_scope(19):
         assert store.read_configuration(user_id="alice").configuration is None
-    with pytest.raises(OmnigentError, match="identity"):
+    with pytest.raises(PantheonError, match="identity"):
         store.save_configuration(accepted, user_id="bob")
     reopened = SqlAlchemyPreferenceStore(db_uri, authority_id="test-authority")
     assert reopened.read_configuration(user_id="alice") == winner
-    with pytest.raises(OmnigentError, match="identity"):
+    with pytest.raises(PantheonError, match="identity"):
         SqlAlchemyPreferenceStore(db_uri, authority_id="different").read_configuration(
             user_id="alice"
         )
@@ -587,7 +587,7 @@ def test_configuration_snapshot_is_atomic_bounded_and_isolated(store, db_uri):
         ),
         user_id="alice",
     )
-    with pytest.raises(OmnigentError, match="changed"):
+    with pytest.raises(PantheonError, match="changed"):
         store.save_configuration(accepted, user_id="alice")
     assert store.read_configuration(user_id="alice") == updated
     with store._session("count_configuration_rows") as session:

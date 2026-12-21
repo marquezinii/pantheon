@@ -37,9 +37,9 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
-      - "omnigent/runner/**"
-      - "omnigent/server/**"
-      - "omnigent/host/**"
+      - "pantheon/runner/**"
+      - "pantheon/server/**"
+      - "pantheon/host/**"
       - "web/src/**"
       - "tests/e2e/**"
       - "tests/e2e_ui/**"
@@ -57,7 +57,7 @@ permissions:
   contents: read
 
 env:
-  OMNIGENT_CI_PIPELINE: server-compat
+  PANTHEON_CI_PIPELINE: server-compat
 
 jobs:
   # ── Fast smoke: both compat configs against the latest stable release ──────

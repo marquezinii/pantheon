@@ -11,29 +11,29 @@ from typing import Any
 import pytest
 from sqlalchemy.orm import Session
 
-from omnigent.db.account_authority import account_checks_scope
-from omnigent.db.db_models import (
+from pantheon.db.account_authority import account_checks_scope
+from pantheon.db.db_models import (
     SqlProject,
     SqlProjectIdentity,
     current_workspace_id,
     workspace_scope,
 )
-from omnigent.db.envelope import FACTORY_ENVELOPE_DOMAIN, set_envelope_cipher
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import identity_store, project_settings, redaction, ticket_store
-from omnigent.factory.helper_limit import (
+from pantheon.db.envelope import FACTORY_ENVELOPE_DOMAIN, set_envelope_cipher
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory import identity_store, project_settings, redaction, ticket_store
+from pantheon.factory.helper_limit import (
     MAX_CONCURRENT_HELPERS_CEILING,
     MAX_CONCURRENT_HELPERS_SETTING,
     max_concurrent_helpers,
 )
-from omnigent.factory.identity_store import (
+from pantheon.factory.identity_store import (
     EXTRA_REVIEWERS_SETTING,
     LEAD_IDENTITY_UUID,
     REVIEWER_CHOICE_OPEN_SETTING,
     REVIEWER_SETTING,
     SqlAlchemyProjectIdentityStore,
 )
-from omnigent.factory.project_settings import (
+from pantheon.factory.project_settings import (
     MAX_BOARD_READERS,
     NON_OWNER_SETTINGS,
     PROJECT_MANDATE_MAX_BYTES,
@@ -42,16 +42,16 @@ from omnigent.factory.project_settings import (
     factory_settings,
     factory_turned_on,
 )
-from omnigent.factory.stages import default_stages, project_stages
-from omnigent.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
-from omnigent.stores.project_store.access import (
+from pantheon.factory.stages import default_stages, project_stages
+from pantheon.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
+from pantheon.stores.project_store.access import (
     GRANTABLE_LEVELS,
     LEVEL_EDIT,
     LEVEL_MANAGE,
     LEVEL_READ,
 )
-from omnigent.stores.project_store.factory_seal import clear_opened_settings_cache
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore, encode_config
+from pantheon.stores.project_store.factory_seal import clear_opened_settings_cache
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore, encode_config
 from tests.db.test_envelope import _XorCipher
 
 OWNER = "owner@example.com"
@@ -146,9 +146,9 @@ def test_generic_config_writes_keep_the_factory_namespace(
     import sqlalchemy as sa
     from sqlalchemy.orm import Session
 
-    from omnigent.db.db_models import SqlProject
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.stores.project_store.sqlalchemy_store import encode_config
+    from pantheon.db.db_models import SqlProject
+    from pantheon.db.utils import get_or_create_engine
+    from pantheon.stores.project_store.sqlalchemy_store import encode_config
 
     engine = get_or_create_engine(db_uri)
     if engine.dialect.name == "postgresql":
@@ -208,7 +208,7 @@ def test_identity_settings_name_the_projects_identities_and_stay_bounded(
     retired = {"retired_at": 1, "reason": "Done"}
 
     def refused(code: str, **changes: object) -> None:
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             settings.update(project_id, actor_user_id=OWNER, changes=changes)
         assert caught.value.code == code, changes
 
@@ -227,13 +227,13 @@ def test_identity_settings_name_the_projects_identities_and_stay_bounded(
         (MANAGER, LEVEL_EDIT),
         (None, LEVEL_MANAGE),
     ):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             settings.set_retired(
                 project_id, role.id, actor_user_id=actor, retirement=retired, actor_level=level
             )
         assert caught.value.code == ErrorCode.FORBIDDEN
     settings.update(project_id, actor_user_id=OWNER, changes={"router_identity": role.id})
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         settings.set_retired(project_id, role.id, actor_user_id=OWNER, retirement=retired)
     assert caught.value.code == ErrorCode.CONFLICT
     settings.update(project_id, actor_user_id=OWNER, changes={"router_identity": None})
@@ -280,7 +280,7 @@ def test_a_retired_identity_keeps_its_name_and_slot_and_needs_room_to_be_recorde
         lambda: identities.create_identity(project_id, actor_user_id=OWNER, name="docs"),
         lambda: identities.update_identity(project_id, ops.id, actor_user_id=OWNER, name="DOCS"),
     ):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             call()
         assert caught.value.code == ErrorCode.ALREADY_EXISTS
     identities.update_identity(project_id, docs.id, actor_user_id=OWNER, name="Old docs")
@@ -288,7 +288,7 @@ def test_a_retired_identity_keeps_its_name_and_slot_and_needs_room_to_be_recorde
 
     # It holds its slot, and the refusal says how to free one.
     monkeypatch.setattr(identity_store, "IDENTITY_MAX_COUNT", 3)
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         identities.create_identity(project_id, actor_user_id=OWNER, name="Fourth")
     assert caught.value.code == ErrorCode.INVALID_INPUT
     assert "retired ones included" in caught.value.message
@@ -304,7 +304,7 @@ def test_a_retired_identity_keeps_its_name_and_slot_and_needs_room_to_be_recorde
     room = 40
     filler += 64 * 1024 - room - len(json.dumps(stored.config, separators=(",", ":")))
     projects.update(project_id, user_id=OWNER, config={"notes": "x" * filler})
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         settings.set_retired(project_id, fourth.id, actor_user_id=OWNER, retirement=retired)
     assert caught.value.code == ErrorCode.INVALID_INPUT
     assert caught.value.message.startswith("Not enough room to record this retirement")
@@ -345,7 +345,7 @@ def test_a_full_config_refuses_a_mandate_or_stage_edit_and_names_what_to_shorten
             "them or the mandate",
         ),
     ):
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             edit()
         assert caught.value.code == ErrorCode.INVALID_INPUT
         assert caught.value.message == (
@@ -421,7 +421,7 @@ def test_concurrent_generic_config_save_keeps_the_owners_factory_setting(
 
 def test_mandate_escaped_storage_budget() -> None:
     """A mandate within its byte limit must also fit the escaped JSON storage budget."""
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         project_settings.validate_mandate(
             "漢" * (project_settings.PROJECT_MANDATE_MAX_STORED // 6 + 1)
         )
@@ -496,7 +496,7 @@ def test_older_scalar_writes_do_not_restore_stale_extra_reviewers(
         return
     if legacy_first in {"retired_extra", "deleted_extra"}:
         # Explicitly submitting an invalid reviewer is still refused.
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(PantheonError) as refused:
             settings.update(
                 project_id,
                 actor_user_id=OWNER,
@@ -603,7 +603,7 @@ def test_stage_text_and_moved_ticket_activity_use_the_scanned_values(
         else:
             caplog.clear()
             for field, value in (("name", "token=x " * 7), ("instructions", "token=x " * 60)):
-                with pytest.raises(OmnigentError) as refused:
+                with pytest.raises(PantheonError) as refused:
                     settings.update_stages(
                         project_id,
                         actor=actor,
@@ -654,11 +654,11 @@ def test_the_owner_turns_factory_on_and_that_creates_the_lead(
         {"board_readers": [uuid.uuid4().hex]},
         {"mandate": "x"},
     ):
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(PantheonError) as refused:
             settings.update(project_id, actor_user_id=MANAGER, changes=changes)
         assert refused.value.code == ErrorCode.FORBIDDEN
     assert identities.get_identity(project_id, LEAD_IDENTITY_UUID) is None
-    with pytest.raises(OmnigentError) as invalid:
+    with pytest.raises(PantheonError) as invalid:
         settings.update(project_id, actor_user_id=OWNER, changes={"enabled": "yes"})
     assert invalid.value.code == ErrorCode.INVALID_INPUT
 
@@ -668,7 +668,7 @@ def test_the_owner_turns_factory_on_and_that_creates_the_lead(
     lead = identities.get_identity(project_id, LEAD_IDENTITY_UUID)
     assert lead is not None and lead.is_lead
     # The Lead remains the owner opt-in witness across disable and enable.
-    with pytest.raises(OmnigentError) as conflict:
+    with pytest.raises(PantheonError) as conflict:
         identities.delete_identity(project_id, LEAD_IDENTITY_UUID, actor_user_id=OWNER)
     assert conflict.value.code == ErrorCode.CONFLICT
     assert factory_turned_on(settings.snapshot(project))
@@ -678,7 +678,7 @@ def test_the_owner_turns_factory_on_and_that_creates_the_lead(
     assert identities.get_identity(project_id, LEAD_IDENTITY_UUID) is not None
     assert settings.update(uuid.uuid4().hex, actor_user_id=OWNER, changes={}) is None
     assert settings.update("not-an-id", actor_user_id=OWNER, changes={}) is None
-    with pytest.raises(OmnigentError) as refused_cleanup:
+    with pytest.raises(PantheonError) as refused_cleanup:
         settings.disable_for_cleanup(project_id, actor_user_id=MANAGER)
     assert refused_cleanup.value.code == ErrorCode.FORBIDDEN
     cleaned = settings.disable_for_cleanup(project_id, actor_user_id=OWNER)
@@ -698,7 +698,7 @@ def test_factory_enable_rejects_a_stale_config_snapshot(
     snapshot = projects.create(project_id, "Board", OWNER, config={"host_type": "managed"})
     projects.update(project_id, user_id=OWNER, config={})
 
-    with pytest.raises(OmnigentError) as conflict:
+    with pytest.raises(PantheonError) as conflict:
         settings.update(
             project_id,
             actor_user_id=OWNER,
@@ -719,7 +719,7 @@ def test_writes_change_only_the_keys_they_name(
     settings.update(
         project_id, actor_user_id=OWNER, changes={"enabled": True, "mandate": "Ship it."}
     )
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         settings.update(project_id, actor_user_id=OWNER, changes={"unknown_setting": True})
     assert refused.value.code == ErrorCode.INVALID_INPUT
     cleared = settings.update(project_id, actor_user_id=OWNER, changes={"mandate": None})
@@ -729,7 +729,7 @@ def test_writes_change_only_the_keys_they_name(
     }
     # A key only another server knows can't be written here, by anyone.
     for actor in (OWNER, MANAGER):
-        with pytest.raises(OmnigentError) as unknown:
+        with pytest.raises(PantheonError) as unknown:
             settings.update(
                 project_id,
                 actor_user_id=actor,
@@ -747,7 +747,7 @@ def test_writes_change_only_the_keys_they_name(
     )
     monkeypatch.undo()
     # A listed key is open to others at its level; one unlisted key refuses the whole write.
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         settings.update(
             project_id,
             actor_user_id=MANAGER,
@@ -824,7 +824,7 @@ def test_manager_settings_need_manage_from_anyone_but_the_owner(
                 project_id, actor_user_id=MANAGER, actor_level=level, changes=change
             )
         else:
-            with pytest.raises(OmnigentError) as refused:
+            with pytest.raises(PantheonError) as refused:
                 settings.update(
                     project_id, actor_user_id=MANAGER, actor_level=level, changes=change
                 )
@@ -843,7 +843,7 @@ def test_manager_settings_need_manage_from_anyone_but_the_owner(
             moves={},
         ),
     ):
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(PantheonError) as refused:
             anonymous()
         assert refused.value.code == ErrorCode.FORBIDDEN
     # The owner needs no level, and a level never opens an owner-only key: a Manager
@@ -855,7 +855,7 @@ def test_manager_settings_need_manage_from_anyone_but_the_owner(
         {"review_stage": "review"},
         {"home_space_id": "overview_1"},
     ):
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(PantheonError) as refused:
             settings.update(
                 project_id, actor_user_id=MANAGER, actor_level=LEVEL_MANAGE, changes=owner_only
             )
@@ -906,7 +906,7 @@ def test_known_settings_are_checked_before_they_are_stored(
         {MAX_CONCURRENT_HELPERS_SETTING: True},
         {MAX_CONCURRENT_HELPERS_SETTING: "5"},
     ):
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(PantheonError) as refused:
             settings.update(project_id, actor_user_id=OWNER, changes=changes)
         assert refused.value.code == ErrorCode.INVALID_INPUT, changes
     current = projects.get(project_id, user_id=OWNER)
@@ -969,7 +969,7 @@ def test_reviewers_keep_the_first_scalar_and_bind_extras_to_it(
         changes={"extra_reviewer_identities": {"first": first, "ids": [second, third]}},
     )
     # An extra reviewer is protected from agent edits by the setting, whoever created it.
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         identities.update_identity(
             project_id, second, actor_user_id=OWNER, by_agent=True, instructions="Changed"
         )
@@ -989,7 +989,7 @@ def test_reviewers_keep_the_first_scalar_and_bind_extras_to_it(
 def test_work_rules_settings_validation_grid(
     projects: SqlAlchemyProjectStore, settings: SqlAlchemyFactorySettingsStore
 ) -> None:
-    from omnigent.factory.work_rules import (
+    from pantheon.factory.work_rules import (
         TicketKindChange,
         default_work_rules,
         project_work_rules,
@@ -1029,7 +1029,7 @@ def test_work_rules_settings_validation_grid(
             ]
         },
     ):
-        with pytest.raises(OmnigentError):
+        with pytest.raises(PantheonError):
             validate_work_rules({**template, **invalid})
     saved = settings.update(
         project_id,
@@ -1039,12 +1039,12 @@ def test_work_rules_settings_validation_grid(
     )
     assert saved and project_work_rules(factory_settings(saved.config)) == software_template()
     stored = {"work_rules": template}
-    with pytest.raises(OmnigentError, match="Product approval"):
+    with pytest.raises(PantheonError, match="Product approval"):
         store_work_rules(stored, TicketKindChange(action="remove", value="feature"))
     store_work_rules(stored, TicketKindChange(action="remove", value="bug"))
     assert len(stored["work_rules"]["kinds"]) == 8
     # A Manager's first kind edit must preserve saved restrictions as explicit rules.
-    from omnigent.factory.signoffs import pending_sign_offs
+    from pantheon.factory.signoffs import pending_sign_offs
 
     saved_profiles = []
     for kind in template["kinds"]:
@@ -1105,7 +1105,7 @@ def test_work_rules_settings_validation_grid(
     assert "bug" in confirmation["when"][0]["kinds"]
     store_work_rules(configured, TicketKindChange(action="add", value="Memo"), owner=False)
     assert configured["work_rules"]["approvals"] == converted["approvals"]
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         validate_work_rules(
             {**template, "approvals": [*full, {"key": "approved", "name": "Extra", "when": [{}]}]}
         )

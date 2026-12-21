@@ -14,10 +14,10 @@ from pathlib import Path
 
 import httpx
 
-from omnigent.host.identity_env import HOST_ID_ENV_VAR, HOST_NAME_ENV_VAR
-from omnigent.runner.identity import token_bound_runner_id
-from omnigent.server_listener import spawn_server_process
-from omnigent.testing.process_reaper import reap_leaked_omnigent_processes
+from pantheon.host.identity_env import HOST_ID_ENV_VAR, HOST_NAME_ENV_VAR
+from pantheon.runner.identity import token_bound_runner_id
+from pantheon.server_listener import spawn_server_process
+from pantheon.testing.process_reaper import reap_leaked_pantheon_processes
 from tests._helpers.compat import (
     compat_runner_cwd,
     compat_runner_python,
@@ -114,7 +114,7 @@ class ServerRunner:
         """Include captured output and rolling process logs in startup failures."""
         paths = set(self.root.glob("*.log"))
         for home in (self.runner_home, self.server_home):
-            paths.update((home / ".omnigent" / "logs").rglob("*.log"))
+            paths.update((home / ".pantheon" / "logs").rglob("*.log"))
         tails = []
         for path in sorted(paths):
             try:
@@ -182,7 +182,7 @@ class ServerRunner:
     def start_server(self, *, wait_ready: bool = True) -> None:
         """Start the server, preserving its database and endpoint on restart."""
         assert self.server is None or self.server.poll() is not None
-        args = ["-c", self._server_bootstrap] if self._server_bootstrap else ["-m", "omnigent.cli"]
+        args = ["-c", self._server_bootstrap] if self._server_bootstrap else ["-m", "pantheon.cli"]
         if self._listener.fileno() < 0:
             self._listener = self._resources.enter_context(
                 socket.create_server(("127.0.0.1", self.port))
@@ -204,7 +204,7 @@ class ServerRunner:
                     *self._server_args,
                 ],
                 self.server_home,
-                {"OMNIGENT_RUNNER_TUNNEL_TOKEN": self._token, **self._server_env},
+                {"PANTHEON_RUNNER_TUNNEL_TOKEN": self._token, **self._server_env},
                 cwd=self._server_cwd,
                 listener=self._listener,
             )
@@ -234,7 +234,7 @@ class ServerRunner:
             raise ValueError("Host identity is owned by the isolated stack")
         self.host = self._spawn(
             "host",
-            ["-m", "omnigent.host._daemon_entry", "--server", self.base_url],
+            ["-m", "pantheon.host._daemon_entry", "--server", self.base_url],
             self.runner_home,
             {
                 **(env or {}),
@@ -256,17 +256,17 @@ class ServerRunner:
     ) -> None:
         """Start the runner; callers may observe startup themselves with wait_ready=False."""
         assert self.runner is None, "runner already started"
-        args = ["-c", bootstrap] if bootstrap else ["-m", "omnigent.runner._entry"]
+        args = ["-c", bootstrap] if bootstrap else ["-m", "pantheon.runner._entry"]
         self.runner = self._spawn(
             "runner",
             [*python_args, *args],
             self.runner_home,
             {
-                "OMNIGENT_RUNNER_ID": self.runner_id,
-                "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": self._token,
-                "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+                "PANTHEON_RUNNER_ID": self.runner_id,
+                "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": self._token,
+                "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
                 "RUNNER_SERVER_URL": self.base_url,
-                "OMNIGENT_RUNNER_WORKSPACE": str(self.workspace),
+                "PANTHEON_RUNNER_WORKSPACE": str(self.workspace),
                 **(env or {}),
             },
             cwd=cwd,
@@ -276,7 +276,7 @@ class ServerRunner:
 
 
 def _reap(scope: Path) -> None:
-    _, survivors = reap_leaked_omnigent_processes(scope)
+    _, survivors = reap_leaked_pantheon_processes(scope)
     assert not survivors, f"Processes survived cleanup for {scope}: {survivors}"
 
 
@@ -303,7 +303,7 @@ def server_runner(
     Environment overrides set values; None removes a variable. ``server_args``
     are appended to the server CLI (for example ``--config path``).
     Set wait_ready=False to start both processes before waiting for the runner.
-    Cleanup applies even when readiness fails. Detached Omnigent descendants
+    Cleanup applies even when readiness fails. Detached Pantheon descendants
     are attributed only to this stack's directories, never the whole machine.
     """
     with ExitStack() as resources:
@@ -323,7 +323,7 @@ def server_runner(
             server_args=server_args,
         )
         # Register before process callbacks so direct children terminate first.
-        for scope in (root, stack.runner_home / ".omnigent", stack.server_home / ".omnigent"):
+        for scope in (root, stack.runner_home / ".pantheon", stack.server_home / ".pantheon"):
             resources.callback(_reap, scope)
         stack.start_server(wait_ready=wait_ready)
         yield stack

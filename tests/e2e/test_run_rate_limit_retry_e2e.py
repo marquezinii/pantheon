@@ -1,12 +1,12 @@
-"""E2E: ``omnigent run`` waits out a rate-limited request, and stops at once on a ban.
+"""E2E: ``pantheon run`` waits out a rate-limited request, and stops at once on a ban.
 
 A real server with a registered agent and its runner (``_start_local_server``), and the
-real ``omnigent`` CLI, entered through ``main()`` as the console script does. The CLI
+real ``pantheon`` CLI, entered through ``main()`` as the console script does. The CLI
 reaches the server through an in-test door: an HTTP proxy that answers one route (the
 prompt's send, or a lookup the CLI makes before it) with a rejection the first few
 times, or every time, and forwards everything else, event streams included.
 
-- A 429 is retryable. ``omnigent run`` waits out ``Retry-After``, says so on stderr and
+- A 429 is retryable. ``pantheon run`` waits out ``Retry-After``, says so on stderr and
   re-sends, so the prompt is answered once the limit lifts, with no user action. That
   holds for the send and for the start-up lookups before it: the session that
   ``--resume`` reads, and the agent that ``--agent`` names.
@@ -167,7 +167,7 @@ def server(
     mock_llm_server_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[_Server]:
     """A local server with one registered openai-agents agent on the mock LLM, and its runner."""
-    from omnigent.chat import _start_local_server, _stop_local_server, _wait_for_server
+    from pantheon.chat import _start_local_server, _stop_local_server, _wait_for_server
 
     suffix = uuid.uuid4().hex[:6]
     agent_name = f"rate-limited-run-{suffix}"
@@ -210,7 +210,7 @@ def server(
 def _run(
     home: Path, server_url: str, *args: str
 ) -> tuple[subprocess.CompletedProcess[str], float]:
-    """Run ``omnigent run *args`` against *server_url*, with CLI state isolated under *home*."""
+    """Run ``pantheon run *args`` against *server_url*, with CLI state isolated under *home*."""
     home.mkdir(parents=True, exist_ok=True)
     env = isolated_process_env(home, {"TERM": "dumb"}, None)
     started = time.monotonic()
@@ -218,7 +218,7 @@ def _run(
         [
             sys.executable,
             "-c",
-            "from omnigent.cli import main\n\nmain()\n",
+            "from pantheon.cli import main\n\nmain()\n",
             *("run", "--server", server_url, *args),
         ],
         env=env,

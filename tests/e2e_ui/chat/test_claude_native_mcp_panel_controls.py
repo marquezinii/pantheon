@@ -30,7 +30,7 @@ _WORKING_SERVER = "docs"
 # Exits at startup, so Claude Code cannot connect it.
 _BROKEN_SERVER = "broken"
 # Holds each state on screen for a recording; ordinary runs need only the waits.
-_HOLD_MS = 1_500 if os.environ.get("OMNIGENT_E2E_RECORD_DIR") else 0
+_HOLD_MS = 1_500 if os.environ.get("PANTHEON_E2E_RECORD_DIR") else 0
 _STDIO_SERVER = """\
 from mcp.server.fastmcp import FastMCP
 
@@ -132,7 +132,7 @@ def _claude_native_session_with_servers(
 def _open_mcp_panel(request: pytest.FixtureRequest, session: _Session) -> Page:
     """Open the session's chat after setup, so the clip starts at the user's first step."""
     page = request.getfixturevalue("page")
-    reviewed_key = json.dumps(f"omnigent:imports-reviewed:{session.host_id}")
+    reviewed_key = json.dumps(f"pantheon:imports-reviewed:{session.host_id}")
     page.add_init_script(f"localStorage.setItem({reviewed_key}, 'true')")
     page.goto(f"{session.base_url}/c/{session.session_id}")
     composer = page.get_by_label("Message the agent")

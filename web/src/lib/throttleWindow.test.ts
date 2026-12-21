@@ -120,7 +120,7 @@ describe("the page's rate-limit window", () => {
     );
     expect(rateLimitWaitMs()).toBe(stretched(7_000));
 
-    // A platform 429 carries no Retry-After and no Omnigent error body.
+    // A platform 429 carries no Retry-After and no Pantheon error body.
     vi.advanceTimersByTime(7_000);
     const platform429 = () =>
       observeServerResponse(async () =>

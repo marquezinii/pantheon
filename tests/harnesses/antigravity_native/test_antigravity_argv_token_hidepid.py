@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.harnesses.antigravity_native import launch
+from pantheon.errors import PantheonError
+from pantheon.harnesses.antigravity_native import launch
 
 PROC_WITHOUT_HIDEPID = (
     "22 28 0:21 / /proc rw,nosuid,nodev,noexec,relatime shared:12 - proc proc rw\n"
@@ -87,7 +87,7 @@ def test_with_the_refusal_on_an_exposed_host_refuses_to_launch(linux_host, monke
     linux_host(PROC_WITHOUT_HIDEPID)
     monkeypatch.setenv(launch.REQUIRE_HIDEPID_ENV_VAR, "1")
 
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(PantheonError) as raised:
         build()
 
     assert "mounted without hidepid" in raised.value.message
@@ -123,7 +123,7 @@ def test_with_the_refusal_on_an_unknown_proc_with_readable_other_cmdlines_refuse
     make_process(tmp_path / "proc", "1")
     monkeypatch.setattr(launch, "_current_uid", lambda: os.getuid() + 1)
 
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(PantheonError) as raised:
         build()
 
     assert "command lines are readable here" in raised.value.message
@@ -198,7 +198,7 @@ def test_a_non_utf8_mount_entry_with_the_refusal_on_refuses_on_the_proc_mount(
     monkeypatch.setattr(launch, "_PROC_MOUNTINFO", path)
     monkeypatch.setenv(launch.REQUIRE_HIDEPID_ENV_VAR, "1")
 
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(PantheonError) as raised:
         build()
 
     assert "mounted without hidepid" in raised.value.message
@@ -217,7 +217,7 @@ def test_a_gid_host_is_refused_as_a_gid_cause(linux_host, monkeypatch) -> None:
     linux_host(PROC_WITH_HIDEPID.replace("hidepid=invisible,gid=0", "hidepid=2,gid=1001"))
     monkeypatch.setenv(launch.REQUIRE_HIDEPID_ENV_VAR, "1")
 
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(PantheonError) as raised:
         build()
 
     assert "gid=" in raised.value.message
@@ -248,7 +248,7 @@ def test_a_refusal_is_a_harness_not_configured_error() -> None:
 
 def test_the_refusal_switch_reaches_the_runner_env(tmp_path) -> None:
     """The runner runs the agy launch check, so a host-set switch must pass the env filter."""
-    from omnigent.host import connect
+    from pantheon.host import connect
 
     runner_env = connect._build_runner_env(
         {launch.REQUIRE_HIDEPID_ENV_VAR: "1"},

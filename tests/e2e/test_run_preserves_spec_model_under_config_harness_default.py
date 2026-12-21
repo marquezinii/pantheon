@@ -44,7 +44,7 @@ def _seed_config_home(config_home: Path, gateway_base_url: str) -> None:
 
 def _seed_agent_dir(agent_dir: Path, model: str | None) -> None:
     executor: dict[str, object] = {
-        "type": "omnigent",
+        "type": "pantheon",
         "auth": {"type": "provider", "name": _PROVIDER},
         "config": {"harness": "pi"},
     }
@@ -101,7 +101,7 @@ def test_run_preserves_model_under_config_harness_default(
     home = tmp_path / "home"
     home.mkdir()
 
-    session_data_root = Path(os.environ.get("OMNIGENT_DATA_DIR") or tmp_path)
+    session_data_root = Path(os.environ.get("PANTHEON_DATA_DIR") or tmp_path)
     data_dir = session_data_root / f"model-pin-{uuid.uuid4().hex[:8]}"
 
     inherited_pythonpath = os.environ.get("PYTHONPATH")
@@ -115,21 +115,21 @@ def test_run_preserves_model_under_config_harness_default(
     env.update(
         {
             "HOME": str(home),
-            "OMNIGENT_CONFIG_HOME": str(config_home),
-            "OMNIGENT_DATA_DIR": str(data_dir),
+            "PANTHEON_CONFIG_HOME": str(config_home),
+            "PANTHEON_DATA_DIR": str(data_dir),
             "PYTHONPATH": pythonpath,
         }
     )
-    env.pop("OMNIGENT_MODEL", None)
+    env.pop("PANTHEON_MODEL", None)
     if model_source == "env":
-        env["OMNIGENT_MODEL"] = _MODEL
+        env["PANTHEON_MODEL"] = _MODEL
 
     try:
         result = subprocess.run(
             [
                 sys.executable,
                 "-m",
-                "omnigent",
+                "pantheon",
                 "run",
                 str(agent_dir),
                 "-p",
@@ -143,7 +143,7 @@ def test_run_preserves_model_under_config_harness_default(
         )
     finally:
         subprocess.run(
-            [sys.executable, "-m", "omnigent", "stop"],
+            [sys.executable, "-m", "pantheon", "stop"],
             capture_output=True,
             env=env,
             cwd=tmp_path,
@@ -153,11 +153,11 @@ def test_run_preserves_model_under_config_harness_default(
     combined = result.stdout + result.stderr
 
     assert "No default model resolved" not in combined, (
-        f"`omnigent run` lost model {_MODEL!r} from {model_source} "
+        f"`pantheon run` lost model {_MODEL!r} from {model_source} "
         f"under the configured harness default:\n{combined}"
     )
     assert result.returncode == 0, (
-        f"`omnigent run` with model from {model_source} exited {result.returncode}:\n{combined}"
+        f"`pantheon run` with model from {model_source} exited {result.returncode}:\n{combined}"
     )
     models = _gateway_request_models(mock_url)
     assert _MODEL in models, (

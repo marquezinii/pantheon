@@ -160,11 +160,11 @@ async function runActionScript(
   js,
   { deadlineAt = Date.now() + DEFAULT_ACTION_MS } = {},
 ) {
-  // An async wrapper keeps a thrown error's message; `omnigentLive()`, in scope,
+  // An async wrapper keeps a thrown error's message; `pantheonLive()`, in scope,
   // lets steps after page handlers stop at the deadline.
   const guarded =
-    `(async () => { const omnigentLive = () => { if (Date.now() > ${Number(deadlineAt)}) ` +
-    `throw new Error(${JSON.stringify(EXPIRED_ERROR)}); }; omnigentLive(); return ${js}; })()`;
+    `(async () => { const pantheonLive = () => { if (Date.now() > ${Number(deadlineAt)}) ` +
+    `throw new Error(${JSON.stringify(EXPIRED_ERROR)}); }; pantheonLive(); return ${js}; })()`;
   await untilMainFrameLoaded(webContents, deadlineAt);
   let cancelTimer = () => {};
   try {
@@ -180,7 +180,7 @@ async function runActionScript(
 }
 
 // The protocol's object group for an action's pinned targets, released when it ends.
-const PIN_GROUP = "omnigent-agent-targets";
+const PIN_GROUP = "pantheon-agent-targets";
 // What the protocol says when an object's page (its execution context) is gone.
 const GONE_OBJECT =
   /Could not find object|Cannot find context|context was destroyed|Inspected target navigated/i;
@@ -211,8 +211,8 @@ function evaluationError(answer) {
  */
 async function runPinnedScript(dbg, webContents, node, js, { deadlineAt, goneError }) {
   const declaration =
-    `async function () { const omnigentLive = () => { if (Date.now() > ${Number(deadlineAt)}) ` +
-    `throw new Error(${JSON.stringify(EXPIRED_ERROR)}); }; omnigentLive(); return ${js}; }`;
+    `async function () { const pantheonLive = () => { if (Date.now() > ${Number(deadlineAt)}) ` +
+    `throw new Error(${JSON.stringify(EXPIRED_ERROR)}); }; pantheonLive(); return ${js}; }`;
   await untilMainFrameLoaded(webContents, deadlineAt);
   const call = dbg
     .sendCommand("Runtime.callFunctionOn", {

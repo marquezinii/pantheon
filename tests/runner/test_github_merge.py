@@ -11,10 +11,10 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-import omnigent.git_providers.github as github_provider
-from omnigent.runner import create_runner_app, pr_resource
-from omnigent.runner import github_resource as github
-from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+import pantheon.git_providers.github as github_provider
+from pantheon.runner import create_runner_app, pr_resource
+from pantheon.runner import github_resource as github
+from pantheon.runner.session_prs import PullRequestRef, SessionPrRegistry
 from tests.runner.helpers import NullServerClient
 
 PR_URL = "https://github.com/acme/widgets/pull/17"
@@ -256,7 +256,7 @@ def test_enterprise_merges_refuse_a_host_never_set_up_without_gh(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.delenv("GH_HOST", raising=False)
-    monkeypatch.delenv("OMNIGENT_GIT_PROVIDER_GITHUB_HOSTS", raising=False)
+    monkeypatch.delenv("PANTHEON_GIT_PROVIDER_GITHUB_HOSTS", raising=False)
     monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path))
     monkeypatch.setattr(github_provider, "_hosts_cache", None)
     calls: list[GhCall] = []
@@ -361,7 +361,7 @@ def test_without_a_selected_account_gh_runs_as_its_active_account(
 
 @pytest.fixture
 def tracked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github, "_pr_token", lambda _root, _reference: None)
     SessionPrRegistry("session").record(
         [PullRequestRef.from_url(PR_URL), PullRequestRef.from_url(GITLAB_MR_URL)],
@@ -416,8 +416,8 @@ def _account_gh(calls: list[GhCall]) -> Callable[..., tuple[int, str, str]]:
 @pytest.fixture
 def account_workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     """A tracked PR with isolated config, outside a sandbox."""
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.delenv("IS_SANDBOX", raising=False)
     SessionPrRegistry("session").record(
         [PullRequestRef.from_url(PR_URL)], relationship="created", source="test"
@@ -581,7 +581,7 @@ def test_a_sandbox_merges_only_as_its_own_account(
 def test_a_merge_as_an_account_needs_a_provider_that_binds_it(
     account_workspace: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.runner.git_providers import github as github_provider
+    from pantheon.runner.git_providers import github as github_provider
 
     monkeypatch.setattr(
         github_provider.GitHubPullRequests,
@@ -600,8 +600,8 @@ def test_a_merge_as_an_account_needs_a_provider_that_binds_it(
 def test_a_merge_as_an_account_needs_the_facet_not_just_the_capability(
     account_workspace: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.runner.git_providers import AccountMergeFacet
-    from omnigent.runner.git_providers import github as github_provider
+    from pantheon.runner.git_providers import AccountMergeFacet
+    from pantheon.runner.git_providers import github as github_provider
 
     class CapabilityOnly:
         """A stale installed provider: it advertises merge_as_account but has no merge_as."""
@@ -749,7 +749,7 @@ async def test_runner_routes_read_options_and_merge_the_selected_pr(
 def test_other_providers_reject_merge_operations(provider: str, operation: str) -> None:
     from importlib import import_module
 
-    facet = import_module(f"omnigent.runner.git_providers.{provider}").PULL_REQUESTS
+    facet = import_module(f"pantheon.runner.git_providers.{provider}").PULL_REQUESTS
     kwargs = {"merge_method": "merge", "expected_head": HEAD_SHA} if operation == "merge" else {}
 
     assert facet.capabilities.merging is False

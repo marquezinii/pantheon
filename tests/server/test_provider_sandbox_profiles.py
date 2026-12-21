@@ -13,21 +13,21 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.errors import OmnigentError
-from omnigent.onboarding.sandboxes.base import OwnerCredentialMissingError
-from omnigent.onboarding.sandboxes.profiles import (
+from pantheon.db.db_models import workspace_scope
+from pantheon.errors import PantheonError
+from pantheon.onboarding.sandboxes.base import OwnerCredentialMissingError
+from pantheon.onboarding.sandboxes.profiles import (
     ProviderSandboxProfile,
     SandboxProfileAccessDenied,
     SandboxProfileChanged,
     SandboxProfileContext,
 )
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-from omnigent.server.routes.sandbox_profiles import create_sandbox_profiles_router
-from omnigent.server.sandbox_profiles import SandboxProfileCatalog
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
+from pantheon.server.auth import UnifiedAuthProvider
+from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+from pantheon.server.routes.sandbox_profiles import create_sandbox_profiles_router
+from pantheon.server.sandbox_profiles import SandboxProfileCatalog
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
 from tests.server.helpers import FakeSandboxLauncher
 
 _ALICE = "alice@example.test"
@@ -102,7 +102,7 @@ def _accept(catalog, session_id, snapshot):
 
 
 def _bind(catalog, session_id, host_id):
-    from omnigent.db.db_models import uuid_to_bytes
+    from pantheon.db.db_models import uuid_to_bytes
 
     host_id = uuid_to_bytes(host_id).hex()
     profile = catalog.get_session_snapshot(session_id)
@@ -125,7 +125,7 @@ def _bind(catalog, session_id, host_id):
 
 
 def _require(catalog, session_id, host_id, **kwargs):
-    from omnigent.db.db_models import uuid_to_bytes
+    from pantheon.db.db_models import uuid_to_bytes
 
     host_id = uuid_to_bytes(host_id).hex()
     store = catalog._store.conversations
@@ -166,7 +166,7 @@ async def client(catalog: SandboxProfileCatalog) -> AsyncIterator[AsyncClient]:
         prefix="/v1",
     )
 
-    @app.exception_handler(OmnigentError)
+    @app.exception_handler(PantheonError)
     async def error_handler(request, exc):
         return JSONResponse(status_code=exc.http_status, content={"detail": str(exc)})
 
@@ -517,7 +517,7 @@ def test_controller_lookup_never_downgrades_saved_profiles(
 
 @pytest.mark.parametrize("host_id", [None, "other-host", "legacy-host"])
 async def test_legacy_launch_permission_is_host_scoped(catalog, profiles, host_id):
-    from omnigent.server.managed_hosts import _select_launch_profile
+    from pantheon.server.managed_hosts import _select_launch_profile
 
     launcher = _Provider(profiles)
     entry = replace(catalog._deployment.default, unprofiled_host_id="legacy-host")

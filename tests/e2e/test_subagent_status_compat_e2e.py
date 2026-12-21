@@ -20,8 +20,8 @@ import httpx
 import pytest
 from packaging.version import Version
 
-from omnigent.harnesses.claude_native import forwarder
-from omnigent.runtime.tool_output import MAX_TOOL_OUTPUT_BYTES
+from pantheon.harnesses.claude_native import forwarder
+from pantheon.runtime.tool_output import MAX_TOOL_OUTPUT_BYTES
 from tests.e2e.conftest import create_runner_bound_session, register_inline_agent
 
 
@@ -35,7 +35,7 @@ def test_large_tool_mirror_crosses_real_server_body_limit(
     encoded_bytes: int,
 ) -> None:
     """A separate forwarder process uploads once, then resumes its durable cursor."""
-    from omnigent.session_event_batch import MAX_SESSION_EVENT_REQUEST_BYTES
+    from pantheon.session_event_batch import MAX_SESSION_EVENT_REQUEST_BYTES
 
     agent_name = register_inline_agent(
         http_client,
@@ -51,7 +51,7 @@ def test_large_tool_mirror_crosses_real_server_body_limit(
     )
     http_client.patch(
         f"/v1/sessions/{session_id}",
-        json={"labels": {"omnigent.wrapper": "claude-code-native-ui"}},
+        json={"labels": {"pantheon.wrapper": "claude-code-native-ui"}},
     ).raise_for_status()
     output = character * (MAX_SESSION_EVENT_REQUEST_BYTES // encoded_bytes + 1)
     expected_prefix = character * (MAX_TOOL_OUTPUT_BYTES // len(character.encode("utf-8")))
@@ -104,7 +104,7 @@ def test_large_tool_mirror_crosses_real_server_body_limit(
 import asyncio, json, sys
 from pathlib import Path
 import httpx
-from omnigent.harnesses.claude_native import forwarder
+from pantheon.harnesses.claude_native import forwarder
 config = json.loads(Path(sys.argv[1]).read_text())
 async def run():
     bridge = Path(config["bridge"])
@@ -153,7 +153,7 @@ asyncio.run(run())
         replies = [item for item in stored if item.get("role") == "assistant"]
         assert len(tool_items) == len(replies) == 1, stored
         assert tool_items[0]["output"].startswith(expected_prefix)
-        assert "output truncated by omnigent" in tool_items[0]["output"]
+        assert "output truncated by pantheon" in tool_items[0]["output"]
         assert "AFTER_LARGE_TOOL" in json.dumps(replies[0]["content"])
         assert transcript.read_bytes() == original
         assert not (tmp_path / "bridge" / "dead_letter.jsonl").exists()
@@ -183,7 +183,7 @@ async def test_subagent_idle_reporting_with_old_server(
     )
     response = http_client.patch(
         f"/v1/sessions/{parent_id}",
-        json={"labels": {"omnigent.wrapper": "claude-code-native-ui"}},
+        json={"labels": {"pantheon.wrapper": "claude-code-native-ui"}},
     )
     response.raise_for_status()
 

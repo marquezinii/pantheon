@@ -152,8 +152,8 @@ def _paste_image(target: Locator, filename: str) -> None:
 
 
 def _capture_both_schemes(page: Page, name: str) -> None:
-    """Save the composer as ``name``-light/-dark.png under OMNIGENT_E2E_CAPTURES, when it's set."""
-    target = os.environ.get("OMNIGENT_E2E_CAPTURES")
+    """Save the composer as ``name``-light/-dark.png under PANTHEON_E2E_CAPTURES, when it's set."""
+    target = os.environ.get("PANTHEON_E2E_CAPTURES")
     if not target:
         return
     form = page.get_by_label("Message the agent").locator("xpath=ancestor::form")

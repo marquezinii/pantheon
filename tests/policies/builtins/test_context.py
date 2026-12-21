@@ -1,10 +1,10 @@
-"""Unit tests for omnigent.policies.builtins.context."""
+"""Unit tests for pantheon.policies.builtins.context."""
 
 from __future__ import annotations
 
 import pytest
 
-from omnigent.policies.builtins.context import (
+from pantheon.policies.builtins.context import (
     _TASK_SWITCH_HISTORY_KEY,
     _THRASHING_HISTORY_KEY,
     _looks_like_error,

@@ -1,1 +1,1 @@
-"""Resilience lab: a real Omnigent topology with every network link proxied."""
+"""Resilience lab: a real Pantheon topology with every network link proxied."""

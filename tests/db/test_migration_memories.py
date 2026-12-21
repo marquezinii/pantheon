@@ -13,14 +13,14 @@ from sqlalchemy.dialects import mysql, postgresql
 from sqlalchemy.exc import IntegrityError, OperationalError, StatementError
 from sqlalchemy.schema import CreateTable
 
-from omnigent.db.db_models import (
+from pantheon.db.db_models import (
     MEMORY_CONTENT_MAX_STORED_BYTES,
     MEMORY_DESCRIPTION_MAX_STORED_BYTES,
     SqlMemory,
 )
-from omnigent.db.enum_codecs import MEMORY_ACTOR_TYPE
-from omnigent.db.envelope import seal_text
-from omnigent.db.utils import _build_alembic_config, get_or_create_engine
+from pantheon.db.enum_codecs import MEMORY_ACTOR_TYPE
+from pantheon.db.envelope import seal_text
+from pantheon.db.utils import _build_alembic_config, get_or_create_engine
 
 _REVISION = "ffeec66eadb5"
 _PREVIOUS = "f7c2d8a4b901"

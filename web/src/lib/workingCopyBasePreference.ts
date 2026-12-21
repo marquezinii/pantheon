@@ -14,8 +14,8 @@ export const WORKING_COPY_BASE_INTENTS: readonly WorkingCopyBaseIntent[] = [
   "branch-point",
 ];
 
-const STORAGE_KEY = "omnigent.changes.base";
-const CHANGE_EVENT = "omnigent:working-copy-base-change";
+const STORAGE_KEY = "pantheon.changes.base";
+const CHANGE_EVENT = "pantheon:working-copy-base-change";
 
 function isIntent(value: unknown): value is WorkingCopyBaseIntent {
   return WORKING_COPY_BASE_INTENTS.includes(value as WorkingCopyBaseIntent);

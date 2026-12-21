@@ -12,12 +12,12 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from omnigent_client import OmnigentError, RateLimitedError
+from pantheon_client import PantheonError, RateLimitedError
 
-from omnigent import sdk_rate_limit
-from omnigent.cli_auth import open_sdk_client
-from omnigent.sdk_rate_limit import RATE_LIMIT_RETRY_BUDGET_S, quiet_context
-from omnigent.util import http_retry
+from pantheon import sdk_rate_limit
+from pantheon.cli_auth import open_sdk_client
+from pantheon.sdk_rate_limit import RATE_LIMIT_RETRY_BUDGET_S, quiet_context
+from pantheon.util import http_retry
 
 _SESSION = "11111111111111111111111111111111"
 _BAN_DETAIL = "Execution is temporarily disabled by an administrator."
@@ -110,7 +110,7 @@ async def test_a_ban_is_not_retried(waits: list[float]) -> None:
         sent.append(1)
         return httpx.Response(403, json={"detail": _BAN_DETAIL})
 
-    with pytest.raises(OmnigentError) as raised:
+    with pytest.raises(PantheonError) as raised:
         await _send_message(handler)
 
     assert raised.value.status_code == 403
@@ -251,12 +251,12 @@ async def _list_first(client, **_: object) -> str:  # type: ignore[no-untyped-de
 def test_a_native_resume_picker_waits_out_a_rate_limited_list(
     harness: str, list_server: SimpleNamespace, waits: list[float], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.host import identity
-    from omnigent.repl import _resume_picker
+    from pantheon.host import identity
+    from pantheon.repl import _resume_picker
 
     monkeypatch.setattr(_resume_picker, "pick_conversation_by_wrapper_label_from_sdk", _list_first)
     monkeypatch.setattr(identity, "load_host_identity_if_present", lambda *a, **k: None)
-    module = importlib.import_module(f"omnigent.harnesses.{harness}_native.main")
+    module = importlib.import_module(f"pantheon.harnesses.{harness}_native.main")
 
     chosen = module._resolve_session_id_for_resume(
         base_url=list_server.url, headers={}, session_id=None, resume_picker=True
@@ -269,8 +269,8 @@ def test_a_native_resume_picker_waits_out_a_rate_limited_list(
 def test_the_cross_agent_resume_picker_waits_out_a_rate_limited_list(
     list_server: SimpleNamespace, waits: list[float], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent import chat, resume_dispatch
-    from omnigent.repl import _resume_picker
+    from pantheon import chat, resume_dispatch
+    from pantheon.repl import _resume_picker
 
     monkeypatch.setattr(_resume_picker, "pick_conversation_cross_agent_from_sdk", _list_first)
     monkeypatch.setattr(chat, "_remote_headers", lambda **_: {})
@@ -283,11 +283,11 @@ def test_the_cross_agent_resume_picker_waits_out_a_rate_limited_list(
 
 def _transient_client(handler, monkeypatch: pytest.MonkeyPatch, *, on: bool) -> httpx.AsyncClient:  # type: ignore[no-untyped-def]
     if on:
-        monkeypatch.setenv("OMNIGENT_FEATURES", "transient_error_retries")
+        monkeypatch.setenv("PANTHEON_FEATURES", "transient_error_retries")
     else:
-        monkeypatch.delenv("OMNIGENT_FEATURES", raising=False)
+        monkeypatch.delenv("PANTHEON_FEATURES", raising=False)
     transport = sdk_rate_limit.RateLimitRetryTransport(httpx.MockTransport(handler))
-    return httpx.AsyncClient(base_url="http://omnigent.test", transport=transport)
+    return httpx.AsyncClient(base_url="http://pantheon.test", transport=transport)
 
 
 @pytest.mark.asyncio
@@ -408,7 +408,7 @@ async def test_with_the_feature_a_refused_local_server_fails_at_once(
     waits: list[float], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # No server listening on this machine isn't a rollout blip: fail fast as without it.
-    monkeypatch.setenv("OMNIGENT_FEATURES", "transient_error_retries")
+    monkeypatch.setenv("PANTHEON_FEATURES", "transient_error_retries")
 
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("refused", request=request)
@@ -431,7 +431,7 @@ async def test_the_feature_applies_to_a_client_built_before_it_was_turned_on(
         return httpx.Response(next(answers), json={})
 
     async with _transient_client(handler, monkeypatch, on=False) as client:
-        monkeypatch.setenv("OMNIGENT_FEATURES", "transient_error_retries")
+        monkeypatch.setenv("PANTHEON_FEATURES", "transient_error_retries")
         # A 500 and a ban still pass straight through; the 502 is ridden out.
         statuses = [(await client.get("/v1/x")).status_code for _ in range(3)]
 

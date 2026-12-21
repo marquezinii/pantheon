@@ -1,6 +1,6 @@
 # Codex-native adapter tests
 
-Tests here mirror `omnigent/harnesses/codex_native/`. Runner launch wiring stays
+Tests here mirror `pantheon/harnesses/codex_native/`. Runner launch wiring stays
 under `tests/runner/`; runtime scaffolding, onboarding and end-to-end journeys
 remain in their owning suites. See [the placement guide](../../README.md).
 

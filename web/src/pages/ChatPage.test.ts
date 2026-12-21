@@ -123,8 +123,8 @@ describe("Composer structural read-only reasons", () => {
   it("uses the closed-session reason when the live snapshot is closed", () => {
     expect(
       readOnlyReasonForSessionLabels(
-        { labels: { "omnigent.closed": "true" } },
-        { labels: { "omnigent.wrapper": "claude-code-native-ui-subagent" } },
+        { labels: { "pantheon.closed": "true" } },
+        { labels: { "pantheon.wrapper": "claude-code-native-ui-subagent" } },
       ),
     ).toBe("This sub-agent session is closed");
   });
@@ -132,7 +132,7 @@ describe("Composer structural read-only reasons", () => {
   it("falls back to the sidebar wrapper label for native read-only children", () => {
     expect(
       readOnlyReasonForSessionLabels(null, {
-        labels: { "omnigent.wrapper": "claude-code-native-ui-subagent" },
+        labels: { "pantheon.wrapper": "claude-code-native-ui-subagent" },
       }),
     ).toBe("Claude Code sub-agents are read-only");
   });
@@ -144,10 +144,10 @@ describe("Composer structural read-only reasons", () => {
   )("gates closed codex /side recovery (live: $live, support: $support)", ({ live, support }) => {
     const session = {
       labels: {
-        "omnigent.closed": "true",
-        "omnigent.wrapper": "codex-native-ui-subagent",
-        "omnigent.codex_native.agent_nickname": "Side chat",
-        ...(support === undefined ? {} : { "omnigent.codex_native.side_chat_resume": support }),
+        "pantheon.closed": "true",
+        "pantheon.wrapper": "codex-native-ui-subagent",
+        "pantheon.codex_native.agent_nickname": "Side chat",
+        ...(support === undefined ? {} : { "pantheon.codex_native.side_chat_resume": support }),
       },
     };
     expect(readOnlyReasonForSessionLabels(live ? session : null, live ? null : session)).toBe(
@@ -160,9 +160,9 @@ describe("Composer structural read-only reasons", () => {
       readOnlyReasonForSessionLabels(
         {
           labels: {
-            "omnigent.closed": "true",
-            "omnigent.wrapper": "codex-native-ui-subagent",
-            "omnigent.codex_native.agent_nickname": "reviewer",
+            "pantheon.closed": "true",
+            "pantheon.wrapper": "codex-native-ui-subagent",
+            "pantheon.codex_native.agent_nickname": "reviewer",
           },
         },
         null,
@@ -1302,8 +1302,8 @@ describe("subAgentComposerLabel", () => {
           title: "codex-native-ui-subagent:01a0a211-5fa2-7922-8b5b-503d8c3dc1a1",
           subAgentName: "Codex",
           labels: {
-            "omnigent.wrapper": "codex-native-ui-subagent",
-            "omnigent.codex_native.agent_nickname": "Side chat",
+            "pantheon.wrapper": "codex-native-ui-subagent",
+            "pantheon.codex_native.agent_nickname": "Side chat",
           },
         }),
       ),
@@ -1340,8 +1340,8 @@ describe("subAgentComposerLabel", () => {
           title: "general-purpose:a09d1dd1d8dbc0151",
           subAgentName: "general-purpose",
           labels: {
-            "omnigent.wrapper": "claude-code-native-ui-subagent",
-            "omnigent.claude_native.description": "wave-worker-696",
+            "pantheon.wrapper": "claude-code-native-ui-subagent",
+            "pantheon.claude_native.description": "wave-worker-696",
           },
         }),
       ),
@@ -1356,7 +1356,7 @@ describe("subAgentComposerLabel", () => {
         mkSession({
           title: "rpw-published:debug-lead:a361e6a6aa05689cb",
           subAgentName: "rpw-published:debug-lead",
-          labels: { "omnigent.wrapper": "claude-code-native-ui-subagent" },
+          labels: { "pantheon.wrapper": "claude-code-native-ui-subagent" },
         }),
       ),
     ).toBe("debug-lead");
@@ -1539,7 +1539,7 @@ describe("composer /loop gating", () => {
   it("withholds /loop from a sub-agent's session and a side chat, whose timers aren't saved", () => {
     const saves = info({ session_timers: true, session_loops: true });
     expect(composerOffersLoop("claude-sdk", saves, { parentSessionId: "conv_parent" })).toBe(false);
-    expect(composerOffersLoop("claude-sdk", saves, { labels: { "omnigent.side_chat": "1" } })).toBe(
+    expect(composerOffersLoop("claude-sdk", saves, { labels: { "pantheon.side_chat": "1" } })).toBe(
       false,
     );
     // The session snapshot may still be loading; the server confirms on arm.
@@ -2083,7 +2083,7 @@ describe("routing eligibility gates", () => {
     agentName: "coder",
     parentSessionId: null,
     harness: "claude-native",
-    labels: { "omnigent.wrapper": "claude-code" },
+    labels: { "pantheon.wrapper": "claude-code" },
     // Routed: a native session's spawn-routing apparatus is installed at
     // launch, so only a Smart Routing one carries the switch.
     costControlModeOverride: "on",
@@ -2185,12 +2185,12 @@ describe("routing eligibility gates", () => {
     const codex = {
       ...nativeSession,
       harness: "codex-native",
-      labels: { "omnigent.wrapper": "codex-cli" },
+      labels: { "pantheon.wrapper": "codex-cli" },
     } as unknown as Session;
     expect(isSubagentRoutingEligible(info(true), codex)).toBe(true);
     const autoCodex = {
       ...codex,
-      labels: { ...codex.labels, "omnigent.routing.auto_harness": "1" },
+      labels: { ...codex.labels, "pantheon.routing.auto_harness": "1" },
     } as unknown as Session;
     expect(isSubagentRoutingEligible(info(true), autoCodex)).toBe(true);
     // Plain codex is the one class that never reads the switch.

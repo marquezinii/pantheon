@@ -21,23 +21,23 @@ import pytest_asyncio
 from fastapi import FastAPI
 from starlette.datastructures import Headers
 
-from omnigent.db.db_models import current_workspace_id
-from omnigent.entities.conversation import ErrorData, MessageData, NewConversationItem
-from omnigent.entities.scheduled_task import ScheduledRunLogContext
-from omnigent.harness_plugins import CLAUDE_NATIVE_CODING_AGENT, CODEX_NATIVE_CODING_AGENT
-from omnigent.host.frames import HostHelloFrame
-from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-from omnigent.runtime import pending_inputs
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.managed_hosts import parse_sandbox_config
-from omnigent.server.routes._sessions.helpers import _HostLaunchAttempt
-from omnigent.server.routes.sessions import routes_core
-from omnigent.server.scheduled.telemetry import scheduled_run_scope
-from omnigent.server.schemas import SessionEventInput
-from omnigent.server.startup_inputs import (
+from pantheon.db.db_models import current_workspace_id
+from pantheon.entities.conversation import ErrorData, MessageData, NewConversationItem
+from pantheon.entities.scheduled_task import ScheduledRunLogContext
+from pantheon.harness_plugins import CLAUDE_NATIVE_CODING_AGENT, CODEX_NATIVE_CODING_AGENT
+from pantheon.host.frames import HostHelloFrame
+from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
+from pantheon.runner.transports.ws_tunnel.registry import TunnelRegistry
+from pantheon.runtime import pending_inputs
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.managed_hosts import parse_sandbox_config
+from pantheon.server.routes._sessions.helpers import _HostLaunchAttempt
+from pantheon.server.routes.sessions import routes_core
+from pantheon.server.scheduled.telemetry import scheduled_run_scope
+from pantheon.server.schemas import SessionEventInput
+from pantheon.server.startup_inputs import (
     SENT_AT_LABEL,
     STARTUP_LABEL,
     ManagedStartupInputs,
@@ -46,13 +46,13 @@ from omnigent.server.startup_inputs import (
     restore_pending_inputs,
     wake_startup_worker,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.polling import poll_until_async
 from tests.budgets import budget
 from tests.server.helpers import (
@@ -108,7 +108,7 @@ def auth_app(
     startup_permissions: SqlAlchemyPermissionStore,
 ) -> FastAPI:
     """The shared auth-enabled app, with managed sandboxes configured."""
-    from omnigent.server.auth import UnifiedAuthProvider
+    from pantheon.server.auth import UnifiedAuthProvider
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
@@ -126,7 +126,7 @@ def auth_app(
             {
                 "provider": "modal",
                 "server_url": "https://managed-test.example.com",
-                "modal": {"image": "docker.io/test/omnigent-host:latest"},
+                "modal": {"image": "docker.io/test/pantheon-host:latest"},
             }
         ),
     )
@@ -146,7 +146,7 @@ async def startup_env(teardown_env: _Env, monkeypatch: pytest.MonkeyPatch) -> As
         pass
 
     monkeypatch.setattr(routes_core, "_run_managed_launch", wait_for_provisioning)
-    monkeypatch.setattr("omnigent.server.routes.sessions._ensure_runner_relay_ready", relay_ready)
+    monkeypatch.setattr("pantheon.server.routes.sessions._ensure_runner_relay_ready", relay_ready)
     yield teardown_env
     await teardown_env.app.state.startup_inputs.shutdown()
     for task in tasks:
@@ -178,8 +178,8 @@ async def test_dropped_automatic_windows_keep_authored_inputs_and_queue_one_catc
     from sqlalchemy import event
     from sqlalchemy.orm import Session
 
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.stores.automatic_updates import ExpiredAutomatic, parse_automatic_expiry
+    from pantheon.server.host_registry import HostRegistry
+    from pantheon.stores.automatic_updates import ExpiredAutomatic, parse_automatic_expiry
 
     wide_ledger = ExpiredAutomatic(s=2**63 - 1, c=2**63 - 1, t="f" * 32, a=2**63 - 1, p="f" * 32)
     assert len(wide_ledger.model_dump_json(by_alias=True)) == 151 < 256
@@ -193,7 +193,7 @@ async def test_dropped_automatic_windows_keep_authored_inputs_and_queue_one_catc
     service = ManagedStartupInputs(store, HostRegistry())
     app = FastAPI()
     app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"PANTHEON_FEATURES": "saved_message_delivery"}
     )
 
     async def save(
@@ -323,16 +323,16 @@ async def test_failed_expiry_count_keeps_the_dropped_input_for_retry(db_uri: str
     from sqlalchemy import event
     from sqlalchemy.orm import Session
 
-    from omnigent.db.db_models import SqlConversationLabel
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.stores.automatic_updates import EXPIRED_AUTOMATIC_LABEL, parse_automatic_expiry
+    from pantheon.db.db_models import SqlConversationLabel
+    from pantheon.server.host_registry import HostRegistry
+    from pantheon.stores.automatic_updates import EXPIRED_AUTOMATIC_LABEL, parse_automatic_expiry
 
     store = SqlAlchemyConversationStore(db_uri)
     session = store.create_conversation()
     service = ManagedStartupInputs(store, HostRegistry())
     app = FastAPI()
     app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"PANTHEON_FEATURES": "saved_message_delivery"}
     )
     dropped = await service.enqueue(
         session.id,
@@ -379,15 +379,15 @@ async def test_failed_expiry_count_keeps_the_dropped_input_for_retry(db_uri: str
 
 async def test_catch_up_survives_legacy_reader_refusal(db_uri: str) -> None:
     """Guard a mixed-version refusal that can erase a note after its count was reset."""
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.stores.automatic_updates import parse_automatic_expiry, record_expired_automatic
+    from pantheon.server.host_registry import HostRegistry
+    from pantheon.stores.automatic_updates import parse_automatic_expiry, record_expired_automatic
 
     store = SqlAlchemyConversationStore(db_uri)
     session = store.create_conversation()
     service = ManagedStartupInputs(store, HostRegistry())
     app = FastAPI()
     app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"PANTHEON_FEATURES": "saved_message_delivery"}
     )
     record_expired_automatic(store, session.id, trigger=uuid4().hex, since=session.created_at)
     try:
@@ -424,17 +424,17 @@ async def test_catch_up_failures_leave_authored_inputs_deliverable(
     from sqlalchemy import insert
     from starlette.websockets import WebSocket
 
-    from omnigent.db.db_models import SqlConversationLabel
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.server import session_live_state
-    from omnigent.server.scheduled.telemetry import run_log_context
-    from omnigent.stores.automatic_updates import EXPIRED_AUTOMATIC_LABEL
-    from omnigent.stores.conversation_store import MAX_PENDING_INPUTS
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.db.db_models import SqlConversationLabel
+    from pantheon.db.utils import get_or_create_engine
+    from pantheon.server import session_live_state
+    from pantheon.server.scheduled.telemetry import run_log_context
+    from pantheon.stores.automatic_updates import EXPIRED_AUTOMATIC_LABEL
+    from pantheon.stores.conversation_store import MAX_PENDING_INPUTS
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     service = auth_app.state.startup_inputs
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"PANTHEON_FEATURES": "saved_message_delivery"}
     )
     store = service.conversations
     session = store.create_conversation()
@@ -473,7 +473,7 @@ async def test_catch_up_failures_leave_authored_inputs_deliverable(
     if fault == "refused_scheduled_prompt":
         # A real run catches silent prompt expiry that can later report false success.
         auth_app.state.feature_flags = resolve_feature_flags(
-            {"OMNIGENT_FEATURES": "automations,saved_message_delivery"}
+            {"PANTHEON_FEATURES": "automations,saved_message_delivery"}
         )
         scheduled = SqlAlchemyScheduledTaskStore(db_uri)
         task = scheduled.create(
@@ -509,7 +509,7 @@ async def test_catch_up_failures_leave_authored_inputs_deliverable(
                 )
             )
     elif fault not in ("refused_scheduled_prompt", "unlisted_kind"):
-        from omnigent.stores.automatic_updates import record_expired_automatic
+        from pantheon.stores.automatic_updates import record_expired_automatic
 
         record_expired_automatic(store, session.id, trigger=uuid4().hex, since=human.created_at)
         if fault == "full_queue":
@@ -570,7 +570,7 @@ async def test_catch_up_failures_leave_authored_inputs_deliverable(
 async def test_workflow_plan_is_available_while_managed_first_input_waits_for_host(
     startup_env: _Env,
 ) -> None:
-    startup_env.app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "workflows"})
+    startup_env.app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "workflows"})
     saved = await startup_env.client.post(
         "/v1/workflows",
         json={
@@ -713,7 +713,7 @@ async def test_refused_delivery_retains_input_until_explicit_retry(
         return {"verdict": "deny", "reason": "Blocked test input"} if denied else None
 
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.routes_events._evaluate_input_policy", evaluate
+        "pantheon.server.routes.sessions.routes_events._evaluate_input_policy", evaluate
     )
     forwarded: list[dict[str, Any]] = []
     runner = _stub_runner(monkeypatch, forwarded)
@@ -1007,7 +1007,7 @@ async def test_cancelled_child_undo_outlasts_another_cancel(
 async def test_cancelled_bundled_validation_leaves_no_session(
     startup_env: _Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.routes import sandbox_inference
+    from pantheon.server.routes import sandbox_inference
 
     env = startup_env
     before = {conv.id for conv in env.conv_store.list_conversations().data}
@@ -1340,7 +1340,7 @@ async def test_stop_joins_a_claim_before_deciding_whether_to_clear_cancellation(
         assert await startup.snapshot(session_id) == ([], [])
         # Expiry of the stopped claim must not create a visible retryable failure.
         await startup.shutdown()
-        monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
+        monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
         await startup._expire_unconfirmed(session_id, entry.id, entry.id)
         assert env.conv_store.list_pending_inputs(session_id) == []
         assert await startup.snapshot(session_id) == ([], [])
@@ -1399,7 +1399,7 @@ async def test_stop_rechecks_a_claim_that_committed_after_its_initial_snapshot(
     assert env.conv_store.get_conversation(session_id).labels[STARTUP_LABEL] == "cancelled"
     assert await startup.snapshot(session_id) == ([], [])
     await startup.shutdown()
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
+    monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
     await startup._expire_unconfirmed(session_id, entry.id, pending_id)
     assert env.conv_store.list_pending_inputs(session_id) == []
     assert await startup.snapshot(session_id) == ([], [])
@@ -1619,7 +1619,7 @@ async def test_saved_input_waits_while_clear_moves_the_session(
     It is neither run in the session being moved nor marked failed; once the
     move ends the worker delivers it on its own, exactly once.
     """
-    from omnigent.server.routes._sessions import orchestration
+    from pantheon.server.routes._sessions import orchestration
 
     env = startup_env
     forwarded: list[dict[str, Any]] = []
@@ -1725,9 +1725,9 @@ async def test_host_refusal_keeps_startup_input_without_repeated_launches(
         )
     )
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._get_runner_client", AsyncMock(return_value=None)
+        "pantheon.server.routes.sessions._get_runner_client", AsyncMock(return_value=None)
     )
-    monkeypatch.setattr("omnigent.server.routes.sessions._launch_runner_on_host", launch)
+    monkeypatch.setattr("pantheon.server.routes.sessions._launch_runner_on_host", launch)
     startup = env.app.state.startup_inputs
     await startup._deliver(env.app, session_id, saved)
     await startup._deliver(env.app, session_id, saved)
@@ -1759,7 +1759,7 @@ async def test_saved_sdk_skill_resolves_after_launch_and_replaces_pending_bubble
         async def get_runner(*_: Any, **__: Any) -> httpx.AsyncClient:
             return runner
 
-        monkeypatch.setattr("omnigent.server.routes.sessions._get_runner_client", get_runner)
+        monkeypatch.setattr("pantheon.server.routes.sessions._get_runner_client", get_runner)
         agent = await create_test_agent(
             env.client,
             skills=[{"name": "review", "description": "Review a change", "content": meta_text}],
@@ -1826,7 +1826,7 @@ def _stub_launch(
         return _HostLaunchAttempt(runner_id=runner_id, error_code=error_code, error=error)
 
     stub = AsyncMock(side_effect=launch)
-    monkeypatch.setattr("omnigent.server.routes.sessions._launch_runner_on_host", stub)
+    monkeypatch.setattr("pantheon.server.routes.sessions._launch_runner_on_host", stub)
     return stub
 
 
@@ -1936,14 +1936,14 @@ async def test_input_saved_while_startup_finishes_is_still_delivered(
     env.conv_store.set_host_id(session_id, host_id, "/tmp/managed-workspace")
     env.conv_store.set_runner_id(session_id, uuid4().hex)
     # A late fragment without a settlement marker cannot attach to pending startup.
-    env.conv_store.set_labels(session_id, {"omnigent.startup.failure.0": "previous launch failed"})
-    assert not env.conv_store.get_labels(session_id, ("omnigent.startup.failure.0",))
+    env.conv_store.set_labels(session_id, {"pantheon.startup.failure.0": "previous launch failed"})
+    assert not env.conv_store.get_labels(session_id, ("pantheon.startup.failure.0",))
     connection = _connect_host(env, host_id)
     startup = env.app.state.startup_inputs
     assert await startup._recover_session(env.app, session_id, connection) is False
     conv = env.conv_store.get_conversation(session_id)
     assert conv is not None and STARTUP_LABEL not in conv.labels
-    assert not any(key.startswith("omnigent.startup.failure.") for key in conv.labels)
+    assert not any(key.startswith("pantheon.startup.failure.") for key in conv.labels)
 
     saved = await startup.enqueue(
         session_id,
@@ -2075,9 +2075,9 @@ async def test_undelivered_inputs_name_the_transcript_items_around_them(
 async def test_registration_timeout_fences_prompt_before_provider_hint(
     startup_env: _Env, db_uri: str
 ) -> None:
-    from omnigent.server.managed_hosts import ManagedLaunchTracker
-    from omnigent.server.scheduled.fire import _ClaimedRunRecorder
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.server.managed_hosts import ManagedLaunchTracker
+    from pantheon.server.scheduled.fire import _ClaimedRunRecorder
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
     from tests.server.helpers import FakeSandboxLauncher
     from tests.server.scheduled.test_claimed_fire import _claim, _deps, _runs
     from tests.server.test_managed_hosts import _injected_config
@@ -2248,7 +2248,7 @@ async def test_launch_cancelled_at_shutdown_before_binding_fails_its_saved_input
 ) -> None:
     """A launch shutdown gives up on before it binds a host leaves no replica to deliver
     the saved first message, so the session reports that instead of waiting forever."""
-    from omnigent.server.routes.sessions import cancel_managed_launch_tasks
+    from pantheon.server.routes.sessions import cancel_managed_launch_tasks
 
     env = startup_env
     session_id = await _create(env)
@@ -2296,7 +2296,7 @@ async def test_refused_input_does_not_hold_back_the_next_one(
         )
 
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions.routes_events._evaluate_input_policy", evaluate
+        "pantheon.server.routes.sessions.routes_events._evaluate_input_policy", evaluate
     )
     forwarded: list[dict[str, Any]] = []
     runner = _stub_runner(monkeypatch, forwarded)
@@ -2402,7 +2402,7 @@ async def test_native_receipt_wakes_the_host_worker(
     assert env.conv_store.list_pending_inputs(session_id)[0].status == "incomplete"
     woken: list[str] = []
     monkeypatch.setattr(
-        "omnigent.server.routes._sessions.orchestration.wake_startup_worker", woken.append
+        "pantheon.server.routes._sessions.orchestration.wake_startup_worker", woken.append
     )
     pending_inputs.reset_for_tests()
     await _simulate_transcript_forwarder_echo(env.client, session_id, _TEXT)
@@ -2416,7 +2416,7 @@ async def test_unconfirmed_native_submission_stops_holding_later_inputs(
 ) -> None:
     """A submitted input the CLI never echoes is failed, so later messages are not held."""
     env = startup_env
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
+    monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
     session_id = await _create(env, name=CLAUDE_NATIVE_CODING_AGENT.agent_name)
     entry = _bind(env, session_id)
     startup = env.app.state.startup_inputs
@@ -2430,7 +2430,7 @@ async def test_unconfirmed_native_submission_stops_holding_later_inputs(
 
     startup.dispatch = dispatch
     woken: list[str] = []
-    monkeypatch.setattr("omnigent.server.startup_inputs.wake_startup_worker", woken.append)
+    monkeypatch.setattr("pantheon.server.startup_inputs.wake_startup_worker", woken.append)
     await startup._deliver(env.app, session_id, entry)
     await asyncio.gather(*startup._receipt_watches.values())
 
@@ -2448,11 +2448,11 @@ async def test_runner_held_native_submission_waits_out_its_hold_before_failing(
     startup_env: _Env, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The receipt deadline waits while the runner reports the input held before handoff."""
-    from omnigent.server.routes._sessions.orchestration import _record_native_input_lifecycle
+    from pantheon.server.routes._sessions.orchestration import _record_native_input_lifecycle
 
     env = startup_env
     window = 1.0
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", window)
+    monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_TIMEOUT_S", window)
     session_id = await _create(env, name=CODEX_NATIVE_CODING_AGENT.agent_name)
     entry = _bind(env, session_id)
     startup = env.app.state.startup_inputs
@@ -2512,7 +2512,7 @@ async def test_confirmed_native_submission_is_not_failed_by_its_receipt_watch(
     await _simulate_transcript_forwarder_echo(env.client, session_id, _TEXT)
     assert env.conv_store.list_pending_inputs(session_id) == []
 
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
+    monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
     await startup._expire_unconfirmed(session_id, entry.id, "pending")
     assert not [
         item
@@ -2569,8 +2569,8 @@ def _message_event(text: str) -> SessionEventInput:
 
 def _tunnel_runner(env: _Env, session_id: str) -> None:
     """Bind the session to a runner whose tunnel this server holds, so its inputs drain here."""
-    from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-    from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
+    from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
+    from pantheon.runner.transports.ws_tunnel.registry import TunnelRegistry
 
     runner_id = uuid4().hex
     env.conv_store.set_runner_id(session_id, runner_id)
@@ -2586,10 +2586,10 @@ async def test_withheld_echo_holds_later_inputs_for_one_hold_period(
     """A withheld echo holds the inputs behind it one hold period; each goes out once, in order."""
     env = startup_env
     env.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"PANTHEON_FEATURES": "saved_message_delivery"}
     )
     hold_s = 0.5
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_HOLD_S", hold_s)
+    monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_HOLD_S", hold_s)
     session_id = await _create(env, name=CLAUDE_NATIVE_CODING_AGENT.agent_name)
     _tunnel_runner(env, session_id)
     startup = env.app.state.startup_inputs
@@ -2654,10 +2654,10 @@ async def test_restart_keeps_a_withheld_echo_holding_later_inputs(
     """A restart keeps the recorded send time, so the input behind a withheld echo still waits."""
     env = startup_env
     env.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"PANTHEON_FEATURES": "saved_message_delivery"}
     )
     hold_s = 0.5
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_HOLD_S", hold_s)
+    monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_HOLD_S", hold_s)
     session_id = await _create(env, name=CLAUDE_NATIVE_CODING_AGENT.agent_name)
     _tunnel_runner(env, session_id)
     startup = env.app.state.startup_inputs
@@ -2711,9 +2711,9 @@ async def test_restart_rebuilds_receipts_in_the_order_inputs_were_sent(
     """Inputs go out in saved order, so a restart's receipt cache matches each echo as sent."""
     env = startup_env
     env.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"PANTHEON_FEATURES": "saved_message_delivery"}
     )
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_HOLD_S", 0.5)
+    monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_HOLD_S", 0.5)
     session_id = await _create(env, name=CLAUDE_NATIVE_CODING_AGENT.agent_name, initial_input=None)
     _tunnel_runner(env, session_id)
     startup = env.app.state.startup_inputs
@@ -2789,11 +2789,11 @@ async def test_release_past_an_unconfirmed_input_keeps_the_drain_backoff(
     """Releases past one unconfirmed input share the drain's backoff, not a fresh one each."""
     env = startup_env
     env.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"PANTHEON_FEATURES": "saved_message_delivery"}
     )
     released = ["Released one", "Released two", "Released three"]
     # A hold long enough for the backoff to climb.
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_HOLD_S", 2.0)
+    monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_HOLD_S", 2.0)
     session_id = await _create(env, name=CLAUDE_NATIVE_CODING_AGENT.agent_name, initial_input=None)
     _tunnel_runner(env, session_id)
     startup = env.app.state.startup_inputs
@@ -2881,9 +2881,9 @@ async def test_flag_off_unconfirmed_input_holds_the_queue_on_main_cadence(
     env = startup_env
     start = time.time()
     clock = _VirtualDrainClock(start, end=start + _RECEIPT_DEADLINE_S)
-    monkeypatch.setattr("omnigent.server.startup_inputs.time", clock.time_module())
-    monkeypatch.setattr("omnigent.server.startup_inputs.asyncio", clock.asyncio_module())
-    monkeypatch.setattr("omnigent.server.startup_inputs.retry_delay", _doubling_retry_delay)
+    monkeypatch.setattr("pantheon.server.startup_inputs.time", clock.time_module())
+    monkeypatch.setattr("pantheon.server.startup_inputs.asyncio", clock.asyncio_module())
+    monkeypatch.setattr("pantheon.server.startup_inputs.retry_delay", _doubling_retry_delay)
     session_id = await _create(env, name=CLAUDE_NATIVE_CODING_AGENT.agent_name, initial_input=None)
     _tunnel_runner(env, session_id)
     startup = env.app.state.startup_inputs
@@ -3026,9 +3026,9 @@ async def test_malformed_persisted_send_time_releases_the_next_input(
 
     env = startup_env
     env.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"PANTHEON_FEATURES": "saved_message_delivery"}
     )
-    monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_HOLD_S", 30.0)
+    monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_HOLD_S", 30.0)
     session_id = await _create(env, name=CLAUDE_NATIVE_CODING_AGENT.agent_name)
     _tunnel_runner(env, session_id)
     startup = env.app.state.startup_inputs
@@ -3067,7 +3067,7 @@ async def test_malformed_persisted_send_time_releases_the_next_input(
 
 async def test_failed_send_time_write_keeps_the_delivery(startup_env: _Env, db_uri: str) -> None:
     """A send-time label the store refuses to write does not fail a submission already sent."""
-    from omnigent.entities.conversation import ErrorData
+    from pantheon.entities.conversation import ErrorData
 
     class _SendTimeWriteRefused(SqlAlchemyConversationStore):
         def set_labels(
@@ -3079,7 +3079,7 @@ async def test_failed_send_time_write_keeps_the_delivery(startup_env: _Env, db_u
 
     env = startup_env
     env.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "saved_message_delivery"}
+        {"PANTHEON_FEATURES": "saved_message_delivery"}
     )
     session_id = await _create(env, name=CLAUDE_NATIVE_CODING_AGENT.agent_name)
     _tunnel_runner(env, session_id)
@@ -3112,14 +3112,14 @@ async def test_runner_recovery_full_failed_queue_stays_bounded(
     db_uri: str,
 ) -> None:
     # A refused catch-up must keep its expiry ledger without starting another scan.
-    from omnigent.db.utils import generate_agent_id
-    from omnigent.stores.automatic_updates import record_expired_automatic
-    from omnigent.stores.conversation_store import MAX_PENDING_INPUTS
+    from pantheon.db.utils import generate_agent_id
+    from pantheon.stores.automatic_updates import record_expired_automatic
+    from pantheon.stores.conversation_store import MAX_PENDING_INPUTS
     from tests._helpers.statements import recorded_statements
     from tests.server.integration.test_runner_tunnel_route import _connect_route, _send_hello
 
     app = budget_app
-    app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+    app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": ""})
     caplog.set_level(logging.INFO)
     runner_id = "blocked-catch-up"
     startup = app.state.session_inputs
@@ -3149,8 +3149,8 @@ async def test_runner_recovery_full_failed_queue_stays_bounded(
         )
         record_expired_automatic(store, conv.id, trigger=uuid4().hex, since=1)
         original_count = store.get_automatic_expiry(conv.id)
-        assert "omnigent.recovery.expired_automatic" not in store.get_conversation(conv.id).labels
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": features})
+        assert "pantheon.recovery.expired_automatic" not in store.get_conversation(conv.id).labels
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": features})
         with recorded_statements(db_uri) as statements:
             startup.runner_changed(app, runner_id)
             if features:
@@ -3165,7 +3165,7 @@ async def test_runner_recovery_full_failed_queue_stays_bounded(
         warnings = [
             row
             for row in caplog.records
-            if row.name == "omnigent.server.startup_inputs"
+            if row.name == "pantheon.server.startup_inputs"
             and row.msg == "Admission refused catch-up for session %s: %s"
         ]
         assert len(warnings) == bool(features)
@@ -3210,7 +3210,7 @@ async def test_host_recovery_backs_off_per_scan_not_per_page(
 ) -> None:
     from types import SimpleNamespace
 
-    from omnigent.server import startup_inputs
+    from pantheon.server import startup_inputs
 
     env = startup_env
     startup = env.app.state.startup_inputs
@@ -3323,7 +3323,7 @@ async def test_saved_delivery_identifies_failed_boundary(
     )
     if failed_stage == "runner_start":
         monkeypatch.setattr(
-            "omnigent.server.routes.sessions._get_runner_client",
+            "pantheon.server.routes.sessions._get_runner_client",
             AsyncMock(side_effect=ConnectionError("runner unavailable")),
         )
     elif failed_stage == "input_claim":
@@ -3336,7 +3336,7 @@ async def test_saved_delivery_identifies_failed_boundary(
 
         monkeypatch.setattr(env.conv_store, "transition_pending_input", fail_claim)
     elif failed_stage == "dispatch_bookkeeping":
-        from omnigent.server.routes._sessions import orchestration
+        from pantheon.server.routes._sessions import orchestration
 
         monkeypatch.setattr(
             orchestration,
@@ -3408,8 +3408,8 @@ async def test_saved_input_scans_obey_live_load_gates(
 
     import sqlalchemy as sa
 
-    from omnigent.server.feature_flags import FeatureFlags
-    from omnigent.server.host_registry import HostRegistry
+    from pantheon.server.feature_flags import FeatureFlags
+    from pantheon.server.host_registry import HostRegistry
     from tests._helpers.statements import recorded_statements
     from tests.server.test_host_registry import FakeWebSocket, _make_hello
 
@@ -3472,7 +3472,7 @@ async def test_host_scan_resumes_saved_input_on_next_event_after_enable(
 
     env = startup_env
     env.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "-host_saved_input_scan"}
+        {"PANTHEON_FEATURES": "-host_saved_input_scan"}
     )
     session_id = await _create(env)
     _bind(env, session_id)
@@ -3514,8 +3514,8 @@ async def test_cancelled_receipt_wait_uses_a_five_second_off_budget(
     """A stopped session stays idle for four seconds and still releases on receipt completion."""
     from types import SimpleNamespace
 
-    from omnigent.server.feature_flags import FeatureFlags
-    from omnigent.server.host_registry import HostRegistry
+    from pantheon.server.feature_flags import FeatureFlags
+    from pantheon.server.host_registry import HostRegistry
     from tests._helpers.statements import recorded_statements
 
     store = SqlAlchemyConversationStore(db_uri)
@@ -3564,7 +3564,7 @@ async def test_cancelled_receipt_wait_uses_a_five_second_off_budget(
                 ],
             )
         else:
-            monkeypatch.setattr("omnigent.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
+            monkeypatch.setattr("pantheon.server.startup_inputs._RECEIPT_TIMEOUT_S", 0)
             await inputs._expire_unconfirmed(session.id, item.id, item.id)
         remaining = max(0, deadline - asyncio.get_running_loop().time())
         await asyncio.wait_for(task, timeout=remaining)
@@ -3634,7 +3634,7 @@ class _WorkerClock:
 def _scan_app(*features: str) -> Any:
     from types import SimpleNamespace
 
-    from omnigent.server.feature_flags import FeatureFlags
+    from pantheon.server.feature_flags import FeatureFlags
 
     return SimpleNamespace(
         state=SimpleNamespace(
@@ -3696,7 +3696,7 @@ def _record_recovery(inputs: ManagedStartupInputs, monkeypatch: pytest.MonkeyPat
         return _HostLaunchAttempt(runner_id=runner_id, error_code=None, error=None)
 
     monkeypatch.setattr(inputs, "_deliver", deliver)
-    monkeypatch.setattr("omnigent.server.routes.sessions._launch_runner_on_host", launch)
+    monkeypatch.setattr("pantheon.server.routes.sessions._launch_runner_on_host", launch)
     return effects
 
 
@@ -3711,7 +3711,7 @@ async def test_host_scan_reads_each_page_in_one_hop_and_leaves_idle_sessions_unr
     import math
     from collections import Counter
 
-    from omnigent.server import startup_inputs
+    from pantheon.server import startup_inputs
     from tests._helpers.statements import recorded_statements
 
     store = SqlAlchemyConversationStore(db_uri)
@@ -3754,7 +3754,7 @@ def _seed_startup_state(
     saved: str | None,
     ledger: str | None,
 ) -> None:
-    from omnigent.stores.automatic_updates import record_expired_automatic
+    from pantheon.stores.automatic_updates import record_expired_automatic
 
     if saved is not None:
         _saved_input(store, session_id, saved)
@@ -3767,7 +3767,7 @@ def _seed_startup_state(
 
 
 def _runner_id(kind: str | None) -> str | None:
-    from omnigent.server.managed_hosts import MOVE_CLAIM_RUNNER_ID_PREFIX, new_move_claim
+    from pantheon.server.managed_hosts import MOVE_CLAIM_RUNNER_ID_PREFIX, new_move_claim
 
     if kind == "runner":
         return uuid4().hex
@@ -3790,7 +3790,7 @@ async def test_host_scan_skips_only_sessions_their_recovery_would_leave_alone(
     """
     from itertools import product
 
-    from omnigent.server import startup_inputs
+    from pantheon.server import startup_inputs
     from tests._helpers.statements import is_write_statement, recorded_statements
 
     store = SqlAlchemyConversationStore(db_uri)
@@ -3875,9 +3875,9 @@ async def test_host_scan_recovers_startup_work_written_without_a_wake(
     """
     import time
 
-    from omnigent.server import startup_inputs
-    from omnigent.server.managed_hosts import new_move_claim
-    from omnigent.stores.automatic_updates import record_expired_automatic
+    from pantheon.server import startup_inputs
+    from pantheon.server.managed_hosts import new_move_claim
+    from pantheon.stores.automatic_updates import record_expired_automatic
 
     store = SqlAlchemyConversationStore(db_uri)
     host_id = uuid4().hex
@@ -3940,12 +3940,12 @@ async def test_host_pass_and_drain_keep_their_sql_budget_without_housekeeping(
     db_uri: str,
 ) -> None:
     # Housekeeping-off host and drain passes keep their SELECT budgets and read no expiry label.
-    from omnigent.stores.automatic_updates import record_expired_automatic
-    from omnigent.stores.conversation_store import MAX_PENDING_INPUTS
+    from pantheon.stores.automatic_updates import record_expired_automatic
+    from pantheon.stores.conversation_store import MAX_PENDING_INPUTS
     from tests._helpers.statements import recorded_statements
 
     env = startup_env
-    env.app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+    env.app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": ""})
     session_id = await _create(env, initial_input=None)
     seeded = env.conv_store.get_conversation(session_id)
     assert seeded is not None

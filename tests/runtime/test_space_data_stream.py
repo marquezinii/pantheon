@@ -7,8 +7,8 @@ import threading
 
 import pytest
 
-from omnigent.runtime import space_data_stream as hub_module
-from omnigent.runtime.space_data_stream import CLOSE_MOVED, SpaceUpdateHub
+from pantheon.runtime import space_data_stream as hub_module
+from pantheon.runtime.space_data_stream import CLOSE_MOVED, SpaceUpdateHub
 
 SPACE = "a" * 32
 OTHER_SPACE = "b" * 32

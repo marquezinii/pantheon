@@ -107,7 +107,7 @@ def test_github_repository_and_branch_picker(
     base_url, _ = seeded_session
     page.set_viewport_size({"width": width, "height": 900})
     if native_kind:
-        page.add_init_script(f"window.omnigentNative = {{kind: '{native_kind}'}};")
+        page.add_init_script(f"window.pantheonNative = {{kind: '{native_kind}'}};")
     _enable_github(page, managed=True)
     page.route(
         "**/v1/connections/github/repos",

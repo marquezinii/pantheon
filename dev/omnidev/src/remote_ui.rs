@@ -1,5 +1,5 @@
 //! `omnidev ui` — run only this checkout's Vite UI in the foreground, proxied
-//! to a remote Omnigent server given by `--server` or picked from recent ones.
+//! to a remote Pantheon server given by `--server` or picked from recent ones.
 //! `--prod` builds the production bundle and serves it with `vite preview`.
 //! `--https` serves it over TLS, which Vite pairs with HTTP/2.
 //!
@@ -83,8 +83,8 @@ pub fn run(
     }
 
     // A static token left in the shell would be sent to whichever server was picked.
-    if std::env::var_os("OMNIGENT_AUTH_TOKEN").is_some() {
-        eprintln!("omnidev: ignoring OMNIGENT_AUTH_TOKEN; use --databricks-profile instead");
+    if std::env::var_os("PANTHEON_AUTH_TOKEN").is_some() {
+        eprintln!("omnidev: ignoring PANTHEON_AUTH_TOKEN; use --databricks-profile instead");
     }
     // Before any build, so a missing or too-old openssl fails fast.
     let tls = if https {
@@ -96,7 +96,7 @@ pub fn run(
         None
     };
     let mut vite = if prod {
-        // Outside omnigent/server/static; per server, since the bundle inlines the workspace flag
+        // Outside pantheon/server/static; per server, since the bundle inlines the workspace flag
         // and a build empties its dir under any preview still serving it.
         let out_dir = paths::default_pod_dir(&repo_root)?.join(format!(
             "web-ui-prod-{}",
@@ -107,7 +107,7 @@ pub fn run(
             "Building this checkout's production UI for {}",
             label(&server)
         );
-        // The build must see OMNIGENT_URL too: it inlines the workspace flag.
+        // The build must see PANTHEON_URL too: it inlines the workspace flag.
         let built = pnpm(&web, &server, &["run", "build", "--outDir", &out_dir])
             .status()
             .context("building the UI with pnpm")?;
@@ -123,8 +123,8 @@ pub fn run(
         pnpm(&web, &server, &["run", "dev", "--open"])
     };
     if let Some((cert, key)) = tls {
-        vite.env("OMNIGENT_DEV_TLS_CERT", cert)
-            .env("OMNIGENT_DEV_TLS_KEY", key);
+        vite.env("PANTHEON_DEV_TLS_CERT", cert)
+            .env("PANTHEON_DEV_TLS_KEY", key);
     }
     eprintln!("Starting this checkout's UI against {}", label(&server));
     // exec so Ctrl-C and Vite's own keyboard shortcuts reach Vite directly.
@@ -137,13 +137,13 @@ fn pnpm(web: &Path, server: &Server, args: &[&str]) -> Command {
     command
         .args(args)
         .current_dir(web)
-        .env("OMNIGENT_URL", &server.url)
-        .env_remove("OMNIGENT_AUTH_TOKEN")
-        .env_remove("OMNIGENT_DEV_TLS_CERT")
-        .env_remove("OMNIGENT_DEV_TLS_KEY");
+        .env("PANTHEON_URL", &server.url)
+        .env_remove("PANTHEON_AUTH_TOKEN")
+        .env_remove("PANTHEON_DEV_TLS_CERT")
+        .env_remove("PANTHEON_DEV_TLS_KEY");
     match &server.databricks_profile {
-        Some(profile) => command.env("OMNIGENT_DATABRICKS_PROFILE", profile),
-        None => command.env_remove("OMNIGENT_DATABRICKS_PROFILE"),
+        Some(profile) => command.env("PANTHEON_DATABRICKS_PROFILE", profile),
+        None => command.env_remove("PANTHEON_DATABRICKS_PROFILE"),
     };
     command
 }
@@ -502,13 +502,13 @@ mod tests {
         );
         let envs: Vec<_> = command.get_envs().collect();
         assert!(envs.contains(&(
-            "OMNIGENT_URL".as_ref(),
+            "PANTHEON_URL".as_ref(),
             Some("https://a.example.com/?o=1".as_ref())
         )));
-        assert!(envs.contains(&("OMNIGENT_AUTH_TOKEN".as_ref(), None)));
-        assert!(envs.contains(&("OMNIGENT_DATABRICKS_PROFILE".as_ref(), None)));
-        assert!(envs.contains(&("OMNIGENT_DEV_TLS_CERT".as_ref(), None)));
-        assert!(envs.contains(&("OMNIGENT_DEV_TLS_KEY".as_ref(), None)));
+        assert!(envs.contains(&("PANTHEON_AUTH_TOKEN".as_ref(), None)));
+        assert!(envs.contains(&("PANTHEON_DATABRICKS_PROFILE".as_ref(), None)));
+        assert!(envs.contains(&("PANTHEON_DEV_TLS_CERT".as_ref(), None)));
+        assert!(envs.contains(&("PANTHEON_DEV_TLS_KEY".as_ref(), None)));
     }
 
     /// A fresh dir under the system temp dir, unique to this test run.

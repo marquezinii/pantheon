@@ -84,7 +84,7 @@ function harness() {
   overlay.registerIpc();
   const parent = new Window();
   const sendCancel = (view, url = PAGE_URL) =>
-    handlers.get("omnigent:reconnect-overlay-cancel")({
+    handlers.get("pantheon:reconnect-overlay-cancel")({
       sender: view.webContents,
       senderFrame: { url },
     });
@@ -184,7 +184,7 @@ describe("reconnect overlay page (reconnect-overlay/index.html)", () => {
       runScripts: "outside-only",
     });
     const calls = [];
-    dom.window.omnigentReconnectOverlay = { cancel: () => calls.push("cancel") };
+    dom.window.pantheonReconnectOverlay = { cancel: () => calls.push("cancel") };
     dom.window.eval(dom.window.document.querySelector("script").textContent);
     return { document: dom.window.document, window: dom.window, calls };
   }

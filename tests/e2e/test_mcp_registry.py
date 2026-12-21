@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.live_server import isolated_local_server
 from tests._helpers.session import bundle_files, post_session_bundle
 
@@ -78,8 +78,8 @@ import json
 import os
 from pathlib import Path
 
-from omnigent.server.mcp_policy_adapter import McpPolicyAdapter
-from omnigent.server.mcp_registry import McpRegistry
+from pantheon.server.mcp_policy_adapter import McpPolicyAdapter
+from pantheon.server.mcp_registry import McpRegistry
 
 _init = McpRegistry.__init__
 _list_tools = McpPolicyAdapter.list_tools
@@ -114,7 +114,7 @@ async def counted_list_tools(self, *args, **kwargs):
 McpRegistry.__init__ = counted_init
 McpPolicyAdapter.list_tools = counted_list_tools
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -206,8 +206,8 @@ def test_registry_discovery_filters_a_large_paginated_catalog_in_linear_work(
                 tmp_path / "server",
                 bootstrap=_COUNT_CATALOG_COMPARISONS_BOOTSTRAP,
                 env={
-                    "OMNIGENT_MCP_REGISTRY": str(catalog),
-                    "OMNIGENT_SKIP_WEB_UI": "true",
+                    "PANTHEON_MCP_REGISTRY": str(catalog),
+                    "PANTHEON_SKIP_WEB_UI": "true",
                     "E2E_CATALOG_STATS": str(stats_path),
                 },
             ) as base_url,
@@ -218,7 +218,7 @@ def test_registry_discovery_filters_a_large_paginated_catalog_in_linear_work(
                 "name": "registry-catalog",
                 "prompt": "Answer the user.",
                 "executor": {
-                    "type": "omnigent",
+                    "type": "pantheon",
                     "model": "unused",
                     "config": {"harness": "openai-agents"},
                 },
@@ -228,10 +228,10 @@ def test_registry_discovery_filters_a_large_paginated_catalog_in_linear_work(
                 "/v1/sessions",
                 bundle_files({"config.yaml": json.dumps(spec).encode()}),
                 metadata={"mcp_registry_services": ["tracker"]},
-                headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+                headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
             )
             assert created.status_code == 201, created.text
-            headers = {"X-Omnigent-Session-Id": created.json()["session_id"]}
+            headers = {"X-Pantheon-Session-Id": created.json()["session_id"]}
             response = client.post(
                 "/v1/mcp/tracker",
                 headers=headers,

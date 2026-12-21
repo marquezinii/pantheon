@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 
 import { SERVER_INFO_OFFLINE_FALLBACK } from "@/lib/bootCapabilities";
 import { sessionSpaceKey } from "@/lib/spaceFullScreenPreferences";
-import { type OmnigentAnalyticsEvent, setOmnigentHostConfig } from "@/lib/host";
+import { type PantheonAnalyticsEvent, setPantheonHostConfig } from "@/lib/host";
 import {
   exitSpaceRailFullScreen,
   noteSpaceFrameConnected,
@@ -816,8 +816,8 @@ describe("space tabs in a session's side panel", () => {
   });
 
   it("reports a space page view once per opening of the phone drawer, and none while it is closed", async () => {
-    const events: OmnigentAnalyticsEvent[] = [];
-    setOmnigentHostConfig({ analytics: (event) => events.push(event) });
+    const events: PantheonAnalyticsEvent[] = [];
+    setPantheonHostConfig({ analytics: (event) => events.push(event) });
     const spaceViews = () =>
       events.filter((event) => event.type === "page_view" && event.pageId === "spaces.panel")
         .length;
@@ -835,13 +835,13 @@ describe("space tabs in a session's side panel", () => {
       expect(drawer).toHaveAttribute("data-state", "closed");
       expect(spaceViews()).toBe(1);
     } finally {
-      setOmnigentHostConfig({});
+      setPantheonHostConfig({});
     }
   });
 
   it("reports a desktop space page view only while the panel is open on the space", async () => {
-    const events: OmnigentAnalyticsEvent[] = [];
-    setOmnigentHostConfig({ analytics: (event) => events.push(event) });
+    const events: PantheonAnalyticsEvent[] = [];
+    setPantheonHostConfig({ analytics: (event) => events.push(event) });
     const spaceViews = () =>
       events.filter((event) => event.type === "page_view" && event.pageId === "spaces.panel")
         .length;
@@ -861,7 +861,7 @@ describe("space tabs in a session's side panel", () => {
       rerender(<Rail conversationId="conv_1" panelOpen />);
       expect(spaceViews()).toBe(2);
     } finally {
-      setOmnigentHostConfig({});
+      setPantheonHostConfig({});
     }
   });
 

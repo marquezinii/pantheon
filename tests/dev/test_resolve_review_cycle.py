@@ -89,7 +89,7 @@ class Github:
         self.permissions = {}
 
     @staticmethod
-    def comment(id, body, login="omnigent-ci[bot]"):
+    def comment(id, body, login="pantheon-ci[bot]"):
         return {
             "id": id,
             "body": body,
@@ -214,9 +214,9 @@ def test_ocr_requires_a_successful_trusted_current_head_receipt(mutation):
             "unrelated[bot]",
             "<!-- polly-review-bot -->\n<!-- polly-reviewed-sha: " + "a" * 40 + " -->",
         ),
-        ("omnigent-ci[bot]", "<!-- polly-skipped-sha: " + "a" * 40 + " -->"),
+        ("pantheon-ci[bot]", "<!-- polly-skipped-sha: " + "a" * 40 + " -->"),
         (
-            "omnigent-ci[bot]",
+            "pantheon-ci[bot]",
             "<!-- polly-review-bot -->\n<!-- polly-reviewed-sha: " + "b" * 40 + " -->",
         ),
     ],

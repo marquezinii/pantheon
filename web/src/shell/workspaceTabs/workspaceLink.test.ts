@@ -19,11 +19,11 @@ const PR = "https://github.com/o/r/pull/12";
 
 describe("parseWorkspaceLink / formatWorkspaceLink", () => {
   const canonical: [string, WorkspaceLink][] = [
-    ["omnigent://new", { place: { kind: "new" } }],
-    ["omnigent://new?app=terminal", { place: { kind: "new", app: "terminal" } }],
-    ["omnigent://files", { place: { kind: "files" } }],
+    ["pantheon://new", { place: { kind: "new" } }],
+    ["pantheon://new?app=terminal", { place: { kind: "new", app: "terminal" } }],
+    ["pantheon://files", { place: { kind: "files" } }],
     [
-      "omnigent://files?path=src/a.ts&line=12-20&column=4&comment=c1",
+      "pantheon://files?path=src/a.ts&line=12-20&column=4&comment=c1",
       {
         place: {
           kind: "files",
@@ -33,10 +33,10 @@ describe("parseWorkspaceLink / formatWorkspaceLink", () => {
         },
       },
     ],
-    ["omnigent://files?path=/etc/hosts", { place: { kind: "files", path: "/etc/hosts" } }],
-    ["omnigent://changes", { place: { kind: "changes" } }],
+    ["pantheon://files?path=/etc/hosts", { place: { kind: "files", path: "/etc/hosts" } }],
+    ["pantheon://changes", { place: { kind: "changes" } }],
     [
-      "omnigent://changes?path=a.go&line=40&base=main&head=HEAD",
+      "pantheon://changes?path=a.go&line=40&base=main&head=HEAD",
       {
         place: {
           kind: "changes",
@@ -46,13 +46,13 @@ describe("parseWorkspaceLink / formatWorkspaceLink", () => {
         },
       },
     ],
-    ["omnigent://changes?base=main", { place: { kind: "changes", range: { base: "main" } } }],
+    ["pantheon://changes?base=main", { place: { kind: "changes", range: { base: "main" } } }],
     [
-      "omnigent://changes?path=a.go&base=main&file-tab=1",
+      "pantheon://changes?path=a.go&base=main&file-tab=1",
       { place: { kind: "changes", path: "a.go", range: { base: "main" }, fileTab: true } },
     ],
     [
-      "omnigent://changes?path=a.go&compare=branch-point",
+      "pantheon://changes?path=a.go&compare=branch-point",
       {
         place: {
           kind: "changes",
@@ -62,15 +62,15 @@ describe("parseWorkspaceLink / formatWorkspaceLink", () => {
       },
     ],
     [
-      "omnigent://changes?compare-base=v1.2&compare-head=feature",
+      "pantheon://changes?compare-base=v1.2&compare-head=feature",
       { place: { kind: "changes", comparison: { kind: "typed", base: "v1.2", head: "feature" } } },
     ],
     [
-      "omnigent://changes?compare-base=main",
+      "pantheon://changes?compare-base=main",
       { place: { kind: "changes", comparison: { kind: "typed", base: "main", head: "" } } },
     ],
     [
-      "omnigent://changes?compare=head&compare-root=/repo/.worktrees/feature",
+      "pantheon://changes?compare=head&compare-root=/repo/.worktrees/feature",
       {
         place: {
           kind: "changes",
@@ -79,13 +79,13 @@ describe("parseWorkspaceLink / formatWorkspaceLink", () => {
         },
       },
     ],
-    ["omnigent://pulls", { place: { kind: "pulls" } }],
+    ["pantheon://pulls", { place: { kind: "pulls" } }],
     [
-      `omnigent://pull?url=${encodeURIComponent(PR)}`,
+      `pantheon://pull?url=${encodeURIComponent(PR)}`,
       { place: { kind: "pull", url: PR, view: "summary" } },
     ],
     [
-      `omnigent://pull?url=${encodeURIComponent(PR)}&view=changes&commit=abc1234&path=a.ts&line=3`,
+      `pantheon://pull?url=${encodeURIComponent(PR)}&view=changes&commit=abc1234&path=a.ts&line=3`,
       {
         place: {
           kind: "pull",
@@ -98,29 +98,29 @@ describe("parseWorkspaceLink / formatWorkspaceLink", () => {
       },
     ],
     [
-      `omnigent://pull?url=${encodeURIComponent(PR)}&view=changes&list=1`,
+      `pantheon://pull?url=${encodeURIComponent(PR)}&view=changes&list=1`,
       { place: { kind: "pull", url: PR, view: "changes", list: true } },
     ],
     [
-      `omnigent://pull?url=${encodeURIComponent(PR)}&focus=checks`,
+      `pantheon://pull?url=${encodeURIComponent(PR)}&focus=checks`,
       { place: { kind: "pull", url: PR, view: "summary", focus: "checks" } },
     ],
-    ["omnigent://terminal/term%3A1", { place: { kind: "terminal", key: "term:1" } }],
-    ["omnigent://agents", { place: { kind: "agents" } }],
-    ["omnigent://tasks", { place: { kind: "tasks" } }],
-    ["omnigent://agent/child-1", { place: { kind: "agent", id: "child-1" } }],
-    ["omnigent://chat", { place: { kind: "chat" } }],
-    ["omnigent://chat/conv-9", { place: { kind: "chat", id: "conv-9" } }],
-    ["omnigent://search", { place: { kind: "search" } }],
-    ["omnigent://search?q=hello%20world", { place: { kind: "search", query: "hello world" } }],
-    ["omnigent://web", { place: { kind: "web" } }],
+    ["pantheon://terminal/term%3A1", { place: { kind: "terminal", key: "term:1" } }],
+    ["pantheon://agents", { place: { kind: "agents" } }],
+    ["pantheon://tasks", { place: { kind: "tasks" } }],
+    ["pantheon://agent/child-1", { place: { kind: "agent", id: "child-1" } }],
+    ["pantheon://chat", { place: { kind: "chat" } }],
+    ["pantheon://chat/conv-9", { place: { kind: "chat", id: "conv-9" } }],
+    ["pantheon://search", { place: { kind: "search" } }],
+    ["pantheon://search?q=hello%20world", { place: { kind: "search", query: "hello world" } }],
+    ["pantheon://web", { place: { kind: "web" } }],
     ["https://example.com/a?b=1", { place: { kind: "web", url: "https://example.com/a?b=1" } }],
     [
-      "omnigent://files?path=a.ts&session=s1&tab=t2",
+      "pantheon://files?path=a.ts&session=s1&tab=t2",
       { place: { kind: "files", path: "a.ts" }, session: "s1", tab: "t2" },
     ],
     [
-      `omnigent://web?url=${encodeURIComponent("https://example.com/?session=page")}&session=s1`,
+      `pantheon://web?url=${encodeURIComponent("https://example.com/?session=page")}&session=s1`,
       { place: { kind: "web", url: "https://example.com/?session=page" }, session: "s1" },
     ],
   ];
@@ -131,7 +131,7 @@ describe("parseWorkspaceLink / formatWorkspaceLink", () => {
   });
 
   it("round-trips the largest safe line", () => {
-    const text = "omnigent://files?path=a.ts&line=1-9007199254740991";
+    const text = "pantheon://files?path=a.ts&line=1-9007199254740991";
     expect(formatWorkspaceLink(parsed(text))).toBe(text);
   });
 
@@ -141,17 +141,17 @@ describe("parseWorkspaceLink / formatWorkspaceLink", () => {
   });
 
   it("canonicalizes paths, defaults and parameter order", () => {
-    expect(parsed("omnigent://files?path=./src/../lib//b.ts/")).toEqual({
+    expect(parsed("pantheon://files?path=./src/../lib//b.ts/")).toEqual({
       place: { kind: "files", path: "lib/b.ts" },
     });
     expect(
-      formatWorkspaceLink(parsed(`omnigent://pull?view=summary&url=${encodeURIComponent(PR)}`)),
-    ).toBe(`omnigent://pull?url=${encodeURIComponent(PR)}`);
-    expect(parsed("omnigent://files?path=a.ts&line=5-5")).toEqual({
+      formatWorkspaceLink(parsed(`pantheon://pull?view=summary&url=${encodeURIComponent(PR)}`)),
+    ).toBe(`pantheon://pull?url=${encodeURIComponent(PR)}`);
+    expect(parsed("pantheon://files?path=a.ts&line=5-5")).toEqual({
       place: { kind: "files", path: "a.ts", line: { start: 5 } },
     });
     expect(
-      parsed("omnigent://changes?compare=head&compare-root=/repo/./x/../.worktrees/feature/"),
+      parsed("pantheon://changes?compare=head&compare-root=/repo/./x/../.worktrees/feature/"),
     ).toEqual({
       place: {
         kind: "changes",
@@ -159,21 +159,21 @@ describe("parseWorkspaceLink / formatWorkspaceLink", () => {
         comparisonRoot: "/repo/.worktrees/feature",
       },
     });
-    expect(parsed("OMNIGENT://Files")).toEqual({ place: { kind: "files" } });
-    expect(parsed("omnigent://files#ignored")).toEqual({ place: { kind: "files" } });
+    expect(parsed("PANTHEON://Files")).toEqual({ place: { kind: "files" } });
+    expect(parsed("pantheon://files#ignored")).toEqual({ place: { kind: "files" } });
   });
 
   it.each(["0", "true", "", "11"])(
     "leaves a pull request out of list mode for list=%j",
     (value) => {
-      expect(parsed(`omnigent://pull?url=${encodeURIComponent(PR)}&list=${value}`)).toEqual({
+      expect(parsed(`pantheon://pull?url=${encodeURIComponent(PR)}&list=${value}`)).toEqual({
         place: { kind: "pull", url: PR, view: "summary" },
       });
     },
   );
 
   it("drops and reports parameters a kind doesn't take", () => {
-    const result = parseWorkspaceLink("omnigent://pulls?path=a.ts&zoom=2&tab=t1");
+    const result = parseWorkspaceLink("pantheon://pulls?path=a.ts&zoom=2&tab=t1");
     expect(result).toEqual({
       ok: true,
       link: { place: { kind: "pulls" }, tab: "t1" },
@@ -188,37 +188,37 @@ describe("parseWorkspaceLink / formatWorkspaceLink", () => {
   });
 
   it.each([
-    ["omnigent://files?path=a.ts&line=5-2", "ends before it starts"],
-    ["omnigent://files?path=a.ts&line=0", "isn't a valid line"],
-    ["omnigent://files?path=a.ts&line=9007199254740992", "isn't a valid line"],
-    [`omnigent://files?path=a.ts&line=${"9".repeat(400)}`, "isn't a valid line"],
-    ["omnigent://files?path=a.ts&line=Infinity", "isn't a valid line"],
-    ["omnigent://files?path=a.ts&line=1e3", "isn't a valid line"],
-    ["omnigent://files?path=a.ts&line=3&column=9007199254740992", "isn't a valid column"],
-    ["omnigent://files?path=a.ts&column=3", "A column needs a line"],
-    ["omnigent://files?path=../secret", "goes above its folder"],
-    ["omnigent://files?path=/../etc", "goes above its folder"],
-    ["omnigent://files?path=.", "Name a file or folder"],
-    ["omnigent://files?path=a%00b", "NUL"],
-    ["omnigent://pull", "needs its url"],
-    ["omnigent://pull?url=http%3A%2F%2Fgithub.com%2Fo%2Fr%2Fpull%2F1", "must use https"],
-    [`omnigent://pull?url=${encodeURIComponent(PR)}&view=checks`, "no view"],
-    [`omnigent://pull?url=${encodeURIComponent(PR)}&commit=xyz`, "isn't a commit SHA"],
-    ["omnigent://changes?head=HEAD", "needs a base"],
-    ["omnigent://changes?compare-head=HEAD", "needs a base"],
-    ["omnigent://changes?compare=sideways", "can't compare with “sideways”"],
-    ["omnigent://changes?compare=head&compare-base=main", "not both"],
-    ["omnigent://changes?compare-root=/repo/wt", "needs a comparison too"],
-    ["omnigent://changes?compare=head&compare-root=wt", "must be an absolute path"],
-    ["omnigent://changes?compare=head&compare-root=/repo%00/wt", "NUL character"],
-    ["omnigent://terminal", "needs an ID"],
-    ["omnigent://agent", "needs an ID"],
-    ["omnigent://files/abc", "doesn't take an ID"],
-    ["omnigent://new?app=files", "no app"],
-    ["omnigent://web?url=file%3A%2F%2F%2Fetc%2Fpasswd", "Only http and https"],
-    ["omnigent://teleport", "no workspace place"],
-    ["omnigent://agent/a/b", "at most one ID"],
-    ["omnigent://terminal/%E0%A4%A", "percent-encoding"],
+    ["pantheon://files?path=a.ts&line=5-2", "ends before it starts"],
+    ["pantheon://files?path=a.ts&line=0", "isn't a valid line"],
+    ["pantheon://files?path=a.ts&line=9007199254740992", "isn't a valid line"],
+    [`pantheon://files?path=a.ts&line=${"9".repeat(400)}`, "isn't a valid line"],
+    ["pantheon://files?path=a.ts&line=Infinity", "isn't a valid line"],
+    ["pantheon://files?path=a.ts&line=1e3", "isn't a valid line"],
+    ["pantheon://files?path=a.ts&line=3&column=9007199254740992", "isn't a valid column"],
+    ["pantheon://files?path=a.ts&column=3", "A column needs a line"],
+    ["pantheon://files?path=../secret", "goes above its folder"],
+    ["pantheon://files?path=/../etc", "goes above its folder"],
+    ["pantheon://files?path=.", "Name a file or folder"],
+    ["pantheon://files?path=a%00b", "NUL"],
+    ["pantheon://pull", "needs its url"],
+    ["pantheon://pull?url=http%3A%2F%2Fgithub.com%2Fo%2Fr%2Fpull%2F1", "must use https"],
+    [`pantheon://pull?url=${encodeURIComponent(PR)}&view=checks`, "no view"],
+    [`pantheon://pull?url=${encodeURIComponent(PR)}&commit=xyz`, "isn't a commit SHA"],
+    ["pantheon://changes?head=HEAD", "needs a base"],
+    ["pantheon://changes?compare-head=HEAD", "needs a base"],
+    ["pantheon://changes?compare=sideways", "can't compare with “sideways”"],
+    ["pantheon://changes?compare=head&compare-base=main", "not both"],
+    ["pantheon://changes?compare-root=/repo/wt", "needs a comparison too"],
+    ["pantheon://changes?compare=head&compare-root=wt", "must be an absolute path"],
+    ["pantheon://changes?compare=head&compare-root=/repo%00/wt", "NUL character"],
+    ["pantheon://terminal", "needs an ID"],
+    ["pantheon://agent", "needs an ID"],
+    ["pantheon://files/abc", "doesn't take an ID"],
+    ["pantheon://new?app=files", "no app"],
+    ["pantheon://web?url=file%3A%2F%2F%2Fetc%2Fpasswd", "Only http and https"],
+    ["pantheon://teleport", "no workspace place"],
+    ["pantheon://agent/a/b", "at most one ID"],
+    ["pantheon://terminal/%E0%A4%A", "percent-encoding"],
     ["ftp://example.com", "isn't a workspace link"],
     ["javascript:alert(1)", "isn't a workspace link"],
   ])("refuses %s", (text, reason) => {

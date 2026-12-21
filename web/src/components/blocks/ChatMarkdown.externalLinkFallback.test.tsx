@@ -165,7 +165,7 @@ describe("external chat link clicks", () => {
     ["the desktop shell, which asks before opening it", true],
   ])("leaves a session link to another server to %s", (_label, native) => {
     nativeShell.native = native;
-    const sessionLink = "omnigent://127.0.0.1:53694/c/e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9";
+    const sessionLink = "pantheon://127.0.0.1:53694/c/e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9";
     const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
 
     const link = renderExternalLink(sessionLink);
@@ -185,7 +185,7 @@ describe("external chat link clicks", () => {
     nativeShell.native = native;
     const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
     const link = renderExternalLink(
-      `omnigent://${window.location.host}/c/worker_1`,
+      `pantheon://${window.location.host}/c/worker_1`,
       "/c/coordinator",
     );
     expect(link).toHaveAttribute("href", "/c/worker_1");
@@ -198,10 +198,10 @@ describe("external chat link clicks", () => {
   });
 
   it("links a session link to this server under the base path outside the router", () => {
-    window.__OMNIGENT_BASE_PATH__ = "/proxy/6767";
+    window.__PANTHEON_BASE_PATH__ = "/proxy/6767";
     try {
       const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
-      const link = renderExternalLink(`omnigent://${window.location.host}/c/worker_1`);
+      const link = renderExternalLink(`pantheon://${window.location.host}/c/worker_1`);
       expect(link).toHaveAttribute("href", "/proxy/6767/c/worker_1");
       expect(link).not.toHaveAttribute("target");
       const event = click(link);
@@ -209,7 +209,7 @@ describe("external chat link clicks", () => {
       expect(event.defaultPrevented).toBe(false);
       expect(openSpy).not.toHaveBeenCalled();
     } finally {
-      delete window.__OMNIGENT_BASE_PATH__;
+      delete window.__PANTHEON_BASE_PATH__;
     }
   });
 

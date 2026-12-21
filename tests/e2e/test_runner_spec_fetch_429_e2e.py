@@ -188,7 +188,7 @@ def _write_agent(root: Path) -> Path:
 
 
 def _install(http_client: httpx.Client, agent_dir: Path) -> str:
-    """Install, or reinstall, *agent_dir* as the user's agent, as ``omnigent agent add`` does."""
+    """Install, or reinstall, *agent_dir* as the user's agent, as ``pantheon agent add`` does."""
     response = http_client.post(
         "/v1/agents",
         files={"bundle": ("agent.tar.gz", build_agent_bundle(agent_dir), "application/gzip")},

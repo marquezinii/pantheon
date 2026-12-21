@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.runner.native import orchestration
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.runner.native import orchestration
 
 
 @pytest.mark.parametrize("source", ["session", "environment"])
@@ -14,10 +14,10 @@ def test_explicit_workspace_works_without_process_cwd(
 ) -> None:
     workspace = tmp_path / "project"
     workspace.mkdir()
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(tmp_path))
     session_workspace = str(workspace) if source == "session" else None
     if source == "environment":
-        monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(workspace))
+        monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(workspace))
 
     def missing_cwd() -> Path:
         raise FileNotFoundError("process cwd was removed")
@@ -35,12 +35,12 @@ def test_invalid_explicit_workspace_does_not_fall_back(
     if kind == "file":
         workspace.write_text("not a directory")
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(tmp_path))
     session_workspace = str(workspace) if source == "session" else None
     if source == "environment":
-        monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(workspace))
+        monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(workspace))
 
-    with pytest.raises(OmnigentError) as failure:
+    with pytest.raises(PantheonError) as failure:
         orchestration._claude_session_workspace(session_workspace)
     assert failure.value.code == ErrorCode.WORKSPACE_MISSING
 
@@ -48,7 +48,7 @@ def test_invalid_explicit_workspace_does_not_fall_back(
 def test_implicit_workspace_uses_process_cwd(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("OMNIGENT_RUNNER_WORKSPACE", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_WORKSPACE", raising=False)
     monkeypatch.chdir(tmp_path)
     assert orchestration._claude_session_workspace(None) == tmp_path
 
@@ -62,19 +62,19 @@ def test_workspace_resolver_preserves_symlink_spelling(tmp_path: Path) -> None:
 
 
 def test_missing_implicit_cwd_is_a_workspace_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("OMNIGENT_RUNNER_WORKSPACE", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_WORKSPACE", raising=False)
 
     def missing_cwd() -> Path:
         raise FileNotFoundError("process cwd was removed")
 
     monkeypatch.setattr(Path, "cwd", missing_cwd)
-    with pytest.raises(OmnigentError) as failure:
+    with pytest.raises(PantheonError) as failure:
         orchestration._claude_session_workspace(None)
     assert failure.value.code == ErrorCode.WORKSPACE_MISSING
 
 
 def test_workspace_error_has_safe_recovery_message() -> None:
-    error = OmnigentError(
+    error = PantheonError(
         "private path and implementation details", code=ErrorCode.WORKSPACE_MISSING
     )
     payload = orchestration._native_terminal_start_error_payload(

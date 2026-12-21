@@ -24,11 +24,11 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
-  delete window.__OMNIGENT_BASE_PATH__;
+  delete window.__PANTHEON_BASE_PATH__;
 });
 
 it("waits for the server callback, honors a base path, and isolates the opener", async () => {
-  window.__OMNIGENT_BASE_PATH__ = "/omni";
+  window.__PANTHEON_BASE_PATH__ = "/omni";
   const result = authorizeRegistryService(service, new AbortController().signal);
   expect(popup.opener).toBeNull();
   expect(popup.location.href).toContain(

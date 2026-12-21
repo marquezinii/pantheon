@@ -38,8 +38,8 @@ from unittest.mock import patch
 
 import pytest
 
-from omnigent.inner import bwrap_sandbox
-from omnigent.inner.bwrap_sandbox import (
+from pantheon.inner import bwrap_sandbox
+from pantheon.inner.bwrap_sandbox import (
     _ALLOWED_SOCKET_FAMILIES,
     _CLONE_NEW_FLAG_BITS,
     _DEFAULT_CWD_ALLOW_HIDDEN,
@@ -51,8 +51,8 @@ from omnigent.inner.bwrap_sandbox import (
     _resolve_root,
     _should_bind_host_proc,
 )
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.sandbox import (
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.sandbox import (
     HOST_SANDBOX_BACKEND_ENV,
     SandboxPolicy,
     with_denied_unix_sockets,
@@ -174,12 +174,12 @@ def _run_helper_probe(
 
     The probe runs as: ``[python, "-c", probe_script]`` wrapped by
     :meth:`wrap_launcher_argv`. Inside the script, the test must
-    call :func:`omnigent.inner.sandbox.activate_sandbox` with the
+    call :func:`pantheon.inner.sandbox.activate_sandbox` with the
     deserialised policy itself if it wants the seccomp profile to
     engage — :meth:`activate` is what installs the seccomp BPF.
 
     The repository root is added to the policy's ``read_roots`` so
-    the probe can ``import omnigent.*`` inside the sandbox even
+    the probe can ``import pantheon.*`` inside the sandbox even
     when ``cwd`` is a throwaway tempdir.
 
     :param cwd: Effective working directory; bind-mounted into the
@@ -199,7 +199,7 @@ def _run_helper_probe(
             sandbox=OSEnvSandboxSpec(
                 type="linux_bwrap",
                 # Make the repo root visible so the probe can import
-                # the omnigent package during tests run from a
+                # the pantheon package during tests run from a
                 # tempdir cwd.
                 read_paths=[str(_repo_root())],
             ),
@@ -249,9 +249,9 @@ def _encode_policy(policy: SandboxPolicy) -> str:
 def _repo_root() -> Path:
     """
     Return the repository root so probes can import
-    :mod:`omnigent` from a clean ``$PYTHONPATH``.
+    :mod:`pantheon` from a clean ``$PYTHONPATH``.
 
-    :returns: The directory containing the ``omnigent`` package.
+    :returns: The directory containing the ``pantheon`` package.
     """
     # tests/inner/test_bwrap_sandbox.py → tests/inner/ → tests/ → repo root
     return Path(__file__).resolve().parents[2]
@@ -389,7 +389,7 @@ def test_resolve_warns_when_cwd_allow_hidden_exposes_git(
         type="caller_process",
         sandbox=OSEnvSandboxSpec(type="linux_bwrap", cwd_allow_hidden=allow_hidden),
     )
-    with caplog.at_level("WARNING", logger="omnigent.inner.bwrap_sandbox"):
+    with caplog.at_level("WARNING", logger="pantheon.inner.bwrap_sandbox"):
         _make_backend().resolve(spec, Path.cwd())
     assert any(".git" in record.message for record in caplog.records) is warns
 
@@ -404,7 +404,7 @@ def test_resolve_raises_on_non_linux() -> None:
         type="caller_process",
         sandbox=OSEnvSandboxSpec(type="linux_bwrap"),
     )
-    with patch("omnigent.inner.bwrap_sandbox.sys.platform", "darwin"):
+    with patch("pantheon.inner.bwrap_sandbox.sys.platform", "darwin"):
         with pytest.raises(OSError, match="only available on Linux"):
             backend.resolve(spec, Path.cwd())
 
@@ -421,7 +421,7 @@ def test_resolve_raises_when_bwrap_missing() -> None:
         type="caller_process",
         sandbox=OSEnvSandboxSpec(type="linux_bwrap"),
     )
-    with patch("omnigent.inner.bwrap_sandbox.shutil.which", return_value=None):
+    with patch("pantheon.inner.bwrap_sandbox.shutil.which", return_value=None):
         with pytest.raises(OSError, match="bwrap"):
             backend.resolve(spec, Path.cwd())
 
@@ -447,7 +447,7 @@ def test_wrap_launcher_argv_starts_with_bwrap_and_ends_with_command(
     backend = _make_backend()
     policy = _make_policy(tmp_path)
     argv = backend.wrap_launcher_argv(
-        [sys.executable, "-m", "omnigent.inner.os_env", "helper", "X"],
+        [sys.executable, "-m", "pantheon.inner.os_env", "helper", "X"],
         policy,
         tmp_path,
     )
@@ -458,7 +458,7 @@ def test_wrap_launcher_argv_starts_with_bwrap_and_ends_with_command(
     assert argv[dash_idx + 1 :] == [
         sys.executable,
         "-m",
-        "omnigent.inner.os_env",
+        "pantheon.inner.os_env",
         "helper",
         "X",
     ]
@@ -557,7 +557,7 @@ def test_launch_fingerprint_tracks_granted_roots_but_not_scratch(
     """Retargeted roots and replaced default files count; per-launch scratch churn does not."""
     import dataclasses
 
-    import omnigent.inner.bwrap_sandbox as bwrap_module
+    import pantheon.inner.bwrap_sandbox as bwrap_module
 
     etc_file = tmp_path / "resolv.conf"
     etc_file.write_text("nameserver 192.0.2.1\n")
@@ -611,7 +611,7 @@ def test_launch_fingerprint_tracks_granted_roots_but_not_scratch(
 @pytest.mark.parametrize("inside_mask", [False, True])
 def test_launch_fingerprint_tracks_interpreter_mounts(tmp_path: Path, inside_mask: bool) -> None:
     """Implicit interpreter grants track directory replacement and symlink retargeting."""
-    from omnigent.inner.bwrap_sandbox import (
+    from pantheon.inner.bwrap_sandbox import (
         _ensure_executable_visible,
         _interpreter_reexpose_after_mask,
     )
@@ -1230,7 +1230,7 @@ def test_wrap_launcher_argv_reexposes_interpreter_under_masked_dotdir(
     """
     When cwd is an ancestor of the helper interpreter and the
     interpreter lives under a hidden dir (a ``uv tool`` install at
-    ``~/.local/share/uv/tools/omnigent/bin/python`` with cwd=``$HOME``),
+    ``~/.local/share/uv/tools/pantheon/bin/python`` with cwd=``$HOME``),
     the dotfile masker ``--tmpfs``-masks ``.local`` — and, emitted last,
     that mask would hide the interpreter and make bwrap's ``execvp``
     fail with ENOENT.
@@ -1240,7 +1240,7 @@ def test_wrap_launcher_argv_reexposes_interpreter_under_masked_dotdir(
     interpreter's ``bin`` dir AFTER the mask so it wins, and (3) NOT
     re-bind ``.local`` itself (which would defeat the mask).
     """
-    interp_bin = tmp_path / ".local" / "share" / "uv" / "tools" / "omnigent" / "bin"
+    interp_bin = tmp_path / ".local" / "share" / "uv" / "tools" / "pantheon" / "bin"
     interp_bin.mkdir(parents=True)
     interp = interp_bin / "python"
     interp.write_text("#!/bin/sh\n")
@@ -1314,7 +1314,7 @@ def test_detect_host_backend_env_declaration_is_normalised_and_vetted(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, declared: str
 ) -> None:
     """
-    ``OMNIGENT_HOST_SANDBOX_BACKEND`` is the explicit, authoritative
+    ``PANTHEON_HOST_SANDBOX_BACKEND`` is the explicit, authoritative
     signal; it is trimmed and lower-cased before checking the proc-bind
     allow-list.
     """
@@ -1765,7 +1765,7 @@ def test_framework_write_root_dotfiles_not_masked(tmp_path: Path, serialize: boo
     ``test_egress_e2e`` failures). A genuine user write root is still
     scanned.
     """
-    from omnigent.inner.sandbox import with_additional_write_roots
+    from pantheon.inner.sandbox import with_additional_write_roots
 
     cwd = tmp_path / "work"
     cwd.mkdir()
@@ -1812,8 +1812,8 @@ def test_dotfile_masking_skips_target_that_vanished_after_scan(
     where coverage.py's transient ``.coverage.*`` files raced the scan).
     A persistent dotfile alongside it is still masked.
     """
-    from omnigent.inner import bwrap_sandbox
-    from omnigent.inner._cwd_scan import MaskedEntry
+    from pantheon.inner import bwrap_sandbox
+    from pantheon.inner._cwd_scan import MaskedEntry
 
     cwd = tmp_path.resolve(strict=False)
     (tmp_path / ".env").write_text("SECRET=42")
@@ -2070,7 +2070,7 @@ def test_seccomp_blocks_dangerous_socket_families_inside_helper(tmp_path: Path) 
     """
     probe = """
 import base64, json, socket, sys
-from omnigent.inner.sandbox import SandboxPolicy, activate_sandbox
+from pantheon.inner.sandbox import SandboxPolicy, activate_sandbox
 
 policy = SandboxPolicy.from_jsonable(
     json.loads(base64.urlsafe_b64decode(sys.argv[1]).decode("utf-8"))
@@ -2123,7 +2123,7 @@ def test_seccomp_blocks_unshare_and_setns_inside_helper(tmp_path: Path) -> None:
     """
     probe = """
 import base64, ctypes, errno, json, sys
-from omnigent.inner.sandbox import SandboxPolicy, activate_sandbox
+from pantheon.inner.sandbox import SandboxPolicy, activate_sandbox
 policy = SandboxPolicy.from_jsonable(
     json.loads(base64.urlsafe_b64decode(sys.argv[1]).decode("utf-8"))
 )
@@ -2176,7 +2176,7 @@ def test_seccomp_blocks_clone_with_namespace_flags_inside_helper(
     """
     probe = """
 import base64, ctypes, errno, json, signal, sys
-from omnigent.inner.sandbox import SandboxPolicy, activate_sandbox
+from pantheon.inner.sandbox import SandboxPolicy, activate_sandbox
 policy = SandboxPolicy.from_jsonable(
     json.loads(base64.urlsafe_b64decode(sys.argv[1]).decode("utf-8"))
 )
@@ -2208,15 +2208,15 @@ def test_interpreter_under_masked_dotdir_still_spawns(tmp_path: Path) -> None:
     End-to-end: an interpreter reachable only via a hidden dir INSIDE
     cwd still runs, while sibling content under that dir stays masked.
 
-    Mirrors the reported failure — a ``uv tool``-installed omnigent at
-    ``~/.local/share/uv/tools/omnigent/bin/python`` with the sandbox
+    Mirrors the reported failure — a ``uv tool``-installed pantheon at
+    ``~/.local/share/uv/tools/pantheon/bin/python`` with the sandbox
     rooted at ``$HOME`` — where the dotfile masker ``--tmpfs``-masked
     ``.local`` and bwrap died with ``execvp ...: No such file or
     directory``. Proves the interpreter now execs AND that the mask
     still hides an unrelated secret alongside it.
     """
     real_python = os.path.realpath(sys.executable)
-    interp_bin = tmp_path / ".local" / "share" / "uv" / "tools" / "omnigent" / "bin"
+    interp_bin = tmp_path / ".local" / "share" / "uv" / "tools" / "pantheon" / "bin"
     interp_bin.mkdir(parents=True)
     interp = interp_bin / "python"
     interp.symlink_to(real_python)
@@ -2295,7 +2295,7 @@ def test_seccomp_extra_rules_block_clone3_outright() -> None:
     """
     import errno
 
-    from omnigent.inner._seccomp import scmp_act_errno
+    from pantheon.inner._seccomp import scmp_act_errno
 
     rules = _bwrap_extra_seccomp_rules()
     clone3 = [r for r in rules if r.syscall == "clone3"]
@@ -2316,7 +2316,7 @@ def test_seccomp_extra_rules_socket_allowlist() -> None:
     using range-based deny rules: individual denies for the gaps plus
     a ``SCMP_CMP_GE`` rule that catches all families >= 11 (future-proof).
     """
-    from omnigent.inner._seccomp import SCMP_CMP_EQ, SCMP_CMP_GE
+    from pantheon.inner._seccomp import SCMP_CMP_EQ, SCMP_CMP_GE
 
     rules = _bwrap_extra_seccomp_rules()
     socket_rules = [r for r in rules if r.syscall == "socket"]
@@ -2428,7 +2428,7 @@ def test_run_launcher_spawn_wrap_private_tmpdir_boots_under_bwrap(tmp_path: Path
     """
     import tempfile
 
-    from omnigent.inner.sandbox import _project_root, create_exec_launcher
+    from pantheon.inner.sandbox import _project_root, create_exec_launcher
 
     cwd = tmp_path
     target = cwd / "tmp_probe.py"
@@ -2444,7 +2444,7 @@ def test_run_launcher_spawn_wrap_private_tmpdir_boots_under_bwrap(tmp_path: Path
     # cwd READ-ONLY (the default) so tempfile can't fall back to it and
     # mask the bug — the in-wrap mkdtemp must succeed via the granted
     # private scratch tmpdir. read_roots grants the project root so the
-    # inline re-exec can import ``omnigent.inner``.
+    # inline re-exec can import ``pantheon.inner``.
     policy = _make_policy(
         cwd,
         allow_hidden=[".venv"],
@@ -2491,10 +2491,10 @@ def _stage_codex_skills_root(tmproot: Path) -> tuple[Path, Path]:
 
     :returns: ``(home, skills)`` — the staged home and its skills subdir.
     """
-    from omnigent.inner.codex_staging import CODEX_HOME_PREFIX
+    from pantheon.inner.codex_staging import CODEX_HOME_PREFIX
 
     suffix = f"-{os.getuid()}" if hasattr(os, "getuid") else ""
-    root = tmproot / f"omnigent-codex-homes{suffix}"
+    root = tmproot / f"pantheon-codex-homes{suffix}"
     root.mkdir(mode=0o700)
     home = root / f"{CODEX_HOME_PREFIX}test"
     skills = home / "skills" / "demo-skill"
@@ -2619,7 +2619,7 @@ def test_wrap_launcher_argv_never_binds_the_filesystem_root(tmp_path: Path) -> N
 def test_relative_grant_uses_checked_resolution(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, enabled: bool
 ) -> None:
-    switch = "OMNIGENT_BWRAP_SINGLE_GRANT_RESOLUTION_ENABLED"
+    switch = "PANTHEON_BWRAP_SINGLE_GRANT_RESOLUTION_ENABLED"
     if enabled:
         monkeypatch.delenv(switch, raising=False)
     else:
@@ -2646,7 +2646,7 @@ def test_relative_grant_uses_checked_resolution(
 def test_grant_resolution_accepts_ordinary_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, switch: str | None
 ) -> None:
-    variable = "OMNIGENT_BWRAP_SINGLE_GRANT_RESOLUTION_ENABLED"
+    variable = "PANTHEON_BWRAP_SINGLE_GRANT_RESOLUTION_ENABLED"
     if switch is None:
         monkeypatch.delenv(variable, raising=False)
     else:
@@ -2666,6 +2666,6 @@ def test_grant_resolution_accepts_ordinary_paths(
 
 def test_the_grant_resolution_switch_reaches_spawned_runners() -> None:
     """The runner resolves bwrap grants, so the host-set switch must pass the env filter."""
-    from omnigent.host import connect
+    from pantheon.host import connect
 
-    assert "OMNIGENT_BWRAP_SINGLE_GRANT_RESOLUTION_ENABLED" in connect._RUNNER_ENV_ALLOWLIST
+    assert "PANTHEON_BWRAP_SINGLE_GRANT_RESOLUTION_ENABLED" in connect._RUNNER_ENV_ALLOWLIST

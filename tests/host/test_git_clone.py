@@ -11,10 +11,10 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host.frames import HostCloneRepositoryFrame
-from omnigent.host.git_clone import clone_repository
-from omnigent.host.git_worktree import create_worktree
-from omnigent.inner import _proc
+from pantheon.host.frames import HostCloneRepositoryFrame
+from pantheon.host.git_clone import clone_repository
+from pantheon.host.git_worktree import create_worktree
+from pantheon.inner import _proc
 from tests._helpers.polling import poll_until
 
 REPOSITORY_URL = "https://git.example.com/team/sample.git"
@@ -69,7 +69,7 @@ def test_clone_logs_the_destination_but_not_the_url(
 ) -> None:
     """A credential in the URL's path never reaches the host log."""
     destination = tmp_path / "checkout"
-    with caplog.at_level(logging.INFO, logger="omnigent.host.git_clone"):
+    with caplog.at_level(logging.INFO, logger="pantheon.host.git_clone"):
         result = clone_repository(
             HostCloneRepositoryFrame("clone", REPOSITORY_URL, str(destination))
         )
@@ -161,11 +161,11 @@ def test_failed_clone_keeps_a_replaced_directory_and_its_permissions(
     replacement.mkdir(mode=0o750)
     (replacement / "keep").write_text("user content")
     monkeypatch.setattr(
-        "omnigent.host.git_clone.subprocess.Popen",
+        "pantheon.host.git_clone.subprocess.Popen",
         _replacing_popen(destination, replacement),
     )
     monkeypatch.setattr(
-        "omnigent.host.git_clone.GitCloneOptions.clone_args",
+        "pantheon.host.git_clone.GitCloneOptions.clone_args",
         lambda self, branch: ["--definitely-not-a-git-option"],
     )
     result = clone_repository(HostCloneRepositoryFrame("clone", REPOSITORY_URL, str(destination)))
@@ -185,11 +185,11 @@ def test_failed_clone_does_not_follow_a_symlink_swapped_in(
     link = tmp_path / "link"
     link.symlink_to(target, target_is_directory=True)
     monkeypatch.setattr(
-        "omnigent.host.git_clone.subprocess.Popen",
+        "pantheon.host.git_clone.subprocess.Popen",
         _replacing_popen(destination, link),
     )
     monkeypatch.setattr(
-        "omnigent.host.git_clone.GitCloneOptions.clone_args",
+        "pantheon.host.git_clone.GitCloneOptions.clone_args",
         lambda self, branch: ["--definitely-not-a-git-option"],
     )
     result = clone_repository(HostCloneRepositoryFrame("clone", REPOSITORY_URL, str(destination)))
@@ -245,7 +245,7 @@ def test_clone_timeout_stops_process_tree_and_keeps_partial_checkout(
     )
     (tools / "git").chmod(0o755)
     monkeypatch.setenv("PATH", str(tools) + os.pathsep + os.environ["PATH"])
-    monkeypatch.setattr("omnigent.host.git_clone.CLONE_TIMEOUT_S", 2)
+    monkeypatch.setattr("pantheon.host.git_clone.CLONE_TIMEOUT_S", 2)
     destination = tmp_path / "checkout"
     result = clone_repository(HostCloneRepositoryFrame("clone", REPOSITORY_URL, str(destination)))
     assert result.error_code == "clone_timeout"

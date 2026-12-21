@@ -99,15 +99,15 @@ together in Comments.
   are looked up. A host that can't look PRs up keeps the link plain, with no card.
 - `chat-link-click`: With `pull_requests_v2`, a plain click on a PR link in chat,
   tool output and side chats included, opens it where **Settings › General ›
-  Links › Open pull requests in** says, per device: **Omnigent** shows it in its
+  Links › Open pull requests in** says, per device: **Pantheon** shows it in its
   own tab of the sidebar on screen, **GitHub** opens its code host, and
-  **Automatic** follows the server's `pull_request_open_in_omnigent` policy, which
+  **Automatic** follows the server's `pull_request_open_in_pantheon` policy, which
   follows `pull_requests_v2`. ⌘K's setting row is the same choice. Where the
   sidebar doesn't show PRs in tabs, the click opens the code host. Shift, ⌘/Ctrl
   or Alt clicks and middle clicks open the link as before.
 - `pr-page-link-click`: With `pull_requests_v2`, a plain click on a PR link in a
   pull request's description or comments, or on its `#N`, follows the same
-  setting. In a sidebar that shows PRs in tabs, **Omnigent** opens the linked PR
+  setting. In a sidebar that shows PRs in tabs, **Pantheon** opens the linked PR
   in a tab of its own, or selects the tab already showing it. A link to a PR's
   Files or Commits shows that section, in that PR's tab too. The link says so
   in its title and accessible description. Its hover card offers the other place:
@@ -164,7 +164,7 @@ failed panel is recreated on recovery.
 ## Driving it with the repro environment
 
 Preconditions: Build this checkout and launch the isolated instance with
-[Verify Omnigent](skills/verify-omnigent/SKILL.md). No live GitHub credentials
+[Verify Pantheon](skills/verify-pantheon/SKILL.md). No live GitHub credentials
 are needed for the browser journeys; their PR responses are stubbed.
 
 `tests/e2e_ui/github/test_github_tab.py::test_github_tab_shows_summary_checks_and_file_tree`

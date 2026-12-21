@@ -2,10 +2,10 @@
 
 Alongside the light/dark **mode** tiles, ``AppearanceSection``
 (``pages/SettingsPage.tsx``) renders a "Color theme" dropdown (a shadcn
-``Select``) — one option per palette (Omnigent, Dracula, GitHub, Catppuccin,
+``Select``) — one option per palette (Pantheon, Dracula, GitHub, Catppuccin,
 Gruvbox, Solarized, Nord). Choosing one calls ``applyThemePalette``
 (``lib/themePalette.ts``), which sets ``data-theme`` on ``<html>`` and persists the id to
-``localStorage["omnigent:ui-theme-palette"]``. The default "Omnigent" palette
+``localStorage["pantheon:ui-theme-palette"]``. The default "Pantheon" palette
 carries no override, so choosing it removes the attribute and clears the key.
 
 The palette axis is orthogonal to the light/dark class next-themes toggles, so
@@ -14,7 +14,7 @@ palette is re-applied before first paint (``main.tsx``), so the skin survives a
 refresh with no flash.
 
 The strict browser contract supplies session and transcript data. All checks
-exercise the real SPA without starting an Omnigent server or runner.
+exercise the real SPA without starting an Pantheon server or runner.
 """
 
 from __future__ import annotations
@@ -34,12 +34,12 @@ def _data_theme(page: Page) -> str | None:
 
 def _stored_palette(page: Page) -> str | None:
     """The persisted palette preference (raw JSON), or None when unset (default)."""
-    return page.evaluate("() => window.localStorage.getItem('omnigent:ui-theme-palette')")
+    return page.evaluate("() => window.localStorage.getItem('pantheon:ui-theme-palette')")
 
 
 def _stored_custom_theme(page: Page) -> dict[str, object] | None:
     """The persisted custom-theme configuration, decoded from localStorage."""
-    raw = page.evaluate("() => window.localStorage.getItem('omnigent:custom-theme')")
+    raw = page.evaluate("() => window.localStorage.getItem('pantheon:custom-theme')")
     return json.loads(raw) if raw else None
 
 
@@ -244,17 +244,17 @@ def test_color_palette_applies_persists_and_resets(
 ) -> None:
     """Selecting a palette skins ``<html>`` + persists; the default clears it.
 
-    Fresh load is the default "Omnigent" (its name shown, nothing stored, no
+    Fresh load is the default "Pantheon" (its name shown, nothing stored, no
     ``data-theme``). Picking GitHub sets ``data-theme="github"`` and persists it —
-    and survives a reload (re-applied at boot). Returning to Omnigent removes the
+    and survives a reload (re-applied at boot). Returning to Pantheon removes the
     attribute and clears the stored key.
     """
     base_url = chat_session_contract.base_url
     _open_appearance(page, base_url)
 
-    # Fresh context → default "Omnigent": the trigger shows it, no override, and
+    # Fresh context → default "Pantheon": the trigger shows it, no override, and
     # nothing persisted.
-    expect(_color_theme_select(page)).to_contain_text("Omnigent")
+    expect(_color_theme_select(page)).to_contain_text("Pantheon")
     assert _data_theme(page) is None, "expected no data-theme override on a fresh load"
     assert _stored_palette(page) is None, "expected no persisted palette on a fresh load"
 
@@ -271,11 +271,11 @@ def test_color_palette_applies_persists_and_resets(
     assert _data_theme(page) == "github", "saved palette not re-applied after reload"
     expect(_color_theme_select(page)).to_contain_text("GitHub")
 
-    # → back to Omnigent (the default): the override is removed and the stored
+    # → back to Pantheon (the default): the override is removed and the stored
     # key cleared, since the default reverts to the base brand tokens.
-    _pick_palette(page, "Omnigent")
-    expect(_color_theme_select(page)).to_contain_text("Omnigent")
-    assert _data_theme(page) is None, "<html> kept data-theme after returning to Omnigent"
+    _pick_palette(page, "Pantheon")
+    expect(_color_theme_select(page)).to_contain_text("Pantheon")
+    assert _data_theme(page) is None, "<html> kept data-theme after returning to Pantheon"
     assert _stored_palette(page) is None, "the palette key was not cleared for the default"
 
 
@@ -508,12 +508,12 @@ def test_custom_theme_colors_can_be_randomized(
     assert stored["tint"] == "#3ad2d2"
 
 
-def test_omnigent_selection_keeps_the_brand_tint(
+def test_pantheon_selection_keeps_the_brand_tint(
     page: Page, chat_session_contract: ChatSessionContract
 ) -> None:
     """Selected chat text on the default palette is the translucent brand pink.
 
-    Omnigent's selection is the sidebar's active-item tint, not an opaque
+    Pantheon's selection is the sidebar's active-item tint, not an opaque
     primary-colour block: ``rgba(223, 60, 133, 0.1)`` with plum text in light
     mode and ``rgba(223, 60, 133, 0.15)`` with pink text in dark mode.
     """
@@ -531,7 +531,7 @@ def test_omnigent_selection_keeps_the_brand_tint(
         "Dark": ["rgba(223, 60, 133, 0.15)", "rgb(249, 168, 212)"],
     }
     _open_appearance(page, base_url)
-    _pick_palette(page, "Omnigent")
+    _pick_palette(page, "Pantheon")
     for mode, colors in expected.items():
         _open_appearance(page, base_url)
         _theme_radiogroup(page).get_by_role("radio", name=mode).click()

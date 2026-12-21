@@ -9,19 +9,19 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.helper_limit import (
+from pantheon.entities import Conversation
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory.helper_limit import (
     DEFAULT_MAX_CONCURRENT_HELPERS,
     MAX_CONCURRENT_HELPERS_SETTING,
 )
-from omnigent.factory.identity_store import LEAD_IDENTITY_UUID
-from omnigent.factory.instructions import (
+from pantheon.factory.identity_store import LEAD_IDENTITY_UUID
+from pantheon.factory.instructions import (
     FactoryInstructionsProvider,
     identity_block,
     mandate_block,
 )
-from omnigent.factory.role_guidance import (
+from pantheon.factory.role_guidance import (
     COORDINATION_SECTION,
     LEAD_SKILL,
     ROUTER_GUIDANCE,
@@ -31,10 +31,10 @@ from omnigent.factory.role_guidance import (
     helper_limit_section,
     home_space_section,
 )
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.project_store.access import DefaultProjectAccessProvider
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.factory.runtime import FactoryRuntime
+from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from pantheon.stores.project_store.access import DefaultProjectAccessProvider
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 
 #: The parts a session's guidance is built from.
 PARTS = {
@@ -100,8 +100,8 @@ def test_handoffs_require_explicit_delivery_and_ticket_specific_uptake(text: str
     flat = _flat(text)
     for required in (
         "sys_session_message",
-        "omnigent_factory__identity_session",
-        "omnigent_factory__ticket_link_session",
+        "pantheon_factory__identity_session",
+        "pantheon_factory__ticket_link_session",
         "first concrete command or change",
         "receipt",
         "uncertain result",
@@ -212,7 +212,7 @@ def test_each_session_gets_the_guidance_for_its_role(db_uri: str, runtime: Facto
         project_id, actor_user_id=None, changes={"router_identity": LEAD_IDENTITY_UUID}
     )
     assert _parts(text(triage.id)) == ["ticket work"]
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         identities.delete_identity(project_id, LEAD_IDENTITY_UUID, actor_user_id=None)
     assert refused.value.code == ErrorCode.CONFLICT
     assert _parts(text(LEAD_IDENTITY_UUID)) == ["routing", "coordination"]
@@ -220,8 +220,8 @@ def test_each_session_gets_the_guidance_for_its_role(db_uri: str, runtime: Facto
         assert _parts(text(identity.id)) == ["ticket work"]
 
     # Policy guidance must reach both routers without leaking into ordinary worker roles.
-    from omnigent.factory.role_guidance import for_session
-    from omnigent.factory.work_rules import default_work_rules
+    from pantheon.factory.role_guidance import for_session
+    from pantheon.factory.work_rules import default_work_rules
 
     configured = default_work_rules().document()
     configured["kinds"].append({"id": "incident", "name": "Incident"})
@@ -296,7 +296,7 @@ def test_the_helper_section_requires_the_limit_precedence_reread_and_fallback(li
     assert f"Keep to at most {limit} helper sessions at once" in text
     assert "name a lower limit, keep to the lower one" in text
     assert "Before you start helpers in a turn, read `max_concurrent_helpers`" in text
-    assert "with `omnigent_factory__project_get`" in text
+    assert "with `pantheon_factory__project_get`" in text
     assert f"That value is current and wins over the {limit} here" in text
     assert f"If the read fails, keep to {limit}." in text
     assert "including your harness's own subagents" in text
@@ -327,7 +327,7 @@ def test_the_lead_gets_the_offer_only_with_spaces_on_and_no_other_editors() -> N
         "`sys_space_list` before creating one",
         "`tickets.read`",
         "don't copy ticket data",
-        "link it yourself with `omnigent_factory__home_space_set`",
+        "link it yourself with `pantheon_factory__home_space_set`",
         "If the tool refuses",
         "**Home space**",
     ):

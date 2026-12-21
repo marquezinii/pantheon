@@ -7,8 +7,8 @@ import json
 
 import pytest
 
-from omnigent.harnesses.claude_native.bridge import _mcp_response_from_tool_result
-from omnigent.runtime.mcp_tool_result import (
+from pantheon.harnesses.claude_native.bridge import _mcp_response_from_tool_result
+from pantheon.runtime.mcp_tool_result import (
     encode_mcp_image_result,
     mcp_response_from_tool_result,
 )
@@ -18,7 +18,7 @@ from tests._image_fixtures import _TINY_JPEG_BASE64, _TINY_PNG_BASE64
 def test_claude_compatibility_wrapper_uses_the_shared_converter(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.runtime import mcp_tool_result
+    from pantheon.runtime import mcp_tool_result
 
     result = {"result": "ok"}
     response = {"content": [{"type": "text", "text": "shared converter"}]}

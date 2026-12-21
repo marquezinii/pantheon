@@ -34,8 +34,8 @@ import httpx
 import pytest
 from playwright.sync_api import Page, Route, expect
 
-from omnigent.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.native_session import create_native_session
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bind_session_runner
@@ -229,7 +229,7 @@ def _drive_journey(
         assert len(side_ids) == 1, side_ids
         side = httpx.get(f"{base_url}/v1/sessions/{side_ids[0]}", timeout=10.0)
         side.raise_for_status()
-        assert side.json()["labels"].get("omnigent.side_chat") == "1"
+        assert side.json()["labels"].get("pantheon.side_chat") == "1"
         return side_ids[0]
 
     def spawn() -> None:
@@ -341,10 +341,10 @@ def test_fork_completion_reports_to_main_chat_not_side_chat(
         if key in {"PATH", "LANG", "LC_ALL", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"}
     }
     env = {
-        "OMNIGENT_CONFIG_HOME": str(config),
+        "PANTHEON_CONFIG_HOME": str(config),
         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
     }
     prompts = _Prompts(uuid.uuid4().hex[:8])
     with ExitStack() as resources:
@@ -355,9 +355,9 @@ def test_fork_completion_reports_to_main_chat_not_side_chat(
                 base_env=base_env,
                 server_env={
                     **env,
-                    "OMNIGENT_RUNNER_TUNNEL_TOKEN": None,
-                    "OMNIGENT_WEB_UI_DIST": os.environ.get("OMNIGENT_WEB_UI_DIST")
-                    or str(_REPO / "omnigent/server/static/web-ui"),
+                    "PANTHEON_RUNNER_TUNNEL_TOKEN": None,
+                    "PANTHEON_WEB_UI_DIST": os.environ.get("PANTHEON_WEB_UI_DIST")
+                    or str(_REPO / "pantheon/server/static/web-ui"),
                 },
                 binding_token=secrets.token_urlsafe(32),
                 poll_interval=0.2,
@@ -370,8 +370,8 @@ def test_fork_completion_reports_to_main_chat_not_side_chat(
                 trust_env=False,
                 timeout=30,
                 headers={
-                    "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-                    "x-omnigent-background-session-titles": "off",
+                    "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
+                    "x-pantheon-background-session-titles": "off",
                 },
             )
         )

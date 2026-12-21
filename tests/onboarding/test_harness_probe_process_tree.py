@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner._proc import process_alive
-from omnigent.onboarding import harness_install as hi
+from pantheon.inner._proc import process_alive
+from pantheon.onboarding import harness_install as hi
 
 _PROBE_TIMEOUT_S = 1.0
 _TEARDOWN_GRACE_S = 3.0

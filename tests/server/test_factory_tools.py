@@ -13,39 +13,39 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.factory import project_settings
-from omnigent.factory.helper_limit import MAX_CONCURRENT_HELPERS_SETTING
-from omnigent.factory.identity_store import (
+from pantheon.errors import PantheonError
+from pantheon.factory import project_settings
+from pantheon.factory.helper_limit import MAX_CONCURRENT_HELPERS_SETTING
+from pantheon.factory.identity_store import (
     LEAD_IDENTITY_UUID,
     REVIEWER_SETTING,
     ROUTER_SETTING,
     SqlAlchemyProjectIdentityStore,
 )
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.tools import TOOLS, FactoryTools, parse_tool_arguments
-from omnigent.mcp_selection import FACTORY_MCP_SELECTION, FACTORY_MCP_SERVICE, MCP_SELECTION_HEADER
-from omnigent.planes.routes import iter_effective_routes
-from omnigent.runner.identity import (
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.factory.tools import TOOLS, FactoryTools, parse_tool_arguments
+from pantheon.mcp_selection import FACTORY_MCP_SELECTION, FACTORY_MCP_SERVICE, MCP_SELECTION_HEADER
+from pantheon.planes.routes import iter_effective_routes
+from pantheon.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.runner.proxy_mcp_manager import ProxyMcpManager
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
-from omnigent.server.routes._sessions.common import _TURN_ACTOR_LABEL, _TURN_LEVEL_CAP_LABEL
-from omnigent.server.schemas import ProjectSessionCreateRequest
-from omnigent.spec.types import AgentSpec, MCPServerConfig
-from omnigent.stores.conversation_store import (
+from pantheon.runner.proxy_mcp_manager import ProxyMcpManager
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
+from pantheon.server.routes._sessions.common import _TURN_ACTOR_LABEL, _TURN_LEVEL_CAP_LABEL
+from pantheon.server.schemas import ProjectSessionCreateRequest
+from pantheon.spec.types import AgentSpec, MCPServerConfig
+from pantheon.stores.conversation_store import (
     CREATED_BY_SESSION_LABEL_KEY,
     FACTORY_STARTED_BY_LABEL_KEY,
     PROJECT_IDENTITY_LABEL_KEY,
     PROJECT_IDENTITY_PENDING_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import recorded_statements
 from tests.server.helpers import FakeSandboxLauncher, session_create_request
@@ -69,7 +69,7 @@ from tests.server.test_factory_lifecycle import FACTORY_TABLES
 pytestmark = pytest.mark.asyncio
 
 #: How a native harness names a Factory tool.
-NATIVE_PREFIX = f"mcp__omnigent__{FACTORY_MCP_SERVICE}__"
+NATIVE_PREFIX = f"mcp__pantheon__{FACTORY_MCP_SERVICE}__"
 #: The owner-in-person identity actions no tool may offer.
 OWNER_IN_PERSON = ("delete", "retire", "restore", "router")
 SHA = "0123456789abcdef0123456789abcdef01234567"
@@ -99,7 +99,7 @@ async def _rpc(
         headers={
             **HEADERS,
             "X-Forwarded-Email": headers.get("X-Forwarded-Email", ALICE),
-            "X-Omnigent-Session-Id": session_id,
+            "X-Pantheon-Session-Id": session_id,
             RUNNER_TUNNEL_TOKEN_HEADER: token,
         },
         json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}},
@@ -412,7 +412,7 @@ async def test_tools_call_the_board_in_process_as_the_session(
 
 
 async def test_ticket_events_rejects_oversized_cursor_before_numeric_guidance() -> None:
-    with pytest.raises(OmnigentError, match="String should have at most 200 characters"):
+    with pytest.raises(PantheonError, match="String should have at most 200 characters"):
         parse_tool_arguments("ticket_events", {"ticket_id": "a" * 32, "after": "1" * 201})
 
 
@@ -752,12 +752,12 @@ async def test_the_live_router_cannot_refresh_revoked_request_authority(
     import sqlalchemy as sa
     from fastapi import Request
 
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.db.db_models import SqlUser
-    from omnigent.db.utils import get_or_create_engine
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.factory.access import FactoryCaller
-    from omnigent.factory.identity_sessions import start_identity_session
+    from pantheon.db.account_authority import account_authority_scope
+    from pantheon.db.db_models import SqlUser
+    from pantheon.db.utils import get_or_create_engine
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.factory.access import FactoryCaller
+    from pantheon.factory.identity_sessions import start_identity_session
 
     client = client_for("factory")
     _use_role_form(client, form)
@@ -782,7 +782,7 @@ async def test_the_live_router_cannot_refresh_revoked_request_authority(
     request = Request({"type": "http", "app": app, "headers": []})
     with (
         account_authority_scope(ALICE, "router-before"),
-        pytest.raises(OmnigentError) as refused,
+        pytest.raises(PantheonError) as refused,
     ):
         await start_identity_session(
             request,
@@ -819,7 +819,7 @@ async def test_other_sessions_do_not_inherit_the_live_routers_start_authority(
     """Reject stale router bindings and configuration after the start snapshot."""
     import sqlalchemy as sa
 
-    from omnigent.db.query_context import current_query_name
+    from pantheon.db.query_context import current_query_name
 
     client = client_for("factory")
     _with_tools(client, db_uri)
@@ -987,7 +987,7 @@ async def test_the_identity_start_tool_works_like_its_route(
             "/v1/factory/mcp",
             headers={
                 **source,
-                "X-Omnigent-Session-Id": session_id,
+                "X-Pantheon-Session-Id": session_id,
                 RUNNER_TUNNEL_TOKEN_HEADER: token,
             },
             json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
@@ -1005,7 +1005,7 @@ async def test_the_identity_start_tool_works_like_its_route(
             endpoint,
             headers={
                 **HEADERS,
-                "X-Omnigent-Session-Id": session_id,
+                "X-Pantheon-Session-Id": session_id,
                 **({RUNNER_TUNNEL_TOKEN_HEADER: token} if token else {}),
             },
             json={
@@ -1035,7 +1035,7 @@ async def test_the_identity_start_tool_works_like_its_route(
 async def test_starts_share_a_flight_while_replacement_waits_for_exclusive_use(
     cancel_replacement: bool,
 ) -> None:
-    from omnigent.factory.identity_sessions import _identity_lifecycle_lock
+    from pantheon.factory.identity_sessions import _identity_lifecycle_lock
 
     lifecycle = _identity_lifecycle_lock(uuid.uuid4().hex, uuid.uuid4().hex)
     queued, replacing, finish = asyncio.Event(), asyncio.Event(), asyncio.Event()
@@ -1083,9 +1083,9 @@ def restart_case(client_for: Any, db_uri: str):  # noqa: F811
     from contextlib import asynccontextmanager
     from types import SimpleNamespace
 
-    from omnigent.entities import NewConversationItem
-    from omnigent.server.routes._sessions import orchestration
-    from omnigent.stores.host_store import HostStore
+    from pantheon.entities import NewConversationItem
+    from pantheon.server.routes._sessions import orchestration
+    from pantheon.stores.host_store import HostStore
     from tests.server.helpers import register_test_runner
     from tests.server.integration._session_continuation import _HOST_ID, _RUNNER_ID, bind_to_host
     from tests.server.routes.test_factory_identity_routes import _alice_host
@@ -1220,8 +1220,8 @@ async def test_restart_preserves_work_and_owner_before_archiving(
     restart_case, db_uri: str, asker_level: int
 ) -> None:
     """Editor and Manager asks keep the Lead's owner authority through real Stop/fork."""
-    from omnigent.factory.identity_sessions import _identity_lifecycle_lock
-    from omnigent.host.frames import HostStopRunnerFrame
+    from pantheon.factory.identity_sessions import _identity_lifecycle_lock
+    from pantheon.host.frames import HostStopRunnerFrame
     from tests.server.integration._session_continuation import _RUNNER_ID, message_texts
 
     async with restart_case() as case:
@@ -1306,8 +1306,8 @@ async def test_restart_preserves_work_and_owner_before_archiving(
 
 
 def _configure_managed_project(case: Any, db_uri: str) -> FakeSandboxLauncher:
-    from omnigent.server import managed_hosts
-    from omnigent.server.startup_inputs import ManagedStartupInputs
+    from pantheon.server import managed_hosts
+    from pantheon.server.startup_inputs import ManagedStartupInputs
     from tests.server.test_managed_sandbox_stop_on_archive import _registering_launcher
 
     fake = _registering_launcher(case.app.state.host_store)
@@ -1335,8 +1335,8 @@ async def test_restart_before_managed_role_binds(
 ) -> None:
     from fastapi import HTTPException
 
-    from omnigent.server import managed_hosts
-    from omnigent.server.startup_inputs import (
+    from pantheon.server import managed_hosts
+    from pantheon.server.startup_inputs import (
         STARTUP_LABEL,
         STARTUP_SETTLED_BY_LABEL,
         STARTUP_WITHDRAWN,
@@ -1439,8 +1439,8 @@ async def test_restart_rechecks_authority_and_live_gates(
     restart_case, db_uri: str, when: str, change: str
 ) -> None:
     """Revocation while waiting or stopping must never create a successor."""
-    from omnigent.factory.identity_sessions import _identity_lifecycle_lock
-    from omnigent.server.feature_flags import FeatureFlags
+    from pantheon.factory.identity_sessions import _identity_lifecycle_lock
+    from pantheon.server.feature_flags import FeatureFlags
 
     async with restart_case() as case:
 
@@ -1510,9 +1510,9 @@ async def test_restart_rejects_captured_account_rotation(
     """A Manager's restart pins both its actor generation and the distinct owner's."""
     import jwt
 
-    from omnigent.factory.identity_sessions import _identity_lifecycle_lock
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.server.auth import UnifiedAuthProvider
+    from pantheon.factory.identity_sessions import _identity_lifecycle_lock
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.server.auth import UnifiedAuthProvider
     from tests.server.test_accounts import _make_accounts_config
 
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -1556,8 +1556,8 @@ async def test_restart_distinguishes_live_human_waits(restart_case, state: str) 
     """Live prompts and starting input refuse; stale bookkeeping/provider retry permit recovery."""
     from contextlib import nullcontext
 
-    from omnigent.runtime import pending_elicitations
-    from omnigent.server.routes._sessions.orchestration import _mark_dispatch_in_flight
+    from pantheon.runtime import pending_elicitations
+    from pantheon.server.routes._sessions.orchestration import _mark_dispatch_in_flight
 
     async with restart_case() as case:
         prompt_id = f"restart-{case.source}"
@@ -1629,7 +1629,7 @@ async def test_restart_reports_failure_without_partial_successor(
     import sqlalchemy as sa
     from sqlalchemy.exc import OperationalError
 
-    from omnigent.host.frames import HostRunnerStatusFrame, HostStopRunnerFrame
+    from pantheon.host.frames import HostRunnerStatusFrame, HostStopRunnerFrame
     from tests.server.integration._session_continuation import _RUNNER_ID
 
     host_status = {
@@ -1640,8 +1640,8 @@ async def test_restart_reports_failure_without_partial_successor(
     }.get(failure)
     async with restart_case(unconfirmed_runner_status=host_status) as case:
         if failure == "stalled-start":
-            from omnigent.factory import identity_sessions
-            from omnigent.planes import inprocess
+            from pantheon.factory import identity_sessions
+            from pantheon.planes import inprocess
 
             recovering, release = asyncio.Event(), asyncio.Event()
 
@@ -1758,9 +1758,9 @@ async def test_cancelled_restart_finishes_once(restart_case, db_uri: str, bindin
 
     import sqlalchemy as sa
 
-    from omnigent.factory.identity_sessions import _identity_lifecycle_lock
-    from omnigent.server.routes.sessions import routes_core
-    from omnigent.server.startup_inputs import STARTUP_LABEL
+    from pantheon.factory.identity_sessions import _identity_lifecycle_lock
+    from pantheon.server.routes.sessions import routes_core
+    from pantheon.server.startup_inputs import STARTUP_LABEL
 
     async with restart_case() as case:
         before = routes_core._unattended_work.copy()
@@ -2153,7 +2153,7 @@ def _deliveries(
     app = client._transport.app
     forwarded: list[dict[str, Any]] = []
     runner = _stub_runner(monkeypatch, forwarded)
-    monkeypatch.setattr("omnigent.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
+    monkeypatch.setattr("pantheon.server.routes.sessions._ensure_runner_relay_ready", AsyncMock())
     _session_id, token = _session_of(agent)
     monkeypatch.setattr(app.state, "tunnel_registry", {token_bound_runner_id(token): object()})
     return app, forwarded, runner
@@ -2249,7 +2249,7 @@ async def test_clients_cant_set_or_clear_a_sessions_cap(
     )
     assert seeded.status_code == 400 and "server-internal" in seeded.text
     # The forwarded input caps and the closure a continuation sets are server-owned too.
-    from omnigent.session_level_cap import FORWARDED_INPUT_CAP_LABEL, FORWARDED_INPUTS_CLOSED_LABEL
+    from pantheon.session_level_cap import FORWARDED_INPUT_CAP_LABEL, FORWARDED_INPUTS_CLOSED_LABEL
 
     session_id, _token = _session_of(capped)
     for label in (FORWARDED_INPUT_CAP_LABEL, FORWARDED_INPUTS_CLOSED_LABEL):

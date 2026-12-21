@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.codex_native import app_server as codex_native_app_server
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.harnesses.codex_native import app_server as codex_native_app_server
+from pantheon.harnesses.codex_native.app_server import (
     codex_auto_compact_launch_args,
     codex_model_window_overrides,
 )
@@ -128,8 +128,8 @@ async def test_a_legacy_window_label_without_the_identity_binding_sets_no_codex_
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """A legacy snapshot's copied window never reaches Codex, from a snapshot or a fallback."""
-    from omnigent.runner.native import orchestration
-    from omnigent.stores.conversation_store import (
+    from pantheon.runner.native import orchestration
+    from pantheon.stores.conversation_store import (
         AUTO_COMPACT_WINDOW_LABEL_KEY,
         auto_compact_window_from_labels,
     )
@@ -169,8 +169,8 @@ async def test_a_request_window_reaches_codex_only_for_an_identity_session(
     """An older server forwards a window unchecked; only a trusted identity session takes it."""
     import httpx
 
-    from omnigent.runner.native import orchestration
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.runner.native import orchestration
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
     labels = {PROJECT_IDENTITY_LABEL_KEY: "role-id"} if identity else {}
     snapshot = {

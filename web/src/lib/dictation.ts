@@ -6,7 +6,7 @@
 // owns the microphone stream, an AudioWorklet that downsamples the capture
 // rate to 16 kHz mono s16le, and the WebSocket that streams those frames to
 // the server and receives transcript events back. The wire protocol is
-// documented in omnigent/server/routes/dictation.py; availability is gated
+// documented in pantheon/server/routes/dictation.py; availability is gated
 // by the `dictation_available` capability from GET /v1/info.
 //
 // The WebSocket URL rides the host seam (`resolveWebSocketUrl`) exactly like
@@ -22,7 +22,7 @@ import { resolveWebSocketUrl } from "@/lib/host";
  * Dictation is not host-scoped: any replica transcribes a take. The client's
  * own slice key, added by {@link resolveWebSocketUrl}, spreads takes across
  * replicas instead of piling a tenant onto one replica's concurrent-take cap
- * ({@link DictationBusyError} / `OMNIGENT_DICTATION_MAX_STREAMS`).
+ * ({@link DictationBusyError} / `PANTHEON_DICTATION_MAX_STREAMS`).
  */
 function buildDictationUrl(): string {
   return resolveWebSocketUrl("/v1/dictation/stream");
@@ -85,7 +85,7 @@ export function parseDictationEvent(raw: string): DictationEvent | null {
 // spuriously right when they'd have succeeded:
 // - ready: engine construction loads model weights on the first take, and
 //   the remote-relay path allows the worker 30 s for its own cold load
-//   (_REMOTE_READY_TIMEOUT_S in omnigent/server/dictation.py).
+//   (_REMOTE_READY_TIMEOUT_S in pantheon/server/dictation.py).
 // - stop: the relay waits up to 10 s (_REMOTE_STOP_TIMEOUT_S) for the
 //   worker to flush the tail; resolving earlier would drop the user's
 //   last words even though they were transcribed moments later.
@@ -153,7 +153,7 @@ class Pcm16Downsampler extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor("omnigent-pcm16-downsampler", Pcm16Downsampler);
+registerProcessor("pantheon-pcm16-downsampler", Pcm16Downsampler);
 `;
 
 let cachedWorkletUrl: string | null = null;
@@ -260,7 +260,7 @@ export class DictationSession {
       }
       await audioContext.audioWorklet.addModule(workletUrl());
       const source = audioContext.createMediaStreamSource(mediaStream);
-      const node = new AudioWorkletNode(audioContext, "omnigent-pcm16-downsampler");
+      const node = new AudioWorkletNode(audioContext, "pantheon-pcm16-downsampler");
       // The worklet only renders while it reaches the destination; route
       // it through a muted gain so nothing is audible.
       const mute = audioContext.createGain();

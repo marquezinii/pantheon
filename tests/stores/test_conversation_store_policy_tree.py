@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 from sqlalchemy import event
 
-from omnigent.entities import Conversation
-from omnigent.stores.conversation_store import SpawnTreeUsage
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.entities import Conversation
+from pantheon.stores.conversation_store import SpawnTreeUsage
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 
 def _store(tmp_path: Path, split: bool) -> SqlAlchemyConversationStore:

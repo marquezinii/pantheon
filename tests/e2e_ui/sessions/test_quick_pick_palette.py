@@ -72,8 +72,8 @@ def _palette_server(directory: Path, features: str) -> Iterator[str]:
     with isolated_local_server(
         directory,
         env={
-            "OMNIGENT_FEATURES": features,
-            "OMNIGENT_WEB_UI_DIST": str(_BUILD_OUTPUT),
+            "PANTHEON_FEATURES": features,
+            "PANTHEON_WEB_UI_DIST": str(_BUILD_OUTPUT),
             "PYTHONPATH": server_pythonpath(_REPO_ROOT),
         },
         executable=server_executable(),
@@ -85,7 +85,7 @@ def _palette_server(directory: Path, features: str) -> Iterator[str]:
 
 @pytest.fixture(scope="module")
 def quick_pick_server(built_spa: None, tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
-    """A server with ``OMNIGENT_FEATURES=quick_pick_palette``."""
+    """A server with ``PANTHEON_FEATURES=quick_pick_palette``."""
     compat_version = os.environ.get(COMPAT_SERVER_VERSION_ENV) or "0"
     if compat_server_python() is not None and not meets_min_server_version(
         compat_version, _FLAG_MIN_SERVER_VERSION

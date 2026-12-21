@@ -10,11 +10,11 @@ import type { SignInsPlace } from "./ChromeBrowserCopyFromChrome";
 
 /** Shown when a host predates the setup routes. */
 export const SETUP_NOT_SUPPORTED_TEXT =
-  "This host's Omnigent is too old to set up the browser. Update Omnigent on the host, then try again.";
+  "This host's Pantheon is too old to set up the browser. Update Pantheon on the host, then try again.";
 
 /** Shown when the server predates the setup routes. */
 export const SERVER_SETUP_NOT_SUPPORTED_TEXT =
-  "This server's Omnigent is too old to set up the browser. Update the server, then try again.";
+  "This server's Pantheon is too old to set up the browser. Update the server, then try again.";
 
 /** Steps while setup ends on the deployment's done page. */
 const DONE_PAGE_STEPS = [

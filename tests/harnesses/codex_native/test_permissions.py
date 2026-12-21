@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native.permissions import (
+from pantheon.harnesses.codex_native.permissions import (
     _post_external_elicitation_resolved,
     _request_hook_review,
     parse_codex_hook_review_prompt,
@@ -142,7 +142,7 @@ async def test_verdict_does_not_send_keys_after_terminal_prompt_changes() -> Non
 async def test_rate_limited_review_retries_only_while_prompt_is_present(
     monkeypatch: pytest.MonkeyPatch, stale: bool
 ) -> None:
-    import omnigent.util.http_retry as retry
+    import pantheon.util.http_retry as retry
 
     calls = 0
 
@@ -176,7 +176,7 @@ async def test_rate_limited_review_retries_only_while_prompt_is_present(
 
 
 async def test_rate_limited_resolution_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
-    import omnigent.util.http_retry as retry
+    import pantheon.util.http_retry as retry
 
     calls = 0
 
@@ -199,7 +199,7 @@ async def test_rate_limited_resolution_is_retried(monkeypatch: pytest.MonkeyPatc
 async def test_supervisor_clears_card_after_terminal_resolution(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import omnigent.harnesses.codex_native.permissions as permissions
+    import pantheon.harnesses.codex_native.permissions as permissions
 
     terminal = _Terminal(_HOOK_REVIEW, "Codex is ready")
     client = _Client(_Response({}, content=b""))

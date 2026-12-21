@@ -7,14 +7,14 @@ for component ownership, identity and request diagrams, and the
 
 The **registry** describes approved services. The **gateway** executes selected
 tools with server-held credentials and existing session policies. Both run in
-the Omnigent server. Local machines, remote hosts and sandboxes use the same API.
+the Pantheon server. Local machines, remote hosts and sandboxes use the same API.
 
 ## Authentication and boundaries
 
 All paths below include `/v1`; prepend any deployment base path. Browser requests
-use the existing Omnigent login session. Runners use their existing server
+use the existing Pantheon login session. Runners use their existing server
 authentication and session binding. An upstream provider token is not an
-Omnigent API credential.
+Pantheon API credential.
 
 Catalog/account operations use the authenticated user. Session operations apply
 the existing session permissions. Gateway calls use the authenticated caller
@@ -143,7 +143,7 @@ The list defaults to empty, has a maximum of 40 entries and adds to authored
 tools. Unknown/disallowed IDs fail with 403 before persistence. Invalid IDs fail
 validation (422 for JSON, 400 for multipart); custom-server name collisions return
 409. Selections are stored atomically with the session and its launch overrides in
-existing session labels (`omnigent.mcp_service.<id>`); no agent copy or schema
+existing session labels (`pantheon.mcp_service.<id>`); no agent copy or schema
 migration is required. `1` enables a service, `0` removes an authored default,
 and an absent key leaves authored configuration unchanged. Use the MCP APIs to
 change these reserved labels. Selection does not grant OAuth access. Existing
@@ -156,7 +156,7 @@ at load time; selections never make installed/user/uploaded agents trusted.
 Same-agent forks inherit selections; switching agents drops them.
 
 A capable runner requests `GET /v1/sessions/{session}/agent/contents` with
-`X-Omnigent-MCP-Selection: 1`. The response returns the ordinary bundle plus a
+`X-Pantheon-MCP-Selection: 1`. The response returns the ordinary bundle plus a
 JSON map of selection labels in the same header. The runner applies it after
 loading the bundle, including when the bundle version and cached directory are
 unchanged. Ordinary downloads receive the original bytes without this header.
@@ -215,7 +215,7 @@ and both start with a saved selection:
   `PATCH /v1/scheduled-tasks/{id}` (and the `sys_scheduled_task_*` tools), when
   `GET /v1/info` reports `scheduled_task_mcp_services`. When it is saved, the
   owner must be allowed to use each service and have connected any account it
-  needs. It is stored on the task and stamped as `omnigent.mcp_service.<id>`
+  needs. It is stored on the task and stamped as `pantheon.mcp_service.<id>`
   labels on every session the task creates. `[]` clears it. Changing it makes a
   continue task's next run start a new session, as other session settings do.
   A task that starts each run from a copy of a session replaces the copy's
@@ -230,7 +230,7 @@ and both start with a saved selection:
 
 A sandbox provider that configures MCP servers inside the sandbox at launch,
 instead of through this registry, sets its own
-[`SessionMcpSelection`](../omnigent/server/session_mcp_selection.py) as its
+[`SessionMcpSelection`](../pantheon/server/session_mcp_selection.py) as its
 `ManagedSandboxConfig.mcp_selection`. It validates a list when an owner saves
 it, turns a list into labels, and reads a list back from labels. The server
 uses it only for sessions in that provider's sandboxes: a scheduled task that
@@ -243,13 +243,13 @@ selection accepts.
 ## Gateway requests and policy context
 
 `POST /v1/mcp/{service_id}` is the per-service JSON-RPC endpoint. Use
-`Content-Type: application/json`, normal Omnigent authentication, and the required
-`X-Omnigent-Session-Id` header. This header supplies policy context, not authority:
+`Content-Type: application/json`, normal Pantheon authentication, and the required
+`X-Pantheon-Session-Id` header. This header supplies policy context, not authority:
 the adapter validates session edit access, an active session, the selected service,
 service entitlements and tool allowlists for the authenticated caller. Both this
 endpoint and the legacy session MCP route use that caller's upstream account.
 For policy attribution, a runner additionally presents its existing
-`X-Omnigent-Runner-Tunnel-Token`, bound to the session's runner ID or trusted by
+`X-Pantheon-Runner-Tunnel-Token`, bound to the session's runner ID or trusted by
 the operator's tunnel-token allowlist. Only this proof selects the server-recorded
 turn actor; a caller-supplied actor field or unbound token cannot change identity.
 It does not switch credential owners. Pending approvals bind both policy actor
@@ -260,7 +260,7 @@ written when an event is forwarded; queued messages from different editors can
 overtake attribution. Exact per-turn identity needs a turn-scoped protocol and is
 not implemented. Per-editor upstream credential delegation is also not implemented.
 
-The URL and execution backend are independent of sessions. The **Omnigent policy
+The URL and execution backend are independent of sessions. The **Pantheon policy
 adapter still requires a session**; calls without one return 422. This prototype
 does not expose a sessionless execution path with weaker policy enforcement.
 Delegated runner credentials can access `/v1/mcp`; this does not grant access to
@@ -278,7 +278,7 @@ Example request, with authentication supplied by the existing client:
 ```http
 POST /v1/mcp/tracker
 Content-Type: application/json
-X-Omnigent-Session-Id: <session-id>
+X-Pantheon-Session-Id: <session-id>
 
 {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"read_ticket","arguments":{"ticket_id":"TEST-123"}}}
 ```
@@ -290,7 +290,7 @@ X-Omnigent-Session-Id: <session-id>
 `ProxyMcpManager` reads the selected registry references from the session's loaded
 agent spec, discovers each service, and exposes `service__tool` to the harness.
 It removes that namespace for the per-service wire request. Native Claude still
-adds its relay prefix: `mcp__omnigent__service__tool`. Separate native service names
+adds its relay prefix: `mcp__pantheon__service__tool`. Separate native service names
 could use this same gateway; naming is independent of credential ownership.
 
 `McpPolicyAdapter` wraps the backend with the existing `TOOL_CALL` and `TOOL_RESULT`
@@ -331,15 +331,15 @@ failed upstream call. See the architecture doc for credential-safe diagnostics.
 | External Streamable HTTP MCP gateway | Configure its URL as an approved `McpService` with a supported auth mode and tool allowlist. | Agree which token the gateway accepts and which downstream services it owns. |
 | External registry | Operator exports approved entries to registry YAML, or embedding code constructs `McpRegistryConfig` at startup. | Automated import, ID mapping, synchronization and revocation are not built in. File changes require restart. |
 | Existing hosted catalog and gateway | Keep the deployment's existing UI, selection metadata and routing. OSS registry support is opt-in. | Validate downstream patch/build compatibility. Existing connection labels are not automatically OSS IDs. |
-| Proprietary gateway | Inject `McpGatewayBackend`; the Omnigent policy adapter stays in front. | Implement and test the partner-specific client and identity contract. |
+| Proprietary gateway | Inject `McpGatewayBackend`; the Pantheon policy adapter stays in front. | Implement and test the partner-specific client and identity contract. |
 | Delegated enterprise identity | Existing provider resolvers remain available. | Audience-specific/on-behalf-of token exchange is not implemented. |
 
 ```mermaid
 flowchart LR
   H[Local / remote / sandbox harness]
-  subgraph server[Omnigent server]
+  subgraph server[Pantheon server]
     R[Approved registry snapshot]
-    G[Omnigent MCP policy adapter]
+    G[Pantheon MCP policy adapter]
     C[Credential for the external gateway]
     R --> G
     B --> C
@@ -352,24 +352,24 @@ flowchart LR
   X --> M2[Upstream MCP B]
 ```
 
-The external gateway URL represents a normal approved upstream to Omnigent. That gateway
+The external gateway URL represents a normal approved upstream to Pantheon. That gateway
 owns its downstream routing and credentials. Session context terminates at the
-Omnigent adapter; the external gateway does not have to understand Omnigent
-sessions. Omnigent still applies its session policies. A login token is not forwarded automatically, and `resource` configuration
+Pantheon adapter; the external gateway does not have to understand Pantheon
+sessions. Pantheon still applies its session policies. A login token is not forwarded automatically, and `resource` configuration
 does not implement an on-behalf-of exchange.
 
 ### Existing Python integration points
 
 | Interface / class | Role and status |
 | --- | --- |
-| [`McpService`, `OAuthConfig`, `McpRegistryConfig`](../omnigent/server/mcp_registry.py) | Validated configuration models, suitable for constructing an approved snapshot. |
-| [`McpRegistry(config, store)`](../omnigent/server/mcp_registry.py) | Concrete approved catalog and credential resolver, injected with `create_app(mcp_registry=...)`. No live catalog provider protocol yet. |
-| [`McpGatewayBackend`, `RegistryMcpBackend`](../omnigent/server/mcp_gateway.py) | Importable execution protocol and default HTTP backend; inject with `create_app(mcp_gateway_backend=...)`. |
-| [`McpPolicyAdapter`](../omnigent/server/mcp_policy_adapter.py) | Resolves trusted session context and applies existing policies around either backend. |
-| [`ConnectionHooks`, `create_connection_router`](../omnigent/server/routes/connections_base.py) | Existing provider protocol and shared OAuth route factory. `McpOAuthHooks` implements the MCP flow. |
-| [`AuthProvider`](../omnigent/server/auth.py) | Existing identity abstraction; inject with `create_app(auth_provider=...)`. |
-| [`SessionMcpSelection`, `RegistryMcpSelection`](../omnigent/server/session_mcp_selection.py) | How scheduled-task fires and workers record their MCP services; a sandbox provider sets its own as `ManagedSandboxConfig.mcp_selection`. |
-| [`CredentialStore`](../omnigent/stores/credential_store/sqlalchemy_store.py) | Existing encrypted grant persistence. The resolver owns refresh/exchange, the store owns persistence. |
+| [`McpService`, `OAuthConfig`, `McpRegistryConfig`](../pantheon/server/mcp_registry.py) | Validated configuration models, suitable for constructing an approved snapshot. |
+| [`McpRegistry(config, store)`](../pantheon/server/mcp_registry.py) | Concrete approved catalog and credential resolver, injected with `create_app(mcp_registry=...)`. No live catalog provider protocol yet. |
+| [`McpGatewayBackend`, `RegistryMcpBackend`](../pantheon/server/mcp_gateway.py) | Importable execution protocol and default HTTP backend; inject with `create_app(mcp_gateway_backend=...)`. |
+| [`McpPolicyAdapter`](../pantheon/server/mcp_policy_adapter.py) | Resolves trusted session context and applies existing policies around either backend. |
+| [`ConnectionHooks`, `create_connection_router`](../pantheon/server/routes/connections_base.py) | Existing provider protocol and shared OAuth route factory. `McpOAuthHooks` implements the MCP flow. |
+| [`AuthProvider`](../pantheon/server/auth.py) | Existing identity abstraction; inject with `create_app(auth_provider=...)`. |
+| [`SessionMcpSelection`, `RegistryMcpSelection`](../pantheon/server/session_mcp_selection.py) | How scheduled-task fires and workers record their MCP services; a sandbox provider sets its own as `ManagedSandboxConfig.mcp_selection`. |
+| [`CredentialStore`](../pantheon/stores/credential_store/sqlalchemy_store.py) | Existing encrypted grant persistence. The resolver owns refresh/exchange, the store owns persistence. |
 
 ### Execution extension point
 
@@ -402,7 +402,7 @@ feedback, not a versioned stable SDK.
 
 For a future live registry, the proposed boundary remains a **catalog provider**
 (`list_services`, `get_service` for a trusted user/workspace). That interface is
-not implemented. Session authorization and policy checks stay in Omnigent.
+not implemented. Session authorization and policy checks stay in Pantheon.
 
 Useful feedback: who owns service IDs and entitlements, how revocations propagate,
 which issuer/audience/scopes the gateway accepts, whether calls need end-user

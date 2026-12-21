@@ -42,14 +42,14 @@ const OPTIONAL_TARGET_ACTIONS = new Set([
 // The keys carry a per-process token and the slots are set read-only (see
 // setSlotJs), so ordinary page assignment between the steps can't replace them.
 const SLOT_TOKEN = randomBytes(8).toString("hex");
-const TYPE_TARGET_SLOT = `Symbol.for('omnigent.agentTypeTarget.${SLOT_TOKEN}')`;
-const FOCUS_TARGET_SLOT = `Symbol.for('omnigent.agentFocusTarget.${SLOT_TOKEN}')`;
+const TYPE_TARGET_SLOT = `Symbol.for('pantheon.agentTypeTarget.${SLOT_TOKEN}')`;
+const FOCUS_TARGET_SLOT = `Symbol.for('pantheon.agentFocusTarget.${SLOT_TOKEN}')`;
 // Where scroll_target leaves the container it chose, for scroll_state's polls.
-const SCROLL_BOX_SLOT = `Symbol.for('omnigent.agentScrollBox.${SLOT_TOKEN}')`;
+const SCROLL_BOX_SLOT = `Symbol.for('pantheon.agentScrollBox.${SLOT_TOKEN}')`;
 // Where check_target leaves the box (or its label) it chose, so the later
 // measuring and the state polls read that control, not whatever the selector
 // matches once the click changed the page (\`:not(:checked)\`, a re-order).
-const CHECK_BOX_SLOT = `Symbol.for('omnigent.agentCheckBox.${SLOT_TOKEN}')`;
+const CHECK_BOX_SLOT = `Symbol.for('pantheon.agentCheckBox.${SLOT_TOKEN}')`;
 
 /** In-page: store `valueJs` in `slot` as a read-only property, which the
  *  next step can still delete or replace. */
@@ -128,10 +128,10 @@ function validateActionArgs(action, args) {
   }
 }
 
-/** In-page: stop at the action's deadline (`omnigentLive`, defined by
+/** In-page: stop at the action's deadline (`pantheonLive`, defined by
  *  runActionScript's wrapper; absent in an older app's executor). Called
  *  after page handlers run and before each change that follows them. */
-const LIVE_JS = "if (typeof omnigentLive === 'function') omnigentLive(); ";
+const LIVE_JS = "if (typeof pantheonLive === 'function') pantheonLive(); ";
 
 /** In-page helper describing an element in one short line for error messages. */
 const DESCRIBE_JS =

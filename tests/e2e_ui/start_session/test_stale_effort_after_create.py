@@ -14,7 +14,7 @@ launch picks the override up (the pane greets with "... with medium"; when the
 pane is already up the override arrives as an unrequested ``/effort`` command
 instead). The stays-unset assertion below fails exactly there.
 
-The rig drives the REAL create path end to end: a real ``omnigent host``
+The rig drives the REAL create path end to end: a real ``pantheon host``
 process registers this machine against the spawned server, so the landing
 composer offers the host and the create POST launches a real host-side runner
 and Claude Code terminal. Assertions read the server's session rows and the
@@ -57,18 +57,18 @@ _EFFORT_PILL = '[data-testid="composer-agent-effort-value"]'
 
 @pytest.fixture
 def local_host(live_server: str, tmp_path: Path) -> Iterator[subprocess.Popen[str]]:
-    """A real ``omnigent host`` registering this machine on the live server.
+    """A real ``pantheon host`` registering this machine on the live server.
 
     The landing composer only enables agent selection and session creation
     once a host is online, so the create journey needs one — exactly like a
-    user who ran ``omnigent host`` on their machine.
+    user who ran ``pantheon host`` on their machine.
 
     :param live_server: Spawned server fixture; the host connects to it.
     :param tmp_path: Holds the host's log for post-mortem on boot failure.
     :returns: The running host process (terminated on teardown).
     """
     env = dict(os.environ)
-    env["OMNIGENT_SKIP_ONBOARD"] = "1"
+    env["PANTHEON_SKIP_ONBOARD"] = "1"
     env["PYTHONPATH"] = os.pathsep.join(
         [
             str(_REPO_ROOT),
@@ -83,7 +83,7 @@ def local_host(live_server: str, tmp_path: Path) -> Iterator[subprocess.Popen[st
             [
                 sys.executable,
                 "-m",
-                "omnigent",
+                "pantheon",
                 "host",
                 "--server",
                 live_server,
@@ -98,7 +98,7 @@ def local_host(live_server: str, tmp_path: Path) -> Iterator[subprocess.Popen[st
     while time.time() < deadline:
         if proc.poll() is not None:
             raise RuntimeError(
-                f"omnigent host exited with {proc.returncode}: {log_path.read_text()[-2000:]}"
+                f"pantheon host exited with {proc.returncode}: {log_path.read_text()[-2000:]}"
             )
         resp = httpx.get(f"{live_server}/v1/hosts", timeout=5.0)
         if resp.status_code == 200 and resp.json().get("hosts"):

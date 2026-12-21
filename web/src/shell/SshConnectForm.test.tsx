@@ -13,7 +13,7 @@ function renderForm(result: Record<string, unknown>) {
     kind: "electron",
     connectSshHost: vi.fn().mockResolvedValue(result),
   };
-  (window as unknown as { omnigentDesktop?: Desktop }).omnigentDesktop = desktop;
+  (window as unknown as { pantheonDesktop?: Desktop }).pantheonDesktop = desktop;
   const queryClient = new QueryClient();
   const invalidate = vi.spyOn(queryClient, "invalidateQueries");
   const onConnected = vi.fn();
@@ -34,14 +34,14 @@ function connect(destination: string) {
 
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { omnigentDesktop?: Desktop }).omnigentDesktop;
+  delete (window as unknown as { pantheonDesktop?: Desktop }).pantheonDesktop;
 });
 
 describe("SshConnectForm", () => {
   it("connects the trimmed host and selects it", async () => {
     const { desktop, invalidate, onConnected } = renderForm({
       ok: true,
-      identity: { serverUrl: "https://example.com/omnigent", hostId: "h1" },
+      identity: { serverUrl: "https://example.com/pantheon", hostId: "h1" },
     });
 
     connect("  my-ec2 ");

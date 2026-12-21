@@ -12,8 +12,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.errors import OmnigentError
-from omnigent.host.frames import (
+from pantheon.errors import PantheonError
+from pantheon.host.frames import (
     CAP_CHROME_BROWSER_CONFIG,
     CAP_CHROME_COPY_ALL_SIGN_INS,
     CAP_CHROME_COPY_SIGN_INS,
@@ -39,16 +39,16 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.runner.chrome_browser_profile import ChromeBrowserProfileSetup
-from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
-from omnigent.server.feature_flags import DeploymentGate, Feature, FeatureFlags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes import _host_launch
-from omnigent.server.routes.chrome_browser_setup import create_chrome_browser_setup_router
-from omnigent.server.routes.host_tunnel import create_host_tunnel_router
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.runner.chrome_browser_profile import ChromeBrowserProfileSetup
+from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ
+from pantheon.server.feature_flags import DeploymentGate, Feature, FeatureFlags
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes import _host_launch
+from pantheon.server.routes.chrome_browser_setup import create_chrome_browser_setup_router
+from pantheon.server.routes.host_tunnel import create_host_tunnel_router
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests._helpers.statements import recorded_statements
 from tests.budgets import budget
 from tests.server.integration.test_hosts_api import _HOST_ID, _connect_host, _StubAuthProvider
@@ -101,8 +101,8 @@ def _app(
         prefix="/v1",
     )
 
-    @app.exception_handler(OmnigentError)
-    async def _omnigent_error(_request: Request, exc: OmnigentError) -> JSONResponse:
+    @app.exception_handler(PantheonError)
+    async def _pantheon_error(_request: Request, exc: PantheonError) -> JSONResponse:
         return JSONResponse(status_code=exc.http_status, content={"code": exc.code})
 
     session_id = conversations.create_conversation(host_id=_HOST_ID, workspace="/workspace").id

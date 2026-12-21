@@ -19,7 +19,7 @@ vi.mock("@/lib/nativeBridge", async (importOriginal) => ({
 
 function installBridge(overrides: Record<string, unknown> = {}) {
   const unsubscribe = () => {};
-  (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop = {
+  (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop = {
     browserHasView: vi.fn().mockResolvedValue({ exists: false }),
     onBrowserViewCreated: () => unsubscribe,
     onBrowserHostActiveChanged: () => unsubscribe,
@@ -56,7 +56,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  delete (window as unknown as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as unknown as { pantheonDesktop?: unknown }).pantheonDesktop;
 });
 
 describe("BrowserPane design tools", () => {
@@ -83,7 +83,7 @@ describe("BrowserPane design tools", () => {
   it("closes an open design tool when the retained pane is hidden", async () => {
     const browserDesignTools = vi.fn(async ({ op }: { op: string }) =>
       op === "start"
-        ? { ok: true, session: "open_1", frame: "omnigent-design-tools:open_1" }
+        ? { ok: true, session: "open_1", frame: "pantheon-design-tools:open_1" }
         : { ok: true },
     );
     installBridge({
@@ -104,7 +104,7 @@ describe("BrowserPane design tools", () => {
       act(() => annotate.click());
       await waitFor(() => expect(annotate).toHaveAttribute("aria-pressed", "true"));
       await waitFor(() =>
-        expect(open).toHaveBeenCalledWith("about:blank", "omnigent-design-tools:open_1"),
+        expect(open).toHaveBeenCalledWith("about:blank", "pantheon-design-tools:open_1"),
       );
       expect(browserDesignTools).not.toHaveBeenCalledWith(expect.objectContaining({ op: "stop" }));
       rerender(<BrowserPane conversationId="conv_dt3" active={false} />);

@@ -12,16 +12,16 @@ from sqlalchemy import event
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import SqlFile, SqlProject, current_workspace_id
-from omnigent.errors import OmnigentError
-from omnigent.factory import file_lifecycle
-from omnigent.factory.file_lifecycle import FactoryFileLifecycle, scope
-from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.project_store import FACTORY_CONFIG_KEY
-from omnigent.stores.project_store.sqlalchemy_store import (
+from pantheon.db.db_models import SqlFile, SqlProject, current_workspace_id
+from pantheon.errors import PantheonError
+from pantheon.factory import file_lifecycle
+from pantheon.factory.file_lifecycle import FactoryFileLifecycle, scope
+from pantheon.factory.identity_store import SqlAlchemyProjectIdentityStore
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.project_store import FACTORY_CONFIG_KEY
+from pantheon.stores.project_store.sqlalchemy_store import (
     _CONFIG_MAX_SERIALIZED_LEN,
     SqlAlchemyProjectStore,
     encode_config,
@@ -73,7 +73,7 @@ def test_drain_winning_before_put_cannot_be_followed_by_publication(
     delete = Mock(side_effect=OSError("Compensation unavailable"))
     monkeypatch.setattr(blobs, "put", put)
     monkeypatch.setattr(blobs, "delete", delete)
-    with pytest.raises(OmnigentError, match="being removed"):
+    with pytest.raises(PantheonError, match="being removed"):
         service.publish(project, pending.id, b"notes", blobs)
     put.assert_not_called()
     delete.assert_not_called()
@@ -130,7 +130,7 @@ def test_settings_cannot_reset_deletion_marker_after_lead_cleanup(
     service.mark_project_deleting(project)
     SqlAlchemyProjectIdentityStore(db_uri).delete_project_identities(project)
     settings = SqlAlchemyFactorySettingsStore(db_uri)
-    with pytest.raises(OmnigentError, match="deletion is in progress"):
+    with pytest.raises(PantheonError, match="deletion is in progress"):
         settings.update(project, actor_user_id=FILE_OWNER, changes={"enabled": True})
     with service._read("verify_deletion_marker") as session:
         row = session.get(SqlProject, (current_workspace_id(), project))
@@ -226,7 +226,7 @@ def test_registration_rejects_a_project_deleted_after_authorization(
     service, files, blobs, project = lifecycle
     assert service.drain(project, blobs, max_batches=1, batch_size=1)
     assert SqlAlchemyProjectStore(db_uri).delete(project, user_id=FILE_OWNER)
-    with pytest.raises(OmnigentError, match="Project not found"):
+    with pytest.raises(PantheonError, match="Project not found"):
         register_file(service, project)
     assert files.list(session_id=scope(project, "pending")).data == []
 
@@ -240,7 +240,7 @@ def test_upload_admission_fails_without_waiting_or_writing(lifecycle: Any) -> No
         held += 1
     assert held == (1 if files._engine.dialect.name == "sqlite" else 4)
     try:
-        with pytest.raises(OmnigentError, match="Too many file uploads"):
+        with pytest.raises(PantheonError, match="Too many file uploads"):
             service.publish(project, pending.id, b"notes", blobs)
     finally:
         for _ in range(held):
@@ -269,7 +269,7 @@ def test_deletion_marker_requires_room_without_clobbering_other_metadata(
         row = session.get(SqlProject, (current_workspace_id(), project))
         assert row is not None
         row.config = encode_config(config)
-    with pytest.raises(OmnigentError, match="shorten project defaults"):
+    with pytest.raises(PantheonError, match="shorten project defaults"):
         service.drain(project, blobs, max_batches=1, batch_size=1)
     assert files.get(pending.id).session_id == scope(project)
     assert blobs.get(pending.id) == b"notes"
@@ -343,7 +343,7 @@ def test_blobless_links_use_deletion_fence_and_bounded_project_cleanup(
     service, files, blobs, project = lifecycle
     fields = {
         "filename": "link",
-        "content_type": "application/x.omnigent-link",
+        "content_type": "application/x.pantheon-link",
         "size": 0,
         "metadata": {"factory": {"type": "link", "kind": "upload"}},
         "has_content": False,
@@ -355,7 +355,7 @@ def test_blobless_links_use_deletion_fence_and_bounded_project_cleanup(
 
     monkeypatch.setattr(blobs, "delete", no_delete)
     assert not service.drain(project, blobs, max_batches=1, batch_size=1)
-    with pytest.raises(OmnigentError, match="being removed"):
+    with pytest.raises(PantheonError, match="being removed"):
         service.register(project, **fields)
     assert service.drain(project, blobs, max_batches=2, batch_size=1)
     assert all(files.get(item.id) is None for item in saved)

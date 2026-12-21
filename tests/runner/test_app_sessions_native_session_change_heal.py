@@ -18,17 +18,17 @@ from typing import Any
 
 import pytest
 
-from omnigent.entities.session_resources import SessionResourceView
-from omnigent.harnesses.claude_native import bridge as claude_native_bridge
-from omnigent.harnesses.claude_native.bridge import (
+from pantheon.entities.session_resources import SessionResourceView
+from pantheon.harnesses.claude_native import bridge as claude_native_bridge
+from pantheon.harnesses.claude_native.bridge import (
     _TMUX_FILE,
     bridge_dir_for_conversation_id,
     write_tmux_target,
 )
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.runner import create_runner_app, native_controls
-from omnigent.spec.types import AgentSpec, ExecutorSpec
-from omnigent.terminals import TerminalRegistry
+from pantheon.inner.terminal import TerminalInstance
+from pantheon.runner import create_runner_app, native_controls
+from pantheon.spec.types import AgentSpec, ExecutorSpec
+from pantheon.terminals import TerminalRegistry
 from tests.runner.conftest import (
     _FakeProcessManager,
     _runner_client,
@@ -42,7 +42,7 @@ def _native_spec() -> AgentSpec:
     return AgentSpec(
         spec_version=1,
         name="t",
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "claude-native"}),
     )
 
 
@@ -59,7 +59,7 @@ def _plant_dead_claude_pane(
 
     :returns: The missing socket path advertised to ``inject_slash_command``.
     """
-    missing_sock = tmp_path / "omnigent-terminal-dead" / "tmux.sock"
+    missing_sock = tmp_path / "pantheon-terminal-dead" / "tmux.sock"
     dead = TerminalInstance(
         name="claude",
         session_key="main",
@@ -116,11 +116,11 @@ async def _open_claude_native_session(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_claude_terminal",
+        "pantheon.runner.native.orchestration._auto_create_claude_terminal",
         _stub_auto_create,
     )
     monkeypatch.setattr(
-        "omnigent.runner.native._auto_create_claude_terminal",
+        "pantheon.runner.native._auto_create_claude_terminal",
         _stub_auto_create,
     )
 
@@ -128,10 +128,10 @@ async def _open_claude_native_session(
         return await _stub_auto_create(ctx.session_id, ctx.resource_registry, ctx.publish_event)
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._launch_claude",
+        "pantheon.runner.native.orchestration._launch_claude",
         _stub_launch_claude,
     )
-    monkeypatch.setattr("omnigent.runner.native._launch_claude", _stub_launch_claude)
+    monkeypatch.setattr("pantheon.runner.native._launch_claude", _stub_launch_claude)
     # No ``raising=False``: a renamed constant must fail the test loudly rather
     # than silently leave the real 30s budget in place.
     monkeypatch.setattr(native_controls, "_CLAUDE_PANE_READY_TIMEOUT_S", 0.2)
@@ -274,11 +274,11 @@ async def test_model_change_heals_before_read_model_env(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._auto_create_claude_terminal",
+        "pantheon.runner.native.orchestration._auto_create_claude_terminal",
         _tracking_auto_create,
     )
     monkeypatch.setattr(
-        "omnigent.runner.native._auto_create_claude_terminal",
+        "pantheon.runner.native._auto_create_claude_terminal",
         _tracking_auto_create,
     )
 
@@ -288,10 +288,10 @@ async def test_model_change_heals_before_read_model_env(
         )
 
     monkeypatch.setattr(
-        "omnigent.runner.native.orchestration._launch_claude",
+        "pantheon.runner.native.orchestration._launch_claude",
         _tracking_launch,
     )
-    monkeypatch.setattr("omnigent.runner.native._launch_claude", _tracking_launch)
+    monkeypatch.setattr("pantheon.runner.native._launch_claude", _tracking_launch)
     monkeypatch.setattr(
         claude_native_bridge,
         "read_model_env",
@@ -421,7 +421,7 @@ def _plant_live_claude_pane(
     bridge_dir: Path,
 ) -> TerminalInstance:
     """Register a live Claude pane advertising a socket that exists."""
-    sock = tmp_path / "omnigent-terminal-live" / "tmux.sock"
+    sock = tmp_path / "pantheon-terminal-live" / "tmux.sock"
     sock.parent.mkdir(parents=True, exist_ok=True)
     sock.touch()
     live = TerminalInstance(
@@ -599,13 +599,13 @@ async def test_recreated_pane_is_waited_for_before_injection(
         return await _recreating_auto_create(ctx.session_id, None, None)
 
     for target in (
-        "omnigent.runner.native.orchestration._auto_create_claude_terminal",
-        "omnigent.runner.native._auto_create_claude_terminal",
+        "pantheon.runner.native.orchestration._auto_create_claude_terminal",
+        "pantheon.runner.native._auto_create_claude_terminal",
     ):
         monkeypatch.setattr(target, _recreating_auto_create)
     for target in (
-        "omnigent.runner.native.orchestration._launch_claude",
-        "omnigent.runner.native._launch_claude",
+        "pantheon.runner.native.orchestration._launch_claude",
+        "pantheon.runner.native._launch_claude",
     ):
         monkeypatch.setattr(target, _recreating_launch)
 

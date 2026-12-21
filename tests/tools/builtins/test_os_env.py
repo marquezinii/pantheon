@@ -8,9 +8,9 @@ from typing import cast
 
 import pytest
 
-from omnigent.inner.os_env import OSEnvironment
-from omnigent.tools.base import ToolContext
-from omnigent.tools.builtins.os_env import SysOsReadTool
+from pantheon.inner.os_env import OSEnvironment
+from pantheon.tools.base import ToolContext
+from pantheon.tools.builtins.os_env import SysOsReadTool
 
 
 class _FakeOSEnvironment:
@@ -50,7 +50,7 @@ def test_invoke_error_keeps_unicode_readable_and_surrogates_transport_safe(
     error = RuntimeError("ошибка для recording-\udcff.txt")
     tool = SysOsReadTool(cast(OSEnvironment, _FakeOSEnvironment(error=error)))
 
-    caplog.set_level(logging.CRITICAL + 1, logger="omnigent.tools.builtins.os_env")
+    caplog.set_level(logging.CRITICAL + 1, logger="pantheon.tools.builtins.os_env")
     serialized = tool.invoke(json.dumps({"path": "recording.txt"}), tool_ctx)
 
     assert "ошибка" in serialized

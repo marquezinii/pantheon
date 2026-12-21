@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useIOSNativeKeyboardInset } from "./useIOSNativeKeyboardInset";
 import { useIOSViewportLock } from "./useIOSViewportLock";
 
-const HEIGHT_VAR = "--omnigent-viewport-height";
+const HEIGHT_VAR = "--pantheon-viewport-height";
 let viewport: EventTarget & { height: number; offsetTop: number };
 let nativeViewport: { width: number; height: number } | null;
 let nativeListeners: Set<() => void>;
@@ -38,7 +38,7 @@ beforeEach(() => {
   nativeViewport = { width: 1210, height: 834 };
   nativeListeners = new Set();
   setDocumentScrollEnabled = vi.fn();
-  vi.stubGlobal("omnigentNative", {
+  vi.stubGlobal("pantheonNative", {
     kind: "ios",
     setDocumentScrollEnabled,
     getKeyboardViewport: () => nativeViewport,
@@ -105,7 +105,7 @@ describe("iOS keyboard layout", () => {
   });
 
   it("keeps filtering small visual viewport changes on older shells", () => {
-    vi.stubGlobal("omnigentNative", { kind: "ios" });
+    vi.stubGlobal("pantheonNative", { kind: "ios" });
     const { result } = renderHook(useKeyboardLayout);
     changeKeyboard(779, 834);
     expect(result.current).toBe(0);
@@ -120,7 +120,7 @@ describe("iOS keyboard layout", () => {
   });
 
   it("uses the visual viewport on older shells", () => {
-    vi.stubGlobal("omnigentNative", { kind: "ios" });
+    vi.stubGlobal("pantheonNative", { kind: "ios" });
     const { result } = renderHook(useKeyboardLayout);
     changeKeyboard(464, 834);
     expect(shellHeight()).toBe("464px");
@@ -166,7 +166,7 @@ describe("iOS keyboard layout", () => {
   });
 
   it.each(["electron", "android", undefined])("leaves %s layout alone", (kind) => {
-    vi.stubGlobal("omnigentNative", kind ? { kind } : undefined);
+    vi.stubGlobal("pantheonNative", kind ? { kind } : undefined);
     const { result } = renderHook(useKeyboardLayout);
     changeKeyboard(464, 464);
     expect(shellHeight()).toBe("");

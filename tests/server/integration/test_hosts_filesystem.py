@@ -24,8 +24,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
-from omnigent.errors import OmnigentError
-from omnigent.host.frames import (
+from pantheon.errors import PantheonError
+from pantheon.host.frames import (
     HostHelloFrame,
     HostListDirFrame,
     HostListDirResultFrame,
@@ -36,15 +36,15 @@ from omnigent.host.frames import (
     decode_host_frame,
     encode_host_frame,
 )
-from omnigent.server.host_registry import HostConnection, HostRegistry
-from omnigent.server.routes.host_tunnel import create_host_tunnel_router
-from omnigent.server.routes.hosts import create_hosts_router
-from omnigent.server.routes.skills import create_skills_router
-from omnigent.server.single_flight import PollSingleFlightMiddleware
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.server.host_registry import HostConnection, HostRegistry
+from pantheon.server.routes.host_tunnel import create_host_tunnel_router
+from pantheon.server.routes.hosts import create_hosts_router
+from pantheon.server.routes.skills import create_skills_router
+from pantheon.server.single_flight import PollSingleFlightMiddleware
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.host_store import HostStore
 from tests.server.helpers import websocket_scope as _websocket_scope
 
 # Interim: any test using the ``fs_setup`` mock host tunnel can flake
@@ -101,10 +101,10 @@ def fs_app(
 
     app.include_router(create_skills_router(registry, host_store, conv_store), prefix="/v1")
 
-    @app.exception_handler(OmnigentError)
-    async def _handle_omnigent_error(
+    @app.exception_handler(PantheonError)
+    async def _handle_pantheon_error(
         request: Request,
-        exc: OmnigentError,
+        exc: PantheonError,
     ) -> JSONResponse:
         """Convert application errors to structured JSON responses."""
         return JSONResponse(
@@ -381,7 +381,7 @@ async def test_host_skills_requires_connected_host(
     status: int,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr("omnigent.server.routes._host_launch._deployment_is_sharded", lambda: True)
+    monkeypatch.setattr("pantheon.server.routes._host_launch._deployment_is_sharded", lambda: True)
     app, registry, host_store, _conv_store = fs_app
     if host_state != "missing":
         host_store.upsert_on_connect(_HOST_ID, "test-host", "local")
@@ -543,7 +543,7 @@ async def test_list_filesystem_returns_paginated_entries(
     response (different field names) and the picker would render
     no entries.
     """
-    from omnigent.host.frames import HostListDirEntry
+    from pantheon.host.frames import HostListDirEntry
 
     app, _reg, _comm, replies, _drain = fs_setup
     replies["/Users/corey/projects"] = {
@@ -597,7 +597,7 @@ async def test_list_filesystem_root_forwards_tilde(
     server sent, so a ``~`` key matching a successful response
     proves the forward.
     """
-    from omnigent.host.frames import HostListDirEntry
+    from pantheon.host.frames import HostListDirEntry
 
     app, _reg, _comm, replies, _drain = fs_setup
     replies["~"] = {
@@ -636,7 +636,7 @@ async def test_list_filesystem_tilde_path_forwards_unchanged(
     contract — covering both the empty-path-defaults-to-~ case
     and the explicit-tilde-in-path case.
     """
-    from omnigent.host.frames import HostListDirEntry
+    from pantheon.host.frames import HostListDirEntry
 
     app, _reg, _comm, replies, _drain = fs_setup
     replies["~/projects"] = {
@@ -791,7 +791,7 @@ async def test_list_filesystem_owner_check_blocks_other_users(
     users. This test pins that contract: a host owned by alice,
     accessed with bob's identity → 403.
     """
-    from omnigent.server.auth import AuthProvider
+    from pantheon.server.auth import AuthProvider
 
     _app, _reg, host_store, conv_store = fs_app
     # Re-mount routes with an auth provider that returns the
@@ -866,7 +866,7 @@ async def test_list_filesystem_forwards_pagination_params(
     UI's "next page" / "prev page" buttons would silently always
     return the first page.
     """
-    from omnigent.host.frames import HostListDirEntry
+    from pantheon.host.frames import HostListDirEntry
 
     app, registry, _comm, replies, _drain = fs_setup
 
@@ -952,7 +952,7 @@ async def test_list_filesystem_windows_drive_path_is_not_posixified(
     prepend ``/``, turning ``C:/Users/me/work`` into ``/C:/Users/me/work``
     which does not exist. The picker then fell through to the drive root.
     """
-    from omnigent.host.frames import HostListDirEntry
+    from pantheon.host.frames import HostListDirEntry
 
     app, _reg, _comm, replies, _drain = fs_setup
     replies["C:/Users/alice/work"] = {

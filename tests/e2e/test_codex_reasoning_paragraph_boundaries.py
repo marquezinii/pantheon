@@ -14,7 +14,7 @@ Two user-visible failure modes on a Codex-harness session's reasoning stream:
 
 Both stem from the same missing boundary: Codex's app-server emits each
 reasoning paragraph as a distinct item (``item/reasoning/textDelta`` with a
-new ``itemId``), but ``omnigent/inner/codex_executor.py``'s handler ignores
+new ``itemId``), but ``pantheon/inner/codex_executor.py``'s handler ignores
 ``itemId`` and emits every delta as a bare ``reasoning_text`` chunk — it
 never emits a ``ReasoningChunk(event_type="reasoning_started")`` marker
 when a new reasoning item begins. Downstream (the workflow's
@@ -34,7 +34,7 @@ Journey (user-observable)
 -------------------------
 1. Run a codex agent with a simple custom harness.
 2. Ask a reasoning-heavy prompt ("Can you explain the arch of
-   https://github.com/omnigent-ai/omnigent"), then follow up with
+   https://github.com/marquezinii/pantheon"), then follow up with
    "can you dive into the runner flow a little more?".
 3. Watch the streaming reasoning display:
    - (bug 1) the final words of the first reasoning paragraph are withheld
@@ -50,19 +50,19 @@ from collections.abc import AsyncIterator
 from typing import Any
 from unittest.mock import AsyncMock
 
-from omnigent_client._blocks import ReasoningChunk as ReasoningChunkBlock
-from omnigent_client._events import (
+from pantheon_client._blocks import ReasoningChunk as ReasoningChunkBlock
+from pantheon_client._events import (
     MessageDone,
     ResponseCompleted,
     ResponseCreated,
 )
-from omnigent_client._sse import _parse_event
-from omnigent_client._stream import BlockStream
-from omnigent_client._types import Response
+from pantheon_client._sse import _parse_event
+from pantheon_client._stream import BlockStream
+from pantheon_client._types import Response
 
-from omnigent.inner.codex_executor import _CodexAppServerSession
-from omnigent.inner.executor import Executor, TurnComplete
-from omnigent.runtime.harnesses._executor_adapter import ExecutorAdapter
+from pantheon.inner.codex_executor import _CodexAppServerSession
+from pantheon.inner.executor import Executor, TurnComplete
+from pantheon.runtime.harnesses._executor_adapter import ExecutorAdapter
 
 # The exact reasoning text from the bug report's screenshot.
 _PARA_1 = (
@@ -208,7 +208,7 @@ def _to_client_events(executor_events: list[Any]) -> list[Any]:
     SSE parser — so a regression in either mapping fails these tests too.
 
     :param executor_events: Events yielded by ``run_turn``.
-    :returns: The equivalent ``omnigent_client`` event stream.
+    :returns: The equivalent ``pantheon_client`` event stream.
     """
     adapter = ExecutorAdapter(executor_factory=Executor)
     ctx = _RecordingCtx()

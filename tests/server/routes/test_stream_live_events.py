@@ -12,9 +12,9 @@ from typing import Any
 
 import pytest
 
-from omnigent.runtime import session_stream
-from omnigent.server import presence, shutdown_state
-from omnigent.server.routes.sessions import _stream_live_events
+from pantheon.runtime import session_stream
+from pantheon.server import presence, shutdown_state
+from pantheon.server.routes.sessions import _stream_live_events
 
 pytestmark = pytest.mark.asyncio
 
@@ -134,7 +134,7 @@ async def test_shared_sse_encodings_encode_a_published_event_once_for_all_viewer
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Viewers of one published event share its wire string; another event object encodes anew."""
-    from omnigent.server.routes._sessions import helpers
+    from pantheon.server.routes._sessions import helpers
 
     encoded: list[str] = []
     real_format_sse = helpers._format_sse
@@ -169,7 +169,7 @@ async def test_a_browser_actions_view_without_its_device_is_encoded_once(
 ) -> None:
     """The action is encoded once: viewers who don't own the session share it, and the
     owner's view only swaps in the device."""
-    from omnigent.server.routes._sessions import helpers
+    from pantheon.server.routes._sessions import helpers
 
     encoded: list[str] = []
     real_format_sse = helpers._format_sse
@@ -206,7 +206,7 @@ async def test_a_browser_actions_view_without_its_device_is_encoded_once(
 
 async def test_shared_sse_encodings_stay_within_their_bounds() -> None:
     """Oldest entries go first past either bound; an over-size event is encoded but not kept."""
-    from omnigent.server.routes._sessions import helpers
+    from pantheon.server.routes._sessions import helpers
 
     cache = helpers._SharedSseEncodings(max_entries=2, max_chars=400)
     events = [{"type": "response.output_text.delta", "delta": f"d{i}"} for i in range(3)]

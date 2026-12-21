@@ -10,11 +10,11 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import create_runner_app, pr_resource
-from omnigent.runner import github_resource as github
-from omnigent.runner import github_review_fields as review_fields
-from omnigent.runner import github_review_threads as reviews
-from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+from pantheon.runner import create_runner_app, pr_resource
+from pantheon.runner import github_resource as github
+from pantheon.runner import github_review_fields as review_fields
+from pantheon.runner import github_review_threads as reviews
+from pantheon.runner.session_prs import PullRequestRef, SessionPrRegistry
 from tests.runner.helpers import NullServerClient
 
 PR_URL = "https://github.com/acme/widgets/pull/17"
@@ -249,7 +249,7 @@ def test_upload_attachment_stops_when_the_token_lookup_times_out(
 
 @pytest.fixture
 def tracked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(github, "_pr_token", lambda _root, _reference: None)
     SessionPrRegistry("session").record(
         [PullRequestRef.from_url(PR_URL), PullRequestRef.from_url(GITLAB_MR_URL)],
@@ -671,8 +671,8 @@ async def test_review_pages_use_selected_pr_and_cursor(
         assert threads.status_code == comments.status_code == 200
         thread_data, comment_data = threads.json(), comments.json()
     else:
-        from omnigent.host.connect import HostProcess
-        from omnigent.workspace_fs import WorkspaceReader
+        from pantheon.host.connect import HostProcess
+        from pantheon.workspace_fs import WorkspaceReader
 
         reader = WorkspaceReader(Path(tracked))
         thread_data = HostProcess._dispatch_fs_op(
@@ -1030,7 +1030,7 @@ async def test_new_review_thread_publishes_once_with_canonical_identity(
         assert response.status_code == 200, response.text
         result = response.json()
     else:
-        from omnigent.host.connect import HostProcess
+        from pantheon.host.connect import HostProcess
 
         result = HostProcess._dispatch_fs_write_op(
             tracked, "github_review_thread_create", {**params, "session_id": "session"}

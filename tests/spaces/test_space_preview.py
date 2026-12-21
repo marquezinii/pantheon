@@ -17,11 +17,11 @@ from types import ModuleType
 
 import pytest
 
-from omnigent.spec.skill_sources import framework_skills
-from omnigent.spec.types import AgentSpec, SkillSpec, ToolGroupsConfig
+from pantheon.spec.skill_sources import framework_skills
+from pantheon.spec.types import AgentSpec, SkillSpec, ToolGroupsConfig
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SKILL_DIR = REPO_ROOT / "omnigent" / "resources" / "skills" / "space"
+SKILL_DIR = REPO_ROOT / "pantheon" / "resources" / "skills" / "space"
 SCRIPTS_DIR = SKILL_DIR / "scripts"
 SPACES_WEB = REPO_ROOT / "web" / "src" / "spaces"
 HARNESS = Path(__file__).resolve().parent / "fake_host_harness.cjs"
@@ -93,7 +93,7 @@ def test_extraction_succeeds_on_the_current_web_sources() -> None:
 def test_load_skill_lists_every_hand_written_driver_file() -> None:
     # load_skill lists only root files and references/, scripts/, assets/ (load_skill.py).
     skill = _space_skill()
-    from omnigent.tools.builtins.load_skill import list_skill_resources
+    from pantheon.tools.builtins.load_skill import list_skill_resources
 
     listed = set(list_skill_resources(skill))
     expected = {f"scripts/{name}" for name in HAND_WRITTEN}
@@ -925,14 +925,14 @@ def test_enabled_expectations_fail_on_a_missing_control() -> None:
 # -- Browser lane: containment, skipped only when Chromium is not installed ----------------------
 
 
-BROWSER_TESTS_ENV = "OMNIGENT_TEST_PREVIEW_BROWSER"
+BROWSER_TESTS_ENV = "PANTHEON_TEST_PREVIEW_BROWSER"
 
 
 def test_the_driver_contains_a_space_that_navigates_its_frame_out(tmp_path: Path) -> None:
     """A space that sets its frame's location to a local listener must not reach it, and the run
     fails. Either the parent policy or the request guard may stop it first.
 
-    Opt-in: runs only when OMNIGENT_TEST_PREVIEW_BROWSER=1 (as the Node toolchain check needs its
+    Opt-in: runs only when PANTHEON_TEST_PREVIEW_BROWSER=1 (as the Node toolchain check needs its
     own env vars). It skips when Python Playwright or a Chromium build is missing. The browser
     cache is the user's own, so Playwright's default resolution applies."""
     if os.environ.get(BROWSER_TESTS_ENV) != "1":

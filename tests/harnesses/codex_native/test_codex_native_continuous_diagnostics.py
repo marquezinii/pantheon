@@ -15,15 +15,15 @@ from typing import cast
 
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.harnesses import diagnostics as shared_diagnostics
-from omnigent.harnesses.codex_native import app_server, stderr_diagnostics
-from omnigent.harnesses.codex_native.bridge import (
+from pantheon.debug_logging import record_to_row
+from pantheon.harnesses import diagnostics as shared_diagnostics
+from pantheon.harnesses.codex_native import app_server, stderr_diagnostics
+from pantheon.harnesses.codex_native.bridge import (
     CodexNativeBridgeState,
     write_bridge_state,
 )
-from omnigent.harnesses.codex_native.diagnostics import collect_codex_startup_diagnostics
-from omnigent.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR, RedactingLogFormatter
+from pantheon.harnesses.codex_native.diagnostics import collect_codex_startup_diagnostics
+from pantheon.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR, RedactingLogFormatter
 
 
 class _Output(logging.Handler):
@@ -98,7 +98,7 @@ async def test_exports_startup_runtime_and_eof_with_active_session_attribution(
     output: _Output,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_RUNNER_PRIMARY_SESSION_ID", "parent-session")
+    monkeypatch.setenv("PANTHEON_RUNNER_PRIMARY_SESSION_ID", "parent-session")
     stderr = _reader(server)
     try:
         stderr.feed_data(b"startup request password=synthetic-secret\n")

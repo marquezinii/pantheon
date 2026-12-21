@@ -4,7 +4,7 @@ const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 const { createArcaAutoConnect } = require("../src/arca_autoconnect");
 
-const SERVER = "https://workspace.cloud.databricks.com/ml/omnigents";
+const SERVER = "https://workspace.cloud.databricks.com/ml/pantheons";
 
 /** A controllable startConnect: each call records itself and waits for finish(). */
 function fakeConnects() {
@@ -64,8 +64,8 @@ describe("arca auto-connect", () => {
 
   it("keeps workspace selectors separate when sharing runs, status, and retries", async () => {
     const { auto, runs } = harness();
-    const firstTarget = "https://account.databricks.com/omnigent?o=123";
-    const secondTarget = "https://account.databricks.com/omnigent?o=456";
+    const firstTarget = "https://account.databricks.com/pantheon?o=123";
+    const secondTarget = "https://account.databricks.com/pantheon?o=456";
     const first = auto.ensure(firstTarget);
     assert.equal(auto.inFlight(secondTarget), null);
     const second = auto.ensure(secondTarget);

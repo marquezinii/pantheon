@@ -84,7 +84,7 @@ def test_long_claude_sdk_session_answers_after_runner_restart(
             base_url=stack.base_url,
             trust_env=False,
             timeout=60,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         stack.start_runner(env=runner_env)

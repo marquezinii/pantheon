@@ -14,17 +14,17 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from omnigent.entities import Conversation, ResolvedAccess, SessionPermission
-from omnigent.errors import OmnigentError
-from omnigent.runtime import _globals, set_runner_client, set_runner_router
-from omnigent.server.auth import (
+from pantheon.entities import Conversation, ResolvedAccess, SessionPermission
+from pantheon.errors import PantheonError
+from pantheon.runtime import _globals, set_runner_client, set_runner_router
+from pantheon.server.auth import (
     LEVEL_EDIT,
     LEVEL_OWNER,
     LEVEL_READ,
     RESERVED_USER_PUBLIC,
     UnifiedAuthProvider,
 )
-from omnigent.server.routes.sessions import create_sessions_router
+from pantheon.server.routes.sessions import create_sessions_router
 
 _TERMINALS_PATH = "/v1/sessions/conv_share/resources/terminals"
 
@@ -217,10 +217,10 @@ def app(runner_globals_reset: None, runner_client: _RecordingRunnerClient) -> Fa
 
     application = FastAPI()
 
-    @application.exception_handler(OmnigentError)
-    async def _handle_omnigent_error(
+    @application.exception_handler(PantheonError)
+    async def _handle_pantheon_error(
         request: Request,
-        exc: OmnigentError,
+        exc: PantheonError,
     ) -> JSONResponse:
         del request
         return JSONResponse(

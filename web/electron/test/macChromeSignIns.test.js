@@ -42,7 +42,7 @@ const chromeTime = (unixSeconds) => Math.round((unixSeconds + 11644473600) * 1e6
 
 /** An everyday Chrome root with one profile, "Work", holding `cookies` ([hostKey, name, value, secure]). */
 function everydayChrome(cookies) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-mac-copy-"));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-mac-copy-"));
   fs.mkdirSync(path.join(root, "Profile 1"));
   fs.writeFileSync(
     path.join(root, "Local State"),
@@ -428,7 +428,7 @@ describe("macChromeSignIns copy checks", () => {
     assert.match(result.error, /co\.uk is shared by many sites/);
     assert.equal(read, false);
     // With no everyday Chrome there's nothing to read, for the copy or its preview.
-    const empty = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-mac-nochrome-"));
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-mac-nochrome-"));
     try {
       const copy = await copySignInsToMacChrome({
         domains: ["example.com"],

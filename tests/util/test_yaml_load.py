@@ -1,4 +1,4 @@
-"""Tests for :mod:`omnigent.util.yaml_load`: libyaml parsing with the pure-Python results."""
+"""Tests for :mod:`pantheon.util.yaml_load`: libyaml parsing with the pure-Python results."""
 
 from __future__ import annotations
 
@@ -9,13 +9,13 @@ from pathlib import Path
 import pytest
 import yaml
 
-from omnigent.inner.loader import _OmnigentYamlLoader
-from omnigent.spec.parser import _FRONTMATTER_RE, _ConfigYamlLoader
-from omnigent.util import yaml_load
+from pantheon.inner.loader import _PantheonYamlLoader
+from pantheon.spec.parser import _FRONTMATTER_RE, _ConfigYamlLoader
+from pantheon.util import yaml_load
 
 _REPO = Path(__file__).resolve().parents[2]
-_LOADERS = [yaml.SafeLoader, _ConfigYamlLoader, _OmnigentYamlLoader]
-_LOADER_IDS = ["SafeLoader", "_ConfigYamlLoader", "_OmnigentYamlLoader"]
+_LOADERS = [yaml.SafeLoader, _ConfigYamlLoader, _PantheonYamlLoader]
+_LOADER_IDS = ["SafeLoader", "_ConfigYamlLoader", "_PantheonYamlLoader"]
 
 requires_libyaml = pytest.mark.skipif(
     yaml_load._LibYamlParser is None, reason="PyYAML was built without libyaml"
@@ -52,7 +52,7 @@ def test_examples_parse_the_same_as_the_pure_python_loader(
 
 
 @requires_libyaml
-@pytest.mark.parametrize("loader", [_ConfigYamlLoader, _OmnigentYamlLoader])
+@pytest.mark.parametrize("loader", [_ConfigYamlLoader, _PantheonYamlLoader])
 def test_spec_loaders_keep_their_narrowed_booleans(loader: type[yaml.SafeLoader]) -> None:
     twin = yaml_load._libyaml_twin(loader)
     libyaml_parser = yaml_load._LibYamlParser
@@ -94,9 +94,9 @@ def test_a_file_that_fails_to_parse_is_reread_from_its_start(tmp_path: Path) -> 
     path = tmp_path / "config.yaml"
     path.write_text("name: demo\nprompt: [unclosed\n", encoding="utf-8")
     with open(path) as f, pytest.raises(yaml.YAMLError) as pure:
-        yaml.load(f, Loader=_OmnigentYamlLoader)
+        yaml.load(f, Loader=_PantheonYamlLoader)
     with open(path) as f, pytest.raises(yaml.YAMLError) as fast:
-        yaml_load.load(f, _OmnigentYamlLoader)
+        yaml_load.load(f, _PantheonYamlLoader)
     assert str(fast.value) == str(pure.value)
     assert str(path) in str(fast.value)
 
@@ -173,8 +173,8 @@ def test_a_deeply_nested_document_is_rejected_without_crashing() -> None:
     # Composing natively, libyaml overflowed its stack on this and killed the process.
     script = """
 import threading
-from omnigent.spec.parser import _ConfigYamlLoader
-from omnigent.util import yaml_load
+from pantheon.spec.parser import _ConfigYamlLoader
+from pantheon.util import yaml_load
 
 outcome = []
 

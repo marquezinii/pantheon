@@ -17,14 +17,14 @@ from unittest.mock import MagicMock, Mock
 
 import pytest
 
-from omnigent.inner import _posix_shell_bootstrap as bootstrap
-from omnigent.inner import _posix_shell_request as shell_request
-from omnigent.inner import os_env as os_env_module
-from omnigent.inner._bounded_output import BoundedPipeCapture, CapturedOutput
-from omnigent.inner._posix_shell_request import StandaloneShellRequest
-from omnigent.inner._shell_request import RequestCancelled, ShellRequestResult
-from omnigent.inner.os_env import _HelperProcessClient, _PreparedHelper
-from omnigent.inner.sandbox import SandboxPolicy
+from pantheon.inner import _posix_shell_bootstrap as bootstrap
+from pantheon.inner import _posix_shell_request as shell_request
+from pantheon.inner import os_env as os_env_module
+from pantheon.inner._bounded_output import BoundedPipeCapture, CapturedOutput
+from pantheon.inner._posix_shell_request import StandaloneShellRequest
+from pantheon.inner._shell_request import RequestCancelled, ShellRequestResult
+from pantheon.inner.os_env import _HelperProcessClient, _PreparedHelper
+from pantheon.inner.sandbox import SandboxPolicy
 
 pytestmark = pytest.mark.posix_only
 
@@ -889,7 +889,7 @@ def test_disposable_shell_resources_do_not_borrow_the_warm_helper_state(
             values = request.run.call_args.kwargs
             assert (
                 values["command_env"]["HTTP_PROXY"]
-                == f"http://omnigent:shell-token-{len(owners)}@127.0.0.1:1234"
+                == f"http://pantheon:shell-token-{len(owners)}@127.0.0.1:1234"
             )
             assert values["launcher_env"]["HTTP_PROXY"] == "http://127.0.0.1:1234"
             assert warm._tmpdir.exists() and warm._egress_auth_token == "warm-token"
@@ -906,7 +906,7 @@ def test_disposable_shell_resources_do_not_borrow_the_warm_helper_state(
 async def test_standalone_mode_preserves_special_environment_lifetimes(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: str
 ) -> None:
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     environment = os_env_module.create_os_environment(
         OSEnvSpec(cwd=str(tmp_path), sandbox=OSEnvSandboxSpec(type="none")),

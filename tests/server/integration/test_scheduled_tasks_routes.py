@@ -29,51 +29,51 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.automations_availability import AUTOMATIONS_HEADER
-from omnigent.db.utils import builtin_agent_id
-from omnigent.entities.scheduled_task import ScheduledTaskPolicy
-from omnigent.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME, CODEX_NATIVE_AGENT_NAME
-from omnigent.runner.identity import (
+from pantheon.automations_availability import AUTOMATIONS_HEADER
+from pantheon.db.utils import builtin_agent_id
+from pantheon.entities.scheduled_task import ScheduledTaskPolicy
+from pantheon.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME, CODEX_NATIVE_AGENT_NAME
+from pantheon.runner.identity import (
     ORCHESTRATION_SOURCE_HEADER,
     RUNNER_TUNNEL_TOKEN_HEADER,
     token_bound_runner_id,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ, SharingMode
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-from omnigent.server.routes import scheduled_tasks as scheduled_tasks_routes
-from omnigent.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
-from omnigent.server.routes.sessions import routes_events
-from omnigent.server.scheduled import harness_settings
-from omnigent.server.scheduled.dispatch_scheduler import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ, SharingMode
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+from pantheon.server.routes import scheduled_tasks as scheduled_tasks_routes
+from pantheon.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
+from pantheon.server.routes.sessions import routes_events
+from pantheon.server.scheduled import harness_settings
+from pantheon.server.scheduled.dispatch_scheduler import (
     PersistentTaskScheduler,
     ScheduledTaskDispatchHooks,
 )
-from omnigent.server.scheduled.task_policies import (
+from pantheon.server.scheduled.task_policies import (
     launch_policies,
     resolve_launch_tree,
     sync_task_policies,
 )
-from omnigent.server.scheduled.workflow_automations import (
+from pantheon.server.scheduled.workflow_automations import (
     CONTINUED_SESSION_MESSAGE,
     TASK_SESSION_MESSAGE,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store import (
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store import (
     LOOP_TIMER_LABEL_KEY,
     LOOP_TIMER_SUPERSEDED_LABEL_KEY,
     SCHEDULED_TASK_POLICIES_CLEARED,
     SCHEDULED_TASK_POLICIES_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
     SqlAlchemyScheduledTaskStore,
 )
 from tests._helpers.statements import recorded_statements
@@ -107,9 +107,9 @@ def _stub_host_workspace_validation(monkeypatch: pytest.MonkeyPatch) -> None:
     async def _validate_workspace(**kwargs: object) -> str:
         workspace = kwargs["workspace"]
         if not isinstance(workspace, str) or not workspace.startswith("/"):
-            from omnigent.errors import ErrorCode, OmnigentError
+            from pantheon.errors import ErrorCode, PantheonError
 
-            raise OmnigentError(
+            raise PantheonError(
                 "workspace must be an absolute path starting with /",
                 code=ErrorCode.INVALID_INPUT,
             )
@@ -142,8 +142,8 @@ def _build_app(
     policy_store: bool | None = None,
     sandbox_config: ManagedSandboxDeployment | None = None,
 ) -> FastAPI:
-    from omnigent.server.auth import UnifiedAuthProvider
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.auth import UnifiedAuthProvider
+    from pantheon.stores.host_store import HostStore
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
@@ -170,7 +170,7 @@ def _build_app(
         auth_provider=UnifiedAuthProvider(source="header", local_single_user=local_single_user),
         feature_flags=resolve_feature_flags(
             {
-                "OMNIGENT_FEATURES": (
+                "PANTHEON_FEATURES": (
                     ("automations_v2" if persistent else "-automations_v2")
                     + ("" if automations_feature else ",-automations")
                     + (",one_time_automations" if one_time else "")
@@ -250,8 +250,8 @@ def _register_host(app: FastAPI, host_id: str, owner: str) -> None:
 async def _serve(
     app: FastAPI, mock_llm: ControllableMockClient, tmp_path: Path
 ) -> AsyncIterator[httpx.AsyncClient]:
-    from omnigent.runtime import set_harness_process_manager
-    from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
+    from pantheon.runtime import set_harness_process_manager
+    from pantheon.runtime.harnesses.process_manager import HarnessProcessManager
 
     pm = HarnessProcessManager(tmp_parent=tmp_path / "harness_pm")
     await pm.start()
@@ -333,7 +333,7 @@ async def test_schedule_validation_keeps_requests_responsive(
             return 0
         return 1
 
-    monkeypatch.setattr("omnigent.server.scheduled._bounded_rrule.thread_time", recurrence_clock)
+    monkeypatch.setattr("pantheon.server.scheduled._bounded_rrule.thread_time", recurrence_clock)
     pending = asyncio.create_task(auth_client.request(method, url, json=body, headers=_headers()))
     try:
         assert await asyncio.to_thread(entered.wait, budget(2))
@@ -354,8 +354,8 @@ async def test_create_lists_and_gets(auth_client: httpx.AsyncClient, db_uri: str
     _make_user(db_uri)
     headers = {
         **_headers(),
-        "x-omnigent-automation-source": "ui",
-        "x-omnigent-automation-template": "jira",
+        "x-pantheon-automation-source": "ui",
+        "x-pantheon-automation-template": "jira",
     }
     with capture_debug_rows("server") as rows:
         resp = await auth_client.post(
@@ -430,14 +430,14 @@ async def test_create_lists_and_gets(auth_client: httpx.AsyncClient, db_uri: str
 async def test_route_store_calls_leave_the_event_loop(
     auth_client, auth_app, db_uri, monkeypatch, method, suffix, expected_calls
 ):
-    from omnigent.server.scheduled.run_reconciler import STALE_RUN_MAX_AGE_SECONDS
+    from pantheon.server.scheduled.run_reconciler import STALE_RUN_MAX_AGE_SECONDS
 
     created = await auth_client.post(
         "/v1/scheduled-tasks", json=_create_body(), headers=_headers()
     )
     assert created.status_code == 200, created.text
     task_id = created.json()["id"]
-    auth_app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "workflows"})
+    auth_app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "workflows"})
     conversations = SqlAlchemyConversationStore(db_uri)
     session = conversations.create_conversation(conversation_id=uuid.uuid4().hex)
     _seed_run(
@@ -926,7 +926,7 @@ async def test_agent_made_automation_skip_mode_follows_its_projects_factory(
     from tests.server.routes.test_factory_identity_sessions import HEADERS, _project_with_identity
 
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "automations_v2,factory"}
+        {"PANTHEON_FEATURES": "automations_v2,factory"}
     )
     auth_app.state.one_time_automations_enabled = True
     project_id, _ = await _project_with_identity(auth_client, db_uri, factory_on=factory_on)
@@ -966,7 +966,7 @@ async def test_agent_pauses_a_persons_skip_mode_automation_by_resending_its_mode
     from tests.server.routes.test_factory_identity_sessions import HEADERS, _project_with_identity
 
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "automations_v2,factory"}
+        {"PANTHEON_FEATURES": "automations_v2,factory"}
     )
     auth_app.state.one_time_automations_enabled = True
     project_id, _ = await _project_with_identity(auth_client, db_uri, factory_on=True)
@@ -996,7 +996,7 @@ async def test_an_agent_resending_a_mode_a_person_cleared_conflicts_and_saves_no
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A mode cleared after the agent read the task is not written back by its resend."""
-    from omnigent.server.routes import scheduled_tasks as scheduled_tasks_routes
+    from pantheon.server.routes import scheduled_tasks as scheduled_tasks_routes
     from tests.server.routes.test_factory_identity_sessions import HEADERS
 
     auth_app.state.one_time_automations_enabled = True
@@ -1276,7 +1276,7 @@ async def test_create_managed_sandbox_requires_configured_sandboxes(
 async def test_profile_schedules_are_rejected_before_persistence(
     auth_app, auth_client, db_uri, enabled, managed, operation
 ):
-    from omnigent.server.sandbox_profiles import SandboxProfileCatalog
+    from pantheon.server.sandbox_profiles import SandboxProfileCatalog
 
     _make_user(db_uri)
     deployment = _sandbox_deployment(manages_profiles=managed)
@@ -1285,9 +1285,9 @@ async def test_profile_schedules_are_rejected_before_persistence(
     project_id = None
     if managed == "factory":
         # Guards effective schedule placement; missed because admission checked the default.
-        from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
+        from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
 
-        auth_app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+        auth_app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
         project = SqlAlchemyProjectStore(db_uri).create(
             uuid.uuid4().hex, "Schedule project", "alice@example.com"
         )
@@ -1352,8 +1352,8 @@ async def test_factory_schedule_project_authorization(
     auth_app, auth_client, db_uri, operation, monkeypatch
 ):
     # Guards project privacy; missed because policy ran before ownership authorization.
-    from omnigent.factory.board_scan import BoardScan
-    from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
+    from pantheon.factory.board_scan import BoardScan
+    from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
 
     async def no_board_scan(*_args, **_kwargs):
         return None
@@ -1361,7 +1361,7 @@ async def test_factory_schedule_project_authorization(
     # The background board scan reads every project, which would blur the read count below.
     monkeypatch.setattr(BoardScan, "maybe_scan", no_board_scan)
 
-    auth_app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+    auth_app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
     _make_user(db_uri, "other@example.test")
     projects = SqlAlchemyProjectStore(db_uri)
     foreign = projects.create(uuid.uuid4().hex, "Private project", "other@example.test")
@@ -1422,7 +1422,7 @@ async def test_factory_schedule_project_authorization(
 async def test_profile_schedules_with_a_default_profile_are_saved(auth_app, auth_client, db_uri):
     import dataclasses
 
-    from omnigent.server.sandbox_profiles import SandboxProfileCatalog
+    from pantheon.server.sandbox_profiles import SandboxProfileCatalog
 
     _make_user(db_uri)
     deployment = _sandbox_deployment(manages_profiles=True)
@@ -1642,7 +1642,7 @@ def _one_time_rule_in(hours: int) -> tuple[str, int]:
     """A reminder's one-time rule for whole-minute UTC time *hours* from now."""
     from datetime import UTC, datetime, timedelta
 
-    from omnigent.tools.builtins.scheduled_tasks import reminder_rrule
+    from pantheon.tools.builtins.scheduled_tasks import reminder_rrule
 
     when = (datetime.now(UTC) + timedelta(hours=hours)).replace(second=0, microsecond=0)
     return reminder_rrule(when), int(when.timestamp())
@@ -1681,7 +1681,7 @@ async def test_the_reminder_tools_request_continues_its_session(
 ) -> None:
     from datetime import UTC, datetime
 
-    from omnigent.tools.builtins.scheduled_tasks import reminder_name, reminder_prompt
+    from pantheon.tools.builtins.scheduled_tasks import reminder_name, reminder_prompt
 
     session_id = _owned_session(db_uri)
     rule, fire_at = _one_time_rule_in(hours=2)
@@ -1702,7 +1702,7 @@ async def test_the_reminder_tools_request_continues_its_session(
             "kind": "reminder",
             "first_run_at": fire_at,
         },
-        headers={**_headers(), "x-omnigent-automation-source": "agent"},
+        headers={**_headers(), "x-pantheon-automation-source": "agent"},
     )
     assert resp.status_code == 200, resp.text
     assert resp.json()["kind"] == "reminder"
@@ -1733,7 +1733,7 @@ async def _create_sandbox_reminder(
     :param fields: Fields to add to the request, e.g. ``execution_target``.
     :returns: The reminder's id and its session's.
     """
-    from omnigent.stores.host_store import HostStore
+    from pantheon.stores.host_store import HostStore
 
     HostStore(db_uri).reserve_sandbox_host(
         host_id=_SANDBOX_HOST, name="sandbox", user_id="alice@example.com", provider=provider
@@ -1763,7 +1763,7 @@ async def _create_sandbox_reminder(
 
 
 def _assert_runs_in_the_sandbox(db_uri: str, task_id: str, session_id: str) -> None:
-    from omnigent.server.scheduled.schedule import occurrence_host_id, scheduled_trigger_key
+    from pantheon.server.scheduled.schedule import occurrence_host_id, scheduled_trigger_key
 
     task = SqlAlchemyScheduledTaskStore(db_uri).get(task_id)
     assert task is not None and task.next_run_at is not None
@@ -1797,9 +1797,9 @@ async def test_a_sharded_server_takes_reminders_only_in_sandboxes_keyed_by_their
 ) -> None:
     """The run is claimed by the replica owning the host's id, which only a keyed
     sandbox is sure to connect to."""
-    from omnigent.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
-    from omnigent.server.routes import _host_launch
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.managed_hosts import REQUESTED_HOST_ID_LABEL_KEY
+    from pantheon.server.routes import _host_launch
+    from pantheon.stores.host_store import HostStore
 
     monkeypatch.setattr(_host_launch, "_host_sharded", True)
     auth_app.state.sandbox_config = _sandbox_deployment()
@@ -2019,7 +2019,7 @@ async def test_late_create_refuses_a_one_time_rule_instead_of_moving_it_a_year(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # The store tests cover each schedule outcome; this checks the route's 400.
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     rule, fire_at = _one_time_rule_in(hours=2)
     # The request reaches the store a second after the requested minute, so the
@@ -2213,8 +2213,8 @@ async def test_create_persists_permission_mode(
     session_harness: str | None,
 ) -> None:
     """Save and fire agree on which harness interprets a task's permission mode."""
-    from omnigent.server.scheduled import fire
-    from omnigent.stores.conversation_store import CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY
+    from pantheon.server.scheduled import fire
+    from pantheon.stores.conversation_store import CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY
 
     _make_user(db_uri)
     store = auth_app.state.scheduled_task_store
@@ -2304,7 +2304,7 @@ async def test_create_persists_permission_mode(
         session = conversations.get_conversation(launch.await_args.args[0].id)
         assert session is not None
         assert session.harness_override is None
-        assert session.labels["omnigent.wrapper"] == "claude-code-native-ui"
+        assert session.labels["pantheon.wrapper"] == "claude-code-native-ui"
         assert session.terminal_launch_args == (["--permission-mode", mode] if mode else None)
         assert CODEX_NATIVE_BYPASS_SANDBOX_LABEL_KEY not in session.labels
         assert fire.session_approval_skipping_mode(session) is None
@@ -2340,7 +2340,7 @@ async def test_create_persists_permission_mode(
 
 
 def _mcp_registry(app: FastAPI) -> None:
-    from omnigent.server.mcp_registry import McpRegistry, McpRegistryConfig, McpService
+    from pantheon.server.mcp_registry import McpRegistry, McpRegistryConfig, McpService
 
     app.state.mcp_registry = McpRegistry(
         McpRegistryConfig(
@@ -2484,9 +2484,9 @@ async def test_mcp_services_use_the_selection_of_where_the_task_runs(
 
 class _RejectAll(_ProviderSelection):
     def validate(self, request, services, *, spec, user_id):
-        from omnigent.errors import ErrorCode, OmnigentError
+        from pantheon.errors import ErrorCode, PantheonError
 
-        raise OmnigentError("not offered here", code=ErrorCode.INVALID_INPUT)
+        raise PantheonError("not offered here", code=ErrorCode.INVALID_INPUT)
 
 
 @pytest.mark.parametrize("edit", ["unchanged-services", "new-agent", "new-session-each-run"])
@@ -2495,8 +2495,8 @@ async def test_a_continuing_sandbox_task_is_checked_against_the_sandbox_it_keeps
 ) -> None:
     import dataclasses
 
-    from omnigent.server.scheduled.schedule import continued_sandbox_host_id
-    from omnigent.stores.host_store import HostStore
+    from pantheon.server.scheduled.schedule import continued_sandbox_host_id
+    from pantheon.stores.host_store import HostStore
 
     _make_user(db_uri)
     older = _ProviderSelection()
@@ -2883,8 +2883,8 @@ async def test_create_files_runs_into_an_owned_project(
         )
         assert resp.status_code == 404, resp.text
     # Sharing a Factory board does not authorize attaching the owner's source automation.
-    from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-    from omnigent.factory.share_provider import SqlProjectShareProvider
+    from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+    from pantheon.factory.share_provider import SqlProjectShareProvider
 
     SqlAlchemyFactorySettingsStore(db_uri).update(
         bobs, actor_user_id="bob@example.com", changes={"enabled": True}
@@ -3051,7 +3051,7 @@ async def test_update_switches_the_bound_agent(
     An existing automation must be switchable in place — the alternative is
     recreating it, which loses the task id and its run history.
     """
-    from omnigent.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
+    from pantheon.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 
     _make_user(db_uri)
     created = (
@@ -3084,7 +3084,7 @@ async def test_update_agent_switch_clears_the_old_harnesss_settings(
     so carrying them onto a codex task would break the fire with an unknown
     ``--permission-mode`` / a model its CLI has never heard of.
     """
-    from omnigent.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
+    from pantheon.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 
     _make_user(db_uri)
     created = (
@@ -3126,7 +3126,7 @@ async def test_update_agent_switch_revalidates_workspace_against_the_new_agent(
     boundary check runs against — asserting a 200 alone would pass even if the
     route kept checking the old agent.
     """
-    from omnigent.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
+    from pantheon.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 
     _make_user(db_uri)
     created = (
@@ -3161,7 +3161,7 @@ async def test_update_agent_switch_keeps_settings_resent_in_the_same_patch(
     auth_client: httpx.AsyncClient, db_uri: str
 ) -> None:
     """Settings sent alongside a switch are kept and gated on the NEW agent."""
-    from omnigent.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
+    from pantheon.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 
     _make_user(db_uri)
     created = (
@@ -3188,7 +3188,7 @@ async def test_update_agent_switch_gates_permission_mode_on_the_new_agent(
     auth_client: httpx.AsyncClient, db_uri: str
 ) -> None:
     """A Claude-only mode sent with a switch to codex is rejected, not persisted."""
-    from omnigent.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
+    from pantheon.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 
     _make_user(db_uri)
     created = (
@@ -3244,7 +3244,7 @@ async def test_create_rejects_permission_mode_for_non_claude_agent(
     auth_client: httpx.AsyncClient, db_uri: str
 ) -> None:
     """Claude's permission vocabulary cannot be saved on a Codex agent."""
-    from omnigent.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
+    from pantheon.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 
     _make_user(db_uri)
     resp = await auth_client.post(
@@ -3363,11 +3363,11 @@ async def test_delete_removes_task(
     claimed: bool,
     shared: bool,
 ) -> None:
-    from omnigent.db.db_models import current_workspace_id
-    from omnigent.server.auth import LEVEL_READ
-    from omnigent.server.scheduled.schedule import continued_sandbox_host_id
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY
-    from omnigent.stores.host_store import HostStore
+    from pantheon.db.db_models import current_workspace_id
+    from pantheon.server.auth import LEVEL_READ
+    from pantheon.server.scheduled.schedule import continued_sandbox_host_id
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY
+    from pantheon.stores.host_store import HostStore
 
     _make_user(db_uri)
     created = (
@@ -3380,7 +3380,7 @@ async def test_delete_removes_task(
     permissions.grant_for_scheduled_task("bob@example.com", task_id, LEVEL_READ)
     if claimed:
         task = store.get(task_id)
-        from omnigent.server.scheduled.schedule import next_scheduled_time
+        from pantheon.server.scheduled.schedule import next_scheduled_time
 
         assert store.initialize_next_run_at(task, next_scheduled_time(task, task.created_at))
         task = store.get(task_id)
@@ -3430,7 +3430,7 @@ async def test_delete_removes_task(
     )
     store.update(task_id, session_mode="continue", session_id=session.id)
     auth_client._transport.app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory"}
+        {"PANTHEON_FEATURES": "factory"}
     )
     deleted = await auth_client.delete(
         f"/v1/scheduled-tasks/{task_id}", headers=_agent_headers(db_uri)
@@ -3669,8 +3669,8 @@ async def test_schedule_search_failure_returns_400_and_rolls_back(
     monkeypatch,
     operation,
 ):
-    from omnigent.server.scheduled.rrule import RRuleSearchError
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.server.scheduled.rrule import RRuleSearchError
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     store = auth_app.state.scheduled_task_scheduler._store
     store.configure_dispatch(True)
@@ -3872,7 +3872,7 @@ def _seed_run(db_uri: str, task_id: str, run_id: str, **overrides: object) -> No
     Tests run at the default workspace (no tenant middleware), matching the
     route's read scope.
     """
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -3947,7 +3947,7 @@ async def test_list_runs_returns_history_for_owned_task(
 @pytest.fixture()
 def clean_session_read_state() -> Iterator[None]:
     """Clear the module-level session read-state cache around a test."""
-    from omnigent.server.routes._sessions import helpers
+    from pantheon.server.routes._sessions import helpers
 
     helpers._read_last_seen.clear()
     helpers._read_explicit_unread.clear()
@@ -3970,12 +3970,12 @@ async def test_list_runs_includes_conversation_read_state_fields(
     import time
     import uuid
 
-    from omnigent.runtime import pending_elicitations
-    from omnigent.stores.conversation_store import (
+    from pantheon.runtime import pending_elicitations
+    from pantheon.stores.conversation_store import (
         RUNNER_LIVENESS_TTL_S,
         SCHEDULED_TASK_RUN_LABEL_KEY,
     )
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
     _make_user(db_uri)
     created = (
@@ -3983,7 +3983,7 @@ async def test_list_runs_includes_conversation_read_state_fields(
     ).json()
     task_id = created["id"]
 
-    from omnigent.server.routes._sessions.helpers import _set_read_state
+    from pantheon.server.routes._sessions.helpers import _set_read_state
 
     # Create a real conversation in the store so the batch-fetch can hydrate it.
     conv_store = SqlAlchemyConversationStore(db_uri)
@@ -4153,7 +4153,7 @@ async def test_list_runs_reads_the_local_users_read_state(
     """
     import uuid
 
-    from omnigent.server.routes._sessions.helpers import _set_read_state
+    from pantheon.server.routes._sessions.helpers import _set_read_state
 
     app = _build_app(db_uri, tmp_path, local_single_user=True)
     async with _serve(app, mock_llm, tmp_path) as client:
@@ -4438,7 +4438,7 @@ async def test_list_runs_force_fails_stale_running_run(
     import time
     import uuid
 
-    from omnigent.server.scheduled.run_reconciler import STALE_RUN_MAX_AGE_SECONDS
+    from pantheon.server.scheduled.run_reconciler import STALE_RUN_MAX_AGE_SECONDS
 
     _make_user(db_uri)
     created = (
@@ -4514,7 +4514,7 @@ async def test_list_tasks_force_fails_stale_running_run(
     import time
     import uuid
 
-    from omnigent.server.scheduled.run_reconciler import STALE_RUN_MAX_AGE_SECONDS
+    from pantheon.server.scheduled.run_reconciler import STALE_RUN_MAX_AGE_SECONDS
 
     _make_user(db_uri)
     created = (
@@ -4605,9 +4605,9 @@ def _seed_running_run_for_conv(
     """
     import uuid
 
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -4652,7 +4652,7 @@ def _wait_for_run_status(
     """
     import time
 
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -4689,10 +4689,10 @@ async def test_publish_status_idle_edge_transitions_scheduled_run_to_succeeded(
     """
     import uuid
 
-    from omnigent.server import session_live_state
-    from omnigent.server.routes.sessions import _publish_status, _session_status_cache
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.server import session_live_state
+    from pantheon.server.routes.sessions import _publish_status, _session_status_cache
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -4722,10 +4722,10 @@ async def test_publish_status_idle_after_cache_loss_completes_run(
     """Run completion still works after a restart loses cached session status."""
     import uuid
 
-    from omnigent.server import session_live_state
-    from omnigent.server.routes.sessions import _publish_status, _session_status_cache
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.server import session_live_state
+    from pantheon.server.routes.sessions import _publish_status, _session_status_cache
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -4750,10 +4750,10 @@ async def test_publish_status_idle_after_waiting_completes_run(db_uri: str) -> N
     """An idle that follows ``waiting`` (e.g. Stop while parked) completes the run."""
     import uuid
 
-    from omnigent.server import session_live_state
-    from omnigent.server.routes.sessions import _publish_status, _session_status_cache
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.server import session_live_state
+    from pantheon.server.routes.sessions import _publish_status, _session_status_cache
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -4814,11 +4814,11 @@ async def test_publish_status_failed_edge_transitions_scheduled_run_to_failed(
     """
     import uuid
 
-    from omnigent.server import session_live_state
-    from omnigent.server.routes.sessions import _publish_status, _session_status_cache
-    from omnigent.server.schemas import ErrorDetail
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.server import session_live_state
+    from pantheon.server.routes.sessions import _publish_status, _session_status_cache
+    from pantheon.server.schemas import ErrorDetail
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -4930,7 +4930,7 @@ async def test_run_now_triggers_and_records_a_run(
     import time
     import uuid
 
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
 
@@ -5077,8 +5077,8 @@ async def test_run_now_checks_external_owner_and_updates_timer(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlUser
-    from omnigent.db.utils import get_or_create_engine
+    from pantheon.db.db_models import SqlUser
+    from pantheon.db.utils import get_or_create_engine
     from tests._helpers.polling import poll_until_async
 
     engine = get_or_create_engine(db_uri)
@@ -5284,7 +5284,7 @@ def _owned_session(
     db_uri: str, owner: str = "alice@example.com", *, archived: bool = False, **fields: object
 ) -> str:
     """A top-level session on the test host, with an owner grant for *owner*."""
-    from omnigent.server.auth import LEVEL_OWNER
+    from pantheon.server.auth import LEVEL_OWNER
 
     conversations = SqlAlchemyConversationStore(db_uri)
     values: dict[str, object] = {
@@ -5389,7 +5389,7 @@ async def test_create_can_continue_a_session_the_owner_picked(
     SqlAlchemyConversationStore(db_uri).set_conversation_project(
         headers[ORCHESTRATION_SOURCE_HEADER], project
     )
-    auth_app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+    auth_app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
 
     resp = await auth_client.post(
         "/v1/scheduled-tasks",
@@ -5434,7 +5434,7 @@ async def test_create_can_continue_a_session_the_owner_picked(
     # A session that skips approval takes a task without a mode, which wakes it in that
     # mode, or one selecting such a mode; a task asking for approval is refused.
     bypassing = _owned_session(
-        db_uri, labels={"omnigent.claude_native.permission_mode": "bypassPermissions"}
+        db_uri, labels={"pantheon.claude_native.permission_mode": "bypassPermissions"}
     )
     for permission_mode, status in ((None, 200), ("auto", 400), ("bypassPermissions", 200)):
         picked = await auth_client.post(
@@ -5483,7 +5483,7 @@ async def test_a_picked_session_must_run_the_saved_mcp_services(
     # Continuing reuses the session as it is, so a run could not add services to it.
     _mcp_registry(auth_app)
     plain = _owned_session(db_uri)
-    with_github = _owned_session(db_uri, labels={"omnigent.mcp_service.github": "1"})
+    with_github = _owned_session(db_uri, labels={"pantheon.mcp_service.github": "1"})
     for session_id, services, status in (
         (plain, ["github"], 400),
         (with_github, ["github", "linear"], 400),
@@ -5571,7 +5571,7 @@ def _session_with_history(
     reply, and waits on its tool call. With ``finished=False`` the session holds
     only the first turn's message, with no reply yet.
     """
-    from omnigent.entities import FunctionCallData, NewConversationItem
+    from pantheon.entities import FunctionCallData, NewConversationItem
 
     session_id = _owned_session(db_uri, owner, **fields)
     items = [_message("user", "resp_1", "summarize the alerts")]
@@ -5593,7 +5593,7 @@ def _session_with_history(
 
 
 def _message(role: str, response_id: str, text: str) -> Any:
-    from omnigent.entities import MessageData, NewConversationItem
+    from pantheon.entities import MessageData, NewConversationItem
 
     part = "input_text" if role == "user" else "output_text"
     return NewConversationItem(
@@ -5633,10 +5633,10 @@ async def test_source_copy_takes_the_browser_tools_mode_from_the_create_request(
     source_id = _session_with_history(db_uri)
     store = SqlAlchemyConversationStore(db_uri)
     if source_mode is not None:
-        store.set_labels(source_id, {"omnigent.browser_agent_tools": source_mode})
+        store.set_labels(source_id, {"pantheon.browser_agent_tools": source_mode})
     headers = _headers()
     if header is not None:
-        headers["X-Omnigent-Browser-Agent-Tools"] = header
+        headers["X-Pantheon-Browser-Agent-Tools"] = header
 
     resp = await auth_client.post(
         "/v1/scheduled-tasks", json=_create_body(source_session_id=source_id), headers=headers
@@ -5645,7 +5645,7 @@ async def test_source_copy_takes_the_browser_tools_mode_from_the_create_request(
     assert resp.status_code == 200, resp.text
     source_copy = store.get_conversation(resp.json()["source_session_id"])
     assert source_copy is not None
-    assert source_copy.labels.get("omnigent.browser_agent_tools") == expected
+    assert source_copy.labels.get("pantheon.browser_agent_tools") == expected
 
 
 @pytest.mark.parametrize(
@@ -5669,10 +5669,10 @@ async def test_create_from_a_session_copies_it_for_the_runs(
     source_harness: str,
     source_mode: str | None,
 ) -> None:
-    from omnigent.factory.role_launch import role_permission_args
-    from omnigent.native.native_coding_agents import native_coding_agent_for_harness
-    from omnigent.server.auth import LEVEL_OWNER
-    from omnigent.stores.conversation_store import (
+    from pantheon.factory.role_launch import role_permission_args
+    from pantheon.native.native_coding_agents import native_coding_agent_for_harness
+    from pantheon.server.auth import LEVEL_OWNER
+    from pantheon.stores.conversation_store import (
         ROLE_APPROVAL_REQUIRED_LABEL_KEY,
         SCHEDULED_TASK_SOURCE_LABEL_KEY,
     )
@@ -5744,7 +5744,7 @@ async def test_create_from_a_session_copies_it_for_the_runs(
 async def test_a_running_sessions_newest_reply_stays_out_of_the_copy(
     auth_client: httpx.AsyncClient, db_uri: str, live_status: str, last_copied: str
 ) -> None:
-    from omnigent.entities import FunctionCallOutputData, NewConversationItem
+    from pantheon.entities import FunctionCallOutputData, NewConversationItem
 
     source_id = _session_with_history(db_uri)
     store = SqlAlchemyConversationStore(db_uri)
@@ -6035,7 +6035,7 @@ async def test_an_agent_switch_rewrites_a_continued_workflow_prompt_only_for_a_n
 ) -> None:
     """Saved before workflows needed new sessions, the task keeps running as long as an
     agent switch leaves its prompt as it is."""
-    from omnigent.native.native_coding_agents import PI_NATIVE_AGENT_NAME
+    from pantheon.native.native_coding_agents import PI_NATIVE_AGENT_NAME
 
     prompt = f"  {workflow_prompt}\n"
     task = SqlAlchemyScheduledTaskStore(db_uri).create(
@@ -6315,7 +6315,7 @@ async def test_a_run_message_inside_other_text_keeps_it(
 ) -> None:
     """The server rewrites only a bare run message, so it never drops a header around one."""
     client = workflows_client
-    prompt = f"<!-- omnigent-trigger v1 {{}} -->\n{workflow_prompt}"
+    prompt = f"<!-- pantheon-trigger v1 {{}} -->\n{workflow_prompt}"
     task = SqlAlchemyScheduledTaskStore(db_uri).create(
         scheduled_task_id=uuid.uuid4().hex,
         user_id="alice@example.com",
@@ -6550,8 +6550,8 @@ async def test_an_agent_switch_read_before_a_concurrent_attach_conflicts(
 async def test_the_copy_carries_history_for_its_own_agent_not_the_tasks(
     auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.scheduled import source_session
-    from omnigent.stores.conversation_store import FORK_CARRY_HISTORY_LABEL_KEY
+    from pantheon.server.scheduled import source_session
+    from pantheon.stores.conversation_store import FORK_CARRY_HISTORY_LABEL_KEY
 
     claude = builtin_agent_id(CLAUDE_NATIVE_AGENT_NAME)
     # Only the session's agent rebuilds a copied transcript; the task's doesn't.
@@ -6581,8 +6581,8 @@ async def test_the_copy_carries_history_for_its_own_agent_not_the_tasks(
 async def test_runs_need_an_agent_that_can_open_the_sessions_file_attachments(
     auth_client: httpx.AsyncClient, db_uri: str, codex_hint: bool
 ) -> None:
-    from omnigent.entities import MessageData, NewConversationItem
-    from omnigent.native.native_coding_agents import CURSOR_NATIVE_AGENT_NAME, PI_NATIVE_AGENT_NAME
+    from pantheon.entities import MessageData, NewConversationItem
+    from pantheon.native.native_coding_agents import CURSOR_NATIVE_AGENT_NAME, PI_NATIVE_AGENT_NAME
 
     source_id = _owned_session(db_uri)
     stored = SqlAlchemyFileStore(db_uri).create(
@@ -6664,8 +6664,8 @@ async def test_a_failed_create_deletes_the_copy_with_its_file_rows(
     monkeypatch: pytest.MonkeyPatch,
     source_drops_its_file: bool,
 ) -> None:
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.server.scheduled import source_session
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.server.scheduled import source_session
 
     source_id = _session_with_history(db_uri)
     files = SqlAlchemyFileStore(db_uri)
@@ -6682,7 +6682,7 @@ async def test_a_failed_create_deletes_the_copy_with_its_file_rows(
         if source_drops_its_file:
             # The copy then holds the blob's last row, and the blob won't delete.
             files.delete_all_for_session(source_id)
-        raise OmnigentError("store unavailable", code=ErrorCode.INVALID_INPUT)
+        raise PantheonError("store unavailable", code=ErrorCode.INVALID_INPUT)
 
     def _failing_blob_delete(self: Any, key: str) -> None:
         raise OSError("storage unavailable")
@@ -6714,8 +6714,8 @@ async def test_create_saves_the_store_allocated_id_and_releases_an_unsaved_one(
 ) -> None:
     import threading
 
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_SOURCE_LABEL_KEY
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_SOURCE_LABEL_KEY
 
     # A deployment's own ID, in the UUID form the SQL store's columns hold.
     allocated = uuid.uuid5(uuid.NAMESPACE_URL, "https://example.com/automations/1").hex
@@ -6735,7 +6735,7 @@ async def test_create_saves_the_store_allocated_id_and_releases_an_unsaved_one(
         raise RuntimeError("release unavailable")
 
     def _failing_create(*args: Any, **kwargs: Any) -> None:
-        raise OmnigentError("store unavailable", code=ErrorCode.INVALID_INPUT)
+        raise PantheonError("store unavailable", code=ErrorCode.INVALID_INPUT)
 
     monkeypatch.setattr(SqlAlchemyScheduledTaskStore, "allocate_scheduled_task_id", _allocate)
     monkeypatch.setattr(SqlAlchemyScheduledTaskStore, "release_scheduled_task_id", _release)
@@ -6871,7 +6871,7 @@ async def test_a_cancelled_create_deletes_the_copy_once_its_writes_settle(
 ) -> None:
     import threading
 
-    from omnigent.server.scheduled import source_session
+    from pantheon.server.scheduled import source_session
 
     source_id = _session_with_history(db_uri)
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -6932,7 +6932,7 @@ async def test_a_copy_takes_only_attachments_the_deployment_accepts(
     conversations = SqlAlchemyConversationStore(db_uri)
     before = {conv.id for conv in conversations.list_conversations(limit=100).data}
     monkeypatch.setattr(
-        "omnigent.server.server_config.load_server_config",
+        "pantheon.server.server_config.load_server_config",
         lambda: {"filesystem_attachment_denied_extensions": ["zip"]},
     )
 
@@ -6949,7 +6949,7 @@ async def test_a_copy_takes_only_attachments_the_deployment_accepts(
 async def test_deleting_the_automation_keeps_its_copy_as_an_ordinary_session(
     auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch, failing: str
 ) -> None:
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_SOURCE_LABEL_KEY
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_SOURCE_LABEL_KEY
 
     source_id = _session_with_history(db_uri, title="Daily alerts")
     created = (
@@ -7002,7 +7002,7 @@ async def test_cancelling_a_delete_waiting_for_the_registration_lock_keeps_the_l
     session's automation label, so a cancellation while a concurrent mutation
     holds the lock leaves the automation and its source exactly as they were.
     """
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_SOURCE_LABEL_KEY
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_SOURCE_LABEL_KEY
 
     source_id = _session_with_history(db_uri, title="Daily alerts")
     created = (
@@ -7059,7 +7059,7 @@ async def test_a_patch_that_picks_a_session_takes_no_agent_copy(
     auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A picked session keeps the agent it runs, so switching to it copies nothing."""
-    from omnigent.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
+    from pantheon.native.native_coding_agents import CODEX_NATIVE_AGENT_NAME
 
     created = (
         await auth_client.post(
@@ -7662,9 +7662,9 @@ async def test_grant_stores_the_canonical_id_and_tolerates_a_name_lookup_failure
 async def test_revoke_removes_the_grant_under_the_spelling_the_store_holds(
     auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch, refusal: str
 ) -> None:
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
-    from omnigent.server.routes import scheduled_task_permissions
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ
+    from pantheon.server.routes import scheduled_task_permissions
 
     refused: set[str] = set()
 
@@ -7675,7 +7675,7 @@ async def test_revoke_removes_the_grant_under_the_spelling_the_store_holds(
             if refusal == "unavailable":
                 raise RuntimeError("directory unavailable")
             code = ErrorCode.INVALID_INPUT if refusal == "invalid_input" else ErrorCode.FORBIDDEN
-            raise OmnigentError("No such principal", code=code)
+            raise PantheonError("No such principal", code=code)
         return [(user_id.lower(), level) for user_id, level in grants]
 
     monkeypatch.setattr(SqlAlchemyPermissionStore, "validate_grants", canonical)
@@ -7829,19 +7829,19 @@ def _agent_headers(db_uri: str) -> dict[str, str]:
 async def test_retained_automation_target_is_checked_before_and_during_update(
     auth_app, auth_client, db_uri, monkeypatch, denial
 ):
-    from omnigent.errors import ErrorCode, OmnigentError
+    from pantheon.errors import ErrorCode, PantheonError
 
     target = _owned_session(db_uri)
     task_id = await _create_task(auth_client, session_mode="continue", session_id=target)
     url = f"/v1/scheduled-tasks/{task_id}"
     before = (await auth_client.get(url, headers=_headers())).json()
-    auth_app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+    auth_app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
     checked = []
 
     def require(connection, session_id, operation="change"):
         checked.append(session_id)
         if denial == "snapshot" or len(checked) > 1:
-            raise OmnigentError("Session scope denied", code=ErrorCode.NOT_FOUND)
+            raise PantheonError("Session scope denied", code=ErrorCode.NOT_FOUND)
 
     monkeypatch.setattr(auth_app.state.agent_session_scope, "require", require)
     response = await auth_client.patch(
@@ -7872,7 +7872,7 @@ async def test_deleting_an_automation_checks_its_locked_target(
     replacement = _owned_session(db_uri, project_id=other_project)
     task_id = await _create_task(auth_client, session_mode="continue", session_id=target)
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,automations_v2"}
+        {"PANTHEON_FEATURES": "factory,automations_v2"}
     )
     store = auth_app.state.scheduled_task_store
     delete = store.delete
@@ -7922,7 +7922,7 @@ async def test_scoped_agents_cannot_schedule_new_session_automations(
     trigger = AsyncMock()
     monkeypatch.setattr(auth_app.state.scheduled_task_scheduler, "run_now", trigger)
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,automations_v2"}
+        {"PANTHEON_FEATURES": "factory,automations_v2"}
     )
     if operation == "create":
         response = await auth_client.post(
@@ -7948,7 +7948,7 @@ async def test_scoped_agents_cannot_schedule_new_session_automations(
 
 def _turn_factory_on(db_uri: str, project_id: str) -> None:
     """Enable Factory on a project, which also inserts its Lead, so the project is active."""
-    from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
+    from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
 
     SqlAlchemyFactorySettingsStore(db_uri).update(
         project_id, actor_user_id="alice@example.com", changes={"enabled": True}
@@ -7968,7 +7968,7 @@ async def test_a_manager_agent_creates_a_recurring_automation_in_its_project(
     )
     target = _owned_session(db_uri, project_id=project_id)
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,automations_v2"}
+        {"PANTHEON_FEATURES": "factory,automations_v2"}
     )
     created = await auth_client.post(
         "/v1/scheduled-tasks",
@@ -7997,7 +7997,7 @@ async def test_a_manager_agents_event_trigger_stays_in_its_project(auth_app, aut
     )
     target = _owned_session(db_uri, project_id=project_id)
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,automations_v2,session_triggers"}
+        {"PANTHEON_FEATURES": "factory,automations_v2,session_triggers"}
     )
     auth_app.state.scheduled_task_dispatch_enabled = True
 
@@ -8008,7 +8008,7 @@ async def test_a_manager_agents_event_trigger_stays_in_its_project(auth_app, aut
             project_id=project_id,
             host_id=None,
             workspace=None,
-            trigger_config={"provider": "omnigent", "events": ["turn.failed"], **trigger},
+            trigger_config={"provider": "pantheon", "events": ["turn.failed"], **trigger},
         )
         created.pop("rrule")
         return created
@@ -8027,7 +8027,7 @@ async def test_a_manager_agents_event_trigger_stays_in_its_project(auth_app, aut
     # Widening it by an edit is refused too.
     widened = await auth_client.patch(
         f"/v1/scheduled-tasks/{created.json()['id']}",
-        json={"trigger_config": {"provider": "omnigent", "events": ["turn.failed"]}},
+        json={"trigger_config": {"provider": "pantheon", "events": ["turn.failed"]}},
         headers=headers,
     )
     assert widened.status_code == 403, widened.text
@@ -8050,7 +8050,7 @@ async def test_a_manager_agent_cannot_widen_its_subscription_past_its_project(
         RUNNER_TUNNEL_TOKEN_HEADER: token,
     }
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,automations_v2,session_triggers"}
+        {"PANTHEON_FEATURES": "factory,automations_v2,session_triggers"}
     )
     auth_app.state.scheduled_task_dispatch_enabled = True
     body = _create_body(
@@ -8060,7 +8060,7 @@ async def test_a_manager_agent_cannot_widen_its_subscription_past_its_project(
         host_id=None,
         workspace=None,
         trigger_config={
-            "provider": "omnigent",
+            "provider": "pantheon",
             "events": ["turn.failed"],
             "project_ids": [project_id],
         },
@@ -8092,7 +8092,7 @@ async def test_a_manager_agent_edits_a_recurring_automation_in_its_project(
         auth_client, session_mode="continue", session_id=target, host_id=None, workspace=None
     )
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,automations_v2"}
+        {"PANTHEON_FEATURES": "factory,automations_v2"}
     )
     edited = await auth_client.patch(
         f"/v1/scheduled-tasks/{task_id}", json={"rrule": "FREQ=HOURLY"}, headers=headers
@@ -8115,7 +8115,7 @@ async def test_an_editor_agent_is_refused_recurring_rules_but_keeps_one_time_one
     conversations.set_labels(source, {_TURN_LEVEL_CAP_LABEL: str(LEVEL_EDIT)})
     target = _owned_session(db_uri, project_id=project_id)
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,automations_v2"}
+        {"PANTHEON_FEATURES": "factory,automations_v2"}
     )
     body = _create_body(
         session_mode="continue",
@@ -8156,7 +8156,7 @@ async def test_a_runner_token_alone_cannot_borrow_a_manager_session_for_recurrin
     conversations.set_labels(capped.id, {_TURN_LEVEL_CAP_LABEL: str(LEVEL_EDIT)})
     target = _owned_session(db_uri, project_id=project_id)
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,automations_v2"}
+        {"PANTHEON_FEATURES": "factory,automations_v2"}
     )
     resp = await auth_client.post(
         "/v1/scheduled-tasks",
@@ -8188,7 +8188,7 @@ async def test_manual_agent_runs_preserve_the_authorized_target(
     replacement = _owned_session(db_uri)
     task_id = await _create_task(auth_client, session_mode="continue", session_id=target)
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "factory,automations_v2"}
+        {"PANTHEON_FEATURES": "factory,automations_v2"}
     )
     scheduler = auth_app.state.scheduled_task_scheduler
     store = auth_app.state.scheduled_task_store
@@ -8261,8 +8261,8 @@ async def test_a_grant_made_during_an_agents_retarget_still_refuses_it(
     db_uri: str,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.server.auth import LEVEL_READ
-    from omnigent.server.routes.scheduled_task_permissions import has_scheduled_task_grants
+    from pantheon.server.auth import LEVEL_READ
+    from pantheon.server.routes.scheduled_task_permissions import has_scheduled_task_grants
 
     task_id = await _create_task(auth_client)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -8302,7 +8302,7 @@ async def test_a_grant_shares_the_session_an_agent_moved_the_automation_to(
 ) -> None:
     import threading
 
-    from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
+    from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ
 
     first, second = _owned_session(db_uri), _owned_session(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -8394,7 +8394,7 @@ async def test_sharing_is_advertised_and_served_together(
     store_supports: bool,
     sharing: bool,
 ) -> None:
-    from omnigent.stores.permission_store import PermissionStore
+    from pantheon.stores.permission_store import PermissionStore
 
     if not store_supports:
         monkeypatch.setattr(
@@ -8467,14 +8467,14 @@ async def test_an_automation_its_store_cannot_share_is_reported_and_refused(
     # Sharing off is the reason given, as in the web app.
     auth_app.state.sharing_mode = lambda: SharingMode.OFF
     off = await _share(auth_client, legacy_id, "bob@example.com")
-    assert off.json()["error"]["message"] == "Sharing has been disabled for this Omnigent server."
+    assert off.json()["error"]["message"] == "Sharing has been disabled for this Pantheon server."
 
 
 async def test_owners_still_remove_grants_after_automations_v2_is_turned_off(
     auth_app: FastAPI, auth_client: httpx.AsyncClient, db_uri: str
 ) -> None:
-    from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
-    from omnigent.server.scheduled.run_sharing import sync_continued_session
+    from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ
+    from pantheon.server.scheduled.run_sharing import sync_continued_session
 
     # This server runs without automations_v2; the grant was made while it was on.
     session_id = _owned_session(db_uri)
@@ -8516,7 +8516,7 @@ async def test_owners_still_remove_grants_after_automations_v2_is_turned_off(
 async def test_grant_changes_reach_a_continued_session_at_once(
     auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
+    from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ
 
     session_id = _owned_session(db_uri)
     permissions = SqlAlchemyPermissionStore(db_uri)
@@ -8556,8 +8556,8 @@ async def test_grant_changes_reach_a_continued_session_at_once(
 
 def _record_first_session(db_uri: str, task: Any, grantee: str) -> str:
     """Do what a continue automation's first run does: record its new session, then share it."""
-    from omnigent.server.auth import LEVEL_READ
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY
+    from pantheon.server.auth import LEVEL_READ
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY
 
     session_id = _owned_session(db_uri, labels={SCHEDULED_TASK_ORIGIN_LABEL_KEY: task.id})
     schedules = SqlAlchemyScheduledTaskStore(db_uri)
@@ -8596,7 +8596,7 @@ async def test_revoke_observes_a_session_adopted_after_task_load(
     monkeypatch: pytest.MonkeyPatch,
     recorded: str,
 ) -> None:
-    from omnigent.server.auth import LEVEL_OWNER
+    from pantheon.server.auth import LEVEL_OWNER
 
     task_id = await _create_task(auth_client, session_mode="continue")
     assert (await _share(auth_client, task_id, "bob@example.com")).status_code == 200
@@ -8660,7 +8660,7 @@ async def test_a_revoke_that_cannot_reach_the_session_keeps_the_grant_for_a_retr
     monkeypatch: pytest.MonkeyPatch,
     recorded_meanwhile: bool,
 ) -> None:
-    from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
+    from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ
 
     session_id = None if recorded_meanwhile else _owned_session(db_uri)
     task_id = await _create_task(auth_client, session_mode="continue", session_id=session_id)
@@ -8695,7 +8695,7 @@ async def test_a_revoke_that_cannot_reach_the_session_keeps_the_grant_for_a_retr
 async def test_a_failed_read_after_the_grant_delete_restores_the_grant(
     auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.auth import LEVEL_OWNER
+    from pantheon.server.auth import LEVEL_OWNER
 
     task_id = await _create_task(auth_client, session_mode="continue")
     assert (await _share(auth_client, task_id, "bob@example.com")).status_code == 200
@@ -8740,7 +8740,7 @@ async def test_a_failed_read_after_the_grant_delete_restores_the_grant(
 async def test_revoke_takes_back_a_share_a_run_makes_before_a_retarget(
     auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
+    from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ
 
     session_id = _owned_session(db_uri)
     task_id = await _create_task(auth_client, session_mode="continue", session_id=session_id)
@@ -8773,7 +8773,7 @@ async def test_a_revoke_cancelled_after_the_grant_delete_restores_the_grant(
 ) -> None:
     import threading
 
-    from omnigent.server.auth import LEVEL_READ
+    from pantheon.server.auth import LEVEL_READ
 
     task_id = await _create_task(auth_client)
     assert (await _share(auth_client, task_id, "bob@example.com")).status_code == 200
@@ -8810,7 +8810,7 @@ async def test_a_revoke_cancelled_before_the_grant_delete_commits_keeps_a_retry(
 ) -> None:
     import threading
 
-    from omnigent.server.auth import LEVEL_OWNER, LEVEL_READ
+    from pantheon.server.auth import LEVEL_OWNER, LEVEL_READ
 
     session_id = _owned_session(db_uri)
     task_id = await _create_task(auth_client, session_mode="continue", session_id=session_id)
@@ -8858,8 +8858,8 @@ async def test_a_revoke_cancelled_before_the_grant_delete_commits_keeps_a_retry(
 async def test_session_permissions_name_the_automation_that_manages_them(
     auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.auth import LEVEL_MANAGE
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY
+    from pantheon.server.auth import LEVEL_MANAGE
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY
 
     task_id = await _create_task(auth_client, session_mode="continue", name="Daily digest")
     # The session the automation's first run created.
@@ -8907,8 +8907,8 @@ async def test_session_permissions_name_the_automation_that_manages_them(
 async def test_no_marker_for_a_session_its_automations_owner_does_not_own(
     auth_client: httpx.AsyncClient, db_uri: str
 ) -> None:
-    from omnigent.server.auth import LEVEL_MANAGE
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY
+    from pantheon.server.auth import LEVEL_MANAGE
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY
 
     task_id = await _create_task(auth_client, session_mode="continue")
     # Carol owns the session; Alice, the automation's owner, can only manage it.
@@ -8968,10 +8968,10 @@ async def workflows_client(
 async def test_recipients_read_an_automation_its_runs_and_their_steps(
     workflows_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.runtime import pending_elicitations
-    from omnigent.server.auth import LEVEL_READ
-    from omnigent.server.routes._sessions.helpers import _set_read_state
-    from omnigent.stores.session_journal_store import SessionJournalStore
+    from pantheon.runtime import pending_elicitations
+    from pantheon.server.auth import LEVEL_READ
+    from pantheon.server.routes._sessions.helpers import _set_read_state
+    from pantheon.stores.session_journal_store import SessionJournalStore
 
     client = workflows_client
     task_id = await _create_task(client)
@@ -9119,12 +9119,12 @@ async def test_each_run_lists_the_prs_it_created_or_worked_on(
     PRs its agent opens minutes later still count, while chat between runs adds
     none. Paging and switching the task to new sessions don't move PRs.
     """
-    from omnigent.server import session_pull_requests as server_prs
-    from omnigent.stores.conversation_store import (
+    from pantheon.server import session_pull_requests as server_prs
+    from pantheon.stores.conversation_store import (
         SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
         SCHEDULED_TASK_RUN_LABEL_KEY,
     )
-    from omnigent.stores.session_pull_request_store import (
+    from pantheon.stores.session_pull_request_store import (
         FetchedState,
         PullRequestReport,
         SessionPullRequestStore,
@@ -9262,7 +9262,7 @@ async def test_each_run_lists_the_prs_it_created_or_worked_on(
     conversations.set_conversation_project(own, project)
     conversations.set_conversation_project(shared, other)
     app = client._transport.app
-    app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory,workflows"})
+    app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory,workflows"})
     base = f"/v1/scheduled-tasks/{task_id}"
     # The current task is unbound; historical sessions still determine content access.
     for suffix in ("runs", "run-steps", "run-pull-requests"):
@@ -9289,9 +9289,9 @@ def _automation_session(db_uri: str, task_id: str, run_id: str, *, serving: bool
 
     :param serving: Whether the session's run label already names the run.
     """
-    from omnigent.runner.identity import token_bound_runner_id
-    from omnigent.server.auth import LEVEL_OWNER
-    from omnigent.stores.conversation_store import (
+    from pantheon.runner.identity import token_bound_runner_id
+    from pantheon.server.auth import LEVEL_OWNER
+    from pantheon.stores.conversation_store import (
         SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
         SCHEDULED_TASK_ORIGIN_LABEL_KEY,
         SCHEDULED_TASK_RUN_LABEL_KEY,
@@ -9314,7 +9314,7 @@ def _automation_session(db_uri: str, task_id: str, run_id: str, *, serving: bool
 
 def _report_pr(db_uri: str, session: str, number: int) -> str:
     """Store a PR as the session's runner reports one."""
-    from omnigent.stores.session_pull_request_store import (
+    from pantheon.stores.session_pull_request_store import (
         PullRequestReport,
         SessionPullRequestStore,
     )
@@ -9381,8 +9381,8 @@ async def _run_prs(client: httpx.AsyncClient, task_id: str) -> dict[str, set[str
 async def test_run_pr_polls_refresh_only_unsynced_sessions_or_stale_prs_on_the_page(
     workflows_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server import session_pull_requests as server_prs
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
+    from pantheon.server import session_pull_requests as server_prs
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
 
     task_id = await _create_task(workflows_client)
     older, newer = uuid.uuid4().hex, uuid.uuid4().hex
@@ -9423,9 +9423,9 @@ async def test_a_persons_message_ends_a_runs_pr_attribution_in_a_session_it_crea
     native terminal, but not for the terminal echoing the automation's prompt or
     a replayed transcript item.
     """
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.routes._sessions.helpers import _publish_status
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.routes._sessions.helpers import _publish_status
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_RUN_LABEL_KEY
     from tests.server.integration.test_sessions_harness_override import _stub_late_runner_bind
 
     client = workflows_client
@@ -9473,9 +9473,9 @@ async def test_a_persons_message_waits_only_for_a_prompt_still_being_dispatched(
     ends: bool,
 ) -> None:
     """A pending stamp a failed settlement left behind doesn't keep the run's turn open."""
-    from omnigent.server.routes._sessions.helpers import _publish_status
-    from omnigent.server.scheduled import run_reconciler
-    from omnigent.stores.conversation_store import (
+    from pantheon.server.routes._sessions.helpers import _publish_status
+    from pantheon.server.scheduled import run_reconciler
+    from pantheon.stores.conversation_store import (
         SCHEDULED_TASK_PENDING_RUN_LABEL_PREFIX,
         SCHEDULED_TASK_RUN_LABEL_KEY,
     )
@@ -9607,8 +9607,8 @@ async def test_recipients_need_a_server_that_shares_automations(
     monkeypatch: pytest.MonkeyPatch,
     store_supports: bool,
 ) -> None:
-    from omnigent.server.auth import LEVEL_READ
-    from omnigent.stores.permission_store import PermissionStore
+    from pantheon.server.auth import LEVEL_READ
+    from pantheon.stores.permission_store import PermissionStore
 
     task_id = await _create_task(auth_client)
     # Granted while the server could share automations.
@@ -9632,7 +9632,7 @@ async def test_recipients_need_a_server_that_shares_automations(
 async def test_the_shared_list_pages_automations_shared_with_the_caller(
     auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.auth import LEVEL_READ
+    from pantheon.server.auth import LEVEL_READ
 
     _make_user(db_uri, "bob@example.com")
     direct = [await _create_task(auth_client, name=f"direct {i}") for i in range(3)]
@@ -9725,7 +9725,7 @@ async def test_the_local_user_has_no_automations_shared_with_them(
 
 
 _SLACK_TRIGGER = {
-    "prompt": "This automation watches Slack and starts one Omnigent session per message.",
+    "prompt": "This automation watches Slack and starts one Pantheon session per message.",
     "session_mode": "continue",
 }
 
@@ -9782,8 +9782,8 @@ async def test_the_legacy_scheduler_returns_a_triggers_saved_rule(
 async def test_a_shared_run_session_lists_with_its_run_labels(
     auth_client: httpx.AsyncClient, db_uri: str
 ) -> None:
-    from omnigent.server.auth import LEVEL_READ
-    from omnigent.stores.conversation_store import (
+    from pantheon.server.auth import LEVEL_READ
+    from pantheon.stores.conversation_store import (
         SCHEDULED_TASK_INITIAL_RUN_LABEL_KEY,
         SCHEDULED_TASK_LAUNCH_LABEL_KEY,
         SCHEDULED_TASK_ORIGIN_LABEL_KEY,
@@ -9916,7 +9916,7 @@ async def test_clone_leaves_a_continued_session_with_the_original(
 async def test_clone_of_an_automation_from_a_session_gets_its_own_copy(
     auth_client: httpx.AsyncClient, db_uri: str
 ) -> None:
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_SOURCE_LABEL_KEY
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_SOURCE_LABEL_KEY
 
     original = (
         await auth_client.post(
@@ -10026,10 +10026,10 @@ async def test_retries_need_the_database_scheduler_and_the_release_feature(
     assert off.json()["max_retries"] == 0
 
 
-_ASK_POLICY = {"name": "ask", "handler": "omnigent.policies.builtins.safety.ask_on_os_tools"}
+_ASK_POLICY = {"name": "ask", "handler": "pantheon.policies.builtins.safety.ask_on_os_tools"}
 _BLOCK_POLICY = {
     "name": "no_deploy",
-    "handler": "omnigent.policies.builtins.safety.block_skills",
+    "handler": "pantheon.policies.builtins.safety.block_skills",
     "factory_params": {"blocked": ["deploy"]},
 }
 
@@ -10472,8 +10472,8 @@ async def test_clone_is_served_on_the_database_scheduler_only(
 
 @pytest.mark.parametrize("length", [0, 249, 250, 256])
 async def test_a_clone_name_keeps_the_suffix_within_the_name_column(length: int) -> None:
-    from omnigent.db.db_models import SqlScheduledTask
-    from omnigent.server.routes.scheduled_tasks import _clone_name
+    from pantheon.db.db_models import SqlScheduledTask
+    from pantheon.server.routes.scheduled_tasks import _clone_name
 
     name = "n" * length
     clone_name = _clone_name(name)
@@ -10483,7 +10483,7 @@ async def test_a_clone_name_keeps_the_suffix_within_the_name_column(length: int)
 
 @_ON_DATABASE_SCHEDULER
 async def test_a_longest_names_clone_fits_the_name_column(auth_client: httpx.AsyncClient) -> None:
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.db_models import SqlScheduledTask
 
     name = "n" * 256
     original = (
@@ -10510,7 +10510,7 @@ async def test_a_clone_runs_on_the_originals_interval_phase(
 ) -> None:
     from datetime import UTC, datetime
 
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     created_at = int(datetime(2026, 11, 18, 12, tzinfo=UTC).timestamp())
     first_run = int(datetime(2026, 11, 20, 9, tzinfo=UTC).timestamp())
@@ -10745,7 +10745,7 @@ async def test_timer_routes_keep_to_the_callers_own_session(
     # An archived session, or one closed without being archived, takes no timers.
     for refused_session, reason in (
         (_owned_session(db_uri, archived=True), "archived"),
-        (_owned_session(db_uri, labels={"omnigent.closed": "true"}), "closed to new messages"),
+        (_owned_session(db_uri, labels={"pantheon.closed": "true"}), "closed to new messages"),
     ):
         late = await auth_client.post(
             f"/v1/sessions/{refused_session}/timers", json={"seconds": 300}, headers=_headers()
@@ -10759,7 +10759,7 @@ async def test_timer_routes_keep_to_the_callers_own_session(
 async def test_a_sub_agent_or_side_chat_timer_is_left_to_its_runner(
     auth_app: FastAPI, auth_client: httpx.AsyncClient, db_uri: str, shape: str
 ) -> None:
-    from omnigent.stores.conversation_store import (
+    from pantheon.stores.conversation_store import (
         SIDE_CHAT_LABEL_KEY,
         SIDE_CHAT_SOURCE_LABEL_KEY,
     )
@@ -10893,7 +10893,7 @@ async def test_turning_timers_off_stops_new_ones_but_still_cancels_existing_ones
 async def test_a_loop_replaces_the_sessions_loop_and_any_editor_can_stop_it(
     auth_app: FastAPI, auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.stores.conversation_store import sqlalchemy_store as conversation_sql
+    from pantheon.stores.conversation_store import sqlalchemy_store as conversation_sql
 
     session_id = _owned_session(db_uri)
     SqlAlchemyConversationStore(db_uri).set_labels(session_id, {"unrelated": "leave alone"})
@@ -11024,7 +11024,7 @@ async def test_session_access_controls_loop_cancellation(
     ordinary_id = ordinary.json()["timer_id"]
     # Cleanup remains available after the creation flag is disabled.
     auth_app.state.feature_flags = resolve_feature_flags(
-        {"OMNIGENT_FEATURES": "automations_v2,session_timers"}
+        {"PANTHEON_FEATURES": "automations_v2,session_timers"}
     )
     headers = _headers("bob@example.com")
     # Even the creator's /loop-specific cancellation cannot cancel an ordinary timer.
@@ -11211,7 +11211,7 @@ async def test_a_loops_label_stays_on_the_server_and_goes_when_the_loop_does(
     first = await arm()
     assert conversations.get_conversation(session_id).labels[label] == first
     snapshot = (await auth_client.get(f"/v1/sessions/{session_id}", headers=_headers())).json()
-    assert not [key for key in snapshot["labels"] if key.startswith("omnigent.loop_timer.")]
+    assert not [key for key in snapshot["labels"] if key.startswith("pantheon.loop_timer.")]
     # Older servers expose loop labels that native /clear copies into its replacement.
     copied_labels = {**snapshot["labels"], "topic": "CI"}
     if legacy_labels:
@@ -11224,7 +11224,7 @@ async def test_a_loops_label_stays_on_the_server_and_goes_when_the_loop_does(
     assert replacement.status_code == 201, replacement.text
     replacement_labels = conversations.get_conversation(replacement.json()["id"]).labels
     assert replacement_labels["topic"] == "CI"
-    assert not [key for key in replacement_labels if key.startswith("omnigent.loop_timer.")]
+    assert not [key for key in replacement_labels if key.startswith("pantheon.loop_timer.")]
 
     # Cancelled by id, as the composer does after a refused first run.
     cancelled = await auth_client.delete(
@@ -11277,7 +11277,7 @@ async def test_a_loops_label_stays_on_the_server_and_goes_when_the_loop_does(
     assert redirects == [(session_id, replacement.json()["id"])] * 2
     assert LOOP_TIMER_SUPERSEDED_LABEL_KEY in conversations.get_conversation(session_id).labels
     snapshot = (await auth_client.get(f"/v1/sessions/{session_id}", headers=_headers())).json()
-    assert not [key for key in snapshot["labels"] if key.startswith("omnigent.loop_timer.")]
+    assert not [key for key in snapshot["labels"] if key.startswith("pantheon.loop_timer.")]
     # No new loop arms here, and the refusal says where to run it instead.
     tasks = SqlAlchemyScheduledTaskStore(db_uri)
     refused = await auth_client.post(
@@ -11462,9 +11462,9 @@ async def test_uncertain_loop_activation_is_reported_and_can_be_stopped(
     def unavailable(self: Any, timer_id: str, **kwargs: Any) -> Any:
         if kwargs.get("state") == "active":
             if committed == "domain-error":
-                from omnigent.errors import ErrorCode, OmnigentError
+                from pantheon.errors import ErrorCode, PantheonError
 
-                raise OmnigentError("Activation refused", code=ErrorCode.INVALID_INPUT)
+                raise PantheonError("Activation refused", code=ErrorCode.INVALID_INPUT)
             if committed:
                 update(self, timer_id, **kwargs)
             raise RuntimeError("activation acknowledgement unavailable")

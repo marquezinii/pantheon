@@ -23,16 +23,16 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native import bridge
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
-from omnigent.inner.terminal import TerminalInstance
-from omnigent.runner import resource_registry
-from omnigent.runner.resource_registry import (
+from pantheon.harnesses.claude_native import bridge
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec, TerminalEnvSpec
+from pantheon.inner.terminal import TerminalInstance
+from pantheon.runner import resource_registry
+from pantheon.runner.resource_registry import (
     CLAUDE_NATIVE_TERMINAL_ROLE,
     NATIVE_TERMINAL_PROMPT_BLOCKED_ON,
     SessionResourceRegistry,
 )
-from omnigent.terminals import TerminalRegistry
+from pantheon.terminals import TerminalRegistry
 from tests._helpers.polling import poll_until_async, wait_for_terminal_screen
 
 _CLAUDE_BINARY = shutil.which("claude")
@@ -181,7 +181,7 @@ async def test_real_claude_dialog_opened_mid_reply_points_chat_at_terminal(
     (config_dir / "settings.json").write_text(json.dumps({"disableAllHooks": True}))
     monkeypatch.setattr(bridge, "_BRIDGE_ROOT", tmp_path / "bridges")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config_dir))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "omnigent-data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "pantheon-data"))
     # Keep the slow reply short; the production delay only matters for unknown surfaces.
     monkeypatch.setattr(resource_registry, "_HIDDEN_INPUT_BOX_ALERT_SECONDS", _ALERT_SECONDS)
     session_id = uuid.uuid4().hex

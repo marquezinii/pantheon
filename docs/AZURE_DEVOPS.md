@@ -21,7 +21,7 @@ uses the first one it finds:
    one is signed in, it tries again after a minute.
 
 Before either of these, `resolve_token` reads
-`~/.config/omnigent/azure-devops/token.json` (`access_token` and `expires_at`,
+`~/.config/pantheon/azure-devops/token.json` (`access_token` and `expires_at`,
 in epoch seconds) and uses its token until `expires_at` passes. Nothing writes
 this file yet, and it is reserved for a later sandbox credential part.
 
@@ -30,7 +30,7 @@ The host looks for `az` on `PATH`, then at `/opt/homebrew/bin/az` and
 often run without Homebrew on `PATH`.
 
 Requests and the `az` call time out after 15 seconds. Set
-`OMNIGENT_AZURE_DEVOPS_TIMEOUT_SECONDS` to change that. Panel requests use an
+`PANTHEON_AZURE_DEVOPS_TIMEOUT_SECONDS` to change that. Panel requests use an
 eight-second budget when starting REST calls and waiting for background fetches,
 and show the data loaded within that budget. Individual network phases and local
 Git commands can outlast it, so slow requests may reach the runner proxy's timeout.
@@ -114,7 +114,7 @@ PR.
 ## Verify the integration
 
 On a host with an Azure repository, run `az login` or set
-`AZURE_DEVOPS_EXT_PAT` before starting Omnigent. Open a session in that repository,
+`AZURE_DEVOPS_EXT_PAT` before starting Pantheon. Open a session in that repository,
 then click the composer’s `!N` link or open **Pull Requests** in the workspace
 panel. Confirm the Azure DevOps heading, request title, Summary, Comments, and
 Changes. Repeat at a mobile viewport to check the full-screen drawer. Link a

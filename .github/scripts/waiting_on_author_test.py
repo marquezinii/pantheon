@@ -435,7 +435,7 @@ class WaitingForReviewTest(unittest.TestCase):
 
         class OneBadReviewerAPI(waiting_on_author.GitHubAPI):
             def __init__(self) -> None:
-                super().__init__("token", "omnigent-ai/omnigent")
+                super().__init__("token", "marquezinii/pantheon")
 
             def request(self, method: str, path: str, body: dict[str, Any] | None = None):
                 assert method == "POST"
@@ -624,7 +624,7 @@ class AutoWaitingOnAuthorTest(unittest.TestCase):
                     "user": {"login": "alice"},
                     "body": "fixed",
                     "pull_request_url": (
-                        "https://api.github.com/repos/omnigent-ai/omnigent/pulls/12"
+                        "https://api.github.com/repos/marquezinii/pantheon/pulls/12"
                     ),
                 }
             },
@@ -652,7 +652,7 @@ class AutoWaitingOnAuthorTest(unittest.TestCase):
                 73: {
                     "id": 73,
                     "pull_request_url": (
-                        "https://api.github.com/repos/omnigent-ai/omnigent/pulls/99"
+                        "https://api.github.com/repos/marquezinii/pantheon/pulls/99"
                     ),
                 }
             },

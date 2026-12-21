@@ -5,7 +5,7 @@
 import { createStoredPreference } from "./storedChoicePreference";
 
 export const HOLD_NOTIFICATIONS_FOR_BACKGROUND_WORK_STORAGE_KEY =
-  "omnigent:hold-notifications-for-background-work";
+  "pantheon:hold-notifications-for-background-work";
 
 const holdPreference = createStoredPreference<boolean>(
   HOLD_NOTIFICATIONS_FOR_BACKGROUND_WORK_STORAGE_KEY,

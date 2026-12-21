@@ -14,7 +14,7 @@
 //
 // Embedded mode (same-root): `react-router`/`react-router-dom` are bare
 // externals resolved by the host's rspack to its own instance (see
-// `vite.embed.config.ts`), and `OmnigentApp` renders WITHOUT its own `<Router>`
+// `vite.embed.config.ts`), and `PantheonApp` renders WITHOUT its own `<Router>`
 // (rendering one inside the
 // host's router throws). web's `<Routes>` become descendant routes of the
 // host router. Since web's `navigate()`/`<Link to>` targets are absolute,
@@ -46,7 +46,7 @@ import {
   useParams as useRRParams,
   useSearchParams as useRRSearchParams,
 } from "react-router-dom";
-import { useOmnigentAnalytics } from "@/lib/analyticsEmit";
+import { usePantheonAnalytics } from "@/lib/analyticsEmit";
 
 /**
  * The routing contract web depends on. Types are taken verbatim from
@@ -59,7 +59,7 @@ import { useOmnigentAnalytics } from "@/lib/analyticsEmit";
  * Databricks host maps it to a namespaced analytics id (see the routing IoC
  * override). Optional so existing call sites are unchanged.
  */
-export type OmnigentLinkProps = ComponentPropsWithoutRef<typeof RRLink> & { componentId?: string };
+export type PantheonLinkProps = ComponentPropsWithoutRef<typeof RRLink> & { componentId?: string };
 
 export interface RoutingApi {
   useNavigate: typeof useRRNavigate;
@@ -67,7 +67,7 @@ export interface RoutingApi {
   useSearchParams: typeof useRRSearchParams;
   useLocation: typeof useRRLocation;
   useNavigationType: typeof useRRNavigationType;
-  Link: ComponentType<OmnigentLinkProps & RefAttributes<HTMLAnchorElement>>;
+  Link: ComponentType<PantheonLinkProps & RefAttributes<HTMLAnchorElement>>;
   Outlet: typeof RROutlet;
   /**
    * Rebase an app-absolute path (`/c/:id`) the same way `navigate()`/`<Link>`
@@ -82,11 +82,11 @@ export interface RoutingApi {
 // analytics sink when a `componentId` is given (see `lib/analytics.ts`). The id
 // is consumed here and never spread onto the real <a>, so it can't warn as an
 // unknown DOM attribute. When no host sink is configured the emit is a no-op.
-const StandaloneLink = forwardRef<HTMLAnchorElement, OmnigentLinkProps>(function StandaloneLink(
+const StandaloneLink = forwardRef<HTMLAnchorElement, PantheonLinkProps>(function StandaloneLink(
   { componentId, onClick, ...props },
   ref,
 ) {
-  const { trackClick } = useOmnigentAnalytics();
+  const { trackClick } = usePantheonAnalytics();
   const handleClick = componentId
     ? (e: MouseEvent<HTMLAnchorElement>) => {
         trackClick(componentId, "link");
@@ -171,7 +171,7 @@ export function basenamedRouting(
         [navigate],
       );
     },
-    Link: forwardRef<HTMLAnchorElement, OmnigentLinkProps>((props, ref) => {
+    Link: forwardRef<HTMLAnchorElement, PantheonLinkProps>((props, ref) => {
       const Impl = base.Link;
       return <Impl ref={ref} {...props} to={rebaseTo(props.to, basename)} />;
     }),
@@ -248,7 +248,7 @@ export function useReplaceSearchParams() {
  */
 export const useRebasePath = (): ((path: string) => string) => useRouting().rebasePath;
 
-export const Link = forwardRef<HTMLAnchorElement, OmnigentLinkProps>((props, ref) => {
+export const Link = forwardRef<HTMLAnchorElement, PantheonLinkProps>((props, ref) => {
   const { Link: Impl } = useRouting();
   return <Impl ref={ref} {...props} />;
 });

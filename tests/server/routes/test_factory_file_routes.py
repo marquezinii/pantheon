@@ -13,15 +13,15 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.db.utils import now_epoch
-from omnigent.factory import file_folders, file_lifecycle, files
-from omnigent.factory import runtime as runtime_module
-from omnigent.factory import ticket_store as ticket_store_module
-from omnigent.factory.ticket_store import TicketStoreError
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.file_store import sqlalchemy_store as file_store_module
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.db.utils import now_epoch
+from pantheon.factory import file_folders, file_lifecycle, files
+from pantheon.factory import runtime as runtime_module
+from pantheon.factory import ticket_store as ticket_store_module
+from pantheon.factory.ticket_store import TicketStoreError
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_READ
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.file_store import sqlalchemy_store as file_store_module
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from tests._helpers.statements import recorded_statements
 from tests.server.routes.test_factory_routes import (
     AS_ALICE,
@@ -653,8 +653,8 @@ async def test_disabled_file_access_refuses_without_queries(
     """Both access resolvers refuse disabled Factory before issuing a database query."""
     from fastapi import Request
 
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.factory.access import factory_for, project_access
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.factory.access import factory_for, project_access
     from tests.server.test_project_access_provider import ALICE
 
     _, _, project_id = board
@@ -662,7 +662,7 @@ async def test_disabled_file_access_refuses_without_queries(
     factory = app.state.factory
     try:
         with recorded_statements(db_uri) as statements:
-            with pytest.raises(OmnigentError) as refused:
+            with pytest.raises(PantheonError) as refused:
                 if boundary == "factory":
                     factory_for(Request({"type": "http", "app": app}), ALICE)
                 else:

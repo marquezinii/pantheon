@@ -10,12 +10,12 @@ import pytest
 from asgiref.testing import ApplicationCommunicator
 from fastapi import FastAPI
 
-from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-from omnigent.runner.transports.ws_tunnel.event_delivery import (
+from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+from pantheon.runner.transports.ws_tunnel.event_delivery import (
     RunnerEventDispatcher,
     TunnelEventClient,
 )
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.runner.transports.ws_tunnel.frames import (
     EVENT_INGEST_CAPABILITY,
     EventAckFrame,
     EventBatchFrame,
@@ -24,13 +24,13 @@ from omnigent.runner.transports.ws_tunnel.frames import (
     decode_frame,
     encode_frame,
 )
-from omnigent.runtime import session_stream
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.runtime import session_stream
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
 from tests._helpers.statements import recorded_statements
 from tests.budgets import budget
 from tests.server.helpers import create_test_agent
@@ -130,7 +130,7 @@ async def test_lost_ack_replays_without_duplicate_item(
             agent_cache=AgentCache(artifact_store=artifact_store, cache_dir=tmp_path / "cache"),
             runner_tunnel_tokens=frozenset({"remote-runner-token"}),
         )
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
         store.set_conversation_project(session_id, "a" * 32)
 
     dispatcher = RunnerEventDispatcher()
@@ -206,7 +206,7 @@ async def test_events_from_a_runner_the_session_moved_off_are_dropped_and_acknow
 
     token = "superseded-runner" if factory else None
     if factory:
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": "factory"})
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": "factory"})
         SqlAlchemyConversationStore(db_uri).set_conversation_project(session_id, "a" * 32)
     dispatcher = RunnerEventDispatcher()
     comm = await _connect(app, token)

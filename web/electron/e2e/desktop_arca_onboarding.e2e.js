@@ -55,7 +55,7 @@ async function fixtureArca({ stateDir, serverUrl, hostId, secret }) {
   assert.ok(args.includes(`'${serverUrl}'`));
   assert.ok(args.includes("--background"));
   const ready = () => {
-    process.stdout.write("Arca host registered.\n__OMNIGENT_ARCA_IDENTITY_START__\n");
+    process.stdout.write("Arca host registered.\n__PANTHEON_ARCA_IDENTITY_START__\n");
     process.stdout.write(
       JSON.stringify({
         daemons: [
@@ -71,7 +71,7 @@ async function fixtureArca({ stateDir, serverUrl, hostId, secret }) {
         ],
       }),
     );
-    process.stdout.write("\n__OMNIGENT_ARCA_IDENTITY_END__\n");
+    process.stdout.write("\n__PANTHEON_ARCA_IDENTITY_END__\n");
   };
   if (args.includes("-tt")) {
     assert.ok(!args.includes("--non-interactive"));
@@ -95,7 +95,7 @@ async function fixtureArca({ stateDir, serverUrl, hostId, secret }) {
     event("provider-sign-in");
     await waitFor("provider-approved");
     event("provider-complete");
-    process.stderr.write(`Omnigent OAuth URL: https://sso.example/authorize?code=${secret}\n`);
+    process.stderr.write(`Pantheon OAuth URL: https://sso.example/authorize?code=${secret}\n`);
     event("app-sign-in");
     await waitFor("app-approved");
     event("app-complete");
@@ -125,7 +125,7 @@ function fixturePolicy({ appRoot, arcaPath, serverUrl }) {
   managed.getManagedServerNames = () => ({ [serverUrl]: "Fixture team" });
   require(path.join(src, "url")).isDatabricksManagedServerUrl = (url) =>
     typeof url === "string" && new URL(url).origin === new URL(serverUrl).origin;
-  const cli = require(path.join(src, "omnigent_cli"));
+  const cli = require(path.join(src, "pantheon_cli"));
   cli.getCliStatus = async () => ({
     installed: true,
     path: null,
@@ -191,8 +191,8 @@ async function withFixture(name, run) {
     "Build onboarding first: pnpm --filter web run build:server-selector-v2",
   );
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "omni-arca-onboarding-"));
-  const recordDir = process.env.OMNIGENT_DESKTOP_RECORD_DIR
-    ? path.join(path.resolve(process.env.OMNIGENT_DESKTOP_RECORD_DIR), `arca-onboarding-${name}`)
+  const recordDir = process.env.PANTHEON_DESKTOP_RECORD_DIR
+    ? path.join(path.resolve(process.env.PANTHEON_DESKTOP_RECORD_DIR), `arca-onboarding-${name}`)
     : fs.mkdtempSync(path.join(os.tmpdir(), `omni-arca-onboarding-${name}-evidence-`));
   assert.ok(!recordDir.startsWith(REPO_ROOT + path.sep), "Keep recordings outside the checkout");
   fs.mkdirSync(recordDir, { recursive: true });
@@ -202,7 +202,7 @@ async function withFixture(name, run) {
       ? fs.readFileSync(eventsFile, "utf8").trim().split("\n").map(JSON.parse)
       : [];
   const server = http.createServer((req, res) => {
-    if (req.url === "/.well-known/omnigent.json") {
+    if (req.url === "/.well-known/pantheon.json") {
       res.setHeader("Content-Type", "application/json");
       res.end(
         JSON.stringify({
@@ -251,12 +251,12 @@ async function withFixture(name, run) {
       userDataDir: path.join(stateDir, "desktop-profile"),
       preload: [policyPath],
       env: {
-        OMNIGENT_SERVER_SELECTOR_V2: "1",
-        OMNIGENT_SERVER_SELECTOR_V2_DEV_URL: "",
-        OMNIGENT_ONBOARDING_MOCK: "",
-        OMNIGENT_ARCA_AUTO_CONNECT: "",
-        OMNIGENT_CONFIG_HOME: path.join(stateDir, "config"),
-        OMNIGENT_DATA_DIR: path.join(stateDir, "data"),
+        PANTHEON_SERVER_SELECTOR_V2: "1",
+        PANTHEON_SERVER_SELECTOR_V2_DEV_URL: "",
+        PANTHEON_ONBOARDING_MOCK: "",
+        PANTHEON_ARCA_AUTO_CONNECT: "",
+        PANTHEON_CONFIG_HOME: path.join(stateDir, "config"),
+        PANTHEON_DATA_DIR: path.join(stateDir, "data"),
       },
     });
     const page = desktop.window;
@@ -264,7 +264,7 @@ async function withFixture(name, run) {
       runnerLogs.push(line);
     });
     await page.evaluate(() => {
-      window.omnigentSetup.onRunnerConnectLog((line) => {
+      window.pantheonSetup.onRunnerConnectLog((line) => {
         void window.recordFixtureRunnerLog(line);
       });
     });
@@ -329,7 +329,7 @@ it(
           readEvents().some((event) => event.args?.[0] === "ssh"),
           false,
         );
-        await page.getByRole("button", { name: "Open Omnigent", exact: true }).click();
+        await page.getByRole("button", { name: "Open Pantheon", exact: true }).click();
         await waitUntil(
           () => readEvents().some((event) => event.name === "provider-sign-in"),
           "Provider sign-in did not start",
@@ -397,7 +397,7 @@ it(
         global.fixtureKeepAlive = new BrowserWindow({ show: false });
       });
       await chooseArca(page);
-      await page.getByRole("button", { name: "Open Omnigent", exact: true }).click();
+      await page.getByRole("button", { name: "Open Pantheon", exact: true }).click();
       await waitUntil(
         () => readEvents().some((event) => event.name === "setup-start"),
         "Setup did not start",

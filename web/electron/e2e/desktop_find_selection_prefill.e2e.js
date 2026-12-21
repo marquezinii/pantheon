@@ -1,6 +1,6 @@
 // Cmd/Ctrl+F over text selected in a chat reply opens the desktop find bar searching for it.
-// Run: OMNIGENT_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_find_selection_prefill.e2e.js
-// Env: OMNIGENT_PYTHON (backend), OMNIGENT_DESKTOP_RECORD_DIR (paced recording).
+// Run: PANTHEON_PW_NO_SANDBOX=1 xvfb-run -a node --test e2e/desktop_find_selection_prefill.e2e.js
+// Env: PANTHEON_PYTHON (backend), PANTHEON_DESKTOP_RECORD_DIR (paced recording).
 
 "use strict";
 
@@ -13,9 +13,9 @@ const path = require("node:path");
 const { desktopDepsAvailable, launchDesktop, saveRecording } = require("./desktopHarness");
 const { eventually, jsonRequest, startDesignBackend } = require("./desktopDesignPromptHarness");
 
-const PYTHON = process.env.OMNIGENT_PYTHON || "python3";
+const PYTHON = process.env.PANTHEON_PYTHON || "python3";
 const XTEST_KEYS = path.join(__dirname, "fixtures", "xtestKeys.py");
-const RECORD_DIR = process.env.OMNIGENT_DESKTOP_RECORD_DIR;
+const RECORD_DIR = process.env.PANTHEON_DESKTOP_RECORD_DIR;
 const PROMPT = "Summarize last night's database job.";
 const REPLY =
   "The nightly migration copied 12 tables. Schedule the next migration after the " +
@@ -103,7 +103,7 @@ it(
     timeout: 240_000,
   },
   async () => {
-    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "omnigent-find-prefill-"));
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "pantheon-find-prefill-"));
     const recordDir = RECORD_DIR || path.join(tmpDir, "recordings");
     let backend;
     let app;

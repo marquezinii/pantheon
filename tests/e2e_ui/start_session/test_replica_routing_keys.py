@@ -23,7 +23,7 @@ from tests.e2e_ui.start_session.test_managed_first_message_routing import (
 )
 from tests.e2e_ui.start_session.test_start_session import _run_in_fresh_loop
 
-_SLICE_PARAM = "omnigent_slice_key"
+_SLICE_PARAM = "pantheon_slice_key"
 _ROUTED_PATH = re.compile(r"/(v1/|health)")
 _STEADY_MS = 10_000
 

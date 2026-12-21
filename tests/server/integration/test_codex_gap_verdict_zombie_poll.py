@@ -31,8 +31,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runtime import pending_elicitations, session_stream
-from omnigent.server.routes import sessions as sessions_route
+from pantheon.runtime import pending_elicitations, session_stream
+from pantheon.server.routes import sessions as sessions_route
 from tests.server.helpers import create_session_for_agent as _create_session
 from tests.server.helpers import create_test_agent
 

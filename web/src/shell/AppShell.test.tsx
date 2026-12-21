@@ -1082,7 +1082,7 @@ describe("AppShell header", () => {
         status: "idle",
         createdAt: 1_700_000_000,
         title: "Docs worker",
-        labels: { "omnigent.created_by_session_id": "conv_manager" },
+        labels: { "pantheon.created_by_session_id": "conv_manager" },
         items: [],
         pendingElicitations: [],
         permissionLevel: 4,
@@ -1203,7 +1203,7 @@ describe("AppShell header", () => {
           permissionLevel,
           labels: {
             [PROJECT_LABEL_KEY]: "Old Factory",
-            "omnigent.project_identity_id":
+            "pantheon.project_identity_id":
               role === "Lead" ? "00000000000000000000000000000001" : "designer",
           },
           parentSessionId: null,
@@ -1358,7 +1358,7 @@ describe("AppShell header", () => {
         labels:
           deniedResource === "ordinary"
             ? {}
-            : { "omnigent.project_identity_id": "00000000000000000000000000000001" },
+            : { "pantheon.project_identity_id": "00000000000000000000000000000001" },
         parentSessionId: null,
         items: [],
         pendingElicitations: [],
@@ -1631,7 +1631,7 @@ describe("AppShell header", () => {
       onTestFinished(() => matchMedia.mockRestore());
     }
 
-    function terminalFirstSession(labels: Record<string, string> = { "omnigent.ui": "terminal" }) {
+    function terminalFirstSession(labels: Record<string, string> = { "pantheon.ui": "terminal" }) {
       mockConversations([{ id: "conv_terminal", permission_level: null, labels }]);
       useTerminalsMock.mockReturnValue({
         terminals: [{ id: "terminal_claude_main", name: "claude", session: "main", running: true }],
@@ -1666,7 +1666,7 @@ describe("AppShell header", () => {
       {
         id: "conv_terminal",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -1693,7 +1693,7 @@ describe("AppShell header", () => {
       {
         id: "conv_terminal",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -1721,7 +1721,7 @@ describe("AppShell header", () => {
       {
         id: "conv_terminal",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -1736,7 +1736,7 @@ describe("AppShell header", () => {
       isLoading: false,
       error: null,
     });
-    sessionStorage.setItem("omnigent.web.panel-key:conv_terminal", "terminal:terminal_claude_main");
+    sessionStorage.setItem("pantheon.web.panel-key:conv_terminal", "terminal:terminal_claude_main");
 
     renderShell("/c/conv_terminal?view=chat");
 
@@ -1769,7 +1769,7 @@ describe("AppShell header", () => {
       {
         id: "conv_terminal",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     rerender(makeTree());
@@ -1783,7 +1783,7 @@ describe("AppShell header", () => {
     // Baseline for the suppression test below: terminalPending (PTY being
     // created) with no terminals available drives terminalStartingUp true.
     mockConversations([
-      { id: "conv_terminal", permission_level: null, labels: { "omnigent.ui": "terminal" } },
+      { id: "conv_terminal", permission_level: null, labels: { "pantheon.ui": "terminal" } },
     ]);
     // terminalPending is only ever emitted by a live runner — model it.
     runnerHealthState.runnerOnline = true;
@@ -1800,7 +1800,7 @@ describe("AppShell header", () => {
     // must drop the spinner so the error banner stands alone — otherwise
     // the user sees a spinner that spins forever beside the error.
     mockConversations([
-      { id: "conv_terminal", permission_level: null, labels: { "omnigent.ui": "terminal" } },
+      { id: "conv_terminal", permission_level: null, labels: { "pantheon.ui": "terminal" } },
     ]);
     useChatStore.setState({ terminalPending: true, sessionStatus: "failed" });
 
@@ -1816,7 +1816,7 @@ describe("AppShell header", () => {
     // right now, so the spinner must show through the relaunch window
     // instead of leaving a silent gap until the runner is fully booted.
     mockConversations([
-      { id: "conv_terminal", permission_level: null, labels: { "omnigent.ui": "terminal" } },
+      { id: "conv_terminal", permission_level: null, labels: { "pantheon.ui": "terminal" } },
     ]);
     runnerHealthState.runnerOnline = true;
     useChatStore.setState({ terminalPending: true, sessionStatus: "failed", status: "streaming" });
@@ -1854,7 +1854,7 @@ describe("AppShell header", () => {
         status: "idle",
         createdAt: Math.floor(Date.now() / 1000),
         title: "Fresh session",
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
         items: [],
         pendingElicitations: [],
         permissionLevel: null,
@@ -1879,7 +1879,7 @@ describe("AppShell header", () => {
       {
         id: "conv_stopped",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
         created_at: Math.floor(Date.now() / 1000),
       },
     ]);
@@ -1899,7 +1899,7 @@ describe("AppShell header", () => {
       {
         id: "conv_fresh_online",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
         created_at: created,
       },
     ]);
@@ -1918,7 +1918,7 @@ describe("AppShell header", () => {
       {
         id: "conv_fresh_deleted",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
         created_at: created,
       },
     ]);
@@ -1951,13 +1951,13 @@ describe("AppShell header", () => {
       {
         id: "conv_lived",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
         created_at: created - 3600,
       },
       {
         id: "conv_new",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
         created_at: created,
       },
     ]);
@@ -1995,7 +1995,7 @@ describe("AppShell header", () => {
       {
         id: "conv_sandbox",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
         created_at: Math.floor(Date.now() / 1000) - 600,
       },
     ]);
@@ -2013,7 +2013,7 @@ describe("AppShell header", () => {
       {
         id: "conv_sandbox_failed",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
         created_at: Math.floor(Date.now() / 1000) - 600,
       },
     ]);
@@ -2048,8 +2048,8 @@ describe("TerminalFirstContext", () => {
         id: "conv_native",
         permission_level: null,
         labels: {
-          "omnigent.ui": "terminal",
-          "omnigent.wrapper": "claude-code-native-ui",
+          "pantheon.ui": "terminal",
+          "pantheon.wrapper": "claude-code-native-ui",
         },
       },
       {
@@ -2092,8 +2092,8 @@ describe("TerminalFirstContext", () => {
         id: "conv_native",
         permission_level: null,
         labels: {
-          "omnigent.ui": "terminal",
-          "omnigent.wrapper": "codex-native-ui",
+          "pantheon.ui": "terminal",
+          "pantheon.wrapper": "codex-native-ui",
         },
       },
     ]);
@@ -2123,7 +2123,7 @@ describe("TerminalFirstContext", () => {
       {
         id: "conv_native",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -2160,8 +2160,8 @@ describe("TerminalFirstContext", () => {
         createdAt: 0,
         title: null,
         labels: {
-          "omnigent.ui": "terminal",
-          "omnigent.wrapper": "claude-code-native-ui",
+          "pantheon.ui": "terminal",
+          "pantheon.wrapper": "claude-code-native-ui",
         },
         items: [],
         pendingElicitations: [],
@@ -2200,7 +2200,7 @@ describe("TerminalFirstContext", () => {
       {
         id: "conv_native",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -2244,7 +2244,7 @@ describe("TerminalFirstContext", () => {
       {
         id: "conv_native_empty",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -2272,7 +2272,7 @@ describe("TerminalFirstContext", () => {
     // selected view so its stopped-harness state can explain what happened and
     // offer the resume action instead of unexpectedly switching back to Chat.
     mockConversations([
-      { id: "conv_native", permission_level: null, labels: { "omnigent.ui": "terminal" } },
+      { id: "conv_native", permission_level: null, labels: { "pantheon.ui": "terminal" } },
     ]);
     useTerminalsMock.mockReturnValue({
       terminals: [{ id: "terminal_claude_main", name: "claude", session: "main", running: true }],
@@ -2302,7 +2302,7 @@ describe("TerminalFirstContext", () => {
     // terminal is coming right back — the startingUp guard must hold the
     // terminal view so a wake doesn't flip chat/terminal back and forth.
     mockConversations([
-      { id: "conv_native", permission_level: null, labels: { "omnigent.ui": "terminal" } },
+      { id: "conv_native", permission_level: null, labels: { "pantheon.ui": "terminal" } },
     ]);
     // terminalPending + a non-failed status makes terminalStartingUp true once
     // the list empties (see the startup-spinner tests above).
@@ -2343,7 +2343,7 @@ describe("TerminalFirstContext", () => {
       {
         id: "conv_native",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
       { id: "conv_other", permission_level: null, labels: {} },
     ]);
@@ -2385,7 +2385,7 @@ describe("TerminalFirstContext", () => {
       {
         id: "conv_native",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -2400,12 +2400,12 @@ describe("TerminalFirstContext", () => {
   });
 
   it("opens terminal-first transcripts in Terminal when configured", () => {
-    localStorage.setItem("omnigent:default-transcript-view", "terminal");
+    localStorage.setItem("pantheon:default-transcript-view", "terminal");
     mockConversations([
       {
         id: "conv_native",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -2420,12 +2420,12 @@ describe("TerminalFirstContext", () => {
   });
 
   it("remembers an explicit Chat choice over the Terminal default", () => {
-    localStorage.setItem("omnigent:default-transcript-view", "terminal");
+    localStorage.setItem("pantheon:default-transcript-view", "terminal");
     mockConversations([
       {
         id: "conv_native",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -2445,7 +2445,7 @@ describe("TerminalFirstContext", () => {
   });
 
   it("does not apply the Terminal default to regular chat sessions", () => {
-    localStorage.setItem("omnigent:default-transcript-view", "terminal");
+    localStorage.setItem("pantheon:default-transcript-view", "terminal");
     mockConversations([{ id: "conv_regular", permission_level: null, labels: {} }]);
 
     renderShell("/c/conv_regular");
@@ -2468,7 +2468,7 @@ describe("Right-rail terminals card", () => {
       {
         id: "conv_native",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -2507,7 +2507,7 @@ describe("Right-rail terminals card", () => {
       {
         id: "conv_native",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -3211,7 +3211,7 @@ describe("space full screen contract", () => {
     { panel: "the tabs sidebar", info: TABS_SIDEBAR_SPACES_ON, open: true },
     { panel: "the tabs sidebar", info: TABS_SIDEBAR_SPACES_ON, open: false },
   ])(
-    "leaves the sidebar as it was for a space opened from inside Omnigent in $panel, with the sidebar open: $open",
+    "leaves the sidebar as it was for a space opened from inside Pantheon in $panel, with the sidebar open: $open",
     async ({ info, open }) => {
       renderSession("/c/conv_abc", <OpenSpace state={IN_APP_SPACE_OPEN} />, info);
       if (open) fireEvent.click(screen.getByRole("button", { name: /open sidebar/i }));
@@ -3483,7 +3483,7 @@ describe("Sidebar across the md breakpoint", () => {
       browserViewId: string | null;
       closingQuits: boolean;
     }) => void = () => {};
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       onDesktopCommand: (callback: typeof sendCommand) => {
         sendCommand = callback;
@@ -3669,7 +3669,7 @@ describe("Subagents tab", () => {
       {
         id: "conv_native",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useChildSessionsMock.mockReturnValue(oneChild);
@@ -4226,7 +4226,7 @@ describe("Session overview", () => {
 
   it("toggles the docked card when its choice can't be stored", async () => {
     setWideViewport(true);
-    const key = "omnigent:session-overview-docked";
+    const key = "pantheon:session-overview-docked";
     localStorage.setItem(key, "closed");
     // Fail only this key's writes and removals; the shell stores other preferences too.
     for (const method of ["setItem", "removeItem"] as const) {
@@ -4501,7 +4501,7 @@ describe("Right workspace card visibility", () => {
 
   it("restores each Canvas card's saved Workspace choice", async () => {
     const browserSetActive = vi.fn().mockResolvedValue({ ok: true });
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       browserSetActive,
       browserOpenOrNavigate: vi.fn(),
@@ -4615,7 +4615,7 @@ describe("Right workspace card visibility", () => {
         closed: vi.fn(),
         reset: vi.fn(),
       };
-      vi.stubGlobal("omnigentDesktop", { kind: "electron", rightSidebarWindow });
+      vi.stubGlobal("pantheonDesktop", { kind: "electron", rightSidebarWindow });
       writeWorkspacePanelDefault("collapsed");
       writeSessionWorkspaceState("conv_widen", { widthPx: 450 });
       writeSessionWorkspaceState("conv_widen_other", { open: nextOpen, widthPx: 520 });
@@ -4676,7 +4676,7 @@ describe("Right workspace card visibility", () => {
       browserViewId: string | null;
       closingQuits: boolean;
     }) => void = () => {};
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       browserOpenOrNavigate: vi.fn(),
       setBadgeCount: vi.fn(),
@@ -4721,7 +4721,7 @@ describe("Right workspace card visibility", () => {
       browserViewId: string | null;
       closingQuits: boolean;
     }) => void = () => {};
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       browserOpenOrNavigate: vi.fn(),
       setBadgeCount: vi.fn(),
@@ -4732,7 +4732,7 @@ describe("Right workspace card visibility", () => {
       setDesktopCommandState: () => {},
     });
     sessionStorage.setItem(
-      "omnigent.web.panel-key:conv_browser_terminal",
+      "pantheon.web.panel-key:conv_browser_terminal",
       "terminal:terminal_main",
     );
     useEnvironmentMock.mockReturnValue({
@@ -4766,7 +4766,7 @@ describe("Right workspace card visibility", () => {
   it("persists a link's new browser tab when its session changes before navigation accepts", async () => {
     const accepted = deferredRequest<{ ok: boolean }>();
     const browserOpenOrNavigate = vi.fn().mockReturnValue(accepted.promise);
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       browserOpenOrNavigate,
       setBadgeCount: vi.fn(),
@@ -4816,7 +4816,7 @@ describe("Right workspace card visibility", () => {
 
   it("reveals and focuses the workspace over an open Terminal panel", async () => {
     sessionStorage.setItem(
-      "omnigent.web.panel-key:conv_workspace_terminal",
+      "pantheon.web.panel-key:conv_workspace_terminal",
       "terminal:terminal_main",
     );
     writeSessionWorkspaceState("conv_workspace_terminal", {
@@ -5062,7 +5062,7 @@ describe("Right workspace card visibility", () => {
   it("restores the selected rail tab per session", () => {
     // Seed conv_tabmem open on the Agents tab; on mount the rail restores that
     // tab as selected rather than falling back to Files.
-    localStorage.setItem("omnigent:default-workspace-tab", "files");
+    localStorage.setItem("pantheon:default-workspace-tab", "files");
     writeSessionWorkspaceState("conv_tabmem", { open: true, rightRailTab: "subagents" });
     useEnvironmentMock.mockReturnValue({
       data: { available: true, root: null, home: null },
@@ -5077,7 +5077,7 @@ describe("Right workspace card visibility", () => {
   });
 
   it("uses the Appearance default when a session has no remembered tab", () => {
-    localStorage.setItem("omnigent:default-workspace-tab", "subagents");
+    localStorage.setItem("pantheon:default-workspace-tab", "subagents");
     useEnvironmentMock.mockReturnValue({
       data: { available: true, root: null, home: null },
       isLoading: false,
@@ -5273,7 +5273,7 @@ describe("Right workspace card visibility", () => {
   );
 
   it("preserves a remembered Browser soft tab when the outgoing Files tab becomes unavailable", () => {
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       browserOpenOrNavigate: vi.fn(),
       setBadgeCount: vi.fn(),
@@ -5375,16 +5375,16 @@ describe("Right workspace card visibility", () => {
 
   it("shows the incoming session's Chat/TUI view in its first frame", () => {
     mockConversations([
-      { id: "conv_from", permission_level: null, labels: { "omnigent.ui": "terminal" } },
-      { id: "conv_to", permission_level: null, labels: { "omnigent.ui": "terminal" } },
+      { id: "conv_from", permission_level: null, labels: { "pantheon.ui": "terminal" } },
+      { id: "conv_to", permission_level: null, labels: { "pantheon.ui": "terminal" } },
     ]);
     useTerminalsMock.mockReturnValue({
       terminals: [{ id: "terminal_claude_main", name: "claude", session: "main", running: true }],
       isLoading: false,
       error: null,
     });
-    sessionStorage.setItem("omnigent.web.panel-key:conv_from", "terminal:terminal_claude_main");
-    sessionStorage.setItem("omnigent.web.panel-key:conv_to", "__chat__");
+    sessionStorage.setItem("pantheon.web.panel-key:conv_from", "terminal:terminal_claude_main");
+    sessionStorage.setItem("pantheon.web.panel-key:conv_to", "__chat__");
     const frames: string[] = [];
     const view = () => screen.getByTestId("view-probe").getAttribute("data-view") ?? "none";
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -5446,7 +5446,7 @@ describe("Right workspace card visibility", () => {
   });
 
   it("uses the default when navigating from Agents to a child in another tree", () => {
-    localStorage.setItem("omnigent:default-workspace-tab", "changes");
+    localStorage.setItem("pantheon:default-workspace-tab", "changes");
     writeSessionWorkspaceState("conv_from", { rightRailTab: "subagents" });
     useSessionMock.mockImplementation((id) => ({
       session: id
@@ -5483,7 +5483,7 @@ describe("Right workspace card visibility", () => {
   });
 
   it("falls back to Files when Browser mode has no open soft tab", async () => {
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       browserOpenOrNavigate: vi.fn(),
       setBadgeCount: vi.fn(),
@@ -5512,7 +5512,7 @@ describe("Right workspace card visibility", () => {
   });
 
   it("restores Browser after closing a file and retains the file when its background browser closes", async () => {
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       browserOpenOrNavigate: vi.fn(),
       browserClose: vi.fn().mockResolvedValue({ ok: true }),
@@ -5574,7 +5574,7 @@ describe("Right workspace card visibility", () => {
   });
 
   it("falls back to Agents when the preferred tab and Files are unavailable", () => {
-    localStorage.setItem("omnigent:default-workspace-tab", "changes");
+    localStorage.setItem("pantheon:default-workspace-tab", "changes");
     useEnvironmentMock.mockReturnValue({
       data: { available: false, root: null, home: null },
       isLoading: false,
@@ -5589,7 +5589,7 @@ describe("Right workspace card visibility", () => {
   });
 
   it("reveals Agents from a sub-agent link even when the child's workspace was closed on a file", () => {
-    sessionStorage.setItem("omnigent.web.panel-key:conv_linked_child", "terminal_main");
+    sessionStorage.setItem("pantheon.web.panel-key:conv_linked_child", "terminal_main");
     writeSessionWorkspaceState("conv_linked_child", {
       open: false,
       rightRailTab: "files",
@@ -5751,7 +5751,7 @@ describe("Right workspace card visibility", () => {
 
 describe("Embedded REPL terminal rail inventory", () => {
   it("shows no Terminals tab when the REPL is a terminal-first SDK session's only terminal", () => {
-    // The runner auto-creates terminal_tui_main (the embedded Omnigent
+    // The runner auto-creates terminal_tui_main (the embedded Pantheon
     // REPL) for every runner-hosted SDK session. It backs the pill's
     // Terminal view; a rail entry for it reads as a phantom "main"
     // terminal on agents (Debby/Polly) that don't run a TUI. The pill
@@ -5769,9 +5769,9 @@ describe("Embedded REPL terminal rail inventory", () => {
       {
         id: "conv_sdk",
         permission_level: null,
-        // Terminal-first SDK session: omnigent.ui stamped by the
+        // Terminal-first SDK session: pantheon.ui stamped by the
         // runner's REPL auto-create, NO native wrapper label.
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
 
@@ -5813,7 +5813,7 @@ describe("AppShell URL sync — file param", () => {
     // panels are checked before the file viewer in the rail content
     // precedence. A ?file= reload must pull the rail to Files even when the
     // Appearance default is Agents, so another panel cannot shadow the viewer.
-    localStorage.setItem("omnigent:default-workspace-tab", "subagents");
+    localStorage.setItem("pantheon:default-workspace-tab", "subagents");
     useEnvironmentMock.mockReturnValue({
       data: { available: true, root: null },
       isLoading: false,
@@ -6220,7 +6220,7 @@ describe("AppShell file sharing", () => {
 
   it.each([
     ["http://localhost:6767", "on", "Sharing is unavailable from a local server."],
-    ["https://app.example.com", "off", "Sharing has been disabled for this Omnigent server."],
+    ["https://app.example.com", "off", "Sharing has been disabled for this Pantheon server."],
   ] as const)(
     "disables file sharing for %s with sharing mode %s",
     (origin, sharingMode, reason) => {
@@ -6459,8 +6459,8 @@ describe("Mobile session menu", () => {
         // Native sessions stamp BOTH labels: the wrapper (behavior
         // gates) and the terminal-first UI marker (presentation).
         labels: {
-          "omnigent.wrapper": "claude-code-native-ui",
-          "omnigent.ui": "terminal",
+          "pantheon.wrapper": "claude-code-native-ui",
+          "pantheon.ui": "terminal",
         },
       },
     ]);
@@ -6502,7 +6502,7 @@ describe("Mobile session menu", () => {
   });
 
   it("keeps the Terminals entry in terminal-first SDK sessions (no native wrapper)", () => {
-    // Terminal-first SDK sessions (embedded Omnigent REPL, `omnigent.ui:
+    // Terminal-first SDK sessions (embedded Pantheon REPL, `pantheon.ui:
     // terminal` without a wrapper label) keep the rail/menu Shells entry
     // for user shells: the pill is quick access to the REPL, while the
     // rail lists the shell inventory (sans the agent's own terminal).
@@ -6514,7 +6514,7 @@ describe("Mobile session menu", () => {
       {
         id: "conv_native",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal" },
+        labels: { "pantheon.ui": "terminal" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -6755,13 +6755,13 @@ describe("AppShell clone/fork action", () => {
     (childManaged) => {
       const parent = sessionSnapshot({
         id: "conv_parent",
-        labels: { "omnigent.host_type": "managed" },
+        labels: { "pantheon.host_type": "managed" },
       });
       const child = sessionSnapshot({
         id: "conv_side_child",
         workspace: "/missing/child",
         hostId: "host_a",
-        labels: childManaged ? { "omnigent.host_type": "managed" } : {},
+        labels: childManaged ? { "pantheon.host_type": "managed" } : {},
       });
       mockConversations([{ id: "conv_parent", permission_level: 4 }]);
       useSessionMock.mockImplementation((sessionId) => ({
@@ -6830,7 +6830,7 @@ describe("AppShell clone/fork action", () => {
     useSessionMock.mockReturnValue({
       session: sessionSnapshot({
         id: "conv_managed",
-        labels: { "omnigent.host_type": "managed" },
+        labels: { "pantheon.host_type": "managed" },
       }),
       isLoading: false,
       error: null,
@@ -6848,7 +6848,7 @@ describe("AppShell clone/fork action", () => {
         id: "conv_arclet",
         workspace: "/missing/repo",
         hostId: "host_arclet",
-        labels: { "omnigent.host_type": "managed" },
+        labels: { "pantheon.host_type": "managed" },
       }),
       isLoading: false,
       error: null,
@@ -6987,7 +6987,7 @@ describe("AppShell clone/fork action", () => {
       ...parent,
       id: "conv_side_child",
       title: "Side chat source",
-      labels: { "omnigent.side_chat": "1" },
+      labels: { "pantheon.side_chat": "1" },
       parentSessionId: "conv_parent",
     });
     mockConversations([{ id: "conv_parent", permission_level: 4 }]);
@@ -7018,7 +7018,7 @@ describe("AppShell clone/fork action", () => {
   });
 
   it.each([
-    ["web side chat", null, { "omnigent.side_chat": "1" }],
+    ["web side chat", null, { "pantheon.side_chat": "1" }],
     ["codex /side child", "conv_parent", {}],
   ])(
     "uses the host session environment for a scoped %s without its own",
@@ -7080,7 +7080,7 @@ describe("AppShell clone/fork action", () => {
     });
     const child = sessionSnapshot({
       id: "conv_side_child",
-      labels: { "omnigent.side_chat": "1" },
+      labels: { "pantheon.side_chat": "1" },
       parentSessionId: null,
       workspace: null,
       hostId: null,
@@ -7508,7 +7508,7 @@ describe("AppShell share action", () => {
       expect(shareButton).toBeDisabled();
       expect(shareButton).toHaveAttribute(
         "title",
-        "Sharing has been disabled for this Omnigent server.",
+        "Sharing has been disabled for this Pantheon server.",
       );
     });
   });
@@ -7761,7 +7761,7 @@ describe("Terminal-first shells — opening a shell from the mobile drawer", () 
       isLoading: false,
     } as unknown as ReturnType<typeof useWorkspaceEnvironment>);
     mockConversations([
-      { id: "conv_native", permission_level: null, labels: { "omnigent.ui": "terminal" } },
+      { id: "conv_native", permission_level: null, labels: { "pantheon.ui": "terminal" } },
     ]);
     useTerminalsMock.mockReturnValue({
       terminals: [
@@ -7801,7 +7801,7 @@ describe("Terminal-first shells — opening a shell from the mobile drawer", () 
       {
         id: "conv_native",
         permission_level: null,
-        labels: { "omnigent.ui": "terminal", "omnigent.wrapper": "claude-code-native-ui" },
+        labels: { "pantheon.ui": "terminal", "pantheon.wrapper": "claude-code-native-ui" },
       },
     ]);
     useTerminalsMock.mockReturnValue({
@@ -7857,7 +7857,7 @@ describe("Terminal-first shells — opening a shell from the mobile drawer", () 
       isLoading: false,
     } as unknown as ReturnType<typeof useWorkspaceEnvironment>);
     mockConversations([
-      { id: "conv_native", permission_level: null, labels: { "omnigent.ui": "terminal" } },
+      { id: "conv_native", permission_level: null, labels: { "pantheon.ui": "terminal" } },
     ]);
     useTerminalsMock.mockReturnValue({
       terminals: [
@@ -8071,7 +8071,7 @@ describe("AppShell design-mode submission", () => {
       });
     });
     signal.mockClear();
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       browserOpenOrNavigate: vi.fn(),
       setBadgeCount: vi.fn(),
@@ -8125,7 +8125,7 @@ describe("AppShell design-mode submission", () => {
     { preference: "true", busy: true, backlog: true, queued: true },
     { preference: null, busy: false, backlog: false, queued: false },
   ])("routes with $preference always-steer, busy=$busy, backlog=$backlog", async (test) => {
-    if (test.preference !== null) localStorage.setItem("omnigent:always-steer", test.preference);
+    if (test.preference !== null) localStorage.setItem("pantheon:always-steer", test.preference);
     Object.assign(chat, {
       status: test.busy ? "streaming" : "idle",
       sessionStatus: test.busy ? "running" : "idle",
@@ -8156,7 +8156,7 @@ describe("AppShell design-mode submission", () => {
 
   it("queues behind a first message still held for startup, even with always-steer", () => {
     // The status can read idle during startup while the first message waits locally.
-    localStorage.setItem("omnigent:always-steer", "true");
+    localStorage.setItem("pantheon:always-steer", "true");
     Object.assign(chat, {
       status: "idle",
       sessionStatus: "idle",
@@ -8177,12 +8177,12 @@ describe("AppShell design-mode submission", () => {
   });
 
   it("reads a changed always-steer preference at submission without remounting", () => {
-    localStorage.setItem("omnigent:always-steer", "true");
+    localStorage.setItem("pantheon:always-steer", "true");
     renderShell("/c/conv_design");
     submitInstruction();
     expect(send).toHaveBeenCalledTimes(1);
     expect(chat.queuedMessages).toHaveLength(0);
-    localStorage.setItem("omnigent:always-steer", "false");
+    localStorage.setItem("pantheon:always-steer", "false");
     submitInstruction();
     expect(send).toHaveBeenCalledTimes(1);
     expect(enqueueMessage).toHaveBeenCalledTimes(1);
@@ -8190,10 +8190,10 @@ describe("AppShell design-mode submission", () => {
   });
 
   it("preserves queued instructions when always-steer is enabled mid-session", () => {
-    localStorage.setItem("omnigent:always-steer", "false");
+    localStorage.setItem("pantheon:always-steer", "false");
     renderShell("/c/conv_design");
     submitInstruction("First change");
-    localStorage.setItem("omnigent:always-steer", "true");
+    localStorage.setItem("pantheon:always-steer", "true");
     submitInstruction("Second change");
     expect(send).not.toHaveBeenCalled();
     expect(enqueueMessage).toHaveBeenCalledTimes(2);
@@ -8205,7 +8205,7 @@ describe("AppShell design-mode submission", () => {
 
   // User-opened tabs submit with their `browser-tab:` view ID, not the session ID.
   it("sends a submission from a user-opened tab in the current session", () => {
-    localStorage.setItem("omnigent:always-steer", "false");
+    localStorage.setItem("pantheon:always-steer", "false");
     renderShell("/c/conv_design");
     submitInstruction("Use a week picker.", "browser-tab:conv_design:tab-two");
     expect(send).not.toHaveBeenCalled();
@@ -8220,7 +8220,7 @@ describe("AppShell design-mode submission", () => {
   });
 
   it("queues a user-opened tab submission behind the session's existing backlog", () => {
-    localStorage.setItem("omnigent:always-steer", "true");
+    localStorage.setItem("pantheon:always-steer", "true");
     Object.assign(chat, {
       queuedMessages: [
         { queueId: "earlier", conversationId: "conv_design", text: "Earlier change" },
@@ -8246,7 +8246,7 @@ describe("AppShell design-mode submission", () => {
   });
 
   it("rejects a late pointer submission after switching to another session", () => {
-    localStorage.setItem("omnigent:always-steer", "false");
+    localStorage.setItem("pantheon:always-steer", "false");
     renderShell("/c/conv_design");
     chat.conversationId = "conv_other";
     submitInstruction();
@@ -8409,7 +8409,7 @@ describe("AppShell desktop Close", () => {
   let sendCommand: CommandListener = () => {};
 
   beforeEach(() => {
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       onDesktopCommand: (callback: CommandListener) => {
         sendCommand = callback;
@@ -8569,7 +8569,7 @@ describe("Mark all as read and Resume sandbox in ⌘K", () => {
 
 describe("desktop recent-session switcher", () => {
   beforeEach(() => {
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       onDesktopCommand: () => () => {},
       setDesktopCommandState: () => {},
@@ -8629,11 +8629,11 @@ describe("AppShell approve hotkey", () => {
     conv_hotkey: sessionSnapshot({ id: "conv_hotkey" }),
     conv_claude_child: sessionSnapshot({
       id: "conv_claude_child",
-      labels: { "omnigent.wrapper": "claude-code-native-ui-subagent" },
+      labels: { "pantheon.wrapper": "claude-code-native-ui-subagent" },
     }),
     conv_closed_child: sessionSnapshot({
       id: "conv_closed_child",
-      labels: { "omnigent.closed": "true" },
+      labels: { "pantheon.closed": "true" },
     }),
     conv_read_grant: sessionSnapshot({ id: "conv_read_grant", permissionLevel: 1 }),
   };

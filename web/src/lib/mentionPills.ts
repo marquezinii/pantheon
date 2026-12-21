@@ -1,7 +1,7 @@
 import type { SentMention } from "@/lib/composerMentions";
 
 // A markdown link whose title starts with this renders as a mention pill.
-const MENTION_TITLE_PREFIX = "omnigent-mention:";
+const MENTION_TITLE_PREFIX = "pantheon-mention:";
 
 const MARKDOWN_SPECIAL_RE = /[\\`*_[\]<>~|#]/g;
 

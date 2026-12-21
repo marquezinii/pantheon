@@ -9,8 +9,8 @@ import click
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import main as codex_native
-from omnigent.util import http_retry
+from pantheon.harnesses.codex_native import main as codex_native
+from pantheon.util import http_retry
 from tests.harnesses.codex_native.session._support import _write_source_rollout
 
 _THREAD_ID = "019e96aa-0be2-7343-8d3b-6f914d60936b"

@@ -16,8 +16,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from omnigent.session_import import local as local_import
-from omnigent.session_import.errors import (
+from pantheon.session_import import local as local_import
+from pantheon.session_import.errors import (
     MISSING_SQLITE_FIX_COMMANDS,
     MISSING_SQLITE_MESSAGE,
     mentions_missing_sqlite,
@@ -52,8 +52,8 @@ class MissingSqliteTest(unittest.TestCase):
                 sys.modules["_sqlite3"] = None
                 sys.modules["sqlite3"] = None
                 from pathlib import Path
-                import omnigent.host.connect  # the host daemon's import path
-                from omnigent.session_import import local
+                import pantheon.host.connect  # the host daemon's import path
+                from pantheon.session_import import local
                 assert local._codex_thread_row(Path({home!r}), "thread-1") is None
                 assert local._opencode_store_is_v1(Path({home!r}, "state_5.sqlite")) is False
                 print("ok")

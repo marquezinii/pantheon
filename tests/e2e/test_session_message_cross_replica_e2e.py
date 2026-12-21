@@ -4,7 +4,7 @@ Two server replicas share one database behind an ingress that routes every
 request and tunnel by its slice key, as a host-sharded deployment does. The
 worker's host routes by its id, so it lives on replica B; unkeyed traffic
 reaches the default replica A. The lead's host routes unkeyed
-(``OMNIGENT_HOST_SLICE_KEY_ENABLED=0``), so the lead runner's message first
+(``PANTHEON_HOST_SLICE_KEY_ENABLED=0``), so the lead runner's message first
 reaches A, which refuses it with ``wrong_replica`` and names the worker's key.
 Before any message, the lead's ``sys_session_get_info`` reads the worker through A,
 which lacks the worker's tunnel, and must still see its runner online. Both replicas,
@@ -42,9 +42,9 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, InvalidStatus
 
 from dev.repro_env.runtime import write_model_config
-from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER
-from omnigent.testing.process_reaper import reap_leaked_omnigent_processes
+from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER
+from pantheon.testing.process_reaper import reap_leaked_pantheon_processes
 from tests._helpers.host import isolated_host
 from tests._helpers.live_server import find_free_port
 from tests._helpers.mock_llm import captured_tool_result
@@ -59,12 +59,12 @@ _REPO = Path(__file__).resolve().parents[2]
 # Replicas behind a slice-keyed ingress run host-sharded; the CLI has no switch for it.
 _SHARDED_SERVER = """
 import functools
-import omnigent.server.app as server_app
+import pantheon.server.app as server_app
 server_app.create_app = functools.partial(server_app.create_app, host_sharded=True)
-from omnigent.cli import main
+from pantheon.cli import main
 main()
 """
-_SLICE_KEY_QUERY_PARAM = "omnigent_slice_key"
+_SLICE_KEY_QUERY_PARAM = "pantheon_slice_key"
 _REQUEST_HOP_HEADERS = frozenset(
     {
         "connection",
@@ -155,7 +155,7 @@ class SliceKeyIngress:
             yield
 
     def _route(self, headers: Headers, params: QueryParams) -> tuple[str | None, str]:
-        key = headers.get(OMNIGENT_SLICE_KEY_HEADER) or params.get(_SLICE_KEY_QUERY_PARAM) or None
+        key = headers.get(PANTHEON_SLICE_KEY_HEADER) or params.get(_SLICE_KEY_QUERY_PARAM) or None
         return key, self.owners.get(key, self.default) if key else self.default
 
     def _target(self, replica: str, scope: dict[str, Any], *, websocket: bool = False) -> str:
@@ -433,7 +433,7 @@ def _describe(hop: dict[str, Any], worker_host: str) -> str:
 
 
 def _assert_reaped(data_dir: Path) -> None:
-    _, survivors = reap_leaked_omnigent_processes(data_dir)
+    _, survivors = reap_leaked_pantheon_processes(data_dir)
     assert not survivors, f"Processes survived cleanup for {data_dir}: {survivors}"
 
 
@@ -448,19 +448,19 @@ def test_unkeyed_lead_messages_reach_worker_on_another_replica(
     config = tmp_path / "config"
     write_model_config(config, mock, "claude-sonnet-4-20250514", "gpt-4o")
     # Keep the suite's private harness root so these hosts never sweep a shared one.
-    allowed = {"PATH", "LANG", "TMPDIR", "OMNIGENT_HARNESS_TMP_PARENT"}
+    allowed = {"PATH", "LANG", "TMPDIR", "PANTHEON_HARNESS_TMP_PARENT"}
     base_env = {k: v for k, v in os.environ.items() if k in allowed}
     env = {
-        "OMNIGENT_FEATURES": "sibling_sessions",
-        "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_AUTH_PROVIDER": "header",
-        "OMNIGENT_LOCAL_SINGLE_USER": "1",
+        "PANTHEON_FEATURES": "sibling_sessions",
+        "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_AUTH_PROVIDER": "header",
+        "PANTHEON_LOCAL_SINGLE_USER": "1",
     }
-    server_env = {**env, "OMNIGENT_CONFIG_HOME": str(config)}
+    server_env = {**env, "PANTHEON_CONFIG_HOME": str(config)}
     lead_host, worker_host = uuid.uuid4().hex, uuid.uuid4().hex
     to_lead: dict[str, str] = {}
-    to_worker = {OMNIGENT_SLICE_KEY_HEADER: worker_host}
+    to_worker = {PANTHEON_SLICE_KEY_HEADER: worker_host}
     run = uuid.uuid4().hex[:12]
     with ExitStack() as resources:
         # Replicas of one deployment share their store, artifacts and runner token.
@@ -498,7 +498,7 @@ def test_unkeyed_lead_messages_reach_worker_on_another_replica(
         client = resources.enter_context(
             httpx.Client(
                 base_url=ingress.url,
-                headers={"x-omnigent-background-session-titles": "off"},
+                headers={"x-pantheon-background-session-titles": "off"},
                 timeout=60,
                 trust_env=False,
             )
@@ -509,12 +509,12 @@ def test_unkeyed_lead_messages_reach_worker_on_another_replica(
         ):
             root = tmp_path / f"{name}-host"
             # isolated_host's data dir, which the host's runners inherit.
-            resources.callback(_assert_reaped, root / "home" / ".omnigent")
+            resources.callback(_assert_reaped, root / "home" / ".pantheon")
             host = resources.enter_context(
                 isolated_host(
                     root,
                     ingress.url,
-                    env={**env, "OMNIGENT_HOST_SLICE_KEY_ENABLED": slice_key_setting},
+                    env={**env, "PANTHEON_HOST_SLICE_KEY_ENABLED": slice_key_setting},
                     base_env=base_env,
                     config={"runner": {"idle_timeout_s": 0}},
                     host_id=host_id,

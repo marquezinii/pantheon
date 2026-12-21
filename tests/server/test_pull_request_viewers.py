@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner.git_providers import ProviderCapabilities
-from omnigent.server.pull_request_viewers import (
+from pantheon.runner.git_providers import ProviderCapabilities
+from pantheon.server.pull_request_viewers import (
     OWNER_CAPABILITIES,
     READ_CAPABILITIES,
     PullRequestViewer,

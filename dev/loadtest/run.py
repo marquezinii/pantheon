@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Runner for the Omnigent host load test — boot a local stack, drive real turns.
+"""Runner for the Pantheon host load test — boot a local stack, drive real turns.
 
 One command that boots the whole stack, runs the load, and writes a report.
 Because turns execute on the **host** (a runner subprocess it spawns → LLM), and
-the LLM is **mocked**, this test owns its target: it boots a local ``omnigent
+the LLM is **mocked**, this test owns its target: it boots a local ``pantheon
 server`` + a zero-latency mock LLM (reusing the benchmark harness's
 ``BenchEnvironment``), registers one agent, then runs Locust where **each user
-is a real ``omnigent host``** that creates host-bound sessions and drives real
-multi-turn conversations (see ``omnigent_load_test.py``).
+is a real ``pantheon host``** that creates host-bound sessions and drives real
+multi-turn conversations (see ``pantheon_load_test.py``).
 
 There is no ``--server`` to point at — mocking the LLM requires a stack we
 control. ``-u N`` scales the number of hosts; each host spawns real runner
@@ -47,7 +47,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-_LOCUSTFILE = Path(__file__).with_name("omnigent_load_test.py")
+_LOCUSTFILE = Path(__file__).with_name("pantheon_load_test.py")
 _RESULTS_ROOT = Path(__file__).with_name("results")
 
 # Prefix locust's --csv writes: "<prefix>_stats.csv", "<prefix>_failures.csv", …
@@ -57,7 +57,7 @@ _CSV_PREFIX = "report"
 def _build_parser() -> argparse.ArgumentParser:
     """Build the runner's argument parser."""
     parser = argparse.ArgumentParser(
-        description="Boot a local Omnigent stack and load-test it with real host turns.",
+        description="Boot a local Pantheon stack and load-test it with real host turns.",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("--users", type=int, default=4, help="Concurrent hosts (locust -u).")
@@ -86,7 +86,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--out-dir",
         default=None,
-        help="Result directory. Default: dev/loadtest/results/omnigent_load_test-<timestamp>.",
+        help="Result directory. Default: dev/loadtest/results/pantheon_load_test-<timestamp>.",
     )
     return parser
 
@@ -97,7 +97,7 @@ def _resolve_out_dir(out_dir: str | None) -> Path:
         out = Path(out_dir)
     else:
         stamp = datetime.datetime.now(datetime.UTC).astimezone().strftime("%Y%m%d-%H%M%S")
-        out = _RESULTS_ROOT / f"omnigent_load_test-{stamp}"
+        out = _RESULTS_ROOT / f"pantheon_load_test-{stamp}"
     out.mkdir(parents=True, exist_ok=True)
     return out
 
@@ -180,7 +180,7 @@ def _write_run_config(
 ) -> None:
     """Record inputs, resolved locust argv, and outcome (no secrets involved)."""
     config = {
-        "scenario": "omnigent_load_test",
+        "scenario": "pantheon_load_test",
         "users_hosts": args.users,
         "spawn_rate": args.spawn_rate,
         "run_time": args.run_time,
@@ -201,7 +201,7 @@ def _write_summary(
 ) -> None:
     """Write the human-readable ``summary.md`` from parsed locust stats."""
     lines: list[str] = []
-    lines.append("# Load test results — omnigent_load_test (real host turns, mocked LLM)")
+    lines.append("# Load test results — pantheon_load_test (real host turns, mocked LLM)")
     lines.append("")
     lines.append(
         f"- **Load:** {args.users} concurrent hosts, each driving "
@@ -271,7 +271,7 @@ def _write_summary(
     lines.append("")
     lines.append(
         "- **turn** is the headline: one full post→idle agent turn that ran on a "
-        "simulated host's runner (mocked LLM), so it is Omnigent's own per-turn "
+        "simulated host's runner (mocked LLM), so it is Pantheon's own per-turn "
         "overhead, not provider latency."
     )
     lines.append(
@@ -296,7 +296,7 @@ def _write_summary(
 
 async def _boot_and_run(args: argparse.Namespace, out_dir: Path) -> int:
     """Boot the stack, register the agent + mock reply, run locust, write results."""
-    from dev.benchmarks.omnigent.environment import BenchEnvironment
+    from dev.benchmarks.pantheon.environment import BenchEnvironment
 
     print(
         f"Booting local stack (server + mock LLM) for {args.users} hosts × "

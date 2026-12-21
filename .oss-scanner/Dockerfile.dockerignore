@@ -17,8 +17,8 @@ dist
 **/*.py[cod]
 **/*.egg-info
 .pytest_cache
-omnigent/_build_info.py
-omnigent/server/static/web-ui
+pantheon/_build_info.py
+pantheon/server/static/web-ui
 web/storybook-static
 dev/omnidev/target
 
@@ -26,7 +26,7 @@ dev/omnidev/target
 **/*.db
 **/*.db-wal
 **/*.db-shm
-.omnigent
+.pantheon
 .sessions
 .codex
 .codex-tmp

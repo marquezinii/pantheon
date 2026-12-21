@@ -4,7 +4,7 @@
 # with green CI, stamps the lockstep version to `X.Y.Z.devYYYYMMDD` (today's
 # UTC date appended to main's `X.Y.Z.dev0` line), commits that stamp DETACHED
 # on top of the base commit, tags it `vX.Y.Z.devYYYYMMDD`, and pushes ONLY the
-# tag with the omnigent-ci App token (GITHUB_TOKEN-pushed tags fire no
+# tag with the pantheon-ci App token (GITHUB_TOKEN-pushed tags fire no
 # workflows; the image build hangs off the tag push).
 #
 # Deliberately NOT the release.yml flow: no release/vX.Y branch is created,
@@ -51,7 +51,7 @@ concurrency:
 
 jobs:
   plan:
-    if: github.repository == 'omnigent-ai/omnigent'
+    if: github.repository == 'marquezinii/pantheon'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -196,14 +196,14 @@ jobs:
       UV_INDEX_URL: https://pypi.org/simple
       PIP_INDEX_URL: https://pypi.org/simple
     steps:
-      - name: Mint App token (omnigent)
+      - name: Mint App token (pantheon)
         id: app-token
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          app-id: ${{ vars.OMNIGENT_BOT_APP_ID }}
-          private-key: ${{ secrets.OMNIGENT_BOT_APP_KEY }}
+          app-id: ${{ vars.PANTHEON_BOT_APP_ID }}
+          private-key: ${{ secrets.PANTHEON_BOT_APP_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: omnigent
+          repositories: pantheon
 
       - name: Checkout base commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -218,7 +218,7 @@ jobs:
 
       - name: Install uv
         # This checkout is a prior passing main commit and may not contain the local action.
-        uses: omnigent-ai/omnigent/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
+        uses: marquezinii/pantheon/.github/actions/setup-uv@c144e4b1a1c2f9ed45aa6596b90c3672b3faf1c8 # self-contained setup
         with:
           enable-cache: false
 
@@ -243,8 +243,8 @@ jobs:
           TAG: ${{ needs.plan.outputs.tag }}
         run: |
           set -euo pipefail
-          git config user.name "omnigent-ci[bot]"
-          git config user.email "294685417+omnigent-ci[bot]@users.noreply.github.com"
+          git config user.name "pantheon-ci[bot]"
+          git config user.email "294685417+pantheon-ci[bot]@users.noreply.github.com"
 
           # Stage everything the stamp touched: update_versions.py owns the
           # file set (same staging as release.yml and bump-version.yml).

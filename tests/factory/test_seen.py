@@ -10,10 +10,10 @@ from collections.abc import Iterator
 import pytest
 import sqlalchemy as sa
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.db.preference_rows import upsert_preference_row
-from omnigent.db.utils import get_or_create_engine, make_named_managed_session_maker
-from omnigent.factory.seen import (
+from pantheon.db.db_models import workspace_scope
+from pantheon.db.preference_rows import upsert_preference_row
+from pantheon.db.utils import get_or_create_engine, make_named_managed_session_maker
+from pantheon.factory.seen import (
     SEEN_MARKERS_MAX,
     SeenState,
     SqlAlchemyFactorySeenStore,

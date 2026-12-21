@@ -10,7 +10,7 @@ const THIS_MACHINE_HOST_ID = "a".repeat(32);
 // reports this host ID, every other session reports a remote host.
 async function launchThisMachineDesktop({ backend, scratch, recordDir, preload = [] }) {
   const machineHome = path.join(scratch, "machine");
-  const stateDir = path.join(machineHome, ".omnigent");
+  const stateDir = path.join(machineHome, ".pantheon");
   fs.mkdirSync(path.join(stateDir, "daemons"), { recursive: true });
   fs.writeFileSync(
     path.join(stateDir, "config.yaml"),
@@ -30,7 +30,7 @@ async function launchThisMachineDesktop({ backend, scratch, recordDir, preload =
   const desktop = await launchDesktop({
     serverUrl: backend.serverUrl,
     recordDir,
-    env: { HOME: machineHome, OMNIGENT_CONFIG_HOME: stateDir },
+    env: { HOME: machineHome, PANTHEON_CONFIG_HOME: stateDir },
     preload,
   });
   let sessionIsLocal = true;

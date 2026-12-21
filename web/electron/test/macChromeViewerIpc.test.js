@@ -41,7 +41,7 @@ function fakeChromeOwner() {
   fs.mkdirSync(userDataPath);
   const owner = new MacChrome({
     userDataPath,
-    server: "https://omnigent.example.com",
+    server: "https://pantheon.example.com",
     user: "user@example.com",
     platform: "darwin",
     executablePath,
@@ -75,7 +75,7 @@ function ipcHarness(owner, options = {}) {
       owner.askedFor = user;
       return owner;
     },
-    serverOf: () => "https://omnigent.example.com",
+    serverOf: () => "https://pantheon.example.com",
     tabsFor: async (chromeOwner) => {
       const connection = await chromeOwner.ensure();
       const tabs = tabsByConnection.get(connection) ?? new MacChromeTabs(connection);
@@ -154,13 +154,13 @@ describe("macChromeViewerIpc", () => {
     await harness.invoke(CHANNELS.attach, { sessionId: "conv_1" });
     const port = harness.channels[0].port1;
     harness.host.events.emit("agent-tab-blocked", {
-      server: "https://omnigent.example.com",
+      server: "https://pantheon.example.com",
       sessionId: "conv_1",
       url: "http://intranet.example.test/wiki",
       error: "private_address",
     });
     harness.host.events.emit("agent-tab-blocked", {
-      server: "https://omnigent.example.com",
+      server: "https://pantheon.example.com",
       sessionId: "conv_2",
       url: "http://other.example.test/",
     });
@@ -199,7 +199,7 @@ describe("macChromeViewerIpc", () => {
       MessageChannelMain: null,
       confirmCopy: async () => true,
     });
-    const mainFrame = { url: "https://omnigent.example.com/" };
+    const mainFrame = { url: "https://pantheon.example.com/" };
     const untrusted = {
       sender: { mainFrame, getURL: () => mainFrame.url },
       senderFrame: mainFrame,
@@ -207,7 +207,7 @@ describe("macChromeViewerIpc", () => {
     const server = { sender: { mainFrame, getURL: () => mainFrame.url } };
     trusted.add(server.sender);
     // A server window's subframe, say an embedded page, isn't its own page.
-    const subframe = { ...server, senderFrame: { url: "https://omnigent.example.com/frame" } };
+    const subframe = { ...server, senderFrame: { url: "https://pantheon.example.com/frame" } };
     const args = {
       sessionId: "conv_1",
       domains: ["example.com"],

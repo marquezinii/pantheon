@@ -1,6 +1,6 @@
-"""E2E: with ``transient_error_retries`` on, ``omnigent run`` rides out a gateway error.
+"""E2E: with ``transient_error_retries`` on, ``pantheon run`` rides out a gateway error.
 
-A real server with a registered agent and its runner, and the real ``omnigent`` CLI,
+A real server with a registered agent and its runner, and the real ``pantheon`` CLI,
 entered through ``main()`` as the console script does. The CLI reaches the server
 through the door from :mod:`tests.e2e.test_run_rate_limit_retry_e2e`: an HTTP proxy that
 answers one route with a failure the first few times and forwards everything else.
@@ -42,7 +42,7 @@ from tests.e2e.test_run_rate_limit_retry_e2e import (
     server,  # noqa: F401  (pytest fixture)
 )
 
-_FEATURES = {"OMNIGENT_FEATURES": "transient_error_retries"}
+_FEATURES = {"PANTHEON_FEATURES": "transient_error_retries"}
 _RETRY_LINE = re.compile(
     r"(Server temporarily unavailable \(\d{3}\)|Couldn't reach the server); retrying in \d+ s\."
 )
@@ -75,14 +75,14 @@ class _FlakyDoor(_Door):
 
 
 def _run(home: Path, server_url: str, *args: str) -> subprocess.CompletedProcess[str]:
-    """Run ``omnigent run *args`` with ``transient_error_retries`` on, isolated under *home*."""
+    """Run ``pantheon run *args`` with ``transient_error_retries`` on, isolated under *home*."""
     home.mkdir(parents=True, exist_ok=True)
     env = isolated_process_env(home, {"TERM": "dumb", **_FEATURES}, None)
     return subprocess.run(
         [
             sys.executable,
             "-c",
-            "from omnigent.cli import main\n\nmain()\n",
+            "from pantheon.cli import main\n\nmain()\n",
             *("run", "--server", server_url, *args),
         ],
         env=env,

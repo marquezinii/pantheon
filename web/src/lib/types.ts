@@ -1,6 +1,6 @@
 import type { SandboxProfile } from "./sandboxProfilesApi";
 // Mirrors the response/error/usage types in
-// sdks/python-client/omnigent_client/_types.py.
+// sdks/python-client/pantheon_client/_types.py.
 //
 // Hand-ported, minimal subset — only the surface that `blocks.ts` and
 // `events.ts` reference. The Python module also defines `Agent`,
@@ -8,7 +8,7 @@ import type { SandboxProfile } from "./sandboxProfilesApi";
 // HTTP client work in Phase 1+, not the reducer port.
 //
 // Session types (`Session`, `SessionEventInput`, `SessionStatus`)
-// mirror `omnigent/server/schemas.py` (`SessionResponse`,
+// mirror `pantheon/server/schemas.py` (`SessionResponse`,
 // `SessionEventInput`, `SessionStatusEvent.status`).
 
 import type { ConversationItem } from "./conversationItems";
@@ -171,7 +171,7 @@ export type ContentBlock =
  * events can.
  *
  * Mirrors the union in `SessionStatusEvent.status`. See
- * `omnigent/server/schemas.py:SessionStatusEvent`.
+ * `pantheon/server/schemas.py:SessionStatusEvent`.
  */
 export type SessionStatus = "idle" | "launching" | "running" | "waiting" | "failed";
 
@@ -195,7 +195,7 @@ export type SessionStatus = "idle" | "launching" | "running" | "waiting" | "fail
  *   and forwards the meta to the runner (see
  *   `_dispatch_skill_slash_command_to_runner`).
  *
- * Mirrors `omnigent.server.schemas.SessionEventInput`.
+ * Mirrors `pantheon.server.schemas.SessionEventInput`.
  */
 export type SessionEventInput =
   | { type: "message"; data: { role: "user"; content: ContentBlock[] }; workflow_run_id?: string }
@@ -243,19 +243,19 @@ export interface NestedSessionItem {
  * snake_case (`agent_id`, `created_at`) so callers reading the
  * snapshot must map at the boundary.
  *
- * `queuedItems` is documented in `omnigent/server/API.md` but is
+ * `queuedItems` is documented in `pantheon/server/API.md` but is
  * NOT present on `SessionResponse` in `schemas.py` today (see
  * migration plan R5). Treated as optional here; absent until the
  * server schema is aligned.
  *
- * Mirrors `omnigent.server.schemas.SessionResponse`.
+ * Mirrors `pantheon.server.schemas.SessionResponse`.
  */
 /**
  * Cumulative token/cost usage attributed to a single LLM model — one value
  * in `Session.usageByModel`. Counts are summed over the session subtree.
  * Each field is `null` when that bucket was not recorded for the model;
  * `totalCostUsd` is `null` when the model's turns were unpriced. Mirrors
- * `omnigent.server.schemas.ModelUsage`.
+ * `pantheon.server.schemas.ModelUsage`.
  */
 export interface ModelUsage {
   inputTokens: number | null;
@@ -372,9 +372,9 @@ export interface Session {
    */
   title: string | null;
   /**
-   * Session-scoped guardrails labels (includes `omnigent.wrapper` /
-   * `omnigent.ui` markers the picker reads, and
-   * `omnigent.fork.source_id` on an unbound coding clone).
+   * Session-scoped guardrails labels (includes `pantheon.wrapper` /
+   * `pantheon.ui` markers the picker reads, and
+   * `pantheon.fork.source_id` on an unbound coding clone).
    */
   labels?: Record<string, string>;
   /**
@@ -604,7 +604,7 @@ export type SandboxLaunchStage =
 
 /**
  * Managed-sandbox launch progress — mirrors
- * `omnigent.server.schemas.SandboxStatus`. Drives the provisioning
+ * `pantheon.server.schemas.SandboxStatus`. Drives the provisioning
  * indicator on the session page while the sandbox launches in the
  * background.
  */

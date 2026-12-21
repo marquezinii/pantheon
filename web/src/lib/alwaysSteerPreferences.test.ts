@@ -31,13 +31,13 @@ describe("alwaysSteerPreferences", () => {
   it("falls back to the default for a malformed stored value", () => {
     // Only the exact strings "true" and "false" are honored; garbage or a stale
     // format reads as the default.
-    localStorage.setItem("omnigent:always-steer", "1");
+    localStorage.setItem("pantheon:always-steer", "1");
     expect(readAlwaysSteer()).toBe(DEFAULT_ALWAYS_STEER);
 
-    localStorage.setItem("omnigent:always-steer", "no");
+    localStorage.setItem("pantheon:always-steer", "no");
     expect(readAlwaysSteer()).toBe(DEFAULT_ALWAYS_STEER);
 
-    localStorage.setItem("omnigent:always-steer", "false");
+    localStorage.setItem("pantheon:always-steer", "false");
     expect(readAlwaysSteer()).toBe(false);
   });
 
@@ -62,9 +62,9 @@ describe("alwaysSteerPreferences", () => {
     expect(result.current).toBe(false);
     // Another window's write reaches this one only as a storage event.
     act(() => {
-      localStorage.setItem("omnigent:always-steer", "true");
+      localStorage.setItem("pantheon:always-steer", "true");
       window.dispatchEvent(
-        new StorageEvent("storage", { key: "omnigent:always-steer", storageArea: localStorage }),
+        new StorageEvent("storage", { key: "pantheon:always-steer", storageArea: localStorage }),
       );
     });
     expect(result.current).toBe(true);

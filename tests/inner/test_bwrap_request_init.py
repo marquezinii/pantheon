@@ -19,8 +19,8 @@ from unittest.mock import MagicMock, call
 
 import pytest
 
-from omnigent.inner import _bwrap_request_init as request_init
-from omnigent.inner import tcp_egress_wire
+from pantheon.inner import _bwrap_request_init as request_init
+from pantheon.inner import tcp_egress_wire
 from tests._helpers.live_server import find_free_port
 
 pytestmark = pytest.mark.posix_only
@@ -456,7 +456,7 @@ def test_tcp_relays_start_real_listener_before_readiness_and_refuse_on_failure(
     control.sendmsg.side_effect = verify_listening_on_ready
     config = replace(
         _CONFIG,
-        env={"OMNIGENT_TCP_EGRESS_TOKEN": "broker-token"},
+        env={"PANTHEON_TCP_EGRESS_TOKEN": "broker-token"},
         tcp_relays=request_init._TcpRelaysConfig(
             wire_source,
             broker_socket,

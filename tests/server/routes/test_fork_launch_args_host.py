@@ -4,19 +4,19 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.server.routes._sessions.helpers import _drop_claude_launch_args_from_another_host
-from omnigent.stores.conversation_store import (
+from pantheon.entities import Conversation
+from pantheon.server.routes._sessions.helpers import _drop_claude_launch_args_from_another_host
+from pantheon.stores.conversation_store import (
     FORK_SOURCE_LABEL_KEY,
     SIDE_CHAT_LABEL_KEY,
     SIDE_CHAT_SOURCE_LABEL_KEY,
 )
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 
 _SOURCE_HOST = "1a2b3c4d5e6f40718293a4b5c6d7e8f9"
 _OTHER_HOST = "9f8e7d6c5b4a40392817a6b5c4d3e2f1"
-_CLAUDE_WRAPPER = {"omnigent.wrapper": "claude-code-native-ui"}
-_MODE_LABEL = "omnigent.claude_native.permission_mode"
+_CLAUDE_WRAPPER = {"pantheon.wrapper": "claude-code-native-ui"}
+_MODE_LABEL = "pantheon.claude_native.permission_mode"
 # What openui stores: files under the laptop's home directory.
 _OPENUI_ARGS = [
     "--mcp-config",
@@ -55,7 +55,7 @@ def _fork(
     [
         ("plan", ["--permission-mode", "plan"]),
         ("auto", ["--permission-mode", "auto"]),
-        # Not selectable in Omnigent, so another host doesn't inherit it.
+        # Not selectable in Pantheon, so another host doesn't inherit it.
         ("bypassPermissions", []),
         (None, []),
     ],

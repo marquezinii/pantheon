@@ -83,7 +83,7 @@ def test_native_stream_prefix_survives_server_restart_under_load(
             return
         if response.status != 200:
             return
-        epoch = response.headers.get("x-omnigent-stream-epoch")
+        epoch = response.headers.get("x-pantheon-stream-epoch")
         if epoch:
             epochs.append(epoch)
 
@@ -97,7 +97,7 @@ def test_native_stream_prefix_survives_server_restart_under_load(
         payload = response.json()
         payload["labels"] = {
             **payload.get("labels", {}),
-            "omnigent.wrapper": "claude-code-native-ui",
+            "pantheon.wrapper": "claude-code-native-ui",
         }
         route.fulfill(status=response.status, headers=response.headers, body=json.dumps(payload))
 

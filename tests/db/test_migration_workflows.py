@@ -10,10 +10,10 @@ import sqlalchemy as sa
 from alembic import command
 from sqlalchemy.dialects.mysql import VARBINARY
 
-from omnigent.db import compression
-from omnigent.db.db_models import SqlWorkflow
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache, get_or_create_engine
-from omnigent.stores.workflow_store import WorkflowStore
+from pantheon.db import compression
+from pantheon.db.db_models import SqlWorkflow
+from pantheon.db.utils import _build_alembic_config, clear_engine_cache, get_or_create_engine
+from pantheon.stores.workflow_store import WorkflowStore
 from tests._helpers.migrations import migration_connection
 
 _ROLLBACK_TARGET = "ce12af3da168@5d872cd6632a"

@@ -1,6 +1,6 @@
-# Omnigent Android
+# Pantheon Android
 
-Thin Kotlin/`WebView` shell for Omnigent. Like the Electron app and the iOS
+Thin Kotlin/`WebView` shell for Pantheon. Like the Electron app and the iOS
 shell (`web/ios`), this target loads the server-served web UI instead of
 shipping a duplicate copy of the SPA. It is a native _shell_, not a rewrite.
 
@@ -19,12 +19,12 @@ keep the platform default (HTTPS only), mirroring the iOS
 
 The same `web/` bundle runs in a browser tab, the Electron shell, the iOS
 WKWebView shell, and this Android WebView. Detection is feature-based at
-runtime via `window.omnigentNative` — see `web/src/lib/nativeBridge.ts`. This
+runtime via `window.pantheonNative` — see `web/src/lib/nativeBridge.ts`. This
 shell injects that object with `kind: "android"`; the web layer needs no
 per-feature branching beyond the `kind` discriminator (`isAndroidShell()`).
 
 The web→native transport is a `WebViewCompat.addWebMessageListener` channel
-(`OmnigentBridgeListener`) **origin-allowlisted to the pinned server** and
+(`PantheonBridgeListener`) **origin-allowlisted to the pinned server** and
 gated on `isMainFrame`, rather than `addJavascriptInterface`. This is the
 structural equivalent of the iOS bridge's frame-origin + `isMainFrame` check:
 the transport object is never delivered to a sandboxed / cross-origin
@@ -35,10 +35,10 @@ agent-HTML iframe, so an injected artifact can't reach the native surface.
 Provides native setup chrome (server entry + recent servers via
 `ConnectActivity`), `WebView` loading, foreground local notifications with tap
 routing back into the SPA, a best-effort app badge, edge-to-edge inset plumbing
-(measured insets injected as `--omnigent-android-safe-area-*`, consumed by the
+(measured insets injected as `--pantheon-android-safe-area-*`, consumed by the
 web inset system), correct system-back / predictive-back handling, file
 downloads — including `blob:` / `data:` exports via a fetch→base64→MediaStore
-bridge, which closes omnigent-ai/omnigent#969 (the iOS shell drops these) —
+bridge, which closes marquezinii/pantheon#969 (the iOS shell drops these) —
 file **uploads** (`<input type=file>` via `WebChromeClient.onShowFileChooser`),
 and **microphone** capture for voice input (`onPermissionRequest`, granted to
 the pinned origin only, with a runtime `RECORD_AUDIO` request).
@@ -77,16 +77,16 @@ Build/redirect setup and the security model are documented in
 [`docs/databricks-oauth.md`](docs/databricks-oauth.md).
 
 A Databricks workspace serves its own landing page at the root and mounts the
-Omnigent SPA at `/omnigent`, so the shell rewrites a **bare** workspace root to
+Pantheon SPA at `/pantheon`, so the shell rewrites a **bare** workspace root to
 that mount (`Origins.databricksWorkspaceUiUrl`):
 
 - `https://dbc-12345678-abcd.cloud.databricks.com` →
-  `https://dbc-12345678-abcd.cloud.databricks.com/omnigent`
+  `https://dbc-12345678-abcd.cloud.databricks.com/pantheon`
 - `?o=<org>` and any fragment are preserved; a URL that already carries a path
-  (a deep link, or `/omnigent` itself) is left alone.
+  (a deep link, or `/pantheon` itself) is left alone.
 
 The rewrite happens when the pinned server URL is read
-(`ServerStore.currentServerUrl`), and in all three `OmnigentWebViewClient`
+(`ServerStore.currentServerUrl`), and in all three `PantheonWebViewClient`
 callbacks that can observe the WebView reaching the root, because no single one
 sees every case:
 
@@ -98,7 +98,7 @@ sees every case:
   back/forward), which loads nothing and so fires neither of the above.
 
 Bounces are budgeted at one per app-page load (`MAX_ROOT_BOUNCES`): if a
-workspace answers `/omnigent` with a redirect back to the root, the user stays
+workspace answers `/pantheon` with a redirect back to the root, the user stays
 on the root instead of looping, and a successful app page load re-arms the
 budget. They're also posted to the main looper — a `loadUrl` issued while
 WebView is committing a navigation can be dropped.
@@ -106,15 +106,15 @@ WebView is committing a navigation can be dropped.
 Host matching is by domain (`*.databricks.com`, `*.azuredatabricks.net`) — no
 probe request. `*.databricksapps.com` is excluded: Apps serve their own app at
 the root and have no workspace mount. All three native shells redirect a bare
-workspace root to `/omnigent`.
+workspace root to `/pantheon`.
 
 ## OIDC sign-in
 
-Omnigent servers that sign in with OIDC (`OMNIGENT_AUTH_PROVIDER=oidc`) open
+Pantheon servers that sign in with OIDC (`PANTHEON_AUTH_PROVIDER=oidc`) open
 their identity provider in Auth Tab, never inside the WebView. Before loading a
 server that isn't a Databricks host, the app reads its unauthenticated
-`/.well-known/omnigent.json`. Native sign-in applies only when `auth.mode` is
-`"oidc"`, `auth.native_redirect_uris` lists `ai.omnigent.android:/oauth/callback`,
+`/.well-known/pantheon.json`. Native sign-in applies only when `auth.mode` is
+`"oidc"`, `auth.native_redirect_uris` lists `ai.pantheon.android:/oauth/callback`,
 and `auth.session_cookie` is set:
 
 | Server                                                     | Sign-in                                                      |
@@ -128,7 +128,7 @@ and `auth.session_cookie` is set:
 - **Connect** reuses the session cookie if `GET <mount>/v1/me` accepts it, else
   renews it from the stored refresh grant (`POST <mount>/oauth/token`). Only when
   neither works does it sign in at `<mount>/auth/login` with a PKCE challenge.
-  Auth Tab returns the server's redirect to `ai.omnigent.android:/oauth/callback`
+  Auth Tab returns the server's redirect to `ai.pantheon.android:/oauth/callback`
   with a one-time code, and the app exchanges it with its verifier at
   `POST <mount>/auth/native-token`. Browsers without Auth Tab open a Custom Tab,
   whose redirect reaches the app's callback receiver instead.
@@ -166,7 +166,7 @@ connections, with **Clear Session Cookie** and **Clear Refresh Token**.
 ### Manual verification
 
 Run an OIDC server whose manifest lists the app's redirect, for example a local
-server with `OMNIGENT_AUTH_PROVIDER=oidc` against the e2e fake identity provider
+server with `PANTHEON_AUTH_PROVIDER=oidc` against the e2e fake identity provider
 (`tests/e2e_ui/auth/_fake_idp.py`). On an emulator, `adb reverse` the server's
 and the identity provider's ports so Chrome and the server agree on
 `http://localhost:<port>` (debug builds allow cleartext to localhost). Then
@@ -181,7 +181,7 @@ that falls back to a Custom Tab.
    reason.
 4. Relaunch: signed in without the browser. The server logs one `GET /v1/me` and
    no `POST /oauth/token`.
-5. Start a sign-in, run `adb shell am kill ai.omnigent.android` while the browser
+5. Start a sign-in, run `adb shell am kill ai.pantheon.android` while the browser
    is in front, then finish signing in: the app reopens signed in.
 6. **Debug Authentication → Clear Session Cookie**: the session renews silently
    as soon as the page next calls the server. Clear it again and leave the app
@@ -196,7 +196,7 @@ that falls back to a Custom Tab.
 
 ## Deep links
 
-An `omnigent://<hostname>/c/<session_id>` link opens that conversation on that
+An `pantheon://<hostname>/c/<session_id>` link opens that conversation on that
 server, the same link the iOS and desktop apps open. The link carries no `http`
 or `https`: this device (`localhost`, `127.0.0.1`, `[::1]`) is reached over
 `http`, every other host over `https`. Only debug builds load `http` at all,
@@ -221,7 +221,7 @@ dropped.
 A link the app does not open (another path, no host, credentials in the host, or
 an id with an escape or a dot) brings the app forward and changes nothing.
 
-`omnigent` is a custom scheme, which Android lets any installed app claim. If
+`pantheon` is a custom scheme, which Android lets any installed app claim. If
 another app claims it too, Android asks which one should open the link, and that
 app sees the server host and conversation id. The id is not a secret; the server
 still decides who may read the conversation.
@@ -233,11 +233,11 @@ development server on port 8000. `adb reverse` makes the server reachable as
 ```sh
 adb reverse tcp:8000 tcp:8000
 adb shell am start -a android.intent.action.VIEW \
-  -d 'omnigent://localhost:8000/c/<session_id>' ai.omnigent.android
+  -d 'pantheon://localhost:8000/c/<session_id>' ai.pantheon.android
 ```
 
 Tests: `DeepLinkTest.kt`, `DeepLinkActivityTest.kt` and the two link cases in
-`MainActivityTest.kt`, under `app/src/test/java/ai/omnigent/android/`.
+`MainActivityTest.kt`, under `app/src/test/java/ai/pantheon/android/`.
 
 ## Managed configuration (org-preset servers)
 
@@ -253,7 +253,7 @@ to enrolled devices:
 | `serverUrls` | string | Server URLs, comma- or newline-separated, most preferred first. |
 
 ```json
-{ "serverUrls": "https://omnigent.corp.example.com" }
+{ "serverUrls": "https://pantheon.corp.example.com" }
 ```
 
 Behaviour (`ManagedConfig` + `ServerStore`):
@@ -278,7 +278,7 @@ adb install -r TestDPC_<ver>.apk      # github.com/googlesamples/android-testdpc
 adb shell dpm set-device-owner com.afwsamples.testdpc/.DeviceAdminReceiver
 ```
 
-Then Test DPC → _Managed configurations_ → pick Omnigent → **Load manifest
+Then Test DPC → _Managed configurations_ → pick Pantheon → **Load manifest
 restrictions** (this renders our schema, confirming the manifest wiring) → set
 `serverUrls` → **Save**. Verify the policy actually landed with:
 
@@ -315,17 +315,17 @@ without them the release build is left unsigned so debug builds still work.
 Credentials come from either a gitignored `keystore.properties` (copy
 `keystore.properties.example`) or, for CI, these environment variables:
 
-- `OMNIGENT_KEYSTORE_FILE` — path to the upload keystore
-- `OMNIGENT_KEYSTORE_PASSWORD`
-- `OMNIGENT_KEY_ALIAS`
-- `OMNIGENT_KEY_PASSWORD`
+- `PANTHEON_KEYSTORE_FILE` — path to the upload keystore
+- `PANTHEON_KEYSTORE_PASSWORD`
+- `PANTHEON_KEY_ALIAS`
+- `PANTHEON_KEY_PASSWORD`
 
 Create the upload keystore once and back it up (Play App Signing then manages
 the app signing key):
 
 ```sh
-keytool -genkeypair -v -keystore omnigent-upload.jks \
-  -keyalg RSA -keysize 2048 -validity 10000 -alias omnigent-upload
+keytool -genkeypair -v -keystore pantheon-upload.jks \
+  -keyalg RSA -keysize 2048 -validity 10000 -alias pantheon-upload
 ```
 
 Build the Play-ready App Bundle (Play requires an `.aab`, not an APK):
@@ -372,5 +372,5 @@ builds are unaffected. Change the target track via `track.set(...)` in
 
 > Status: builds clean — `gradlew :app:assembleDebug :app:lintDebug` produces a
 > debug APK with 0 lint errors (JDK 17, Gradle 9.3 wrapper, `compileSdk 36`).
-> Implementation for omnigent-ai/omnigent#1604; not yet exercised on a device
+> Implementation for marquezinii/pantheon#1604; not yet exercised on a device
 > (no runtime/instrumented testing here), so treat device behavior as unverified.

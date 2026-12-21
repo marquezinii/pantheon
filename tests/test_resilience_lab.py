@@ -250,8 +250,8 @@ def test_host_startup_waits_for_rpc_when_online_row_precedes_tunnel(
             assert 0 < rpc_timeouts[0]["read"] <= 1.0
             assert 0 < rpc_timeouts[1]["read"] <= 0.25
         if helper == "server-runner":
-            assert spawned_env["OMNIGENT_HOST_ID"] == host_id
-            assert spawned_env["OMNIGENT_HOST_NAME"]
+            assert spawned_env["PANTHEON_HOST_ID"] == host_id
+            assert spawned_env["PANTHEON_HOST_NAME"]
 
 
 def test_runner_readiness_stops_after_health_exhausts_deadline(
@@ -498,7 +498,7 @@ def test_lab_diagnostics_bound_aggregate_history_and_session_snapshots(
         for index in range(4097):
             lab.events.emit("proxy:host", "connect", conn=index, tag="runner.tunnel")
     if churn == "native":
-        bridge = lab.root / "t" / "omnigent-123" / "claude-native" / ("c" * 32)
+        bridge = lab.root / "t" / "pantheon-123" / "claude-native" / ("c" * 32)
         bridge.mkdir(parents=True)
         for index in range(130):
             launch_id = f"{index:032x}"
@@ -604,7 +604,7 @@ def test_lab_diagnostics_project_records_and_upload_only_safe_file(
             {"wall": float("nan"), "source": private, "status": private},
         ],
     )
-    bridge = root / "t" / "omnigent-123" / "claude-native" / ("c" * 32)
+    bridge = root / "t" / "pantheon-123" / "claude-native" / ("c" * 32)
     bridge.mkdir(parents=True)
     lifecycle = {
         "schema_version": 1,
@@ -741,7 +741,7 @@ def test_lab_diagnostics_reject_outside_or_invalid_native_records(
         observations=[{"wall": 1.0, "source": "stream", "status": "running"}],
     )
     lab.observer = None
-    bridge = lab.root / "t" / "omnigent-123" / "claude-native" / ("c" * 32)
+    bridge = lab.root / "t" / "pantheon-123" / "claude-native" / ("c" * 32)
     bridge.mkdir(parents=True)
     launch_id = "b" * 32
     path = bridge / f"lifecycle-{launch_id}.json"
@@ -952,7 +952,7 @@ def test_status_publications_include_bounded_history_before_completion(
             for wall in times
         )
     )
-    bridge = lab.root / "t" / "omnigent-123" / "claude-native" / ("b" * 32)
+    bridge = lab.root / "t" / "pantheon-123" / "claude-native" / ("b" * 32)
     bridge.mkdir(parents=True)
     launch_id = "c" * 32
     (bridge / f"lifecycle-{launch_id}.json").write_text(

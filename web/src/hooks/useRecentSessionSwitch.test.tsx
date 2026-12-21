@@ -388,7 +388,7 @@ describe("openRecentSessionSwitcher from ⌘K", () => {
   it("persists the history across reloads", () => {
     openRecentSessionSwitcher(1, { holding: true, navigate });
     commitRecentSessionSwitcher();
-    expect(JSON.parse(localStorage.getItem("omnigent:recent-session-history")!)).toEqual([
+    expect(JSON.parse(localStorage.getItem("pantheon:recent-session-history")!)).toEqual([
       "b",
       "a",
       "c",

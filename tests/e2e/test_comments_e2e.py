@@ -29,7 +29,7 @@ from typing import Any
 import httpx
 import yaml
 
-from omnigent.server.auth import LEVEL_READ
+from pantheon.server.auth import LEVEL_READ
 from tests._helpers.session import bundle_files
 
 # ---------------------------------------------------------------------------
@@ -71,7 +71,7 @@ def _build_minimal_agent_bundle() -> bytes:
             "spec_version": 1,
             "name": _AGENT_NAME,
             "executor": {
-                "type": "omnigent",
+                "type": "pantheon",
                 "config": {"harness": "openai-agents"},
             },
             "llm": {

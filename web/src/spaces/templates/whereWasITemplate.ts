@@ -553,7 +553,7 @@ ${SPACE_KIT_HELPERS}
   var LIVE_POLL_WAITING_MS = 3000;
   // Coalesces the reads an answer asks for, so a burst of report changes reads once.
   var LIVE_SOON_MS = 100;
-  // pending: the sessions Omnigent can show an answer UI for, kept current while live status is
+  // pending: the sessions Pantheon can show an answer UI for, kept current while live status is
   // on (null until it first reports); stopPending ends that. It only decides where Answer shows:
   // a session's status always comes from the polls.
   // soon: a read asked for after an answer (again, when it waits for the read in flight).
@@ -754,7 +754,7 @@ ${SPACE_KIT_HELPERS}
   }
   function heldNote(step) {
     var run = runDocs[step.id].value;
-    return el('p', { class: 'held-note', 'data-omnigent-ref': ref('steps/' + step.id), 'data-omnigent-label': step.label }, [
+    return el('p', { class: 'held-note', 'data-pantheon-ref': ref('steps/' + step.id), 'data-pantheon-label': step.label }, [
       '“' + plain(step.label) + '” didn’t work last time' + (run.outcome ? ': ' + clause(plain(run.outcome)) : '') + '. It comes back once what stopped it changes.',
     ]);
   }
@@ -973,7 +973,7 @@ ${SPACE_KIT_HELPERS}
   }
   function reasonButtons(step) {
     return el('span', { class: 'reasons' }, Object.keys(REASON_TEXT).map(function (reason) {
-      return el('button', { type: 'button', 'data-omnigent-requires': 'write', 'data-reason': reason, text: REASON_TEXT[reason], on: { click: function () { giveReason(step, reason); } } });
+      return el('button', { type: 'button', 'data-pantheon-requires': 'write', 'data-reason': reason, text: REASON_TEXT[reason], on: { click: function () { giveReason(step, reason); } } });
     }));
   }
   // Steps hidden in the last week without a reason, so the viewer can still say why once the
@@ -1096,7 +1096,7 @@ ${SPACE_KIT_HELPERS}
       pollFromStart();
     }, LIVE_SOON_MS);
   }
-  // Which sessions Omnigent can show an answer UI for, as it reports them the moment that changes.
+  // Which sessions Pantheon can show an answer UI for, as it reports them the moment that changes.
   function watchPendingInput() {
     if (!client.sessions.onPendingInputChange) return;
     live.stopPending = client.sessions.onPendingInputChange(function (items) {
@@ -1251,9 +1251,9 @@ ${SPACE_KIT_HELPERS}
     var busy = isBusy(state);
     var failed = state.run === 'failed';
     return el('button', {
-      type: 'button', class: 'next-chip', 'data-omnigent-requires': 'action', 'data-run': state.run, disabled: !canAct || !actionsKnown || busy,
+      type: 'button', class: 'next-chip', 'data-pantheon-requires': 'action', 'data-run': state.run, disabled: !canAct || !actionsKnown || busy,
       title: state.run === 'idle' ? (step.kind === 'monitor' ? 'Ask your space session to check on this' : 'Ask your space session to do this') : state.text,
-      'data-omnigent-ref': ref('steps/' + step.id), 'data-omnigent-label': step.label,
+      'data-pantheon-ref': ref('steps/' + step.id), 'data-pantheon-label': step.label,
       on: { click: function () { requestStep(task, step); } },
     }, [
       busy ? el('span', { class: 'spinner', 'aria-hidden': 'true' }) : failed ? el('span', { class: 'mark', 'aria-hidden': 'true', text: '!' }) : kindIcon(step.kind),
@@ -1267,7 +1267,7 @@ ${SPACE_KIT_HELPERS}
     var state = stepState(step);
     var busy = isBusy(state);
     var main = el('button', {
-      type: 'button', class: 'step-main', 'data-omnigent-requires': 'action', disabled: !canAct || !actionsKnown || busy || state.run === 'failed',
+      type: 'button', class: 'step-main', 'data-pantheon-requires': 'action', disabled: !canAct || !actionsKnown || busy || state.run === 'failed',
       title: step.kind === 'monitor' ? 'Ask your space session to check on this' : 'Ask your space session to do this',
       on: { click: function () { requestStep(task, step); } },
     }, [kindIcon(step.kind), el('span', { class: 'step-label', text: step.label })]);
@@ -1284,13 +1284,13 @@ ${SPACE_KIT_HELPERS}
     if (state.run !== 'idle') {
       var line = [state.spin ? el('span', { class: 'spinner', 'aria-hidden': 'true' }) : null, el('span', { text: state.text })];
       if (state.session) line.push(el('button', { type: 'button', class: 'link-button', text: 'Open session', on: { click: function () { openSession(state.session); } } }));
-      if ((state.again || state.retry) && canAct) line.push(el('button', { type: 'button', class: 'link-button', 'data-omnigent-requires': 'action', disabled: !actionsKnown, text: state.retry ? 'Send again' : state.run === 'failed' ? 'Try again' : 'Do it again', on: { click: function () { requestStep(task, step); } } }));
+      if ((state.again || state.retry) && canAct) line.push(el('button', { type: 'button', class: 'link-button', 'data-pantheon-requires': 'action', disabled: !actionsKnown, text: state.retry ? 'Send again' : state.run === 'failed' ? 'Try again' : 'Do it again', on: { click: function () { requestStep(task, step); } } }));
       children.push(el('div', { class: 'step-run', 'aria-live': 'polite' }, line));
     }
     if (canWrite) {
-      children.push(el('button', { type: 'button', class: 'step-x', 'data-omnigent-requires': 'write', 'aria-label': 'Hide this next step', title: 'Hide this next step', disabled: Boolean(dismissing[step.id]), text: '×', on: { click: function () { dismiss(step); } } }));
+      children.push(el('button', { type: 'button', class: 'step-x', 'data-pantheon-requires': 'write', 'aria-label': 'Hide this next step', title: 'Hide this next step', disabled: Boolean(dismissing[step.id]), text: '×', on: { click: function () { dismiss(step); } } }));
     }
-    return el('div', { class: 'step', 'data-kind': step.kind, 'data-run': state.run, 'data-omnigent-ref': ref('steps/' + step.id), 'data-omnigent-label': step.label }, children);
+    return el('div', { class: 'step', 'data-kind': step.kind, 'data-run': state.run, 'data-pantheon-ref': ref('steps/' + step.id), 'data-pantheon-label': step.label }, children);
   }
 
   // A step in Next up: the button, why it is due now with its evidence, the pattern it comes
@@ -1318,15 +1318,15 @@ ${SPACE_KIT_HELPERS}
     if (why.length) children.push(el('p', { class: 'next-why' }, why));
     if (from.length) children.push(el('p', { class: 'next-from' }, from));
     if (canWrite) {
-      children.push(el('button', { type: 'button', class: 'step-x', 'data-omnigent-requires': 'write', 'aria-label': 'Hide this next step', title: 'Hide this next step', disabled: Boolean(dismissing[step.id]), text: '×', on: { click: function () { dismiss(step); } } }));
+      children.push(el('button', { type: 'button', class: 'step-x', 'data-pantheon-requires': 'write', 'aria-label': 'Hide this next step', title: 'Hide this next step', disabled: Boolean(dismissing[step.id]), text: '×', on: { click: function () { dismiss(step); } } }));
     }
-    return el('div', { class: 'next-item', id: 'next-' + step.id, 'data-nudge': step.nudge || null, 'data-omnigent-ref': ref('steps/' + step.id), 'data-omnigent-label': step.label }, children);
+    return el('div', { class: 'next-item', id: 'next-' + step.id, 'data-nudge': step.nudge || null, 'data-pantheon-ref': ref('steps/' + step.id), 'data-pantheon-label': step.label }, children);
   }
 
-  // Answer, for a session waiting for the viewer: Omnigent shows the session's own question or
+  // Answer, for a session waiting for the viewer: Pantheon shows the session's own question or
   // approval beside the button and takes the answer there. Empty when there's nothing to answer.
   function answerButton(sessionId) {
-    // Only for a session Omnigent reports waiting: it shows the answer UI of those alone.
+    // Only for a session Pantheon reports waiting: it shows the answer UI of those alone.
     if (preview || !live.pending || !owns(live.pending, sessionId) || !client.sessions.showPendingInput) return document.createDocumentFragment();
     return el('button', { type: 'button', class: 'link-button answer', 'data-answer-session': sessionId, text: 'Answer', on: { click: function (event) {
       client.sessions.showPendingInput(sessionId, { anchor: event.currentTarget }).then(function (result) {
@@ -1349,7 +1349,7 @@ ${SPACE_KIT_HELPERS}
     if (session.why) meta.push(session.why);
     var finished = steps.filter(function (step) { return step.status === 'done'; }).length;
     if (steps.length) meta.push(finished + ' of ' + steps.length + ' steps done');
-    return el('div', { class: 'session', 'data-omnigent-ref': ref('sessions/' + session.id), 'data-omnigent-label': session.title || 'Session' }, [
+    return el('div', { class: 'session', 'data-pantheon-ref': ref('sessions/' + session.id), 'data-pantheon-label': session.title || 'Session' }, [
       el('button', { type: 'button', class: 'session-link', on: { click: function () { openSession(session.id); } } }, [
         el('span', { class: 'live-dot', 'data-live': state || 'unknown', 'aria-hidden': 'true' }),
         el('span', { text: session.title || 'Untitled session' }),
@@ -1384,7 +1384,7 @@ ${SPACE_KIT_HELPERS}
     var watched = sessions.filter(function (session) { return session.why; });
     var quiet = sessions.filter(function (session) { return !session.why; });
     var box = document.createDocumentFragment();
-    // Every session that is not watched still gets Answer when Omnigent reports it waiting.
+    // Every session that is not watched still gets Answer when Pantheon reports it waiting.
     if (quiet.length) box.appendChild(el('div', { class: 'task-sessions' }, quiet.map(function (session) {
       return el('span', { class: 'task-session' }, [sessionLink(session), answerButton(session.id)]);
     })));
@@ -1398,7 +1398,7 @@ ${SPACE_KIT_HELPERS}
   function sessionLink(session) {
     var state = liveState(session.id, session.status);
     var tip = [liveText(session.id, state), session.outcome].filter(Boolean).join(' · ');
-    return el('button', { type: 'button', class: 'session-link', title: tip || null, 'data-omnigent-ref': ref('sessions/' + session.id), 'data-omnigent-label': session.title || 'Session', on: { click: function () { openSession(session.id); } } }, [
+    return el('button', { type: 'button', class: 'session-link', title: tip || null, 'data-pantheon-ref': ref('sessions/' + session.id), 'data-pantheon-label': session.title || 'Session', on: { click: function () { openSession(session.id); } } }, [
       el('span', { class: 'live-dot', 'data-live': state || 'unknown', 'aria-hidden': 'true' }),
       el('span', { text: session.title || 'Untitled session' }),
     ]);
@@ -1416,7 +1416,7 @@ ${SPACE_KIT_HELPERS}
     if (hidden.length) {
       box.appendChild(el('div', { class: 'dismissed-note' }, [
         hidden.length === 1 ? 'You hid a next step here. ' : 'You hid some next steps here. ',
-        canWrite ? el('button', { type: 'button', class: 'link-button', 'data-omnigent-requires': 'write', text: 'Show again', on: { click: function () {
+        canWrite ? el('button', { type: 'button', class: 'link-button', 'data-pantheon-requires': 'write', text: 'Show again', on: { click: function () {
           hidden.forEach(dismiss);
         } } }) : null,
       ]));
@@ -1445,7 +1445,7 @@ ${SPACE_KIT_HELPERS}
     var now = currentStep(task);
     var held = heldSteps(task);
     var where = task.state === 'done' || task.stage === 'done' ? 'Shipped' : now ? stageLabel(now.stage) + ': ' : stageLabel(task.stage);
-    return el('article', { class: 'task', id: 'card-' + task.id, 'data-state': stateKey(task.state), 'data-stage': task.stage, 'data-omnigent-ref': ref('tasks/' + task.id), 'data-omnigent-label': task.title }, [
+    return el('article', { class: 'task', id: 'card-' + task.id, 'data-state': stateKey(task.state), 'data-stage': task.stage, 'data-pantheon-ref': ref('tasks/' + task.id), 'data-pantheon-label': task.title }, [
       el('div', { class: 'task-head' }, [
         el('h3', { text: task.title }),
         el('span', { class: 'task-now' }, task.state === 'done' || task.stage === 'done' || !now ? [where] : [where, el('b', { text: now.label })]),
@@ -1527,7 +1527,7 @@ ${SPACE_KIT_HELPERS}
     $('shipped').hidden = list.length === 0;
     keyed($('shipped-list'), list, function (task) { return 'shipped-' + task.id; }, function (task) {
       var sessions = sessionsOf(task);
-      return el('li', { id: 'card-' + task.id, 'data-omnigent-ref': ref('tasks/' + task.id), 'data-omnigent-label': task.title }, [
+      return el('li', { id: 'card-' + task.id, 'data-pantheon-ref': ref('tasks/' + task.id), 'data-pantheon-label': task.title }, [
         el('span', { class: 'mark', 'aria-hidden': 'true', text: '✓' }),
         el('span', { text: task.title }),
         task.project ? el('span', { class: 'session-meta', text: task.project }) : null,
@@ -1681,7 +1681,7 @@ ${SPACE_KIT_HELPERS}
       var meta = [];
       if (pattern.summary) meta.push(plain(pattern.summary));
       if (hits.resolved) meta.push('Next up hits: ' + hits.clicked + ' of ' + hits.resolved);
-      return el('li', { 'data-omnigent-ref': 'patterns/current#' + pattern.id, 'data-omnigent-label': pattern.name }, [
+      return el('li', { 'data-pantheon-ref': 'patterns/current#' + pattern.id, 'data-pantheon-label': pattern.name }, [
         el('b', { text: pattern.name }),
         meta.length ? el('div', { class: 'session-meta', text: meta.join(' · ') }) : null,
         el('div', { class: 'learned-steps' }, steps),
@@ -1714,7 +1714,7 @@ ${SPACE_KIT_HELPERS}
     $('done-section').hidden = list.length === 0;
     $('done-list').replaceChildren.apply($('done-list'), list.map(function (row) {
       var when = isFresh(row.key) ? 'just now' : ago(row.at);
-      return el('li', { 'data-state': row.state, 'data-fresh': isFresh(row.key) ? 'true' : null, 'data-omnigent-ref': row.ref || null, 'data-omnigent-label': row.label }, [
+      return el('li', { 'data-state': row.state, 'data-fresh': isFresh(row.key) ? 'true' : null, 'data-pantheon-ref': row.ref || null, 'data-pantheon-label': row.label }, [
         el('span', { class: 'mark', 'aria-hidden': 'true', text: row.state === 'done' ? '✓' : '!' }),
         el('div', {}, [
           el('div', { text: row.label }),
@@ -1811,7 +1811,7 @@ ${SPACE_KIT_HELPERS}
   }
   function onRadar(snapshot) {
     if (snapshot.status === 'loading') return;
-    // A newer revision means the session published a look; Omnigent loads it in a moment.
+    // A newer revision means the session published a look; Pantheon loads it in a moment.
     if (snapshot.status === 'stale' && snapshot.error && snapshot.error.code === 'REVISION_CHANGED') notice('Loading the new look…');
     else if (snapshot.status === 'stale' && snapshot.error) notice('Could not load your work: ' + message(snapshot.error), 'error');
     // A failed first read says nothing about the records, so the page keeps waiting for one.
@@ -1895,7 +1895,7 @@ ${SPACE_KIT_HELPERS}
     // How often the run and dismissal histories are read past their first page.
     var RADAR_WALK_EVERY_MS = 60000;
 
-    window.omnigent.connect().then(function (connected) {
+    window.pantheon.connect().then(function (connected) {
       client = connected;
       document.body.setAttribute('data-theme', client.ui.colorScheme);
       if (client.context.app.name) $('title').textContent = client.context.app.name;
@@ -1926,7 +1926,7 @@ ${SPACE_KIT_HELPERS}
       schedule();
     }, function (error) {
       $('loading').hidden = true;
-      notice('The space could not connect to Omnigent: ' + message(error), 'error');
+      notice('The space could not connect to Pantheon: ' + message(error), 'error');
     });
   }
 
@@ -1976,7 +1976,7 @@ const KIT_BODY = `
           <option value="30">30 days</option>
         </select>
       </label>
-      <button type="button" id="scan" class="primary" data-omnigent-requires="action" hidden>Rescan</button>
+      <button type="button" id="scan" class="primary" data-pantheon-requires="action" hidden>Rescan</button>
       <button type="button" id="live" class="quiet" aria-pressed="false" hidden>Show live status</button>
     </div>
   </div>
@@ -1991,7 +1991,7 @@ const KIT_BODY = `
       <h2>See every change you have in flight</h2>
       <p>Your space session reads the sessions you worked in recently and finds the changes you are carrying: what is still before its PR, in review, merged and rolling out, or waiting for its metrics and impact report, and what waits on what.</p>
       <p>It learns how each of your projects ships, with or without flags, dependencies or metrics, and shows a next step only when it is sure you want it, such as ramping a flag after two quiet days. Click one and your space session does it.</p>
-      <button type="button" id="scan-empty" class="primary" data-omnigent-requires="action">Scan my recent work</button>
+      <button type="button" id="scan-empty" class="primary" data-pantheon-requires="action">Scan my recent work</button>
       <ol id="progress" class="progress" hidden>
         <li>Reading your recent sessions and finding the changes in flight</li>
         <li>Designing a page for your work</li>
@@ -2058,7 +2058,7 @@ const KIT_BODY = `
             <li>Ask your space session, in its chat: <span class="ask">“In the web app we don't use flags; we canary, then roll out.”</span></li>
             <li><span class="ask">“Show my changes as a board by stage.”</span></li>
             <li><span class="ask">“Scan 7 days by default and leave out sessions about the docs site.”</span></li>
-            <li>Run a next step often? <button type="button" id="automate" class="link-button" data-omnigent-requires="action" hidden>Make it an automation</button>.</li>
+            <li>Run a next step often? <button type="button" id="automate" class="link-button" data-pantheon-requires="action" hidden>Make it an automation</button>.</li>
             <li>Rescan whenever you like, or keep it fresh on its own: choose <b>Create automation</b> in this space’s ⋯ menu.</li>
           </ul>
         </div>
@@ -2102,13 +2102,13 @@ dependents(task) are the tasks waiting on it; stepButton(task, step) is a next s
 and shows its progress; stepCard(task, step) adds its reason, evidence and a way to hide it;
 sessionCard(session) is a session with its live status and journal outcome, with Answer while
 it waits for the viewer; liveState(id, saved) is a session's state, unchecked until live status
-has read it; answerButton(id) is Answer for a session waiting for the viewer (Omnigent shows
+has read it; answerButton(id) is Answer for a session waiting for the viewer (Pantheon shows
 the session's own question or approval beside it), empty otherwise; openSession(id);
 openSteps(task) are the steps sure enough to show (confidence at or above their pattern's bar)
 that the viewer has not hidden; laterSteps(task) are those Next up does not show already: draw
 only these as buttons; sure(step); patternOf(step) is its pattern or null; ordered(tasks) puts
 blocked work first, shipped work last and each task after the one it waits on;
-stateColor(state), stateSoft(state), stateLabel(state); ref(path) for data-omnigent-ref, as in
+stateColor(state), stateSoft(state), stateLabel(state); ref(path) for data-pantheon-ref, as in
 ref('tasks/' + task.id); ago(iso); wrap(text, maxChars, maxLines) splits text into lines for
 SVG; plain(text) drops Markdown marks; calm is true when the viewer prefers reduced motion;
 canAct, canWrite.
@@ -2204,7 +2204,7 @@ Radar.view({
         var color = kit.stateColor(task.state);
         var summary = task.waiting_on ? 'Waiting on ' + task.waiting_on : (task.summary || '');
         return el('div', { class: 'tl-item', id: 'card-' + task.id }, [
-          el('button', { type: 'button', class: 'tl-chip', 'aria-disabled': first ? null : 'true', style: 'border-left-color:' + color, 'data-omnigent-ref': kit.ref('tasks/' + task.id), 'data-omnigent-label': task.title, on: { click: function () { if (first) kit.openSession(first.id); } } }, [
+          el('button', { type: 'button', class: 'tl-chip', 'aria-disabled': first ? null : 'true', style: 'border-left-color:' + color, 'data-pantheon-ref': kit.ref('tasks/' + task.id), 'data-pantheon-label': task.title, on: { click: function () { if (first) kit.openSession(first.id); } } }, [
             el('b', { text: task.title }),
             el('em', { text: kit.stateLabel(task.state), style: 'color:' + color }),
             summary ? el('span', { text: kit.plain(summary) }) : null
@@ -2233,7 +2233,7 @@ export const WHERE_WAS_I_HTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="omnigent-template" content="where-was-i">
+<meta name="pantheon-template" content="where-was-i">
 <title>Where was I?</title>
 <style id="radar-kit-style">${KIT_STYLE}</style>
 </head>

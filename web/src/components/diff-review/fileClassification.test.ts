@@ -7,7 +7,7 @@ describe("test file classification", () => {
     "src/app/Foo.test.ts",
     "web/src/Button.spec.tsx",
     "server/handler_test.go",
-    "omnigent/tests/test_runner.py",
+    "pantheon/tests/test_runner.py",
     "pkg/tests.py",
     "core/src/FooSuite.scala",
     "Sources/AppTests.swift",

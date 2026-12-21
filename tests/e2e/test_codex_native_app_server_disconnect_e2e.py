@@ -29,7 +29,7 @@ import pytest
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
-from omnigent.harnesses.codex_native.app_server import CodexAppServerClient
+from pantheon.harnesses.codex_native.app_server import CodexAppServerClient
 from tests._helpers.live_server import find_free_port
 
 #: Seconds within which an RPC must settle once its connection is gone.

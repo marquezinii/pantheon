@@ -26,22 +26,22 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.errors import OmnigentError
-from omnigent.inner.datamodel import (
+from pantheon.errors import PantheonError
+from pantheon.inner.datamodel import (
     HostWritePathSpec,
     OSEnvSandboxSpec,
     OSEnvSpec,
     TerminalEnvSpec,
     WritePathSpec,
 )
-from omnigent.native import _native_forwarder_health as native_forwarder_health
-from omnigent.policies.registry import (
+from pantheon.native import _native_forwarder_health as native_forwarder_health
+from pantheon.policies.registry import (
     LOCAL_SINGLE_USER_HEADER,
     POLICY_MODULES_HEADER,
     load_registry,
 )
-from omnigent.runner import subagent_work
-from omnigent.runner._entry import (
+from pantheon.runner import subagent_work
+from pantheon.runner._entry import (
     _DEFAULT_RUNNER_IDLE_TIMEOUT_S,
     _DEFAULT_RUNNER_THREADPOOL_MAX_WORKERS,
     AgentSpecFetchError,
@@ -77,29 +77,29 @@ from omnigent.runner._entry import (
     _work_still_active,
     main,
 )
-from omnigent.runner.app import create_runner_app
-from omnigent.runner.identity import (
+from pantheon.runner.app import create_runner_app
+from pantheon.runner.identity import (
     RUNNER_AUTH_REJECTED_EXIT_CODE,
     RUNNER_INITIAL_AUTH_TOKEN_ENV_VAR,
     RUNNER_INTERACTIVE_SHELLS_ENV_VAR,
     RUNNER_TUNNEL_TOKEN_HEADER,
 )
-from omnigent.runner.native import ResolvedSpec
-from omnigent.runner.transports.ws_tunnel.event_delivery import RunnerEventDispatcher
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.runner.native import ResolvedSpec
+from pantheon.runner.transports.ws_tunnel.event_delivery import RunnerEventDispatcher
+from pantheon.runner.transports.ws_tunnel.frames import (
     EventAckFrame,
     EventBatchFrame,
     decode_frame,
 )
-from omnigent.runner.transports.ws_tunnel.serve import (
+from pantheon.runner.transports.ws_tunnel.serve import (
     RUNNER_TUNNEL_NO_CREDENTIAL_PREFIX,
     RUNNER_TUNNEL_REJECTION_PREFIX,
     RunnerTunnelAuthRejectedError,
 )
-from omnigent.spec.tar_utils import ExtractionError
-from omnigent.spec.types import AgentSpec
-from omnigent.util import event_loop_watchdog as watchdog
-from omnigent.util import http_retry
+from pantheon.spec.tar_utils import ExtractionError
+from pantheon.spec.types import AgentSpec
+from pantheon.util import event_loop_watchdog as watchdog
+from pantheon.util import http_retry
 from tests._helpers.session import bundle_files
 from tests.budgets import budget
 from tests.runner.helpers import make_test_terminal_instance
@@ -129,7 +129,7 @@ def test_apply_host_interactive_shells_only_replaces_native_wrappers(
     """Custom agent terminals remain authored while native fallbacks change."""
     from types import SimpleNamespace
 
-    from omnigent.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
+    from pantheon.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
 
     monkeypatch.setenv(RUNNER_INTERACTIVE_SHELLS_ENV_VAR, '["zsh", "bash"]')
     native = SimpleNamespace(name=CLAUDE_NATIVE_AGENT_NAME, terminals={"bash": object()})
@@ -149,7 +149,7 @@ def test_apply_host_sandbox_grants_extends_every_declared_sandbox(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Host grants reach the agent, its terminals, and nested agents, each path once."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         "runner:\n"
         "  sandbox_grants:\n"
@@ -217,7 +217,7 @@ def test_apply_host_sandbox_grants_leaves_unlisted_grant_kind_unset(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, field: str, expected: dict[str, list[str]]
 ) -> None:
     """A grant kind the host does not list keeps its authored ``None``."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         f"runner:\n  sandbox_grants:\n    {field}: [/srv/example/repo]\n",
         encoding="utf-8",
@@ -236,7 +236,7 @@ class _TrackingTerminalRegistry:
         """
         Initialize the terminal registry test double.
 
-        :param conversation_link_base_url: Omnigent server base URL passed
+        :param conversation_link_base_url: Pantheon server base URL passed
             through by the runner entry point, e.g.
             ``"http://runner.test"``.
         :returns: None.
@@ -318,7 +318,7 @@ def test_make_auth_token_factory_returns_factory_when_databricks_creds_available
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    from omnigent.inner.databricks_executor import _DatabricksBearerAuth
+    from pantheon.inner.databricks_executor import _DatabricksBearerAuth
 
     class _Cfg:
         """Config double whose authenticate() yields a Bearer header."""
@@ -330,7 +330,7 @@ def test_make_auth_token_factory_returns_factory_when_databricks_creds_available
     # once) and reads tokens through _DatabricksBearerAuth.current_token().
     monkeypatch.delenv("RUNNER_SERVER_URL", raising=False)  # skip OIDC branch
     monkeypatch.setattr(
-        "omnigent.inner.databricks_executor._resolve_databricks_auth",
+        "pantheon.inner.databricks_executor._resolve_databricks_auth",
         lambda profile=None: (_DatabricksBearerAuth(_Cfg(), profile_name=None), "https://ex.test"),
     )
 
@@ -355,7 +355,7 @@ def test_make_auth_token_factory_returns_none_without_databricks_creds(
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    from omnigent.inner.databricks_executor import DatabricksAuthError
+    from pantheon.inner.databricks_executor import DatabricksAuthError
 
     def _no_creds(profile: str | None = None) -> tuple[Any, str]:
         """Stand in for _resolve_databricks_auth with no credentials."""
@@ -365,7 +365,7 @@ def test_make_auth_token_factory_returns_none_without_databricks_creds(
     # runner connects to a local unauthenticated server without a bearer.
     monkeypatch.delenv("RUNNER_SERVER_URL", raising=False)  # skip OIDC branch
     monkeypatch.setattr(
-        "omnigent.inner.databricks_executor._resolve_databricks_auth",
+        "pantheon.inner.databricks_executor._resolve_databricks_auth",
         _no_creds,
     )
 
@@ -376,7 +376,7 @@ def test_make_auth_token_factory_re_resolves_when_reused_sdk_auth_goes_stale(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The factory replaces stale SDK auth before retrying a mint."""
-    from omnigent.inner.databricks_executor import _DatabricksBearerAuth
+    from pantheon.inner.databricks_executor import _DatabricksBearerAuth
 
     class _Cfg:
         def __init__(self, token: str) -> None:
@@ -396,7 +396,7 @@ def test_make_auth_token_factory_re_resolves_when_reused_sdk_auth_goes_stale(
 
     monkeypatch.delenv("RUNNER_SERVER_URL", raising=False)  # skip OIDC branch
     monkeypatch.setattr(
-        "omnigent.inner.databricks_executor._resolve_databricks_auth",
+        "pantheon.inner.databricks_executor._resolve_databricks_auth",
         _resolve,
     )
 
@@ -427,18 +427,18 @@ def test_make_auth_token_factory_uses_managed_mint_when_only_binding_token(
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    from omnigent.inner.databricks_executor import DatabricksAuthError
+    from pantheon.inner.databricks_executor import DatabricksAuthError
 
     def _no_sdk(profile: str | None = None) -> tuple[Any, str]:
         """Stand in for _resolve_databricks_auth with no credentials."""
         raise DatabricksAuthError("no Databricks credentials configured")
 
-    monkeypatch.setenv("RUNNER_SERVER_URL", "https://omnigent.example.com")
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", "managed-binding-token")
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: None)
-    monkeypatch.setattr("omnigent.inner.databricks_executor._resolve_databricks_auth", _no_sdk)
+    monkeypatch.setenv("RUNNER_SERVER_URL", "https://pantheon.example.com")
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", "managed-binding-token")
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: None)
+    monkeypatch.setattr("pantheon.inner.databricks_executor._resolve_databricks_auth", _no_sdk)
     monkeypatch.setattr(
-        "omnigent.runner._entry._mint_managed_owner_token",
+        "pantheon.runner._entry._mint_managed_owner_token",
         lambda mint_url, server_url, binding_token, **_kw: ("managed-jwt", time.time() + 1800),
     )
 
@@ -459,15 +459,15 @@ def test_make_auth_token_factory_prefers_host_delegation_over_user_credentials(
         resolve_calls.append(1)
         raise AssertionError("delegated runners must not resolve host Databricks auth")
 
-    monkeypatch.setenv("RUNNER_SERVER_URL", "https://omnigent.example.com")
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", "host-binding-token")
-    monkeypatch.setenv("OMNIGENT_RUNNER_DELEGATED_AUTH", "1")
+    monkeypatch.setenv("RUNNER_SERVER_URL", "https://pantheon.example.com")
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", "host-binding-token")
+    monkeypatch.setenv("PANTHEON_RUNNER_DELEGATED_AUTH", "1")
     monkeypatch.setattr(
-        "omnigent.inner.databricks_executor._resolve_databricks_auth",
+        "pantheon.inner.databricks_executor._resolve_databricks_auth",
         _unexpected_sdk_auth,
     )
     monkeypatch.setattr(
-        "omnigent.runner._entry._mint_managed_owner_token",
+        "pantheon.runner._entry._mint_managed_owner_token",
         lambda mint_url, server_url, binding_token, **_kw: ("delegated-jwt", time.time() + 1800),
     )
 
@@ -502,14 +502,14 @@ def test_initial_host_token_defers_local_auth_until_rejected(
         raise AssertionError("SDK auth available — fallback must prefer it over managed mint")
 
     # A host-launched runner: has an initial bearer and SDK auth, but no
-    # managed-sandbox delegation — OMNIGENT_RUNNER_DELEGATED_AUTH is absent.
+    # managed-sandbox delegation — PANTHEON_RUNNER_DELEGATED_AUTH is absent.
     monkeypatch.setenv("RUNNER_SERVER_URL", "https://app.databricksapps.com")
     monkeypatch.setenv(RUNNER_INITIAL_AUTH_TOKEN_ENV_VAR, "host-bootstrap-token")
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", "host-binding-token")
-    monkeypatch.delenv("OMNIGENT_RUNNER_DELEGATED_AUTH", raising=False)
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: None)
-    monkeypatch.setattr("omnigent.inner.databricks_executor._resolve_databricks_auth", _resolve)
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _unexpected_mint)
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", "host-binding-token")
+    monkeypatch.delenv("PANTHEON_RUNNER_DELEGATED_AUTH", raising=False)
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: None)
+    monkeypatch.setattr("pantheon.inner.databricks_executor._resolve_databricks_auth", _resolve)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _unexpected_mint)
 
     factory = _make_auth_token_factory()
 
@@ -544,7 +544,7 @@ def test_initial_token_factory_reports_a_fallback_sign_in_pending(
             return None
 
     monkeypatch.setattr(
-        "omnigent.runner._entry._make_auth_token_factory", lambda *_a, **_k: _PendingFallback()
+        "pantheon.runner._entry._make_auth_token_factory", lambda *_a, **_k: _PendingFallback()
     )
     factory = _InitialAuthTokenFactory("host-bootstrap-token", "https://app.databricksapps.com")
 
@@ -567,7 +567,7 @@ def test_initial_host_token_falls_back_to_managed_mint_when_no_sdk_auth(
     mint_calls: list[int] = []
 
     def _no_sdk_auth(*args: Any, **kwargs: Any) -> tuple[None, None]:
-        from omnigent.inner.databricks_executor import DatabricksAuthError
+        from pantheon.inner.databricks_executor import DatabricksAuthError
 
         raise DatabricksAuthError("no credential configured")
 
@@ -577,13 +577,13 @@ def test_initial_host_token_falls_back_to_managed_mint_when_no_sdk_auth(
 
     monkeypatch.setenv("RUNNER_SERVER_URL", "https://app.databricksapps.com")
     monkeypatch.setenv(RUNNER_INITIAL_AUTH_TOKEN_ENV_VAR, "host-bootstrap-token")
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", "host-binding-token")
-    monkeypatch.setenv("OMNIGENT_RUNNER_DELEGATED_AUTH", "1")
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url: None)
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", "host-binding-token")
+    monkeypatch.setenv("PANTHEON_RUNNER_DELEGATED_AUTH", "1")
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url: None)
     monkeypatch.setattr(
-        "omnigent.inner.databricks_executor._resolve_databricks_auth", _no_sdk_auth
+        "pantheon.inner.databricks_executor._resolve_databricks_auth", _no_sdk_auth
     )
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _mint)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _mint)
 
     factory = _make_auth_token_factory()
 
@@ -619,7 +619,7 @@ def test_delegated_factory_falls_back_when_apps_proxy_redirects_mint(
     def _apps_redirect(
         mint_url: str, server_url: str, binding_token: str, **_kw: object
     ) -> tuple[str, float]:
-        """Model the Apps edge intercepting the mint request before Omnigent."""
+        """Model the Apps edge intercepting the mint request before Pantheon."""
         del server_url, binding_token
         mint_calls.append(1)
         request = httpx.Request("POST", mint_url)
@@ -636,14 +636,14 @@ def test_delegated_factory_falls_back_when_apps_proxy_redirects_mint(
         raise httpx.HTTPStatusError("redirected to login", request=request, response=response)
 
     monkeypatch.setenv("RUNNER_SERVER_URL", "https://app.databricksapps.com")
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", "host-binding-token")
-    monkeypatch.setenv("OMNIGENT_RUNNER_DELEGATED_AUTH", "1")
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: None)
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", "host-binding-token")
+    monkeypatch.setenv("PANTHEON_RUNNER_DELEGATED_AUTH", "1")
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: None)
     monkeypatch.setattr(
-        "omnigent.inner.databricks_executor._resolve_databricks_auth",
+        "pantheon.inner.databricks_executor._resolve_databricks_auth",
         lambda *args, **kwargs: (_SdkAuth(), "https://workspace.cloud.databricks.com"),
     )
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _apps_redirect)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _apps_redirect)
 
     factory = _make_auth_token_factory()
 
@@ -676,19 +676,19 @@ def test_delegated_refusal_is_not_reprobed_by_the_managed_fallback(
     No-auth and header-mode servers answer the mint with a definitive 400. The
     managed-sandbox fallback would resend the identical bare request.
     """
-    from omnigent.inner.databricks_executor import DatabricksAuthError
+    from pantheon.inner.databricks_executor import DatabricksAuthError
 
     def _no_sdk(profile: str | None = None) -> tuple[Any, str]:
         raise DatabricksAuthError("no Databricks credentials configured")
 
     calls: list[str | None] = []
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://localhost:6767")
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", "bind-tok")
-    monkeypatch.setenv("OMNIGENT_RUNNER_DELEGATED_AUTH", "1")
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: None)
-    monkeypatch.setattr("omnigent.cli_auth.refresh_stored_token", lambda _url: None)
-    monkeypatch.setattr("omnigent.inner.databricks_executor._resolve_databricks_auth", _no_sdk)
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _refuse_mint(calls))
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", "bind-tok")
+    monkeypatch.setenv("PANTHEON_RUNNER_DELEGATED_AUTH", "1")
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: None)
+    monkeypatch.setattr("pantheon.cli_auth.refresh_stored_token", lambda _url: None)
+    monkeypatch.setattr("pantheon.inner.databricks_executor._resolve_databricks_auth", _no_sdk)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _refuse_mint(calls))
 
     assert _make_auth_token_factory() is None
     assert calls == [None]
@@ -698,19 +698,19 @@ def test_managed_fallback_still_probes_after_a_proxy_bearer_attempt(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The bare fallback is a different request when the delegated probe carried a bearer."""
-    from omnigent.inner.databricks_executor import DatabricksAuthError
+    from pantheon.inner.databricks_executor import DatabricksAuthError
 
     def _no_sdk(profile: str | None = None) -> tuple[Any, str]:
         raise DatabricksAuthError("no Databricks credentials configured")
 
     calls: list[str | None] = []
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://localhost:6767")
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", "bind-tok")
-    monkeypatch.setenv("OMNIGENT_RUNNER_DELEGATED_AUTH", "1")
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: None)
-    monkeypatch.setattr("omnigent.cli_auth.refresh_stored_token", lambda _url: None)
-    monkeypatch.setattr("omnigent.inner.databricks_executor._resolve_databricks_auth", _no_sdk)
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _refuse_mint(calls))
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", "bind-tok")
+    monkeypatch.setenv("PANTHEON_RUNNER_DELEGATED_AUTH", "1")
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: None)
+    monkeypatch.setattr("pantheon.cli_auth.refresh_stored_token", lambda _url: None)
+    monkeypatch.setattr("pantheon.inner.databricks_executor._resolve_databricks_auth", _no_sdk)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _refuse_mint(calls))
 
     factory = _make_auth_token_factory(_allow_initial_token=False, _proxy_bearer="host-bearer")
 
@@ -727,23 +727,23 @@ def test_create_app_reuses_a_resolved_no_credential_result(
     Re-resolving right after boot repeats the managed-mint probes and SDK
     discovery for the same answer.
     """
-    import omnigent.runner._entry as entry_mod
+    import pantheon.runner._entry as entry_mod
 
     class _FakeProcessManager:
-        instance_dir = Path("/tmp/omnigent-test/ap-test")
+        instance_dir = Path("/tmp/pantheon-test/ap-test")
 
     resolutions: list[int] = []
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://runner.test")
     monkeypatch.setattr(
-        "omnigent.runtime.harnesses.process_manager.HarnessProcessManager", _FakeProcessManager
+        "pantheon.runtime.harnesses.process_manager.HarnessProcessManager", _FakeProcessManager
     )
-    monkeypatch.setattr("omnigent.terminals.TerminalRegistry", _TrackingTerminalRegistry)
+    monkeypatch.setattr("pantheon.terminals.TerminalRegistry", _TrackingTerminalRegistry)
     monkeypatch.setattr(entry_mod.httpx, "AsyncClient", _TrackingAsyncClient)
     monkeypatch.setattr(entry_mod.httpx, "Client", _TrackingSyncClient)
     monkeypatch.setattr(
         entry_mod, "_make_auth_token_factory", lambda: resolutions.append(1) or None
     )
-    monkeypatch.setattr("omnigent.runner.identity.get_stable_runner_id", lambda: "runner-test-id")
+    monkeypatch.setattr("pantheon.runner.identity.get_stable_runner_id", lambda: "runner-test-id")
 
     entry_mod.create_app(auth_token_factory=None, auth_resolved=auth_resolved)
 
@@ -755,7 +755,7 @@ async def test_tunnel_boot_hands_its_auth_resolution_to_create_app(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Boot marks its credential resolution final, so create_app doesn't redo it."""
-    import omnigent.runner._entry as entry_mod
+    import pantheon.runner._entry as entry_mod
 
     class _Stop(Exception):
         """Ends the boot sequence once create_app is reached."""
@@ -771,7 +771,7 @@ async def test_tunnel_boot_hands_its_auth_resolution_to_create_app(
     monkeypatch.setattr(entry_mod, "_make_auth_token_factory", lambda: None)
     monkeypatch.setattr(entry_mod, "_runner_tunnel_binding_token_from_env", lambda: None)
     monkeypatch.setattr(entry_mod, "_runner_parent_pid_from_env", lambda: None)
-    monkeypatch.setattr("omnigent.runner.identity.get_stable_runner_id", lambda: "runner-test-id")
+    monkeypatch.setattr("pantheon.runner.identity.get_stable_runner_id", lambda: "runner-test-id")
     monkeypatch.setattr(entry_mod, "create_app", _capture_create_app)
 
     with pytest.raises(_Stop):
@@ -792,16 +792,16 @@ def test_make_auth_token_factory_none_without_creds_or_binding_token(
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    from omnigent.inner.databricks_executor import DatabricksAuthError
+    from pantheon.inner.databricks_executor import DatabricksAuthError
 
     def _no_sdk(profile: str | None = None) -> tuple[Any, str]:
         """Stand in for _resolve_databricks_auth with no credentials."""
         raise DatabricksAuthError("no Databricks credentials configured")
 
-    monkeypatch.setenv("RUNNER_SERVER_URL", "https://omnigent.example.com")
-    monkeypatch.delenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", raising=False)
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: None)
-    monkeypatch.setattr("omnigent.inner.databricks_executor._resolve_databricks_auth", _no_sdk)
+    monkeypatch.setenv("RUNNER_SERVER_URL", "https://pantheon.example.com")
+    monkeypatch.delenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", raising=False)
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: None)
+    monkeypatch.setattr("pantheon.inner.databricks_executor._resolve_databricks_auth", _no_sdk)
 
     assert _make_auth_token_factory() is None
 
@@ -827,7 +827,7 @@ def test_managed_mint_factory_caches_token_until_refresh_skew(
         calls.append(1)
         return (f"jwt-{len(calls)}", time.time() + 1800)
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _fake_mint)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _fake_mint)
 
     # The construction probe mints jwt-1 once; the factory installs.
     factory = _make_managed_mint_factory("https://s.example.com", "btok")
@@ -863,7 +863,7 @@ def test_managed_mint_factory_serves_cached_token_when_refresh_fails(
             return ("jwt-1", time.time() + 250)
         raise httpx.ConnectError("mint endpoint unreachable")
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _fake_mint)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _fake_mint)
 
     # Construction probe mints jwt-1 (near expiry); the factory installs.
     factory = _make_managed_mint_factory("https://s.example.com", "btok")
@@ -903,7 +903,7 @@ def test_managed_mint_factory_no_factory_when_server_definitively_refuses(
             "refused", request=request, response=httpx.Response(refusal_status, request=request)
         )
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _refuses)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _refuses)
 
     assert _make_managed_mint_factory("https://s.example.com", "btok") is None
 
@@ -928,7 +928,7 @@ def test_managed_mint_factory_installs_for_retry_on_transient_boot_failure(
         """A transient failure — the endpoint is momentarily unreachable."""
         raise httpx.ConnectError("mint endpoint unreachable at boot")
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _blip)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _blip)
 
     factory = _make_managed_mint_factory("https://s.example.com", "btok")
     assert factory is not None  # installed despite the boot blip
@@ -957,7 +957,7 @@ def test_managed_mint_factory_recovers_after_transient_boot_failure(
             raise httpx.ConnectError("boot blip")
         return ("jwt-recovered", time.time() + 1800)
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _fake_mint)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _fake_mint)
 
     factory = _make_managed_mint_factory("https://s.example.com", "btok")
     assert factory is not None  # installed despite the boot-probe failure
@@ -1000,7 +1000,7 @@ def test_managed_mint_factory_declines_at_request_time_and_auth_sends_bare(
             "refused", request=request, response=httpx.Response(status_code, request=request)
         )
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _boot_blip_then_refuse)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _boot_blip_then_refuse)
 
     factory = _make_managed_mint_factory("https://s.example.com", "btok")
     assert factory is not None  # boot blip is transient → installed
@@ -1049,7 +1049,7 @@ def test_managed_mint_factory_latches_declined_on_5xx_with_no_cache(
             response=httpx.Response(status_code, request=request),
         )
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _bad_gateway)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _bad_gateway)
 
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/r/token",
@@ -1105,7 +1105,7 @@ def test_declined_latch_recovers_when_bare_request_is_rejected(
             )
         return ("jwt-recovered", time.time() + 1800)
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _refuse_then_mint)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _refuse_then_mint)
 
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/r/token",
@@ -1161,7 +1161,7 @@ def test_declined_latch_stays_bare_when_bare_request_succeeds(
             response=httpx.Response(refusal_status, request=request),
         )
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _refuse)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _refuse)
 
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/r/token",
@@ -1213,7 +1213,7 @@ def test_managed_mint_factory_5xx_after_prior_mint_keeps_cached_token(
             response=httpx.Response(502, request=request),
         )
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _mint_then_5xx)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _mint_then_5xx)
 
     factory = _make_managed_mint_factory("https://s.example.com", "btok")
     assert factory is not None
@@ -1255,7 +1255,7 @@ def test_managed_mint_factory_probe_5xx_installs_declined_factory_that_recovers(
             )
         return "jwt-recovered", time.time() + 3600
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _5xx_then_mint)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _5xx_then_mint)
 
     factory = _make_managed_mint_factory("https://s.example.com", "btok")
     assert isinstance(factory, _ManagedMintTokenFactory)
@@ -1299,7 +1299,7 @@ def test_managed_mint_factory_snapshot_pairs_token_with_declined(
             )
         return "jwt-snap", time.time() + 3600
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _5xx_then_mint)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _5xx_then_mint)
 
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/r/token",
@@ -1359,7 +1359,7 @@ def test_managed_mint_factory_waits_out_a_rate_limited_mint(
     :returns: None.
     """
     clock = _SettableMonotonicTime()
-    monkeypatch.setattr("omnigent.runner._entry.time", clock)
+    monkeypatch.setattr("pantheon.runner._entry.time", clock)
     calls: list[int] = []
 
     def _limited_then_mint(
@@ -1371,7 +1371,7 @@ def test_managed_mint_factory_waits_out_a_rate_limited_mint(
             raise _rate_limited_mint(mint_url, retry_after)
         return "jwt-after-limit", time.time() + 1800
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _limited_then_mint)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _limited_then_mint)
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/r/token", "https://s.example.com", "btok"
     )
@@ -1416,8 +1416,8 @@ def test_managed_mint_factory_rate_limit_backoff_resets_only_after_a_mint(
     :returns: None.
     """
     clock = _SettableMonotonicTime()
-    monkeypatch.setattr("omnigent.runner._entry.time", clock)
-    monkeypatch.setattr("omnigent.runner._entry._MINT_RATE_LIMIT_CALLBACK_WAIT_S", math.inf)
+    monkeypatch.setattr("pantheon.runner._entry.time", clock)
+    monkeypatch.setattr("pantheon.runner._entry._MINT_RATE_LIMIT_CALLBACK_WAIT_S", math.inf)
     expected_waits = [(1, 2), (2, 4), (4, 8), (8, 16), (16, 32), (32, 60), (60, 60), (60, 60)]
     outcomes = ["429"] * len(expected_waits) + ["mint", "429"]
 
@@ -1429,7 +1429,7 @@ def test_managed_mint_factory_rate_limit_backoff_resets_only_after_a_mint(
             raise _rate_limited_mint(mint_url, retry_after)
         return "jwt", time.time() + 1800
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _scripted_mint)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _scripted_mint)
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/r/token", "https://s.example.com", "btok"
     )
@@ -1476,7 +1476,7 @@ def test_managed_mint_factory_mints_again_before_callbacks_stop_waiting(
     :returns: None.
     """
     clock = _SettableMonotonicTime()
-    monkeypatch.setattr("omnigent.runner._entry.time", clock)
+    monkeypatch.setattr("pantheon.runner._entry.time", clock)
     monkeypatch.setattr(http_retry, "random", _NoJitter)
     started = clock.monotonic_s
     mint_times: list[float] = []
@@ -1490,7 +1490,7 @@ def test_managed_mint_factory_mints_again_before_callbacks_stop_waiting(
             raise _rate_limited_mint(mint_url, retry_after)
         return "jwt", time.time() + 1800
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _limited_for_40s)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _limited_for_40s)
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/r/token", "https://s.example.com", "btok"
     )
@@ -1513,7 +1513,7 @@ def test_managed_mint_factory_serves_cached_token_while_rate_limited(
     :returns: None.
     """
     clock = _SettableMonotonicTime()
-    monkeypatch.setattr("omnigent.runner._entry.time", clock)
+    monkeypatch.setattr("pantheon.runner._entry.time", clock)
     calls: list[int] = []
 
     def _mint_then_limited(
@@ -1525,7 +1525,7 @@ def test_managed_mint_factory_serves_cached_token_while_rate_limited(
             return "jwt-1", time.time() + 250
         raise _rate_limited_mint(mint_url, "30")
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _mint_then_limited)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _mint_then_limited)
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/r/token", "https://s.example.com", "btok"
     )
@@ -1573,7 +1573,7 @@ async def test_runner_auth_waits_out_a_rate_limited_mint(
     :param limited_calls: How many token requests the mint stays limited for.
     :returns: None.
     """
-    monkeypatch.setattr("omnigent.runner._entry._MINT_RATE_LIMIT_CALLBACK_WAIT_S", 0.2)
+    monkeypatch.setattr("pantheon.runner._entry._MINT_RATE_LIMIT_CALLBACK_WAIT_S", 0.2)
     monkeypatch.delenv("RUNNER_SERVER_URL", raising=False)
     sent: list[str | None] = []
 
@@ -1614,8 +1614,8 @@ async def test_callbacks_wait_for_an_in_flight_mint_past_the_wait_bound(
     :returns: None.
     """
     wait_bound_s = 0.3
-    monkeypatch.setattr("omnigent.runner._entry._MINT_RATE_LIMIT_CALLBACK_WAIT_S", wait_bound_s)
-    monkeypatch.setattr("omnigent.runner._entry._MINT_RATE_LIMIT_INITIAL_BACKOFF_S", 0.05)
+    monkeypatch.setattr("pantheon.runner._entry._MINT_RATE_LIMIT_CALLBACK_WAIT_S", wait_bound_s)
+    monkeypatch.setattr("pantheon.runner._entry._MINT_RATE_LIMIT_INITIAL_BACKOFF_S", 0.05)
     monkeypatch.delenv("RUNNER_SERVER_URL", raising=False)
     minting = threading.Event()
     release = threading.Event()
@@ -1632,7 +1632,7 @@ async def test_callbacks_wait_for_an_in_flight_mint_past_the_wait_bound(
         release.wait(10)
         return "jwt", time.time() + 1800
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _limited_then_slow)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _limited_then_slow)
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/r/token", "https://s.example.com", "btok"
     )
@@ -1732,7 +1732,7 @@ async def test_concurrent_callbacks_share_one_mint_after_a_rate_limit(
             raise _rate_limited_mint(mint_url, "1")
         return "jwt", time.time() + 1800
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _limited_once)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _limited_once)
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/r/token", "https://s.example.com", "btok"
     )
@@ -1779,7 +1779,7 @@ def test_declined_latch_from_definitive_refusal_is_not_reset_on_rejection(
             "no auth provider", request=request, response=httpx.Response(400, request=request)
         )
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _refuse)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _refuse)
 
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/r/token",
@@ -1821,9 +1821,9 @@ def test_managed_mint_factory_proxy_auth_failure_falls_through_to_sdk(
         )
 
     monkeypatch.setenv("RUNNER_SERVER_URL", "https://s.example.com")
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", "bind-tok")
-    monkeypatch.setenv("OMNIGENT_RUNNER_DELEGATED_AUTH", "1")
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _proxy_rejects)
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", "bind-tok")
+    monkeypatch.setenv("PANTHEON_RUNNER_DELEGATED_AUTH", "1")
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _proxy_rejects)
 
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/r/token",
@@ -1839,7 +1839,7 @@ def test_managed_mint_factory_proxy_auth_failure_falls_through_to_sdk(
 
     # _make_managed_mint_factory must not install the factory when the
     # construction probe gets a proxy auth failure.
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url: None)
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url: None)
     installed = _make_managed_mint_factory(
         "https://s.example.com", "bind-tok", proxy_bearer="expired-bearer"
     )
@@ -1869,12 +1869,12 @@ def test_initial_host_token_re_resolves_to_sdk_when_proxy_auth_fails(
         )
 
     monkeypatch.setenv("RUNNER_SERVER_URL", "https://app.databricksapps.com")
-    monkeypatch.setenv("OMNIGENT_RUNNER_INITIAL_AUTH_TOKEN", "expired-host-bearer")
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", "bind-tok")
-    monkeypatch.setenv("OMNIGENT_RUNNER_DELEGATED_AUTH", "1")
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: None)
-    monkeypatch.setattr("omnigent.inner.databricks_executor._resolve_databricks_auth", _resolve)
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _proxy_rejects)
+    monkeypatch.setenv("PANTHEON_RUNNER_INITIAL_AUTH_TOKEN", "expired-host-bearer")
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", "bind-tok")
+    monkeypatch.setenv("PANTHEON_RUNNER_DELEGATED_AUTH", "1")
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: None)
+    monkeypatch.setattr("pantheon.inner.databricks_executor._resolve_databricks_auth", _resolve)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _proxy_rejects)
 
     factory = _make_auth_token_factory()
 
@@ -1918,7 +1918,7 @@ def test_managed_mint_403_after_prior_mint_latches_proxy_auth_failed_at_expiry(
             "Invalid Token", request=request, response=httpx.Response(403, request=request)
         )
 
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _mint_ok_then_403)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _mint_ok_then_403)
 
     factory = _make_managed_mint_factory(
         "https://s.example.com", "btok", proxy_bearer="host-bearer"
@@ -1977,12 +1977,12 @@ def test_initial_host_token_re_resolves_to_sdk_when_remint_403s_after_expiry(
         )
 
     monkeypatch.setenv("RUNNER_SERVER_URL", "https://app.databricksapps.com")
-    monkeypatch.setenv("OMNIGENT_RUNNER_INITIAL_AUTH_TOKEN", "host-bearer")
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", "bind-tok")
-    monkeypatch.setenv("OMNIGENT_RUNNER_DELEGATED_AUTH", "1")
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: None)
-    monkeypatch.setattr("omnigent.inner.databricks_executor._resolve_databricks_auth", _resolve)
-    monkeypatch.setattr("omnigent.runner._entry._mint_managed_owner_token", _mint_ok_then_403)
+    monkeypatch.setenv("PANTHEON_RUNNER_INITIAL_AUTH_TOKEN", "host-bearer")
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", "bind-tok")
+    monkeypatch.setenv("PANTHEON_RUNNER_DELEGATED_AUTH", "1")
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: None)
+    monkeypatch.setattr("pantheon.inner.databricks_executor._resolve_databricks_auth", _resolve)
+    monkeypatch.setattr("pantheon.runner._entry._mint_managed_owner_token", _mint_ok_then_403)
 
     factory = _make_auth_token_factory()
     assert isinstance(factory, _InitialAuthTokenFactory)
@@ -2005,12 +2005,12 @@ def test_initial_host_token_fallback_recovers_from_no_bearer_mint_decline(
     With no SDK/OIDC credential, the fallback mint's 401 (no session bound yet)
     sends the callback bare and re-mints once the bare request is rejected.
     Models the non-delegated launch path: an initial host bearer without
-    ``OMNIGENT_RUNNER_DELEGATED_AUTH``.
+    ``PANTHEON_RUNNER_DELEGATED_AUTH``.
 
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    from omnigent.inner.databricks_executor import DatabricksAuthError
+    from pantheon.inner.databricks_executor import DatabricksAuthError
 
     def _no_databricks_creds(*args: object, **kwargs: object) -> tuple[object, str]:
         """Stand in for _resolve_databricks_auth with no Databricks config."""
@@ -2031,16 +2031,16 @@ def test_initial_host_token_fallback_recovers_from_no_bearer_mint_decline(
         return ("jwt-bound", time.time() + 1800)
 
     monkeypatch.setenv("RUNNER_SERVER_URL", "https://s.example.com")
-    monkeypatch.setenv("OMNIGENT_RUNNER_INITIAL_AUTH_TOKEN", "host-bearer")
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", "bind-tok")
-    monkeypatch.delenv("OMNIGENT_RUNNER_DELEGATED_AUTH", raising=False)
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: None)
-    monkeypatch.setattr("omnigent.cli_auth.refresh_stored_token", lambda _url: None)
+    monkeypatch.setenv("PANTHEON_RUNNER_INITIAL_AUTH_TOKEN", "host-bearer")
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", "bind-tok")
+    monkeypatch.delenv("PANTHEON_RUNNER_DELEGATED_AUTH", raising=False)
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: None)
+    monkeypatch.setattr("pantheon.cli_auth.refresh_stored_token", lambda _url: None)
     monkeypatch.setattr(
-        "omnigent.inner.databricks_executor._resolve_databricks_auth", _no_databricks_creds
+        "pantheon.inner.databricks_executor._resolve_databricks_auth", _no_databricks_creds
     )
     monkeypatch.setattr(
-        "omnigent.runner._entry._mint_managed_owner_token", _blip_then_401_then_mint
+        "pantheon.runner._entry._mint_managed_owner_token", _blip_then_401_then_mint
     )
 
     factory = _make_auth_token_factory()
@@ -2064,7 +2064,7 @@ def test_mint_managed_owner_token_posts_binding_token_and_parses_response(
     """The mint call targets the right URL with the binding-token header.
 
     Locks the runner->server contract: POST /v1/runners/{id}/token with
-    the tunnel binding token in ``X-Omnigent-Runner-Tunnel-Token``,
+    the tunnel binding token in ``X-Pantheon-Runner-Tunnel-Token``,
     returning ``{"token", "expires_at"}``.
 
     :param monkeypatch: Pytest environment patch fixture.
@@ -2085,7 +2085,7 @@ def test_mint_managed_owner_token_posts_binding_token_and_parses_response(
         """Build a real sync client backed by the capturing MockTransport."""
         return real_client(transport=httpx.MockTransport(_handler), **kwargs)
 
-    monkeypatch.setattr("omnigent.runner._entry.httpx.Client", _fake_client)
+    monkeypatch.setattr("pantheon.runner._entry.httpx.Client", _fake_client)
 
     token, expires_at = _mint_managed_owner_token(
         "https://s.example.com/v1/runners/runner_token_abc/token",
@@ -2116,7 +2116,7 @@ def test_mint_managed_owner_token_includes_proxy_bearer_when_provided(
     def _fake_client(**kwargs: Any) -> httpx.Client:
         return real_client(transport=httpx.MockTransport(_handler), **kwargs)
 
-    monkeypatch.setattr("omnigent.runner._entry.httpx.Client", _fake_client)
+    monkeypatch.setattr("pantheon.runner._entry.httpx.Client", _fake_client)
 
     _mint_managed_owner_token(
         "https://s.example.com/v1/runners/runner_token_abc/token",
@@ -2144,7 +2144,7 @@ def test_managed_mint_factory_promotes_minted_jwt_to_proxy_bearer(
     def _fake_client(**kwargs: Any) -> httpx.Client:
         return real_client(transport=httpx.MockTransport(_handler), **kwargs)
 
-    monkeypatch.setattr("omnigent.runner._entry.httpx.Client", _fake_client)
+    monkeypatch.setattr("pantheon.runner._entry.httpx.Client", _fake_client)
 
     factory = _ManagedMintTokenFactory(
         "https://s.example.com/v1/runners/runner_token_abc/token",
@@ -2168,7 +2168,7 @@ def test_runner_databricks_auth_injects_fresh_token_per_request() -> None:
     This is the mechanism that keeps the runner's httpx client
     authenticated after the initial OAuth token expires. If the
     factory is called only once (cached), HTTP callbacks to the
-    Omnigent server break after 1 hour.
+    Pantheon server break after 1 hour.
 
     :returns: None.
     """
@@ -2256,7 +2256,7 @@ def _drive_auth_flow(
 @pytest.mark.parametrize(
     "location",
     [
-        # Real-world shape captured from the Omnigent HTTP path: the Apps
+        # Real-world shape captured from the Pantheon HTTP path: the Apps
         # front door redirects directly to ``/oidc/...authorize``
         # with a ``redirect_uri`` of ``.../.auth/callback``.
         (
@@ -2408,7 +2408,7 @@ async def test_runner_databricks_auth_end_to_end_through_mock_transport() -> Non
     isolation. Mirrors the production flow:
 
     1. Runner posts to ``/v1/sessions/{id}/mcp`` with stale bearer.
-    2. Omnigent front door bounces with ``302 → /oidc/...authorize``.
+    2. Pantheon front door bounces with ``302 → /oidc/...authorize``.
     3. Runner re-mints, retries with fresh bearer, server returns 200.
 
     Without the login-redirect branch in ``auth_flow``, step 3 never
@@ -2477,7 +2477,7 @@ def test_runner_tunnel_binding_token_from_env_returns_none_without_token(
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    monkeypatch.delenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", raising=False)
 
     assert _runner_tunnel_binding_token_from_env() is None
 
@@ -2490,7 +2490,7 @@ def test_runner_tunnel_binding_token_from_env_rejects_empty_token(
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", "  ")
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", "  ")
 
     with pytest.raises(RuntimeError, match="must not be empty"):
         _runner_tunnel_binding_token_from_env()
@@ -2504,7 +2504,7 @@ def test_runner_tunnel_binding_token_from_env_strips_value(
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN", " bind-token ")
+    monkeypatch.setenv("PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN", " bind-token ")
 
     assert _runner_tunnel_binding_token_from_env() == "bind-token"
 
@@ -2517,7 +2517,7 @@ def test_runner_parent_pid_from_env_returns_none_without_pid(
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    monkeypatch.delenv("OMNIGENT_RUNNER_PARENT_PID", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_PARENT_PID", raising=False)
 
     assert _runner_parent_pid_from_env() is None
 
@@ -2533,9 +2533,9 @@ def test_runner_parent_pid_from_env_rejects_invalid_pid(
     :param value: Invalid environment value under test.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_RUNNER_PARENT_PID", value)
+    monkeypatch.setenv("PANTHEON_RUNNER_PARENT_PID", value)
 
-    with pytest.raises(RuntimeError, match="OMNIGENT_RUNNER_PARENT_PID"):
+    with pytest.raises(RuntimeError, match="PANTHEON_RUNNER_PARENT_PID"):
         _runner_parent_pid_from_env()
 
 
@@ -2547,7 +2547,7 @@ def test_runner_parent_pid_from_env_strips_value(
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_RUNNER_PARENT_PID", " 12345 ")
+    monkeypatch.setenv("PANTHEON_RUNNER_PARENT_PID", " 12345 ")
 
     assert _runner_parent_pid_from_env() == 12345
 
@@ -2562,7 +2562,7 @@ def test_load_runner_idle_timeout_defaults_when_config_missing(
     :param tmp_path: Isolated config home.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
 
     assert _load_runner_idle_timeout_s_from_config() == float(_DEFAULT_RUNNER_IDLE_TIMEOUT_S)
 
@@ -2577,7 +2577,7 @@ def test_load_runner_idle_timeout_reads_nested_runner_config(
     :param tmp_path: Isolated config home.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         "runner:\n  idle_timeout_s: 12.5\n",
         encoding="utf-8",
@@ -2591,22 +2591,22 @@ def test_create_app_native_pane_idle_windows_follow_runner_config(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, timeout_s: int
 ) -> None:
     """Top-level native terminals survive the runner's idle window; sub-agent ones last an hour."""
-    import omnigent.runner._entry as entry_mod
+    import pantheon.runner._entry as entry_mod
 
     class _FakeProcessManager:
         instance_dir = tmp_path
 
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://runner.test")
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
-    monkeypatch.setenv("OMNIGENT_RUNNER_HOST_OWNS_GLOBAL_CLEANUP", "1")
-    monkeypatch.delenv("OMNIGENT_NATIVE_PANE_IDLE_TIMEOUT_S", raising=False)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_RUNNER_HOST_OWNS_GLOBAL_CLEANUP", "1")
+    monkeypatch.delenv("PANTHEON_NATIVE_PANE_IDLE_TIMEOUT_S", raising=False)
     (tmp_path / "config.yaml").write_text(f"runner:\n  idle_timeout_s: {timeout_s}\n")
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     monkeypatch.setattr(
-        "omnigent.runtime.harnesses.process_manager.HarnessProcessManager", _FakeProcessManager
+        "pantheon.runtime.harnesses.process_manager.HarnessProcessManager", _FakeProcessManager
     )
     monkeypatch.setattr(entry_mod.httpx, "AsyncClient", _TrackingAsyncClient)
-    monkeypatch.setattr("omnigent.runner.identity.get_stable_runner_id", lambda: "runner-test-id")
+    monkeypatch.setattr("pantheon.runner.identity.get_stable_runner_id", lambda: "runner-test-id")
 
     app = entry_mod.create_app(auth_resolved=True)
     reaper = app.state.native_pane_reaper
@@ -2652,7 +2652,7 @@ def test_load_runner_idle_timeout_zero_disables_watchdog(
     :param tmp_path: Isolated config home.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         "runner:\n  idle_timeout_s: 0\n",
         encoding="utf-8",
@@ -2682,7 +2682,7 @@ def test_load_runner_idle_timeout_rejects_invalid_values(
     :param config_text: Invalid config body under test.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(config_text, encoding="utf-8")
 
     with pytest.raises(RuntimeError, match="runner"):
@@ -2699,8 +2699,8 @@ def test_runner_threadpool_defaults_when_config_missing(
     :param tmp_path: Isolated config home.
     :returns: None.
     """
-    monkeypatch.delenv("OMNIGENT_RUNNER_THREADPOOL_MAX_WORKERS", raising=False)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("PANTHEON_RUNNER_THREADPOOL_MAX_WORKERS", raising=False)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
 
     assert _runner_threadpool_max_workers() == _DEFAULT_RUNNER_THREADPOOL_MAX_WORKERS
 
@@ -2715,8 +2715,8 @@ def test_runner_threadpool_reads_nested_runner_config(
     :param tmp_path: Isolated config home.
     :returns: None.
     """
-    monkeypatch.delenv("OMNIGENT_RUNNER_THREADPOOL_MAX_WORKERS", raising=False)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("PANTHEON_RUNNER_THREADPOOL_MAX_WORKERS", raising=False)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         "runner:\n  threadpool_max_workers: 4\n",
         encoding="utf-8",
@@ -2735,12 +2735,12 @@ def test_runner_threadpool_env_overrides_config(
     :param tmp_path: Isolated config home.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         "runner:\n  threadpool_max_workers: 4\n",
         encoding="utf-8",
     )
-    monkeypatch.setenv("OMNIGENT_RUNNER_THREADPOOL_MAX_WORKERS", "16")
+    monkeypatch.setenv("PANTHEON_RUNNER_THREADPOOL_MAX_WORKERS", "16")
 
     assert _runner_threadpool_max_workers() == 16
 
@@ -2767,8 +2767,8 @@ def test_runner_threadpool_rejects_invalid_config(
     :param config_text: Invalid config body under test.
     :returns: None.
     """
-    monkeypatch.delenv("OMNIGENT_RUNNER_THREADPOOL_MAX_WORKERS", raising=False)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("PANTHEON_RUNNER_THREADPOOL_MAX_WORKERS", raising=False)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(config_text, encoding="utf-8")
 
     with pytest.raises(RuntimeError, match="runner"):
@@ -2787,13 +2787,13 @@ def test_runner_threadpool_rejects_invalid_env(
     monkeypatch: pytest.MonkeyPatch,
     raw_env: str,
 ) -> None:
-    """Invalid ``OMNIGENT_RUNNER_THREADPOOL_MAX_WORKERS`` fails loud.
+    """Invalid ``PANTHEON_RUNNER_THREADPOOL_MAX_WORKERS`` fails loud.
 
     :param monkeypatch: Pytest environment patch fixture.
     :param raw_env: Invalid env value under test.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_RUNNER_THREADPOOL_MAX_WORKERS", raw_env)
+    monkeypatch.setenv("PANTHEON_RUNNER_THREADPOOL_MAX_WORKERS", raw_env)
 
     with pytest.raises(RuntimeError, match="THREADPOOL_MAX_WORKERS"):
         _runner_threadpool_max_workers()
@@ -2811,7 +2811,7 @@ def test_load_runner_sandbox_grants_defaults_to_no_grants(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, config_text: str | None
 ) -> None:
     """Hosts without ``runner.sandbox_grants`` grant nothing extra."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     if config_text is not None:
         (tmp_path / "config.yaml").write_text(config_text, encoding="utf-8")
 
@@ -2822,7 +2822,7 @@ def test_load_runner_sandbox_grants_reads_absolute_paths(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Configured grants keep their order and drop repeated entries."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         "runner:\n"
         "  sandbox_grants:\n"
@@ -2882,7 +2882,7 @@ def test_load_runner_sandbox_grants_rejects_invalid_values(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, grants_yaml: str, message: str
 ) -> None:
     """Invalid host sandbox grants fail loud and name the offending field."""
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         f"runner:\n  sandbox_grants:{grants_yaml}\n", encoding="utf-8"
     )
@@ -2903,8 +2903,8 @@ def test_load_runner_sandbox_grants_rejects_windows_paths_without_drive_root(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, path: str
 ) -> None:
     """On Windows a grant must start at a drive root or UNC share, not just a backslash."""
-    monkeypatch.setattr("omnigent.runner._entry.IS_WINDOWS", True)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setattr("pantheon.runner._entry.IS_WINDOWS", True)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         f"runner:\n  sandbox_grants:\n    write_paths: ['{path}']\n", encoding="utf-8"
     )
@@ -2917,8 +2917,8 @@ def test_load_runner_sandbox_grants_reads_windows_drive_and_unc_paths(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Fully qualified Windows drive and UNC paths are valid host grants."""
-    monkeypatch.setattr("omnigent.runner._entry.IS_WINDOWS", True)
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setattr("pantheon.runner._entry.IS_WINDOWS", True)
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path))
     (tmp_path / "config.yaml").write_text(
         "runner:\n"
         "  sandbox_grants:\n"
@@ -3227,7 +3227,7 @@ def test_run_parent_death_killer_logs_reason_before_hard_exit(
     """
     exit_calls: list[int] = []
 
-    with caplog.at_level(logging.WARNING, logger="omnigent.runner._entry"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.runner._entry"):
         _run_parent_death_killer(
             os.getppid() + 100000,  # already "orphaned"
             lambda: None,
@@ -3310,7 +3310,7 @@ def test_run_parent_death_killer_bounds_finishing_work(
 ) -> None:
     """Work that never finishes is stopped once the bound passes."""
     started = time.monotonic()
-    with caplog.at_level(logging.WARNING, logger="omnigent.runner._entry"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.runner._entry"):
         events = _finish_work_killer(lambda: True, finish_work_max_s=0.05)
     elapsed = time.monotonic() - started
 
@@ -3380,7 +3380,7 @@ def test_work_still_active_treats_any_exception_as_active() -> None:
 
 def test_ignore_finish_work_signal_until_handled_masks_the_default_kill() -> None:
     """A boot-time finish-work signal is ignored so it cannot kill the runner."""
-    from omnigent.runner.identity import RUNNER_FINISH_WORK_SIGNAL
+    from pantheon.runner.identity import RUNNER_FINISH_WORK_SIGNAL
 
     if RUNNER_FINISH_WORK_SIGNAL is None:
         pytest.skip("no finish-work signal on this platform")
@@ -3412,7 +3412,7 @@ def test_install_crash_logging_records_uncaught_exception(
         _install_crash_logging()
         installed = sys.excepthook
 
-        with caplog.at_level(logging.CRITICAL, logger="omnigent.runner._entry"):
+        with caplog.at_level(logging.CRITICAL, logger="pantheon.runner._entry"):
             try:
                 raise ValueError("boom")
             except ValueError:
@@ -3443,7 +3443,7 @@ async def test_install_signal_handlers_records_signal_reason() -> None:
 
     :returns: None.
     """
-    from omnigent.runner._entry import _install_signal_handlers
+    from pantheon.runner._entry import _install_signal_handlers
 
     stop_event = asyncio.Event()
     reasons: list[str] = []
@@ -3468,7 +3468,7 @@ async def test_install_signal_handlers_finish_work_signal_sets_event() -> None:
     """The host's hangup signal flags in-flight work to finish, without stopping."""
     import threading
 
-    from omnigent.runner.identity import RUNNER_FINISH_WORK_SIGNAL
+    from pantheon.runner.identity import RUNNER_FINISH_WORK_SIGNAL
 
     assert RUNNER_FINISH_WORK_SIGNAL is not None
     stop_event = asyncio.Event()
@@ -3505,7 +3505,7 @@ async def test_install_signal_handlers_degraded_finish_work_replaces_sig_ign(
     """
     import threading
 
-    from omnigent.runner.identity import RUNNER_FINISH_WORK_SIGNAL
+    from pantheon.runner.identity import RUNNER_FINISH_WORK_SIGNAL
 
     assert RUNNER_FINISH_WORK_SIGNAL is not None
     loop = asyncio.get_running_loop()
@@ -3549,7 +3549,7 @@ async def test_install_signal_handlers_replaces_sig_ign_when_loop_lacks_signals(
     """
     import threading
 
-    from omnigent.runner.identity import RUNNER_FINISH_WORK_SIGNAL
+    from pantheon.runner.identity import RUNNER_FINISH_WORK_SIGNAL
 
     assert RUNNER_FINISH_WORK_SIGNAL is not None
     loop = asyncio.get_running_loop()
@@ -3588,7 +3588,7 @@ async def test_install_signal_handlers_leaves_sighup_alone() -> None:
     """
     import threading
 
-    from omnigent.runner.identity import RUNNER_FINISH_WORK_SIGNAL
+    from pantheon.runner.identity import RUNNER_FINISH_WORK_SIGNAL
 
     before = signal.getsignal(signal.SIGHUP)
     finish_work = threading.Event()
@@ -3618,7 +3618,7 @@ async def test_install_signal_handlers_marks_shutting_down() -> None:
 
     :returns: None.
     """
-    from omnigent.runner._entry import _install_signal_handlers
+    from pantheon.runner._entry import _install_signal_handlers
 
     stop_event = asyncio.Event()
     marked: list[bool] = []
@@ -3670,12 +3670,12 @@ async def test_runner_shutdown_closes_terminal_registry(
     """The --server local runner shuts down terminal-owned resources.
 
     ``examples/databricks_coding_agent.yaml`` exposes terminal tools,
-    and in ``omnigent run --server`` mode those terminals are owned
+    and in ``pantheon run --server`` mode those terminals are owned
     by the local tunnel runner. This test drives the runner app
     startup/shutdown hooks directly and verifies shutdown includes the
     TerminalRegistry, not just harness subprocesses and MCPs.
     """
-    import omnigent.runner._entry as entry_mod
+    import pantheon.runner._entry as entry_mod
 
     process_managers: list[_FakeProcessManager] = []
     terminal_registries: list[_TrackingTerminalRegistry] = []
@@ -3711,7 +3711,7 @@ async def test_runner_shutdown_closes_terminal_registry(
         def __init__(self) -> None:
             self.started = False
             self.shutdown_called = False
-            self.instance_dir = Path("/tmp/omnigent-test/ap-test")
+            self.instance_dir = Path("/tmp/pantheon-test/ap-test")
             process_managers.append(self)
 
         async def start(self, *, sweep_orphans: bool = True) -> None:
@@ -3756,30 +3756,30 @@ async def test_runner_shutdown_closes_terminal_registry(
 
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://runner.test")
     if host_owns_global_cleanup:
-        monkeypatch.setenv("OMNIGENT_RUNNER_HOST_OWNS_GLOBAL_CLEANUP", "1")
+        monkeypatch.setenv("PANTHEON_RUNNER_HOST_OWNS_GLOBAL_CLEANUP", "1")
     else:
-        monkeypatch.delenv("OMNIGENT_RUNNER_HOST_OWNS_GLOBAL_CLEANUP", raising=False)
+        monkeypatch.delenv("PANTHEON_RUNNER_HOST_OWNS_GLOBAL_CLEANUP", raising=False)
     monkeypatch.setattr(
-        "omnigent.inner.terminal.reap_orphaned_terminals",
+        "pantheon.inner.terminal.reap_orphaned_terminals",
         lambda: terminal_sweeps.append(1) or 0,
     )
     monkeypatch.setattr(
-        "omnigent.native.native_bridge_common.reap_orphaned_native_bridge_dirs",
+        "pantheon.native.native_bridge_common.reap_orphaned_native_bridge_dirs",
         lambda: bridge_sweeps.append(1) or 0,
     )
     monkeypatch.setattr(
-        "omnigent.runtime.harnesses.process_manager.HarnessProcessManager",
+        "pantheon.runtime.harnesses.process_manager.HarnessProcessManager",
         _FakeProcessManager,
     )
     monkeypatch.setattr(
-        "omnigent.terminals.TerminalRegistry",
+        "pantheon.terminals.TerminalRegistry",
         _terminal_registry_factory,
     )
     monkeypatch.setattr(entry_mod.httpx, "AsyncClient", _async_client_factory)
     monkeypatch.setattr(entry_mod.httpx, "Client", _sync_client_factory)
     monkeypatch.setattr(entry_mod, "_make_auth_token_factory", lambda: None)
     monkeypatch.setattr(
-        "omnigent.runner.identity.get_stable_runner_id",
+        "pantheon.runner.identity.get_stable_runner_id",
         lambda: "runner-test-id",
     )
     monkeypatch.setattr(entry_mod, "monitor_event_loop", monitor, raising=False)
@@ -3807,12 +3807,12 @@ async def test_runner_shutdown_closes_terminal_registry(
     assert bridge_sweeps == ([] if host_owns_global_cleanup else [1])
     assert terminal_registries and terminal_registries[0].shutdown_called
     assert terminal_registries[0].conversation_link_base_url == "http://runner.test"
-    # In Omnigent mode (P1) the entry point passes mcp_manager=None; MCP calls are
+    # In Pantheon mode (P1) the entry point passes mcp_manager=None; MCP calls are
     # routed per-session through ProxyMcpManager (runner/proxy_mcp_manager.py)
     # instead of a shared RunnerMcpManager. No RunnerMcpManager is created on
     # startup, so mcp_managers is empty — that is the correct post-P1 behavior.
     assert not mcp_managers, (
-        "RunnerMcpManager should not be created by create_app() in Omnigent mode; "
+        "RunnerMcpManager should not be created by create_app() in Pantheon mode; "
         "MCP calls are proxied per-session through ProxyMcpManager"
     )
     assert async_clients and async_clients[0].closed
@@ -3831,7 +3831,7 @@ def test_runner_workspace_from_env_returns_none_without_value(
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    monkeypatch.delenv("OMNIGENT_RUNNER_WORKSPACE", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_WORKSPACE", raising=False)
 
     assert _runner_workspace_from_env() is None
 
@@ -3844,7 +3844,7 @@ def test_runner_workspace_from_env_rejects_empty_value(
     :param monkeypatch: Pytest environment patch fixture.
     :returns: None.
     """
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", "  ")
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", "  ")
 
     with pytest.raises(RuntimeError, match="must not be empty"):
         _runner_workspace_from_env()
@@ -3861,7 +3861,7 @@ def test_runner_workspace_from_env_resolves_value(
     :returns: None.
     """
     workspace = tmp_path / "project"
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", f" {workspace} ")
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", f" {workspace} ")
 
     assert _runner_workspace_from_env() == workspace.resolve()
 
@@ -3941,7 +3941,7 @@ async def test_resolve_agent_spec_requires_an_unredacted_bundle(
 async def test_resolve_agent_spec_keeps_loop_responsive_during_bundle_load(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cached: bool
 ) -> None:
-    from omnigent import spec as spec_module
+    from pantheon import spec as spec_module
 
     cache = _AgentSpecCache(tmp_path)
     bundle = _spec_bundle("cached-agent")
@@ -4028,7 +4028,7 @@ async def test_resolve_agent_spec_from_server_applies_host_sandbox_grants(
     """Grants from the host's config reach the sandbox of a server-fetched bundle."""
     config_home = tmp_path / "config-home"
     config_home.mkdir()
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(config_home))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(config_home))
     (config_home / "config.yaml").write_text(
         "runner:\n  sandbox_grants:\n    read_paths: [/srv/example/repo/.git]\n",
         encoding="utf-8",
@@ -4116,7 +4116,7 @@ async def test_resolve_agent_spec_keeps_cache_when_downloaded_bundle_is_invalid(
         transport=httpx.MockTransport(lambda _: httpx.Response(200, content=bundle)),
         base_url="http://server.test",
     ) as client:
-        with pytest.raises(OmnigentError, match="missing required field: spec_version"):
+        with pytest.raises(PantheonError, match="missing required field: spec_version"):
             await _resolve_agent_spec_from_server(
                 client, _AgentSpecCache(tmp_path), "ag_cached", session_id="conv_test"
             )
@@ -4148,7 +4148,7 @@ async def test_resolve_agent_spec_does_not_publish_interrupted_extraction(
         base_url="http://server.test",
     ) as client:
         with monkeypatch.context() as patch:
-            patch.setattr("omnigent.spec.extract_safe", interrupted_extract)
+            patch.setattr("pantheon.spec.extract_safe", interrupted_extract)
             with pytest.raises(OSError, match="interrupted extraction"):
                 await _resolve_agent_spec_from_server(
                     client, cache, "ag_cached", session_id="conv_test"
@@ -4170,7 +4170,7 @@ async def test_resolve_agent_spec_does_not_publish_interrupted_extraction(
 async def test_resolve_agent_spec_serializes_concurrent_cache_publication(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, repair: bool, first_outcome: str
 ) -> None:
-    from omnigent import spec as spec_module
+    from pantheon import spec as spec_module
 
     cache = _AgentSpecCache(tmp_path)
     bundle = _spec_bundle("cached-agent")
@@ -4256,7 +4256,7 @@ async def test_resolve_agent_spec_serializes_concurrent_cache_publication(
 async def test_pending_spec_loads_leave_executor_capacity_for_runner_controls(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent import spec as spec_module
+    from pantheon import spec as spec_module
 
     loop = asyncio.get_running_loop()
     loop.set_default_executor(ThreadPoolExecutor(max_workers=2))
@@ -4306,7 +4306,7 @@ async def test_pending_spec_loads_leave_executor_capacity_for_runner_controls(
 async def test_cancelled_spec_worker_cannot_recreate_closed_cache(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, extraction_fails: bool
 ) -> None:
-    from omnigent import spec as spec_module
+    from pantheon import spec as spec_module
 
     root = tmp_path / "cache"
     cache = _AgentSpecCache(root)
@@ -4511,7 +4511,7 @@ def test_main_reports_tunnel_rejection_without_traceback(
         raise error_type(f"{prefix}(HTTP 401); check remote server authentication")
 
     monkeypatch.setattr(
-        "omnigent.runner._entry._run_tunnel_from_env",
+        "pantheon.runner._entry._run_tunnel_from_env",
         _raise_tunnel_failure,
     )
 
@@ -4557,11 +4557,11 @@ def test_main_configures_runner_process_logging(
         """
 
     monkeypatch.setattr(
-        "omnigent.process_logging.configure_process_logging",
+        "pantheon.process_logging.configure_process_logging",
         _capture_process_logging,
     )
     monkeypatch.setattr(
-        "omnigent.runner._entry._run_tunnel_from_env",
+        "pantheon.runner._entry._run_tunnel_from_env",
         _stop_immediately,
     )
 
@@ -4583,7 +4583,7 @@ def test_main_preserves_runtime_import_path(
         """
 
     monkeypatch.setattr(
-        "omnigent.runner._entry._run_tunnel_from_env",
+        "pantheon.runner._entry._run_tunnel_from_env",
         _stop_immediately,
     )
     monkeypatch.chdir(tmp_path)
@@ -4617,7 +4617,7 @@ def test_main_preserves_unexpected_runtime_errors(
         raise RuntimeError("programming bug")
 
     monkeypatch.setattr(
-        "omnigent.runner._entry._run_tunnel_from_env",
+        "pantheon.runner._entry._run_tunnel_from_env",
         _raise_unexpected_runtime_error,
     )
 
@@ -4644,7 +4644,7 @@ def test_make_auth_token_factory_resolves_sdk_auth_once(
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    import omnigent.inner.databricks_executor as dbx
+    import pantheon.inner.databricks_executor as dbx
 
     class _CountingConfig:
         """Config double whose authenticate() counts calls."""
@@ -4669,7 +4669,7 @@ def test_make_auth_token_factory_resolves_sdk_auth_once(
 
     monkeypatch.setattr(dbx, "_resolve_databricks_auth", _fake_resolve)
     # No stored OIDC token → the factory falls through to the SDK path.
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: None)
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: None)
 
     factory = _make_auth_token_factory(server_url="https://ex.databricks.com")
     assert factory is not None
@@ -4788,9 +4788,9 @@ def test_maybe_prewarm_ambient_detection_gates_on_launch_harness(
     overlaps that with runner boot. Other harnesses never resolve it, so
     they must not pay a speculative subprocess on every launch.
     """
-    from omnigent.onboarding import ambient
-    from omnigent.runner._entry import _maybe_prewarm_ambient_detection
-    from omnigent.runner.identity import RUNNER_LAUNCH_HARNESS_ENV_VAR
+    from pantheon.onboarding import ambient
+    from pantheon.runner._entry import _maybe_prewarm_ambient_detection
+    from pantheon.runner.identity import RUNNER_LAUNCH_HARNESS_ENV_VAR
 
     prewarms: list[str] = []
     monkeypatch.setattr(ambient, "prewarm_detect_providers", lambda: prewarms.append("prewarm"))
@@ -4815,13 +4815,13 @@ def test_auth_token_factory_refreshes_expired_oidc_token(
     authenticates instead of crash-looping. Guards the load->refresh->fallback
     integration in ``_factory`` (only the unit-level refresh was covered before).
     """
-    monkeypatch.setenv("RUNNER_SERVER_URL", "https://omnigent.example.com")
-    # A plain `omnigent login` host on the stored-OIDC-token path: no host
+    monkeypatch.setenv("RUNNER_SERVER_URL", "https://pantheon.example.com")
+    # A plain `pantheon login` host on the stored-OIDC-token path: no host
     # bootstrap bearer and no managed-sandbox delegation.
     monkeypatch.delenv(RUNNER_INITIAL_AUTH_TOKEN_ENV_VAR, raising=False)
-    monkeypatch.delenv("OMNIGENT_RUNNER_DELEGATED_AUTH", raising=False)
+    monkeypatch.delenv("PANTHEON_RUNNER_DELEGATED_AUTH", raising=False)
     # Stored token reads as unusable (expired / inside the renewal window)...
-    monkeypatch.setattr("omnigent.cli_auth.load_token", lambda _url, **_kw: None)
+    monkeypatch.setattr("pantheon.cli_auth.load_token", lambda _url, **_kw: None)
     # ...but the refresh grant mints a fresh session JWT.
     refresh_calls: list[str] = []
 
@@ -4829,7 +4829,7 @@ def test_auth_token_factory_refreshes_expired_oidc_token(
         refresh_calls.append(url)
         return "refreshed-jwt"
 
-    monkeypatch.setattr("omnigent.cli_auth.refresh_stored_token", _refresh)
+    monkeypatch.setattr("pantheon.cli_auth.refresh_stored_token", _refresh)
 
     factory = _make_auth_token_factory()
 
@@ -4848,8 +4848,8 @@ def test_runner_global_cleanup_ownership_is_explicit(
     expected: bool,
 ) -> None:
     """Only host-launched runners delegate machine-global cleanup."""
-    from omnigent.runner._entry import _runner_host_owns_global_cleanup_from_env
-    from omnigent.runner.identity import RUNNER_HOST_OWNS_GLOBAL_CLEANUP_ENV_VAR
+    from pantheon.runner._entry import _runner_host_owns_global_cleanup_from_env
+    from pantheon.runner.identity import RUNNER_HOST_OWNS_GLOBAL_CLEANUP_ENV_VAR
 
     if raw_value is None:
         monkeypatch.delenv(RUNNER_HOST_OWNS_GLOBAL_CLEANUP_ENV_VAR, raising=False)
@@ -4861,8 +4861,8 @@ def test_runner_global_cleanup_ownership_is_explicit(
 
 @pytest.mark.asyncio
 async def test_runner_hides_scheduled_task_tools_only_when_server_turns_automations_off(tmp_path):
-    from omnigent.automations_availability import AUTOMATIONS_HEADER
-    from omnigent.tools.manager import ToolManager
+    from pantheon.automations_availability import AUTOMATIONS_HEADER
+    from pantheon.tools.manager import ToolManager
     from tests.server.helpers import build_agent_bundle
 
     bundle = build_agent_bundle("automations-agent")
@@ -4899,8 +4899,8 @@ async def test_runner_hides_scheduled_task_tools_only_when_server_turns_automati
 
 @pytest.mark.asyncio
 async def test_runner_keeps_user_inbox_tools_only_when_the_server_turns_them_on(tmp_path):
-    from omnigent.automations_availability import USER_INBOX_HEADER
-    from omnigent.tools.manager import ToolManager
+    from pantheon.automations_availability import USER_INBOX_HEADER
+    from pantheon.tools.manager import ToolManager
     from tests.server.helpers import build_agent_bundle
 
     # The group is on by default, so a plain agent gets the tools where offered.
@@ -4938,8 +4938,8 @@ async def test_runner_keeps_user_inbox_tools_only_when_the_server_turns_them_on(
 
 @pytest.mark.asyncio
 async def test_runner_offers_memory_tools_only_when_the_server_says_memory_is_available(tmp_path):
-    from omnigent.memory_availability import MEMORY_HEADER, MEMORY_SEARCH_HEADER
-    from omnigent.tools.manager import ToolManager
+    from pantheon.memory_availability import MEMORY_HEADER, MEMORY_SEARCH_HEADER
+    from pantheon.tools.manager import ToolManager
     from tests.server.helpers import build_agent_bundle
 
     bundle = build_agent_bundle("memory-agent")
@@ -4989,21 +4989,21 @@ async def test_runner_offers_memory_tools_only_when_the_server_says_memory_is_av
 
 @pytest.mark.parametrize(("authored", "search"), [(True, True), (True, False), (False, True)])
 async def test_cached_opted_out_bundle_restores_only_authored_memory(tmp_path, authored, search):
-    from omnigent.memory_availability import (
+    from pantheon.memory_availability import (
         MEMORY_HEADER,
         MEMORY_OPT_OUT_HEADER,
         MEMORY_PREFERENCE_HEADER,
         MEMORY_SEARCH_HEADER,
     )
-    from omnigent.runner._entry import _load_agent_spec_bundle
-    from omnigent.runner.native.orchestration import (
+    from pantheon.runner._entry import _load_agent_spec_bundle
+    from pantheon.runner.native.orchestration import (
         _codex_own_memory_launch,
         _ensure_orchestrator_skills_in_bundle,
         _memory_skill_spec,
         _native_startup_instructions,
         _session_memory_opted_out,
     )
-    from omnigent.tools.manager import ToolManager
+    from pantheon.tools.manager import ToolManager
     from tests.server.helpers import build_agent_bundle
 
     response = httpx.Response(
@@ -5056,7 +5056,7 @@ async def test_cached_opted_out_bundle_restores_only_authored_memory(tmp_path, a
 async def test_runner_selection_changes_without_rewriting_cached_bundle(tmp_path):
     import json
 
-    from omnigent.mcp_selection import (
+    from pantheon.mcp_selection import (
         FACTORY_MCP_SELECTION,
         FACTORY_MCP_SERVICE,
         MCP_SELECTION_HEADER,
@@ -5121,7 +5121,7 @@ async def test_resolve_agent_spec_rejects_unregistered_handler_in_tenant_bundle(
         transport=httpx.MockTransport(lambda _: httpx.Response(200, content=bundle)),
         base_url="http://server.test",
     ) as client:
-        with pytest.raises(OmnigentError, match="not a registered policy handler"):
+        with pytest.raises(PantheonError, match="not a registered policy handler"):
             await _resolve_agent_spec_from_server(
                 client, _AgentSpecCache(tmp_path), "ag_tenant", session_id="conv_test"
             )
@@ -5323,7 +5323,7 @@ async def test_runner_rejects_tenant_handler_outside_server_policy_modules(
     """A handler the server does not configure is rejected, even with a module list present."""
     headers = _policy_modules_header([__name__])
 
-    with pytest.raises(OmnigentError, match="not a registered policy handler"):
+    with pytest.raises(PantheonError, match="not a registered policy handler"):
         await _resolve_tenant_policy_bundle(
             _AgentSpecCache(tmp_path), "example_org.policies.unconfigured_gate", headers
         )
@@ -5333,7 +5333,7 @@ async def test_runner_rejects_tenant_handler_without_module_list(
     tmp_path: Path, restored_policy_registry: None
 ) -> None:
     """A tenant bundle with a custom handler is rejected when the server sends no module list."""
-    with pytest.raises(OmnigentError, match="not a registered policy handler"):
+    with pytest.raises(PantheonError, match="not a registered policy handler"):
         await _resolve_tenant_policy_bundle(
             _AgentSpecCache(tmp_path), "example_org.policies.configured_gate"
         )
@@ -5347,7 +5347,7 @@ async def test_runner_drops_previous_policy_modules_when_server_omits_them(
     handler = "example_org.policies.configured_gate"
     await _resolve_tenant_policy_bundle(cache, handler, _policy_modules_header([__name__]))
 
-    with pytest.raises(OmnigentError, match="not a registered policy handler"):
+    with pytest.raises(PantheonError, match="not a registered policy handler"):
         await _resolve_tenant_policy_bundle(cache, handler)
 
 

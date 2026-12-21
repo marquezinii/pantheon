@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonServerIdentity } from "@/lib/host";
 import { getCurrentUserId, resolveIdentity } from "@/lib/identity";
 import {
   getSessionModelLabelCacheKey,
@@ -11,7 +11,7 @@ import {
 import type { NativeModelOption } from "@/lib/types";
 import { SESSION_MODEL_LABEL_WAIT_MS, useSessionModelLabel } from "./useSessionModelLabel";
 
-vi.mock("@/lib/host", () => ({ getOmnigentServerIdentity: vi.fn() }));
+vi.mock("@/lib/host", () => ({ getPantheonServerIdentity: vi.fn() }));
 vi.mock("@/lib/identity", () => ({ getCurrentUserId: vi.fn(), resolveIdentity: vi.fn() }));
 
 const scope: SessionModelLabelScope = {
@@ -57,7 +57,7 @@ function cacheKey() {
 beforeEach(() => {
   localStorage.clear();
   vi.useFakeTimers();
-  vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-a");
+  vi.mocked(getPantheonServerIdentity).mockReturnValue("server-a");
   vi.mocked(getCurrentUserId).mockReturnValue("user-a");
   vi.mocked(resolveIdentity).mockResolvedValue("user-a");
 });
@@ -229,7 +229,7 @@ describe("useSessionModelLabel", () => {
 
   it.each([
     ["codex-native", "system.ai.gpt-6-astra", "system.ai.gpt-6-astra"],
-    ["pi-native", "omnigent-openai/system.ai.gpt-6-astra", "system.ai.gpt-6-astra"],
+    ["pi-native", "pantheon-openai/system.ai.gpt-6-astra", "system.ai.gpt-6-astra"],
     ["claude-native", "opus", "system.ai.claude-opus-5"],
   ])("keeps %s labels formatted across catalog loss and reload", (harness, id, wireModel) => {
     const props = { ...defaults, scope: { ...scope, harness }, model: id };
@@ -245,7 +245,7 @@ describe("useSessionModelLabel", () => {
     expect(renderLabel(props).result.current.label).toBe(expected);
   });
 
-  it.each(["system.ai.gpt-6-astra", "omnigent-openai/system.ai.gpt-6-astra"])(
+  it.each(["system.ai.gpt-6-astra", "pantheon-openai/system.ai.gpt-6-astra"])(
     "formats an existing raw cached label for %s before metadata arrives",
     (reported) => {
       const key = getSessionModelLabelCacheKey(scope, reported);
@@ -260,7 +260,7 @@ describe("useSessionModelLabel", () => {
   );
 
   it("preserves deliberate cached display names with catalog prefixes", () => {
-    const reported = "omnigent-openai/system.ai.gpt-6-astra";
+    const reported = "pantheon-openai/system.ai.gpt-6-astra";
     const label = "system.ai.gpt-6-astra (team)";
     writeSessionModelLabelCache(getSessionModelLabelCacheKey(scope, reported), label);
     expect(renderLabel({ model: reported }).result.current.label).toBe(label);
@@ -365,7 +365,7 @@ describe("useSessionModelLabel", () => {
     rerender(defaults);
     expect(result.current).toEqual(loading);
     vi.mocked(getCurrentUserId).mockReturnValue("user-a");
-    vi.mocked(getOmnigentServerIdentity).mockReturnValue("server-b");
+    vi.mocked(getPantheonServerIdentity).mockReturnValue("server-b");
     rerender(defaults);
     expect(result.current).toEqual(loading);
   });

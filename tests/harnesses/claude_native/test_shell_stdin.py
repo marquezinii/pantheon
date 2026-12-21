@@ -12,13 +12,13 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.claude_native.shell_stdin import (
+from pantheon.harnesses.claude_native.shell_stdin import (
     CLAUDE_SHELL_ENV,
     REAL_SHELL_ENV,
     claude_empty_stdin_env,
     claude_shell_launch_env,
 )
-from omnigent.inner._proc import kill_tree, spawn_kwargs
+from pantheon.inner._proc import kill_tree, spawn_kwargs
 
 
 @pytest.mark.posix_only
@@ -71,7 +71,7 @@ def test_child_shell_keeps_input_without_wrapper_variables(shell_name: str) -> N
     protection = claude_empty_stdin_env({"SHELL": shell})
     inspect = (
         "import json, os; print(json.dumps({key: os.environ.get(key) "
-        "for key in ('SHELL', 'PATH', 'CLAUDE_CODE_SHELL', 'OMNIGENT_CLAUDE_REAL_SHELL')}))"
+        "for key in ('SHELL', 'PATH', 'CLAUDE_CODE_SHELL', 'PANTHEON_CLAUDE_REAL_SHELL')}))"
     )
     child = (
         f"read x; printf '%s\\n' \"$x\"; {shlex.quote(sys.executable)} -c {shlex.quote(inspect)}"
@@ -102,7 +102,7 @@ def test_child_shell_keeps_input_without_wrapper_variables(shell_name: str) -> N
 @pytest.mark.parametrize("value", ["relative", "self", "other-wrapper", "empty"])
 def test_static_shell_refuses_invalid_real_shell(shell_name: str, value: str) -> None:
     # Invalid selections must fail before exec, including recursion between the two scripts.
-    from omnigent.harnesses import claude_native
+    from pantheon.harnesses import claude_native
 
     folder = Path(claude_native.__file__).parent / "shells"
     wrapper = folder / shell_name
@@ -121,7 +121,7 @@ def test_static_shell_refuses_invalid_real_shell(shell_name: str, value: str) ->
     )
     assert result.returncode != 0
     assert result.stdout == ""
-    assert "Invalid OMNIGENT_CLAUDE_REAL_SHELL" in result.stderr
+    assert "Invalid PANTHEON_CLAUDE_REAL_SHELL" in result.stderr
 
 
 @pytest.mark.posix_only
@@ -185,7 +185,7 @@ def test_shell_selection_respects_sources_and_invocation(
     )
     local = claude_shell_launch_env(env, cwd=nested, claude_args=[], flag_env={})
     assert claude_empty_stdin_env(local, cwd=nested)[REAL_SHELL_ENV] == shells["bash"]
-    from omnigent.onboarding import ambient
+    from pantheon.onboarding import ambient
 
     managed = tmp_path / "managed-settings.json"
     managed.write_text("{}")
@@ -231,7 +231,7 @@ def test_shell_selection_uses_only_canonical_git_root(
     tmp_path: Path, valid_repository: bool
 ) -> None:
     # Pair refusal with acceptance so hardening cannot silently disable owned root-local settings.
-    from omnigent.harnesses import claude_native
+    from pantheon.harnesses import claude_native
 
     shell = shutil.which("bash")
     if shell is None:
@@ -279,8 +279,8 @@ def test_missing_launch_path_does_not_search_ambient_path(
 @pytest.mark.skipif(sys.platform != "linux" or not shutil.which("bwrap"), reason="Needs bwrap")
 def test_packaged_shell_is_visible_in_bwrap(tmp_path: Path) -> None:
     # Use the real launcher so its existing package visibility is tested without added grants.
-    from omnigent.harnesses import claude_native
-    from omnigent.inner.sandbox import SandboxPolicy, create_exec_launcher
+    from pantheon.harnesses import claude_native
+    from pantheon.inner.sandbox import SandboxPolicy, create_exec_launcher
 
     shell = shutil.which("bash")
     if shell is None:
@@ -299,7 +299,7 @@ def test_packaged_shell_is_visible_in_bwrap(tmp_path: Path) -> None:
     launcher = Path(create_exec_launcher("/bin/sh", policy))
     try:
         command = (
-            f"OMNIGENT_CLAUDE_REAL_SHELL={shlex.quote(shell)} "
+            f"PANTHEON_CLAUDE_REAL_SHELL={shlex.quote(shell)} "
             f"exec {shlex.quote(str(wrapper))} -c 'printf VISIBLE'"
         )
         result = subprocess.run(

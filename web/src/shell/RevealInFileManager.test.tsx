@@ -65,7 +65,7 @@ beforeEach(() => {
   identity = { cliInstalled: true, hostId: HOST };
   useUserAgent("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
   Object.assign(window, {
-    omnigentDesktop: {
+    pantheonDesktop: {
       kind: "electron",
       revealFile,
       getHostIdentity: () => Promise.resolve(identity),
@@ -80,7 +80,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
-  delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+  delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
 });
 
 it("reveals a local file selected in its folder", async () => {
@@ -148,7 +148,7 @@ it.each([
   [
     "a browser tab",
     () => {
-      delete (window as { omnigentDesktop?: unknown }).omnigentDesktop;
+      delete (window as { pantheonDesktop?: unknown }).pantheonDesktop;
       return renderTree();
     },
   ],

@@ -12,15 +12,15 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import HTTPException
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.onboarding.sandboxes.base import OwnerCredentialMissingError
-from omnigent.onboarding.sandboxes.profiles import (
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.onboarding.sandboxes.base import OwnerCredentialMissingError
+from pantheon.onboarding.sandboxes.profiles import (
     ProviderSandboxProfile,
     SandboxProfileAccessDenied,
     SandboxProfileContext,
 )
-from omnigent.server.connections_registry import blocking_owner_resolver
-from omnigent.server.managed_hosts import (
+from pantheon.server.connections_registry import blocking_owner_resolver
+from pantheon.server.managed_hosts import (
     ManagedHostLaunch,
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
@@ -28,9 +28,9 @@ from omnigent.server.managed_hosts import (
     deployment_with_sandbox_profile,
     launch_managed_host,
 )
-from omnigent.server.sandbox_profiles import SandboxProfileCatalog
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
+from pantheon.server.sandbox_profiles import SandboxProfileCatalog
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
 from tests.server.helpers import FakeSandboxLauncher
 
 _PROFILE = ProviderSandboxProfile(id="build", name="Build", revision="v1")
@@ -212,7 +212,7 @@ async def test_profile_selection_precedes_launch_with_bound_owner_credentials(
         FakeSandboxLauncher.prepare(launcher)
 
     started = AsyncMock(return_value=ManagedHostLaunch(host_id="host", workspace="/workspace"))
-    monkeypatch.setattr("omnigent.server.managed_hosts._register_and_start_host", started)
+    monkeypatch.setattr("pantheon.server.managed_hosts._register_and_start_host", started)
     monkeypatch.setattr(_CredentialProvider, "prepare", prepare)
     with workspace_scope(41):
         config = deployment_with_sandbox_profile(harness.deployment, _snapshot())
@@ -233,7 +233,7 @@ async def test_launch_rejects_a_profile_accepted_for_another_owner(
     harness: _Harness, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     started = AsyncMock()
-    monkeypatch.setattr("omnigent.server.managed_hosts._register_and_start_host", started)
+    monkeypatch.setattr("pantheon.server.managed_hosts._register_and_start_host", started)
     with workspace_scope(41):
         config = deployment_with_sandbox_profile(harness.deployment, _snapshot("bob"))
         with pytest.raises(HTTPException) as error:

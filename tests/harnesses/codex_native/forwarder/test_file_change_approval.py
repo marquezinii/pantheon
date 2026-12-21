@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.codex_native import forwarder as fwd
+from pantheon.harnesses.codex_native import forwarder as fwd
 
 APP_CHANGE = {"path": "/repo/app.py", "kind": {"type": "add"}, "diff": "print('hi')\n"}
 _HOOK_PATH = "/hooks/codex-elicitation-request"
@@ -18,7 +18,7 @@ _HOOK_PATH = "/hooks/codex-elicitation-request"
 
 class _SessionServer:
     """
-    Omnigent HTTP stub that records every POST and answers like the server.
+    Pantheon HTTP stub that records every POST and answers like the server.
 
     Approval hooks are accepted; event posts get 200 unless their item type is in
     *rejected_item_types*, which get a permanent 413 like an oversized event.

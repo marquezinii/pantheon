@@ -20,7 +20,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
-from omnigent.inner.codex_executor import (
+from pantheon.inner.codex_executor import (
     _TURN_EVENT_WARN_SECONDS,
     CodexExecutor,
     _build_initial_prompt,
@@ -44,13 +44,13 @@ from omnigent.inner.codex_executor import (
     verify_brokered_codex_native_tools_disabled,
     write_required_brokered_model_catalog,
 )
-from omnigent.inner.codex_goal_command import (
+from pantheon.inner.codex_goal_command import (
     GOAL_OBJECTIVE_MAX_CHARS,
     goal_objective_length_error,
 )
-from omnigent.inner.codex_worker import BROKERED_CODEX_AUTH_COMMAND, BROKERED_CODEX_ENV
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.executor import (
+from pantheon.inner.codex_worker import BROKERED_CODEX_AUTH_COMMAND, BROKERED_CODEX_ENV
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.executor import (
     INTERRUPTION_MARKER_TEXT,
     ExecutorConfig,
     ExecutorError,
@@ -61,16 +61,16 @@ from omnigent.inner.executor import (
     ToolCallStatus,
     TurnComplete,
 )
-from omnigent.inner.model_auth import ProviderAuthRequired
-from omnigent.inner.model_egress import FrozenModelRoute
-from omnigent.inner.model_signer import SignerLaunchConfig, SubprocessModelSigner
-from omnigent.native import _native_forwarder_health as native_forwarder_health
+from pantheon.inner.model_auth import ProviderAuthRequired
+from pantheon.inner.model_egress import FrozenModelRoute
+from pantheon.inner.model_signer import SignerLaunchConfig, SubprocessModelSigner
+from pantheon.native import _native_forwarder_health as native_forwarder_health
 
 
 @pytest.fixture(autouse=True)
 def _isolate_codex_config_probe(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server._start_codex_model_discovery_process",
+        "pantheon.harnesses.codex_native.app_server._start_codex_model_discovery_process",
         AsyncMock(side_effect=OSError("no installed CLI in executor unit tests")),
     )
 
@@ -103,7 +103,7 @@ def test_brokered_home_contains_only_generated_gateway_config(tmp_path: Path) ->
     assert sorted(path.name for path in target.iterdir()) == ["config.toml"]
     config = (target / "config.toml").read_text()
     assert (
-        tomllib.loads(config)["model_providers"]["omnigent_databricks"]["auth"]["args"][-1]
+        tomllib.loads(config)["model_providers"]["pantheon_databricks"]["auth"]["args"][-1]
         == BROKERED_CODEX_AUTH_COMMAND
     )
     assert "host-auth-secret" not in config
@@ -148,7 +148,7 @@ def test_brokered_gateway_removes_inherited_auth_environment(
     monkeypatch.setenv("CODEX_HOME", "/host/codex")
     monkeypatch.setenv("DECLARED_TOOL_SECRET", "tool-only-secret")
     monkeypatch.setenv("PARENT_MODEL_TOKEN", "parent-model-token")
-    monkeypatch.setenv("OMNIGENT_RUNNER_SESSION_ENV_NAMES", "PARENT_MODEL_TOKEN")
+    monkeypatch.setenv("PANTHEON_RUNNER_SESSION_ENV_NAMES", "PARENT_MODEL_TOKEN")
     os_env = OSEnvSpec(
         sandbox=OSEnvSandboxSpec(
             type="darwin_seatbelt",
@@ -198,7 +198,7 @@ def test_brokered_gateway_removes_inherited_auth_environment(
 
 
 def test_brokered_gateway_pins_generated_thread_provider() -> None:
-    from omnigent.spec.types import RetryPolicy
+    from pantheon.spec.types import RetryPolicy
 
     session = _default_app_session_factory(
         codex_path="/bin/echo",
@@ -212,7 +212,7 @@ def test_brokered_gateway_pins_generated_thread_provider() -> None:
         skills_filter="none",
         os_env=None,
     )
-    assert session._thread_model_provider == "omnigent_databricks"
+    assert session._thread_model_provider == "pantheon_databricks"
 
 
 def test_brokered_native_tool_preflight_requires_disabled_shell(
@@ -240,7 +240,7 @@ def test_brokered_native_tool_preflight_requires_disabled_shell(
         return SimpleNamespace(returncode=0, stdout=stdout.encode())
 
     run = unittest.mock.Mock(return_value=_result())
-    monkeypatch.setattr("omnigent.inner.codex_executor.subprocess.run", run)
+    monkeypatch.setattr("pantheon.inner.codex_executor.subprocess.run", run)
     verify_brokered_codex_native_tools_disabled("/bin/codex", tmp_path)
     assert run.call_args.args[0][-2:] == ["features", "list"]
     assert "features.shell_tool=false" in run.call_args.args[0]
@@ -273,7 +273,7 @@ def test_brokered_catalog_removes_native_shell_and_patch_tools(
     }
     completed = SimpleNamespace(returncode=0, stdout=json.dumps(bundled).encode())
     monkeypatch.setattr(
-        "omnigent.inner.codex_executor.subprocess.run", unittest.mock.Mock(return_value=completed)
+        "pantheon.inner.codex_executor.subprocess.run", unittest.mock.Mock(return_value=completed)
     )
     catalog_path = write_required_brokered_model_catalog(
         tmp_path, codex_path="/bin/codex", strip_native_tools=True
@@ -465,7 +465,7 @@ class TestCodexExecutor(unittest.TestCase):
             auth_command=('databricks auth token --host "https://example.cloud.databricks.com"'),
         )
         self.assertIn('model="databricks-gpt-5-4-mini"', overrides)
-        self.assertIn('model_provider="omnigent_databricks"', overrides)
+        self.assertIn('model_provider="pantheon_databricks"', overrides)
         self.assertNotIn("model_supports_reasoning_summaries=true", overrides)
         self.assertTrue(any("/ai-gateway/codex/v1" in item for item in overrides))
         self.assertFalse(any("/serving-endpoints" in item for item in overrides))
@@ -497,14 +497,14 @@ class TestCodexExecutor(unittest.TestCase):
         # The whole payload round-trips as the literal model name.
         self.assertEqual(parsed["model"], payload)
         # The injected auth command did not survive — the legit one did.
-        provider = parsed["model_providers"]["omnigent_databricks"]
+        provider = parsed["model_providers"]["pantheon_databricks"]
         self.assertEqual(provider["auth"]["args"], ["-c", real_auth])
 
     def test_constructor_databricks_flag_with_profile(self):
         with (
-            patch("omnigent.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch("pantheon.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
             patch(
-                "omnigent.inner.codex_executor._databricks_gateway_host",
+                "pantheon.inner.codex_executor._databricks_gateway_host",
                 return_value="https://example.cloud.databricks.com",
             ),
         ):
@@ -516,11 +516,11 @@ class TestCodexExecutor(unittest.TestCase):
         )
         self.assertNotIn("DATABRICKS_TOKEN", executor._env)
         self.assertIn("model=", executor._codex_config_overrides[0])
-        self.assertIn('model_provider="omnigent_databricks"', executor._codex_config_overrides[1])
+        self.assertIn('model_provider="pantheon_databricks"', executor._codex_config_overrides[1])
 
     def test_constructor_does_not_force_codex_debug_env_by_default(self):
         with (
-            patch("omnigent.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch("pantheon.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
             patch.dict("os.environ", {}, clear=True),
         ):
             executor = CodexExecutor()
@@ -530,10 +530,10 @@ class TestCodexExecutor(unittest.TestCase):
 
     def test_constructor_databricks_flag_with_profile_uses_profile_credentials(self):
         with (
-            patch("omnigent.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch("pantheon.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
             patch.dict("os.environ", {}, clear=True),
             patch(
-                "omnigent.inner.codex_executor._databricks_gateway_host",
+                "pantheon.inner.codex_executor._databricks_gateway_host",
                 return_value="https://example-profile-workspace.cloud.databricks.com",
             ),
         ):
@@ -583,9 +583,9 @@ class TestCodexExecutor(unittest.TestCase):
 
     def test_constructor_databricks_flag_with_host_override_skips_profile_lookup(self):
         with (
-            patch("omnigent.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch("pantheon.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
             patch.dict("os.environ", {}, clear=True),
-            patch("omnigent.inner.codex_executor._databricks_gateway_host") as gateway_host,
+            patch("pantheon.inner.codex_executor._databricks_gateway_host") as gateway_host,
         ):
             executor = CodexExecutor(
                 gateway=True,
@@ -613,7 +613,7 @@ class TestCodexExecutor(unittest.TestCase):
 
     def test_constructor_databricks_flag_with_host_override_requires_base_url(self):
         with (
-            patch("omnigent.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch("pantheon.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
             patch.dict("os.environ", {}, clear=True),
             self.assertRaisesRegex(OSError, "GATEWAY_BASE_URL"),
         ):
@@ -625,7 +625,7 @@ class TestCodexExecutor(unittest.TestCase):
 
     def test_constructor_databricks_flag_with_host_override_requires_auth_command(self):
         with (
-            patch("omnigent.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch("pantheon.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
             patch.dict("os.environ", {}, clear=True),
             self.assertRaisesRegex(OSError, "GATEWAY_AUTH_COMMAND"),
         ):
@@ -637,9 +637,9 @@ class TestCodexExecutor(unittest.TestCase):
 
     def test_constructor_databricks_flag_no_creds_raises(self):
         with (
-            patch("omnigent.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+            patch("pantheon.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
             patch.dict("os.environ", {}, clear=True),
-            patch("omnigent.inner.codex_executor._databricks_gateway_host", return_value=None),
+            patch("pantheon.inner.codex_executor._databricks_gateway_host", return_value=None),
         ):
             with self.assertRaises(EnvironmentError):
                 CodexExecutor(gateway=True)
@@ -956,7 +956,7 @@ class TestCodexExecutor(unittest.TestCase):
         async def _t():
             fake_session = _FakeAppSession([[TurnComplete(response="done")]])
             with patch(
-                "omnigent.inner.codex_executor._databricks_gateway_host",
+                "pantheon.inner.codex_executor._databricks_gateway_host",
                 return_value="https://example.cloud.databricks.com",
             ):
                 executor = CodexExecutor(
@@ -1158,7 +1158,7 @@ class TestCodexExecutor(unittest.TestCase):
                 cwd="/tmp/workspace",
                 env={},
                 tool_executor=None,
-                thread_model_provider="omnigent_brokered",
+                thread_model_provider="pantheon_brokered",
             )
             session.start = AsyncMock()
             session._proc = _FakeProcess()
@@ -1191,7 +1191,7 @@ class TestCodexExecutor(unittest.TestCase):
             self.assertEqual(thread_start.args[0], "thread/start")
             self.assertEqual(
                 thread_start.args[1]["modelProvider"],
-                "omnigent_brokered",
+                "pantheon_brokered",
             )
 
         _run(_t())
@@ -1621,7 +1621,7 @@ class TestCodexExecutor(unittest.TestCase):
             session._proc = _FakeProcess()
             session._started = True
 
-            with patch("omnigent.inner.codex_executor._terminate_process_tree") as terminate_tree:
+            with patch("pantheon.inner.codex_executor._terminate_process_tree") as terminate_tree:
                 await session.close()
 
             terminate_tree.assert_called_once()
@@ -1853,7 +1853,7 @@ class TestCodexExecutor(unittest.TestCase):
                 session._request = AsyncMock(return_value={"result": {}})
 
                 with patch(
-                    "omnigent.inner.codex_executor._create_subprocess_exec",
+                    "pantheon.inner.codex_executor._create_subprocess_exec",
                     new=_fake_create_subprocess_exec,
                 ):
                     await session.start()
@@ -1887,7 +1887,7 @@ class TestCodexExecutor(unittest.TestCase):
                 session._request = AsyncMock(return_value={"result": {}})
 
                 with patch(
-                    "omnigent.inner.codex_executor._create_subprocess_exec",
+                    "pantheon.inner.codex_executor._create_subprocess_exec",
                     new=_fake_create_subprocess_exec,
                 ):
                     await session.start()
@@ -1895,7 +1895,7 @@ class TestCodexExecutor(unittest.TestCase):
                     self.assertIn("CODEX_HOME", recorded_env)
                     codex_home = Path(recorded_env["CODEX_HOME"])
                     self.assertTrue(codex_home.is_dir())
-                    self.assertTrue(codex_home.name.startswith("omnigent-codex-home-"))
+                    self.assertTrue(codex_home.name.startswith("pantheon-codex-home-"))
                     self.assertTrue(
                         codex_home.is_relative_to(Path(tempfile.gettempdir()).resolve())
                     )
@@ -2021,7 +2021,7 @@ class TestCodexExecutor(unittest.TestCase):
             session._request = AsyncMock(return_value={"result": {"turn": {"id": "turn-1"}}})
 
             original_warn = _TURN_EVENT_WARN_SECONDS
-            import omnigent.inner.codex_executor as codex_executor_module
+            import pantheon.inner.codex_executor as codex_executor_module
 
             codex_executor_module._TURN_EVENT_WARN_SECONDS = 0.05
             try:
@@ -2045,7 +2045,7 @@ class TestCodexExecutor(unittest.TestCase):
                     )
 
                 inject_task = asyncio.create_task(_inject_final_after_warning())
-                with self.assertLogs("omnigent.inner.codex_executor", level="WARNING") as cm:
+                with self.assertLogs("pantheon.inner.codex_executor", level="WARNING") as cm:
                     events = [
                         event
                         async for event in session.run_turn(
@@ -2074,7 +2074,7 @@ class TestCodexExecutor(unittest.TestCase):
 
     def test_app_server_progress_warning_distinguishes_notifications_and_work(self):
         async def _scenario(progress: str) -> None:
-            import omnigent.inner.codex_executor as codex_executor_module
+            import pantheon.inner.codex_executor as codex_executor_module
 
             clock = SimpleNamespace(now=0.0)
             final_response = "done!" if progress == "agent_delta" else "done"
@@ -2696,7 +2696,7 @@ class TestCodexExecutor(unittest.TestCase):
         """The inner executor's ``TurnComplete`` yield site notifies the
         shared usage observer so integration tests that drive the codex
         executor directly populate the per-test token-usage artifact."""
-        from omnigent.llms import _usage_observer
+        from pantheon.llms import _usage_observer
 
         async def _t():
             session = _CodexAppServerSession(
@@ -2937,7 +2937,7 @@ class TestCodexExecutor(unittest.TestCase):
     def test_app_server_run_turn_reasoning_deltas_yield_reasoning_chunks(self):
         """item/reasoning/textDelta and item/reasoning/summaryTextDelta events
         yield ReasoningChunk events so the idle watchdog resets during long
-        think phases (regression guard for omnigent-ai/omnigent#738)."""
+        think phases (regression guard for marquezinii/pantheon#738)."""
 
         async def _t():
             session = _CodexAppServerSession(
@@ -3647,7 +3647,7 @@ def test_format_codex_error_params_extracts_provider_error_from_nested_error() -
     report was exactly this: codex+claude-opus-4-6 on Databricks
     surfaced as "Codex App Server error" with zero diagnostic info.
     """
-    from omnigent.inner.codex_executor import _format_codex_error_params
+    from pantheon.inner.codex_executor import _format_codex_error_params
 
     params = {
         "error": {
@@ -3684,7 +3684,7 @@ def test_format_codex_error_params_falls_back_to_raw_when_no_known_fields() -> N
     params dict. We never want the user to see a bare
     "Codex App Server error" with no hint about what went wrong.
     """
-    from omnigent.inner.codex_executor import _format_codex_error_params
+    from pantheon.inner.codex_executor import _format_codex_error_params
 
     params = {"someField": "someValue", "willRetry": False}
     result = _format_codex_error_params(params)
@@ -3697,7 +3697,7 @@ def test_format_codex_error_params_handles_missing_params() -> None:
     None / empty / non-dict params must produce a stable fallback
     string — never crash, never empty.
     """
-    from omnigent.inner.codex_executor import _format_codex_error_params
+    from pantheon.inner.codex_executor import _format_codex_error_params
 
     assert "no params" in _format_codex_error_params(None)
     assert "no params" in _format_codex_error_params({})
@@ -3713,7 +3713,7 @@ def test_extract_codex_last_turn_usage_splits_cached_out_of_input() -> None:
     tokens at the full input rate. If ``input_tokens`` came back as 7 (not 6)
     and there were no ``cache_read_input_tokens`` key, the split regressed.
     """
-    from omnigent.inner.codex_executor import _extract_codex_last_turn_usage
+    from pantheon.inner.codex_executor import _extract_codex_last_turn_usage
 
     params = {
         "threadId": "t1",
@@ -3744,7 +3744,7 @@ def test_extract_codex_last_turn_usage_no_cache_key_when_uncached() -> None:
     Guards against synthesizing a phantom cache bucket (which would shrink
     the non-cached input the server bills at the full rate).
     """
-    from omnigent.inner.codex_executor import _extract_codex_last_turn_usage
+    from pantheon.inner.codex_executor import _extract_codex_last_turn_usage
 
     params = {"tokenUsage": {"last": {"inputTokens": 7, "outputTokens": 3, "totalTokens": 10}}}
     assert _extract_codex_last_turn_usage(params, "gpt-5.4-mini") == {
@@ -3765,7 +3765,7 @@ def test_extract_codex_last_turn_usage_stamps_resolved_model() -> None:
     accumulates, but ``session_usage.by_model`` silently never gets an entry
     for it (see ``_extract_codex_last_turn_usage``'s docstring).
     """
-    from omnigent.inner.codex_executor import _extract_codex_last_turn_usage
+    from pantheon.inner.codex_executor import _extract_codex_last_turn_usage
 
     params = {"tokenUsage": {"last": {"inputTokens": 7, "outputTokens": 3, "totalTokens": 10}}}
     assert _extract_codex_last_turn_usage(params, "databricks-gpt-5-5") == {
@@ -3784,7 +3784,7 @@ def test_extract_codex_last_turn_usage_stamps_resolved_model() -> None:
 
 def test_extract_codex_last_turn_usage_handles_missing_or_malformed() -> None:
     """Missing or non-dict shapes return None rather than raising."""
-    from omnigent.inner.codex_executor import _extract_codex_last_turn_usage
+    from pantheon.inner.codex_executor import _extract_codex_last_turn_usage
 
     assert _extract_codex_last_turn_usage(None, "gpt-5.4-mini") is None
     assert _extract_codex_last_turn_usage("not a dict", "gpt-5.4-mini") is None
@@ -3795,7 +3795,7 @@ def test_extract_codex_last_turn_usage_handles_missing_or_malformed() -> None:
 
 def test_extract_codex_thread_total_usage_reads_cumulative_counters() -> None:
     """``tokenUsage.total`` yields the raw cumulative thread counters."""
-    from omnigent.inner.codex_executor import _extract_codex_thread_total_usage
+    from pantheon.inner.codex_executor import _extract_codex_thread_total_usage
 
     params = {
         "tokenUsage": {
@@ -3818,7 +3818,7 @@ def test_extract_codex_thread_total_usage_reads_cumulative_counters() -> None:
 
 def test_extract_codex_thread_total_usage_rejects_missing_or_malformed() -> None:
     """Payloads without a usable ``total`` breakdown return None."""
-    from omnigent.inner.codex_executor import _extract_codex_thread_total_usage
+    from pantheon.inner.codex_executor import _extract_codex_thread_total_usage
 
     assert _extract_codex_thread_total_usage(None) is None
     assert _extract_codex_thread_total_usage("not a dict") is None
@@ -3835,7 +3835,7 @@ def test_extract_codex_thread_total_usage_rejects_missing_or_malformed() -> None
 
 def test_codex_turn_usage_from_totals_diffs_against_baseline() -> None:
     """Turn usage is the growth of cumulative counters, cached split out."""
-    from omnigent.inner.codex_executor import _codex_turn_usage_from_totals
+    from pantheon.inner.codex_executor import _codex_turn_usage_from_totals
 
     latest = {
         "inputTokens": 2200,
@@ -3875,7 +3875,7 @@ def test_codex_turn_usage_from_totals_diffs_against_baseline() -> None:
 
 def test_codex_turn_usage_from_totals_clamps_counter_resets() -> None:
     """Counters that shrank below the baseline clamp to zero, never negative."""
-    from omnigent.inner.codex_executor import _codex_turn_usage_from_totals
+    from pantheon.inner.codex_executor import _codex_turn_usage_from_totals
 
     latest = {
         "inputTokens": 50,
@@ -3900,7 +3900,7 @@ def test_codex_turn_usage_from_totals_clamps_counter_resets() -> None:
 def test_extract_codex_context_tokens_reads_last_total() -> None:
     """context_tokens is the latest ``last`` total (window fill), inclusive
     of cached tokens, independent of the cumulative ``total`` breakdown."""
-    from omnigent.inner.codex_executor import _extract_codex_context_tokens
+    from pantheon.inner.codex_executor import _extract_codex_context_tokens
 
     params = {
         "tokenUsage": {
@@ -3921,7 +3921,7 @@ def test_extract_codex_context_tokens_reads_last_total() -> None:
 def test_extract_codex_context_tokens_recomputes_when_total_absent() -> None:
     """With no ``last.totalTokens``, fill recomputes from input + output
     (input already includes cached, which occupies the window)."""
-    from omnigent.inner.codex_executor import _extract_codex_context_tokens
+    from pantheon.inner.codex_executor import _extract_codex_context_tokens
 
     params = {"tokenUsage": {"last": {"inputTokens": 100, "outputTokens": 25}}}
     assert _extract_codex_context_tokens(params) == 125
@@ -3929,7 +3929,7 @@ def test_extract_codex_context_tokens_recomputes_when_total_absent() -> None:
 
 def test_extract_codex_context_tokens_rejects_missing_or_malformed() -> None:
     """No usable ``last`` breakdown yields None (meter keeps its prior value)."""
-    from omnigent.inner.codex_executor import _extract_codex_context_tokens
+    from pantheon.inner.codex_executor import _extract_codex_context_tokens
 
     assert _extract_codex_context_tokens(None) is None
     assert _extract_codex_context_tokens("not a dict") is None
@@ -3963,7 +3963,7 @@ def test_populate_codex_skills_all(tmp_path: Path) -> None:
     the per-conversation ``$CODEX_HOME/skills/`` so codex's
     auto-discovery surfaces them all.
     """
-    from omnigent.inner.codex_executor import _populate_codex_skills
+    from pantheon.inner.codex_executor import _populate_codex_skills
 
     host_skills = tmp_path / "host"
     bundle_skills = tmp_path / "bundle"
@@ -3990,11 +3990,11 @@ def test_populate_codex_skills_none(tmp_path: Path) -> None:
 
     Codex's discovery walks ``$CODEX_HOME/skills/`` — if the
     directory doesn't exist, no skills load. This is the
-    hermetic-agent regression-pin: Omnigent must produce no skill
+    hermetic-agent regression-pin: Pantheon must produce no skill
     surface for ``skills: none`` even when host
     ``~/.codex/skills/`` is populated.
     """
-    from omnigent.inner.codex_executor import _populate_codex_skills
+    from pantheon.inner.codex_executor import _populate_codex_skills
 
     host_skills = tmp_path / "host"
     target = tmp_path / "codex_home_skills"
@@ -4019,7 +4019,7 @@ def test_populate_codex_skills_named_subset(tmp_path: Path) -> None:
     first-listed source (so callers can express priority by
     ordering ``sources``).
     """
-    from omnigent.inner.codex_executor import _populate_codex_skills
+    from pantheon.inner.codex_executor import _populate_codex_skills
 
     host_skills = tmp_path / "host"
     bundle_skills = tmp_path / "bundle"
@@ -4058,7 +4058,7 @@ def test_populate_codex_skills_from_bundle_links_bundle_skills(tmp_path: Path) -
     populated no skills). Fails if the bundle source isn't scanned or the
     target isn't created under ``<codex_home>/skills``.
     """
-    from omnigent.inner.codex_executor import populate_codex_skills_from_bundle
+    from pantheon.inner.codex_executor import populate_codex_skills_from_bundle
 
     bundle = tmp_path / "bundle"
     _make_skill_dir(bundle / "skills", "authoring")
@@ -4081,7 +4081,7 @@ def test_populate_codex_skills_copy_mode_materializes_real_directories(
     bundle directory dangles inside the tool namespace, reproducing the
     discoverable-but-unreadable failure the copy mode exists to prevent.
     """
-    from omnigent.inner.codex_executor import _populate_codex_skills
+    from pantheon.inner.codex_executor import _populate_codex_skills
 
     bundle_skills = tmp_path / "bundle"
     target = tmp_path / "codex_home_skills"
@@ -4108,7 +4108,7 @@ def test_populate_codex_skills_copy_mode_keeps_skill_symlinks_as_links(
     host credential file — into a mounted tree. Copied as a link, an escaping
     target simply dangles inside the namespace and stays unreadable.
     """
-    from omnigent.inner.codex_executor import _populate_codex_skills
+    from pantheon.inner.codex_executor import _populate_codex_skills
 
     secret = tmp_path / "host-secret.json"
     secret.write_text('{"token": "never-copy-into-a-mounted-tree"}')
@@ -4137,7 +4137,7 @@ def test_populate_codex_skills_copy_mode_never_materializes_linked_skills(
     directory's private files into the tree sandboxes are granted. A skill
     nested in a grouping directory under a linked root is covered too.
     """
-    from omnigent.inner.codex_executor import _populate_codex_skills
+    from pantheon.inner.codex_executor import _populate_codex_skills
 
     external = tmp_path / "external"
     skill_parent = external / "group" if linked_entry == "nested_under_skills_root" else external
@@ -4173,8 +4173,8 @@ def test_populate_codex_skills_uses_junction_fallback_for_linked_skills(
     tmp_path: Path, linked_entry: str, copy_skills: bool
 ) -> None:
     """Linked skills use the directory-link fallback, never a materializing copy."""
-    from omnigent.inner import codex_staging
-    from omnigent.inner.codex_executor import _populate_codex_skills
+    from pantheon.inner import codex_staging
+    from pantheon.inner.codex_executor import _populate_codex_skills
 
     source = tmp_path / "source"
     skill = _make_skill_dir(source, "alpha")
@@ -4193,7 +4193,7 @@ def test_populate_codex_skills_uses_junction_fallback_for_linked_skills(
                 )
             },
         ),
-        patch("omnigent.inner.codex_executor.shutil.copytree") as copy,
+        patch("pantheon.inner.codex_executor.shutil.copytree") as copy,
     ):
         _populate_codex_skills(target, "all", [source], copy_skills=copy_skills)
 
@@ -4206,8 +4206,8 @@ def test_populate_codex_skills_never_copies_linked_sources_when_links_fail(
     tmp_path: Path, copy_skills: bool
 ) -> None:
     """Failure to preserve a directory link cannot authorize copying its target."""
-    from omnigent.inner import codex_staging
-    from omnigent.inner.codex_executor import _populate_codex_skills
+    from pantheon.inner import codex_staging
+    from pantheon.inner.codex_executor import _populate_codex_skills
 
     source = tmp_path / "source"
     skill = _make_skill_dir(source, "alpha")
@@ -4215,7 +4215,7 @@ def test_populate_codex_skills_never_copies_linked_sources_when_links_fail(
         patch.object(Path, "is_junction", lambda path: path == skill),
         patch.object(Path, "symlink_to", side_effect=OSError("links unavailable")),
         patch.object(codex_staging, "sys", SimpleNamespace(platform="linux")),
-        patch("omnigent.inner.codex_executor.shutil.copytree") as copy,
+        patch("pantheon.inner.codex_executor.shutil.copytree") as copy,
     ):
         _populate_codex_skills(tmp_path / "granted", "all", [source], copy_skills=copy_skills)
 
@@ -4227,7 +4227,7 @@ def test_populate_codex_skills_copy_mode_skips_junctions_at_every_depth(
     tmp_path: Path, relative_path: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     """A traversable directory marked as a junction is excluded before copying."""
-    from omnigent.inner.codex_executor import _populate_codex_skills
+    from pantheon.inner.codex_executor import _populate_codex_skills
 
     source = tmp_path / "source"
     skill = _make_skill_dir(source, "alpha")
@@ -4251,7 +4251,7 @@ def test_populate_codex_skills_preserves_linked_junctions_without_symlink_privil
     """Real Windows junction-backed skills remain discoverable without symlink privilege."""
     import _winapi
 
-    from omnigent.inner.codex_executor import _populate_codex_skills
+    from pantheon.inner.codex_executor import _populate_codex_skills
 
     external = tmp_path / "external"
     skill = _make_skill_dir(external, "alpha")
@@ -4280,7 +4280,7 @@ def test_populate_codex_skills_copy_mode_skips_nested_junctions(
     """Copying an ordinary skill never traverses a real nested Windows junction."""
     import _winapi
 
-    from omnigent.inner.codex_executor import _populate_codex_skills
+    from pantheon.inner.codex_executor import _populate_codex_skills
 
     external = tmp_path / "external"
     external.mkdir()
@@ -4310,7 +4310,7 @@ def test_populate_codex_skills_from_bundle_sources_from_codex_home(tmp_path: Pat
     so a host skill under a custom ``$CODEX_HOME`` is picked up only when the
     override is supplied.
     """
-    from omnigent.inner.codex_executor import populate_codex_skills_from_bundle
+    from pantheon.inner.codex_executor import populate_codex_skills_from_bundle
 
     custom_codex_home = tmp_path / "custom-codex"
     _make_skill_dir(custom_codex_home / "skills", "host-skill")
@@ -4328,7 +4328,7 @@ def test_populate_codex_skills_from_bundle_none_leaves_no_dir(tmp_path: Path) ->
     ``skills_filter="none"`` produces no ``skills/`` dir even when the
     bundle ships skills — the codex-native parity for a hermetic agent.
     """
-    from omnigent.inner.codex_executor import populate_codex_skills_from_bundle
+    from pantheon.inner.codex_executor import populate_codex_skills_from_bundle
 
     bundle = tmp_path / "bundle"
     _make_skill_dir(bundle / "skills", "authoring")
@@ -4381,11 +4381,11 @@ async def test_embedded_codex_materializes_provider_auth_outside_argv(
 
     with (
         patch(
-            "omnigent.inner.codex_executor._create_subprocess_exec",
+            "pantheon.inner.codex_executor._create_subprocess_exec",
             new=_fake_create_subprocess_exec,
         ),
         patch(
-            "omnigent.inner.codex_executor._codex_home_config_source_from_env",
+            "pantheon.inner.codex_executor._codex_home_config_source_from_env",
             return_value=source_home,
         ),
     ):
@@ -4395,14 +4395,14 @@ async def test_embedded_codex_materializes_provider_auth_outside_argv(
         config = tomllib.loads(config_path.read_text(encoding="utf-8"))
 
         assert all("sk-sentinel-do-not-use" not in arg for arg in captured_argv)
-        assert 'model_provider="omnigent_provider"' in captured_argv
+        assert 'model_provider="pantheon_provider"' in captured_argv
         assert 'model="test-model"' in captured_argv
-        assert config["model_providers"]["omnigent_provider"]["auth"]["args"] == [
+        assert config["model_providers"]["pantheon_provider"]["auth"]["args"] == [
             "-c",
             auth_command,
         ]
-        assert config["model_providers"]["omnigent_provider"]["auth"]["timeout_ms"] == 15000
-        assert config["model_providers"]["omnigent_provider"]["wire_api"] == "responses"
+        assert config["model_providers"]["pantheon_provider"]["auth"]["timeout_ms"] == 15000
+        assert config["model_providers"]["pantheon_provider"]["wire_api"] == "responses"
         assert stat.S_IMODE(codex_home.stat().st_mode) == 0o700
         assert stat.S_IMODE(config_path.stat().st_mode) == 0o600
         await session.close()
@@ -4423,7 +4423,7 @@ def test_populate_codex_home_config_symlinks_auth_and_config(tmp_path: Path) -> 
     in-TUI ``/model`` command writes only to the session's private copy and
     never mutates the shared ``~/.codex/config.toml``.
     """
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4457,7 +4457,7 @@ def test_populate_codex_home_config_hard_links_remote_mcp_oauth(tmp_path: Path) 
     and rewrites it through an ``O_NOFOLLOW`` open that fails on a symlink
     with ELOOP, so those servers never start.
     """
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4489,7 +4489,7 @@ def test_populate_codex_home_config_copies_remote_mcp_oauth_across_filesystems(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Where the store cannot be hard-linked, it is bridged as a private copy."""
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     def _cross_device_link(*_args: object, **_kwargs: object) -> None:
         raise OSError(errno.EXDEV, "Invalid cross-device link")
@@ -4515,7 +4515,7 @@ def test_populate_codex_home_config_copies_remote_mcp_oauth_across_filesystems(
 
 def test_populate_codex_home_config_replaces_legacy_credentials_symlink(tmp_path: Path) -> None:
     """A native session home reused from before hard-linking drops its symlink."""
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4537,7 +4537,7 @@ def test_populate_codex_home_config_symlinks_memories(tmp_path: Path) -> None:
     user-defined rules in ``rules/``. Without symlinking them a private home
     starts with no memories and ignores the user's rules.
     """
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4572,7 +4572,7 @@ def test_populate_codex_home_config_symlinks_plugins_cache(tmp_path: Path) -> No
     home; sharing the one real cache keeps each session small. Only the
     ``cache`` subdir is shared — sibling scratch dirs stay session-local.
     """
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4596,7 +4596,7 @@ def test_populate_codex_home_config_symlinks_plugins_cache(tmp_path: Path) -> No
 
 def test_populate_codex_home_config_minimal_mode_skips_plugins_cache(tmp_path: Path) -> None:
     """Minimal (title-sidecar) mode does not link plugins — it runs no plugins."""
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4616,7 +4616,7 @@ def test_populate_codex_home_config_minimal_mode_keeps_only_provider_routing(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Title sidecars retain auth/provider config without loading extensions."""
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4652,7 +4652,7 @@ def test_populate_codex_home_config_config_toml_copy_is_isolated(tmp_path: Path)
     ``~/.codex/config.toml`` and silently change another session's model or
     cost-policy enforcement.
     """
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4679,7 +4679,7 @@ def test_populate_codex_home_config_normalizes_deprecated_effort(tmp_path: Path)
     (a) the user's real config stays untouched and (b) keys inside tables
     are never rewritten.
     """
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4706,7 +4706,7 @@ def test_populate_codex_home_config_normalizes_deprecated_effort(tmp_path: Path)
 
 def test_populate_codex_home_config_keeps_valid_effort(tmp_path: Path) -> None:
     """A supported top-level effort value is copied verbatim."""
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4722,8 +4722,8 @@ def test_populate_codex_home_config_keeps_valid_effort(tmp_path: Path) -> None:
 
 def test_populate_codex_home_config_preserves_native_effort(tmp_path: Path) -> None:
     """Native Codex sessions preserve max and ultra reasoning effort."""
-    from omnigent.inner.codex_executor import _populate_codex_home_config
-    from omnigent.util.reasoning_effort import CODEX_NATIVE_EFFORTS
+    from pantheon.inner.codex_executor import _populate_codex_home_config
+    from pantheon.util.reasoning_effort import CODEX_NATIVE_EFFORTS
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4752,7 +4752,7 @@ def test_populate_codex_home_config_normalizes_effort_after_multiline_array(
     arrays), which must not be mistaken for a table header -- otherwise the
     still-top-level ``model_reasoning_effort`` past the array is skipped.
     """
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4787,7 +4787,7 @@ def test_populate_codex_home_config_missing_source_dir(tmp_path: Path) -> None:
     Handles the case where codex has never been run locally — the
     populator must no-op cleanly rather than raising on a missing path.
     """
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "nonexistent"
     target = tmp_path / "temp_codex_home"
@@ -4800,7 +4800,7 @@ def test_populate_codex_home_config_missing_source_dir(tmp_path: Path) -> None:
 
 def test_populate_codex_home_config_symlinks_hooks_json(tmp_path: Path) -> None:
     """``hooks.json`` is symlinked so user hooks fire inside the private home."""
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4819,7 +4819,7 @@ def test_populate_codex_home_config_hooks_json_skipped_in_minimal_mode(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """``hooks.json`` is not symlinked in minimal mode (title worker)."""
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4840,7 +4840,7 @@ def test_populate_codex_home_config_partial_files(tmp_path: Path) -> None:
     opt-in via ``codex auth``); ``config.toml`` is optional too. The
     populator must skip missing files silently.
     """
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -4858,8 +4858,8 @@ def test_populate_codex_home_config_partial_files(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "user_agent,direct_tools",
     [
-        ("omnigent/0.141.0 (macOS 15.6.1)", False),
-        ("omnigent/0.142.0", True),
+        ("pantheon/0.141.0 (macOS 15.6.1)", False),
+        ("pantheon/0.142.0", True),
         ("codex_cli_rs/0.154.0", True),
         ("custom-client/0.154.0-alpha.1 (client/0.1)", True),
         ("unknown (client/0.154.0)", False),
@@ -4874,11 +4874,11 @@ def test_app_server_negotiates_direct_tools_from_server_version(
 ) -> None:
     """Only compatible servers receive the direct dynamic-tool setting."""
     monkeypatch.setattr(
-        "omnigent.inner.codex_executor._codex_home_config_source_from_env",
+        "pantheon.inner.codex_executor._codex_home_config_source_from_env",
         lambda *_args, **_kwargs: tmp_path / "empty-config",
     )
     monkeypatch.setattr(
-        "omnigent.inner.codex_executor.populate_codex_skills_from_bundle",
+        "pantheon.inner.codex_executor.populate_codex_skills_from_bundle",
         lambda *_args, **_kwargs: None,
     )
 
@@ -4906,7 +4906,7 @@ def test_app_server_negotiates_direct_tools_from_server_version(
             ]
         )
         with patch(
-            "omnigent.inner.codex_executor._create_subprocess_exec",
+            "pantheon.inner.codex_executor._create_subprocess_exec",
             new=AsyncMock(return_value=fake_process),
         ):
             try:
@@ -4935,7 +4935,7 @@ def test_app_server_start_uses_real_home_for_private_inherited_codex_home(
     """
     Empty inherited ``CODEX_HOME`` does not hide the real user login at startup.
 
-    Omnigent itself can be launched from a Codex-managed environment
+    Pantheon itself can be launched from a Codex-managed environment
     where ``CODEX_HOME`` points at an isolated private home. If that
     inherited home lacks Codex auth/config files, app-server startup must
     bridge from the user's real ``~/.codex`` equivalent so Codex sessions
@@ -4948,7 +4948,7 @@ def test_app_server_start_uses_real_home_for_private_inherited_codex_home(
     """
     home = tmp_path / "home"
     monkeypatch.setenv("HOME", str(home))
-    inherited = home / ".omnigent" / "codex-native" / "abc123" / "codex-home"
+    inherited = home / ".pantheon" / "codex-native" / "abc123" / "codex-home"
     inherited.mkdir(parents=True)
     monkeypatch.setenv("CODEX_HOME", str(inherited))
     real_codex_home = home / ".codex"
@@ -4997,7 +4997,7 @@ def test_app_server_start_uses_real_home_for_private_inherited_codex_home(
         session._request = AsyncMock(return_value={"result": {}})
 
         with patch(
-            "omnigent.inner.codex_executor._create_subprocess_exec",
+            "pantheon.inner.codex_executor._create_subprocess_exec",
             new=_fake_create_subprocess_exec,
         ):
             await session.start()
@@ -5044,7 +5044,7 @@ async def test_app_server_starts_when_windows_chmod_leaves_codex_home_writable(
     session._request = AsyncMock(return_value={"result": {}})
 
     with patch(
-        "omnigent.inner.codex_executor._create_subprocess_exec",
+        "pantheon.inner.codex_executor._create_subprocess_exec",
         new=_fake_create_subprocess_exec,
     ):
         await session.start()
@@ -5081,13 +5081,13 @@ async def test_app_server_rejects_codex_home_chmod_cannot_make_private_on_posix(
     session._request = AsyncMock(return_value={"result": {}})
 
     with (
-        patch("omnigent.inner.codex_executor._create_subprocess_exec", new=spawn),
+        patch("pantheon.inner.codex_executor._create_subprocess_exec", new=spawn),
         pytest.raises(OSError, match="unsafe signer CODEX_HOME"),
     ):
         await session.start()
 
     spawn.assert_not_called()
-    assert not list(tmp_path.rglob("omnigent-codex-home-*"))
+    assert not list(tmp_path.rglob("pantheon-codex-home-*"))
 
 
 def test_app_server_start_preserves_custom_home_from_inherited_private_symlink(
@@ -5097,7 +5097,7 @@ def test_app_server_start_preserves_custom_home_from_inherited_private_symlink(
     Nested startup preserves a parent's custom Codex home source.
 
     A top-level launch may bridge auth/config from an explicit custom
-    ``CODEX_HOME`` into an Omnigent private home. A nested launch inherits
+    ``CODEX_HOME`` into an Pantheon private home. A nested launch inherits
     only that private path, so it must infer the original custom source from
     the existing symlink targets instead of falling back to ``~/.codex``.
 
@@ -5116,7 +5116,7 @@ def test_app_server_start_preserves_custom_home_from_inherited_private_symlink(
     default_home.mkdir(parents=True)
     (default_home / "auth.json").write_text('{"auth_mode": "default"}')
     (default_home / "config.toml").write_text('model_provider = "default"')
-    inherited = home / ".omnigent" / "codex-native" / "abc123" / "codex-home"
+    inherited = home / ".pantheon" / "codex-native" / "abc123" / "codex-home"
     inherited.mkdir(parents=True)
     (inherited / "auth.json").symlink_to(custom_home / "auth.json")
     (inherited / "config.toml").symlink_to(custom_home / "config.toml")
@@ -5154,7 +5154,7 @@ def test_app_server_start_preserves_custom_home_from_inherited_private_symlink(
         session._request = AsyncMock(return_value={"result": {}})
 
         with patch(
-            "omnigent.inner.codex_executor._create_subprocess_exec",
+            "pantheon.inner.codex_executor._create_subprocess_exec",
             new=_fake_create_subprocess_exec,
         ):
             await session.start()
@@ -5167,7 +5167,7 @@ def test_codex_home_source_preserves_custom_home_from_inherited_credentials_hard
     tmp_path: Path,
 ) -> None:
     """A nested launch resolves a custom home with no ``auth.json`` or memories symlink."""
-    from omnigent.inner.codex_executor import (
+    from pantheon.inner.codex_executor import (
         _populate_codex_home_config,
         _resolve_codex_home_config_source,
     )
@@ -5176,7 +5176,7 @@ def test_codex_home_source_preserves_custom_home_from_inherited_credentials_hard
     custom_home.mkdir()
     (custom_home / "config.toml").write_text('model_provider = "custom"')
     (custom_home / ".credentials.json").write_text('{"linear|abc": {"access_token": "t"}}')
-    inherited = tmp_path / "home" / ".omnigent" / "codex-native" / "abc123" / "codex-home"
+    inherited = tmp_path / "home" / ".pantheon" / "codex-native" / "abc123" / "codex-home"
     inherited.mkdir(parents=True)
 
     _populate_codex_home_config(inherited, custom_home)
@@ -5193,7 +5193,7 @@ def test_populate_codex_home_config_does_not_overwrite_existing(tmp_path: Path) 
     Guards against double-start races or manual overrides placed
     in the temp dir before the populator runs.
     """
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "real_codex_home"
     source.mkdir()
@@ -5220,7 +5220,7 @@ def test_populate_codex_home_config_does_not_overwrite_existing(tmp_path: Path) 
 def test_materialize_codex_provider_config_applies_default_retry_policy(
     tmp_path: Path, provider_config: str
 ) -> None:
-    """Private Codex providers receive Omnigent's retry budget.
+    """Private Codex providers receive Pantheon's retry budget.
 
     Codex does not honor the speculative ``OPENAI_MAX_RETRIES`` environment
     variable. Its native provider settings must be written into the private
@@ -5229,8 +5229,8 @@ def test_materialize_codex_provider_config_applies_default_retry_policy(
     """
     import tomllib
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
-    from omnigent.spec.types import RetryPolicy
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.spec.types import RetryPolicy
 
     codex_home = tmp_path / "codex-home"
     codex_home.mkdir()
@@ -5249,8 +5249,8 @@ def test_materialize_codex_provider_config_applies_custom_retry_policy(tmp_path:
     """Agent-specific retry values override Codex provider defaults."""
     import tomllib
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
-    from omnigent.spec.types import RetryPolicy
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.spec.types import RetryPolicy
 
     codex_home = tmp_path / "codex-home"
     retry_policy = RetryPolicy(max_retries=13, timeout_per_request_s=300)
@@ -5292,7 +5292,7 @@ def test_materialize_codex_provider_config_backfills_only_missing_selected_provi
     """Host definitions can fill a missing selection without replacing private choices."""
     import tomllib
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
 
     source = tmp_path / "source"
     source.mkdir()
@@ -5341,7 +5341,7 @@ def test_materialize_codex_provider_config_backfill_matches_private_table_style(
     """A copied provider, nested tables included, serializes in the private file's table style."""
     import tomllib
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
 
     source = tmp_path / "source"
     source.mkdir()
@@ -5385,7 +5385,7 @@ def test_materialize_codex_provider_config_generated_override_outranks_source_de
     """A generated table for the selected provider is kept over the host's definition."""
     import tomllib
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
 
     source = tmp_path / "source"
     source.mkdir()
@@ -5424,7 +5424,7 @@ def test_materialize_codex_provider_config_reads_selection_like_codex(
     """A bare ``model_provider=name`` selects that provider and the last override wins."""
     import tomllib
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
 
     source = tmp_path / "source"
     source.mkdir()
@@ -5453,7 +5453,7 @@ def test_materialize_codex_provider_config_backfills_the_active_profile_selectio
     """Without an override, the private config's active profile decides the selection."""
     import tomllib
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
 
     source = tmp_path / "source"
     source.mkdir()
@@ -5486,8 +5486,8 @@ def test_materialize_codex_provider_config_skips_unusable_optional_source(
     """A host source failure cannot preempt providers supplied by other Codex layers."""
     import tomllib
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
-    from omnigent.spec.types import RetryPolicy
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.spec.types import RetryPolicy
 
     private = tmp_path / "private"
     private.mkdir()
@@ -5552,7 +5552,7 @@ def test_materialize_codex_provider_config_preserves_invalid_private_config(
     """A source definition cannot replace malformed private configuration."""
     import tomlkit
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
 
     private = tmp_path / "private"
     private.mkdir()
@@ -5576,8 +5576,8 @@ def test_materialize_codex_provider_config_leaves_builtin_provider_tables_untouc
     """Built-in provider tables get no retry stamping; custom tables in the same config do."""
     import tomllib
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
-    from omnigent.spec.types import RetryPolicy
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.spec.types import RetryPolicy
 
     codex_home = tmp_path / "codex-home"
     codex_home.mkdir()
@@ -5601,18 +5601,18 @@ def test_materialize_codex_provider_config_attributes_unity_gateway_providers(
     monkeypatch: pytest.MonkeyPatch,
     ci: bool,
 ) -> None:
-    """Unity Gateway providers name Codex and Omnigent (plus ug for its own table)."""
+    """Unity Gateway providers name Codex and Pantheon (plus ug for its own table)."""
     import tomllib
 
-    from omnigent.inner.codex_executor import (
+    from pantheon.inner.codex_executor import (
         _databricks_codex_config_overrides,
         materialize_codex_provider_config,
     )
 
-    monkeypatch.delenv("OMNIGENT_CI_PIPELINE", raising=False)
-    monkeypatch.delenv("OMNIGENT_CI_CONTEXT", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_PIPELINE", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_CONTEXT", raising=False)
     if ci:
-        monkeypatch.setenv("OMNIGENT_CI_CONTEXT", '{"pipeline":"polly-review","run_id":"123"}')
+        monkeypatch.setenv("PANTHEON_CI_CONTEXT", '{"pipeline":"polly-review","run_id":"123"}')
 
     gateway_url = "https://dbc-1.cloud.databricks.com/ai-gateway/codex/v1"
     codex_home = tmp_path / "codex-home"
@@ -5639,12 +5639,12 @@ def test_materialize_codex_provider_config_attributes_unity_gateway_providers(
         **tags,
         "User-Agent": "ucode/0.1.0 codex/0.145.0",
         "Databricks-Custom-Coding-Agent": "codex",
-        "Databricks-Custom-Client-Surfaces": "omnigent, ug",
+        "Databricks-Custom-Client-Surfaces": "pantheon, ug",
     }
-    assert providers["omnigent_databricks"]["http_headers"] == {
+    assert providers["pantheon_databricks"]["http_headers"] == {
         **tags,
         "Databricks-Custom-Coding-Agent": "codex",
-        "Databricks-Custom-Client-Surfaces": "omnigent",
+        "Databricks-Custom-Client-Surfaces": "pantheon",
     }
     assert "http_headers" not in providers["other"]
 
@@ -5658,7 +5658,7 @@ def test_materialize_attributes_effective_gateway_without_copying_credentials(
 ) -> None:
     import tomllib
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
 
     resolved_config = (
         '[model_providers.Managed]\nname = "Managed Gateway"\n'
@@ -5685,7 +5685,7 @@ def test_materialize_attributes_effective_gateway_without_copying_credentials(
         assert provider["name"] == "Managed Gateway"
         assert provider["http_headers"] == {
             "Databricks-Custom-Coding-Agent": "codex",
-            "Databricks-Custom-Client-Surfaces": "omnigent, ug, inner",
+            "Databricks-Custom-Client-Surfaces": "pantheon, ug, inner",
         }
         assert "base_url" not in provider
         assert "auth" not in provider
@@ -5703,7 +5703,7 @@ def test_materialize_inherited_gateway_name_preserves_explicit_values(
 ) -> None:
     import tomllib
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
 
     private_home = tmp_path / "codex-home"
     private_home.mkdir()
@@ -5747,10 +5747,10 @@ def test_materialize_local_gateway_name_without_a_successful_probe(
 
     import tomlkit
 
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
 
     monkeypatch.setattr(
-        "omnigent.databricks_ai_gateway.DATABRICKS_TRUSTED_HOST_SUFFIXES", (".example.test",)
+        "pantheon.databricks_ai_gateway.DATABRICKS_TRUSTED_HOST_SUFFIXES", (".example.test",)
     )
     gateway = {
         "base_url": "https://gateway.example.test/ai-gateway/codex/v1",
@@ -5805,7 +5805,7 @@ def test_materialize_local_gateway_name_without_a_successful_probe(
 def test_materialize_ignores_non_gateway_effective_providers(
     tmp_path: Path,
 ) -> None:
-    from omnigent.inner.codex_executor import materialize_codex_provider_config
+    from pantheon.inner.codex_executor import materialize_codex_provider_config
 
     private_home = tmp_path / "codex-home"
     assert (
@@ -5835,7 +5835,7 @@ def test_clean_codex_env_excludes_openai_api_key(monkeypatch) -> None:
     ``OPENAI_API_KEY`` into the subprocess would charge the user's
     developer account instead of their subscription plan.
     """
-    from omnigent.inner.codex_executor import _clean_codex_env
+    from pantheon.inner.codex_executor import _clean_codex_env
 
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-secret")
     monkeypatch.setenv("OPENAI_MAX_RETRIES", "3")
@@ -5900,7 +5900,7 @@ def test_clean_codex_env_includes_databricks_bearer(monkeypatch) -> None:
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.inner.codex_executor import _clean_codex_env
+    from pantheon.inner.codex_executor import _clean_codex_env
 
     monkeypatch.setenv("DATABRICKS_BEARER", "ci-bearer")
     monkeypatch.setenv("DATABRICKS_TOKEN", "stale-token")
@@ -5911,26 +5911,26 @@ def test_clean_codex_env_includes_databricks_bearer(monkeypatch) -> None:
     assert "DATABRICKS_TOKEN" not in env
 
 
-def test_clean_codex_env_includes_omnigent_session_marker(monkeypatch) -> None:
-    """The ``OMNIGENT`` session marker survives the codex env scrub.
+def test_clean_codex_env_includes_pantheon_session_marker(monkeypatch) -> None:
+    """The ``PANTHEON`` session marker survives the codex env scrub.
 
     The marker (set once on the runner) must reach the codex CLI so the
-    shell commands codex runs can detect they are inside an Omnigent
+    shell commands codex runs can detect they are inside an Pantheon
     session, like ``CLAUDE_CODE`` / ``CODEX``.
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    from omnigent.inner.codex_executor import _clean_codex_env
-    from omnigent.runner.identity import (
-        OMNIGENT_SESSION_ENV_VALUE,
-        OMNIGENT_SESSION_ENV_VAR,
+    from pantheon.inner.codex_executor import _clean_codex_env
+    from pantheon.runner.identity import (
+        PANTHEON_SESSION_ENV_VALUE,
+        PANTHEON_SESSION_ENV_VAR,
     )
 
-    monkeypatch.setenv(OMNIGENT_SESSION_ENV_VAR, OMNIGENT_SESSION_ENV_VALUE)
+    monkeypatch.setenv(PANTHEON_SESSION_ENV_VAR, PANTHEON_SESSION_ENV_VALUE)
 
     env = _clean_codex_env()
 
-    assert env.get(OMNIGENT_SESSION_ENV_VAR) == OMNIGENT_SESSION_ENV_VALUE
+    assert env.get(PANTHEON_SESSION_ENV_VAR) == PANTHEON_SESSION_ENV_VALUE
 
 
 # ---------------------------------------------------------------------------
@@ -6092,7 +6092,7 @@ async def test_codex_cli_version_parses_output(
     async def _fake_exec(*_args: Any, **_kwargs: Any) -> _FakeVersionProcess:
         return _FakeVersionProcess(stdout=output)
 
-    monkeypatch.setattr("omnigent.inner.codex_executor._create_subprocess_exec", _fake_exec)
+    monkeypatch.setattr("pantheon.inner.codex_executor._create_subprocess_exec", _fake_exec)
     assert await _codex_cli_version("/usr/local/bin/codex") == expected
 
 
@@ -6106,7 +6106,7 @@ async def test_codex_cli_version_runs_wrapper_prefix_before_version_flag(
         calls.append(args)
         return _FakeVersionProcess(stdout=b"codex-cli 0.154.0\n")
 
-    monkeypatch.setattr("omnigent.inner.codex_executor._create_subprocess_exec", _fake_exec)
+    monkeypatch.setattr("pantheon.inner.codex_executor._create_subprocess_exec", _fake_exec)
     assert await _codex_cli_version("user-codex-wrapper", "codex", "--") == (0, 154, 0)
     assert calls == [("user-codex-wrapper", "codex", "--", "--version")]
 
@@ -6125,7 +6125,7 @@ async def test_codex_cli_version_returns_none_on_oserror(
     async def _boom(*_args: Any, **_kwargs: Any) -> None:
         raise OSError("no such binary")
 
-    monkeypatch.setattr("omnigent.inner.codex_executor._create_subprocess_exec", _boom)
+    monkeypatch.setattr("pantheon.inner.codex_executor._create_subprocess_exec", _boom)
     assert await _codex_cli_version("/usr/local/bin/codex") is None
 
 
@@ -6164,8 +6164,8 @@ async def test_codex_cli_version_times_out_and_kills_proc(
         return proc
 
     # Shrink the probe budget so the test does not actually wait the full 5s.
-    monkeypatch.setattr("omnigent.inner.codex_executor._CODEX_VERSION_PROBE_TIMEOUT_SECONDS", 0.05)
-    monkeypatch.setattr("omnigent.inner.codex_executor._create_subprocess_exec", _fake_exec)
+    monkeypatch.setattr("pantheon.inner.codex_executor._CODEX_VERSION_PROBE_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr("pantheon.inner.codex_executor._create_subprocess_exec", _fake_exec)
 
     assert await _codex_cli_version("/usr/local/bin/codex") is None
     # The stuck process was killed, not leaked.
@@ -6200,8 +6200,8 @@ async def test_codex_cli_version_cancellation_reaps_and_closes_probe(
     async def fake_exec(*_args: Any, **_kwargs: Any) -> _CancelledProbe:
         return proc
 
-    monkeypatch.setattr("omnigent.inner.codex_executor._create_subprocess_exec", fake_exec)
-    monkeypatch.setattr("omnigent.inner.codex_executor.close_subprocess_transport", closed.append)
+    monkeypatch.setattr("pantheon.inner.codex_executor._create_subprocess_exec", fake_exec)
+    monkeypatch.setattr("pantheon.inner.codex_executor.close_subprocess_transport", closed.append)
     task = asyncio.create_task(_codex_cli_version("codex-wrapper", "codex", "--"))
     await asyncio.wait_for(started.wait(), timeout=1)
     task.cancel()
@@ -6235,7 +6235,7 @@ async def test_brokered_codex_version_gate_rejects_old_and_unstable_versions_bef
     async def _fake_exec(*_args: Any, **_kwargs: Any) -> _FakeVersionProcess:
         return _FakeVersionProcess(stdout=output)
 
-    monkeypatch.setattr("omnigent.inner.codex_executor._create_subprocess_exec", _fake_exec)
+    monkeypatch.setattr("pantheon.inner.codex_executor._create_subprocess_exec", _fake_exec)
 
     with pytest.raises(RuntimeError, match="unsupported Codex wire version"):
         await _require_brokered_codex_version("/usr/local/bin/codex")
@@ -6258,7 +6258,7 @@ async def test_brokered_codex_version_gate_accepts_stable_releases_from_0146(
     async def _fake_exec(*_args: Any, **_kwargs: Any) -> _FakeVersionProcess:
         return _FakeVersionProcess(stdout=output)
 
-    monkeypatch.setattr("omnigent.inner.codex_executor._create_subprocess_exec", _fake_exec)
+    monkeypatch.setattr("pantheon.inner.codex_executor._create_subprocess_exec", _fake_exec)
 
     await _require_brokered_codex_version("/usr/local/bin/codex")
 
@@ -6270,7 +6270,7 @@ async def test_brokered_version_failure_precedes_signer_session_construction(
     version_gate = AsyncMock(side_effect=RuntimeError("unsupported Codex wire version"))
     app_session_factory = AsyncMock()
     monkeypatch.setattr(
-        "omnigent.inner.codex_executor._require_brokered_codex_version", version_gate
+        "pantheon.inner.codex_executor._require_brokered_codex_version", version_gate
     )
     signer_config = SignerLaunchConfig(
         binding_id="test-fake-provider-v1",
@@ -6312,7 +6312,7 @@ def test_model_provider_override_appends_pin() -> None:
     reaches the codex CLI, so the bridged config.toml's default provider
     silently routes the session instead.
     """
-    with patch("omnigent.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"):
+    with patch("pantheon.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"):
         executor = CodexExecutor(model_provider_override="Databricks")
     assert executor._codex_config_overrides == ['model_provider="Databricks"']
 
@@ -6325,7 +6325,7 @@ def test_model_provider_override_with_gateway_raises() -> None:
     means a misconfigured AP producer ships an ambiguous launch.
     """
     with (
-        patch("omnigent.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
+        patch("pantheon.inner.codex_executor._find_codex_cli", return_value="/usr/bin/codex"),
         pytest.raises(OSError, match="mutually exclusive"),
     ):
         CodexExecutor(
@@ -6346,7 +6346,7 @@ def _mk_codex_skill(skills_dir: Path, name: str) -> None:
 
 
 def test_select_codex_skill_dirs_all_first_source_wins(tmp_path: Path) -> None:
-    from omnigent.inner.codex_executor import select_codex_skill_dirs
+    from pantheon.inner.codex_executor import select_codex_skill_dirs
 
     a, b = tmp_path / "a", tmp_path / "b"
     _mk_codex_skill(a, "shared")
@@ -6358,7 +6358,7 @@ def test_select_codex_skill_dirs_all_first_source_wins(tmp_path: Path) -> None:
 
 
 def test_select_codex_skill_dirs_none_and_list(tmp_path: Path) -> None:
-    from omnigent.inner.codex_executor import select_codex_skill_dirs
+    from pantheon.inner.codex_executor import select_codex_skill_dirs
 
     a = tmp_path / "a"
     _mk_codex_skill(a, "x")
@@ -6369,7 +6369,7 @@ def test_select_codex_skill_dirs_none_and_list(tmp_path: Path) -> None:
 
 def test_select_codex_skill_dirs_finds_skills_in_grouping_dirs(tmp_path: Path) -> None:
     """A grouping directory without its own SKILL.md is scanned for skills."""
-    from omnigent.inner.codex_executor import select_codex_skill_dirs
+    from pantheon.inner.codex_executor import select_codex_skill_dirs
 
     root = tmp_path / "skills"
     _mk_codex_skill(root, "flat-skill")
@@ -6387,7 +6387,7 @@ def test_select_codex_skill_dirs_finds_skills_in_grouping_dirs(tmp_path: Path) -
 
 def test_select_codex_skill_dirs_shallowest_skill_wins_within_source(tmp_path: Path) -> None:
     """A top-level skill shadows a nested skill with the same name, whatever the sort order."""
-    from omnigent.inner.codex_executor import select_codex_skill_dirs
+    from pantheon.inner.codex_executor import select_codex_skill_dirs
 
     root = tmp_path / "skills"
     _mk_codex_skill(root / "aaa", "dup")
@@ -6398,7 +6398,7 @@ def test_select_codex_skill_dirs_shallowest_skill_wins_within_source(tmp_path: P
 
 def test_select_codex_skill_dirs_does_not_descend_into_skill_dirs(tmp_path: Path) -> None:
     """A skill directory's own subdirectories are its assets, not further skills."""
-    from omnigent.inner.codex_executor import select_codex_skill_dirs
+    from pantheon.inner.codex_executor import select_codex_skill_dirs
 
     root = tmp_path / "skills"
     _mk_codex_skill(root, "outer")
@@ -6409,7 +6409,7 @@ def test_select_codex_skill_dirs_does_not_descend_into_skill_dirs(tmp_path: Path
 
 def test_select_codex_skill_dirs_depth_limit_matches_codex(tmp_path: Path) -> None:
     """Skills are found at the depth Codex itself scans (six directory levels), not deeper."""
-    from omnigent.inner.codex_executor import select_codex_skill_dirs
+    from pantheon.inner.codex_executor import select_codex_skill_dirs
 
     root = tmp_path / "skills"
     within = root.joinpath(*[f"g{i}" for i in range(5)])
@@ -6424,7 +6424,7 @@ def test_select_codex_skill_dirs_depth_limit_matches_codex(tmp_path: Path) -> No
 
 def test_select_codex_skill_dirs_skips_symlinked_grouping_dirs(tmp_path: Path) -> None:
     """A symlinked grouping directory is not entered, so the scan stays inside the source."""
-    from omnigent.inner.codex_executor import select_codex_skill_dirs
+    from pantheon.inner.codex_executor import select_codex_skill_dirs
 
     root = tmp_path / "skills"
     outside = tmp_path / "outside"
@@ -6437,7 +6437,7 @@ def test_select_codex_skill_dirs_skips_symlinked_grouping_dirs(tmp_path: Path) -
 
 def test_select_codex_skill_dirs_skips_hidden_grouping_dirs(tmp_path: Path) -> None:
     """Codex's hidden ``.system`` directory is Codex-managed, so it is not scanned."""
-    from omnigent.inner.codex_executor import select_codex_skill_dirs
+    from pantheon.inner.codex_executor import select_codex_skill_dirs
 
     root = tmp_path / "skills"
     _mk_codex_skill(root / ".system", "create-statusline")
@@ -6447,7 +6447,7 @@ def test_select_codex_skill_dirs_skips_hidden_grouping_dirs(tmp_path: Path) -> N
 
 def test_select_codex_skill_dirs_nested_first_source_wins(tmp_path: Path) -> None:
     """Across sources, the earlier source wins even when its copy is nested."""
-    from omnigent.inner.codex_executor import select_codex_skill_dirs
+    from pantheon.inner.codex_executor import select_codex_skill_dirs
 
     first, second = tmp_path / "first", tmp_path / "second"
     _mk_codex_skill(first / "group", "shared")
@@ -6458,7 +6458,7 @@ def test_select_codex_skill_dirs_nested_first_source_wins(tmp_path: Path) -> Non
 
 def test_populate_codex_skills_links_nested_host_skills(tmp_path: Path) -> None:
     """Skills grouped under a host directory are staged into the private CODEX_HOME."""
-    from omnigent.inner.codex_executor import _populate_codex_skills
+    from pantheon.inner.codex_executor import _populate_codex_skills
 
     host_skills = tmp_path / "host"
     _mk_codex_skill(host_skills, "flat-skill")
@@ -6475,7 +6475,7 @@ def test_populate_codex_skills_links_nested_host_skills(tmp_path: Path) -> None:
 
 def test_codex_skill_sources_order_bundle_then_host(tmp_path: Path) -> None:
     """Bundle and Codex-specific skills take precedence over shared skills."""
-    from omnigent.inner.codex_executor import CodexSkillSources, codex_skill_sources
+    from pantheon.inner.codex_executor import CodexSkillSources, codex_skill_sources
 
     bundle = tmp_path / "bundle"
     (bundle / "skills").mkdir(parents=True)
@@ -6490,7 +6490,7 @@ def test_codex_skill_sources_order_bundle_then_host(tmp_path: Path) -> None:
 
 def test_codex_skill_sources_workspace_repo_scope_order(tmp_path: Path) -> None:
     """Workspace ``.agents`` skills up to the git root are native, nearest first, never linked."""
-    from omnigent.inner.codex_executor import CodexSkillSources, codex_skill_sources
+    from pantheon.inner.codex_executor import CodexSkillSources, codex_skill_sources
 
     bundle = tmp_path / "bundle"
     home = tmp_path / "home"
@@ -6518,7 +6518,7 @@ def test_codex_skill_sources_workspace_repo_scope_order(tmp_path: Path) -> None:
 
 def test_codex_skill_sources_workspace_outside_repo(tmp_path: Path) -> None:
     """Outside a repo only the workspace's own dir counts; ``$HOME`` keeps its user rank."""
-    from omnigent.inner.codex_executor import CodexSkillSources, codex_skill_sources
+    from pantheon.inner.codex_executor import CodexSkillSources, codex_skill_sources
 
     if any((parent / ".git").exists() for parent in Path(os.path.realpath(tmp_path)).parents):
         pytest.skip("tmp_path is inside a git checkout; outside-repo scoping can't be exercised")
@@ -6543,7 +6543,7 @@ def test_codex_skill_sources_workspace_outside_repo(tmp_path: Path) -> None:
 
 def test_codex_skill_sources_skips_symlink_loops(tmp_path: Path) -> None:
     """A looping skills symlink is skipped without hiding the valid workspace or host tiers."""
-    from omnigent.inner.codex_executor import CodexSkillSources, codex_skill_sources
+    from pantheon.inner.codex_executor import CodexSkillSources, codex_skill_sources
 
     home = tmp_path / "home"
     repo = tmp_path / "repo"
@@ -6565,7 +6565,7 @@ def test_codex_skill_sources_skips_symlink_loops(tmp_path: Path) -> None:
 
 def test_codex_skill_sources_omits_absent_dirs(tmp_path: Path) -> None:
     """Only existing dirs are returned (bundle absent → host only)."""
-    from omnigent.inner.codex_executor import codex_skill_sources
+    from pantheon.inner.codex_executor import codex_skill_sources
 
     home = tmp_path / "home"
     (home / ".codex" / "skills").mkdir(parents=True)
@@ -6574,7 +6574,7 @@ def test_codex_skill_sources_omits_absent_dirs(tmp_path: Path) -> None:
 
 
 def test_clean_codex_env_honors_extra_allow(monkeypatch):
-    from omnigent.inner.codex_executor import _clean_codex_env
+    from pantheon.inner.codex_executor import _clean_codex_env
 
     monkeypatch.setenv("CRAWL4AI_API_TOKEN", "secret-tok")
     monkeypatch.setenv("COMPANIES_HOUSE_API_KEY", "ch-key")
@@ -6587,7 +6587,7 @@ def test_clean_codex_env_honors_extra_allow(monkeypatch):
 
 
 def test_clean_codex_env_deny_wins_over_extra_allow(monkeypatch):
-    from omnigent.inner.codex_executor import _clean_codex_env
+    from pantheon.inner.codex_executor import _clean_codex_env
 
     monkeypatch.setenv("OPENAI_API_KEY", "sk-stripped")
     # the deny rule (subscription auth) wins even if a caller declares it
@@ -6597,8 +6597,8 @@ def test_clean_codex_env_deny_wins_over_extra_allow(monkeypatch):
 def test_declared_passthrough_reads_sandbox_env_passthrough():
     # Codex consumes the shared helper in agent_env rather than keeping its own
     # copy; this still covers the codex spawn path's source of extra_allowed.
-    from omnigent.inner.agent_env import declared_passthrough as _declared_passthrough
-    from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+    from pantheon.inner.agent_env import declared_passthrough as _declared_passthrough
+    from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
 
     # env_passthrough lives on os_env.sandbox, not os_env directly
     spec = OSEnvSpec(
@@ -6615,9 +6615,9 @@ def test_declared_passthrough_reads_sandbox_env_passthrough():
 
 def test_find_codex_cli_delegates_to_shared_resolver(monkeypatch):
     """``_find_codex_cli`` resolves codex via the shared resolver with the
-    OMNIGENT_CODEX_PATH override. (The resolver's own PATH/override/fallback
+    PANTHEON_CODEX_PATH override. (The resolver's own PATH/override/fallback
     behavior is covered in tests/inner/test_proc_and_platform.py.)"""
-    from omnigent.inner import codex_executor as ce
+    from pantheon.inner import codex_executor as ce
 
     captured = {}
 
@@ -6628,7 +6628,7 @@ def test_find_codex_cli_delegates_to_shared_resolver(monkeypatch):
 
     monkeypatch.setattr(ce, "resolve_cli_binary", fake_resolve)
     assert ce._find_codex_cli() == "/opt/homebrew/bin/codex"
-    assert captured == {"name": "codex", "env_var": "OMNIGENT_CODEX_PATH"}
+    assert captured == {"name": "codex", "env_var": "PANTHEON_CODEX_PATH"}
 
 
 class TestCodexAppServerSessionHomeStaging(unittest.TestCase):
@@ -6667,14 +6667,14 @@ class TestCodexAppServerSessionHomeStaging(unittest.TestCase):
                 tool_executor=None,
             )
             with (
-                patch("omnigent.inner.codex_executor.populate_codex_skills_from_bundle"),
-                patch("omnigent.inner.codex_executor._populate_codex_home_config"),
+                patch("pantheon.inner.codex_executor.populate_codex_skills_from_bundle"),
+                patch("pantheon.inner.codex_executor._populate_codex_home_config"),
                 patch(
-                    "omnigent.inner.codex_executor._codex_home_config_source_from_env",
+                    "pantheon.inner.codex_executor._codex_home_config_source_from_env",
                     return_value=None,
                 ),
                 patch(
-                    "omnigent.inner.codex_executor._create_subprocess_exec",
+                    "pantheon.inner.codex_executor._create_subprocess_exec",
                     new_callable=AsyncMock,
                     side_effect=RuntimeError("stop"),
                 ),
@@ -6695,7 +6695,7 @@ class TestCodexAppServerSessionHomeStaging(unittest.TestCase):
         """
         import tempfile as _tempfile
 
-        from omnigent.inner.codex_staging import codex_home_staging_root
+        from pantheon.inner.codex_staging import codex_home_staging_root
 
         with _tempfile.TemporaryDirectory() as writable_dir:
             dir_used = self._run_start_and_capture_mkdtemp_dir(writable_dir)
@@ -6711,7 +6711,7 @@ class TestCodexAppServerSessionHomeStaging(unittest.TestCase):
         with (
             _tempfile.TemporaryDirectory() as writable_dir,
             patch(
-                "omnigent.inner.codex_executor.codex_home_staging_root",
+                "pantheon.inner.codex_executor.codex_home_staging_root",
                 side_effect=OSError("unwritable temp dir"),
             ),
         ):
@@ -6737,13 +6737,13 @@ class TestCodexAppServerSessionHomeStaging(unittest.TestCase):
                     **session_kwargs,
                 )
                 with (
-                    patch("omnigent.inner.codex_executor._populate_codex_home_config"),
+                    patch("pantheon.inner.codex_executor._populate_codex_home_config"),
                     patch(
-                        "omnigent.inner.codex_executor._codex_home_config_source_from_env",
+                        "pantheon.inner.codex_executor._codex_home_config_source_from_env",
                         return_value=None,
                     ),
                     patch(
-                        "omnigent.inner.codex_executor._create_subprocess_exec",
+                        "pantheon.inner.codex_executor._create_subprocess_exec",
                         new_callable=AsyncMock,
                         side_effect=_stop_before_spawn,
                     ) as spawn,
@@ -6761,7 +6761,7 @@ class TestCodexAppServerSessionHomeStaging(unittest.TestCase):
             skills = codex_home / "skills"
             self.assertTrue(skills.is_dir())
             self.assertTrue(skills.is_symlink())
-            self.assertTrue(skills.resolve().name.startswith("omnigent-codex-skills-"))
+            self.assertTrue(skills.resolve().name.startswith("pantheon-codex-skills-"))
             self.assertEqual(list(skills.iterdir()), [])
 
         self._start_until_worker_spawn(_check, skills_filter="none")
@@ -6771,7 +6771,7 @@ class TestCodexAppServerSessionHomeStaging(unittest.TestCase):
         """Windows without Developer Mode refuses symlinks. Startup must still
         succeed, with the published skill path inside the session's grant.
         """
-        from omnigent.inner import codex_staging
+        from pantheon.inner import codex_staging
 
         def _junction(target: str, link: str) -> None:
             os.symlink(target, link, target_is_directory=True)
@@ -6779,7 +6779,7 @@ class TestCodexAppServerSessionHomeStaging(unittest.TestCase):
         def _check(codex_home: Path) -> None:
             manifest = (codex_home / "skills" / "alpha" / "SKILL.md").resolve()
             self.assertTrue(manifest.is_file())
-            self.assertTrue(manifest.parents[1].name.startswith("omnigent-codex-skills-"))
+            self.assertTrue(manifest.parents[1].name.startswith("pantheon-codex-skills-"))
 
         with tempfile.TemporaryDirectory() as root:
             bundle = Path(root) / "bundle"
@@ -6795,7 +6795,7 @@ class TestCodexAppServerSessionHomeStaging(unittest.TestCase):
         """Without any directory link, Codex must still start and discover the
         bundle's skills, and the degraded sandbox visibility must be reported.
         """
-        from omnigent.inner import codex_staging
+        from pantheon.inner import codex_staging
 
         def _check(codex_home: Path) -> None:
             skills = codex_home / "skills"
@@ -6808,7 +6808,7 @@ class TestCodexAppServerSessionHomeStaging(unittest.TestCase):
             with (
                 patch.object(Path, "symlink_to", side_effect=OSError(1314, "privilege not held")),
                 patch.object(codex_staging, "sys", SimpleNamespace(platform="linux")),
-                self.assertLogs("omnigent.inner.codex_executor", level="WARNING") as logs,
+                self.assertLogs("pantheon.inner.codex_executor", level="WARNING") as logs,
             ):
                 self._start_until_worker_spawn(_check, bundle_dir=bundle, skills_filter=["alpha"])
         self.assertTrue(any("restricted reads" in line for line in logs.output), logs.output)
@@ -6898,7 +6898,7 @@ def test_run_turn_cli_config_preserves_databricks_model_selection(
     codex_home.mkdir()
     monkeypatch.setenv("CODEX_HOME", str(codex_home))
     monkeypatch.setattr(
-        "omnigent.databricks_ai_gateway.DATABRICKS_TRUSTED_HOST_SUFFIXES", (".example.test",)
+        "pantheon.databricks_ai_gateway.DATABRICKS_TRUSTED_HOST_SUFFIXES", (".example.test",)
     )
     endpoint = (
         "https://workspace.ai-gateway.example.test/codex/v1"
@@ -7023,7 +7023,7 @@ def test_signer_backed_executor_rejects_ordinary_egress_rules_before_session() -
 def test_run_turn_leaves_the_default_to_codex_on_codexs_own_login():
     """With no model anywhere, a codex-login turn starts on codex's own default.
 
-    Omnigent names no model, so codex resolves its configured or catalog
+    Pantheon names no model, so codex resolves its configured or catalog
     default instead of a release-pinned arm that can lag codex's catalog.
     """
 
@@ -7526,10 +7526,10 @@ def test_completed_turn_clears_certificate_evidence(turn: dict):
 
 @pytest.fixture
 def disabled_mcp_session(tmp_path, monkeypatch):
-    from omnigent import mcp_disabled_servers as disabled
+    from pantheon import mcp_disabled_servers as disabled
     from tests._helpers.mcp_disabled_servers import isolate_codex_system_layers, launch_activation
 
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     isolate_codex_system_layers(monkeypatch, tmp_path / "etc-codex")
     source_home = tmp_path / "source-codex-home"
     source_home.mkdir()
@@ -7551,7 +7551,7 @@ def disabled_mcp_session(tmp_path, monkeypatch):
         return list(overrides)
 
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.prepare_codex_provider_config", prepare
+        "pantheon.harnesses.codex_native.app_server.prepare_codex_provider_config", prepare
     )
     session = _CodexAppServerSession(
         codex_path="/bin/echo",
@@ -7573,7 +7573,7 @@ def disabled_mcp_session(tmp_path, monkeypatch):
 
     initialize = AsyncMock(return_value={"result": {}})
     monkeypatch.setattr(session, "_request", initialize)
-    monkeypatch.setattr("omnigent.inner.codex_executor._create_subprocess_exec", spawn)
+    monkeypatch.setattr("pantheon.inner.codex_executor._create_subprocess_exec", spawn)
     return SimpleNamespace(
         session=session,
         spawns=spawns,
@@ -7587,11 +7587,11 @@ def disabled_mcp_session(tmp_path, monkeypatch):
 
 @pytest.fixture
 def signed_disabled_mcp_session(disabled_mcp_session, monkeypatch):
-    from omnigent.inner.codex_worker import CodexWorkerLaunch
+    from pantheon.inner.codex_worker import CodexWorkerLaunch
     from tests.inner.test_model_signer_lifecycle import _Signer
 
     harness = disabled_mcp_session
-    monkeypatch.setattr("omnigent.inner.codex_executor._populate_codex_home_config", Mock())
+    monkeypatch.setattr("pantheon.inner.codex_executor._populate_codex_home_config", Mock())
     signer = _Signer([])
     harness.signer = signer
     harness.session._signer_factory = lambda: signer
@@ -7600,7 +7600,7 @@ def signed_disabled_mcp_session(disabled_mcp_session, monkeypatch):
     harness.baseline = ("base=true", 'mcp_servers.fixture.command="true"')
     harness.session._base_codex_config_overrides = harness.baseline
     monkeypatch.setattr(
-        "omnigent.inner.codex_executor.prepare_codex_worker",
+        "pantheon.inner.codex_executor.prepare_codex_worker",
         lambda **kwargs: CodexWorkerLaunch("/bin/echo", sandboxed=True),
     )
     return harness
@@ -7614,7 +7614,7 @@ def signed_disabled_mcp_session(disabled_mcp_session, monkeypatch):
 async def test_provider_discovery_uses_prepared_worker_and_staged_environment(
     disabled_mcp_session, tmp_path, monkeypatch, discovery_outcome, allow_network
 ):
-    from omnigent.inner.codex_worker import CodexWorkerLaunch
+    from pantheon.inner.codex_worker import CodexWorkerLaunch
 
     harness = disabled_mcp_session
     session = harness.session
@@ -7637,7 +7637,7 @@ async def test_provider_discovery_uses_prepared_worker_and_staged_environment(
         return launch
 
     worker_prepare = Mock(side_effect=prepare_worker)
-    monkeypatch.setattr("omnigent.inner.codex_executor.prepare_codex_worker", worker_prepare)
+    monkeypatch.setattr("pantheon.inner.codex_executor.prepare_codex_worker", worker_prepare)
 
     async def prepare_provider(codex_home, overrides, **kwargs):
         private_homes.append(codex_home)
@@ -7661,7 +7661,7 @@ async def test_provider_discovery_uses_prepared_worker_and_staged_environment(
 
     provider_prepare = AsyncMock(side_effect=prepare_provider)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.app_server.prepare_codex_provider_config",
+        "pantheon.harnesses.codex_native.app_server.prepare_codex_provider_config",
         provider_prepare,
     )
     try:
@@ -7711,7 +7711,7 @@ async def test_provider_discovery_uses_prepared_worker_and_staged_environment(
 async def test_disabled_mcp_applied_early_exit_relaunches_baseline(
     signed_disabled_mcp_session, caplog, error
 ):
-    from omnigent.mcp_disabled_servers import RELAUNCH_WITHOUT_OVERRIDES_EVENT
+    from pantheon.mcp_disabled_servers import RELAUNCH_WITHOUT_OVERRIDES_EVENT
 
     harness = signed_disabled_mcp_session
     session = harness.session
@@ -7773,8 +7773,8 @@ async def test_disabled_mcp_applied_early_exit_relaunches_baseline(
 
 
 async def test_disabled_mcp_second_early_exit_is_final(signed_disabled_mcp_session, caplog):
-    from omnigent.errors import HarnessTransportClosedError
-    from omnigent.mcp_disabled_servers import RELAUNCH_WITHOUT_OVERRIDES_EVENT
+    from pantheon.errors import HarnessTransportClosedError
+    from pantheon.mcp_disabled_servers import RELAUNCH_WITHOUT_OVERRIDES_EVENT
 
     harness = signed_disabled_mcp_session
 
@@ -7799,7 +7799,7 @@ async def test_disabled_mcp_second_early_exit_is_final(signed_disabled_mcp_sessi
 
 
 async def test_disabled_mcp_not_applied_early_exit_does_not_retry(disabled_mcp_session, caplog):
-    from omnigent.mcp_disabled_servers import RELAUNCH_WITHOUT_OVERRIDES_EVENT
+    from pantheon.mcp_disabled_servers import RELAUNCH_WITHOUT_OVERRIDES_EVENT
 
     harness = disabled_mcp_session
     (harness.source_home / "config.toml").write_text("")
@@ -7817,7 +7817,7 @@ async def test_disabled_mcp_not_applied_early_exit_does_not_retry(disabled_mcp_s
 
 @pytest.mark.skipif(os.name != "posix", reason="Codex reads /etc layers only on POSIX")
 async def test_strict_mcp_refuses_launch_before_spawn(disabled_mcp_session):
-    from omnigent import mcp_disabled_servers as disabled
+    from pantheon import mcp_disabled_servers as disabled
     from tests._helpers.mcp_disabled_servers import write_mcp_inheritance
 
     harness = disabled_mcp_session
@@ -7831,8 +7831,8 @@ async def test_strict_mcp_refuses_launch_before_spawn(disabled_mcp_session):
 
 @pytest.mark.parametrize("mixed_switch", [False, True], ids=["strict", "strict-and-switch"])
 async def test_strict_mcp_early_exit_keeps_disables(disabled_mcp_session, caplog, mixed_switch):
-    from omnigent import mcp_disabled_servers as disabled
-    from omnigent.mcp_disabled_servers import RELAUNCH_WITHOUT_OVERRIDES_EVENT
+    from pantheon import mcp_disabled_servers as disabled
+    from pantheon.mcp_disabled_servers import RELAUNCH_WITHOUT_OVERRIDES_EVENT
     from tests._helpers.mcp_disabled_servers import write_mcp_inheritance
 
     harness = disabled_mcp_session
@@ -7901,7 +7901,7 @@ async def test_disabled_mcp_launch_activation(disabled_mcp_session, active):
 async def test_disabled_mcp_live_initialize_failure_does_not_retry(
     disabled_mcp_session, caplog, error
 ):
-    from omnigent.mcp_disabled_servers import RELAUNCH_WITHOUT_OVERRIDES_EVENT
+    from pantheon.mcp_disabled_servers import RELAUNCH_WITHOUT_OVERRIDES_EVENT
 
     harness = disabled_mcp_session
     harness.initialize.side_effect = error
@@ -7933,7 +7933,7 @@ def test_populate_codex_home_preserves_relative_agent_config(
 ) -> None:
     import tomllib
 
-    from omnigent.inner.codex_executor import _populate_codex_home_config
+    from pantheon.inner.codex_executor import _populate_codex_home_config
 
     source = tmp_path / "source"
     source.mkdir()

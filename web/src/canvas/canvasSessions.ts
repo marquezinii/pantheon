@@ -15,7 +15,7 @@ import {
   type ConversationsPage,
 } from "@/hooks/useConversations";
 import { isAdminViewEnabled } from "@/lib/adminView";
-import { getOmnigentPollIntervals, getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonPollIntervals, getPantheonServerIdentity } from "@/lib/host";
 import { authenticatedFetch, getCurrentUserId, resolveIdentity } from "@/lib/identity";
 import { sessionUpdatesSocket } from "@/lib/sessionUpdatesSocket";
 import { sessionVisibility } from "@/lib/sessionVisibility";
@@ -29,7 +29,7 @@ export const MAX_SESSION_PAGES = 200;
 export const MAX_SESSIONS = 5_000;
 export const SESSION_POLL_INTERVAL_MS = 30_000;
 const SESSION_CACHE_VERSION = 1;
-const SESSION_CACHE_KEY_PREFIX = "omnigent:canvas-sessions";
+const SESSION_CACHE_KEY_PREFIX = "pantheon:canvas-sessions";
 
 export interface SessionLoadProgress {
   sessions: Conversation[];
@@ -67,7 +67,7 @@ interface StoredCanvasSessions {
 }
 
 function currentServerId(): string {
-  return getOmnigentServerIdentity() ?? "default";
+  return getPantheonServerIdentity() ?? "default";
 }
 
 function sessionCachePrefix(serverId: string = currentServerId()): string {
@@ -372,7 +372,7 @@ export function applyLiveRows(
 
 export function useCanvasSessions(): CanvasSessions {
   const queryClient = useQueryClient();
-  const canvasSessionsPollSeconds = getOmnigentPollIntervals()?.canvasSessions;
+  const canvasSessionsPollSeconds = getPantheonPollIntervals()?.canvasSessions;
   const pollIntervalMs =
     canvasSessionsPollSeconds && canvasSessionsPollSeconds > 0
       ? canvasSessionsPollSeconds * 1000

@@ -15,13 +15,13 @@ from sqlalchemy import event, insert, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
-from omnigent.db.account_authority import account_authority_scope
-from omnigent.db.db_models import SqlHost, SqlUser, current_workspace_id, workspace_scope
-from omnigent.db.enum_codecs import encode_host_status
-from omnigent.db.utils import get_or_create_engine, now_epoch, run_write_transaction
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import (
+from pantheon.db.account_authority import account_authority_scope
+from pantheon.db.db_models import SqlHost, SqlUser, current_workspace_id, workspace_scope
+from pantheon.db.enum_codecs import encode_host_status
+from pantheon.db.utils import get_or_create_engine, now_epoch, run_write_transaction
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import (
     HOST_LIVENESS_TTL_S,
     Host,
     HostNameConflictError,
@@ -36,7 +36,7 @@ from omnigent.stores.host_store import (
 )
 async def test_delete_hooks_preserve_ordinary_sessions_and_committed_results(db_uri, scenario):
     # Real deletion pins SQL parity and cancellation after commits across database dialects.
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
     from tests._helpers.statements import recorded_statements
 
     class LegacyStore(SqlAlchemyConversationStore):
@@ -170,7 +170,7 @@ async def test_session_delete_keeps_shared_sandbox_until_last_binding(
     )
     ap_uri = f"sqlite:///{tmp_path / 'messages.db'}" if split_database else None
     conversations = SqlAlchemyConversationStore(db_uri, ap_uri)
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
     captured = []
     conversations.on_delete(captured.extend)
@@ -182,7 +182,7 @@ async def test_session_delete_keeps_shared_sandbox_until_last_binding(
     other = conversations.create_conversation(host_id=host_id, workspace="/work")
     if archived == "batches":
         # Metadata deletion commits each bounded batch separately.
-        from omnigent.stores.conversation_store import sqlalchemy_store
+        from pantheon.stores.conversation_store import sqlalchemy_store
 
         monkeypatch.setattr(sqlalchemy_store, "_DELETE_METADATA_BATCH_SIZE", 2)
         monkeypatch.setattr(sqlalchemy_store, "_DELETE_LABEL_BATCH_SIZE", 2)
@@ -204,7 +204,7 @@ async def test_session_delete_keeps_shared_sandbox_until_last_binding(
                 )
 
         def record_delete(connection, cursor, statement, *_args):
-            if statement.startswith("DELETE FROM omnigent_conversation_metadata"):
+            if statement.startswith("DELETE FROM pantheon_conversation_metadata"):
                 pending[connection] = pending.get(connection, 0) + cursor.rowcount
 
         def record_commit(connection):
@@ -254,7 +254,7 @@ async def test_session_delete_keeps_shared_sandbox_until_last_binding(
     assert await conversations.delete_conversation(other.id, preserve_host_binding=host_id)
     assert conversations.get_conversation(other.id) is None
     assert host_store.delete_host(host_id, keep_if_bound=True) is None
-    with pytest.raises(OmnigentError, match="must reuse its host"):
+    with pytest.raises(PantheonError, match="must reuse its host"):
         conversations.create_conversation(
             conversation_id=other.id, workspace="/wrong-host", labels={"rejected": "1"}
         )
@@ -269,7 +269,7 @@ async def test_session_delete_keeps_shared_sandbox_until_last_binding(
     pending = host_store.get_host(host_id, include_deleted=True)
     assert pending is not None and pending.deleted_at is not None
     assert pending.sandbox_id == "shared-sandbox"
-    from omnigent.stores.conversation_store import sqlalchemy_store
+    from pantheon.stores.conversation_store import sqlalchemy_store
 
     monkeypatch.setattr(sqlalchemy_store, "_DELETE_LABEL_BATCH_SIZE", 2)
     deleted_labels = []
@@ -280,7 +280,7 @@ async def test_session_delete_keeps_shared_sandbox_until_last_binding(
 
     event.listen(conversations._conv_engine, "after_cursor_execute", capture_cleanup)
     try:
-        with pytest.raises(OmnigentError, match="being deleted"):
+        with pytest.raises(PantheonError, match="being deleted"):
             conversations.create_conversation(
                 conversation_id=first.id,
                 host_id=host_id,
@@ -298,7 +298,7 @@ async def test_session_delete_keeps_shared_sandbox_until_last_binding(
 def test_last_session_delete_races_new_binding(
     tmp_path, split_database, uploaded_agent, monkeypatch
 ):
-    from omnigent.stores.conversation_store import sqlalchemy_store
+    from pantheon.stores.conversation_store import sqlalchemy_store
 
     monkeypatch.setattr(sqlalchemy_store, "_DELETE_METADATA_BATCH_SIZE", 2)
     uri = f"sqlite:///{tmp_path / 'metadata.db'}"
@@ -353,7 +353,7 @@ def test_last_session_delete_races_new_binding(
             return conversations.create_conversation(
                 host_id=host_id, workspace="/work", labels={"test": "1"}
             ).id
-        except OmnigentError as exc:
+        except PantheonError as exc:
             assert exc.code == ErrorCode.CONFLICT
             return None
 
@@ -397,7 +397,7 @@ def test_mysql_teardown_observes_binding_committed_after_snapshot(db_uri: str) -
     admitted = []
 
     def admit_after_snapshot(connection, cursor, statement, parameters, context, executemany):
-        if "SELECT DISTINCT omnigent_conversation_metadata.host_id" in statement and not admitted:
+        if "SELECT DISTINCT pantheon_conversation_metadata.host_id" in statement and not admitted:
             assert connection.get_isolation_level() == "REPEATABLE READ"
             admitted.append(conversations.create_conversation(host_id=host_id, workspace="/work"))
 
@@ -476,7 +476,7 @@ def test_launch_admission_keeps_saved_profiles_on_managed_hosts(
         )
 
     if saved_profile and provider is None:
-        with pytest.raises(OmnigentError, match="saved sandbox inference profile") as error:
+        with pytest.raises(PantheonError, match="saved sandbox inference profile") as error:
             admit()
         assert error.value.code == ErrorCode.INVALID_INPUT
     else:
@@ -624,7 +624,7 @@ def test_upsert_reconnect_overwrites_and_nulls_configured_harnesses(
         user_id="alice@example.com",
         configured_harnesses={"codex": False},
     )
-    # Reconnect with fresh values — the user ran `omnigent setup`.
+    # Reconnect with fresh values — the user ran `pantheon setup`.
     host_store.upsert_on_connect(
         host_id="54e092213a38acc19cfd13ffb160a2b7",
         name="laptop2",
@@ -742,7 +742,7 @@ def test_reconnect_with_rotated_host_id_repoints_bound_conversations(
     (b) repoint the conversation to the new host_id so its binding
     survives the rotation.
     """
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
 
@@ -793,7 +793,7 @@ def test_reown_host_id_across_owner_change_preserves_conversation_binding(
     place — keeping the host_id and its conversation binding — instead of
     colliding on the host_id UNIQUE constraint.
     """
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
 
@@ -854,7 +854,7 @@ def test_reown_disabled_rejects_foreign_owner_claiming_host_id(
         attempts += 1
         return run_write_transaction(*args, **kwargs)
 
-    monkeypatch.setattr("omnigent.stores.host_store.run_write_transaction", count_attempts)
+    monkeypatch.setattr("pantheon.stores.host_store.run_write_transaction", count_attempts)
 
     with pytest.raises(IntegrityError):
         host_store.upsert_on_connect(
@@ -884,7 +884,7 @@ def test_set_offline(
         user_id="carol@example.com",
         configured_harnesses={"example": True},
     )
-    monkeypatch.setattr("omnigent.stores.host_store.now_epoch", lambda: host.updated_at + 5)
+    monkeypatch.setattr("pantheon.stores.host_store.now_epoch", lambda: host.updated_at + 5)
     with recorded_statements(engines=[host_store._engine]) as statements:
         host_store.set_offline(host.host_id, cancelled=lambda: cancelled)
 
@@ -919,7 +919,7 @@ def test_reconnect_waits_for_offline_transaction(
 ) -> None:
     """A reconnect must read the status after a pending offline write commits."""
     now = now_epoch()
-    monkeypatch.setattr("omnigent.stores.host_store.now_epoch", lambda: now)
+    monkeypatch.setattr("pantheon.stores.host_store.now_epoch", lambda: now)
     host_id = uuid.uuid4().hex
     workspace_id = current_workspace_id()
     host_store.upsert_on_connect(host_id, "laptop", "alice@example.test")
@@ -1042,7 +1042,7 @@ def test_managed_heartbeat_renews_connected_host_token(
     )
     heartbeat_at = started_at + 40
     current_time = heartbeat_at + (1000 if write_state == "observed" else 0)
-    monkeypatch.setattr("omnigent.stores.host_store.now_epoch", lambda: current_time)
+    monkeypatch.setattr("pantheon.stores.host_store.now_epoch", lambda: current_time)
     if expires_in < 40:
         assert host_store.resolve_launch_token(host_id, "launch-token") is None
 
@@ -1053,7 +1053,7 @@ def test_managed_heartbeat_renews_connected_host_token(
 
     if write_state == "delayed":
         monkeypatch.setattr(
-            "omnigent.stores.host_store.run_write_transaction", delayed_transaction
+            "pantheon.stores.host_store.run_write_transaction", delayed_transaction
         )
     cancelled = threading.Event()
     if write_state == "cancelled-before":
@@ -1171,10 +1171,10 @@ def test_managed_heartbeat_cannot_restore_stale_authority(
         row = session.get(SqlHost, (workspace_id, host_id))
         assert row is not None
         before = (row.token_hash, row.token_expires_at, row.updated_at)
-    monkeypatch.setattr("omnigent.stores.host_store.now_epoch", lambda: before[2] + 40)
+    monkeypatch.setattr("pantheon.stores.host_store.now_epoch", lambda: before[2] + 40)
 
     if change in {"delete-owner", "new-owner"}:
-        with pytest.raises(OmnigentError, match="authority has been revoked"):
+        with pytest.raises(PantheonError, match="authority has been revoked"):
             host_store.heartbeat(host_id, managed_token="old-token", token_ttl_s=7200)
     else:
         with workspace_scope(workspace_id + 1 if change == "workspace" else workspace_id):
@@ -1626,7 +1626,7 @@ def test_reservation_cannot_revive_deleted_host(host_store: HostStore) -> None:
 
 def test_stale_request_cannot_reserve_host(host_store: HostStore) -> None:
     with account_authority_scope("alice@example.test", "revoked-generation"):
-        with pytest.raises(OmnigentError, match="authority has been revoked"):
+        with pytest.raises(PantheonError, match="authority has been revoked"):
             _reserve(host_store)
     assert host_store.get_host(_RESERVED_HOST_ID) is None
 
@@ -1653,7 +1653,7 @@ def test_sandbox_metadata_cannot_cross_account_generation(
             )
             .values(account_generation="new-generation")
         )
-    with pytest.raises(OmnigentError, match="authority has been revoked"):
+    with pytest.raises(PantheonError, match="authority has been revoked"):
         if operation == "reserve":
             _reserve(host_store)
         else:
@@ -1728,7 +1728,7 @@ def test_insert_conflict_retry_adopts_the_competing_row(
                 )
         return run_write_transaction(session_maker, operation_name, callback, **kwargs)
 
-    monkeypatch.setattr("omnigent.stores.host_store.run_write_transaction", lose_first_attempt)
+    monkeypatch.setattr("pantheon.stores.host_store.run_write_transaction", lose_first_attempt)
     host = _reserve(host_store) if loser == "reservation" else connect()
     assert attempts == [operation, operation]
     assert host is not None
@@ -2003,7 +2003,7 @@ def test_delete_host_hides_row_and_retains_cleanup_tombstone(db_uri: str) -> Non
 def test_stale_completion_removes_host_deleted_after_detach(
     db_uri: str, cleanup_before_delete: bool
 ) -> None:
-    from omnigent.db.db_models import SqlPreference
+    from pantheon.db.db_models import SqlPreference
 
     store = HostStore(db_uri)
     host_id = "405a78021f6648e5ae887350047f76b5"
@@ -2139,7 +2139,7 @@ def test_delete_host_serializes_with_sandbox_replacement(db_uri: str) -> None:
         normalized = statement.strip().upper()
         thread_name = threading.current_thread().name
         if thread_name == "delete-host" and normalized.startswith(
-            "UPDATE OMNIGENT_CONVERSATION_METADATA"
+            "UPDATE PANTHEON_CONVERSATION_METADATA"
         ):
             delete_before_write.set()
             assert release_delete.wait(timeout=10)
@@ -2591,7 +2591,7 @@ def test_managed_host_raw_token_never_stored(db_uri: str) -> None:
     """
     from sqlalchemy import select
 
-    from omnigent.stores.host_store import hash_host_launch_token
+    from pantheon.stores.host_store import hash_host_launch_token
 
     store = HostStore(db_uri)
     store.register_managed_host(
@@ -2653,7 +2653,7 @@ def test_recovery_fences_expired_attempts_and_connected_hosts(
     host_store: HostStore, monkeypatch
 ) -> None:
     started_at = now_epoch()
-    monkeypatch.setattr("omnigent.stores.host_store.now_epoch", lambda: started_at)
+    monkeypatch.setattr("pantheon.stores.host_store.now_epoch", lambda: started_at)
     host = host_store.register_managed_host(
         host_id=uuid.uuid4().hex,
         name="shared",
@@ -2667,11 +2667,11 @@ def test_recovery_fences_expired_attempts_and_connected_hosts(
         host_store.managed_recovery_result(host.host_id)
     assert host_store.claim_managed_recovery(host, "first")
     assert not host_store.claim_managed_recovery(host, "second")
-    monkeypatch.setattr("omnigent.stores.host_store.now_epoch", lambda: started_at + 30)
+    monkeypatch.setattr("pantheon.stores.host_store.now_epoch", lambda: started_at + 30)
     assert host_store.update_managed_recovery(host.host_id, "first")
-    monkeypatch.setattr("omnigent.stores.host_store.now_epoch", lambda: started_at + 61)
+    monkeypatch.setattr("pantheon.stores.host_store.now_epoch", lambda: started_at + 61)
     assert host_store.managed_recovery_result(host.host_id) is None
-    monkeypatch.setattr("omnigent.stores.host_store.now_epoch", lambda: started_at + 91)
+    monkeypatch.setattr("pantheon.stores.host_store.now_epoch", lambda: started_at + 91)
     with pytest.raises(ValueError, match="failed or expired"):
         host_store.managed_recovery_result(host.host_id)
     assert host_store.claim_managed_recovery(host, "second")
@@ -2724,13 +2724,13 @@ async def test_deleted_automation_session_retains_reusable_sandbox(
 ) -> None:
     from sqlalchemy import select
 
-    from omnigent.db.db_models import SqlConversationMetadata
-    from omnigent.server.scheduled.schedule import continued_sandbox_host_id
-    from omnigent.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.db.db_models import SqlConversationMetadata
+    from pantheon.server.scheduled.schedule import continued_sandbox_host_id
+    from pantheon.stores.conversation_store import SCHEDULED_TASK_ORIGIN_LABEL_KEY
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store._DELETE_METADATA_BATCH_SIZE", 2
+        "pantheon.stores.conversation_store.sqlalchemy_store._DELETE_METADATA_BATCH_SIZE", 2
     )
 
     tasks = SqlAlchemyScheduledTaskStore(db_uri)
@@ -2770,7 +2770,7 @@ async def test_deleted_automation_session_retains_reusable_sandbox(
 
     def delete_after_snapshot(connection, cursor, statement, parameters, context, executemany):
         if (
-            "SELECT DISTINCT omnigent_conversation_metadata.host_id" in statement
+            "SELECT DISTINCT pantheon_conversation_metadata.host_id" in statement
             and not concurrent
         ):
             concurrent.append(True)

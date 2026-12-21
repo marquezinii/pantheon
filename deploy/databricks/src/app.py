@@ -1,6 +1,6 @@
-"""Databricks Apps entry point for omnigent.
+"""Databricks Apps entry point for pantheon.
 
-Starts omnigent with Lakebase (managed PostgreSQL) as the
+Starts pantheon with Lakebase (managed PostgreSQL) as the
 database and UC Volumes as the artifact store.
 """
 
@@ -19,12 +19,12 @@ from web_ui_archive import extract_web_ui_archive as _extract_web_ui_archive
 from web_ui_archive import find_web_ui_archive_parts as _find_web_ui_archive_parts
 
 logging.basicConfig(level=logging.INFO, stream=sys.stderr, force=True)
-logger = logging.getLogger("omnigent-app")
+logger = logging.getLogger("pantheon-app")
 
 # ── Web UI location ────────────────────────────────────────
 #
 # The deploy ships the SPA as numbered archive parts beside this entry point.
-# Extract them before importing omnigent.server.app, which binds the static-file
+# Extract them before importing pantheon.server.app, which binds the static-file
 # directory at import time. A legacy loose web-ui/ directory is still served.
 
 
@@ -37,14 +37,14 @@ def _prepare_web_ui() -> None:
     archive_parts = _find_web_ui_archive_parts(here)
     loose = here / "web-ui"
     if loose.is_dir() and not archive_parts:
-        os.environ.setdefault("OMNIGENT_WEB_UI_DIST", str(loose))
+        os.environ.setdefault("PANTHEON_WEB_UI_DIST", str(loose))
         logger.info("Web UI: serving legacy loose assets from %s", loose)
         return
     if not archive_parts:
         logger.info("Web UI: no archive in %s; using packaged assets", here)
         return
 
-    extracted = _Path(_tempfile.mkdtemp(prefix="omnigent-web-ui-"))
+    extracted = _Path(_tempfile.mkdtemp(prefix="pantheon-web-ui-"))
     try:
         _extract_web_ui_archive(archive_parts, extracted)
     except (OSError, ValueError, _tarfile.TarError) as exc:
@@ -56,7 +56,7 @@ def _prepare_web_ui() -> None:
         )
         return
 
-    os.environ.setdefault("OMNIGENT_WEB_UI_DIST", str(extracted))
+    os.environ.setdefault("PANTHEON_WEB_UI_DIST", str(extracted))
     logger.info("Web UI: serving extracted assets from %s", extracted)
 
 
@@ -163,22 +163,22 @@ try:
         cparams["password"] = _get_cached_token(LAKEBASE_ENDPOINT)
         cparams["sslmode"] = PGSSLMODE
 
-    # ── Start omnigent ─────────────────────────────────────
+    # ── Start pantheon ─────────────────────────────────────
 
     import tempfile
 
     import uvicorn
 
-    from omnigent.runtime import init as init_runtime
-    from omnigent.runtime import telemetry
-    from omnigent.runtime.agent_cache import AgentCache
-    from omnigent.runtime.caps import RuntimeCaps
-    from omnigent.server.app import create_app
-    from omnigent.server.auth import create_auth_provider, warn_if_single_user_exposed
-    from omnigent.server.managed_hosts import parse_sandbox_config
-    from omnigent.server.mcp_registry import build_mcp_registry_from_env
-    from omnigent.server.server_config import config_str_list, load_server_config
-    from omnigent.util.tunnel_limits import uvicorn_tunnel_kwargs
+    from pantheon.runtime import init as init_runtime
+    from pantheon.runtime import telemetry
+    from pantheon.runtime.agent_cache import AgentCache
+    from pantheon.runtime.caps import RuntimeCaps
+    from pantheon.server.app import create_app
+    from pantheon.server.auth import create_auth_provider, warn_if_single_user_exposed
+    from pantheon.server.managed_hosts import parse_sandbox_config
+    from pantheon.server.mcp_registry import build_mcp_registry_from_env
+    from pantheon.server.server_config import config_str_list, load_server_config
+    from pantheon.util.tunnel_limits import uvicorn_tunnel_kwargs
 
     # OTel: the Databricks Apps platform auto-injects
     # OTEL_EXPORTER_OTLP_ENDPOINT when `telemetry_export_destinations`
@@ -186,30 +186,30 @@ try:
     # OTLP to the platform collector, which writes to the configured
     # UC tables. No-op if neither OTEL nor MLflow env vars are set.
     telemetry.init()
-    from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-    from omnigent.stores.artifact_store.databricks_volumes import (
+    from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+    from pantheon.stores.artifact_store.databricks_volumes import (
         DatabricksVolumesArtifactStore,
     )
-    from omnigent.stores.comment_store.sqlalchemy_store import (
+    from pantheon.stores.comment_store.sqlalchemy_store import (
         SqlAlchemyCommentStore,
     )
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
-    from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-    from omnigent.stores.host_store import HostStore
-    from omnigent.stores.memory_store import create_memory_store
-    from omnigent.stores.permission_store.sqlalchemy_store import (
+    from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+    from pantheon.stores.host_store import HostStore
+    from pantheon.stores.memory_store import create_memory_store
+    from pantheon.stores.permission_store.sqlalchemy_store import (
         SqlAlchemyPermissionStore,
     )
-    from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
-    from omnigent.stores.project_store.sqlalchemy_store import (
+    from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+    from pantheon.stores.project_store.sqlalchemy_store import (
         SqlAlchemyProjectStore,
     )
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
         SqlAlchemyScheduledTaskStore,
     )
-    from omnigent.stores.space_store.databricks_volume import DatabricksVolumeSpaceStore
+    from pantheon.stores.space_store.databricks_volume import DatabricksVolumeSpaceStore
 
     DB_URI = f"postgresql+psycopg://{PGUSER}@{PGHOST}:{PGPORT}/{PGDATABASE}"
     ARTIFACT_URI = f"dbfs:{VOLUME_PATH}"
@@ -232,7 +232,7 @@ try:
     # with linear backoff so a cold start self-heals; a genuinely broken
     # DB still fails after the attempts are exhausted. Both knobs are
     # env-overridable (defaults: 8 attempts, 3s×attempt, ~84s budget).
-    from omnigent.db.utils import run_migrations_with_retry
+    from pantheon.db.utils import run_migrations_with_retry
 
     run_migrations_with_retry(
         DB_URI,
@@ -262,12 +262,12 @@ try:
 
     agent_cache = AgentCache(artifact_store=artifact_store, cache_dir=CACHE_DIR)
 
-    from omnigent.cli import (
+    from pantheon.cli import (
         _build_routing_backends,
         _parse_native_hook_allow_cache_seconds,
         parse_routing_settings,
     )
-    from omnigent.spec import parse_default_policies, parse_server_llm
+    from pantheon.spec import parse_default_policies, parse_server_llm
 
     cfg = load_server_config()
     memory_store = create_memory_store(None, DB_URI, cfg.get("memory"))
@@ -301,9 +301,9 @@ try:
     # every request, so we run in header mode. Header is the
     # framework default, but pin it explicitly so the hosted product
     # keeps its existing behavior regardless of any ambient
-    # OMNIGENT_AUTH_ENABLED in the deploy env (an explicit
+    # PANTHEON_AUTH_ENABLED in the deploy env (an explicit
     # provider always wins over the enable switch).
-    os.environ.setdefault("OMNIGENT_AUTH_PROVIDER", "header")
+    os.environ.setdefault("PANTHEON_AUTH_PROVIDER", "header")
 
     # A single-user marker here would serve un-proxied requests as "local".
     _exposure = warn_if_single_user_exposed("0.0.0.0")
@@ -313,7 +313,7 @@ try:
     auth_provider = create_auth_provider()
 
     # Managed sandbox hosts (host_type="managed" sessions): parse the server
-    # config's ``sandbox:`` section like ``omnigent server`` does, so a typo
+    # config's ``sandbox:`` section like ``pantheon server`` does, so a typo
     # stops startup here instead of 502-ing the first managed session.
     try:
         sandbox_config = parse_sandbox_config(cfg.get("sandbox"))
@@ -325,22 +325,22 @@ try:
 
     # Databricks account connection: per-user OAuth tokens, which the
     # `databricks` sandbox provider needs to run each sandbox as its owner.
-    from omnigent.server.databricks_app import DatabricksConfig
+    from pantheon.server.databricks_app import DatabricksConfig
 
     databricks_config = DatabricksConfig.from_env()
     databricks_store = None
     if databricks_config is not None:
-        from omnigent.stores.credential_store import build_secret_cipher
+        from pantheon.stores.credential_store import build_secret_cipher
 
         dbx_cipher = build_secret_cipher()
         if dbx_cipher is None:
             logger.error(
                 "Databricks account connection is configured but disabled: set the "
-                "credential store's key (OMNIGENT_CREDENTIAL_KMS_KEY_ID or "
-                "OMNIGENT_CREDENTIAL_VAULT_KEY) to enable it."
+                "credential store's key (PANTHEON_CREDENTIAL_KMS_KEY_ID or "
+                "PANTHEON_CREDENTIAL_VAULT_KEY) to enable it."
             )
         else:
-            from omnigent.connections.databricks import DatabricksConnectionStore
+            from pantheon.connections.databricks import DatabricksConnectionStore
 
             databricks_store = DatabricksConnectionStore(DB_URI, dbx_cipher)
 
@@ -371,9 +371,9 @@ try:
     spaces_serving.append(app.state.spaces_available)
 
     if __name__ == "__main__":
-        from omnigent.server.graceful_shutdown import SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S, serve
+        from pantheon.server.graceful_shutdown import SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S, serve
 
-        logger.info("Starting omnigent on 0.0.0.0:%d", PORT)
+        logger.info("Starting pantheon on 0.0.0.0:%d", PORT)
         config = uvicorn.Config(
             app,
             host="0.0.0.0",
@@ -384,13 +384,13 @@ try:
             **uvicorn_tunnel_kwargs(),
             # Bound the graceful wait and drain SSE streams so a held session
             # stream can't keep the app alive until the platform SIGKILLs it.
-            # Matches `omnigent server`.
+            # Matches `pantheon server`.
             timeout_graceful_shutdown=SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_S,
         )
         serve(config)
 
 except Exception:  # noqa: BLE001 — startup catch-all; we want every failure logged
-    logger.error("FATAL: omnigent failed to start:\n%s", traceback.format_exc())
+    logger.error("FATAL: pantheon failed to start:\n%s", traceback.format_exc())
     # Keep the process alive briefly so logs can be captured
     import time
 

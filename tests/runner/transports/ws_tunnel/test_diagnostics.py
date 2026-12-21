@@ -9,8 +9,8 @@ from typing import cast
 
 import pytest
 
-from omnigent.runner.transports.ws_tunnel import diagnostics as diagnostics_module
-from omnigent.runner.transports.ws_tunnel.diagnostics import (
+from pantheon.runner.transports.ws_tunnel import diagnostics as diagnostics_module
+from pantheon.runner.transports.ws_tunnel.diagnostics import (
     OutboundFrame,
     TunnelDiagnosticAttrs,
     TunnelDiagnostics,

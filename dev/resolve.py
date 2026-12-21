@@ -31,12 +31,12 @@ agent runs unattended after that.
 Usage (from the repo root):
   python dev/resolve.py http://localhost:6767/c/dc59e331-...   # local session link
   python dev/resolve.py dc59e331-...                           # bare session id
-  python dev/resolve.py --ci-link https://github.com/omnigent-ai/omnigent-internal/actions/runs/30974269184
+  python dev/resolve.py --ci-link https://github.com/marquezinii/pantheon-internal/actions/runs/30974269184
 
   # Ticket-only mode: no reproduction run, the ticket itself is the brief.
   # --target-root points at the checkout the fix belongs in (default: this one).
-  python dev/resolve.py --bug-url https://linear.app/omnigent/issue/OMNI-6145 \
-      --target-root ../omnigent-internal
+  python dev/resolve.py --bug-url https://linear.app/pantheon/issue/OMNI-6145 \
+      --target-root ../pantheon-internal
   python dev/resolve.py <session> --yes                        # skip the confirm
   python dev/resolve.py <session> --skip-push                  # author: commit locally, no push/PR
 """
@@ -290,7 +290,7 @@ def _parse_args() -> argparse.Namespace:
         dest="target_root",
         default=None,
         help="Checkout the fix belongs in, when it is not this repository (for "
-        "example ../omnigent-internal). The fix worktree is created off that "
+        "example ../pantheon-internal). The fix worktree is created off that "
         "checkout's origin/main; the agent still runs from this repository.",
     )
     p.add_argument(
@@ -313,8 +313,8 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument(
         "--server",
         default=None,
-        help="Omnigent server URL to run against. Omit to use the local server "
-        "omnigent run spins up.",
+        help="Pantheon server URL to run against. Omit to use the local server "
+        "pantheon run spins up.",
     )
     p.add_argument(
         "--skip-push",
@@ -374,7 +374,7 @@ def main() -> None:
     if not (agent_dir / "config.yaml").is_file():
         _die(
             f"{_AGENT_REL}/config.yaml not found under {_REPO_ROOT}. "
-            "Run this from an omnigent-ai/omnigent source checkout."
+            "Run this from an marquezinii/pantheon source checkout."
         )
 
     target_root = Path(args.target_root).resolve() if args.target_root else _REPO_ROOT
@@ -395,7 +395,7 @@ def main() -> None:
     except ValueError as exc:
         _die(str(exc))
 
-    from omnigent.host.git_worktree import WorktreeError, create_worktree
+    from pantheon.host.git_worktree import WorktreeError, create_worktree
 
     # Base the fresh fix worktree on the latest `main`, NOT this checkout's HEAD:
     # the script may be run from a feature branch, and branching off HEAD would
@@ -427,14 +427,14 @@ def main() -> None:
     if target_repo:
         print(f"→ target:   {target_repo}  (fix worktree off {target_root})")
 
-    # Pass the agent by ABSOLUTE path from this (main) checkout. `omnigent run`
+    # Pass the agent by ABSOLUTE path from this (main) checkout. `pantheon run`
     # resolves a relative agent path against its cwd — which we set to the fresh
     # fix worktree below — but that worktree is a bare checkout of `main` and does
     # not necessarily contain dev/resolve-agent (e.g. run before this lands, or
     # from an older base), so a relative path could 404. The main checkout always
     # has the agent files; cwd stays the worktree so the agent still edits there.
     agent_arg = str(_REPO_ROOT / _AGENT_REL)
-    cmd = ["omnigent", "run", agent_arg, "-p", payload]
+    cmd = ["pantheon", "run", agent_arg, "-p", payload]
     if args.server is not None:
         cmd += ["--server", args.server]
 
@@ -457,7 +457,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    # Ensure the omnigent package (this checkout) is importable when run as a
+    # Ensure the pantheon package (this checkout) is importable when run as a
     # plain script from the repo root.
     sys.path.insert(0, str(_REPO_ROOT))
     main()

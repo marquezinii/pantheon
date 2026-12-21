@@ -17,10 +17,10 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omnigent.inner import credential_proxy as credential_module
-from omnigent.inner import os_env as os_module
-from omnigent.inner.claude_model_access import ClaudeAuthRequired, ClaudeModelAccess
-from omnigent.inner.datamodel import (
+from pantheon.inner import credential_proxy as credential_module
+from pantheon.inner import os_env as os_module
+from pantheon.inner.claude_model_access import ClaudeAuthRequired, ClaudeModelAccess
+from pantheon.inner.datamodel import (
     CredentialProxyEntry,
     CredentialProxySpec,
     CredentialSourceSpec,
@@ -29,16 +29,16 @@ from omnigent.inner.datamodel import (
     OSEnvSandboxSpec,
     OSEnvSpec,
 )
-from omnigent.inner.egress.ca import ensure_ca, ensure_ca_bundle
-from omnigent.inner.sandbox import SandboxPolicy
-from omnigent.runner.tool_dispatch import _execute_os_env_tool, execute_tool
-from omnigent.spec.types import AgentSpec, ExecutorSpec
+from pantheon.inner.egress.ca import ensure_ca, ensure_ca_bundle
+from pantheon.inner.sandbox import SandboxPolicy
+from pantheon.runner.tool_dispatch import _execute_os_env_tool, execute_tool
+from pantheon.spec.types import AgentSpec, ExecutorSpec
 from tests._helpers.egress_ca import prepare_isolated_egress_ca
 
 
 @pytest.fixture
 def callback_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
-    from omnigent.runtime import workflow
+    from pantheon.runtime import workflow
 
     workspace = tmp_path / "workspace"
     workspace.mkdir()
@@ -47,10 +47,10 @@ def callback_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     (bundle / "config.yaml").write_text("api_key: parent-only-provider-secret")
     config_home = tmp_path / "parent-config"
     config_home.mkdir()
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(config_home))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(config_home))
     monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "parent-only-host-secret")
     monkeypatch.setenv("CALLBACK_PROVIDER_KEY", "parent-only-provider-secret")
-    monkeypatch.setenv("OMNIGENT_CALLBACK_PROVIDER_KEY", "parent-only-alias-secret")
+    monkeypatch.setenv("PANTHEON_CALLBACK_PROVIDER_KEY", "parent-only-alias-secret")
     build = Mock(
         return_value={
             "HARNESS_CLAUDE_SDK_API_KEY_HELPER": "printf %s parent-only-provider-secret",
@@ -60,7 +60,7 @@ def callback_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(workflow, "_build_claude_sdk_spawn_env", build)
     spec = AgentSpec(
         spec_version=1,
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-sdk"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "claude-sdk"}),
         os_env=OSEnvSpec(
             cwd=str(workspace),
             sandbox=OSEnvSandboxSpec(
@@ -70,7 +70,7 @@ def callback_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
                 env_passthrough=[
                     "ANTHROPIC_AUTH_TOKEN",
                     "CALLBACK_PROVIDER_KEY",
-                    "OMNIGENT_CALLBACK_PROVIDER_KEY",
+                    "PANTHEON_CALLBACK_PROVIDER_KEY",
                 ],
             ),
         ),
@@ -213,7 +213,7 @@ async def test_equal_boundary_replacement_fences_an_outstanding_resolution(
 async def test_disposable_callback_waits_for_construction_before_cancellation_cleanup(
     callback_session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.runtime import workflow
+    from pantheon.runtime import workflow
 
     spec, workspace, bundle, _ = callback_session
     access = ClaudeModelAccess("https://model.test", "x-api-key", lambda: "synthetic-key")
@@ -271,7 +271,7 @@ async def test_callback_spawn_has_private_env_protected_bundle_and_authenticated
         stop=stopped,
     )
     start = Mock(return_value=handle)
-    monkeypatch.setattr("omnigent.inner.egress.start_egress_proxy", start)
+    monkeypatch.setattr("pantheon.inner.egress.start_egress_proxy", start)
     monkeypatch.setattr(
         os_module,
         "get_backend",
@@ -303,14 +303,14 @@ async def test_callback_spawn_has_private_env_protected_bundle_and_authenticated
     assert env["HOME"] != str(Path.home())
     assert env["CLAUDE_CONFIG_DIR"] == str(Path(env["HOME"]) / ".claude")
     assert "CALLBACK_PROVIDER_KEY" not in env
-    assert "OMNIGENT_CALLBACK_PROVIDER_KEY" not in env
+    assert "PANTHEON_CALLBACK_PROVIDER_KEY" not in env
     assert "private-proxy-auth" not in json.dumps(env)
     assert config["egress_auth_token"] == "private-proxy-auth"
     policy = SandboxPolicy.from_jsonable(config["sandbox"])
     assert not policy.allow_network
     assert bundle in policy.credential_source_paths
     assert bundle / "config.yaml" not in policy.credential_source_paths
-    from omnigent.inner.seatbelt_sandbox import _build_profile
+    from pantheon.inner.seatbelt_sandbox import _build_profile
 
     profile = _build_profile(policy, workspace)
     assert '(global-name "com.apple.SecurityServer")' in profile
@@ -383,7 +383,7 @@ async def test_callback_keeps_synthetic_proxy_env_and_config_after_model_scrubbi
             stop=stopped,
         )
     )
-    monkeypatch.setattr("omnigent.inner.egress.start_egress_proxy", start)
+    monkeypatch.setattr("pantheon.inner.egress.start_egress_proxy", start)
     monkeypatch.setattr(
         os_module,
         "get_backend",

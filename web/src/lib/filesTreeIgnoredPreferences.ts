@@ -3,7 +3,7 @@
 
 import { createStoredChoicePreference } from "./storedChoicePreference";
 
-const STORAGE_KEY = "omnigent:files-tree-show-ignored";
+const STORAGE_KEY = "pantheon:files-tree-show-ignored";
 
 export const DEFAULT_SHOW_IGNORED_FILES = false;
 

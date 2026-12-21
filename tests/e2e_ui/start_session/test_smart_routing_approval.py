@@ -35,7 +35,7 @@ _INFO_BODY = json.dumps(
 
 async def _hold_for_recording(page: Page, milliseconds: int) -> None:
     """Keep a step on screen long enough to read in a recorded run."""
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         await page.wait_for_timeout(milliseconds)
 
 

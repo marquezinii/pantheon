@@ -9,7 +9,7 @@ import { OWNER_RECONNECT_HINT, TerminalTabStatus, VIEWER_RESUME_HINT } from "./T
 
 afterEach(cleanup);
 
-const RECONNECT_COMMAND = "omnigent run path/to/agent.yaml --resume conv_example";
+const RECONNECT_COMMAND = "pantheon run path/to/agent.yaml --resume conv_example";
 
 describe("TerminalTabStatus", () => {
   it("shows the sandbox's Resume notice, which resumes it", async () => {

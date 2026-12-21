@@ -1,4 +1,4 @@
-"""Route tests for the runner's live MCP endpoints (``omnigent/runner/live_mcp_routes.py``)."""
+"""Route tests for the runner's live MCP endpoints (``pantheon/runner/live_mcp_routes.py``)."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runner.live_mcp_routes import register_live_mcp_routes
-from omnigent.runtime.harnesses.process_manager import NoLiveHarnessError
+from pantheon.runner.live_mcp_routes import register_live_mcp_routes
+from pantheon.runtime.harnesses.process_manager import NoLiveHarnessError
 
 pytestmark = pytest.mark.asyncio
 
@@ -159,7 +159,7 @@ class _ClaudeCode:
         self.typed: list[str] = []
 
     def run(self, bridge_dir: Any, action: str, name: str, **_kwargs: Any) -> Any:
-        from omnigent.harnesses.claude_native.mcp_controls import (
+        from pantheon.harnesses.claude_native.mcp_controls import (
             McpCommandReply,
             McpCommandUnconfirmed,
         )
@@ -195,7 +195,7 @@ def _claude_native_controls(
     from contextlib import asynccontextmanager
     from types import SimpleNamespace
 
-    from omnigent.runner import claude_native_mcp_controls as controls_module
+    from pantheon.runner import claude_native_mcp_controls as controls_module
 
     async def bridge_id(**_kwargs: Any) -> str:
         return "bridge-a"
@@ -252,8 +252,8 @@ ENABLED = f"{STATUS}/enabled"
 async def test_claude_native_rejects_oversized_saved_inventory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, names: list[str]
 ) -> None:
-    from omnigent.harnesses.claude_native import mcp_controls
-    from omnigent.runner import claude_native_mcp_controls as controls_module
+    from pantheon.harnesses.claude_native import mcp_controls
+    from pantheon.runner import claude_native_mcp_controls as controls_module
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir(mode=0o700)
@@ -261,8 +261,8 @@ async def test_claude_native_rejects_oversized_saved_inventory(
     workspace.mkdir()
     config_dir = tmp_path / "config"
     config_dir.mkdir()
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path)
     mcp_controls.record_mcp_launch_context(
         bridge_dir,
         cwd=workspace,
@@ -424,8 +424,8 @@ async def test_claude_native_reconnect_reports_claude_codes_answer(
 async def test_cancelled_reconnect_finishes_before_the_next_reconnect(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.harnesses.claude_native import mcp_controls
-    from omnigent.runner import claude_native_mcp_controls as controls_module
+    from pantheon.harnesses.claude_native import mcp_controls
+    from pantheon.runner import claude_native_mcp_controls as controls_module
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
@@ -504,9 +504,9 @@ async def test_claude_native_toggle_refuses_when_a_turn_starts_during_config_rea
     import uuid
     from unittest.mock import AsyncMock
 
-    from omnigent.harnesses.claude_native.mcp_controls import McpCommandReply
-    from omnigent.runner import app as runner_app
-    from omnigent.runner import claude_native_mcp_controls as controls_module
+    from pantheon.harnesses.claude_native.mcp_controls import McpCommandReply
+    from pantheon.runner import app as runner_app
+    from pantheon.runner import claude_native_mcp_controls as controls_module
     from tests.runner.conftest import _build_app_for_spec, _runner_client
     from tests.runner.native_helpers import _harness_spec
 
@@ -583,9 +583,9 @@ async def test_claude_native_message_can_start_while_reconnect_waits_for_reply(
     import uuid
     from unittest.mock import AsyncMock
 
-    from omnigent.harnesses.claude_native.mcp_controls import McpCommandReply
-    from omnigent.runner import app as runner_app
-    from omnigent.runner import claude_native_mcp_controls as controls_module
+    from pantheon.harnesses.claude_native.mcp_controls import McpCommandReply
+    from pantheon.runner import app as runner_app
+    from pantheon.runner import claude_native_mcp_controls as controls_module
     from tests.runner.conftest import _build_app_for_spec, _runner_client
     from tests.runner.native_helpers import _harness_spec
 
@@ -640,8 +640,8 @@ async def test_claude_native_message_can_start_while_reconnect_waits_for_reply(
 async def test_claude_native_rechecks_activity_after_prompt_readiness(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.harnesses.claude_native import bridge, mcp_controls
-    from omnigent.runner import claude_native_mcp_controls as controls_module
+    from pantheon.harnesses.claude_native import bridge, mcp_controls
+    from pantheon.runner import claude_native_mcp_controls as controls_module
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
@@ -747,7 +747,7 @@ async def test_claude_native_toggle_outcome_is_the_saved_choice(
 async def test_claude_native_controls_name_what_blocks_the_pane(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.harnesses.claude_native.bridge import ClaudeUserPromptPending
+    from pantheon.harnesses.claude_native.bridge import ClaudeUserPromptPending
 
     claude = _ClaudeCode(
         {

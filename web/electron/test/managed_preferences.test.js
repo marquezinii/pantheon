@@ -20,14 +20,14 @@ describe("managed server preferences", () => {
       platform: "darwin",
       getUserDefault: (...args) => {
         calls.push(args);
-        return ["omnigent.example.com", "https://workspace.example.com/ml/omnigents?o=123"];
+        return ["pantheon.example.com", "https://workspace.example.com/ml/pantheons?o=123"];
       },
     });
 
     assert.deepEqual(calls, [[SERVER_URLS_KEY, "array"]]);
     assert.deepEqual(urls, [
-      "https://omnigent.example.com/",
-      "https://workspace.example.com/ml/omnigents?o=123",
+      "https://pantheon.example.com/",
+      "https://workspace.example.com/ml/pantheons?o=123",
     ]);
   });
 
@@ -37,7 +37,7 @@ describe("managed server preferences", () => {
       platform: "win32",
       getUserDefault: () => {
         reads += 1;
-        return ["https://omnigent.example.com"];
+        return ["https://pantheon.example.com"];
       },
     });
 
@@ -48,16 +48,16 @@ describe("managed server preferences", () => {
   it("deduplicates by origin while keeping the first configured URL", () => {
     assert.deepEqual(
       parseManagedServerUrls([
-        "https://workspace.example.com/ml/omnigents",
+        "https://workspace.example.com/ml/pantheons",
         "https://workspace.example.com/another-mount",
         "https://other.example.com",
       ]),
-      ["https://workspace.example.com/ml/omnigents", "https://other.example.com/"],
+      ["https://workspace.example.com/ml/pantheons", "https://other.example.com/"],
     );
   });
 
   it("rejects an invalid configuration as a whole", () => {
-    assert.deepEqual(parseManagedServerUrls("https://omnigent.example.com"), []);
+    assert.deepEqual(parseManagedServerUrls("https://pantheon.example.com"), []);
     assert.deepEqual(
       parseManagedServerUrls(["https://valid.example.com", "http://insecure.example.com"]),
       [],
@@ -130,13 +130,13 @@ describe("managed server preferences", () => {
     );
   });
 
-  it("reads display names from an omnigentServerName query parameter", () => {
+  it("reads display names from an pantheonServerName query parameter", () => {
     const calls = [];
     const getUserDefault = (...args) => {
       calls.push(args);
       return [
-        "https://workspace.example.com/?o=123&omnigentServerName=%20Team%20A%20",
-        "https://other.example.com/ml?omnigentServerName=",
+        "https://workspace.example.com/?o=123&pantheonServerName=%20Team%20A%20",
+        "https://other.example.com/ml?pantheonServerName=",
         "plain.example.com",
       ];
     };
@@ -158,13 +158,13 @@ describe("managed server preferences", () => {
   it("names only the servers the list keeps", () => {
     const getUserDefault = () => [
       "https://team.example.com/",
-      "https://team.example.com/other?omnigentServerName=Dropped",
+      "https://team.example.com/other?pantheonServerName=Dropped",
     ];
     assert.deepEqual(getManagedServerNames({ platform: "darwin", getUserDefault }), {});
     assert.deepEqual(
       getManagedServerNames({
         platform: "darwin",
-        getUserDefault: () => ["https://team.example.com/?omnigentServerName=Team", "http://bad"],
+        getUserDefault: () => ["https://team.example.com/?pantheonServerName=Team", "http://bad"],
       }),
       {},
     );
@@ -180,7 +180,7 @@ describe("managed server preferences", () => {
           "hand-edited-invalid-value",
           null,
         ],
-        ["https://workspace.example.com/ml/omnigents"],
+        ["https://workspace.example.com/ml/pantheons"],
       ),
       ["https://personal.example.com/", "hand-edited-invalid-value"],
     );

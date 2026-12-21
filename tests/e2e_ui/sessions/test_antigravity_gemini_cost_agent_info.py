@@ -19,7 +19,7 @@ import pytest
 import yaml
 from playwright.sync_api import Locator, Page, expect
 
-from omnigent.harnesses.antigravity_native import reader as agy_reader
+from pantheon.harnesses.antigravity_native import reader as agy_reader
 from tests._helpers.live_server import HarnessCredentials, start_live_server, terminate_process
 from tests._helpers.model_catalog import offline_catalog_isolated, seed_offline_catalog
 

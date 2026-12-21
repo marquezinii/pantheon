@@ -4,9 +4,9 @@ from contextlib import contextmanager, nullcontext, suppress
 
 import pytest
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.db.envelope import EnvelopeCipherUnavailableError, EnvelopeWorkspaceError
-from omnigent.factory import background
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.db.envelope import EnvelopeCipherUnavailableError, EnvelopeWorkspaceError
+from pantheon.factory import background
 
 
 @pytest.mark.parametrize(

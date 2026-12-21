@@ -61,7 +61,7 @@ def test_automation_sandbox_repository(
         contract.json(
             "/v1/projects",
             list_payload(
-                [{"id": "automation-project", "name": "Omnigent Automation", "icon": None}]
+                [{"id": "automation-project", "name": "Pantheon Automation", "icon": None}]
             ),
         )
         tasks: list[dict[str, Any]] = []
@@ -236,7 +236,7 @@ def test_reused_automation_settings(
             },
         )
         prompt = (
-            "This automation watches Jira and starts one Omnigent session "
+            "This automation watches Jira and starts one Pantheon session "
             "for each new ticket.\n\n"
             "Each run:\n1. For each other ticket, oldest first, call sys_session_create with "
             'agent_id set to your agent ID, placement "same_host", title "[Jira] <key>", '

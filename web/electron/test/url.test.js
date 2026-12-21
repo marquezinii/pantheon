@@ -27,7 +27,7 @@ const {
 
 describe("defaultSchemeFor", () => {
   it("defaults remote hosts to https", () => {
-    assert.equal(defaultSchemeFor("dbc-x.cloud.databricks.com/omnigent"), "https");
+    assert.equal(defaultSchemeFor("dbc-x.cloud.databricks.com/pantheon"), "https");
     assert.equal(defaultSchemeFor("example.com"), "https");
   });
 
@@ -45,7 +45,7 @@ describe("defaultSchemeFor", () => {
 describe("normalizeUrl", () => {
   it("defaults a schemeless workspace URL to https and removes its path", () => {
     assert.equal(
-      normalizeUrl("dbc-12345678-abcd.cloud.databricks.com/omnigent"),
+      normalizeUrl("dbc-12345678-abcd.cloud.databricks.com/pantheon"),
       "https://dbc-12345678-abcd.cloud.databricks.com/",
     );
   });
@@ -71,7 +71,7 @@ describe("normalizeUrl", () => {
 
   it("upgrades HTTP workspace URLs before discovery and origin pinning", () => {
     assert.equal(
-      normalizeUrl("http://workspace.cloud.databricks.com/omnigent?o=123"),
+      normalizeUrl("http://workspace.cloud.databricks.com/pantheon?o=123"),
       "https://workspace.cloud.databricks.com/?o=123",
     );
     assert.equal(normalizeUrl("http://ws.azuredatabricks.net"), "https://ws.azuredatabricks.net/");
@@ -81,20 +81,20 @@ describe("normalizeUrl", () => {
   it("preserves custom-port HTTP workspaces across connection, restore, and warning", () => {
     for (const port of [8080, 443]) {
       const origin = `http://ws.databricks.com:${port}`;
-      const saved = `${origin}/omnigent?o=123`;
+      const saved = `${origin}/pantheon?o=123`;
       assert.equal(normalizeUrl(saved), `${origin}/?o=123`);
       assert.equal(normalizeSavedServerUrl(saved), saved);
-      assert.equal(normalizeSavedServerUrl(`${origin}/api/2.0/omnigent?o=123`), saved);
+      assert.equal(normalizeSavedServerUrl(`${origin}/api/2.0/pantheon?o=123`), saved);
       assert.equal(isPlainHttpRemote(saved), true);
     }
   });
 
   it("still upgrades an explicit default HTTP port", () => {
-    const input = "http://workspace.cloud.databricks.com:80/omnigent?o=123";
+    const input = "http://workspace.cloud.databricks.com:80/pantheon?o=123";
     assert.equal(normalizeUrl(input), "https://workspace.cloud.databricks.com/?o=123");
     assert.equal(
       normalizeSavedServerUrl(input),
-      "https://workspace.cloud.databricks.com/omnigent?o=123",
+      "https://workspace.cloud.databricks.com/pantheon?o=123",
     );
     assert.equal(isPlainHttpRemote(input), false);
   });
@@ -102,7 +102,7 @@ describe("normalizeUrl", () => {
   it("preserves the Databricks organization while removing other URL state", () => {
     assert.equal(
       normalizeUrl(
-        "  https://workspace.cloud.databricks.com/omnigent/c/123?view=chat&o=123#latest  ",
+        "  https://workspace.cloud.databricks.com/pantheon/c/123?view=chat&o=123#latest  ",
       ),
       "https://workspace.cloud.databricks.com/?o=123",
     );
@@ -141,8 +141,8 @@ describe("normalizeRecentServers", () => {
   it("shows root URLs, preserves organizations, and deduplicates", () => {
     assert.deepEqual(
       normalizeRecentServers([
-        "https://workspace.cloud.databricks.com/omnigent?o=123",
-        "http://workspace.cloud.databricks.com/omnigent?o=123",
+        "https://workspace.cloud.databricks.com/pantheon?o=123",
+        "http://workspace.cloud.databricks.com/pantheon?o=123",
         "https://workspace.cloud.databricks.com/c/123?ignored=yes&o=123",
         "http://localhost:6767/conversation/123",
         "not a URL",
@@ -160,7 +160,7 @@ describe("normalizeRecentServers", () => {
 describe("serverDisplayLabel", () => {
   it("shows only the host and optional Databricks organization", () => {
     assert.equal(
-      serverDisplayLabel("https://workspace.cloud.databricks.com/omnigent?o=123"),
+      serverDisplayLabel("https://workspace.cloud.databricks.com/pantheon?o=123"),
       "workspace.cloud.databricks.com/?o=123",
     );
     assert.equal(serverDisplayLabel("http://localhost:6767/sessions"), "localhost:6767");
@@ -182,16 +182,16 @@ describe("serverDisplayLabel", () => {
 describe("isDatabricksManagedServerUrl", () => {
   it("accepts Databricks Apps and workspace domains, https only", () => {
     assert.equal(
-      isDatabricksManagedServerUrl("https://omnigent-x-123.aws.databricksapps.com"),
+      isDatabricksManagedServerUrl("https://pantheon-x-123.aws.databricksapps.com"),
       true,
     );
     assert.equal(
-      isDatabricksManagedServerUrl("https://my-workspace.cloud.databricks.com/omnigent"),
+      isDatabricksManagedServerUrl("https://my-workspace.cloud.databricks.com/pantheon"),
       true,
     );
     assert.equal(isDatabricksManagedServerUrl("https://adb-1.2.azuredatabricks.net"), true);
     // Not Databricks-hosted, https or not:
-    assert.equal(isDatabricksManagedServerUrl("https://omnigent.example.com"), false);
+    assert.equal(isDatabricksManagedServerUrl("https://pantheon.example.com"), false);
     assert.equal(isDatabricksManagedServerUrl("http://localhost:8000"), false);
     // A lookalike suffix must not pass, and neither may plain http:
     assert.equal(isDatabricksManagedServerUrl("https://evildatabricks.com"), false);
@@ -225,7 +225,7 @@ describe("isDatabricksOAuthServerUrl", () => {
 describe("isPlainHttpRemote", () => {
   it("does not warn for a bare remote host (now https)", () => {
     assert.equal(isPlainHttpRemote("example.databricks.com"), false);
-    assert.equal(isPlainHttpRemote("dbc-x.cloud.databricks.com/omnigent"), false);
+    assert.equal(isPlainHttpRemote("dbc-x.cloud.databricks.com/pantheon"), false);
   });
 
   it("warns for an explicit http:// to a remote host", () => {
@@ -233,7 +233,7 @@ describe("isPlainHttpRemote", () => {
   });
 
   it("does not warn for workspace URLs that connect over HTTPS", () => {
-    assert.equal(isPlainHttpRemote("http://workspace.cloud.databricks.com/omnigent?o=123"), false);
+    assert.equal(isPlainHttpRemote("http://workspace.cloud.databricks.com/pantheon?o=123"), false);
   });
 
   it("does not warn for loopback hosts", () => {
@@ -251,7 +251,7 @@ describe("isPlainHttpRemote", () => {
 
 describe("normalizeSavedServerUrl", () => {
   it("upgrades saved HTTP workspaces while preserving their paths and organization", () => {
-    for (const path of ["/", "/omnigent", "/omnigent/c/123"]) {
+    for (const path of ["/", "/pantheon", "/pantheon/c/123"]) {
       assert.equal(
         normalizeSavedServerUrl(`http://workspace.cloud.databricks.com${path}?o=123#state`),
         `https://workspace.cloud.databricks.com${path}?o=123#state`,
@@ -262,24 +262,24 @@ describe("normalizeSavedServerUrl", () => {
 
   it("maps the current Databricks API mount to the UI mount", () => {
     assert.equal(
-      normalizeSavedServerUrl("https://ws.cloud.databricks.com/api/2.0/omnigent"),
-      "https://ws.cloud.databricks.com/omnigent",
+      normalizeSavedServerUrl("https://ws.cloud.databricks.com/api/2.0/pantheon"),
+      "https://ws.cloud.databricks.com/pantheon",
     );
   });
 
   it("maps the legacy plural API mount to the current UI mount", () => {
     assert.equal(
-      normalizeSavedServerUrl("https://ws.azuredatabricks.net/api/2.0/omnigents"),
-      "https://ws.azuredatabricks.net/omnigent",
+      normalizeSavedServerUrl("https://ws.azuredatabricks.net/api/2.0/pantheons"),
+      "https://ws.azuredatabricks.net/pantheon",
     );
   });
 
   it("handles trailing slashes while preserving port, query, and fragment", () => {
     assert.equal(
       normalizeSavedServerUrl(
-        "https://ws.cloud.databricks.com:8443/api/2.0/omnigent/?o=123#conversation",
+        "https://ws.cloud.databricks.com:8443/api/2.0/pantheon/?o=123#conversation",
       ),
-      "https://ws.cloud.databricks.com:8443/omnigent?o=123#conversation",
+      "https://ws.cloud.databricks.com:8443/pantheon?o=123#conversation",
     );
   });
 
@@ -287,8 +287,8 @@ describe("normalizeSavedServerUrl", () => {
     for (const url of [
       "https://ws.cloud.databricks.com",
       "https://ws.cloud.databricks.com/",
-      "https://ws.cloud.databricks.com/omnigent?o=123#state",
-      "https://ws.cloud.databricks.com/ml/omnigents",
+      "https://ws.cloud.databricks.com/pantheon?o=123#state",
+      "https://ws.cloud.databricks.com/ml/pantheons",
     ]) {
       assert.equal(normalizeSavedServerUrl(url), url);
     }
@@ -296,10 +296,10 @@ describe("normalizeSavedServerUrl", () => {
 
   it("does not rewrite matching paths on non-workspace hosts or nested paths", () => {
     for (const url of [
-      "https://example.com/api/2.0/omnigent",
-      "https://databricks.com.example.org/api/2.0/omnigent",
-      "https://ws.cloud.databricks.com/prefix/api/2.0/omnigent",
-      "ftp://ws.cloud.databricks.com/api/2.0/omnigent",
+      "https://example.com/api/2.0/pantheon",
+      "https://databricks.com.example.org/api/2.0/pantheon",
+      "https://ws.cloud.databricks.com/prefix/api/2.0/pantheon",
+      "ftp://ws.cloud.databricks.com/api/2.0/pantheon",
     ]) {
       assert.equal(normalizeSavedServerUrl(url), url);
     }
@@ -335,21 +335,21 @@ function fakeResponse(serverHeader) {
 }
 
 describe("databricksWorkspaceUiUrl", () => {
-  it("maps AWS and Azure workspace roots to /omnigent", () => {
+  it("maps AWS and Azure workspace roots to /pantheon", () => {
     assert.equal(
       databricksWorkspaceUiUrl("https://ws.cloud.databricks.com/"),
-      "https://ws.cloud.databricks.com/omnigent",
+      "https://ws.cloud.databricks.com/pantheon",
     );
     assert.equal(
       databricksWorkspaceUiUrl("http://ws.azuredatabricks.net"),
-      "http://ws.azuredatabricks.net/omnigent",
+      "http://ws.azuredatabricks.net/pantheon",
     );
   });
 
   it("preserves port, query, and fragment", () => {
     assert.equal(
       databricksWorkspaceUiUrl("https://ws.cloud.databricks.com:8443/?o=123#page"),
-      "https://ws.cloud.databricks.com:8443/omnigent?o=123#page",
+      "https://ws.cloud.databricks.com:8443/pantheon?o=123#page",
     );
   });
 
@@ -383,10 +383,10 @@ describe("expandDatabricksWorkspaceUrl", () => {
           "https://ws.cloud.databricks.com/some/copied/path?o=123#fragment",
         );
         assert.equal(normalized, "https://ws.cloud.databricks.com/?o=123");
-        assert.equal(WORKSPACE_UI_PATH, "/omnigent");
+        assert.equal(WORKSPACE_UI_PATH, "/pantheon");
         assert.equal(
           await expandDatabricksWorkspaceUrl(normalized),
-          "https://ws.cloud.databricks.com/omnigent?o=123",
+          "https://ws.cloud.databricks.com/pantheon?o=123",
         );
       },
     );
@@ -414,7 +414,7 @@ describe("expandDatabricksWorkspaceUrl", () => {
         return fakeResponse("databricks");
       },
       async () => {
-        const url = "https://ws.cloud.databricks.com/omnigent";
+        const url = "https://ws.cloud.databricks.com/pantheon";
         assert.equal(await expandDatabricksWorkspaceUrl(url), url);
       },
     );
@@ -490,7 +490,7 @@ describe("fetchServerManifest", () => {
   it("reads a well-formed manifest", async () => {
     await withFetch(
       async (url) => {
-        assert.equal(url, "http://localhost:6767/.well-known/omnigent.json");
+        assert.equal(url, "http://localhost:6767/.well-known/pantheon.json");
         return fakeJsonResponse({
           manifest_version: 1,
           server_version: "0.6.0",
@@ -659,15 +659,15 @@ describe("fetchServerManifest", () => {
   });
 
   it("requests the manifest at the origin root, ignoring any path", async () => {
-    // A workspace-mounted server (…/omnigent) still serves the manifest at
+    // A workspace-mounted server (…/pantheon) still serves the manifest at
     // the ORIGIN root — well-known URIs are origin-scoped by RFC 8615.
     await withFetch(
       async (url) => {
-        assert.equal(url, "https://ws.example.com/.well-known/omnigent.json");
+        assert.equal(url, "https://ws.example.com/.well-known/pantheon.json");
         return fakeJsonResponse({ manifest_version: 1 });
       },
       async () => {
-        const m = await fetchServerManifest("https://ws.example.com/omnigent");
+        const m = await fetchServerManifest("https://ws.example.com/pantheon");
         assert.equal(m.manifestVersion, 1);
       },
     );

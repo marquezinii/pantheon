@@ -55,7 +55,7 @@ describe("useSandboxModelOptions", () => {
   });
 
   it("isolates target, owner, and server catalogs within one QueryClient", async () => {
-    const server = vi.spyOn(host, "getOmnigentServerIdentity").mockReturnValue("server-a");
+    const server = vi.spyOn(host, "getPantheonServerIdentity").mockReturnValue("server-a");
     fetchMock.mockResolvedValue(new Response(JSON.stringify(catalog)));
     const { result, rerender } = renderHook(
       ({ provider, user }) => useSandboxModelOptions(provider, "claude-native", "ag_1", user, true),

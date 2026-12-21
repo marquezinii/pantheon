@@ -18,12 +18,12 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.host.identity import (
+from pantheon.host.identity import (
     HOST_ID_ENV_VAR,
     HOST_TOKEN_ENV_VAR,
     MANAGED_HOST_TOKEN_HEADER,
 )
-from omnigent.onboarding.sandboxes.kubernetes import _HOME_DIR as _POD_HOME_DIR
+from pantheon.onboarding.sandboxes.kubernetes import _HOME_DIR as _POD_HOME_DIR
 from tests._helpers.live_server import find_free_port
 from tests.e2e._fake_github_https import FakeGitHub, make_bare_repo
 from tests.e2e._k8s_stub_sdk import CAPTURE_ENV_VAR as _CAPTURE_ENV_VAR
@@ -39,7 +39,7 @@ _PREP_TIMEOUT_S = 180.0
 _ORG_REPO = "acme/private-widget"
 _CLONE_URL = f"https://github.com/{_ORG_REPO}.git"
 _SHARED_GIT_TOKEN = "shared-fleet-git-token"
-_HARNESS_SECRET = "omnigent-harness-secrets"
+_HARNESS_SECRET = "pantheon-harness-secrets"
 
 # Match the system-scope helper in deploy/docker/Dockerfile.
 _IMAGE_CREDENTIAL_HELPER = (
@@ -72,8 +72,8 @@ def _write_server_config(tmp_path: Path, port: int) -> Path:
                     "server_url": f"http://127.0.0.1:{port}",
                     "provider": "kubernetes",
                     "kubernetes": {
-                        "image": "ghcr.io/omnigent-ai/omnigent-host:e2e",
-                        "namespace": "omnigent-sandboxes",
+                        "image": "ghcr.io/marquezinii/pantheon-host:e2e",
+                        "namespace": "pantheon-sandboxes",
                         "in_cluster": False,
                         "kubeconfig": str(tmp_path / "kubeconfig"),
                         "pod_ready_timeout_s": 600,
@@ -102,14 +102,14 @@ def _pythonpath() -> str:
 def _spawn_server(
     tmp_path: Path, config_path: Path, port: int, capture_path: Path
 ) -> tuple[subprocess.Popen[bytes], Path]:
-    """Start a real ``omnigent server`` subprocess wired to the stub SDK."""
+    """Start a real ``pantheon server`` subprocess wired to the stub SDK."""
     stub_root = _write_stub_sdk(tmp_path)
     env = {
         **os.environ,
         "PYTHONPATH": os.pathsep.join([str(stub_root), _pythonpath()]),
         _CAPTURE_ENV_VAR: str(capture_path),
         "OPENAI_API_KEY": "unused-no-turn-runs",
-        "OMNIGENT_BUILTIN_AGENT_DIRS": str(
+        "PANTHEON_BUILTIN_AGENT_DIRS": str(
             _REPO_ROOT / "tests" / "resources" / "agents" / "sdk-chat-builtin.yaml"
         ),
     }
@@ -120,7 +120,7 @@ def _spawn_server(
             [
                 sys.executable,
                 "-m",
-                "omnigent.cli",
+                "pantheon.cli",
                 "server",
                 "--port",
                 str(port),

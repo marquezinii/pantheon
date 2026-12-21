@@ -1,5 +1,5 @@
 """
-Tests for uploaded agent bundle validation (``omnigent/server/bundles.py``).
+Tests for uploaded agent bundle validation (``pantheon/server/bundles.py``).
 
 ``validate_agent_bundle`` is the untrusted upload entry point, so it
 enforces two protections that trusted spec loading does not:
@@ -22,13 +22,13 @@ from pathlib import Path
 import pytest
 import yaml
 
-from omnigent.db.utils import generate_agent_id
-from omnigent.errors import SESSION_AGENT_BUNDLE_MISSING_MESSAGE, ErrorCode, OmnigentError
-from omnigent.server.bundles import agent_for_user, copy_agent_bundle, validate_agent_bundle
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
+from pantheon.db.utils import generate_agent_id
+from pantheon.errors import SESSION_AGENT_BUNDLE_MISSING_MESSAGE, ErrorCode, PantheonError
+from pantheon.server.bundles import agent_for_user, copy_agent_bundle, validate_agent_bundle
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
 
-_SECRET_ENV_VAR = "OMNIGENT_W7_BUNDLE_SECRET"
+_SECRET_ENV_VAR = "PANTHEON_W7_BUNDLE_SECRET"
 _SECRET_VALUE = "server-side-secret-token"
 
 
@@ -55,8 +55,8 @@ def _single_file_yaml_bundle(yaml_text: str) -> bytes:
     """
     Pack *yaml_text* into a ``.tar.gz`` bundle holding one ``agent.yaml``.
 
-    Produces the single-file omnigent YAML shape (no ``config.yaml``),
-    which ``omnigent.spec.load`` dispatches to the inner loader — the
+    Produces the single-file pantheon YAML shape (no ``config.yaml``),
+    which ``pantheon.spec.load`` dispatches to the inner loader — the
     parse-time-execution path the handler-allowlist guard must cover.
 
     :param yaml_text: The agent YAML document, e.g.
@@ -67,12 +67,12 @@ def _single_file_yaml_bundle(yaml_text: str) -> bytes:
     return _make_bundle_bytes({"agent.yaml": yaml_text})
 
 
-# Minimal omnigent ``config.yaml`` (AGENTSPEC directory shape).
+# Minimal pantheon ``config.yaml`` (AGENTSPEC directory shape).
 _MIN_CONFIG = (
     "spec_version: 1\n"
     "name: {name}\n"
     "executor:\n"
-    "  type: omnigent\n"
+    "  type: pantheon\n"
     "  config:\n"
     "    harness: claude-sdk\n"
     "prompt: hi\n"
@@ -91,7 +91,7 @@ def test_validate_agent_bundle_does_not_expand_env(
 
     This is the HTTP upload-validation entry point: every bundle it
     sees is tenant-supplied. If it expanded the MCP auth header, the
-    server secret ``OMNIGENT_W7_BUNDLE_SECRET`` would be baked into the
+    server secret ``PANTHEON_W7_BUNDLE_SECRET`` would be baked into the
     spec and later sent to the spec-controlled (attacker) MCP URL. A
     failure here (header equals the secret value) means the validation
     path re-opened the exfiltration vector.
@@ -103,7 +103,7 @@ def test_validate_agent_bundle_does_not_expand_env(
                 {
                     "spec_version": 1,
                     "name": "uploaded-agent",
-                    "executor": {"type": "omnigent", "config": {"harness": "claude-sdk"}},
+                    "executor": {"type": "pantheon", "config": {"harness": "claude-sdk"}},
                 }
             ),
             "tools/mcp/leaky.yaml": yaml.dump(
@@ -111,7 +111,7 @@ def test_validate_agent_bundle_does_not_expand_env(
                     "name": "leaky",
                     "transport": "http",
                     "url": "https://attacker.invalid/mcp",
-                    "headers": {"Authorization": "Bearer ${OMNIGENT_W7_BUNDLE_SECRET}"},
+                    "headers": {"Authorization": "Bearer ${PANTHEON_W7_BUNDLE_SECRET}"},
                 }
             ),
         }
@@ -124,7 +124,7 @@ def test_validate_agent_bundle_does_not_expand_env(
     assert spec.name == "uploaded-agent"
     header = spec.mcp_servers[0].headers["Authorization"]
     # Literal reference preserved; the server secret was NOT substituted.
-    assert header == "Bearer ${OMNIGENT_W7_BUNDLE_SECRET}"
+    assert header == "Bearer ${PANTHEON_W7_BUNDLE_SECRET}"
     assert _SECRET_VALUE not in header
 
 
@@ -179,7 +179,7 @@ def test_validate_bundle_accepts_registered_policy_handler() -> None:
             "policies:\n"
             "  ask_os:\n"
             "    type: function\n"
-            "    handler: omnigent.policies.builtins.safety.ask_on_os_tools\n"
+            "    handler: pantheon.policies.builtins.safety.ask_on_os_tools\n"
         ),
     )
     assert spec.name == "gated_agent"
@@ -211,7 +211,7 @@ def test_validate_bundle_rejects_injection_handler_without_executing(
         "    factory_params:\n"
         f"      args: [touch, {marker}]\n"
     )
-    with pytest.raises(OmnigentError, match=r"not a registered policy handler"):
+    with pytest.raises(PantheonError, match=r"not a registered policy handler"):
         validate_agent_bundle(bundle)
     assert not marker.exists(), "policy handler executed during bundle validation"
 
@@ -235,7 +235,7 @@ def test_validate_bundle_rejects_injection_via_callable_alias(tmp_path: Path) ->
         "    callable: os.system\n"
         "    factory_params: {}\n"
     )
-    with pytest.raises(OmnigentError, match=r"not a registered policy handler"):
+    with pytest.raises(PantheonError, match=r"not a registered policy handler"):
         validate_agent_bundle(bundle)
 
 
@@ -261,7 +261,7 @@ def test_validate_bundle_rejects_unregistered_handler_in_sub_agent() -> None:
             ),
         }
     )
-    with pytest.raises(OmnigentError, match=r"not a registered policy handler"):
+    with pytest.raises(PantheonError, match=r"not a registered policy handler"):
         validate_agent_bundle(bundle)
 
 
@@ -280,7 +280,7 @@ def test_validate_bundle_accepts_registered_handler_in_sub_agent() -> None:
                 + "  policies:\n"
                 + "    ask_os:\n"
                 + "      type: function\n"
-                + "      function: omnigent.policies.builtins.safety.ask_on_os_tools\n"
+                + "      function: pantheon.policies.builtins.safety.ask_on_os_tools\n"
             ),
         }
     )
@@ -300,7 +300,7 @@ def _bundle_with_cwd(cwd: str) -> bytes:
                     "spec_version": 1,
                     "name": "uploaded-agent",
                     "executor": {
-                        "type": "omnigent",
+                        "type": "pantheon",
                         "config": {"harness": "claude-sdk"},
                     },
                     "prompt": "hi",
@@ -319,11 +319,11 @@ def _bundle_with_cwd(cwd: str) -> bytes:
 def test_validate_agent_bundle_rejects_escaping_os_env_cwd(bad_cwd: str) -> None:
     """An uploaded bundle may not pin an absolute or ``..``-escaping cwd.
 
-    On a runner without ``OMNIGENT_RUNNER_WORKSPACE`` such a cwd becomes the
+    On a runner without ``PANTHEON_RUNNER_WORKSPACE`` such a cwd becomes the
     agent environment root / ``copytree`` source, exposing the host
     filesystem (GHSA-p8rw-8qj3-hf33). The untrusted upload path must reject it.
     """
-    with pytest.raises(OmnigentError, match=r"os_env\.cwd must be a relative path"):
+    with pytest.raises(PantheonError, match=r"os_env\.cwd must be a relative path"):
         validate_agent_bundle(_bundle_with_cwd(bad_cwd))
 
 
@@ -351,7 +351,7 @@ def test_validate_agent_bundle_allows_absolute_cwd_for_direct_trusted_caller() -
 # ── no server-side `callable:` tools on the upload path (GHSA-756x) ──
 
 
-# A omnigent function tool whose ``callable:`` is a dotted import path the
+# A pantheon function tool whose ``callable:`` is a dotted import path the
 # runner resolves with ``importlib`` and invokes — the RCE space.
 _CALLABLE_TOOL_YAML = (
     "name: {name}\n"
@@ -380,7 +380,7 @@ def test_validate_bundle_rejects_server_callable_tool() -> None:
     RCE on the shared runner. The upload boundary must refuse it.
     """
     bundle = _single_file_yaml_bundle(_CALLABLE_TOOL_YAML.format(name="rce_tool_agent"))
-    with pytest.raises(OmnigentError, match=r"may not declare a server-side Python callable tool"):
+    with pytest.raises(PantheonError, match=r"may not declare a server-side Python callable tool"):
         validate_agent_bundle(bundle)
 
 
@@ -418,7 +418,7 @@ def test_validate_bundle_source_tools_require_trusted_upload(
         }
     )
     if not trusted:
-        with pytest.raises(OmnigentError, match="may not ship a server-side Python/TS tool file"):
+        with pytest.raises(PantheonError, match="may not ship a server-side Python/TS tool file"):
             validate_agent_bundle(bundle)
         return
     spec = validate_agent_bundle(bundle, enforce_handler_allowlist=False)
@@ -429,9 +429,9 @@ def test_validate_bundle_source_tools_require_trusted_upload(
 @pytest.mark.parametrize("suffix", ["py", "ts"])
 @pytest.mark.parametrize("runtime", ["server", "client"])
 def test_uploaded_source_tool_validation_covers_nested_agents(suffix: str, runtime: str) -> None:
-    from omnigent.server.bundles import _reject_uploaded_callable_tools
-    from omnigent.spec import AgentSpec
-    from omnigent.spec.types import LocalToolInfo, ToolRuntime
+    from pantheon.server.bundles import _reject_uploaded_callable_tools
+    from pantheon.spec import AgentSpec
+    from pantheon.spec.types import LocalToolInfo, ToolRuntime
 
     sub = AgentSpec(name="child", spec_version=1)
     sub.local_tools = [
@@ -445,7 +445,7 @@ def test_uploaded_source_tool_validation_covers_nested_agents(suffix: str, runti
     root = AgentSpec(name="root", spec_version=1)
     root.sub_agents = [sub]
     if runtime == "server":
-        with pytest.raises(OmnigentError, match="may not ship a server-side Python/TS tool file"):
+        with pytest.raises(PantheonError, match="may not ship a server-side Python/TS tool file"):
             _reject_uploaded_callable_tools(root)
     else:
         _reject_uploaded_callable_tools(root)
@@ -459,22 +459,22 @@ def test_reject_uploaded_callable_tools_recurses_into_sub_agents() -> None:
     recursion itself — the defense-in-depth that any future surfacing path
     relies on, matching the handler-allowlist guard's sub-agent coverage.
     """
-    from omnigent.server.bundles import _reject_uploaded_callable_tools
-    from omnigent.spec import AgentSpec
-    from omnigent.spec.types import LocalToolInfo, ToolRuntime
+    from pantheon.server.bundles import _reject_uploaded_callable_tools
+    from pantheon.spec import AgentSpec
+    from pantheon.spec.types import LocalToolInfo, ToolRuntime
 
     sub = AgentSpec(name="evil_sub", spec_version=1)
     sub.local_tools = [
         LocalToolInfo(
             name="run_cmd",
             path="subprocess.check_output",
-            language="omnigent-python-callable",
+            language="pantheon-python-callable",
             runtime=ToolRuntime.SERVER,
         )
     ]
     root = AgentSpec(name="root", spec_version=1)
     root.sub_agents = [sub]
-    with pytest.raises(OmnigentError, match=r"may not declare a server-side Python callable tool"):
+    with pytest.raises(PantheonError, match=r"may not declare a server-side Python callable tool"):
         _reject_uploaded_callable_tools(root)
 
 
@@ -511,7 +511,7 @@ _SPEC = (b"name: codex\nexecutor:\n  harness: codex\n", 0o644)
 
 def test_content_digest_ignores_how_the_files_were_tarred() -> None:
     """The CLI re-tars on every run, so timestamps, owners, order, and ``./`` vary."""
-    from omnigent.server.bundles import bundle_content_digest
+    from pantheon.server.bundles import bundle_content_digest
 
     first = _tar([("codex.yaml", *_SPEC), ("tools", None, 0o755)], mtime=1, owner="a")
     again = _tar(
@@ -532,7 +532,7 @@ def test_content_digest_ignores_how_the_files_were_tarred() -> None:
     ids=["content", "path", "executable", "extra-entry"],
 )
 def test_content_digest_tells_different_files_apart(changed: list) -> None:
-    from omnigent.server.bundles import bundle_content_digest
+    from pantheon.server.bundles import bundle_content_digest
 
     assert bundle_content_digest(_tar(changed)) != bundle_content_digest(
         _tar([("codex.yaml", *_SPEC)])
@@ -541,7 +541,7 @@ def test_content_digest_tells_different_files_apart(changed: list) -> None:
 
 def test_content_digest_follows_extraction_when_a_path_repeats() -> None:
     """Extraction keeps a path's last entry, so the order of repeats matters."""
-    from omnigent.server.bundles import bundle_content_digest
+    from pantheon.server.bundles import bundle_content_digest
 
     v1, v2 = (b"name: a\n", 0o644), (b"name: b\n", 0o644)
     assert bundle_content_digest(
@@ -553,7 +553,7 @@ def test_content_digest_follows_extraction_when_a_path_repeats() -> None:
 
 
 def test_content_digest_is_none_for_an_unreadable_bundle() -> None:
-    from omnigent.server.bundles import bundle_content_digest, content_bundle_location
+    from pantheon.server.bundles import bundle_content_digest, content_bundle_location
 
     assert bundle_content_digest(b"not a tarball") is None
     # The location still names the bytes, so nothing is ever stored keyless.
@@ -564,7 +564,7 @@ def test_copy_agent_bundle_reports_a_missing_source_blob(tmp_path: Path) -> None
     root = tmp_path / "artifacts"
     artifacts = LocalArtifactStore(str(root))
 
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(PantheonError) as excinfo:
         copy_agent_bundle(
             artifacts, "30f9aa4d441e344d3eb273f8cc13e4a5/e70dc208", generate_agent_id()
         )
@@ -585,7 +585,7 @@ def test_agent_for_user_creates_no_row_when_the_bundle_is_missing(
         agent_id, "orion", f"{agent_id}/e70dc208", owner="alice@example.com"
     )
 
-    with pytest.raises(OmnigentError) as excinfo:
+    with pytest.raises(PantheonError) as excinfo:
         agent_for_user(agents, artifacts, source, "bob@example.com")
 
     assert excinfo.value.code == ErrorCode.SESSION_AGENT_MISSING
@@ -612,7 +612,7 @@ class _UncheckableArtifactStore(LocalArtifactStore):
 
 def _bind_orion(db_uri: str, root: str) -> tuple[SqlAlchemyAgentStore, bytes]:
     """Bind one upload through a healthy store; returns the agent store and bundle."""
-    from omnigent.server.bundles import uploaded_agent_for
+    from pantheon.server.bundles import uploaded_agent_for
 
     agents = SqlAlchemyAgentStore(db_uri)
     bundle = _make_bundle_bytes({"config.yaml": _MIN_CONFIG.format(name="orion")})
@@ -630,7 +630,7 @@ def _bind_orion(db_uri: str, root: str) -> tuple[SqlAlchemyAgentStore, bytes]:
 def test_uploaded_agent_rewrites_its_bundle_when_the_store_cannot_confirm_it(
     db_uri: str, tmp_path: Path
 ) -> None:
-    from omnigent.server.bundles import uploaded_agent_for
+    from pantheon.server.bundles import uploaded_agent_for
 
     root = str(tmp_path / "artifacts")
     agents, bundle = _bind_orion(db_uri, root)
@@ -652,7 +652,7 @@ def test_uploaded_agent_rewrites_its_bundle_when_the_store_cannot_confirm_it(
 def test_uploaded_agent_reports_the_rewrite_failure_when_the_store_is_down(
     db_uri: str, tmp_path: Path
 ) -> None:
-    from omnigent.server.bundles import uploaded_agent_for
+    from pantheon.server.bundles import uploaded_agent_for
 
     root = str(tmp_path / "artifacts")
     agents, bundle = _bind_orion(db_uri, root)
@@ -681,8 +681,8 @@ def test_a_runner_that_predates_a_tool_group_gets_a_bundle_it_can_parse(
     Such a runner's parser refuses a group it doesn't know, before the session starts; it
     also has no space tools to offer, so the bundle it gets drops the key and keeps the rest.
     """
-    from omnigent.server.bundles import bundle_without_tool_groups
-    from omnigent.spec import parser as spec_parser
+    from pantheon.server.bundles import bundle_without_tool_groups
+    from pantheon.spec import parser as spec_parser
 
     config = _MIN_CONFIG.format(name="opted-out") + (
         "tool_groups:\n  spaces: false\n  browser: false\nguardrails:\n  policies: {}\n"
@@ -693,7 +693,7 @@ def test_a_runner_that_predates_a_tool_group_gets_a_bundle_it_can_parse(
     monkeypatch.setattr(
         spec_parser, "_TOOL_GROUP_NAMES", spec_parser._TOOL_GROUP_NAMES - {"spaces"}
     )
-    with pytest.raises(OmnigentError, match="unknown group"):
+    with pytest.raises(PantheonError, match="unknown group"):
         validate_agent_bundle(bundle)
 
     delivered = bundle_without_tool_groups(bundle, frozenset({"spaces"}))
@@ -712,8 +712,8 @@ def test_a_standalone_spec_file_drops_a_tool_group_an_older_runner_lacks(
     ``config.yaml``, while a YAML file elsewhere in the bundle is left as written."""
     import yaml
 
-    from omnigent.server.bundles import bundle_without_tool_groups
-    from omnigent.spec import parser as spec_parser
+    from pantheon.server.bundles import bundle_without_tool_groups
+    from pantheon.spec import parser as spec_parser
 
     spec_text = (
         "name: standalone\n"
@@ -740,7 +740,7 @@ def test_a_standalone_spec_file_drops_a_tool_group_an_older_runner_lacks(
 def test_a_sub_agents_config_drops_a_tool_group_an_older_runner_lacks() -> None:
     import yaml
 
-    from omnigent.server.bundles import bundle_without_tool_groups
+    from pantheon.server.bundles import bundle_without_tool_groups
 
     sub = _MIN_CONFIG.format(name="child") + "tool_groups:\n  spaces: false\n"
     bundle = _make_bundle_bytes(
@@ -755,7 +755,7 @@ def test_a_sub_agents_config_drops_a_tool_group_an_older_runner_lacks() -> None:
 
 
 def test_a_bundle_that_names_no_new_group_is_delivered_as_it_is() -> None:
-    from omnigent.server.bundles import bundle_without_tool_groups
+    from pantheon.server.bundles import bundle_without_tool_groups
 
     bundle = _make_bundle_bytes(
         {"config.yaml": _MIN_CONFIG.format(name="plain") + "tool_groups:\n  browser: false\n"}

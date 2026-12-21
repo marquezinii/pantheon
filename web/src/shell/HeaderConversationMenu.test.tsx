@@ -10,7 +10,7 @@ import type * as SessionsApiModule from "@/lib/sessionsApi";
 import type * as ScheduledTasksApiModule from "@/lib/scheduledTasksApi";
 import { deleteScheduledTask } from "@/lib/scheduledTasksApi";
 import type { ServerInfo } from "@/lib/capabilities";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { CapabilitiesProvider } from "@/lib/CapabilitiesContext";
 import { FALLBACK_SERVER_INFO } from "@/lib/capabilities";
 import { USER_SESSION_TITLE_MAX_CHARS } from "@/lib/sessionTitles";
@@ -175,7 +175,7 @@ it.each([false, true])("keeps a Factory role's project fixed on mobile=%s", (mob
   mocks.isMobile = mobile;
   mocks.factoryAvailable = true;
   renderMenu({
-    conversation: { ...CONVERSATION, labels: { "omnigent.project_identity_id": "reviewer-role" } },
+    conversation: { ...CONVERSATION, labels: { "pantheon.project_identity_id": "reviewer-role" } },
     currentProject: "Sprint 42",
   });
   openMenu();
@@ -188,7 +188,7 @@ it.each([false, true])("keeps a Factory role's project fixed on mobile=%s", (mob
 
 it("restores a labelled session's project action when Factory turns off live", () => {
   const overrides = {
-    conversation: { ...CONVERSATION, labels: { "omnigent.project_identity_id": "reviewer-role" } },
+    conversation: { ...CONVERSATION, labels: { "pantheon.project_identity_id": "reviewer-role" } },
     currentProject: "Sprint 42",
   };
   const client = new QueryClient();
@@ -205,7 +205,7 @@ it("restores a labelled session's project action when Factory turns off live", (
 });
 
 beforeEach(() => {
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
   mocks.isMobile = false;
   mocks.factoryAvailable = false;
   mocks.projects = [{ id: "project-1", name: "Sprint 42" }];
@@ -286,7 +286,7 @@ describe("HeaderConversationMenu", () => {
       fireEvent.click(screen.getByTestId("header-open-session-window"));
       expect(open).toHaveBeenCalledWith(
         "",
-        "omnigent-session-conv-1",
+        "pantheon-session-conv-1",
         "popup,width=960,height=820",
       );
       expect(popup.location.href).toBe("/c/conv-1?window=session");
@@ -946,7 +946,7 @@ describe("HeaderConversationMenu", () => {
     // menu, which reported them under these ids. An owner-managed session no
     // longer renders that menu, so this path has to carry the series forward.
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     mocks.isMobile = true;
     const onShare = vi.fn();
     const onAgentInfo = vi.fn();
@@ -973,7 +973,7 @@ describe("HeaderConversationMenu", () => {
 
   it("reports nothing for the desktop kebab, a different surface", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     renderMenu({ onShare: () => {} });
 
     openMenu();
@@ -983,7 +983,7 @@ describe("HeaderConversationMenu", () => {
 
   it("emits nothing when a disabled Share is selected", () => {
     const analytics = vi.fn();
-    setOmnigentHostConfig({ analytics });
+    setPantheonHostConfig({ analytics });
     mocks.isMobile = true;
     const onShare = vi.fn();
     renderMenu({ onShare, shareDisabled: true });
@@ -998,7 +998,7 @@ describe("HeaderConversationMenu", () => {
     renderMenu({
       conversation: {
         ...CONVERSATION,
-        labels: { "omnigent.pinned": "1700000000000" },
+        labels: { "pantheon.pinned": "1700000000000" },
       },
       shareDisabled: true,
       shareDisabledReason: "Sharing is unavailable from a local server.",
@@ -1019,7 +1019,7 @@ describe("HeaderConversationMenu desktop menu commands", () => {
 
   beforeEach(() => {
     Object.assign(window, {
-      omnigentDesktop: {
+      pantheonDesktop: {
         kind: "electron",
         onDesktopCommand: (callback: CommandListener) => {
           sendCommand = callback;
@@ -1032,7 +1032,7 @@ describe("HeaderConversationMenu desktop menu commands", () => {
 
   afterEach(() => {
     resetDesktopCommandsForTests();
-    Reflect.deleteProperty(window, "omnigentDesktop");
+    Reflect.deleteProperty(window, "pantheonDesktop");
   });
 
   it("pins the shown session from Session → Pin and reports its pinned state", async () => {
@@ -1188,7 +1188,7 @@ describe("automations started from this session", () => {
   });
 
   it("deletes the automation that runs from a session before the session", async () => {
-    renderWithInfo({}, { ...AGENT_SESSION, labels: { "omnigent.scheduled_task_source": "st_1" } });
+    renderWithInfo({}, { ...AGENT_SESSION, labels: { "pantheon.scheduled_task_source": "st_1" } });
     openMenu();
     fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
 

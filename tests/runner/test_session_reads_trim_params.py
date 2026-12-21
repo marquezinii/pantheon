@@ -17,17 +17,17 @@ from typing import Any
 
 import pytest
 
-from omnigent.runner import app as runner_app
-from omnigent.runner import subagent_work, tool_dispatch
-from omnigent.runner.identity import RUNNER_SLICE_KEY_ENV_VAR
-from omnigent.runner.native.orchestration import (
+from pantheon.runner import app as runner_app
+from pantheon.runner import subagent_work, tool_dispatch
+from pantheon.runner.identity import RUNNER_SLICE_KEY_ENV_VAR
+from pantheon.runner.native.orchestration import (
     _SESSION_METADATA_PARAMS,
     _claude_native_session_wants_rebuild,
     _fetch_native_launch_snapshot,
     _load_legacy_claude_launch_metadata,
     _session_payload_for_host_spawn_check,
 )
-from omnigent.runner.subagent_routing import (
+from pantheon.runner.subagent_routing import (
     SessionRoutingClass,
     forget_session_routing_class,
     remember_session_routing_class,

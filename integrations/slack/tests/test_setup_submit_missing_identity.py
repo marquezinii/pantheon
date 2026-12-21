@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from omnigent_slack.omnigent import OmnigentClientPool
-from omnigent_slack.setup import (
+from pantheon_slack.pantheon import PantheonClientPool
+from pantheon_slack.setup import (
     AGENT_ACTION,
     AGENT_BLOCK,
     HOST_ACTION,
@@ -22,9 +22,9 @@ from omnigent_slack.setup import (
     WORKSPACE_BLOCK,
     SetupFlow,
 )
-from omnigent_slack.store import SQLiteStore
+from pantheon_slack.store import SQLiteStore
 
-_SERVER = "http://omnigent.test"
+_SERVER = "http://pantheon.test"
 
 
 class FakeAck:
@@ -93,7 +93,7 @@ async def test_select_submit_missing_identity_surfaces_error(
 ) -> None:
     store = SQLiteStore(tmp_path / "store.sqlite3")
     await store.initialize()
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = SetupFlow(store=store, pool=pool, server_url=_SERVER, auth_manager=None)
     ack = FakeAck()
     client = FakeSetupClient()

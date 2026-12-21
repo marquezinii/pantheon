@@ -1,7 +1,7 @@
 """E2E: a mid-turn steer must steer the running Kimi turn, not queue behind it.
 
-Regression guard for kimi-native steering. Omnigent injects a steer into the
-Kimi TUI via :func:`omnigent.harnesses.kimi_native.bridge.inject_user_message`.
+Regression guard for kimi-native steering. Pantheon injects a steer into the
+Kimi TUI via :func:`pantheon.harnesses.kimi_native.bridge.inject_user_message`.
 An UNFIXED build commits it with ``Enter`` only; mid-turn, Kimi QUEUES a bare ``Enter``
 (shown as ``↑ to edit · ctrl-s to steer immediately``) and ignores it until the
 turn ends. The fix also sends ``Ctrl-S``, which flushes the draft into the
@@ -27,11 +27,11 @@ measured latency: an unfixed build re-queues and repaints inside the window
 (RED), a fixed build never queues (GREEN). It revalidates the turn is still in
 flight right before steering, and confirms the steer reached the model after.
 
-Opt in with ``OMNIGENT_E2E_KIMI=1``; needs the ``kimi`` CLI (>= 0.41.0, where
+Opt in with ``PANTHEON_E2E_KIMI=1``; needs the ``kimi`` CLI (>= 0.41.0, where
 ``Ctrl-S`` steers) and ``tmux``. Excluded from default ``pytest`` runs
 (``--ignore=tests/e2e``)::
 
-    OMNIGENT_E2E_KIMI=1 uv run --no-sync pytest \
+    PANTHEON_E2E_KIMI=1 uv run --no-sync pytest \
         tests/e2e/test_kimi_native_steering_e2e.py -v --timeout=600
 """
 
@@ -56,10 +56,10 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harness_startup_config import resolve_harness_path
-from omnigent.harnesses.kimi_native.bridge import write_tmux_target
-from omnigent.inner.executor import ExecutorError
-from omnigent.inner.kimi_native_executor import KimiNativeExecutor
+from pantheon.harness_startup_config import resolve_harness_path
+from pantheon.harnesses.kimi_native.bridge import write_tmux_target
+from pantheon.inner.executor import ExecutorError
+from pantheon.inner.kimi_native_executor import KimiNativeExecutor
 from tests.e2e.conftest import (
     configure_mock_llm,
     release_mock_gate,
@@ -85,8 +85,8 @@ def _tmux_available() -> bool:
 
 
 def _e2e_opt_in() -> bool:
-    """Sibling real-CLI convention: opt in with ``OMNIGENT_E2E_KIMI=1`` + tools present."""
-    if os.environ.get("OMNIGENT_E2E_KIMI") != "1":
+    """Sibling real-CLI convention: opt in with ``PANTHEON_E2E_KIMI=1`` + tools present."""
+    if os.environ.get("PANTHEON_E2E_KIMI") != "1":
         return False
     return _kimi_binary() is not None and _tmux_available()
 
@@ -124,10 +124,10 @@ pytestmark = [
     pytest.mark.skipif(
         not _e2e_opt_in(),
         reason=(
-            "Real-binary e2e: requires OMNIGENT_E2E_KIMI=1 plus the ``kimi`` (or "
-            "OMNIGENT_KIMI_PATH) binary and ``tmux`` on PATH. Install kimi via "
+            "Real-binary e2e: requires PANTHEON_E2E_KIMI=1 plus the ``kimi`` (or "
+            "PANTHEON_KIMI_PATH) binary and ``tmux`` on PATH. Install kimi via "
             "`curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash`, then re-run "
-            "with OMNIGENT_E2E_KIMI=1."
+            "with PANTHEON_E2E_KIMI=1."
         ),
     ),
 ]
@@ -441,7 +441,7 @@ def kimi_tui(
     """
     kimi_bin = _kimi_binary()
     if kimi_bin is None:
-        pytest.skip("kimi CLI (or OMNIGENT_KIMI_PATH) is required for the kimi-native steer repro")
+        pytest.skip("kimi CLI (or PANTHEON_KIMI_PATH) is required for the kimi-native steer repro")
     if not _tmux_available():
         pytest.skip("tmux is required for the kimi-native steer repro")
     if mock_llm_server_url is None:
@@ -684,7 +684,7 @@ def test_midturn_steer_is_applied_not_queued(
             "Mid-turn steer was QUEUED, not applied to the running turn: Kimi's queue-pane "
             f"affordance {_QUEUE_AFFORDANCE!r} reappeared for kimi {version_str} within the "
             f"{absence_window:.1f}s absence window (measured calibration repaint latency "
-            f"{repaint_latency:.2f}s). Omnigent committed the steer with Enter and never sent "
+            f"{repaint_latency:.2f}s). Pantheon committed the steer with Enter and never sent "
             f"the CLI's Ctrl-S steer key.\nPane:\n{last_pane}"
         )
         # Absence is only trustworthy if we actually saw the pane throughout the window.

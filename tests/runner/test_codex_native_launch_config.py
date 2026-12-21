@@ -1,4 +1,4 @@
-"""Tests for ``_codex_native_launch_config`` in ``omnigent/runner/app.py``.
+"""Tests for ``_codex_native_launch_config`` in ``pantheon/runner/app.py``.
 
 The runner fetches a session snapshot over HTTP and validates it before
 launching a runner-owned Codex terminal. Each malformed field is meant to
@@ -17,15 +17,15 @@ from typing import Any
 import httpx
 import pytest
 
-import omnigent.runner.native.orchestration as _orchestration
-from omnigent import debug_logging
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.runner.app import _codex_native_launch_config
-from omnigent.runner.session_init_protocol import (
+import pantheon.runner.native.orchestration as _orchestration
+from pantheon import debug_logging
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.runner.app import _codex_native_launch_config
+from pantheon.runner.session_init_protocol import (
     RunnerSessionInitSnapshot,
     parse_runner_session_init_envelope,
 )
-from omnigent.util import http_retry
+from pantheon.util import http_retry
 
 _UPSTREAM_CANCELLED_BODY = {"error": {"code": "upstream_cancelled"}}
 
@@ -138,8 +138,8 @@ async def _run(client: _Client | None, session_id: str = "conv_1") -> Any:
 @pytest.mark.parametrize("harness", ["claude-native", "codex-native"])
 @pytest.mark.parametrize("forbidden", [False, True])
 async def test_role_relaunch_checks_the_persisted_mode(harness: str, forbidden: bool) -> None:
-    from omnigent.factory.role_launch import role_permission_args
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.factory.role_launch import role_permission_args
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
     args = ["--plugin-dir", "/tmp/plugin"] if forbidden else None
     client = _Client(
@@ -158,7 +158,7 @@ async def test_role_relaunch_checks_the_persisted_mode(harness: str, forbidden: 
         else _codex_native_launch_config
     )
     if forbidden:
-        with pytest.raises(OmnigentError, match="launch args"):
+        with pytest.raises(PantheonError, match="launch args"):
             await loader(server_client=client, session_id="role-session")
     else:
         config = await loader(server_client=client, session_id="role-session")
@@ -192,9 +192,9 @@ async def test_missing_client_raises() -> None:
 
 @pytest.mark.asyncio
 async def test_http_error_raises() -> None:
-    """A persistent transport error fetching the snapshot surfaces as an OmnigentError."""
+    """A persistent transport error fetching the snapshot surfaces as an PantheonError."""
     client = _Client(raise_exc=httpx.ConnectError("boom"))
-    with pytest.raises(OmnigentError, match="Could not fetch Codex launch config"):
+    with pytest.raises(PantheonError, match="Could not fetch Codex launch config"):
         await _run(client)
 
 
@@ -210,7 +210,7 @@ async def test_non_200_raises() -> None:
 async def test_invalid_json_raises() -> None:
     """A body that does not parse as JSON is rejected."""
     client = _Client(_Resp(200, None, json_raises=True))
-    with pytest.raises(OmnigentError, match="invalid JSON"):
+    with pytest.raises(PantheonError, match="invalid JSON"):
         await _run(client)
 
 
@@ -218,7 +218,7 @@ async def test_invalid_json_raises() -> None:
 async def test_non_dict_snapshot_raises() -> None:
     """A JSON array (not an object) is not a valid session snapshot."""
     client = _Client(_Resp(200, ["not", "a", "dict"]))
-    with pytest.raises(OmnigentError, match="not a JSON object"):
+    with pytest.raises(PantheonError, match="not a JSON object"):
         await _run(client)
 
 
@@ -325,11 +325,11 @@ async def test_happy_path_parses_full_config(
         "harness_override": "auto",
         "cost_control_mode_override": "on",
         "labels": {
-            "omnigent.fork.source_id": "conv_source",
-            "omnigent.fork.source_external_session_id": "thread_src",
-            "omnigent.fork.carry_history": "1",
-            "omnigent.codex_native.bypass_sandbox": "1",
-            "omnigent.codex_native.collaboration_mode": "plan",
+            "pantheon.fork.source_id": "conv_source",
+            "pantheon.fork.source_external_session_id": "thread_src",
+            "pantheon.fork.carry_history": "1",
+            "pantheon.codex_native.bypass_sandbox": "1",
+            "pantheon.codex_native.collaboration_mode": "plan",
         },
     }
     client = _Client(_Resp(200, snapshot))
@@ -356,13 +356,13 @@ async def test_happy_path_parses_full_config(
     assert cfg.workspace.name == "repo", (
         f"Workspace path should resolve from snapshot, got {cfg.workspace}."
     )
-    from omnigent.factory.role_launch import role_permission_args
-    from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+    from pantheon.factory.role_launch import role_permission_args
+    from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
 
     snapshot["labels"][PROJECT_IDENTITY_LABEL_KEY] = "reviewer"
     snapshot["terminal_launch_args"] = role_permission_args("codex-native", None)
     envelope = parse_runner_session_init_envelope(_init_payload(snapshot))
-    with pytest.raises(OmnigentError, match="label that skips approval"):
+    with pytest.raises(PantheonError, match="label that skips approval"):
         await _codex_native_launch_config(
             session_id="conv_1",
             server_client=_Client(_Resp(200, snapshot)),
@@ -459,9 +459,9 @@ async def test_envelope_preserves_launch_config_validation() -> None:
     [
         None,  # no labels at all
         {},  # labels present but no bypass key
-        {"omnigent.codex_native.bypass_sandbox": "0"},  # explicit off
-        {"omnigent.codex_native.bypass_sandbox": "true"},  # only "1" arms it
-        {"omnigent.codex_native.bypass_sandbox": ""},  # empty string
+        {"pantheon.codex_native.bypass_sandbox": "0"},  # explicit off
+        {"pantheon.codex_native.bypass_sandbox": "true"},  # only "1" arms it
+        {"pantheon.codex_native.bypass_sandbox": ""},  # empty string
     ],
 )
 async def test_bypass_sandbox_defaults_off_unless_label_is_one(
@@ -517,7 +517,7 @@ async def test_persistent_transient_failure_raises_after_attempt_cap(
 ) -> None:
     """A read timeout on every attempt exhausts the bounded retries and fails loud."""
     client = _SequenceClient([httpx.ReadTimeout("slow")] * 3)
-    with pytest.raises(OmnigentError, match="Could not fetch Codex launch config"):
+    with pytest.raises(PantheonError, match="Could not fetch Codex launch config"):
         await _codex_native_launch_config(session_id="conv_1", server_client=client)
     assert client.calls == 3, "Should attempt exactly the configured cap, then fail."
     assert retry_sleeps == [pytest.approx(0.5), pytest.approx(1.0)], (
@@ -660,10 +660,10 @@ async def test_server_side_launch_config_failure_is_server_blocking(
     impact; the debug-log sink reads both off the raised exception.
     """
     client = _SequenceClient(actions)
-    with pytest.raises(OmnigentError) as info:
+    with pytest.raises(PantheonError) as info:
         await _codex_native_launch_config(session_id="conv_1", server_client=client)
     record = logging.LogRecord(
-        "omnigent.runner",
+        "pantheon.runner",
         logging.ERROR,
         __file__,
         0,
@@ -685,7 +685,7 @@ async def test_client_side_launch_config_failure_stays_unattributed() -> None:
     client = _SequenceClient([_Resp(404, None)])
     with pytest.raises(RuntimeError) as info:
         await _codex_native_launch_config(session_id="conv_1", server_client=client)
-    assert not isinstance(info.value, OmnigentError)
+    assert not isinstance(info.value, PantheonError)
 
 
 @pytest.mark.asyncio
@@ -763,7 +763,7 @@ async def test_rate_limit_wait_is_shared_across_5xx_retries(retry_sleeps: list[f
         + [limited, limited, limited, _Resp(200, {"workspace": "/tmp/repo"})]
     )
 
-    with pytest.raises(OmnigentError, match="rate limited by the server") as info:
+    with pytest.raises(PantheonError, match="rate limited by the server") as info:
         await _codex_native_launch_config(session_id="conv_1", server_client=client)
 
     assert info.value.code == ErrorCode.RATE_LIMITED
@@ -790,7 +790,7 @@ async def test_rate_limit_past_the_wait_is_named(
 ) -> None:
     client = _Client(_Resp(429, None, headers=headers))
 
-    with pytest.raises(OmnigentError, match="rate limited by the server") as info:
+    with pytest.raises(PantheonError, match="rate limited by the server") as info:
         await _codex_native_launch_config(session_id="conv_1", server_client=client)
 
     assert info.value.code == ErrorCode.RATE_LIMITED

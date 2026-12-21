@@ -14,7 +14,7 @@ export interface SessionDraft extends ComposerDraft {
 type StoredDraft =
   string | (ComposerDraft & { mentions?: TaggedMentions; reviewComments?: Comment[] });
 
-const SESSION_DRAFTS_KEY = "omnigent.sessionDrafts";
+const SESSION_DRAFTS_KEY = "pantheon.sessionDrafts";
 const listeners = new Set<() => void>();
 const retiredDraftIds = new Set<string>();
 // How many times this tab has written each id's draft, emptied ones included.

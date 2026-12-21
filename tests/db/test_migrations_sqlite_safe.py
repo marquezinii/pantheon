@@ -1,6 +1,6 @@
 """Guard that every Alembic migration is SQLite-compatible.
 
-Omnigent runs the same migration chain against Postgres/Lakebase (the
+Pantheon runs the same migration chain against Postgres/Lakebase (the
 server) and a local SQLite ``chat.db`` (the machine-global default). SQLite's
 ``ALTER TABLE`` is far more limited than Postgres': it cannot ``DROP COLUMN``
 (before SQLite 3.35), ``ALTER COLUMN``, or add/drop most constraints. Alembic's
@@ -31,7 +31,7 @@ import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 
-import omnigent.db
+import pantheon.db
 
 # DDL ops that SQLite's native ALTER TABLE cannot perform — they MUST be issued
 # through ``op.batch_alter_table`` (table recreate). Index ops
@@ -49,7 +49,7 @@ _SQLITE_UNSAFE_OPS = frozenset(
     }
 )
 
-_VERSIONS_DIR = Path(omnigent.db.__file__).parent / "migrations" / "versions"
+_VERSIONS_DIR = Path(pantheon.db.__file__).parent / "migrations" / "versions"
 
 
 def _raw_unsafe_op_calls(source: str) -> list[tuple[str, int]]:
@@ -134,7 +134,7 @@ def test_full_migration_chain_round_trips_on_sqlite() -> None:
         # so the test owns its invocation rather than reaching into the
         # production engine helper.
         config.set_main_option(
-            "script_location", str(Path(omnigent.db.__file__).parent / "migrations")
+            "script_location", str(Path(pantheon.db.__file__).parent / "migrations")
         )
         config.set_main_option("sqlalchemy.url", uri)
 
@@ -210,7 +210,7 @@ def test_work_after_a_part_way_commit_persists_under_alembics_own_connection(
     """
     scripts = tmp_path / "migrations"
     (scripts / "versions").mkdir(parents=True)
-    shutil.copy(Path(omnigent.db.__file__).parent / "migrations" / "env.py", scripts)
+    shutil.copy(Path(pantheon.db.__file__).parent / "migrations" / "env.py", scripts)
     (scripts / "versions" / "a1_part_way.py").write_text(textwrap.dedent(_PART_WAY_MIGRATION))
     (scripts / "versions" / "b2_failing.py").write_text(textwrap.dedent(_FAILING_MIGRATION))
     uri = f"sqlite:///{tmp_path / 'part_way.db'}"

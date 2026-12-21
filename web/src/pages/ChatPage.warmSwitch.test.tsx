@@ -20,7 +20,7 @@ import {
   reactRouterRouting,
   RoutingProvider,
   useRebasePath,
-  type OmnigentLinkProps,
+  type PantheonLinkProps,
   type RoutingApi,
 } from "@/lib/routing";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -179,7 +179,7 @@ function SubagentRevealProbe() {
   );
 }
 
-const CancelingHostLink = forwardRef<HTMLAnchorElement, OmnigentLinkProps>(
+const CancelingHostLink = forwardRef<HTMLAnchorElement, PantheonLinkProps>(
   function CancelingHostLink({ onClick, ...props }, ref) {
     const BaseLink = reactRouterRouting.Link;
     return (
@@ -337,7 +337,7 @@ function headerSnapshot() {
         ?.getAttribute("data-header-menu-target") ?? null,
     transcript: transcriptNode()?.textContent ?? "",
     railState: rail?.getAttribute("data-state") ?? null,
-    railWidth: rail?.style.getPropertyValue("--omnigent-reserved-width") ?? null,
+    railWidth: rail?.style.getPropertyValue("--pantheon-reserved-width") ?? null,
     railResizeDisabled:
       rail?.querySelector('[aria-label="Resize panel"]')?.getAttribute("aria-disabled") ?? null,
   };
@@ -473,7 +473,7 @@ describe("ChatPage warm switch", () => {
           const session = {
             ...qc.getQueryData<Session>(["session", id])!,
             harness: id === "conv_b" ? harness : "claude-sdk",
-            labels: id === "conv_b" ? { "omnigent.wrapper": wrapper } : {},
+            labels: id === "conv_b" ? { "pantheon.wrapper": wrapper } : {},
             hostId: "host_example",
             workspace: "/workspace/example",
           };
@@ -569,7 +569,7 @@ describe("ChatPage warm switch", () => {
   it.each([false, true])(
     "uses the host routing prefix for the real sidebar and chat (canceled: %s)",
     async (canceled) => {
-      const basename = "/ml/omnigent-embed";
+      const basename = "/ml/pantheon-embed";
       const rows = sessionRowsPage([conversation("conv_a"), conversation("conv_b")]);
       stubSidebarFetch(rows);
       const routing = basenamedRouting(
@@ -742,7 +742,7 @@ describe("ChatPage warm switch", () => {
 
   it.each([
     ["takes input", {}, true],
-    ["is a Claude Code sub-agent", { "omnigent.wrapper": "claude-code-native-ui-subagent" }, false],
+    ["is a Claude Code sub-agent", { "pantheon.wrapper": "claude-code-native-ui-subagent" }, false],
   ])(
     "offers no answer to a returning sub-agent's approval until its session loads, then answers if it %s",
     async (_case, labels, answersOnceLoaded) => {
@@ -1500,7 +1500,7 @@ describe("ChatPage warm switch", () => {
     );
     useChatStore.setState({ setCodexApprovalMode: setPermission, setCodexPlanMode: setPlan });
     renderWarmComposer({
-      session: { harness: "codex-native", labels: { "omnigent.wrapper": "codex-native-ui" } },
+      session: { harness: "codex-native", labels: { "pantheon.wrapper": "codex-native-ui" } },
     });
     fireEvent.keyDown(screen.getByRole("button", { name: "Add" }), { key: "ArrowDown" });
     fireEvent.click(screen.getByTestId("composer-plan-action"));
@@ -1680,7 +1680,7 @@ describe("warm switch panel mask", () => {
     });
     writeSessionWorkspaceState("conv_b", { open: true });
     const browserSetActive = vi.fn().mockResolvedValue({ ok: true });
-    vi.stubGlobal("omnigentDesktop", {
+    vi.stubGlobal("pantheonDesktop", {
       kind: "electron",
       browserSetActive,
       browserOpenOrNavigate: vi.fn(),
@@ -1701,7 +1701,7 @@ describe("warm switch panel mask", () => {
 
   it("suppresses the native browser view while masked and restores it after", async () => {
     const browserSetSuppressed = vi.fn().mockResolvedValue({ ok: true });
-    vi.stubGlobal("omnigentDesktop", { browserSetSuppressed });
+    vi.stubGlobal("pantheonDesktop", { browserSetSuppressed });
     await renderOpenPanels();
     // The shell's mount resync already pushed the resting state; watch the mask
     // window in isolation.
@@ -1796,7 +1796,7 @@ describe("warm switch main column with the tabs sidebar", () => {
           const session = client.getQueryData<Session>(["session", id])!;
           client.setQueryData(["session", id], {
             ...session,
-            labels: { "omnigent.ui": "terminal" },
+            labels: { "pantheon.ui": "terminal" },
           });
         }
       },

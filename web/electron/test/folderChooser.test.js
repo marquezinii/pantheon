@@ -26,8 +26,8 @@ function setup(result = { canceled: false, filePaths: ["/Users/me/app"] }) {
   });
   const event = (trusted = true, id = 1) => ({ trusted, sender: { id } });
   const choose = (defaultPath, from = event()) =>
-    handlers.get("omnigent:choose-directory")(from, defaultPath);
-  const dropped = (path, from = event()) => handlers.get("omnigent:dropped-file-path")(from, path);
+    handlers.get("pantheon:choose-directory")(from, defaultPath);
+  const dropped = (path, from = event()) => handlers.get("pantheon:dropped-file-path")(from, path);
   const finish = (value) => pending.splice(0).forEach((resolve) => resolve(value));
   return { dialogs, choose, dropped, event, finish };
 }

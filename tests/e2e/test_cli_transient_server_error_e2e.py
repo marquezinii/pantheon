@@ -1,13 +1,13 @@
 """E2E: a 502, 503, 504 or dropped connection is reported as a transient failure, not a crash.
 
 The tests run a real server (``isolated_local_server``) behind an in-test HTTP proxy and
-the real ``omnigent`` CLI, entered through ``main()`` as the console script does. The
+the real ``pantheon`` CLI, entered through ``main()`` as the console script does. The
 proxy fails every ``/v1/`` request the CLI sends: it answers with a gateway or
 availability status, or resets the connection without answering.
 
 That is the server, or a gateway in front of it, failing for a moment. Each command must
 say so and exit with the retryable code. It must not write a crash report, show an issue
-link or a traceback, or tell the user to stop their hosts with ``omnigent stop``.
+link or a traceback, or tell the user to stop their hosts with ``pantheon stop``.
 
 Run with::
 
@@ -117,7 +117,7 @@ class _FailingProxy:
 
 
 def _seed_claude_chat(home: Path) -> None:
-    """Write one Claude Code transcript under *home* for ``omnigent import`` to find."""
+    """Write one Claude Code transcript under *home* for ``pantheon import`` to find."""
     project = home / ".claude" / "projects" / "-repo"
     project.mkdir(parents=True, exist_ok=True)
     rows = [
@@ -141,10 +141,10 @@ def _seed_claude_chat(home: Path) -> None:
 
 
 def _run_cli(home: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    """Run ``omnigent <args>`` headlessly through ``main()``, with CLI state under *home*."""
+    """Run ``pantheon <args>`` headlessly through ``main()``, with CLI state under *home*."""
     home.mkdir(parents=True, exist_ok=True)
     return subprocess.run(
-        [sys.executable, "-c", "from omnigent.cli import main\n\nmain()\n", *args],
+        [sys.executable, "-c", "from pantheon.cli import main\n\nmain()\n", *args],
         env=isolated_process_env(home, {"TERM": "dumb", "COLUMNS": "200"}, None),
         cwd=home,
         stdin=subprocess.DEVNULL,
@@ -190,10 +190,10 @@ def test_cli_reports_a_transient_server_failure_without_crashing(
     assert proxy.failed, f"the CLI sent no /v1/ request; output:\n{output}"
 
     failures = []
-    crash_reports = sorted((home / ".omnigent" / "crashes").glob("crash-*"))
+    crash_reports = sorted((home / ".pantheon" / "crashes").glob("crash-*"))
     if crash_reports or "File an issue" in output or "Traceback" in output:
         failures.append(f"the failure was reported as a crash (crash reports: {crash_reports})")
-    if "omnigent stop" in output:
+    if "pantheon stop" in output:
         failures.append("the failure was blamed on stale host processes")
     if fault == "reset":
         if "reach" not in output.lower():

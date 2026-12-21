@@ -117,5 +117,5 @@ export function formatRowReadAhead(record: {
   /** How many of the row's files and patch reads it sent; the rest were cached and fresh. */
   reads: number;
 }): string {
-  return `[omnigent] pull request row read ahead trigger=${record.trigger} outcome=${record.outcome} reads=${record.reads}`;
+  return `[pantheon] pull request row read ahead trigger=${record.trigger} outcome=${record.outcome} reads=${record.reads}`;
 }

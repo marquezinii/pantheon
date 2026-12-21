@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 from filelock import FileLock
 
-from omnigent.runner import pr_observer
-from omnigent.runner.pr_observer import _shell_segments, extract_prs, observe_hook
-from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+from pantheon.runner import pr_observer
+from pantheon.runner.pr_observer import _shell_segments, extract_prs, observe_hook
+from pantheon.runner.session_prs import PullRequestRef, SessionPrRegistry
 from tests.budgets import budget
 
 A = "https://github.com/example/one/pull/42"
@@ -473,7 +473,7 @@ def test_mcp_review_state_changes_still_attach_prs(name: str, event: str) -> Non
 def test_reads_and_comments_do_not_refresh_existing_associations(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     store = SessionPrRegistry("conv_ignored")
     store.record([PullRequestRef.from_url(A)], relationship="created", source="test", timestamp=10)
     original = store.list()
@@ -696,7 +696,7 @@ def test_concurrent_writers_preserve_all_prs(
 ) -> None:
     # Allow serialized durable writes to finish even on a busy CI filesystem.
     monkeypatch.setattr(
-        "omnigent.runner.session_prs.FileLock",
+        "pantheon.runner.session_prs.FileLock",
         lambda path, **_kwargs: FileLock(path, timeout=budget(10)),
     )
 
@@ -725,8 +725,8 @@ def test_corruption_is_not_overwritten(tmp_path: Path) -> None:
     assert store.path.read_text() == "broken"
 
 
-def test_hook_uses_bound_omnigent_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+def test_hook_uses_bound_pantheon_session(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     observe_hook(
         "conv_owned",
         {
@@ -925,7 +925,7 @@ def test_heredoc_operator_reads_a_bounded_window(monkeypatch: pytest.MonkeyPatch
 def test_auth_switch_before_creating_two_prs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tool_name: str, structured: bool
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     for index, url in enumerate((A, B)):
         push = "git push -u origin topic && " if index else ""
         command = (
@@ -1184,7 +1184,7 @@ def test_mcp_structured_identity_and_url_fallback(
 def test_mcp_update_recovers_missed_pr_without_duplicates(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, already_created: bool
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     registry = SessionPrRegistry("conv_recovery")
     if already_created:
         registry.record([PullRequestRef.from_url(A)], relationship="created", source="test")
@@ -1216,9 +1216,9 @@ def test_mcp_update_recovers_missed_pr_without_duplicates(
 
 @pytest.mark.parametrize("failed", [False, True])
 async def test_runner_shell_dispatch_records_only_success(tmp_path, monkeypatch, failed) -> None:
-    from omnigent.runner import tool_dispatch
+    from pantheon.runner import tool_dispatch
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     output = A + ("\n[exit code: 1]" if failed else "\n")
 
     async def shell(*_args, **_kwargs):
@@ -2150,7 +2150,7 @@ def test_shell_calls_infer_the_pr_of_each_checkout_they_ran_git_in(
     result: dict[str, str],
     checkouts: list[str],
 ) -> None:
-    from omnigent.runner import pr_resource
+    from pantheon.runner import pr_resource
 
     inferred: list[tuple[str, str]] = []
     # Records requests only; pr_resource's own tests cover what inference does with them.

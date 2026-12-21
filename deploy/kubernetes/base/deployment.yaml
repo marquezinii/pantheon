@@ -1,30 +1,30 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: omnigent
+  name: pantheon
   labels:
-    app: omnigent
+    app: pantheon
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: omnigent
+      app: pantheon
   template:
     metadata:
       labels:
-        app: omnigent
+        app: pantheon
     spec:
       containers:
-        - name: omnigent
-          image: ghcr.io/omnigent-ai/omnigent-server:latest
+        - name: pantheon
+          image: ghcr.io/marquezinii/pantheon-server:latest
           ports:
             - containerPort: 8000
               name: http
           envFrom:
             - configMapRef:
-                name: omnigent-config
+                name: pantheon-config
             - secretRef:
-                name: omnigent-secrets
+                name: pantheon-secrets
           volumeMounts:
             - name: artifacts
               mountPath: /data/artifacts
@@ -52,4 +52,4 @@ spec:
       volumes:
         - name: artifacts
           persistentVolumeClaim:
-            claimName: omnigent-artifacts
+            claimName: pantheon-artifacts

@@ -66,7 +66,7 @@ _TABS_CODE_MARKERS = (
     "Workspace history",
     "Open an app in this tab",
 )
-_PINNED_PAGES_KEY = "omnigent:pinned-workspace-tabs"
+_PINNED_PAGES_KEY = "pantheon:pinned-workspace-tabs"
 _FILE = "tabs_sidebar_notes.py"
 _EDIT = "# saved from the tabs sidebar"
 _PR_TITLE = "Add the GitHub tab"
@@ -740,8 +740,8 @@ def git_session_on_host(
     _commit(repository, "feature_first.txt", "Add the first feature file")
     _commit(repository, "feature_last.txt", "Add the last feature file", extra_lines=5)
     server_env = {
-        "OMNIGENT_FEATURES": "workspace_api_server_access",
-        "OMNIGENT_WEB_UI_DIST": str(_BUILD_OUTPUT),
+        "PANTHEON_FEATURES": "workspace_api_server_access",
+        "PANTHEON_WEB_UI_DIST": str(_BUILD_OUTPUT),
     }
     with (
         server_runner(tmp_path / "stack", server_env=server_env) as stack,
@@ -953,7 +953,7 @@ def _list_big_folder_to_its_end(page: Page, base_url: str, session_id: str, big:
     # Listed over REST, whose endpoint answers 1,000 entries a page; the workspace API's host
     # may list a whole folder in one page.
     page.route(
-        "**/workspace/omnigent.api.workspace.v1alpha1.WorkspaceService/ListDirectory",
+        "**/workspace/pantheon.api.workspace.v1alpha1.WorkspaceService/ListDirectory",
         lambda route: route.fulfill(
             status=404,
             content_type="application/json",

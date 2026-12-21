@@ -32,7 +32,7 @@ function installShell(
   },
 ) {
   shellTake.mockReset().mockResolvedValueOnce(runner).mockResolvedValue(null);
-  (window as unknown as Record<string, unknown>).omnigentDesktop = {
+  (window as unknown as Record<string, unknown>).pantheonDesktop = {
     kind: "electron",
     takeOnboardingRunner: () => shellTake(),
     getHostIdentity: () => Promise.resolve(identity),
@@ -107,7 +107,7 @@ beforeEach(() => {
   window.localStorage.clear();
   clearImportReviewRequest();
   resetOnboardingRunnerForTests();
-  delete (window as unknown as Record<string, unknown>).omnigentDesktop;
+  delete (window as unknown as Record<string, unknown>).pantheonDesktop;
 });
 
 afterEach(cleanup);
@@ -322,7 +322,7 @@ describe("ImportReviewGate", () => {
   );
 
   it("skips an onboarding host this device already reviewed", async () => {
-    window.localStorage.setItem("omnigent:imports-reviewed:laptop", "x");
+    window.localStorage.setItem("pantheon:imports-reviewed:laptop", "x");
     installShell("local");
     serve([host("laptop")], { laptop: ["from-laptop"] });
     renderWithClient(<ImportReviewGate />);
@@ -342,7 +342,7 @@ describe("ImportReviewGate", () => {
 
     await waitFor(() => expect(screen.queryByText(TITLE)).toBeNull());
     await expectStaysClosed();
-    expect(window.localStorage.getItem("omnigent:imports-reviewed:laptop")).not.toBeNull();
+    expect(window.localStorage.getItem("pantheon:imports-reviewed:laptop")).not.toBeNull();
     expect(skillRequestsFor("box")).toHaveLength(0);
 
     reload();
@@ -421,7 +421,7 @@ describe("ImportReviewGate with a requested host", () => {
   });
 
   it("shows a reviewed target and clears the request on dismiss", async () => {
-    window.localStorage.setItem("omnigent:imports-reviewed:target", "x");
+    window.localStorage.setItem("pantheon:imports-reviewed:target", "x");
     serve([host("target"), host("other")], { target: ["t"], other: ["o"] });
     requestImportReview({ hostId: "target" });
     renderWithClient(<ImportReviewGate />);

@@ -10,8 +10,8 @@ from playwright.sync_api import Page, expect
 
 from tests.e2e_ui.conftest import seed_committed_turn
 
-_CHILD_TITLE = "Research Omnigent public positioning"
-_CHILD_REPLY = "Omnigent supports CLI, desktop, mobile, and web workflows."
+_CHILD_TITLE = "Research Pantheon public positioning"
+_CHILD_REPLY = "Pantheon supports CLI, desktop, mobile, and web workflows."
 
 
 @pytest.mark.min_server_version("0.17.0")
@@ -29,7 +29,7 @@ def test_subagent_notices_open_child_chat(
     )
     seed_committed_turn(
         parent_id,
-        prompt="Research Omnigent's public positioning.",
+        prompt="Research Pantheon's public positioning.",
         reply="I'll delegate the public research to a sub-agent.",
     )
     page.goto(f"{base_url}/c/{parent_id}")

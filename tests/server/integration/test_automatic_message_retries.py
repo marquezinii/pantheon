@@ -10,13 +10,13 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.entities.scheduled_task import ScheduledRunLogContext
-from omnigent.runner import create_runner_app, journal_tools, pending_approvals, subagent_work
-from omnigent.runner.transports.ws_tunnel.frames import HelloFrame
-from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
-from omnigent.scheduled_context import scheduled_run_scope
-from omnigent.server.scheduled import fire
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.entities.scheduled_task import ScheduledRunLogContext
+from pantheon.runner import create_runner_app, journal_tools, pending_approvals, subagent_work
+from pantheon.runner.transports.ws_tunnel.frames import HelloFrame
+from pantheon.runtime.harnesses.process_manager import HarnessProcessManager
+from pantheon.scheduled_context import scheduled_run_scope
+from pantheon.server.scheduled import fire
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.runner.test_routing import _FakeWebSocket
 from tests.server.helpers import create_test_agent
 
@@ -177,7 +177,7 @@ async def test_automatic_input_retry_after_save_is_one_message(
                 else:
                     assert len(receiver.state.session_message_buffers[session_id]) == 1
         finally:
-            from omnigent.server.routes import sessions
+            from pantheon.server.routes import sessions
 
             for handle in list(sessions._runner_relay_tasks.values()):
                 handle.task.cancel()
@@ -202,12 +202,12 @@ async def test_native_retry_after_mirroring_does_not_bypass_terminal_request_pol
     """A recreated pending entry must not bypass the next terminal prompt's policy."""
     import contextlib
 
-    from omnigent import runtime
-    from omnigent.runtime import pending_inputs
-    from omnigent.server.app import create_app
-    from omnigent.server.routes import sessions
-    from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
-    from omnigent.terminals.registry import TerminalRegistry
+    from pantheon import runtime
+    from pantheon.runtime import pending_inputs
+    from pantheon.server.app import create_app
+    from pantheon.server.routes import sessions
+    from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+    from pantheon.terminals.registry import TerminalRegistry
     from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient
     from tests.runner.helpers import make_test_terminal_instance
 
@@ -228,7 +228,7 @@ async def test_native_retry_after_mirroring_does_not_bypass_terminal_request_pol
         agent = await create_test_agent(client)
         created = await client.post(
             "/v1/sessions",
-            json={"agent_id": agent["id"], "labels": {"omnigent.wrapper": "kiro-native-ui"}},
+            json={"agent_id": agent["id"], "labels": {"pantheon.wrapper": "kiro-native-ui"}},
         )
         assert created.status_code == 201, created.text
         session_id = created.json()["id"]
@@ -317,7 +317,7 @@ async def test_native_retry_after_mirroring_does_not_bypass_terminal_request_pol
                 json={
                     "name": "deny_terminal_request",
                     "type": "python",
-                    "handler": "omnigent.policies.builtins.cel.cel_policy",
+                    "handler": "pantheon.policies.builtins.cel.cel_policy",
                     "factory_params": {
                         "expression": '{"result": "DENY", "reason": "Terminal request checked"}',
                     },

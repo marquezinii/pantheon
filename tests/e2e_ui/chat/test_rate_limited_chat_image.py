@@ -17,7 +17,7 @@ import httpx
 import pytest
 from playwright.sync_api import Page, Route
 
-from omnigent.entities import MessageData, NewConversationItem
+from pantheon.entities import MessageData, NewConversationItem
 from tests.e2e_ui.conftest import seed_committed_items
 
 _IMAGE = Path(__file__).resolve().parents[2] / "resources" / "test_image.png"

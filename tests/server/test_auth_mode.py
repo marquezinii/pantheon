@@ -1,6 +1,6 @@
-"""Tests for :func:`omnigent.server.auth.auth_mode` and the session cookie name.
+"""Tests for :func:`pantheon.server.auth.auth_mode` and the session cookie name.
 
-Both feed the ``auth`` block of ``/.well-known/omnigent.json``, which native
+Both feed the ``auth`` block of ``/.well-known/pantheon.json``, which native
 clients read before loading anything to decide how to sign in.
 """
 
@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from starlette.requests import HTTPConnection
 
-from omnigent.server.accounts_config import AccountsConfig
-from omnigent.server.auth import AuthProvider, UnifiedAuthProvider, auth_mode
-from omnigent.server.oidc import OIDCConfig
+from pantheon.server.accounts_config import AccountsConfig
+from pantheon.server.auth import AuthProvider, UnifiedAuthProvider, auth_mode
+from pantheon.server.oidc import OIDCConfig
 
 
 def _oidc_config(redirect_uri: str) -> OIDCConfig:

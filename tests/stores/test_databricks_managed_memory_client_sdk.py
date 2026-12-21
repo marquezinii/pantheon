@@ -19,7 +19,7 @@ from databricks.sdk.service.agentkit import (
     ManagedMemoryStore,
 )
 
-from omnigent.stores.memory_store.databricks_client import (
+from pantheon.stores.memory_store.databricks_client import (
     DatabricksManagedMemoryClient,
 )
 
@@ -361,7 +361,7 @@ def test_real_sdk_preserves_canonical_http_shapes_and_encodes_resource_ids(
         "description": "Response style",
     }
     assert all(request["authorization"] == "Bearer token-1" for request in requests)
-    assert all("omnigent/" in str(request["user_agent"]) for request in requests)
+    assert all("pantheon/" in str(request["user_agent"]) for request in requests)
     assert all(request["accept"] == "application/json" for request in requests)
     assert all(request["workspace_id"] == "1234567890" for request in requests)
     assert all(requests[index]["content_type"] == "application/json" for index in (1, 4, 5))

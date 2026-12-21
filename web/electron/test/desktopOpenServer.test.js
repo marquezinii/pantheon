@@ -15,7 +15,7 @@ const {
   MIN_OPEN_INTERVAL_MS,
 } = require("../src/desktopOpenServer");
 
-const KNOWN_ORIGIN = "https://omnigent.example.com";
+const KNOWN_ORIGIN = "https://pantheon.example.com";
 const CONVERSATION_ID = "e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9";
 
 /** Start a listener that trusts only `KNOWN_ORIGIN` and records what it opens. */
@@ -68,11 +68,11 @@ describe("conversationDeepLink", () => {
   it("names the conversation on the page's own server", () => {
     assert.equal(
       conversationDeepLink(KNOWN_ORIGIN, CONVERSATION_ID),
-      `omnigent://omnigent.example.com/c/${CONVERSATION_ID}`,
+      `pantheon://pantheon.example.com/c/${CONVERSATION_ID}`,
     );
     assert.equal(
       conversationDeepLink("http://localhost:8000", "conv_abc"),
-      "omnigent://localhost:8000/c/conv_abc",
+      "pantheon://localhost:8000/c/conv_abc",
     );
   });
 
@@ -81,7 +81,7 @@ describe("conversationDeepLink", () => {
       assert.equal(conversationDeepLink(KNOWN_ORIGIN, id), null, String(id));
     }
     // A deep link to a remote host always means https.
-    assert.equal(conversationDeepLink("http://omnigent.example.com", CONVERSATION_ID), null);
+    assert.equal(conversationDeepLink("http://pantheon.example.com", CONVERSATION_ID), null);
     assert.equal(conversationDeepLink("null", CONVERSATION_ID), null);
     assert.equal(conversationDeepLink(undefined, CONVERSATION_ID), null);
   });
@@ -98,9 +98,9 @@ describe("startDesktopOpenServer", () => {
     assert.equal(response.headers["access-control-allow-origin"], KNOWN_ORIGIN);
     assert.equal(response.headers.vary, "Origin");
     // Readable by the page, which uses it to tell the app from another program on the port.
-    assert.equal(response.headers["x-omnigent-desktop"], "1");
-    assert.equal(response.headers["access-control-expose-headers"], "X-Omnigent-Desktop");
-    assert.deepEqual(opened, [`omnigent://omnigent.example.com/c/${CONVERSATION_ID}`]);
+    assert.equal(response.headers["x-pantheon-desktop"], "1");
+    assert.equal(response.headers["access-control-expose-headers"], "X-Pantheon-Desktop");
+    assert.deepEqual(opened, [`pantheon://pantheon.example.com/c/${CONVERSATION_ID}`]);
   });
 
   it("opens the conversation on the server the page's address names, not on the page's own host", async (t) => {
@@ -124,8 +124,8 @@ describe("startDesktopOpenServer", () => {
     assert.equal(named.headers["access-control-allow-origin"], front);
     assert.equal(named.body, "");
     // It is told only that its own link would not reach that server.
-    assert.equal(named.headers["x-omnigent-desktop"], "other-host");
-    assert.deepEqual(opened, [`omnigent://workspace-2.example.com/c/${CONVERSATION_ID}`]);
+    assert.equal(named.headers["x-pantheon-desktop"], "other-host");
+    assert.deepEqual(opened, [`pantheon://workspace-2.example.com/c/${CONVERSATION_ID}`]);
     // The origin handed on is the browser's header, never anything in the body.
     assert.deepEqual(asked, [[front, `${front}/c/abc?o=456`]]);
 
@@ -151,7 +151,7 @@ describe("startDesktopOpenServer", () => {
     const response = await send(server.port, { headers: { Origin: front } });
 
     assert.equal(response.status, 504);
-    assert.equal(response.headers["x-omnigent-desktop"], "other-host");
+    assert.equal(response.headers["x-pantheon-desktop"], "other-host");
     assert.equal(response.body, "");
   });
 
@@ -229,7 +229,7 @@ describe("startDesktopOpenServer", () => {
   });
 
   it("doesn't offer itself to a known server that no deep link can name", async (t) => {
-    const plainHttp = "http://omnigent.example.com";
+    const plainHttp = "http://pantheon.example.com";
     const { server, opened } = await start(t, { isKnownOrigin: () => true });
 
     for (const request of [{ method: "GET", route: "/status" }, {}]) {
@@ -291,7 +291,7 @@ describe("startDesktopOpenServer", () => {
     const refused = await send(failing.server.port);
     assert.equal(refused.status, 504);
     // Still the app's own answer, so the page doesn't go looking on another port.
-    assert.equal(refused.headers["x-omnigent-desktop"], "1");
+    assert.equal(refused.headers["x-pantheon-desktop"], "1");
   });
 
   it("limits how often a page can raise the app", async (t) => {

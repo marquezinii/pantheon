@@ -11,11 +11,11 @@ import pytest
 import yaml
 from fastapi import HTTPException
 
-from omnigent.entities import Agent
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.agent_config import agent_config_object, edit_agent_bundle
-from omnigent.server.schemas import AgentConfigPatch
-from omnigent.spec.parser import _ConfigYamlLoader
+from pantheon.entities import Agent
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.agent_config import agent_config_object, edit_agent_bundle
+from pantheon.server.schemas import AgentConfigPatch
+from pantheon.spec.parser import _ConfigYamlLoader
 from tests._helpers.session import bundle_files
 
 _CONFIG = b"spec_version: 1\nname: example\nexecutor:\n  config:\n    harness: claude-sdk\n"
@@ -348,7 +348,7 @@ def test_inline_merged_raw_transport_fields_are_validated(transport, connection,
             ).encode()
         }
     )
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         edit_agent_bundle(
             bundle, AgentConfigPatch.model_validate({"mcp_servers": {"docs": patch}})
         )
@@ -389,7 +389,7 @@ def test_invalid_final_configuration_is_rejected_without_inputs(patch, caplog):
             + b"tools:\n  docs:\n    type: mcp\n    url: https://example.com/mcp\n"
         }
     )
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         edit_agent_bundle(bundle, AgentConfigPatch.model_validate(patch))
     assert caught.value.code == ErrorCode.INVALID_INPUT
     assert str(caught.value) == "Invalid agent configuration"
@@ -401,12 +401,12 @@ def test_touched_mcp_runs_existing_policy_but_omitted_mcp_does_not(monkeypatch):
     bundle = bundle_files(
         {"config.yaml": _CONFIG + b"tools:\n  local:\n    type: mcp\n    command: echo\n"}
     )
-    monkeypatch.setenv("OMNIGENT_LOCAL_SINGLE_USER", "0")
+    monkeypatch.setenv("PANTHEON_LOCAL_SINGLE_USER", "0")
     assert (
         edit_agent_bundle(bundle, AgentConfigPatch(description="allowed"))[1].description
         == "allowed"
     )
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         edit_agent_bundle(
             bundle,
             AgentConfigPatch.model_validate(
@@ -421,7 +421,7 @@ def test_touched_mcp_runs_existing_policy_but_omitted_mcp_does_not(monkeypatch):
     "config", [b"name: [private-secret", _CONFIG + b"executor: private-secret\n"]
 )
 def test_invalid_stored_bundle_errors_are_sanitized(config, caplog):
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         edit_agent_bundle(bundle_files({"config.yaml": config}), None)
     assert str(caught.value) == "Invalid agent configuration"
     assert "private-secret" not in "".join(traceback.format_exception(caught.value))
@@ -431,8 +431,8 @@ def test_invalid_stored_bundle_errors_are_sanitized(config, caplog):
 @pytest.mark.parametrize(
     "failure_site,message",
     [
-        ("omnigent.server.bundles.load", "Agent bundle validation failed"),
-        ("omnigent.server.agent_config.extract_safe", "Agent configuration edit failed"),
+        ("pantheon.server.bundles.load", "Agent bundle validation failed"),
+        ("pantheon.server.agent_config.extract_safe", "Agent configuration edit failed"),
     ],
 )
 def test_filesystem_failures_are_sanitized_server_errors(
@@ -442,7 +442,7 @@ def test_filesystem_failures_are_sanitized_server_errors(
         raise OSError("No space left on device: private-path")
 
     monkeypatch.setattr(failure_site, fail)
-    with pytest.raises(OmnigentError) as caught:
+    with pytest.raises(PantheonError) as caught:
         edit_agent_bundle(
             bundle_files({"config.yaml": _CONFIG}), AgentConfigPatch(description="updated")
         )
@@ -469,7 +469,7 @@ def test_unsupported_format_and_incompatible_executor_options():
             )
         }
     )
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         edit_agent_bundle(bundle, AgentConfigPatch(harness="codex"))
 
 

@@ -39,13 +39,13 @@ for new sessions; there is no automatic expiry.
 
 ## Prerequisites
 
-- A configured Claude provider (`omnigent setup` — an Anthropic API key, a
+- A configured Claude provider (`pantheon setup` — an Anthropic API key, a
   Claude subscription, an OpenAI-compatible gateway, or a Databricks workspace).
   The agent's brain runs on the Claude Agent SDK.
 - `gh` authenticated (`gh auth login`) — the agent finds/reviews an existing fix
   PR, directly published runs open their own PR, and CI recovery reads the run's
   artifacts with it.
-- Run it **from the root of your `omnigent-ai/omnigent` checkout** so the agent's
+- Run it **from the root of your `marquezinii/pantheon` checkout** so the agent's
   working directory is this repo.
 
 ## Input: a pointer to a completed repro run
@@ -71,12 +71,12 @@ recovered even when several repro worktrees exist.
 
 ```bash
 # From a local repro session (the one dev/repro.py just produced):
-omnigent run dev/resolve-agent \
+pantheon run dev/resolve-agent \
   -p '{"session":"http://localhost:6767/c/dc59e331-..."}'
 
 # From a CI run that executed repro-agent:
-omnigent run dev/resolve-agent \
-  -p '{"ci_link":"https://github.com/omnigent-ai/omnigent-internal/actions/runs/30974269184"}'
+pantheon run dev/resolve-agent \
+  -p '{"ci_link":"https://github.com/marquezinii/pantheon-internal/actions/runs/30974269184"}'
 ```
 
 ### Driver script (isolated worktree)
@@ -91,7 +91,7 @@ test) from the session, so there's no fragile "which repro worktree?" guess.
 ```bash
 python dev/resolve.py http://localhost:6767/c/dc59e331-...   # local session link
 python dev/resolve.py dc59e331-...                           # bare session id
-python dev/resolve.py --ci-link https://github.com/omnigent-ai/omnigent-internal/actions/runs/30974269184
+python dev/resolve.py --ci-link https://github.com/marquezinii/pantheon-internal/actions/runs/30974269184
 python dev/resolve.py <session> --yes                        # skip the pre-launch confirm
 python dev/resolve.py <session> --skip-push                  # author mode: commit locally, no push/PR
 ```
@@ -108,7 +108,7 @@ follows the existing PR's remediation and publication rules.
   CI, Polly and OCR reviews, live-validation prompt, and maintainer handoff.
 - **Workflow-owned publication** is selected by an explicit CI publisher
   contract with `skip_push` false. The agent commits the fix and prepares and
-  validates `.omnigent/pr-body.md` plus the deferred validation prompt, but makes
+  validates `.pantheon/pr-body.md` plus the deferred validation prompt, but makes
   no GitHub writes. The workflow preserves the body and handoff in the resolve
   artifact, restores them into the publication worktree, and owns publication
   and recovery.
@@ -189,7 +189,7 @@ to the publisher. No new test-selection gate is introduced.
      since the label triggers a `pull_request_target` deploy of the PR's code.
      Directly authored PRs may label immediately, per the preview procedure. Then waits for the
      preview URL and posts a comment with how to connect a runner to it
-     (`omnigent run --server <url>`) to validate the fix directly. (The workflow
+     (`pantheon run --server <url>`) to validate the fix directly. (The workflow
      deploys for any labelled non-draft PR, forks included — the label is the
      trust boundary, and only a maintainer-privileged identity can apply it; the
      agent degrades gracefully when no preview appears.)
@@ -262,7 +262,7 @@ review-remediation mode or change who may publish.
 
 The shared audit and impact assessment are instruction-level requirements, not
 execution gates.
-The external `omnigent-ai/omnigent-internal` repository owns those CI checks:
+The external `marquezinii/pantheon-internal` repository owns those CI checks:
 `.github/workflows/resolve-agent.yml` uses `validate_handoff` in
 `.github/scripts/resolve_handoff.py` and `checkpoint_delivery_ready` in
 `.github/scripts/restore_resolve_retry.py`. They can accept a `fixed` claim
@@ -285,7 +285,7 @@ Run the bundled helper against a ready PR in a repository with both review
 workflows installed (read-only):
 
 ```bash
-python3 dev/agent-skills/otto-pr-review-loop/review_cycle.py snapshot --repository omnigent-ai/omnigent --pr-number <pr>
+python3 dev/agent-skills/otto-pr-review-loop/review_cycle.py snapshot --repository marquezinii/pantheon --pr-number <pr>
 ```
 
 A new head must show both reviews incomplete until that head has Polly's reviewed

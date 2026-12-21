@@ -127,12 +127,12 @@ function createCustomRequestHeadersWindow({
   }
 
   function registerIpc() {
-    ipcMain.handle("omnigent:custom-request-headers-get", (event) => {
+    ipcMain.handle("pantheon:custom-request-headers-get", (event) => {
       guard(event);
       return getHeaders();
     });
 
-    ipcMain.handle("omnigent:custom-request-headers-save", (event, headers) => {
+    ipcMain.handle("pantheon:custom-request-headers-save", (event, headers) => {
       guard(event);
       const result = validateCustomRequestHeaders(headers);
       if (!result.ok) return result;
@@ -140,7 +140,7 @@ function createCustomRequestHeadersWindow({
       return result;
     });
 
-    ipcMain.on("omnigent:custom-request-headers-close", (event) => {
+    ipcMain.on("pantheon:custom-request-headers-close", (event) => {
       if (senderIsEditor(event)) closeEditor();
     });
   }

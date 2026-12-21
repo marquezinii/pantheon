@@ -15,7 +15,7 @@ const ACTIVE: CatalogReader = {
   login: "active-user",
 };
 const SAVED: CatalogReader = { ...ACTIVE, login: "saved-user" };
-const SCOPE = JSON.stringify(["https://omnigent.example.com", "/api"]);
+const SCOPE = JSON.stringify(["https://pantheon.example.com", "/api"]);
 
 function namespace(userId: string): Namespace {
   return { id: JSON.stringify(["v1", SCOPE, userId]), scope: SCOPE, userId };

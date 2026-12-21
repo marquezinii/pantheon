@@ -27,7 +27,7 @@ const NO_BRIDGE_PRELOAD = path.join(__dirname, "popup_preload.js");
 const DESIGN_TOOLS_WORLD_ID = 1789;
 
 // windowOpen only treats an open whose frame name starts with this as an overlay's.
-const FRAME_PREFIX = "omnigent-design-tools:";
+const FRAME_PREFIX = "pantheon-design-tools:";
 
 const NOT_OPEN = "the design tool isn't open on this page";
 const ZOOM_CHANGED = "the page's zoom changed";
@@ -38,7 +38,7 @@ const OP_TIMEOUT_MS = 5000;
 // How long one React lookup may take in all (the bridge maps sources, each within 2.5s).
 const REACT_TIMEOUT_MS = 8000;
 // The React bridge the app ships (web's build:browser-react-desktop), run in the page's world.
-const REACT_BRIDGE_FILE = path.join(__dirname, "../browser-react/omnigent-browser-react.js");
+const REACT_BRIDGE_FILE = path.join(__dirname, "../browser-react/pantheon-browser-react.js");
 // How often an open tool checks that its overlay is still at the page's zoom (nothing
 // reports a zoom set on the page itself).
 const ZOOM_CHECK_MS = 250;
@@ -748,7 +748,7 @@ function isBrowserViewFocused(entry) {
 }
 
 /**
- * The `omnigent:browser-design-tools` channel: `start`, `stop`, the open tool's requests,
+ * The `pantheon:browser-design-tools` channel: `start`, `stop`, the open tool's requests,
  * and `freezeFrame` (a still of the page), for a view in the sender's window.
  * `gateRegistry` is browserIpc's trust gate.
  */
@@ -760,7 +760,7 @@ function registerDesignToolsIpc({
 }) {
   // Resolved on first use, so registering doesn't load Electron (its IPC tests stub it).
   const designTools = () => given ?? sharedDesignTools();
-  ipcMain.handle("omnigent:browser-design-tools", async (event, args) => {
+  ipcMain.handle("pantheon:browser-design-tools", async (event, args) => {
     const g = gateRegistry(event);
     if (g.error) return { ok: false, error: g.error };
     const viewId = args?.conversationId;

@@ -11,8 +11,8 @@ let lastAttached: string | null = null;
 
 function setActive(): SetActive | undefined {
   if (typeof window === "undefined") return undefined;
-  return (window as unknown as { omnigentDesktop?: { browserSetActive?: SetActive } })
-    .omnigentDesktop?.browserSetActive;
+  return (window as unknown as { pantheonDesktop?: { browserSetActive?: SetActive } })
+    .pantheonDesktop?.browserSetActive;
 }
 
 function send(viewId: string | null, options?: { focus: boolean }): Promise<unknown> {

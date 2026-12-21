@@ -1437,7 +1437,7 @@ export interface HostKeyReview {
   kind: "changed" | "store_invalid";
   /** Confirms exactly this review, once. */
   token: string;
-  /** The fingerprint Omnigent trusts now; null when its saved keys can't be read. */
+  /** The fingerprint Pantheon trusts now; null when its saved keys can't be read. */
   oldFingerprint: string | null;
   /** The fingerprint the machine presents now. */
   newFingerprint: string;

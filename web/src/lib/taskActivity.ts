@@ -169,7 +169,7 @@ const MARKED_JOURNAL_WRITES: ReadonlySet<string> = new Set([
  * running, whose marker lands once it's accepted. A rejected write gets no
  * marker, so its row stays and shows the error.
  *
- * @param name - The tool as the harness names it, e.g. `mcp__omnigent__sys_journal_write_status`.
+ * @param name - The tool as the harness names it, e.g. `mcp__pantheon__sys_journal_write_status`.
  * @param output - What the call returned; null while it runs or when nothing came back.
  * @param running - Whether the call is still running.
  */

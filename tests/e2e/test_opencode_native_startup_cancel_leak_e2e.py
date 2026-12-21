@@ -16,7 +16,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.native.native_coding_agents import OPENCODE_NATIVE_AGENT_NAME
+from pantheon.native.native_coding_agents import OPENCODE_NATIVE_AGENT_NAME
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests.e2e.helpers import POLL_INTERVAL_S
 
@@ -30,7 +30,7 @@ _REAP_GRACE_S = 30.0
 
 
 def _spawn_host_daemon(*, tmp_path: Path, live_server: str) -> subprocess.Popen[bytes]:
-    """Spawn an ``omnigent host`` daemon pointed at the test server."""
+    """Spawn an ``pantheon host`` daemon pointed at the test server."""
     repo_root = Path(__file__).resolve().parents[2]
     env = os.environ.copy()
     env["PYTHONPATH"] = f"{repo_root}{os.pathsep}{env.get('PYTHONPATH', '')}"
@@ -38,12 +38,12 @@ def _spawn_host_daemon(*, tmp_path: Path, live_server: str) -> subprocess.Popen[
     env.setdefault("OPENCODE_MODEL", "claude-sonnet-4-5")
     env.setdefault("GATEWAY_BASE_URL", "http://127.0.0.1:9")
     passthrough = {"OPENCODE_MODEL", "GATEWAY_BASE_URL"}
-    existing = {p for p in env.get("OMNIGENT_RUNNER_ENV_PASSTHROUGH", "").split(",") if p}
-    env["OMNIGENT_RUNNER_ENV_PASSTHROUGH"] = ",".join(sorted(existing | passthrough))
+    existing = {p for p in env.get("PANTHEON_RUNNER_ENV_PASSTHROUGH", "").split(",") if p}
+    env["PANTHEON_RUNNER_ENV_PASSTHROUGH"] = ",".join(sorted(existing | passthrough))
     daemon_log = tmp_path / "host-daemon.log"
     with open(daemon_log, "w") as log_fh:
         return subprocess.Popen(
-            [runner_executable(), "-m", "omnigent.host._daemon_entry", "--server", live_server],
+            [runner_executable(), "-m", "pantheon.host._daemon_entry", "--server", live_server],
             env=apply_runner_env(env),
             cwd=compat_runner_cwd(),
             stdout=subprocess.DEVNULL,

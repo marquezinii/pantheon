@@ -9,7 +9,7 @@ import type {
   PullRequestInfo,
 } from "@/hooks/usePullRequests";
 import * as pullRequestHooks from "@/hooks/usePullRequests";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import {
   PULL_REQUEST_CONCURRENCY,
   PULL_REQUEST_REFRESH_MS,
@@ -109,7 +109,7 @@ describe("PullRequestQueue", () => {
 
 describe("useLivePullRequests", () => {
   beforeEach(() => {
-    setOmnigentHostConfig({});
+    setPantheonHostConfig({});
     vi.mocked(pullRequestHooks.fetchPullRequestInfo).mockReset();
   });
 
@@ -214,7 +214,7 @@ describe("useLivePullRequests", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const refreshMs = 35_000;
     const retryMs = 1_000;
-    setOmnigentHostConfig({
+    setPantheonHostConfig({
       pollIntervals: {
         canvasPullRequests: refreshMs / 1000,
         canvasPullRequestRetry: retryMs / 1000,
@@ -245,7 +245,7 @@ describe("useLivePullRequests", () => {
   it("refreshes at the host's refresh interval when its retry interval is longer", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const refreshMs = 120_000;
-    setOmnigentHostConfig({
+    setPantheonHostConfig({
       pollIntervals: { canvasPullRequests: refreshMs / 1000, canvasPullRequestRetry: 300 },
     });
     vi.mocked(pullRequestHooks.fetchPullRequestInfo)
@@ -265,7 +265,7 @@ describe("useLivePullRequests", () => {
   it("asks the runner again at a host refresh interval shorter than the shared cache", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const refreshMs = 10_000;
-    setOmnigentHostConfig({
+    setPantheonHostConfig({
       pollIntervals: { canvasPullRequests: refreshMs / 1000, canvasPullRequestRetry: 60 },
     });
     const actual = await vi.importActual<typeof pullRequestHooks>("@/hooks/usePullRequests");

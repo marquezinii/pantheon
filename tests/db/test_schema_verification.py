@@ -12,7 +12,7 @@ from tests._helpers.statements import is_write_statement, recorded_statements
 
 @pytest.mark.parametrize("boundary", ["primary", "conversation", "fts"])
 def test_verify_policy_refuses_missing_schema_without_writes(tmp_path, boundary):
-    from omnigent.db import utils
+    from pantheon.db import utils
 
     uri = f"sqlite:///{tmp_path / 'missing.db'}"
     engine = utils._create_engine(uri)
@@ -23,7 +23,7 @@ def test_verify_policy_refuses_missing_schema_without_writes(tmp_path, boundary)
                 RuntimeError,
                 match=(
                     r"prepared by an all server; "
-                    r"run `omnigent server` once with the default plane"
+                    r"run `pantheon server` once with the default plane"
                 ),
             ),
         ):
@@ -40,7 +40,7 @@ def test_verify_policy_refuses_missing_schema_without_writes(tmp_path, boundary)
 
 
 def test_verify_retry_refuses_missing_schema_without_writes(tmp_path: Path) -> None:
-    from omnigent.db import utils
+    from pantheon.db import utils
 
     uri = f"sqlite:///{tmp_path / 'unprepared.db'}"
     with (
@@ -55,7 +55,7 @@ def test_verify_retry_refuses_missing_schema_without_writes(tmp_path: Path) -> N
 def test_project_plane_checks_existing_database_revision(
     tmp_path: Path, revision_state: str
 ) -> None:
-    from omnigent.db import utils
+    from pantheon.db import utils
 
     uri = f"sqlite:///{tmp_path / 'revision.db'}"
     engine = utils._create_engine(uri)
@@ -85,7 +85,7 @@ def test_project_plane_checks_existing_database_revision(
             utils._initialize_or_verify_schema(engine, uri, schema_policy="verify")
         else:
             message = (
-                "Upgrade Omnigent"
+                "Upgrade Pantheon"
                 if revision_state == "newer"
                 else "This server requires a ready database"
             )

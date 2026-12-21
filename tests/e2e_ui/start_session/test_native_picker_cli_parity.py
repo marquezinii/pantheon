@@ -1,6 +1,6 @@
 """E2E: New Chat native model pickers follow the CLI's own catalog.
 
-Omnigent's pre-launch model pickers must offer what the corresponding CLI's own
+Pantheon's pre-launch model pickers must offer what the corresponding CLI's own
 ``/model`` picker offers under the same launch configuration:
 
 - **Codex**: a source ``config.toml`` carrying ``model_catalog_json`` (which
@@ -10,7 +10,7 @@ Omnigent's pre-launch model pickers must offer what the corresponding CLI's own
   ``/model`` picker withholds (``fable``), even though the ``Available:``
   usage line advertises every settable alias and ``--model fable`` resolves.
 
-The rig boots a real ``omnigent server`` + ``omnigent host`` with an isolated
+The rig boots a real ``pantheon server`` + ``pantheon host`` with an isolated
 ``$HOME``. The Codex side drives the real ``codex`` CLI (its ``model/list`` is
 credential-free). The Claude side drives a scripted CLI double whose
 interactive picker disables ``fable`` (offering Sonnet/Opus/Haiku) while its
@@ -202,23 +202,23 @@ def _subprocess_pythonpath() -> str:
 
 
 def _sanitized_env() -> dict[str, str]:
-    state_names = {"CLAUDE_CODE", "CLAUDECODE", "CODEX", "RUNNER_SERVER_URL", "OMNIGENT"}
+    state_names = {"CLAUDE_CODE", "CLAUDECODE", "CODEX", "RUNNER_SERVER_URL", "PANTHEON"}
     state_prefixes = (
         "ANTHROPIC_",
         "CLAUDE_CODE_",
         "CODEX_",
         "DATABRICKS_",
         "OPENAI_",
-        "OMNIGENT_",
-        "_OMNIGENT_",
+        "PANTHEON_",
+        "_PANTHEON_",
     )
     env = {
         key: value
         for key, value in os.environ.items()
         if key not in state_names and not key.startswith(state_prefixes)
     }
-    env["OMNIGENT_SKIP_ONBOARD"] = "1"
-    env["OMNIGENT_NO_UPDATE_CHECK"] = "1"
+    env["PANTHEON_SKIP_ONBOARD"] = "1"
+    env["PANTHEON_NO_UPDATE_CHECK"] = "1"
     env["PYTHONPATH"] = _subprocess_pythonpath()
     return env
 
@@ -374,15 +374,15 @@ def picker_rig(
     server_env["XDG_CONFIG_HOME"] = str(server_xdg["config"])
     server_env["XDG_DATA_HOME"] = str(server_xdg["data"])
     server_env["XDG_CACHE_HOME"] = str(server_xdg["cache"])
-    server_env["OMNIGENT_CONFIG_HOME"] = str(root / "server-config-home")
-    server_env["OMNIGENT_DATA_DIR"] = str(root / "server-data")
+    server_env["PANTHEON_CONFIG_HOME"] = str(root / "server-config-home")
+    server_env["PANTHEON_DATA_DIR"] = str(root / "server-data")
     server_handle = open(server_log, "w")  # noqa: SIM115 — subprocess lifetime
     logs.append(server_handle)
     server = subprocess.Popen(
         [
             sys.executable,
             "-m",
-            "omnigent.cli",
+            "pantheon.cli",
             "server",
             "--host",
             "127.0.0.1",
@@ -411,8 +411,8 @@ def picker_rig(
     host_env["XDG_CONFIG_HOME"] = str(host_xdg["config"])
     host_env["XDG_DATA_HOME"] = str(host_xdg["data"])
     host_env["XDG_CACHE_HOME"] = str(host_xdg["cache"])
-    host_env["OMNIGENT_CONFIG_HOME"] = str(root / "host-config-home")
-    host_env["OMNIGENT_DATA_DIR"] = str(root / "host-data")
+    host_env["PANTHEON_CONFIG_HOME"] = str(root / "host-config-home")
+    host_env["PANTHEON_DATA_DIR"] = str(root / "host-data")
     host_handle = open(host_log, "w")  # noqa: SIM115 — subprocess lifetime
     logs.append(host_handle)
     host: subprocess.Popen[bytes] | None = None
@@ -442,7 +442,7 @@ def picker_rig(
         _wait_for(_healthy, _SERVER_HEALTH_TIMEOUT_S, "the rig server /health")
 
         host = subprocess.Popen(
-            [sys.executable, "-m", "omnigent.host._daemon_entry", "--server", base_url],
+            [sys.executable, "-m", "pantheon.host._daemon_entry", "--server", base_url],
             env=host_env,
             cwd=str(_REPO_ROOT),
             stdout=subprocess.DEVNULL,

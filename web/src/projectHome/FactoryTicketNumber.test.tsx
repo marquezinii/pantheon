@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Toaster, toast } from "sonner";
-import { setOmnigentHostConfig } from "@/lib/host";
+import { setPantheonHostConfig } from "@/lib/host";
 import { basenamedRouting, RoutingProvider } from "@/lib/routing";
 import { CopyTicketLinkButton } from "./FactoryRelatedTickets";
 import {
@@ -17,7 +17,7 @@ afterEach(() => {
   cleanup();
   toast.dismiss();
   vi.unstubAllGlobals();
-  setOmnigentHostConfig({});
+  setPantheonHostConfig({});
 });
 
 class FakeClipboardItem {
@@ -54,7 +54,7 @@ describe("FactoryTicketNumber", () => {
   it.each(["", "/proxy/app"])(
     "copies the same link as the link button under deployment base %s",
     async (basePath) => {
-      window.__OMNIGENT_BASE_PATH__ = basePath;
+      window.__PANTHEON_BASE_PATH__ = basePath;
       const write = vi.fn().mockResolvedValue(undefined);
       const writeText = vi.fn().mockResolvedValue(undefined);
       vi.stubGlobal("ClipboardItem", FakeClipboardItem);
@@ -79,7 +79,7 @@ describe("FactoryTicketNumber", () => {
         expect(await item!.items["text/plain"]!.text()).toBe("T-412");
         expect(await item!.items["text/html"]!.text()).toBe(`<a href="${url}">T-412</a>`);
       } finally {
-        delete window.__OMNIGENT_BASE_PATH__;
+        delete window.__PANTHEON_BASE_PATH__;
       }
     },
   );
@@ -98,7 +98,7 @@ describe("FactoryTicketNumber", () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       vi.stubGlobal("ClipboardItem", FakeClipboardItem);
       vi.stubGlobal("navigator", { clipboard: { write, writeText } });
-      setOmnigentHostConfig({
+      setPantheonHostConfig({
         transformShareLink:
           kind === "absolute"
             ? (path) => `https://host.example/embed?host=1#${path}`

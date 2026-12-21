@@ -543,7 +543,7 @@ describe("an overlay of runtime choices", () => {
   }
 
   it("names marked options from runtime data, and the rest by its fixed list", () => {
-    const list = `${option("Omnigent Canary (this app)", "fixture.apps:app")}${option("Omnigent (not running)", "fixture.apps:app")}${option("None")}`;
+    const list = `${option("Pantheon Canary (this app)", "fixture.apps:app")}${option("Pantheon (not running)", "fixture.apps:app")}${option("None")}`;
     expect(auditApps(APPS_ROW, overlay("fixture.apps:app", list))).toEqual([]);
   });
 
@@ -551,10 +551,10 @@ describe("an overlay of runtime choices", () => {
     expect(
       auditApps(
         APPS_ROW,
-        overlay("fixture.apps:app", `${option("Omnigent")}${option(" ", "fixture.apps:app")}`),
+        overlay("fixture.apps:app", `${option("Pantheon")}${option(" ", "fixture.apps:app")}`),
       ),
     ).toEqual([
-      'div[role=option] "Omnigent": is an option of fixture.apps:app that isn\'t marked as a runtime choice or listed as fixed',
+      'div[role=option] "Pantheon": is an option of fixture.apps:app that isn\'t marked as a runtime choice or listed as fixed',
       'div[role=option] "": is a runtime choice with no name',
     ]);
   });
@@ -583,13 +583,13 @@ describe("an overlay of runtime choices", () => {
   });
 
   it("keeps a finite select's choices to its entry, beside the runtime list", () => {
-    expect(auditApps(APPS_ROW, overlay("fixture.apps", option("Omnigent")))).toEqual([
-      'div[role=option] "Omnigent": is a choice of fixture.apps that its entry doesn\'t list',
+    expect(auditApps(APPS_ROW, overlay("fixture.apps", option("Pantheon")))).toEqual([
+      'div[role=option] "Pantheon": is a choice of fixture.apps that its entry doesn\'t list',
     ]);
   });
 
   it("fails a marker anywhere but its own part's overlay", () => {
-    const marked = option("Omnigent", "fixture.apps:app");
+    const marked = option("Pantheon", "fixture.apps:app");
     expect(
       auditApps(
         `${APPS_ROW}${OWNED_ROW}${marked}`,
@@ -602,31 +602,31 @@ describe("an overlay of runtime choices", () => {
           overlay("fixture.sync:reset", option("Fast", "fixture.sync:reset")),
           overlay(
             "fixture.apps:app",
-            `<button data-settings-runtime-choice="fixture.apps:app">Omnigent</button>`,
+            `<button data-settings-runtime-choice="fixture.apps:app">Pantheon</button>`,
           ),
         ].join(""),
       ),
     ).toEqual([
-      'div[role=option] "Omnigent": is a runtime choice of fixture.apps:app outside any overlay',
-      'div[role=option] "Omnigent": is a runtime choice of fixture.apps:app, but sits in an overlay of fixture.apps',
-      'div[role=option] "Omnigent": is a runtime choice of fixture.apps:app, but sits in an overlay of fixture.sync:reset',
-      'div[role=option] "Omnigent": is a runtime choice of fixture.apps:app, but sits in an overlay of fixture.sync:reset',
+      'div[role=option] "Pantheon": is a runtime choice of fixture.apps:app outside any overlay',
+      'div[role=option] "Pantheon": is a runtime choice of fixture.apps:app, but sits in an overlay of fixture.apps',
+      'div[role=option] "Pantheon": is a runtime choice of fixture.apps:app, but sits in an overlay of fixture.sync:reset',
+      'div[role=option] "Pantheon": is a runtime choice of fixture.apps:app, but sits in an overlay of fixture.sync:reset',
       "div[role=option] \"Fast\": is a runtime choice, but fixture.sync:reset's overlay doesn't declare runtime choices",
-      'button "Omnigent": carries a runtime-choice marker, but isn\'t an option',
+      'button "Pantheon": carries a runtime-choice marker, but isn\'t an option',
     ]);
   });
 
   it("holds every option and marker to the contract, however else it's owned", () => {
     // An unmarked option owned as the part itself, and a native option marked for another row.
     const ownedOption = `<div role="option" aria-label="Default app" data-settings-control="fixture.apps:app">Default app</div>`;
-    const nativeSelect = `<select aria-labelledby="settings-fixture.apps-label" data-settings-control="fixture.apps"><option data-settings-runtime-choice="fixture.sync:wrong">Omnigent</option></select>`;
+    const nativeSelect = `<select aria-labelledby="settings-fixture.apps-label" data-settings-control="fixture.apps"><option data-settings-runtime-choice="fixture.sync:wrong">Pantheon</option></select>`;
     expect(
       auditApps(
         APPS_ROW.replace("</div>", `${nativeSelect}</div>`),
         overlay("fixture.apps:app", ownedOption),
       ),
     ).toEqual([
-      'option "Omnigent": is a runtime choice of fixture.sync:wrong outside any overlay',
+      'option "Pantheon": is a runtime choice of fixture.sync:wrong outside any overlay',
       'div[role=option] "Default app": is an option of fixture.apps:app that isn\'t marked as a runtime choice or listed as fixed',
     ]);
   });

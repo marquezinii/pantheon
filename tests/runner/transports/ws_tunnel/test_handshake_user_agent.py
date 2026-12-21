@@ -1,4 +1,4 @@
-"""Real WebSocket handshakes carry exactly one Omnigent User-Agent.
+"""Real WebSocket handshakes carry exactly one Pantheon User-Agent.
 
 ``websockets`` adds its own ``User-Agent`` on top of ``additional_headers``, so
 each tunnel/attach site passes ours as ``user_agent_header``. These tests run a
@@ -19,9 +19,9 @@ import websockets
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.http11 import Request
 
-from omnigent.cli_auth import DATABRICKS_EXTRA_HEADERS_ENV_VAR
-from omnigent.telemetry.request_headers import CLIENT_COMPONENT_ENV_VAR
-from omnigent.telemetry.surface import classify_surface
+from pantheon.cli_auth import DATABRICKS_EXTRA_HEADERS_ENV_VAR
+from pantheon.telemetry.request_headers import CLIENT_COMPONENT_ENV_VAR
+from pantheon.telemetry.surface import classify_surface
 
 # Spellings a caller's extra-headers selector may use for User-Agent. Each one
 # must still leave exactly one User-Agent on the wire.
@@ -59,7 +59,7 @@ async def capture() -> AsyncIterator[_CaptureServer]:
         yield server
 
 
-def _assert_one_omnigent_user_agent(capture: _CaptureServer, surface: str) -> None:
+def _assert_one_pantheon_user_agent(capture: _CaptureServer, surface: str) -> None:
     assert capture.user_agents, "no handshake reached the server"
     for values in capture.user_agents:
         assert len(values) == 1, values
@@ -70,7 +70,7 @@ def _assert_one_omnigent_user_agent(capture: _CaptureServer, surface: str) -> No
 async def test_runner_tunnel_handshake_sends_runner_user_agent(
     capture: _CaptureServer, monkeypatch: pytest.MonkeyPatch, ua_key: str
 ) -> None:
-    from omnigent.runner.transports.ws_tunnel.serve import _serve_tunnel_once
+    from pantheon.runner.transports.ws_tunnel.serve import _serve_tunnel_once
 
     monkeypatch.setenv(CLIENT_COMPONENT_ENV_VAR, "runner")
     monkeypatch.setenv(DATABRICKS_EXTRA_HEADERS_ENV_VAR, json.dumps({ua_key: _EXTRA_UA_VALUE}))
@@ -86,22 +86,22 @@ async def test_runner_tunnel_handshake_sends_runner_user_agent(
             runner_id="r",
             runner_version="0.1.0",
         )
-    _assert_one_omnigent_user_agent(capture, "runner")
+    _assert_one_pantheon_user_agent(capture, "runner")
 
 
 @_EXTRA_UA_KEYS
-async def test_native_attach_handshake_sends_omnigent_user_agent(
+async def test_native_attach_handshake_sends_pantheon_user_agent(
     capture: _CaptureServer, monkeypatch: pytest.MonkeyPatch, ua_key: str
 ) -> None:
     """The UA is ours even when the caller passes its own (any casing) in headers."""
-    from omnigent.harnesses.claude_native.main import _websocket_connect
+    from pantheon.harnesses.claude_native.main import _websocket_connect
 
     monkeypatch.setenv(CLIENT_COMPONENT_ENV_VAR, "runner")
     url = f"ws://127.0.0.1:{capture.port}/v1/sessions/conv_1/terminals/t/attach"
     with pytest.raises(websockets.InvalidStatus):
         async with _websocket_connect(url, headers={ua_key: _EXTRA_UA_VALUE}):
             pass
-    _assert_one_omnigent_user_agent(capture, "runner")
+    _assert_one_pantheon_user_agent(capture, "runner")
 
 
 @_EXTRA_UA_KEYS
@@ -111,8 +111,8 @@ def test_host_tunnel_handshake_sends_host_user_agent(
     """Replays the host's real connect kwargs against a capture server."""
     import websockets.asyncio.client as ws_client
 
-    import omnigent.runner._entry as entry_mod
-    from omnigent.host.connect import run_host_process
+    import pantheon.runner._entry as entry_mod
+    from pantheon.host.connect import run_host_process
 
     real_connect = ws_client.connect
     recorded: list[dict[str, object]] = []
@@ -123,7 +123,7 @@ def test_host_tunnel_handshake_sends_host_user_agent(
         raise asyncio.CancelledError
 
     monkeypatch.setattr(Path, "home", classmethod(lambda _cls: tmp_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / ".omnigent"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / ".pantheon"))
     monkeypatch.setenv(CLIENT_COMPONENT_ENV_VAR, "cli")
     monkeypatch.setenv(DATABRICKS_EXTRA_HEADERS_ENV_VAR, json.dumps({ua_key: _EXTRA_UA_VALUE}))
     monkeypatch.setattr(entry_mod, "_make_auth_token_factory", lambda *, server_url=None: None)
@@ -140,4 +140,4 @@ def test_host_tunnel_handshake_sends_host_user_agent(
                     pass
             return server
 
-    _assert_one_omnigent_user_agent(asyncio.run(_replay()), "host")
+    _assert_one_pantheon_user_agent(asyncio.run(_replay()), "host")

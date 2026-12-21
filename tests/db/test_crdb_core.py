@@ -10,7 +10,7 @@ import pytest
 from packaging.version import Version
 from sqlalchemy.exc import NoSuchModuleError
 
-from omnigent.db import cockroachdb, utils
+from pantheon.db import cockroachdb, utils
 
 
 @pytest.mark.parametrize(
@@ -31,7 +31,7 @@ def test_parse_crdb_server_version_accepts_distribution_labels(
 ) -> None:
     assert cockroachdb._parse_crdb_server_version(raw) == expected
     if expected < Version("25.2"):
-        assert "support is deprecated and will be removed in Omnigent v0.24.0" in caplog.text
+        assert "support is deprecated and will be removed in Pantheon v0.24.0" in caplog.text
         assert "Upgrade to CockroachDB v25.2.10 or newer" in caplog.text
     else:
         assert "deprecated" not in caplog.text
@@ -48,7 +48,7 @@ def test_parse_crdb_server_version_warns_outside_tested_matrix(
     version = cockroachdb._parse_crdb_server_version("CockroachDB CCL v26.1.0 (x86_64)")
 
     assert version == Version("26.1.0")
-    assert "outside Omnigent's release-tested matrix" in caplog.text
+    assert "outside Pantheon's release-tested matrix" in caplog.text
     assert "deprecated" not in caplog.text
 
 
@@ -60,7 +60,7 @@ def test_crdb_engine_reports_missing_optional_dependencies(
 
     monkeypatch.setattr(utils, "create_engine", missing_dialect)
 
-    with pytest.raises(RuntimeError, match=r"omnigent\[cockroachdb\]"):
+    with pytest.raises(RuntimeError, match=r"pantheon\[cockroachdb\]"):
         utils._create_engine("cockroachdb://root@localhost/defaultdb")
 
 
@@ -91,9 +91,9 @@ def test_crdb_pool_overrides_treat_blank_as_unset(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     captured: dict[str, Any] = {}
-    monkeypatch.setenv("OMNIGENT_DB_POOL_SIZE", " ")
-    monkeypatch.setenv("OMNIGENT_DB_MAX_OVERFLOW", "")
-    monkeypatch.setenv("OMNIGENT_DB_POOL_TIMEOUT", "\t")
+    monkeypatch.setenv("PANTHEON_DB_POOL_SIZE", " ")
+    monkeypatch.setenv("PANTHEON_DB_MAX_OVERFLOW", "")
+    monkeypatch.setenv("PANTHEON_DB_POOL_TIMEOUT", "\t")
     monkeypatch.setattr(
         utils,
         "create_engine",
@@ -111,9 +111,9 @@ def test_crdb_pool_overrides_accept_sqlalchemy_ranges(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     captured: dict[str, Any] = {}
-    monkeypatch.setenv("OMNIGENT_DB_POOL_SIZE", "0")
-    monkeypatch.setenv("OMNIGENT_DB_MAX_OVERFLOW", "-1")
-    monkeypatch.setenv("OMNIGENT_DB_POOL_TIMEOUT", "0.25")
+    monkeypatch.setenv("PANTHEON_DB_POOL_SIZE", "0")
+    monkeypatch.setenv("PANTHEON_DB_MAX_OVERFLOW", "-1")
+    monkeypatch.setenv("PANTHEON_DB_POOL_TIMEOUT", "0.25")
     monkeypatch.setattr(
         utils,
         "create_engine",
@@ -179,13 +179,13 @@ def test_bootstrap_resumes_only_with_valid_marker() -> None:
 
 def test_bootstrap_rejects_invalid_marker() -> None:
     result = MagicMock()
-    result.__iter__.return_value = iter([("not-an-omnigent-marker", "head")])
+    result.__iter__.return_value = iter([("not-an-pantheon-marker", "head")])
     connection = MagicMock()
     connection.execute.return_value = result
     engine = MagicMock()
     engine.connect.return_value = nullcontext(connection)
 
-    with pytest.raises(RuntimeError, match="invalid Omnigent bootstrap marker"):
+    with pytest.raises(RuntimeError, match="invalid Pantheon bootstrap marker"):
         cockroachdb._start_or_resume_crdb_bootstrap(
             engine,
             Version("25.2.10"),
@@ -203,7 +203,7 @@ def test_bootstrap_rejects_marker_from_different_schema_head() -> None:
     engine = MagicMock()
     engine.connect.return_value = nullcontext(connection)
 
-    with pytest.raises(RuntimeError, match="invalid Omnigent bootstrap marker"):
+    with pytest.raises(RuntimeError, match="invalid Pantheon bootstrap marker"):
         cockroachdb._start_or_resume_crdb_bootstrap(
             engine,
             Version("25.2.10"),

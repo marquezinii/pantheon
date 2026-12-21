@@ -98,7 +98,7 @@ function createSshPreviewHosts({ destination, verify, record }) {
             if (!verified) {
               failed.set(
                 key,
-                "The SSH destination could not be verified as this session's host. Check its connection and restart Omnigent to retry.",
+                "The SSH destination could not be verified as this session's host. Check its connection and restart Pantheon to retry.",
               );
               return false;
             }
@@ -108,10 +108,10 @@ function createSshPreviewHosts({ destination, verify, record }) {
             try {
               record(serverUrl, hostId, asked);
             } catch (error) {
-              console.warn("[omnigent] couldn't save the SSH preview destination:", error);
+              console.warn("[pantheon] couldn't save the SSH preview destination:", error);
               failed.set(
                 key,
-                "The verified SSH destination could not be saved. Check desktop storage and restart Omnigent to retry.",
+                "The verified SSH destination could not be saved. Check desktop storage and restart Pantheon to retry.",
               );
               return false;
             }
@@ -138,7 +138,7 @@ function createSshPreviewHosts({ destination, verify, record }) {
       if (failure) return failure;
       const current = recorded(serverUrl, hostId);
       if (!declined.has(keyFor(serverUrl, hostId))) return null;
-      return `Localhost previews${current ? ` from "${current}"` : " for this host"} were declined; restart Omnigent to be asked again.`;
+      return `Localhost previews${current ? ` from "${current}"` : " for this host"} were declined; restart Pantheon to be asked again.`;
     },
   };
 }

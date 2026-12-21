@@ -158,7 +158,7 @@ def test_touch_drag_scrolls_terminal_scrollback(
     # Film the journey when the recording harness asks for it. The autouse
     # _record_video fixture only patches the async API, and this test drives
     # the sync API through its own context, so honor the env var directly.
-    record_dir = os.environ.get("OMNIGENT_E2E_RECORD_DIR")
+    record_dir = os.environ.get("PANTHEON_E2E_RECORD_DIR")
     if record_dir:
         ctx_kwargs["record_video_dir"] = record_dir
 

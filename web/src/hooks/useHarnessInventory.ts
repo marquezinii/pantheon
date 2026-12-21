@@ -1,4 +1,4 @@
-// What each harness on a user-connected host already brings to Omnigent: login
+// What each harness on a user-connected host already brings to Pantheon: login
 // state, user-level skills, plugins, and MCP servers.
 
 import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
@@ -273,7 +273,7 @@ interface HarnessInventoryOptions {
   families?: readonly InventoryHarness[];
 }
 
-/** Discover what each harness on *host* carries into Omnigent sessions. */
+/** Discover what each harness on *host* carries into Pantheon sessions. */
 export function useHarnessInventory(
   host: Host | null | undefined,
   {

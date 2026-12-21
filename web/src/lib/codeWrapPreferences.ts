@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react";
 import { createStoredChoicePreference, isStorageEventFor } from "./storedChoicePreference";
 
-export const CODE_BLOCK_WORD_WRAP_STORAGE_KEY = "omnigent:code-block-word-wrap";
+export const CODE_BLOCK_WORD_WRAP_STORAGE_KEY = "pantheon:code-block-word-wrap";
 
 export const DEFAULT_CODE_BLOCK_WORD_WRAP = true;
 

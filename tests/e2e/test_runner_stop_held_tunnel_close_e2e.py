@@ -123,7 +123,7 @@ def test_stop_does_not_wait_for_a_held_tunnel_close(
     workspace = tmp_path / "workspace"
     workspace.mkdir()
     base_env = {k: v for k, v in os.environ.items() if k in {"PATH", "LANG", "TMPDIR"}}
-    env = {"OMNIGENT_SKIP_ONBOARD": "1", "OMNIGENT_NO_UPDATE_CHECK": "1"}
+    env = {"PANTHEON_SKIP_ONBOARD": "1", "PANTHEON_NO_UPDATE_CHECK": "1"}
     spec = {
         "name": "stop-held-close",
         "prompt": "Reply with the marker.",
@@ -142,7 +142,7 @@ def test_stop_does_not_wait_for_a_held_tunnel_close(
                 tmp_path / "stack",
                 server_cwd=_REPO,
                 base_env=base_env,
-                server_env={**env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": None},
+                server_env={**env, "PANTHEON_RUNNER_TUNNEL_TOKEN": None},
                 workspace=workspace,
                 poll_interval=0.2,
             )
@@ -193,7 +193,7 @@ def test_stop_does_not_wait_for_a_held_tunnel_close(
             timeout_s=30,
         )
 
-        runner_logs = sorted((host.home / ".omnigent" / "logs" / "runner").glob("*.log"))
+        runner_logs = sorted((host.home / ".pantheon" / "logs" / "runner").glob("*.log"))
         signalled = _log_time(runner_logs, "runner exiting: received SIGTERM")
         tunnel_done = _log_time(runner_logs, "Runner tunnel attempt ended without retry")
         assert signalled is not None and tunnel_done is not None, runner_logs

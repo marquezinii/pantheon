@@ -6,8 +6,8 @@ import os
 
 import pytest
 
-from omnigent.runtime.space_data_stream import SpaceUpdateHub
-from omnigent.spaces.service import SpaceService, SpaceViewer
+from pantheon.runtime.space_data_stream import SpaceUpdateHub
+from pantheon.spaces.service import SpaceService, SpaceViewer
 from tests.spaces.conftest import ON_PRODUCTION_HANDLES, Fixture, delivered, person, watch
 from tests.spaces.test_space_service import publish_board, rpc
 

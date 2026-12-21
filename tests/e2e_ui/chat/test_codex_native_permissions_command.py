@@ -15,7 +15,7 @@ import time
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.codex_approval_modes import codex_permission_switch_confirmed
+from pantheon.codex_approval_modes import codex_permission_switch_confirmed
 from tests.e2e_ui.chat.test_claude_native_permission_switch_from_dont_ask import (
     _render_terminal,
     _terminal_id,
@@ -59,7 +59,7 @@ def test_permissions_command_opens_codex_approval_picker(
     _wait_for_footer(base_url, session_id, "codex", timeout_s=_TUI_TIMEOUT_S)
 
     page: Page = request.getfixturevalue("page")
-    recording = bool(os.environ.get("OMNIGENT_E2E_RECORD_DIR"))
+    recording = bool(os.environ.get("PANTHEON_E2E_RECORD_DIR"))
     session_posts: list[str] = []
     page.on(
         "request",

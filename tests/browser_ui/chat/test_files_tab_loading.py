@@ -38,7 +38,7 @@ def test_files_tab_says_loading_until_the_workspace_answers(
         {"id": chat.session_id, "state": {"open": True, "widthPx": 420, "rightRailTab": "files"}}
     ]
     page.add_init_script(
-        "localStorage.setItem('omnigent:session-workspace-state', "
+        "localStorage.setItem('pantheon:session-workspace-state', "
         f"{json.dumps(json.dumps(rail_state))});"
     )
     page.set_viewport_size({"width": 1600, "height": 900})

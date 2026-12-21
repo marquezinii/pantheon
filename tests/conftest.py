@@ -1,4 +1,4 @@
-"""Shared pytest configuration and fixtures for Omnigent tests."""
+"""Shared pytest configuration and fixtures for Pantheon tests."""
 
 from __future__ import annotations
 
@@ -22,10 +22,10 @@ try:
 except ImportError:
     _resource = None  # type: ignore[assignment]
 
-# Establish test data isolation before importing any Omnigent modules. This
+# Establish test data isolation before importing any Pantheon modules. This
 # deliberately replaces ambient state; subprocesses inherit the safe override.
-_TEST_OMNIGENT_DATA_DIR = Path(tempfile.mkdtemp(prefix="omnigent-pytest-")).resolve()
-os.environ["OMNIGENT_DATA_DIR"] = str(_TEST_OMNIGENT_DATA_DIR)
+_TEST_PANTHEON_DATA_DIR = Path(tempfile.mkdtemp(prefix="pantheon-pytest-")).resolve()
+os.environ["PANTHEON_DATA_DIR"] = str(_TEST_PANTHEON_DATA_DIR)
 # Servers and runners booted by tests otherwise sweep the developer's live
 # harness root. Prefer /tmp for the AF_UNIX path-length limit; some sandboxes
 # only allow the default temp dir.
@@ -33,12 +33,12 @@ try:
     _TEST_HARNESS_TMP_PARENT = Path(tempfile.mkdtemp(prefix="omni-h-", dir="/tmp"))
 except OSError:
     _TEST_HARNESS_TMP_PARENT = Path(tempfile.mkdtemp(prefix="omni-h-"))
-os.environ["OMNIGENT_HARNESS_TMP_PARENT"] = str(_TEST_HARNESS_TMP_PARENT)
+os.environ["PANTHEON_HARNESS_TMP_PARENT"] = str(_TEST_HARNESS_TMP_PARENT)
 
 # Tests and their subprocesses must not ship logs through the caller's sink.
 # Sink tests configure their own credentials or sender explicitly.
 for _test_env_name in tuple(os.environ):
-    if _test_env_name.startswith("OMNIGENT_DEBUG_LOG_"):
+    if _test_env_name.startswith("PANTHEON_DEBUG_LOG_"):
         os.environ.pop(_test_env_name)
 
 # Skip the synchronous api.litellm.ai/model_catalog HTTP fallback during
@@ -47,23 +47,23 @@ for _test_env_name in tuple(os.environ):
 # block 5 s on the timeout. ``setdefault`` so a developer can opt
 # back in by exporting the var with any other value when exercising the
 # catalog code path explicitly.
-os.environ.setdefault("OMNIGENT_DISABLE_CATALOG_LOOKUP", "1")
+os.environ.setdefault("PANTHEON_DISABLE_CATALOG_LOOKUP", "1")
 
 # Pin header mode for the whole suite. Header is the env-unset default,
-# but a developer's shell often has OMNIGENT_AUTH_ENABLED=1 set (the
+# but a developer's shell often has PANTHEON_AUTH_ENABLED=1 set (the
 # multi-user opt-in they use to test the login flow locally) — and that
 # enable switch would flip the env-unset default to accounts (or oidc, if
-# the shell also exports OMNIGENT_OIDC_ISSUER), booting every server in
+# the shell also exports PANTHEON_OIDC_ISSUER), booting every server in
 # multi-user mode and failing loud with "Missing required environment
-# variable OMNIGENT_ACCOUNTS_COOKIE_SECRET" / "Authentication required"
+# variable PANTHEON_ACCOUNTS_COOKIE_SECRET" / "Authentication required"
 # (401). An explicit AUTH_PROVIDER always wins over the enable switch, so
 # pinning it here keeps tests deterministic regardless of the ambient
 # shell. Accounts/OIDC-specific tests still opt in by monkeypatching the
 # vars inside their own fixtures (tests/server/test_accounts.py,
 # tests/server/test_oidc.py). Module-level setdefault rather than a fixture
-# so subprocess-spawning tests (e2e shells out to `omnigent run`) inherit
+# so subprocess-spawning tests (e2e shells out to `pantheon run`) inherit
 # the pin via env.
-os.environ.setdefault("OMNIGENT_AUTH_PROVIDER", "header")
+os.environ.setdefault("PANTHEON_AUTH_PROVIDER", "header")
 
 # Mark the whole suite a single-user local runtime. Header mode now
 # fails closed on a missing X-Forwarded-Email: a request
@@ -78,9 +78,9 @@ os.environ.setdefault("OMNIGENT_AUTH_PROVIDER", "header")
 # multi-user) posture opt OUT by constructing
 # UnifiedAuthProvider(source="header", local_single_user=False) or by
 # monkeypatch.delenv-ing this var.
-os.environ.setdefault("OMNIGENT_LOCAL_SINGLE_USER", "1")
+os.environ.setdefault("PANTHEON_LOCAL_SINGLE_USER", "1")
 
-from omnigent.db.utils import _engine_cache, _engine_lock, get_or_create_engine  # noqa: E402
+from pantheon.db.utils import _engine_cache, _engine_lock, get_or_create_engine  # noqa: E402
 from tests import _model_pools  # noqa: E402
 
 pytest_plugins = ["tests._token_usage"]
@@ -135,33 +135,33 @@ def _run_test_environment_guardrails(config: pytest.Config) -> None:
 
     Hard-fail: :func:`check_test_environment` raises on anything that
     looks like a real (non-test) DB or a base URL aimed at a dev/prod host
-    or port. Set ``OMNIGENT_DISABLE_TEST_GUARDRAILS=1`` to temporarily
+    or port. Set ``PANTHEON_DISABLE_TEST_GUARDRAILS=1`` to temporarily
     downgrade violations to warn-only for deliberate integration runs.
     """
-    from omnigent.testing.guardrails import check_test_environment
+    from pantheon.testing.guardrails import check_test_environment
 
-    db_uri = os.environ.get("OMNIGENT_DATABASE_URI", "")
-    base_url = config.getoption("--omnigent-server-url", default=None)
+    db_uri = os.environ.get("PANTHEON_DATABASE_URI", "")
+    base_url = config.getoption("--pantheon-server-url", default=None)
     check_test_environment(db_uri=db_uri, base_url=base_url, warn_only=False)
 
 
 def pytest_unconfigure(config: pytest.Config) -> None:
     """Clean up per-session resources.
 
-    Reap before removing the data dir: tests spawn real detached Omnigent
+    Reap before removing the data dir: tests spawn real detached Pantheon
     processes (host daemons, local servers, runner zygotes) that would
     otherwise outlive the session — squatting port 6767 and serving a
     deleted database. Reaping first also lets attribution use the live
     directory path while orphans still reference it.
     """
-    from omnigent.testing.process_reaper import reap_leaked_omnigent_processes
+    from pantheon.testing.process_reaper import reap_leaked_pantheon_processes
 
-    reaped, survivors = reap_leaked_omnigent_processes(_TEST_OMNIGENT_DATA_DIR)
+    reaped, survivors = reap_leaked_pantheon_processes(_TEST_PANTHEON_DATA_DIR)
     for cmdline in reaped:
-        print(f"\nreaped leaked omnigent process: {cmdline}", file=sys.stderr)
+        print(f"\nreaped leaked pantheon process: {cmdline}", file=sys.stderr)
     for cmdline in survivors:
-        print(f"\nUNREAPED omnigent process survived SIGKILL: {cmdline}", file=sys.stderr)
-    shutil.rmtree(_TEST_OMNIGENT_DATA_DIR, ignore_errors=True)
+        print(f"\nUNREAPED pantheon process survived SIGKILL: {cmdline}", file=sys.stderr)
+    shutil.rmtree(_TEST_PANTHEON_DATA_DIR, ignore_errors=True)
     shutil.rmtree(_TEST_HARNESS_TMP_PARENT, ignore_errors=True)
 
 
@@ -370,11 +370,11 @@ def pytest_addoption(parser):
         ),
     )
     parser.addoption(
-        "--omnigent-server-url",
+        "--pantheon-server-url",
         action="store",
         default=None,
         help=(
-            "Base URL of an externally-managed `omnigent.cli server` to run "
+            "Base URL of an externally-managed `pantheon.cli server` to run "
             "e2e tests against, e.g. `http://localhost:8080`. When set, "
             "server-fixtures skip the spawn step and yield this URL. Useful "
             "for iterating on tests against a long-running dev server "
@@ -389,7 +389,7 @@ def pytest_addoption(parser):
 @pytest.fixture(autouse=True)
 def _forget_host_process_refusals() -> Generator[None, None, None]:
     """Start and end each test without a recorded host process-limit refusal."""
-    from omnigent.inner import terminal
+    from pantheon.inner import terminal
 
     terminal._process_start_refused_at = None
     yield
@@ -406,10 +406,10 @@ def _forget_cached_gh_accounts() -> Generator[None, None, None]:
 
 def _forget_gh_accounts_if_loaded() -> None:
     # Only once a test has loaded it: importing the PR panel here would slow every test.
-    github_resource = sys.modules.get("omnigent.runner.github_resource")
+    github_resource = sys.modules.get("pantheon.runner.github_resource")
     if github_resource is not None:
         github_resource._forget_gh_accounts()
-    pr_resource = sys.modules.get("omnigent.runner.pr_resource")
+    pr_resource = sys.modules.get("pantheon.runner.pr_resource")
     if pr_resource is not None:
         pr_resource.forget_read_budget()
 
@@ -424,7 +424,7 @@ def _no_workspace_probe(monkeypatch: pytest.MonkeyPatch) -> None:
     :param monkeypatch: Pytest monkeypatch fixture.
     """
     monkeypatch.setattr(
-        "omnigent.host.daemon_lifecycle.probe_workspace_id", lambda url, **_kwargs: None
+        "pantheon.host.daemon_lifecycle.probe_workspace_id", lambda url, **_kwargs: None
     )
 
 
@@ -435,7 +435,7 @@ def _no_serving_feature_flags(monkeypatch: pytest.MonkeyPatch) -> None:
     A server app records where it reads its flags process-wide, so one built by an
     earlier test would otherwise stamp the messages a later test builds.
     """
-    from omnigent.server import feature_flags
+    from pantheon.server import feature_flags
 
     monkeypatch.setattr(feature_flags, "_serving_feature_flags", None)
 
@@ -473,7 +473,7 @@ def frozen_recurrence_clock(monkeypatch: pytest.MonkeyPatch) -> None:
 
     :param monkeypatch: Pytest monkeypatch fixture.
     """
-    monkeypatch.setattr("omnigent.server.scheduled._bounded_rrule.thread_time", lambda: 0.0)
+    monkeypatch.setattr("pantheon.server.scheduled._bounded_rrule.thread_time", lambda: 0.0)
 
 
 @pytest.fixture(autouse=True)
@@ -489,10 +489,10 @@ def _reset_runner_catalog_cache() -> Generator[None, None, None]:
     :returns: None.
     """
     yield
-    # sys.modules lookup, not an import: the spec lane blocks omnigent imports
+    # sys.modules lookup, not an import: the spec lane blocks pantheon imports
     # inside some tests, and a lane that never touched smart_routing should not
     # pay for loading it in every teardown.
-    module = sys.modules.get("omnigent.server.smart_routing")
+    module = sys.modules.get("pantheon.server.smart_routing")
     if module is not None:
         module._runner_catalog_cache.clear()
 
@@ -510,13 +510,13 @@ def _reset_databricks_auth_memory() -> None:
 
     :returns: None.
     """
-    chat = sys.modules.get("omnigent.chat")
+    chat = sys.modules.get("pantheon.chat")
     if chat is not None:
         chat._databricks_auth_cache.clear()
-    executor = sys.modules.get("omnigent.inner.databricks_executor")
+    executor = sys.modules.get("pantheon.inner.databricks_executor")
     if executor is not None:
         with contextlib.suppress(FileNotFoundError):
-            os.remove(_TEST_OMNIGENT_DATA_DIR / executor._REMEMBERED_PROFILES_FILE)
+            os.remove(_TEST_PANTHEON_DATA_DIR / executor._REMEMBERED_PROFILES_FILE)
 
 
 @pytest.fixture(autouse=True)
@@ -530,7 +530,7 @@ def _forget_live_claude_discovery() -> Generator[None, None, None]:
     :returns: None.
     """
     yield
-    module = sys.modules.get("omnigent.harnesses.claude_native.main")
+    module = sys.modules.get("pantheon.harnesses.claude_native.main")
     if module is not None:
         module._live_claude_discovery.clear()
         module._live_claude_discovery_attempts.clear()
@@ -544,15 +544,15 @@ def _isolate_claude_native_state(
     """
     Redirect claude-native client-side persistent state to a tmp dir.
 
-    The ``omnigent claude`` wrapper writes per-conversation
+    The ``pantheon claude`` wrapper writes per-conversation
     launch state (the cwd a session was created in) under
-    ``~/.omnigent/claude-native/<hash>/launch.json``. Any test
+    ``~/.pantheon/claude-native/<hash>/launch.json``. Any test
     that drives the wrapper -- directly or indirectly via test
     fakes that invoke its helpers -- would otherwise write to the
-    developer's real ``~/.omnigent`` directory and pollute it
+    developer's real ``~/.pantheon`` directory and pollute it
     across test runs.
 
-    The state module honors :data:`OMNIGENT_CLAUDE_NATIVE_STATE_DIR`
+    The state module honors :data:`PANTHEON_CLAUDE_NATIVE_STATE_DIR`
     as a root override. ``autouse=True`` because the alternative
     (opt-in fixture per test) leaves us one missed test away from
     re-polluting the user's home; the override has no side effects
@@ -570,7 +570,7 @@ def _isolate_claude_native_state(
     :returns: None.
     """
     state_dir = tmp_path_factory.mktemp("claude-native-state")
-    monkeypatch.setenv("OMNIGENT_CLAUDE_NATIVE_STATE_DIR", str(state_dir))
+    monkeypatch.setenv("PANTHEON_CLAUDE_NATIVE_STATE_DIR", str(state_dir))
 
 
 @pytest.fixture(autouse=True)
@@ -581,12 +581,12 @@ def _isolate_codex_native_state(
     """
     Redirect codex-native client-side persistent state to a tmp dir.
 
-    The ``omnigent codex`` wrapper writes per-conversation launch
-    state under ``~/.omnigent/codex-native/<hash>/launch.json``.
+    The ``pantheon codex`` wrapper writes per-conversation launch
+    state under ``~/.pantheon/codex-native/<hash>/launch.json``.
     Tests that drive the wrapper should never write to or read from
     the developer's real persistent resume state.
 
-    The state module honors :data:`OMNIGENT_CODEX_NATIVE_STATE_DIR`
+    The state module honors :data:`PANTHEON_CODEX_NATIVE_STATE_DIR`
     as a root override. ``autouse=True`` keeps test isolation as the
     default even for indirect wrapper tests that do not explicitly
     request a Codex state fixture.
@@ -597,7 +597,7 @@ def _isolate_codex_native_state(
     :returns: None.
     """
     state_dir = tmp_path_factory.mktemp("codex-native-state")
-    monkeypatch.setenv("OMNIGENT_CODEX_NATIVE_STATE_DIR", str(state_dir))
+    monkeypatch.setenv("PANTHEON_CODEX_NATIVE_STATE_DIR", str(state_dir))
 
 
 @pytest.fixture(autouse=True)
@@ -607,13 +607,13 @@ def _no_configured_codex_app_server_command(
     """
     Run Codex directly unless a test configures an app-server wrapper.
 
-    The wrapper is read from the user's ``~/.omnigent/config.yaml``, so without
+    The wrapper is read from the user's ``~/.pantheon/config.yaml``, so without
     this every native Codex session launch would depend on the machine.
 
     :param monkeypatch: Fixture used to stub the config read.
     :returns: The real config reader, for a test that exercises it.
     """
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     real = app_server._configured_app_server_command
     monkeypatch.setattr(app_server, "_configured_app_server_command", lambda: ())
@@ -639,7 +639,7 @@ def _isolate_claude_managed_settings(
 ) -> None:
     """Keep the host's Claude Code managed settings out of ambient detection.
 
-    ``omnigent.onboarding.ambient`` reads Claude Code's enterprise managed
+    ``pantheon.onboarding.ambient`` reads Claude Code's enterprise managed
     settings to detect a gateway the CLI authenticates itself. Those paths are
     **absolute and machine-global** (``/Library/Application Support/ClaudeCode/…``,
     ``/etc/claude-code/…``), so unlike ``~/.claude`` they are NOT redirected by
@@ -662,9 +662,9 @@ def _isolate_claude_managed_settings(
     """
     if "claude_managed_settings" in request.fixturenames:
         return
-    monkeypatch.setattr("omnigent.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", ())
+    monkeypatch.setattr("pantheon.onboarding.ambient.CLAUDE_CODE_MANAGED_SETTINGS_PATHS", ())
     monkeypatch.setattr(
-        "omnigent.inner.claude_model_access._claude_managed_preferences_paths", lambda: ()
+        "pantheon.inner.claude_model_access._claude_managed_preferences_paths", lambda: ()
     )
 
 
@@ -694,7 +694,7 @@ def _isolate_pi_host_mcp_servers(
     """
     if "pi_host_mcp_servers" in request.fixturenames:
         return
-    monkeypatch.setattr("omnigent.inner.pi_mcp._host_mcp_servers", list)
+    monkeypatch.setattr("pantheon.inner.pi_mcp._host_mcp_servers", list)
 
 
 @pytest.fixture(autouse=True)
@@ -715,7 +715,7 @@ def _isolate_origin_identity(
         at teardown.
     :returns: None.
     """
-    from omnigent import debug_logging
+    from pantheon import debug_logging
 
     monkeypatch.delenv(debug_logging.ORIGIN_WORKSPACE_ID_ENV_VAR, raising=False)
     monkeypatch.setattr(debug_logging, "_probed_workspace_ids", {})
@@ -727,7 +727,7 @@ def _isolate_origin_identity(
 @pytest.fixture(autouse=True)
 def _isolate_databricks_org_pin(monkeypatch: pytest.MonkeyPatch) -> None:
     """Register the org pin with monkeypatch so direct os.environ writes are undone."""
-    from omnigent.cli_auth import PINNED_DATABRICKS_ORG_ENV_VAR
+    from pantheon.cli_auth import PINNED_DATABRICKS_ORG_ENV_VAR
 
     monkeypatch.setenv(PINNED_DATABRICKS_ORG_ENV_VAR, "")
     monkeypatch.delenv(PINNED_DATABRICKS_ORG_ENV_VAR)
@@ -792,10 +792,10 @@ def cleanup_snapshot_failures(pytestconfig: pytest.Config) -> Generator[None, No
 
 # Modules that cache one store per database URL; each has ``clear_store_cache``.
 _DATABASE_STORE_CACHE_MODULES = (
-    "omnigent.server.session_pull_requests",
-    "omnigent.server.session_journal",
-    "omnigent.server.workflows",
-    "omnigent.stores.user_settings_store",
+    "pantheon.server.session_pull_requests",
+    "pantheon.server.session_journal",
+    "pantheon.server.workflows",
+    "pantheon.stores.user_settings_store",
 )
 
 
@@ -931,8 +931,8 @@ def _worker_db_uri() -> Generator[str, None, None]:
     """
     Session-scoped database URI — one DB per xdist worker, migrated once.
 
-    When ``OMNIGENT_TEST_DB_URI`` is set, creates one database per worker
-    (``omnigent_test_w0``, ``omnigent_test_w1``, …), runs Alembic migrations
+    When ``PANTHEON_TEST_DB_URI`` is set, creates one database per worker
+    (``pantheon_test_w0``, ``pantheon_test_w1``, …), runs Alembic migrations
     exactly once per worker session, then tears the database down at the end.
     This avoids migrating hundreds of times — one migration run per worker
     instead of one per test.
@@ -943,13 +943,13 @@ def _worker_db_uri() -> Generator[str, None, None]:
 
     import sqlalchemy as _sa
 
-    base_uri = os.environ.get("OMNIGENT_TEST_DB_URI", "")
+    base_uri = os.environ.get("PANTHEON_TEST_DB_URI", "")
     if not base_uri:
         yield ""
         return
 
     worker = os.environ.get("PYTEST_XDIST_WORKER", "w0")
-    db_name = f"omnigent_test_{worker}"
+    db_name = f"pantheon_test_{worker}"
     uri = re.sub(r"/[^/]*(\?.*)?$", f"/{db_name}", base_uri)
 
     root_engine = _sa.create_engine(base_uri, isolation_level="AUTOCOMMIT")
@@ -1004,7 +1004,7 @@ def db_uri(
 
     * **SQLite** (default): fresh file per test, optionally copied from
       a suite's migrated template. Engines and data remain fully isolated.
-    * **Postgres / MySQL / CockroachDB** (``OMNIGENT_TEST_DB_URI`` set):
+    * **Postgres / MySQL / CockroachDB** (``PANTHEON_TEST_DB_URI`` set):
       reuses the session-scoped worker database and clears all non-alembic
       tables between tests so each test starts clean without re-migrating.
     """
@@ -1032,7 +1032,7 @@ def db_uri(
     if dialect == "cockroachdb":
         from sqlalchemy.orm import Session
 
-        from omnigent.db.utils import make_named_managed_session_maker, run_write_transaction
+        from pantheon.db.utils import make_named_managed_session_maker, run_write_transaction
 
         def clear_tables(session: Session) -> None:
             # DELETE avoids schema changes; replay all deletes if the transaction aborts.
@@ -1040,7 +1040,7 @@ def db_uri(
                 session.execute(_sa.text(f'DELETE FROM "{table}"'))
 
         session_maker = make_named_managed_session_maker(
-            engine, query_name_prefix="omnigent.test_database", reuse_shared_reads=False
+            engine, query_name_prefix="pantheon.test_database", reuse_shared_reads=False
         )
         run_write_transaction(session_maker, "clear_tables", clear_tables)
     else:
@@ -1074,7 +1074,7 @@ def lowered_idle_thresholds(monkeypatch: pytest.MonkeyPatch) -> None:
     :param monkeypatch: Pytest's monkeypatch fixture; auto-restores
         the original constants at teardown.
     """
-    from omnigent.inner import terminal as terminal_module
+    from pantheon.inner import terminal as terminal_module
 
     monkeypatch.setattr(terminal_module, "_IDLE_THRESHOLD_SECONDS", 0.4)
     monkeypatch.setattr(terminal_module, "_IDLE_POLL_INTERVAL_SECONDS", 0.1)

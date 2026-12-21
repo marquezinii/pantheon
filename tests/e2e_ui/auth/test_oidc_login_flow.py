@@ -22,7 +22,7 @@ from collections.abc import Iterator
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.server.oidc import derive_code_challenge, generate_code_verifier
+from pantheon.server.oidc import derive_code_challenge, generate_code_verifier
 from tests.e2e_ui.auth._oidc_server import OIDCServer, spawn_oidc_server
 
 
@@ -32,7 +32,7 @@ from tests.e2e_ui.auth._oidc_server import OIDCServer, spawn_oidc_server
         {},
         {"public_client": True},
         # Some IdPs (e.g. Cloudflare Access) never issue auth_time; the operator opts out.
-        {"include_auth_time": False, "extra_env": {"OMNIGENT_OIDC_REQUIRE_REAUTH": "0"}},
+        {"include_auth_time": False, "extra_env": {"PANTHEON_OIDC_REQUIRE_REAUTH": "0"}},
     ],
     ids=["discovery-confidential", "explicit-public-ps256", "no-auth-time-reauth-opt-out"],
 )
@@ -95,7 +95,7 @@ def test_oidc_cli_ticket_completes_through_browser(oidc_server: OIDCServer, page
     poll_url = f"{oidc_server.base_url}/auth/cli-poll"
     poll_args = {
         "params": {"ticket": ticket["ticket"]},
-        "headers": {"X-Omnigent-Code-Verifier": verifier},
+        "headers": {"X-Pantheon-Code-Verifier": verifier},
     }
     page.goto(f"{oidc_server.public_url}{ticket['login_url']}")
     continue_link = page.locator("#fake-idp-continue")

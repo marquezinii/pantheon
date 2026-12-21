@@ -149,7 +149,7 @@ describe("existingWorkspaceTabsSession", () => {
   it("never creates tabs for a session the sidebar hasn't shown", () => {
     window.localStorage.clear();
     expect(existingWorkspaceTabsSession("s1")).toBeUndefined();
-    expect(window.localStorage.getItem("omnigent:workspace-tabs")).toBeNull();
+    expect(window.localStorage.getItem("pantheon:workspace-tabs")).toBeNull();
     workspaceTabsSession("s1");
     expect(existingWorkspaceTabsSession("s1")).toBeDefined();
   });

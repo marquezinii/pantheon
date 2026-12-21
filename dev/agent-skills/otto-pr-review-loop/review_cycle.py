@@ -19,7 +19,7 @@ from urllib.parse import urlencode
 from zipfile import BadZipFile, ZipFile
 
 REVIEWERS = {"polly": "polly-review.yml", "ocr": "open-code-review.yml"}
-REVIEW_BOTS = {"github-actions[bot]", "omnigent-ci[bot]"}
+REVIEW_BOTS = {"github-actions[bot]", "pantheon-ci[bot]"}
 RESOLVE_BOT = "omni-resolve-agent[bot]"
 # The permission endpoint reports legacy roles only; maintain is reported as write.
 PERMISSIONS = {"admin", "write"}

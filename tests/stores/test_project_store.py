@@ -17,20 +17,20 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import mysql, sqlite
 from sqlalchemy.exc import IntegrityError
 
-import omnigent.factory.ticket_store as ticket_store_module
-import omnigent.stores.project_store.sqlalchemy_store as project_store_module
-from omnigent.db.db_models import (
+import pantheon.factory.ticket_store as ticket_store_module
+import pantheon.stores.project_store.sqlalchemy_store as project_store_module
+from pantheon.db.db_models import (
     SqlProject,
     SqlProjectShare,
     SqlProjectTicketCounter,
 )
-from omnigent.db.query_context import current_query_name
-from omnigent.db.utils import create_small_pool_engine, run_write_transaction
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
-from omnigent.stores.project_store.access import DefaultProjectAccessProvider
-from omnigent.stores.project_store.sqlalchemy_store import (
+from pantheon.db.query_context import current_query_name
+from pantheon.db.utils import create_small_pool_engine, run_write_transaction
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
+from pantheon.stores.project_store.access import DefaultProjectAccessProvider
+from pantheon.stores.project_store.sqlalchemy_store import (
     SqlAlchemyProjectStore,
     _ticket_counter_storage_exists,
     _ticket_number_schema_ready,
@@ -278,10 +278,10 @@ def test_factory_project_delete_rolls_back_on_transient_counter_storage_error(
         return detect(connection, raise_on_sql_error=raise_on_sql_error)
 
     monkeypatch.setattr(
-        "omnigent.stores.project_store.sqlalchemy_store._ticket_counter_storage_exists",
+        "pantheon.stores.project_store.sqlalchemy_store._ticket_counter_storage_exists",
         fail_once,
     )
-    with pytest.raises(OmnigentError) as first:
+    with pytest.raises(PantheonError) as first:
         store.delete(project_id, user_id="owner@example.test")
     assert first.value.code == ErrorCode.CONFLICT
     assert isinstance(first.value.__cause__, sa.exc.SQLAlchemyError)
@@ -449,7 +449,7 @@ def test_ticket_number_schema_probe_has_a_stable_query_name(store: SqlAlchemyPro
     finally:
         sa.event.remove(store._engine, "before_cursor_execute", capture)
     assert query_names and set(query_names) == {
-        "omnigent.project_store.inspect_ticket_number_schema"
+        "pantheon.project_store.inspect_ticket_number_schema"
     }
 
 
@@ -467,7 +467,7 @@ def test_ticket_counter_storage_probe_has_a_stable_query_name(
     finally:
         sa.event.remove(store._engine, "before_cursor_execute", capture)
     assert query_names and set(query_names) == {
-        "omnigent.project_store.inspect_ticket_counter_storage"
+        "pantheon.project_store.inspect_ticket_counter_storage"
     }
 
 
@@ -744,7 +744,7 @@ def test_get_many_reads_only_the_given_owned_ids_in_batches(
 
 def test_get_many_stays_in_the_active_workspace(store: SqlAlchemyProjectStore) -> None:
     """The same id and owner in another workspace is not returned."""
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     with workspace_scope(101):
         here = store.create(_uid("many-workspace"), "Here", "alice")
@@ -796,7 +796,7 @@ def test_named_owner_cannot_mutate_none_owner_project(store: SqlAlchemyProjectSt
 def test_create_rejects_duplicate_name_per_owner(store: SqlAlchemyProjectStore) -> None:
     """Two projects with the same name for one owner are rejected."""
     store.create(_uid("p1"), "Dup", "alice@example.com")
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         store.create(_uid("p2"), "Dup", "alice@example.com")
     assert exc.value.code == ErrorCode.ALREADY_EXISTS
 
@@ -815,7 +815,7 @@ def test_duplicate_name_rejected_for_null_owner(store: SqlAlchemyProjectStore) -
     index backs it.
     """
     store.create(_uid("p1"), "Solo", None)
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         store.create(_uid("p2"), "Solo", None)
     assert exc.value.code == ErrorCode.ALREADY_EXISTS
 
@@ -918,7 +918,7 @@ def test_update_rejects_a_stale_config_snapshot(
         project_id, actor_user_id="alice@example.com", changes={"enabled": True}
     )
 
-    with pytest.raises(OmnigentError) as conflict:
+    with pytest.raises(PantheonError) as conflict:
         store.update(
             project_id,
             user_id="alice@example.com",
@@ -960,7 +960,7 @@ def test_create_rejects_oversized_config(store: SqlAlchemyProjectStore) -> None:
     unbounded blob is capped as defense-in-depth (INVALID_INPUT → HTTP 400).
     """
     huge = {"blob": "x" * (64 * 1024 + 1)}
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         store.create(_uid("p1"), "Big", "alice@example.com", huge)
     assert exc.value.code == ErrorCode.INVALID_INPUT
 
@@ -969,7 +969,7 @@ def test_update_rejects_oversized_config(store: SqlAlchemyProjectStore) -> None:
     """An oversized config is rejected on update, leaving the row unchanged."""
     store.create(_uid("p1"), "P", "alice@example.com", {"host_id": "keep"})
     huge = {"blob": "x" * (64 * 1024 + 1)}
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         store.update(_uid("p1"), user_id="alice@example.com", config=huge)
     assert exc.value.code == ErrorCode.INVALID_INPUT
     # The prior config is untouched (the encode guard fires before any write).
@@ -1035,7 +1035,7 @@ def test_update_rejects_duplicate_name(store: SqlAlchemyProjectStore) -> None:
     """Renaming onto another of the owner's project names is rejected."""
     store.create(_uid("p1"), "First", "alice@example.com")
     store.create(_uid("p2"), "Second", "alice@example.com")
-    with pytest.raises(OmnigentError) as exc:
+    with pytest.raises(PantheonError) as exc:
         store.update(_uid("p2"), user_id="alice@example.com", name="First")
     assert exc.value.code == ErrorCode.ALREADY_EXISTS
 
@@ -1074,7 +1074,7 @@ def test_order_owner_isolation_and_last_write_wins(store: SqlAlchemyProjectStore
     store.save_order([a.id, b.id], user_id=None)
     assert store.get_order(user_id=None) == [a.id, b.id]
     for invalid in ([a.id, a.id], [other.id], ["missing"]):
-        with pytest.raises(OmnigentError):
+        with pytest.raises(PantheonError):
             store.save_order(invalid, user_id=None)
         assert store.get_order(user_id=None) == [a.id, b.id]
     store.save_order([], user_id=None)
@@ -1102,14 +1102,14 @@ def test_order_validates_ownership_by_reading_only_the_submitted_ids(
 
 def test_order_workspace_isolation(store: SqlAlchemyProjectStore) -> None:
     """An owner's saved IDs and write validation stay inside their workspace."""
-    from omnigent.db.db_models import workspace_scope
+    from pantheon.db.db_models import workspace_scope
 
     with workspace_scope(101):
         project = store.create(_uid("scoped-order"), "A", "alice")
         store.save_order([project.id], user_id="alice")
     with workspace_scope(102):
         assert store.get_order(user_id="alice") is None
-        with pytest.raises(OmnigentError):
+        with pytest.raises(PantheonError):
             store.save_order([project.id], user_id="alice")
         store.save_order([], user_id="alice")
     with workspace_scope(101):
@@ -1124,7 +1124,7 @@ def test_order_local_alias_does_not_change_project_ownership(
     assert store.get_order(user_id="local") is None
     store.save_order([project.id], user_id=None)
     assert store.get_order(user_id="local") == [project.id]
-    with pytest.raises(OmnigentError):
+    with pytest.raises(PantheonError):
         store.save_order([project.id], user_id="local")
     assert store.get(project.id, user_id=None) is not None
     assert store.get(project.id, user_id="local") is None
@@ -1139,7 +1139,7 @@ def test_order_preserves_authentication_fields(
     """Saving/resetting preferences leaves an existing account's identity intact."""
     from sqlalchemy.orm import Session
 
-    from omnigent.db.db_models import SqlUser
+    from pantheon.db.db_models import SqlUser
 
     preference_user_id = "local" if user_id is None else user_id
     with Session(store._engine) as session:
@@ -1172,7 +1172,7 @@ def test_order_preferences_do_not_create_accounts(
     """Project preferences can be saved without creating authentication rows."""
     from sqlalchemy.orm import Session
 
-    from omnigent.db.db_models import SqlPreference, SqlUser
+    from pantheon.db.db_models import SqlPreference, SqlUser
 
     with Session(store._engine) as session:
         user = session.get(SqlUser, (0, "local"))
@@ -1193,7 +1193,7 @@ def test_order_preferences_do_not_create_accounts(
 def test_order_updates_preserve_other_preferences(store: SqlAlchemyProjectStore) -> None:
     from sqlalchemy.orm import Session
 
-    from omnigent.db.db_models import SqlPreference
+    from pantheon.db.db_models import SqlPreference
 
     with Session(store._engine) as session:
         session.add(SqlPreference(workspace_id=0, user_id="local", key="theme", value='"dark"'))
@@ -1227,7 +1227,7 @@ def test_original_array_format_preserves_manual_order(store: SqlAlchemyProjectSt
     from sqlalchemy import update
     from sqlalchemy.orm import Session
 
-    from omnigent.db.db_models import SqlPreference
+    from pantheon.db.db_models import SqlPreference
 
     project = store.create(_uid("original-format"), "A", None)
     store.save_order([], user_id=None)
@@ -1280,8 +1280,8 @@ def test_order_enforces_compressed_blob_capacity(store: SqlAlchemyProjectStore) 
     from sqlalchemy import func, insert, select
     from sqlalchemy.orm import Session
 
-    from omnigent.db.db_models import SqlPreference, SqlProject
-    from omnigent.server.schemas import ProjectOrderRequest
+    from pantheon.db.db_models import SqlPreference, SqlProject
+    from pantheon.server.schemas import ProjectOrderRequest
 
     ids = [_uid(f"large-order-{i}") for i in range(10000)]
 
@@ -1298,7 +1298,7 @@ def test_order_enforces_compressed_blob_capacity(store: SqlAlchemyProjectStore) 
     request = ProjectOrderRequest(ordered_project_ids=ids)
     with (
         _bound_project_ids(store) as batches,
-        pytest.raises(OmnigentError, match="too large") as exc,
+        pytest.raises(PantheonError, match="too large") as exc,
     ):
         store.save_order(request.ordered_project_ids, user_id="large")
     assert exc.value.code == ErrorCode.INVALID_INPUT
@@ -1320,7 +1320,7 @@ def test_order_enforces_compressed_blob_capacity(store: SqlAlchemyProjectStore) 
         )
     assert size is not None and size <= 65535
 
-    with pytest.raises(OmnigentError, match="too large") as exc:
+    with pytest.raises(PantheonError, match="too large") as exc:
         store.save_order(request.ordered_project_ids, user_id="large")
     assert exc.value.code == ErrorCode.INVALID_INPUT
     assert store.get_order(user_id="large") == fitting_ids
@@ -1351,7 +1351,7 @@ def test_invalid_order_falls_back_and_can_be_replaced(
 ) -> None:
     from sqlalchemy import LargeBinary, bindparam, update
 
-    from omnigent.db.db_models import SqlPreference
+    from pantheon.db.db_models import SqlPreference
 
     store.save_order([], user_id=None)
     with store._engine.begin() as connection:
@@ -1377,8 +1377,8 @@ def test_invalid_order_falls_back_and_can_be_replaced(
 def test_order_decoder_bounds_size_and_normalizes_duplicate_ids() -> None:
     import json
 
-    from omnigent.db.compression import encode
-    from omnigent.stores.project_store.sqlalchemy_store import _decode_order
+    from pantheon.db.compression import encode
+    from pantheon.stores.project_store.sqlalchemy_store import _decode_order
 
     a, b = _uid("decode-a"), _uid("decode-b")
     for preference in ([b, a, b], {"sort_mode": "manual", "ordered_project_ids": [b, a, b]}):
@@ -1394,7 +1394,7 @@ def test_order_decoder_bounds_size_and_normalizes_duplicate_ids() -> None:
 
 
 def test_apply_order_deduplicates_and_appends_unranked_projects() -> None:
-    from omnigent.stores.project_store import apply_project_order
+    from pantheon.stores.project_store import apply_project_order
 
     assert apply_project_order(
         ["b", "c", "a"], ["a", "deleted", "a"], project_id=str, project_name=str

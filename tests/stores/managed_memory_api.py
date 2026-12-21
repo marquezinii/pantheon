@@ -14,7 +14,7 @@ import requests
 import responses
 from databricks.sdk import WorkspaceClient
 
-from omnigent.stores.memory_store.databricks_client import DatabricksManagedMemoryClient
+from pantheon.stores.memory_store.databricks_client import DatabricksManagedMemoryClient
 
 HOST = "https://memory.example.test"
 STORE_ID = "support-memory"
@@ -49,7 +49,7 @@ class ManagedMemoryAPI:
         return DatabricksManagedMemoryClient(
             STORE_ID,
             workspace_client=WorkspaceClient(
-                host=HOST, token=SERVICE_TOKEN, auth_type="pat", product="omnigent"
+                host=HOST, token=SERVICE_TOKEN, auth_type="pat", product="pantheon"
             ),
         )
 

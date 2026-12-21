@@ -572,7 +572,7 @@ function SideChatDrawerTab({
 //     session it reads "Reconnecting…" with a spinner, since the cold wake can
 //     take tens of seconds.
 //   - offline (host_offline, local_stranded): the web can't reconnect from the
-//     browser (a CLI `omnigent host` / `--resume` is required), so the item is
+//     browser (a CLI `pantheon host` / `--resume` is required), so the item is
 //     disabled and labeled "Offline" — the chat reconnect banner owns recovery.
 // ---------------------------------------------------------------------------
 
@@ -2683,7 +2683,7 @@ function WorkspacePanelImpl({
           ? undefined
           : ({
               width: open ? width : 0,
-              "--omnigent-reserved-width": `${width}px`,
+              "--pantheon-reserved-width": `${width}px`,
             } as CSSProperties)
       }
     >

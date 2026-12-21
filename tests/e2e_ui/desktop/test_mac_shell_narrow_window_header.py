@@ -64,7 +64,7 @@ def _undraggable_empty_title_bar_points(page: Page) -> list[dict[str, object]]:
 
 
 def _hold_for_recording(page: Page) -> None:
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         page.wait_for_timeout(2000)
 
 

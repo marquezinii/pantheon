@@ -1,8 +1,8 @@
 """Tests for the accounts → OIDC identity remap.
 
-Covers :func:`omnigent.server.identity_migration.remap_identities` and
+Covers :func:`pantheon.server.identity_migration.remap_identities` and
 ``build_domain_mapping`` against a real SQLite database, plus the
-``omnigent debug migrate-accounts-to-oidc`` CLI wrapper via Click's
+``pantheon debug migrate-accounts-to-oidc`` CLI wrapper via Click's
 ``CliRunner``.
 
 The load-bearing properties: every user-id-bearing column is repointed,
@@ -20,27 +20,27 @@ from click.testing import CliRunner
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from omnigent.cli import cli
-from omnigent.db.db_models import (
+from pantheon.cli import cli
+from pantheon.db.db_models import (
     SqlAccountToken,
     SqlComment,
     SqlHost,
     SqlPolicy,
     SqlUser,
 )
-from omnigent.db.enum_codecs import (
+from pantheon.db.enum_codecs import (
     encode_account_token_kind,
     encode_comment_status,
     encode_host_status,
     encode_policy_scope,
     encode_policy_type,
 )
-from omnigent.db.utils import get_or_create_engine
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.identity_migration import build_domain_mapping, remap_identities
-from omnigent.server.passwords import hash_password
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.db.utils import get_or_create_engine
+from pantheon.server.accounts_store import SqlAlchemyAccountStore
+from pantheon.server.identity_migration import build_domain_mapping, remap_identities
+from pantheon.server.passwords import hash_password
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.spaces.grant_store import SpaceGrantStore
 
 
@@ -109,8 +109,8 @@ def test_remap_moves_user_grant_and_admin(db_uri: str) -> None:
 
 def _space_service(db_uri: str, store, user: str):  # type: ignore[no-untyped-def]
     """*user*'s space service, with the viewer the space routes would resolve."""
-    from omnigent.spaces.access import PermissionStoreSpaceAccess
-    from omnigent.spaces.service import SpaceService, SpaceViewer
+    from pantheon.spaces.access import PermissionStoreSpaceAccess
+    from pantheon.spaces.service import SpaceService, SpaceViewer
 
     permissions = SpaceGrantStore(db_uri)
     registration = permissions.account_registrations([user]).get(user)
@@ -120,7 +120,7 @@ def _space_service(db_uri: str, store, user: str):  # type: ignore[no-untyped-de
 
 def test_remap_refuses_a_user_with_spaces_and_leaves_them_reachable(db_uri: str, tmp_path) -> None:
     """Spaces live outside these tables, so a user holding them is refused, not stranded."""
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     store = LocalSpaceStore(str(tmp_path / "spaces"))
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -157,7 +157,7 @@ def test_remap_refuses_a_user_whose_only_shelf_entry_is_a_hidden_space(
 ) -> None:
     """A space someone shares, shown beside a session and then hidden, is still the user's
     shelf history: the user is refused, not stranded."""
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     store = LocalSpaceStore(str(tmp_path / "spaces"))
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -185,7 +185,7 @@ def test_remap_goes_ahead_once_a_user_deleted_a_space_still_on_their_shelf(
     db_uri: str, tmp_path, left: str
 ) -> None:
     """Deleting the space is enough: the shelf keeping its ID strands nothing."""
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     store = LocalSpaceStore(str(tmp_path / "spaces"))
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -213,7 +213,7 @@ def test_remap_goes_ahead_once_a_user_deleted_their_spaces_and_cleared_the_shelf
 ) -> None:
     """Following the refusal's advice works: unpinned, hidden and deleted, nothing of the
     user's is left to strand, even though the shelf keeps its emptied documents."""
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     store = LocalSpaceStore(str(tmp_path / "spaces"))
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -243,7 +243,7 @@ def test_remap_goes_ahead_once_a_user_deleted_their_spaces_and_cleared_the_shelf
 def test_remap_goes_ahead_after_spaces_were_shown_and_hidden_beside_many_sessions(
     db_uri: str, tmp_path, sessions: int
 ) -> None:
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     store = LocalSpaceStore(str(tmp_path / "spaces"))
     accounts = SqlAlchemyAccountStore(db_uri)
@@ -577,7 +577,7 @@ def test_cli_commit_applies(db_uri: str) -> None:
 
 def test_cli_reports_a_user_refused_for_their_spaces(db_uri: str, tmp_path) -> None:
     """``--space-dir`` names the server's spaces, and a refused user is reported."""
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     store = LocalSpaceStore(str(tmp_path / "spaces"))
     account_store = SqlAlchemyAccountStore(db_uri)
@@ -607,7 +607,7 @@ def test_cli_reports_a_user_refused_for_their_spaces(db_uri: str, tmp_path) -> N
 def test_cli_refuses_a_space_dir_that_is_not_a_directory(db_uri: str, tmp_path, kind: str) -> None:
     """A mistyped ``--space-dir`` fails before anything changes, instead of skipping the
     space check and cutting a space owner off from their spaces."""
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     store = LocalSpaceStore(str(tmp_path / "spaces"))
     account_store = SqlAlchemyAccountStore(db_uri)
@@ -642,7 +642,7 @@ def test_cli_refuses_a_space_dir_that_is_not_a_directory(db_uri: str, tmp_path, 
 def test_cli_dry_run_writes_nothing_in_the_space_dir(db_uri: str, tmp_path) -> None:
     """The space check only reads: a dry run leaves the directory byte for byte as it was,
     stale index entries included."""
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     root = tmp_path / "spaces"
     store = LocalSpaceStore(str(root))
@@ -680,7 +680,7 @@ def test_cli_dry_run_writes_nothing_in_the_space_dir(db_uri: str, tmp_path) -> N
 def test_cli_finds_the_spaces_where_the_servers_config_keeps_them(db_uri: str, tmp_path) -> None:
     """``--config`` checks the space location the server itself uses, so a space owner
     on a server whose spaces live outside the default directory is refused."""
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     config = tmp_path / "server" / "config.yaml"
     config.parent.mkdir()
@@ -715,13 +715,13 @@ def test_a_retired_gadget_location_setting_warns_and_is_ignored(
 ) -> None:
     """A pre-rename ``gadget_location`` setting warns and changes nothing: spaces stay
     where ``space_location`` (or the default) says, never at the old value."""
-    from omnigent.cli import _default_space_location, _load_config, _space_location
+    from pantheon.cli import _default_space_location, _load_config, _space_location
 
     config = tmp_path / "config.yaml"
     config.write_text("gadget_location: old-gadgets\n")
     cfg = _load_config(str(config))
 
-    with caplog.at_level("WARNING", logger="omnigent.cli"):
+    with caplog.at_level("WARNING", logger="pantheon.cli"):
         default = _space_location(cfg, str(config))
         moved = _space_location(
             {"gadget_location": "old-gadgets", "space_location": "new-spaces"}, None
@@ -742,10 +742,10 @@ def test_cli_stops_when_the_config_does_not_name_an_existing_space_directory(
     """A config without space_location leaves the location to the server's data
     directory, which this process can't see, and a named one must exist: either way the
     command changes nothing rather than skip the check."""
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
     # The server's data directory differs from the migration's.
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "migration-data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "migration-data"))
     store = LocalSpaceStore(str(tmp_path / "server-data" / "spaces"))
     config = tmp_path / "server" / "config.yaml"
     config.parent.mkdir()
@@ -781,9 +781,9 @@ def test_cli_without_a_space_option_works_as_before_spaces(
 ) -> None:
     """The command's form from before spaces still runs: it checks this machine's default
     space directory when there is one, and otherwise warns that spaces went unchecked."""
-    from omnigent.stores.space_store.local import LocalSpaceStore
+    from pantheon.stores.space_store.local import LocalSpaceStore
 
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     account_store = SqlAlchemyAccountStore(db_uri)
     account_store.create_user_with_password("alice", hash_password("password123"))
     account_store.create_user_with_password("bob", hash_password("password123"))
@@ -874,8 +874,8 @@ def test_remap_refuses_a_user_with_records_in_another_users_space(
     """What they keep for other people's spaces (viewer-collection records, drafts, space
     sessions) is in their own files, under the old name; a marker their first such folder
     wrote says so in one read, without listing every space they worked on."""
-    from omnigent.spaces.service import _mark_space_folders
-    from omnigent.stores.space_store.local import LocalSpaceFiles, LocalSpaceStore
+    from pantheon.spaces.service import _mark_space_folders
+    from pantheon.stores.space_store.local import LocalSpaceFiles, LocalSpaceStore
 
     store = LocalSpaceStore(str(tmp_path / "spaces"))
     accounts = SqlAlchemyAccountStore(db_uri)

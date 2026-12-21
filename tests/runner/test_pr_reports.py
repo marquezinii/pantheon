@@ -9,8 +9,8 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.runner import pr_reports
-from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+from pantheon.runner import pr_reports
+from pantheon.runner.session_prs import PullRequestRef, SessionPrRegistry
 
 A = "https://github.com/example/one/pull/42"
 
@@ -30,7 +30,7 @@ class _Server:
 
 @pytest.fixture
 def registry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SessionPrRegistry:
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     monkeypatch.setattr(pr_reports, "_RETRY_INITIAL_S", 0)
     registry = SessionPrRegistry("session")
     registry.record([PullRequestRef.from_url(A)], relationship="created", source="test")

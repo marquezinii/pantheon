@@ -1,6 +1,6 @@
 """Unit tests for TCP transport helper functions (no subprocess spawning).
 
-Tests the pure-logic helpers in ``omnigent.runner.transports.tcp``:
+Tests the pure-logic helpers in ``pantheon.runner.transports.tcp``:
 socket probing, port allocation, client factory, and subprocess
 configuration — all without launching real uvicorn.
 """
@@ -14,7 +14,7 @@ from unittest.mock import MagicMock, patch
 import httpx
 import pytest
 
-from omnigent.runner.transports.tcp import (
+from pantheon.runner.transports.tcp import (
     RunnerTCPSubprocess,
     _is_tcp_listening,
     _pick_free_port,
@@ -45,7 +45,7 @@ def test_is_tcp_listening_returns_true_when_connected() -> None:
 
 def test_is_tcp_listening_returns_false_on_os_error() -> None:
     """OSError (e.g. network unreachable) is caught gracefully."""
-    with patch("omnigent.runner.transports.tcp.socket.create_connection", side_effect=OSError):
+    with patch("pantheon.runner.transports.tcp.socket.create_connection", side_effect=OSError):
         assert _is_tcp_listening("192.0.2.1", 9999) is False
 
 
@@ -137,9 +137,9 @@ def test_pick_free_port_uses_requested_interface(
     answers = [(family, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", address)]
     with (
         patch(
-            "omnigent.runner.transports.tcp.socket.getaddrinfo", return_value=answers
+            "pantheon.runner.transports.tcp.socket.getaddrinfo", return_value=answers
         ) as resolve,
-        patch("omnigent.runner.transports.tcp.socket.socket") as socket_factory,
+        patch("pantheon.runner.transports.tcp.socket.socket") as socket_factory,
     ):
         listener = socket_factory.return_value.__enter__.return_value
         listener.getsockname.return_value = (host, 45678)
@@ -167,9 +167,9 @@ def test_pick_free_port_tries_remaining_addresses(failure_stage: str) -> None:
             errno.EADDRNOTAVAIL, "IPv6 address unavailable"
         )
     with (
-        patch("omnigent.runner.transports.tcp.socket.getaddrinfo", return_value=answers),
+        patch("pantheon.runner.transports.tcp.socket.getaddrinfo", return_value=answers),
         patch(
-            "omnigent.runner.transports.tcp.socket.socket",
+            "pantheon.runner.transports.tcp.socket.socket",
             side_effect=[first_attempt, usable],
         ) as socket_factory,
     ):
@@ -187,8 +187,8 @@ def test_pick_free_port_reports_failure_after_all_addresses_fail() -> None:
     ]
     errors = [OSError(errno.EADDRNOTAVAIL, "IPv6 unavailable"), OSError(errno.EACCES, "denied")]
     with (
-        patch("omnigent.runner.transports.tcp.socket.getaddrinfo", return_value=answers),
-        patch("omnigent.runner.transports.tcp.socket.socket", side_effect=errors) as allocate,
+        patch("pantheon.runner.transports.tcp.socket.getaddrinfo", return_value=answers),
+        patch("pantheon.runner.transports.tcp.socket.socket", side_effect=errors) as allocate,
     ):
         with pytest.raises(OSError) as raised:
             _pick_free_port("server.example.test")
@@ -197,7 +197,7 @@ def test_pick_free_port_reports_failure_after_all_addresses_fail() -> None:
 
 
 def test_pick_free_port_rejects_empty_resolution() -> None:
-    with patch("omnigent.runner.transports.tcp.socket.getaddrinfo", return_value=[]):
+    with patch("pantheon.runner.transports.tcp.socket.getaddrinfo", return_value=[]):
         with pytest.raises(OSError, match="No TCP addresses resolved"):
             _pick_free_port("server.example.test")
 

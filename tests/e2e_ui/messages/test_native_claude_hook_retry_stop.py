@@ -11,7 +11,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native import bridge
+from pantheon.harnesses.claude_native import bridge
 from tests.e2e_ui import conftest as ui_fixtures
 
 from .test_native_claude_shell_input import (  # noqa: F401 — autouse CLI availability guard
@@ -29,7 +29,7 @@ def test_hook_refusal_sends_one_enter_and_keeps_delivery_unconfirmed(
     monkeypatch: pytest.MonkeyPatch,
     claude_managed_settings: None,
 ) -> None:
-    workspaces = ui_fixtures._REPO_ROOT / ".omnigent" / "e2e-hook-workspaces"
+    workspaces = ui_fixtures._REPO_ROOT / ".pantheon" / "e2e-hook-workspaces"
     workspaces.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="retry-stop-", dir=workspaces) as directory:
         workspace = Path(directory)

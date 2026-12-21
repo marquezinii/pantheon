@@ -22,7 +22,7 @@ import httpx
 import pytest
 from playwright.async_api import async_playwright, expect
 
-from omnigent._platform import resolve_cli_binary
+from pantheon._platform import resolve_cli_binary
 from tests._helpers.async_thread import run_in_fresh_loop
 from tests.e2e_ui.conftest import _register_agent_yaml
 
@@ -64,7 +64,7 @@ def keyring_agy_host(
     live_server: str,
     tmp_path_factory: pytest.TempPathFactory,
 ) -> Iterator[dict[str, Any]]:
-    """A real ``omnigent host`` whose ``agy`` reports a login that no token file backs."""
+    """A real ``pantheon host`` whose ``agy`` reports a login that no token file backs."""
     if sys.platform == "darwin":
         pytest.skip("macOS already asks the agy CLI; the reported gap is every other platform")
     real_agy = resolve_cli_binary("agy")
@@ -95,8 +95,8 @@ def keyring_agy_host(
         ),
         "TMPDIR": os.environ.get("TMPDIR", "/tmp"),
         "LANG": os.environ.get("LANG", "C.UTF-8"),
-        "OMNIGENT_HOST_NAME": host_name,
-        "OMNIGENT_HOST_ID": uuid.uuid4().hex,
+        "PANTHEON_HOST_NAME": host_name,
+        "PANTHEON_HOST_ID": uuid.uuid4().hex,
     }
 
     models = subprocess.run(
@@ -121,7 +121,7 @@ def keyring_agy_host(
             [
                 sys.executable,
                 "-m",
-                "omnigent",
+                "pantheon",
                 "host",
                 "--server",
                 live_server,
@@ -142,7 +142,7 @@ def keyring_agy_host(
                 break
             if proc.poll() is not None:
                 raise RuntimeError(
-                    f"omnigent host exited early ({proc.returncode}):\n"
+                    f"pantheon host exited early ({proc.returncode}):\n"
                     f"{log_path.read_text()[-2000:]}"
                 )
             time.sleep(1.0)
@@ -226,7 +226,7 @@ async def _drive_picker(base_url: str, host: dict[str, Any], agent_id: str) -> d
         try:
             await page.add_init_script(
                 "window.localStorage.setItem("
-                '"omnigent:recent-workspaces", '
+                '"pantheon:recent-workspaces", '
                 f"JSON.stringify({json.dumps({host['host_id']: [host['workspace']]})}))"
             )
             await page.goto(f"{base_url}/")
@@ -248,7 +248,7 @@ async def _drive_picker(base_url: str, host: dict[str, Any], agent_id: str) -> d
             tooltip = page.get_by_test_id(f"new-chat-landing-agent-tooltip-{agent_id}")
             if await tooltip.count() > 0:
                 observed["tooltip"] = " ".join((await tooltip.first.inner_text()).split())
-            record_dir = os.environ.get("OMNIGENT_E2E_RECORD_DIR")
+            record_dir = os.environ.get("PANTHEON_E2E_RECORD_DIR")
             if record_dir:
                 await page.screenshot(path=str(Path(record_dir) / "antigravity-picker.png"))
             await page.wait_for_timeout(_PICKER_SETTLE_MS)

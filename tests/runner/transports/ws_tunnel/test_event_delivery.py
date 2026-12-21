@@ -12,19 +12,19 @@ import httpx
 import pytest
 from websockets.exceptions import ConnectionClosedError
 
-from omnigent.errors import ErrorCode
-from omnigent.runner.transports.ws_tunnel.event_delivery import (
+from pantheon.errors import ErrorCode
+from pantheon.runner.transports.ws_tunnel.event_delivery import (
     RunnerEventDispatcher,
     TunnelEventClient,
 )
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.runner.transports.ws_tunnel.frames import (
     EventAckFrame,
     EventBatchFrame,
     EventReadyFrame,
     decode_frame,
     encode_frame,
 )
-from omnigent.runner.transports.ws_tunnel.serve import _handle_tunnel_frame
+from pantheon.runner.transports.ws_tunnel.serve import _handle_tunnel_frame
 
 _URL = "/v1/sessions/session-a/events"
 _ITEM = {

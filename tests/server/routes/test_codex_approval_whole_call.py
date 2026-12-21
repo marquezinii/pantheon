@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from omnigent.server.routes._codex_elicitation import (
+from pantheon.server.routes._codex_elicitation import (
     _CODEX_COMMAND_EXECUTION_REQUEST_APPROVAL_METHOD,
     parse_codex_elicitation_request,
 )

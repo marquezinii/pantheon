@@ -281,7 +281,7 @@ describe("the entry points and ⌘K agree", () => {
   });
 
   it("withdraws the project header's rows when grouping hides the Projects section", async () => {
-    localStorage.setItem("omnigent:sidebar-view", JSON.stringify({ grouping: "harness" }));
+    localStorage.setItem("pantheon:sidebar-view", JSON.stringify({ grouping: "harness" }));
     renderSidebar({ features: { ...QUICK_PICK, sidebar_grouping_ui: true } });
     await screen.findByText("Loose session");
     expect(screen.queryByTestId("project-list-actions")).toBeNull();

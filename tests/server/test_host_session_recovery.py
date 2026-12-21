@@ -12,28 +12,28 @@ from uuid import uuid4
 import httpx
 import pytest
 
-from omnigent.db.utils import generate_agent_id
-from omnigent.entities import ConversationItem, MessageData, NewConversationItem
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.host.frames import (
+from pantheon.db.utils import generate_agent_id
+from pantheon.entities import ConversationItem, MessageData, NewConversationItem
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.host.frames import (
     HARNESS_NOT_CONFIGURED_ERROR_CODE,
     HostLaunchRunnerFrame,
     decode_host_frame,
 )
-from omnigent.runner.identity import token_bound_runner_id
-from omnigent.server.host_session_recovery import HostSessionRecoverer, record_turn
-from omnigent.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
-from omnigent.server.routes._sessions.helpers import _launch_runner_on_host_impl
-from omnigent.server.startup_inputs import ManagedStartupInputs
-from omnigent.session_recovery import (
+from pantheon.runner.identity import token_bound_runner_id
+from pantheon.server.host_session_recovery import HostSessionRecoverer, record_turn
+from pantheon.server.managed_hosts import ManagedSandboxConfig, ManagedSandboxDeployment
+from pantheon.server.routes._sessions.helpers import _launch_runner_on_host_impl
+from pantheon.server.startup_inputs import ManagedStartupInputs
+from pantheon.session_recovery import (
     RECOVERY_MAX_AGE_S,
     RECOVERY_NOTICE,
     RECOVERY_PROMPT,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.util.session_lifecycle import CLOSED_LABEL_KEY, CLOSED_LABEL_VALUE
 
 
 @pytest.fixture
@@ -96,17 +96,17 @@ def recovery(db_uri: str, monkeypatch: pytest.MonkeyPatch) -> Any:
         return SimpleNamespace(runner_id="new", error=None, error_code=None)
 
     launch_mock = AsyncMock(side_effect=launch)
-    monkeypatch.setattr("omnigent.server.routes.sessions._launch_runner_on_host", launch_mock)
+    monkeypatch.setattr("pantheon.server.routes.sessions._launch_runner_on_host", launch_mock)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._query_host_runner_status", AsyncMock(return_value="dead")
+        "pantheon.server.routes.sessions._query_host_runner_status", AsyncMock(return_value="dead")
     )
     publish_status = Mock()
-    monkeypatch.setattr("omnigent.server.routes.sessions._publish_status", publish_status)
+    monkeypatch.setattr("pantheon.server.routes.sessions._publish_status", publish_status)
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._persist_session_status_error_labels", AsyncMock()
+        "pantheon.server.routes.sessions._persist_session_status_error_labels", AsyncMock()
     )
     clock = [1000]
-    monkeypatch.setattr("omnigent.server.host_session_recovery.now_epoch", lambda: clock[0])
+    monkeypatch.setattr("pantheon.server.host_session_recovery.now_epoch", lambda: clock[0])
     service = HostSessionRecoverer(
         store,
         hosts,
@@ -251,7 +251,7 @@ async def test_ineligible_session_is_not_restarted(recovery: Any, reason: str) -
     elif reason == "survived":
         recovery.online.add("old")
     elif reason == "other_replica":
-        from omnigent.db.utils import now_epoch
+        from pantheon.db.utils import now_epoch
 
         recovery.store.touch_runner_liveness(["old"], now_epoch())
     elif reason == "other_owner":
@@ -542,7 +542,7 @@ async def test_failed_session_keeps_its_original_interruption_time(
 ) -> None:
     interrupted_at = recovery.clock[0] - age
     recovery.store.set_labels(
-        recovery.conv.id, {"omnigent.last_task_error_code": error_code}, updated_at=interrupted_at
+        recovery.conv.id, {"pantheon.last_task_error_code": error_code}, updated_at=interrupted_at
     )
     recovery.store.set_session_live_status(recovery.conv.id, "failed")
     await recovery.service.recover(recovery.connection, [])
@@ -581,7 +581,7 @@ async def test_persisted_running_session_does_not_receive_a_fresh_deadline(
 async def test_unresponsive_recovered_process_cannot_hold_failure_forever(
     recovery: Any, monkeypatch: pytest.MonkeyPatch, in_inventory: bool
 ) -> None:
-    from omnigent.server.routes._sessions.helpers import reconcile_orphaned_running_status
+    from pantheon.server.routes._sessions.helpers import reconcile_orphaned_running_status
 
     await recovery.service.recover(recovery.connection, [])
     state = recovery.store.get_session_recovery(recovery.conv.id)
@@ -589,7 +589,7 @@ async def test_unresponsive_recovered_process_cannot_hold_failure_forever(
     recovery.online.clear()
     recovery.store.clear_runner_liveness("new")
     monkeypatch.setattr(
-        "omnigent.server.routes.sessions._query_host_runner_status",
+        "pantheon.server.routes.sessions._query_host_runner_status",
         AsyncMock(return_value="alive"),
     )
     assert reconcile_orphaned_running_status(
@@ -704,12 +704,12 @@ async def test_terminal_intent_prevents_resurrection_even_offline(
     elif terminal == "stop":
         recovery.service.stop_recovery(conv)
     elif terminal == "closed":
-        store.set_labels(conv.id, {"omnigent.closed": "true"})
-        store.set_labels(conv.id, {"omnigent.closed": "false"})
+        store.set_labels(conv.id, {"pantheon.closed": "true"})
+        store.set_labels(conv.id, {"pantheon.closed": "false"})
     else:
         store.update_conversation(conv.id, archived=True)
         store.update_conversation(conv.id, archived=False)
-    store.set_labels(conv.id, {"omnigent.last_task_error_code": "runner_interrupted"})
+    store.set_labels(conv.id, {"pantheon.last_task_error_code": "runner_interrupted"})
     recovery.service.hosts.get = Mock(return_value=recovery.connection)
     await recovery.service.recover(recovery.connection, [])
     assert store.get_session_recovery(conv.id).phase == "stopped"
@@ -723,7 +723,7 @@ async def test_unwitnessed_running_status_and_old_error_are_not_turn_evidence(
 ) -> None:
     store, conv = recovery.store, recovery.conv
     store.replace_session_recovery(conv.id, store.get_session_recovery(conv.id), None)
-    store.set_labels(conv.id, {"omnigent.last_task_error_code": "runner_interrupted"})
+    store.set_labels(conv.id, {"pantheon.last_task_error_code": "runner_interrupted"})
     await recovery.service.recover(recovery.connection, [])
     recovery.launch.assert_not_awaited()
 
@@ -1094,7 +1094,7 @@ def restart_after_outage(recovery: Any, refusal: tuple[str, str] | None = None) 
         conv = await asyncio.to_thread(recovery.store.get_conversation, session_id)
         attempt = await _launch_runner_on_host_impl(conv, recovery.store, hosts, connection)
         if attempt.error_code or attempt.error:
-            raise OmnigentError(
+            raise PantheonError(
                 attempt.error or "The host refused to launch the session",
                 code=ErrorCode.RUNNER_UNAVAILABLE,
             )

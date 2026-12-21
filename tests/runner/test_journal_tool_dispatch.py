@@ -15,10 +15,10 @@ import httpx
 import jsonschema
 import pytest
 
-from omnigent.entities.workflow_questions import workflow_elicitation_id
-from omnigent.runner import journal_tools, pending_approvals
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.runner.journal_tools import (
+from pantheon.entities.workflow_questions import workflow_elicitation_id
+from pantheon.runner import journal_tools, pending_approvals
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from pantheon.runner.journal_tools import (
     JOURNAL_TOOL_NAMES,
     execute_journal_tool,
     invalidate_server_features,
@@ -27,17 +27,17 @@ from omnigent.runner.journal_tools import (
     server_session_triggers_enabled,
     server_workflows_enabled,
 )
-from omnigent.runner.tool_dispatch import (
+from pantheon.runner.tool_dispatch import (
     _ALL_LOCAL_TOOLS,
     _NATIVE_RELAY_BUILTIN_TOOLS,
     build_native_relay_tool_schemas,
     filter_workflow_tool_schemas,
 )
-from omnigent.runtime import pending_elicitations
-from omnigent.spec.parser import parse_tool_groups
-from omnigent.spec.types import AgentSpec
-from omnigent.tools import ToolManager
-from omnigent.tools.builtins.journal import JOURNAL_TOOLS
+from pantheon.runtime import pending_elicitations
+from pantheon.spec.parser import parse_tool_groups
+from pantheon.spec.types import AgentSpec
+from pantheon.tools import ToolManager
+from pantheon.tools.builtins.journal import JOURNAL_TOOLS
 from tests._helpers.polling import poll_until_async
 
 SESSION = "4e92b5a0c0ee6db3f874f9c4a3f855a5"
@@ -100,7 +100,7 @@ def _client(handler) -> httpx.AsyncClient:
 async def test_workflow_tool_advertisement_follows_the_server_not_the_host(
     monkeypatch: pytest.MonkeyPatch, info: dict, enabled: bool, native: bool
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_FEATURES", "workflows" if not enabled else "-workflows")
+    monkeypatch.setenv("PANTHEON_FEATURES", "workflows" if not enabled else "-workflows")
     spec = AgentSpec(spec_version=1)
     schemas = (
         build_native_relay_tool_schemas(spec) if native else ToolManager(spec).get_tool_schemas()
@@ -126,7 +126,7 @@ async def test_workflow_tool_advertisement_follows_the_server_not_the_host(
 async def test_the_session_triggers_answer_follows_a_live_flag_change(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.runner import journal_tools
+    from pantheon.runner import journal_tools
 
     clock = [1_000.0]
     monkeypatch.setattr(journal_tools.time, "monotonic", lambda: clock[0])
@@ -267,7 +267,7 @@ async def _run(client: httpx.AsyncClient, tool: str, args: dict[str, object], **
 
 
 async def test_a_write_retries_a_dropped_tunnel_with_the_same_key(monkeypatch) -> None:
-    monkeypatch.setattr("omnigent.runner.journal_tools._sleep", _no_sleep)
+    monkeypatch.setattr("pantheon.runner.journal_tools._sleep", _no_sleep)
     requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -330,8 +330,8 @@ async def test_an_older_server_without_the_journal_says_so(body: dict[str, objec
     async with _client(lambda request: httpx.Response(404, json=body)) as client:
         write = await _run(client, "sys_journal_write_note", {"body": "hi"})
         read = await _run(client, "sys_journal_read", {})
-    assert write["error"] == "sys_journal_write_note: this Omnigent server has no session journal"
-    assert read["error"] == "sys_journal_read: this Omnigent server has no session journal"
+    assert write["error"] == "sys_journal_write_note: this Pantheon server has no session journal"
+    assert read["error"] == "sys_journal_read: this Pantheon server has no session journal"
 
 
 async def test_an_older_server_takes_the_plan_without_its_description() -> None:
@@ -581,7 +581,7 @@ async def test_a_dismissed_question_tells_the_agent_not_to_ask_again() -> None:
 
 def test_a_question_returns_to_its_agent_before_the_native_tool_relay_gives_up() -> None:
     """The relay can't pause its budget for a wait past the server hop, so the call ends first."""
-    from omnigent.harnesses.claude_native import bridge
+    from pantheon.harnesses.claude_native import bridge
 
     assert journal_tools._ANSWER_WAIT_IN_TURN_S < bridge._TOOL_CALL_TIMEOUT_S
 
@@ -635,7 +635,7 @@ async def test_an_answer_after_the_call_returned_reaches_the_session_as_a_messag
     notice: str,
     reconnect: bool,
 ) -> None:
-    from omnigent.runner import create_runner_app
+    from pantheon.runner import create_runner_app
     from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient
     from tests.runner.helpers import NullServerClient
 
@@ -763,7 +763,7 @@ async def test_deleting_the_session_stops_an_answer_on_its_way(
 async def test_a_late_answer_outlasts_a_failed_delivery(
     monkeypatch: pytest.MonkeyPatch, then: str
 ) -> None:
-    from omnigent.runner import subagent_work
+    from pantheon.runner import subagent_work
 
     async def no_backoff(_seconds: float) -> None:
         return None
@@ -1193,14 +1193,14 @@ async def test_an_older_server_without_workflows_says_so() -> None:
         save = await _run(client, "sys_workflow_save", _SAVE_ARGS)
         load = await _run(client, "sys_workflow_load", {"workflow": "Triage flaky tests"})
         listed = await _run(client, "sys_workflow_list", {})
-    assert save["error"] == "sys_workflow_save: this Omnigent server has no saved workflows"
-    assert load["error"] == "sys_workflow_load: this Omnigent server has no saved workflows"
-    assert listed["error"] == "sys_workflow_list: this Omnigent server has no saved workflows"
+    assert save["error"] == "sys_workflow_save: this Pantheon server has no saved workflows"
+    assert load["error"] == "sys_workflow_load: this Pantheon server has no saved workflows"
+    assert listed["error"] == "sys_workflow_list: this Pantheon server has no saved workflows"
 
 
 async def test_orchestrator_skills_flags_share_one_cold_info_read() -> None:
     """A cold read of both flags asks the server once and answers both from it."""
-    from omnigent.runner.journal_tools import server_orchestrator_skills_enabled
+    from pantheon.runner.journal_tools import server_orchestrator_skills_enabled
 
     requests: list[httpx.Request] = []
 
@@ -1219,7 +1219,7 @@ async def test_orchestrator_skills_flags_share_one_cold_info_read() -> None:
 
 async def test_a_failed_shared_info_read_is_not_cached_for_later_callers() -> None:
     """The shared read ends with its callers; the next ask reads the server again."""
-    from omnigent.runner.journal_tools import server_orchestrator_skills_enabled
+    from pantheon.runner.journal_tools import server_orchestrator_skills_enabled
 
     answers = iter([500, 200])
     requests: list[httpx.Request] = []
@@ -1241,7 +1241,7 @@ async def test_a_failed_shared_info_read_is_not_cached_for_later_callers() -> No
 
 async def test_a_cancelled_reader_does_not_cancel_or_fail_the_reads_waiting_on_it() -> None:
     """Waiters on a cancelled first reader read again; nothing is left unhandled."""
-    from omnigent.runner.journal_tools import read_server_info_response
+    from pantheon.runner.journal_tools import read_server_info_response
 
     started = asyncio.Event()
     gate = asyncio.Event()
@@ -1275,7 +1275,7 @@ async def test_a_cancelled_reader_does_not_cancel_or_fail_the_reads_waiting_on_i
 
 
 async def test_a_failed_read_reaches_every_waiter_and_is_not_left_unhandled() -> None:
-    from omnigent.runner.journal_tools import read_server_info_response
+    from pantheon.runner.journal_tools import read_server_info_response
 
     async def respond(request: httpx.Request) -> httpx.Response:
         await asyncio.sleep(0.01)
@@ -1292,7 +1292,7 @@ async def test_a_failed_read_reaches_every_waiter_and_is_not_left_unhandled() ->
 
 async def test_info_reads_with_different_timeouts_are_not_shared() -> None:
     """A 5 s caller times out on a slow server while a 30 s caller on the same one succeeds."""
-    from omnigent.runner.journal_tools import read_server_info_response
+    from pantheon.runner.journal_tools import read_server_info_response
 
     requests: list[httpx.Request] = []
 
@@ -1360,7 +1360,7 @@ async def test_a_null_info_body_after_reconnect_answers_off_and_replaces_the_cac
 
 async def test_an_unshared_info_read_does_not_yield_to_the_loop_before_the_request() -> None:
     """A lone read must schedule like a direct ``get``: session launch ordering depends on it."""
-    from omnigent.runner.journal_tools import read_server_info_response
+    from pantheon.runner.journal_tools import read_server_info_response
 
     ran_elsewhere = False
 

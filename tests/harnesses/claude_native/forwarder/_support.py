@@ -42,7 +42,7 @@ def _handler_factory(
     """
 
     class _Handler(BaseHTTPRequestHandler):
-        """Request handler for the test Omnigent endpoint."""
+        """Request handler for the test Pantheon endpoint."""
 
         def log_message(self, format: str, *args: Any) -> None:
             """
@@ -129,7 +129,7 @@ async def _get_recorded_request(
     """
     Await one recorded request from the test server, filtered by method.
 
-    The forwarder mirrors Claude's native session id to Omnigent via a
+    The forwarder mirrors Claude's native session id to Pantheon via a
     one-shot ``PATCH /v1/sessions/{id}`` (see
     :func:`_maybe_mirror_external_session_id`). Most tests in this
     file assert on POSTs to ``/events``; defaulting the filter to
@@ -220,7 +220,7 @@ def _start_recording_server_with_responses(
     a customizable response body.
 
     Variant of :func:`_start_recording_server` for tests that need
-    the Omnigent server's response (rather than just a generic 202 ``{}``)
+    the Pantheon server's response (rather than just a generic 202 ``{}``)
     — used by the sub-agent watcher tests because
     ``external_subagent_start`` returns ``{"child_session_id": "..."}``
     that the forwarder reads back.
@@ -370,7 +370,7 @@ def _seed_subagent_on_disk(
 
 
 # ---------------------------------------------------------------------------
-# In-pane /effort → Omnigent session reasoning_effort mirroring
+# In-pane /effort → Pantheon session reasoning_effort mirroring
 # ---------------------------------------------------------------------------
 
 
@@ -390,7 +390,7 @@ class _CapturedRequest:
 
 
 def _subagent_drop_row(caplog: pytest.LogCaptureFixture) -> dict[str, Any]:
-    from omnigent.debug_logging import record_to_row
+    from pantheon.debug_logging import record_to_row
 
     records = [
         record

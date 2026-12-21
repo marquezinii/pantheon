@@ -22,14 +22,14 @@ from sqlalchemy.dialects import mysql
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
-import omnigent
-from omnigent.db import OmnigentBase
-from omnigent.db.beta_factory_models import (
+import pantheon
+from pantheon.db import PantheonBase
+from pantheon.db.beta_factory_models import (
     SqlBetaFactoryDoc,
     SqlBetaFactoryEvent,
     SqlBetaFactoryQueue,
 )
-from omnigent.db.utils import _build_alembic_config, clear_engine_cache, get_or_create_engine
+from pantheon.db.utils import _build_alembic_config, clear_engine_cache, get_or_create_engine
 
 _PREVIOUS = "d708d1f74e10"
 _REVISION = "086cb9e32408"
@@ -40,7 +40,7 @@ _SCHEMA_PATHS = [
     pytest.param(
         "configured",
         marks=pytest.mark.skipif(
-            not os.environ.get("OMNIGENT_TEST_DB_URI"), reason="needs a configured database"
+            not os.environ.get("PANTHEON_TEST_DB_URI"), reason="needs a configured database"
         ),
     ),
 ]
@@ -166,9 +166,9 @@ def test_mysql_column_types(model: Any) -> None:
 
 
 def test_tables_are_on_the_shared_metadata() -> None:
-    """Importing ``omnigent.db`` registers the tables, so schema builds from metadata
+    """Importing ``pantheon.db`` registers the tables, so schema builds from metadata
     (the CockroachDB bootstrap) create them as the migration does."""
-    assert set(_COLUMNS) <= set(OmnigentBase.metadata.tables)
+    assert set(_COLUMNS) <= set(PantheonBase.metadata.tables)
 
 
 def _imported_modules(path: Path, package_root: Path) -> set[str]:
@@ -190,9 +190,9 @@ def _imported_modules(path: Path, package_root: Path) -> set[str]:
 
 def test_only_the_beta_package_imports_the_models() -> None:
     """Core code never touches beta tables: apart from the registration import in
-    ``omnigent.db``, only ``omnigent.factory.beta`` may import their models."""
-    target = "omnigent.db.beta_factory_models"
-    package_root = Path(omnigent.__file__).parent
+    ``pantheon.db``, only ``pantheon.factory.beta`` may import their models."""
+    target = "pantheon.db.beta_factory_models"
+    package_root = Path(pantheon.__file__).parent
     allowed = {package_root / "db" / "__init__.py", package_root / "db" / "beta_factory_models.py"}
     beta_package = package_root / "factory" / "beta"
     importers = {
@@ -210,20 +210,20 @@ def test_only_the_beta_package_imports_the_models() -> None:
 
 def test_the_boundary_check_sees_every_import_form(tmp_path: Path) -> None:
     """Absolute, from-package and relative imports of the models all count."""
-    package_root = tmp_path / "omnigent"
+    package_root = tmp_path / "pantheon"
     for relative, source in {
-        "server/a.py": "import omnigent.db.beta_factory_models\n",
-        "server/b.py": "from omnigent.db import beta_factory_models\n",
-        "server/c.py": "from omnigent.db.beta_factory_models import SqlBetaFactoryDoc\n",
+        "server/a.py": "import pantheon.db.beta_factory_models\n",
+        "server/b.py": "from pantheon.db import beta_factory_models\n",
+        "server/c.py": "from pantheon.db.beta_factory_models import SqlBetaFactoryDoc\n",
         "db/d.py": "from . import beta_factory_models\n",
         "db/e.py": "from .beta_factory_models import SqlBetaFactoryDoc\n",
         "server/f.py": "from ..db import beta_factory_models\n",
-        "server/clean.py": "from omnigent.db import db_models\n",
+        "server/clean.py": "from pantheon.db import db_models\n",
     }.items():
         path = package_root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(source, encoding="utf-8")
-        found = "omnigent.db.beta_factory_models" in _imported_modules(path, package_root)
+        found = "pantheon.db.beta_factory_models" in _imported_modules(path, package_root)
         assert found is (relative != "server/clean.py"), relative
 
 

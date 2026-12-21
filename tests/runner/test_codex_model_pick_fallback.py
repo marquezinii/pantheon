@@ -17,14 +17,14 @@ from unittest.mock import AsyncMock, Mock
 import httpx
 import pytest
 
-from omnigent.entities.session_resources import SessionResourceView
-from omnigent.harnesses.codex_native import app_server as codex_app
-from omnigent.harnesses.codex_native import bridge as codex_native_bridge
-from omnigent.models import model_catalog_store
-from omnigent.runner.app import ResolvedSpec
-from omnigent.runner.native import orchestration as runner_native
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.spec.types import AgentSpec, ExecutorSpec, ToolGroupsConfig
+from pantheon.entities.session_resources import SessionResourceView
+from pantheon.harnesses.codex_native import app_server as codex_app
+from pantheon.harnesses.codex_native import bridge as codex_native_bridge
+from pantheon.models import model_catalog_store
+from pantheon.runner.app import ResolvedSpec
+from pantheon.runner.native import orchestration as runner_native
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.spec.types import AgentSpec, ExecutorSpec, ToolGroupsConfig
 from tests.runner.conftest import (
     REAL_CODEX_LAUNCH_CATALOG,
     REAL_CODEX_REPROBED_LAUNCH_CATALOG,
@@ -142,29 +142,29 @@ async def codex_launch_harness(
 ) -> AsyncIterator[_LaunchHarness]:
     """Keep the real catalog store and launcher isolated from all live CLIs."""
     monkeypatch.setattr(codex_native_bridge, "_BRIDGE_ROOT", tmp_path / "codex-bridge")
-    monkeypatch.setenv("OMNIGENT_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setenv("PANTHEON_CONFIG_HOME", str(tmp_path / "config"))
     # Catalog fingerprints also include Codex's source config and credential files.
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex-home"))
-    monkeypatch.setenv("OMNIGENT_RUNNER_WORKSPACE", str(tmp_path / "workspace"))
+    monkeypatch.setenv("PANTHEON_RUNNER_WORKSPACE", str(tmp_path / "workspace"))
     monkeypatch.setenv("RUNNER_SERVER_URL", "http://runner.test")
-    monkeypatch.setattr("omnigent.config.load_effective_config", dict)
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: None)
-    monkeypatch.setattr("omnigent.inner.codex_executor._find_codex_cli", lambda: _CODEX_PATH)
+    monkeypatch.setattr("pantheon.config.load_effective_config", dict)
+    monkeypatch.setattr("pantheon.runner._entry._make_auth_token_factory", lambda: None)
+    monkeypatch.setattr("pantheon.inner.codex_executor._find_codex_cli", lambda: _CODEX_PATH)
     monkeypatch.setattr(codex_app, "_find_codex_cli", lambda: _CODEX_PATH)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.process_registry.reap_codex_native_processes_for_state_dir",
+        "pantheon.harnesses.codex_native.process_registry.reap_codex_native_processes_for_state_dir",
         lambda _path: None,
     )
     databrickscfg = tmp_path / "databrickscfg"
     databrickscfg.write_text("[session-provider]\nhost = https://workspace.example.com\n")
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(databrickscfg))
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "pantheon.runtime.credentials.databricks.resolve_databricks_workspace",
         lambda _profile: SimpleNamespace(token="workspace-token"),
     )
     workspace_models = Mock(return_value=())
     monkeypatch.setattr(
-        "omnigent.models.databricks_model_discovery.discover_databricks_codex_models",
+        "pantheon.models.databricks_model_discovery.discover_databricks_codex_models",
         workspace_models,
     )
 
@@ -323,7 +323,7 @@ async def test_equivalent_gateway_pick_launches_without_reset(
 
     assert harness.builds[0]["model"] == pick
     assert harness.builds[0]["session_id"] == _SESSION_ID
-    assert harness.app_server.env["OMNIGENT_CLIENT_SURFACE"] == "desktop"
+    assert harness.app_server.env["PANTHEON_CLIENT_SURFACE"] == "desktop"
     assert harness.resets == []
     assert harness.notices == []
     harness.probe.assert_not_awaited()
@@ -331,12 +331,12 @@ async def test_equivalent_gateway_pick_launches_without_reset(
 
 
 @pytest.mark.asyncio
-async def test_launch_with_omnigent_memory_turns_codex_memory_off_and_offers_its_notes(
+async def test_launch_with_pantheon_memory_turns_codex_memory_off_and_offers_its_notes(
     codex_launch_harness: _LaunchHarness, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The memory override reaches Codex's config and the import offer its instructions."""
     harness = codex_launch_harness
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "omnigent-data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "pantheon-data"))
     notes = tmp_path / "codex-home" / "memories" / "MEMORY.md"
     notes.parent.mkdir(parents=True)
     notes.write_text("# Task Group: repo\n")
@@ -370,10 +370,10 @@ async def test_codex_launch_opt_out_matches_feature_off(
     native_setting: bool | None,
     feature_off: bool,
 ) -> None:
-    from omnigent.spec.skill_sources import FRAMEWORK_SKILLS_DIR
+    from pantheon.spec.skill_sources import FRAMEWORK_SKILLS_DIR
 
     harness = codex_launch_harness
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     home = tmp_path / "codex-home"
     home.mkdir(parents=True, exist_ok=True)
     config = home / "config.toml"
@@ -457,7 +457,7 @@ async def test_profile_launch_validates_the_pick_against_its_workspace_listing(
         harness.workspace_models.return_value = live_listing
     cached_state = None if cached_listing is None else SimpleNamespace(codex_models=cached_listing)
     monkeypatch.setattr(
-        "omnigent.onboarding.ucode_state.read_ucode_state", lambda _host: cached_state
+        "pantheon.onboarding.ucode_state.read_ucode_state", lambda _host: cached_state
     )
 
     await harness.launch()
@@ -513,7 +513,7 @@ async def test_codex_policy_hook_token_refresh_keeps_runner_responsive(
         loop_progressed.append(released.wait(timeout=1.0))
         return "test-hook-token"
 
-    monkeypatch.setattr("omnigent.runner._entry._make_auth_token_factory", lambda: token_factory)
+    monkeypatch.setattr("pantheon.runner._entry._make_auth_token_factory", lambda: token_factory)
     await harness.launch()
 
     assert harness.builds[0]["ap_auth_headers"]["Authorization"] == "Bearer test-hook-token"
@@ -572,7 +572,7 @@ async def test_unavailable_pick_resets_only_after_fallback_terminal_launch(
 async def test_unavailable_pick_also_pinned_by_the_spec_launches_on_the_default(
     codex_launch_harness: _LaunchHarness,
 ) -> None:
-    """`omnigent codex --model` pins one unlisted id in both places; neither may launch."""
+    """`pantheon codex --model` pins one unlisted id in both places; neither may launch."""
     harness = codex_launch_harness
     assert isinstance(harness.agent_spec, AgentSpec)
     harness.agent_spec.executor.config["model"] = _RETIRED_PICK
@@ -895,7 +895,7 @@ async def test_resumed_fallback_resets_pick_only_if_preload_and_terminal_succeed
     harness.seed_catalog([{"id": _PROVIDER_DEFAULT, "isDefault": True}])
     preload = AsyncMock(side_effect=RuntimeError("preload unavailable") if preload_fails else None)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._ensure_local_codex_resume_rollout", AsyncMock()
+        "pantheon.harnesses.codex_native.main._ensure_local_codex_resume_rollout", AsyncMock()
     )
     monkeypatch.setattr(codex_app, "preload_codex_thread_for_resume", preload)
     monkeypatch.setattr(runner_native, "_codex_forward_known_thread", AsyncMock())
@@ -927,7 +927,7 @@ async def _launch_from_init_envelope(
     external_session_id: str | None,
 ) -> None:
     """Launch with the runner init envelope, the snapshot production sends."""
-    from omnigent.runner.session_init_protocol import (
+    from pantheon.runner.session_init_protocol import (
         SESSION_INIT_PROTOCOL_VERSION,
         RunnerSessionInitEnvelope,
         RunnerSessionInitSnapshot,
@@ -986,7 +986,7 @@ async def test_default_resume_keeps_the_reported_model(
     harness.snapshot["model_override"] = pick
     harness.seed_catalog([{"id": "gpt-6-astra", "isDefault": True}, {"id": "gpt-6.1-sol"}])
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._ensure_local_codex_resume_rollout", AsyncMock()
+        "pantheon.harnesses.codex_native.main._ensure_local_codex_resume_rollout", AsyncMock()
     )
     monkeypatch.setattr(codex_app, "preload_codex_thread_for_resume", AsyncMock())
     monkeypatch.setattr(runner_native, "_codex_forward_known_thread", AsyncMock())
@@ -1034,7 +1034,7 @@ async def test_default_resume_keeps_the_reported_model_across_the_catalog_bounda
         [{"id": "gpt-6-astra", "isDefault": True}] + [{"id": i} for i in listed_ids]
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._ensure_local_codex_resume_rollout", AsyncMock()
+        "pantheon.harnesses.codex_native.main._ensure_local_codex_resume_rollout", AsyncMock()
     )
     monkeypatch.setattr(codex_app, "preload_codex_thread_for_resume", AsyncMock())
     monkeypatch.setattr(runner_native, "_codex_forward_known_thread", AsyncMock())
@@ -1058,7 +1058,7 @@ async def test_default_resume_on_a_stale_list_launches_bare(
         [{"id": "gpt-6-astra", "isDefault": True}, {"id": "gpt-6.1-sol"}], stale=True
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._ensure_local_codex_resume_rollout", AsyncMock()
+        "pantheon.harnesses.codex_native.main._ensure_local_codex_resume_rollout", AsyncMock()
     )
     monkeypatch.setattr(codex_app, "preload_codex_thread_for_resume", AsyncMock())
     monkeypatch.setattr(runner_native, "_codex_forward_known_thread", AsyncMock())
@@ -1096,9 +1096,9 @@ def _seed_fork_source(harness: _LaunchHarness, *, source_model: str, carry_histo
     source_thread = "019e96aa-0be2-7343-8d3b-6f914d60936b"
     harness.snapshot["model_override"] = _FORK_PICK
     harness.snapshot["labels"] = {
-        "omnigent.fork.source_id": "conv_source",
-        "omnigent.fork.source_external_session_id": source_thread,
-        **({"omnigent.fork.carry_history": "1"} if carry_history else {}),
+        "pantheon.fork.source_id": "conv_source",
+        "pantheon.fork.source_external_session_id": source_thread,
+        **({"pantheon.fork.carry_history": "1"} if carry_history else {}),
     }
     harness.seed_catalog([{"id": "gpt-6.1-sol", "isDefault": True}])
     source_home = codex_native_bridge.codex_home_for_bridge_dir(
@@ -1141,7 +1141,7 @@ async def test_fork_onto_another_model_rebuilds_history_instead_of_cloning(
         side_effect=lambda *_args, **kwargs: kwargs["codex_home"] / "rebuilt.jsonl"
     )
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._ensure_local_codex_resume_rollout", rebuild
+        "pantheon.harnesses.codex_native.main._ensure_local_codex_resume_rollout", rebuild
     )
     preload = AsyncMock()
     monkeypatch.setattr(codex_app, "preload_codex_thread_for_resume", preload)
@@ -1161,12 +1161,12 @@ async def test_fork_onto_another_model_fails_when_its_history_cannot_be_rebuilt(
     codex_launch_harness: _LaunchHarness, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The declined clone leaves only the rebuild, so a fresh launch would drop the history."""
-    from omnigent.harnesses.codex_native.main import _CodexResumeHistoryUnavailableError
+    from pantheon.harnesses.codex_native.main import _CodexResumeHistoryUnavailableError
 
     harness = codex_launch_harness
     _seed_fork_source(harness, source_model="system.ai.gpt-6-astra", carry_history=True)
     monkeypatch.setattr(
-        "omnigent.harnesses.codex_native.main._ensure_local_codex_resume_rollout",
+        "pantheon.harnesses.codex_native.main._ensure_local_codex_resume_rollout",
         AsyncMock(side_effect=_CodexResumeHistoryUnavailableError("history returned 503")),
     )
 
@@ -1181,11 +1181,11 @@ async def test_first_message_does_not_reintroduce_retired_prelaunch_override(
     codex_launch_harness: _LaunchHarness,
 ) -> None:
     """An ordinary queued message keeps the working fallback even with an old snapshot."""
-    from omnigent._wrapper_labels import CODEX_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
-    from omnigent.entities.conversation import Conversation
-    from omnigent.runtime.harnesses._scaffold import MessageEvent
-    from omnigent.server.routes._sessions.orchestration import _build_native_terminal_message_event
-    from omnigent.server.schemas import SessionEventInput
+    from pantheon._wrapper_labels import CODEX_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
+    from pantheon.entities.conversation import Conversation
+    from pantheon.runtime.harnesses._scaffold import MessageEvent
+    from pantheon.server.routes._sessions.orchestration import _build_native_terminal_message_event
+    from pantheon.server.schemas import SessionEventInput
 
     harness = codex_launch_harness
     stale_snapshot = Conversation(

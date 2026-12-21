@@ -5,8 +5,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from omnigent.server.routes.sessions import routes_events
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.server.routes.sessions import routes_events
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
@@ -30,7 +30,7 @@ async def test_binding_change_does_not_hide_offline_runner(
     agent = await create_test_agent(client)
     created = await client.post(
         "/v1/sessions",
-        json={"agent_id": agent["id"], "labels": {"omnigent.wrapper": wrapper}},
+        json={"agent_id": agent["id"], "labels": {"pantheon.wrapper": wrapper}},
     )
     assert created.status_code == 201, created.text
     session_id = created.json()["id"]

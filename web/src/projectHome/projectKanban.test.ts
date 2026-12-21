@@ -111,7 +111,7 @@ describe("project kanban", () => {
     const member = (id: string, fields: Partial<Conversation>) =>
       ({
         ...row(id, 1, true),
-        labels: { "omnigent.last_task_error_at": String(fields.updated_at) },
+        labels: { "pantheon.last_task_error_at": String(fields.updated_at) },
         ...fields,
       }) as Conversation;
     const columnOf = (c: Conversation): StatusBucket =>
@@ -135,7 +135,7 @@ describe("project kanban", () => {
     const silentFailure = member("failed", {
       status: "failed",
       updated_at: 100,
-      labels: { "omnigent.last_task_error_at": "200" },
+      labels: { "pantheon.last_task_error_at": "200" },
     });
     const beforeFailure = member("parent", { status: "idle", updated_at: 150 });
     expect(cardOf(beforeFailure, silentFailure).attentionMembers).toEqual([silentFailure]);
@@ -146,7 +146,7 @@ describe("project kanban", () => {
       const unknownFailure = member("failed", {
         status: "failed",
         updated_at: 100,
-        labels: timestamp === undefined ? {} : { "omnigent.last_task_error_at": timestamp },
+        labels: timestamp === undefined ? {} : { "pantheon.last_task_error_at": timestamp },
       });
       expect(cardOf(afterFailure, unknownFailure).attentionMembers).toEqual([unknownFailure]);
     }
@@ -166,7 +166,7 @@ describe("project kanban", () => {
     const member = (id: string, fields: Partial<Conversation>) =>
       ({
         ...row(id, 1, true),
-        labels: { "omnigent.last_task_error_at": String(fields.updated_at) },
+        labels: { "pantheon.last_task_error_at": String(fields.updated_at) },
         ...fields,
       }) as Conversation;
     const columnOf = (c: Conversation): StatusBucket =>

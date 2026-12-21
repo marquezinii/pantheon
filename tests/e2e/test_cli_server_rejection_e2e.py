@@ -1,7 +1,7 @@
 """E2E: CLI commands wait out a server rate limit, and report a limit or a ban without crashing.
 
 The tests run a real server (``isolated_local_server``) behind an in-test HTTP proxy and
-the real ``omnigent`` CLI, entered through ``main()`` as the console script does. The
+the real ``pantheon`` CLI, entered through ``main()`` as the console script does. The
 proxy answers the CLI's requests on one route with a rejection, the first few times or
 every time, and forwards everything else.
 
@@ -9,7 +9,7 @@ every time, and forwards everything else.
   stderr and re-sends the request, writes included, so it succeeds once the limit lifts
   with no user action.
 - A limit the command can't wait out ends with a "rate limited, retry in N s" message
-  and the rate-limit exit code: no crash report, issue link or ``omnigent stop`` advice.
+  and the rate-limit exit code: no crash report, issue link or ``pantheon stop`` advice.
 - The administrator ban (403 ``Execution is temporarily disabled by an administrator.``)
   is terminal: the command prints that message and exits with the ban exit code after one
   request, with no retry, sign-in prompt or crash report.
@@ -161,10 +161,10 @@ def _ban(method: str, route: str) -> _Rejection:
 
 
 def _run_cli(home: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    """Run ``omnigent <args>`` headlessly through ``main()``, with CLI state under *home*."""
+    """Run ``pantheon <args>`` headlessly through ``main()``, with CLI state under *home*."""
     home.mkdir(parents=True, exist_ok=True)
     return subprocess.run(
-        [sys.executable, "-c", "from omnigent.cli import main\n\nmain()\n", *args],
+        [sys.executable, "-c", "from pantheon.cli import main\n\nmain()\n", *args],
         # Wide enough that a table row never wraps.
         env=isolated_process_env(home, {"TERM": "dumb", "COLUMNS": "200"}, None),
         cwd=home,
@@ -178,10 +178,10 @@ def _run_cli(home: Path, *args: str) -> subprocess.CompletedProcess[str]:
 def _crash_failures(home: Path, output: str) -> list[str]:
     """Report a crash report, issue link, traceback or stale-host advice in a CLI run."""
     failures = []
-    crash_reports = sorted((home / ".omnigent" / "crashes").glob("crash-*"))
+    crash_reports = sorted((home / ".pantheon" / "crashes").glob("crash-*"))
     if crash_reports or "File an issue" in output or "Traceback" in output:
         failures.append(f"the rejection was reported as a crash (crash reports: {crash_reports})")
-    if "omnigent stop" in output:
+    if "pantheon stop" in output:
         failures.append("the rejection was blamed on stale host processes")
     return failures
 
@@ -207,7 +207,7 @@ def test_cli_resends_a_rate_limited_request_until_it_succeeds(
         agent_dir.mkdir()
         (agent_dir / "config.yaml").write_text(
             f"spec_version: 1\nname: {name}\n"
-            "executor:\n  type: omnigent\n  config:\n    harness: openai-agents\n"
+            "executor:\n  type: pantheon\n  config:\n    harness: openai-agents\n"
         )
         method, route, args = "POST", r"/v1/agents", ["agent", "add", str(agent_dir)]
     with isolated_local_server(tmp_path / "server") as base_url:
@@ -301,7 +301,7 @@ def test_cli_reports_a_server_rejection_without_crashing(
             )
         if _BAN_DETAIL not in output:
             failures.append("the administrator's message was not shown")
-        if "omnigent login" in output:
+        if "pantheon login" in output:
             failures.append("the ban was treated as a sign-in problem")
     assert not failures, (
         "\n".join(failures) + f"\nexit code {result.returncode}; output:\n{output}"

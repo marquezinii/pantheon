@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.git_providers import reset_for_tests
-from omnigent.runner.pr_observer import extract_prs, observe_tool_completion
-from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry
+from pantheon.git_providers import reset_for_tests
+from pantheon.runner.pr_observer import extract_prs, observe_tool_completion
+from pantheon.runner.session_prs import PullRequestRef, SessionPrRegistry
 
 URL = "https://gitlab.com/team/sub/project/-/merge_requests/7"
 OTHER = "https://gitlab.com/team/sub/project/-/merge_requests/99"
@@ -25,9 +25,9 @@ def payload(url: str = URL, iid: int = 7) -> dict:
 
 @pytest.fixture(autouse=True)
 def offline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("GH_CONFIG_DIR", str(tmp_path / "gh"))
-    monkeypatch.setenv("OMNIGENT_GIT_PROVIDER_GITLAB_HOSTS", "git.example.test:8443")
+    monkeypatch.setenv("PANTHEON_GIT_PROVIDER_GITLAB_HOSTS", "git.example.test:8443")
     monkeypatch.delenv("GITLAB_HOST", raising=False)
     monkeypatch.delenv("GLAB_HOST", raising=False)
 

@@ -2,16 +2,16 @@
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.runner.routing import (
+from pantheon.entities import Conversation
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.runner.routing import (
     ROUTING_LABEL_KEYS,
     RunnerRouter,
     routing_host_id,
     routing_host_session,
 )
-from omnigent.server._runner_ws_tunnel import WrongReplicaWSError, make_tunnel_ws_factory
-from omnigent.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
+from pantheon.server._runner_ws_tunnel import WrongReplicaWSError, make_tunnel_ws_factory
+from pantheon.stores.conversation_store import SIDE_CHAT_LABEL_KEY, SIDE_CHAT_SOURCE_LABEL_KEY
 
 
 class MockHostRegistry:
@@ -203,7 +203,7 @@ def test_colocated_child_on_another_replica_is_not_reported_offline(surface, anc
         with pytest.raises(WrongReplicaWSError):
             factory("/v1/sessions/child/resources/terminals/terminal_pi_main/attach")
     else:
-        with pytest.raises(OmnigentError) as caught:
+        with pytest.raises(PantheonError) as caught:
             if surface == "resources":
                 router.client_for_session_resources(child.id, conversation=child)
             elif surface == "existing":
@@ -307,7 +307,7 @@ def test_side_chat_routing_respects_read_budget_and_subagent_root_fallback(max_r
         )
         for child in (side_chat, source):
             reads.clear()
-            with pytest.raises(OmnigentError) as caught:
+            with pytest.raises(PantheonError) as caught:
                 router.client_for_session_resources(child.id, conversation=child)
             assert caught.value.code == ErrorCode.WRONG_REPLICA
             assert len(reads) <= 16
@@ -338,7 +338,7 @@ def test_client_writable_fork_provenance_is_not_routing_authority():
         created_at=1,
         updated_at=1,
         root_conversation_id="child",
-        labels={SIDE_CHAT_LABEL_KEY: "1", "omnigent.fork.source_id": "private_source"},
+        labels={SIDE_CHAT_LABEL_KEY: "1", "pantheon.fork.source_id": "private_source"},
     )
     store = MockConversationStore(child)
 

@@ -45,7 +45,7 @@ def test_catalog_rows_render_for_every_native_picker(
             "claude-native": "claude-code-native-ui",
             "codex-native": "codex-native-ui",
         }.get(harness)
-        chat.update_session(labels={"omnigent.wrapper": wrapper} if wrapper else {})
+        chat.update_session(labels={"pantheon.wrapper": wrapper} if wrapper else {})
         chat.set_catalog(
             harness=harness,
             models=[
@@ -147,8 +147,8 @@ def test_long_catalog_groups_by_creator_and_searches_by_keyboard(
         ("openai/gpt-5.4", "GPT-5.4"),
         ("openai/gpt-5.4-mini", "GPT-5.4 mini"),
         ("openrouter/google/gemini-3-pro", "Gemini 3 Pro"),
-        ("omnigent-openai/system.ai.glm-5-2", "GLM-5.2"),
-        ("omnigent/databricks-kimi-k2-7-code", "Kimi K2.7 Code"),
+        ("pantheon-openai/system.ai.glm-5-2", "GLM-5.2"),
+        ("pantheon/databricks-kimi-k2-7-code", "Kimi K2.7 Code"),
         ("radius/balanced", "Balanced"),
     ]
     chat.set_catalog(
@@ -170,7 +170,7 @@ def test_long_catalog_groups_by_creator_and_searches_by_keyboard(
     expect(menu.get_by_role("menuitem", name="Moonshot AI 1")).to_have_attribute(
         "aria-expanded", "false"
     )
-    kimi = menu.locator('[data-model-id="omnigent/databricks-kimi-k2-7-code"]')
+    kimi = menu.locator('[data-model-id="pantheon/databricks-kimi-k2-7-code"]')
     expect(kimi).to_have_count(0)
     # Row names start where their group label does, past the chevron.
     label_left, row_left = menu.evaluate(
@@ -217,7 +217,7 @@ def test_long_catalog_groups_by_creator_and_searches_by_keyboard(
         page.keyboard.press("Enter")
 
     expect(page.get_by_test_id("composer-agent-model-summary")).to_have_text("Kimi K2.7 Code")
-    assert chat.session_patches == [{"model_override": "omnigent/databricks-kimi-k2-7-code"}]
+    assert chat.session_patches == [{"model_override": "pantheon/databricks-kimi-k2-7-code"}]
 
 
 def test_picker_open_and_selection_do_not_refetch_catalog_or_session(
@@ -300,7 +300,7 @@ def _serve_launching_sandbox(chat: ChatSessionContract, *, harness: str, wrapper
         host_id=None,
         workspace=None,
         llm_model=None,
-        labels={"omnigent.wrapper": wrapper},
+        labels={"pantheon.wrapper": wrapper},
         sandbox_status={"stage": "provisioning", "provider": "agent_sandbox"},
     )
 
@@ -583,7 +583,7 @@ def test_side_chat_model_settings_before_and_after_first_message(
         runner_id="browser-runner",
         runner_online=True,
         reasoning_effort="high",
-        labels={"omnigent.wrapper": "claude-code-native-ui"},
+        labels={"pantheon.wrapper": "claude-code-native-ui"},
     )
     child_id = "browser-side-settings"
     child = {
@@ -591,9 +591,9 @@ def test_side_chat_model_settings_before_and_after_first_message(
         "id": child_id,
         "title": "Side chat",
         "labels": {
-            "omnigent.wrapper": "claude-code-native-ui",
-            "omnigent.side_chat": "1",
-            "omnigent.side_chat.source_id": chat.session_id,
+            "pantheon.wrapper": "claude-code-native-ui",
+            "pantheon.side_chat": "1",
+            "pantheon.side_chat.source_id": chat.session_id,
         },
     }
     forks: list[dict] = []

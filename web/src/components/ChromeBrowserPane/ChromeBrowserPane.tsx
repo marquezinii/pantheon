@@ -261,7 +261,7 @@ const STATUS_TEXT: Record<Exclude<Status, "live" | "setting-up">, string> = {
   "mac-unavailable":
     "Google Chrome isn't installed on this Mac. Install it to see this session's Chrome browser here.",
   "mac-elsewhere":
-    "This session's Chrome runs in the Omnigent desktop app on your Mac. Open the desktop app there to see it.",
+    "This session's Chrome runs in the Pantheon desktop app on your Mac. Open the desktop app there to see it.",
 };
 
 /** The card over the page while the profile can't open it; never for view-only viewers. */
@@ -1805,7 +1805,7 @@ export function ChromeBrowserPane({
         )}
         {onMacChrome && (status === "live" || status === "setting-up") && (
           <span
-            title="This tab shows Omnigent's own Chrome on this Mac"
+            title="This tab shows Pantheon's own Chrome on this Mac"
             className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-muted-foreground text-xs"
           >
             This Mac

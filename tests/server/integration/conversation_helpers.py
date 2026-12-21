@@ -2,8 +2,8 @@
 
 from sqlalchemy import update
 
-from omnigent.db.db_models import SqlConversation
-from omnigent.db.utils import get_or_create_engine, make_named_managed_session_maker
+from pantheon.db.db_models import SqlConversation
+from pantheon.db.utils import get_or_create_engine, make_named_managed_session_maker
 
 
 def set_created_at(db_uri: str, session_id: str, epoch: int) -> None:

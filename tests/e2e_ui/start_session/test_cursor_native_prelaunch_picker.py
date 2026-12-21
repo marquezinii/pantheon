@@ -1,6 +1,6 @@
 """E2E: New Chat lists the selected host's Cursor models before the first message.
 
-Real ``omnigent host`` with a signed-in ``cursor-agent`` double, real server route and SPA."""
+Real ``pantheon host`` with a signed-in ``cursor-agent`` double, real server route and SPA."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import httpx
 import pytest
 from playwright.sync_api import Locator, Page, expect
 
-from omnigent.harnesses.cursor_native.main import parse_cursor_cli_model_options
+from pantheon.harnesses.cursor_native.main import parse_cursor_cli_model_options
 from tests._helpers.host import Host, isolated_host
 from tests.e2e_ui.start_session.test_native_picker_cli_parity import (
     _MODELS_SECTION_TESTID,

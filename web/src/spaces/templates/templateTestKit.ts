@@ -6,7 +6,7 @@ import { createContext, runInContext } from "node:vm";
 
 /**
  * The JSON Schema keywords a revision's collections may use. The server's list
- * (`_SCHEMA_KEYS` in omnigent/spaces/service.py) is checked against this file by
+ * (`_SCHEMA_KEYS` in pantheon/spaces/service.py) is checked against this file by
  * tests/spaces/test_space_schema_keywords.py. Relative to the vitest root (web/).
  */
 export const SERVER_SCHEMA_KEYWORDS: ReadonlySet<string> = new Set(
@@ -130,7 +130,7 @@ export function bootTemplatePage(
     clearTimeout,
     setInterval: () => 0,
     clearInterval: () => undefined,
-    omnigent: { connect: () => Promise.resolve(client), isOmnigentError: () => false },
+    pantheon: { connect: () => Promise.resolve(client), isPantheonError: () => false },
     addEventListener: (type: string, listener: (event: unknown) => void) => {
       (windowListeners[type] ??= []).push(listener);
     },

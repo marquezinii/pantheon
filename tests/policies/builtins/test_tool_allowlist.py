@@ -1,6 +1,6 @@
 """
 Tests for the tool allowlist policy
-(:mod:`omnigent.policies.builtins.tool_allowlist`).
+(:mod:`pantheon.policies.builtins.tool_allowlist`).
 
 - The decision tables run the callable directly: which tools each group and each
   listed name lets through, and that everything else is denied.
@@ -13,15 +13,15 @@ from typing import Any
 
 import pytest
 
-from omnigent.policies.builtins.tool_allowlist import (
+from pantheon.policies.builtins.tool_allowlist import (
     AUTOMATION_DEFAULT_GROUPS,
     TOOL_GROUPS,
     allow_only_tools,
 )
-from omnigent.policies.registry import get_entry, load_registry, validate_factory_params
+from pantheon.policies.registry import get_entry, load_registry, validate_factory_params
 from tests.policies.builtins.helpers import tool_call_event, tool_result_event
 
-_HANDLER = "omnigent.policies.builtins.tool_allowlist.allow_only_tools"
+_HANDLER = "pantheon.policies.builtins.tool_allowlist.allow_only_tools"
 
 
 def _decision(tool: str, **policy_arguments: Any) -> str:
@@ -35,10 +35,10 @@ def _decision(tool: str, **policy_arguments: Any) -> str:
     [
         ("agent", "TodoWrite"),
         ("agent", "ToolSearch"),
-        ("agent", "mcp__omnigent__load_skill"),
+        ("agent", "mcp__pantheon__load_skill"),
         ("files_and_shell", "Bash"),
         ("files_and_shell", "sys_os_shell"),
-        ("files_and_shell", "mcp__omnigent__sys_os_read"),
+        ("files_and_shell", "mcp__pantheon__sys_os_read"),
         ("files_and_shell", "apply_patch"),
         # What native Codex's hook reports for its shell.
         ("files_and_shell", "exec_command"),
@@ -50,10 +50,10 @@ def _decision(tool: str, **policy_arguments: Any) -> str:
         ("slack", "slack_batch_read_api_call"),
         ("slack", "mcp__slack__slack_get_api_info"),
         ("sessions", "sys_session_create"),
-        ("sessions", "mcp__omnigent__sys_session_message"),
+        ("sessions", "mcp__pantheon__sys_session_message"),
         ("workflow", "sys_workflow_load"),
         ("workflow", "sys_journal_read"),
-        ("workflow", "mcp__omnigent__sys_journal_write_status"),
+        ("workflow", "mcp__pantheon__sys_journal_write_status"),
     ],
 )
 def test_a_group_allows_its_tools_and_no_other_group_does(group: str, tool: str) -> None:
@@ -68,8 +68,8 @@ def test_a_group_allows_its_tools_and_no_other_group_does(group: str, tool: str)
         "mcp__google__gmail_search",
         "mcp__google__google_read_api_call",
         "mcp__glean__search",
-        "mcp__omnigent__browser_navigate",
-        "mcp__omnigent__memory_search",
+        "mcp__pantheon__browser_navigate",
+        "mcp__pantheon__memory_search",
         "sys_scheduled_task_create",
         # A workflow is run, not saved or browsed, by default.
         "sys_workflow_save",
@@ -102,7 +102,7 @@ def test_listed_names_are_matched_whole_with_wildcards() -> None:
     for allowed in (
         "mcp__github__create_pull_request",
         "sys_user_inbox_post",
-        "mcp__omnigent__sys_user_inbox_post",
+        "mcp__pantheon__sys_user_inbox_post",
         "mcp__jira__jira_read_api_call",
     ):
         assert _decision(allowed, tools=listed) == "abstain"

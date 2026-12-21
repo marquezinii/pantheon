@@ -1,4 +1,4 @@
-"""End-to-end tests for the Host API (``omnigent connect``).
+"""End-to-end tests for the Host API (``pantheon connect``).
 
 These tests start a real server subprocess, connect a real host
 daemon, create sessions via the REST API, and verify the full
@@ -34,9 +34,9 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.host import HOST_FATAL_EXIT_CODE
-from omnigent.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
-from omnigent.process_logging import PROCESS_LOG_FILE_ENV_VAR
+from pantheon.host import HOST_FATAL_EXIT_CODE
+from pantheon.native.native_coding_agents import CLAUDE_NATIVE_AGENT_NAME
+from pantheon.process_logging import PROCESS_LOG_FILE_ENV_VAR
 from tests._helpers.compat import apply_runner_env, compat_runner_cwd, runner_executable
 from tests.e2e.conftest import (
     POLL_INTERVAL_S,
@@ -99,7 +99,7 @@ def _spawn_host_daemon(
     :param closed_console: Standard stream backed by an OS pipe with no reader.
     :returns: The spawned daemon handle and its host_id.
     """
-    omni_dir = tmp_path / ".omnigent"
+    omni_dir = tmp_path / ".pantheon"
     omni_dir.mkdir(parents=True, exist_ok=True)
     # Bare 32-char hex — host_id is a Uuid16 column, and the API returns the
     # bare form, so _wait_for_host_online's comparison must see the same.
@@ -125,7 +125,7 @@ def _spawn_host_daemon(
     command = [
         runner_executable(),
         "-m",
-        "omnigent.host._daemon_entry",
+        "pantheon.host._daemon_entry",
         "--server",
         live_server,
     ]
@@ -135,7 +135,7 @@ def _spawn_host_daemon(
             "-c",
             (
                 "import sys; "
-                "from omnigent.host.connect import run_host_process; "
+                "from pantheon.host.connect import run_host_process; "
                 "run_host_process(sys.argv[1], interactive_shells=sys.argv[2:])"
             ),
             live_server,
@@ -149,7 +149,7 @@ def _spawn_host_daemon(
             "descriptor = 1 if sys.argv.pop(1) == 'stdout' else 2; "
             "reader, writer = os.pipe(); os.close(reader); "
             "os.dup2(writer, descriptor); os.close(writer); "
-            "runpy.run_module('omnigent.host._daemon_entry', run_name='__main__')",
+            "runpy.run_module('pantheon.host._daemon_entry', run_name='__main__')",
             closed_console,
             "--server",
             live_server,
@@ -203,7 +203,7 @@ def _pid_alive(pid: int) -> bool:
 
 
 def _write_smoke_agent_yaml(tmp_path: Path) -> Path:
-    """Create a minimal Omnigent YAML for host e2e tests.
+    """Create a minimal Pantheon YAML for host e2e tests.
 
     :param tmp_path: Pytest temp directory.
     :returns: Path to the agent directory.
@@ -261,7 +261,7 @@ def test_host_connect_and_list(
     mock_llm_server_url: str,
 ) -> None:
     """
-    Start ``omnigent connect`` as a subprocess, verify the host
+    Start ``pantheon connect`` as a subprocess, verify the host
     appears in ``GET /v1/hosts`` with status online, stop it, and
     verify it goes offline.
 
@@ -418,7 +418,7 @@ def test_host_name_only_config_generates_host_id(
     host showed up under the wrong name. It should now keep the name and
     generate + persist only the missing host_id.
     """
-    omni_dir = tmp_path / ".omnigent"
+    omni_dir = tmp_path / ".pantheon"
     omni_dir.mkdir(parents=True, exist_ok=True)
     config_path = omni_dir / "config.yaml"
     # Unique name so the (owner, name) host row doesn't collide with the
@@ -438,7 +438,7 @@ def test_host_name_only_config_generates_host_id(
     }
     with open(daemon_log, "w") as log_fh:
         proc = subprocess.Popen(
-            [runner_executable(), "-m", "omnigent.host._daemon_entry", "--server", live_server],
+            [runner_executable(), "-m", "pantheon.host._daemon_entry", "--server", live_server],
             env=apply_runner_env(env),
             cwd=compat_runner_cwd(),
             stdout=subprocess.DEVNULL,
@@ -603,7 +603,7 @@ def test_native_terminal_start_failure_names_the_readable_runner_log(
     """
     A failed native terminal start tells the user which log holds the cause.
 
-    ``omnigent codex`` (and its siblings) surface the runner's message
+    ``pantheon codex`` (and its siblings) surface the runner's message
     verbatim, so "see runner logs for details" left the user hunting for a
     file whose name they could not know. The runner names its own log file
     instead. This asserts the path is not just present but *real*: the file
@@ -1006,7 +1006,7 @@ def _spawn_host_daemon_for_mock_claude(
         ``"http://127.0.0.1:12345"``.
     :returns: The spawned daemon handle and its host_id.
     """
-    omni_dir = tmp_path / ".omnigent"
+    omni_dir = tmp_path / ".pantheon"
     omni_dir.mkdir(parents=True, exist_ok=True)
     # Bare 32-char hex — host_id is a Uuid16 column, and the API returns the
     # bare form, so _wait_for_host_online's comparison must see the same.
@@ -1039,7 +1039,7 @@ def _spawn_host_daemon_for_mock_claude(
             # else the test process's python. apply_runner_env drops the inherited
             # worktree PYTHONPATH in that mode; the old host launches old runners
             # (colocated) from its own venv.
-            [runner_executable(), "-m", "omnigent.host._daemon_entry", "--server", live_server],
+            [runner_executable(), "-m", "pantheon.host._daemon_entry", "--server", live_server],
             env=apply_runner_env(env),
             cwd=compat_runner_cwd(),
             stdout=subprocess.DEVNULL,
@@ -1089,10 +1089,10 @@ def _native_user_message_round_tripped(
 @pytest.mark.skipif(
     shutil.which("claude") is None
     or shutil.which("tmux") is None
-    or not os.environ.get("OMNIGENT_E2E_CLAUDE_NATIVE"),
+    or not os.environ.get("PANTHEON_E2E_CLAUDE_NATIVE"),
     reason=(
         "claude-native host-restart e2e requires `claude` + `tmux` on PATH "
-        "and OMNIGENT_E2E_CLAUDE_NATIVE=1 (needs real claude CLI with mock auth)"
+        "and PANTHEON_E2E_CLAUDE_NATIVE=1 (needs real claude CLI with mock auth)"
     ),
 )
 def test_host_native_session_round_trips_after_runner_death(
@@ -1160,7 +1160,7 @@ def test_host_native_session_round_trips_after_runner_death(
                 "agent_id": agent_id,
                 "host_id": host_id,
                 "workspace": str(workspace),
-                "labels": {"omnigent.wrapper": "claude-code-native-ui"},
+                "labels": {"pantheon.wrapper": "claude-code-native-ui"},
             },
             timeout=60.0,
         )

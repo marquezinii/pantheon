@@ -118,7 +118,7 @@ Invalid operation bodies return 422 with a short `detail` string, rather than
 FastAPI's field-error list. Streaming request bodies are not described in OpenAPI.
 
 Values, conflicts and retry receipts commit atomically in the existing
-`preferences` table. See the [store](../omnigent/stores/preference_store/sqlalchemy_store.py)
+`preferences` table. See the [store](../pantheon/stores/preference_store/sqlalchemy_store.py)
 for locking and bounded-query details.
 
 Per user/workspace, version 1 allows 512 distinct keys including deletions,
@@ -146,11 +146,11 @@ database, two replicas, and a restart. It calls no model provider and applies no
 native plugin settings:
 
 ```sh
-uv run --no-sync pytest tests/e2e/omnigent/test_shared_preferences_e2e.py --reruns 0 -q -rs
+uv run --no-sync pytest tests/e2e/pantheon/test_shared_preferences_e2e.py --reruns 0 -q -rs
 ```
 
 Both the store tests and this server test can use an isolated PostgreSQL, MySQL,
-or CockroachDB instance when `OMNIGENT_TEST_DB_URI` is configured. CI's external
+or CockroachDB instance when `PANTHEON_TEST_DB_URI` is configured. CI's external
 database lanes run the store tests; running the real-process scenario on those
 backends is an explicit verification step. An empty API snapshot is not an
 adoption marker.

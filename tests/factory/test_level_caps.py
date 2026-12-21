@@ -2,12 +2,12 @@
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.errors import OmnigentError
-from omnigent.factory.notifications import read_level_cap
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
-from omnigent.server.session_level_cap import continuation_level_cap
-from omnigent.session_level_cap import TURN_LEVEL_CAP_LABEL
+from pantheon.entities import Conversation
+from pantheon.errors import PantheonError
+from pantheon.factory.notifications import read_level_cap
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_OWNER, LEVEL_READ
+from pantheon.server.session_level_cap import continuation_level_cap
+from pantheon.session_level_cap import TURN_LEVEL_CAP_LABEL
 
 
 @pytest.mark.parametrize("cap", [LEVEL_READ, LEVEL_EDIT])
@@ -17,7 +17,7 @@ def test_supported_caps_are_read(cap: int) -> None:
 
 @pytest.mark.parametrize("written", ["", "editor", "0", str(LEVEL_MANAGE), str(LEVEL_OWNER)])
 def test_an_unreadable_cap_refuses(written: str) -> None:
-    with pytest.raises(OmnigentError, match="can't be read"):
+    with pytest.raises(PantheonError, match="can't be read"):
         read_level_cap(written)
 
 

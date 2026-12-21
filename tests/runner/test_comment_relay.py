@@ -32,24 +32,24 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.entities.session_resources import (
+from pantheon.entities.session_resources import (
     SessionResourceView,
     terminal_resource_id,
     terminal_resource_view,
 )
-from omnigent.harnesses.claude_native import bridge
-from omnigent.harnesses.claude_native.bridge import (
+from pantheon.harnesses.claude_native import bridge
+from pantheon.harnesses.claude_native.bridge import (
     BRIDGE_ID_LABEL_KEY,
     bridge_dir_for_bridge_id,
     prepare_bridge_dir,
 )
-from omnigent.inner.datamodel import TerminalEnvSpec
-from omnigent.runner import create_runner_app, native_file_observer
-from omnigent.runner.native import ResolvedSpec
-from omnigent.runner.native import orchestration as native_runtime
-from omnigent.runner.resource_registry import SessionResourceRegistry
-from omnigent.scheduled_context import SCHEDULED_RUN_HEADER
-from omnigent.spec.types import (
+from pantheon.inner.datamodel import TerminalEnvSpec
+from pantheon.runner import create_runner_app, native_file_observer
+from pantheon.runner.native import ResolvedSpec
+from pantheon.runner.native import orchestration as native_runtime
+from pantheon.runner.resource_registry import SessionResourceRegistry
+from pantheon.scheduled_context import SCHEDULED_RUN_HEADER
+from pantheon.spec.types import (
     MEMORY_TOOL_NAMES,
     AgentSpec,
     ExecutorSpec,
@@ -57,13 +57,13 @@ from omnigent.spec.types import (
     ToolGroupsConfig,
     ToolsConfig,
 )
-from omnigent.terminals import TerminalListEntry, TerminalRegistry
-from omnigent.terminals.pane_reaper import PaneRef
+from pantheon.terminals import TerminalListEntry, TerminalRegistry
+from pantheon.terminals.pane_reaper import PaneRef
 from tests.debug_log_helpers import capture_debug_rows
 from tests.runner.conftest import _FakeProcessManager, _ScriptedHarnessClient, _sse
 from tests.runner.helpers import NullServerClient, make_test_terminal_instance
 
-# Matches ``_TOOL_RELAY_FILE`` in ``omnigent.harnesses.claude_native.bridge``.
+# Matches ``_TOOL_RELAY_FILE`` in ``pantheon.harnesses.claude_native.bridge``.
 _TOOL_RELAY_FILE = "tool_relay.json"
 
 
@@ -326,7 +326,7 @@ def _skip_tools_changed_notification(monkeypatch: pytest.MonkeyPatch) -> None:
 
     # The runner imports the name from this module at call time, so patching
     # the module attribute is picked up by _ensure_comment_relay_started.
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge.post_tools_changed", _noop)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge.post_tools_changed", _noop)
 
 
 @pytest.fixture
@@ -363,7 +363,7 @@ async def relay_env(tmp_path: Path, client: httpx.AsyncClient) -> AsyncIterator[
     Prepare a bridge directory for a unique session and clean it up.
 
     ``start_tool_relay`` writes ``tool_relay.json`` into the bridge dir but
-    does not create it, so this mirrors what ``omnigent claude`` does on
+    does not create it, so this mirrors what ``pantheon claude`` does on
     the client (``prepare_bridge_dir``) before the terminal launches. On
     teardown it deletes the session (closing any relay and unbinding its
     localhost socket) and removes the bridge dir so tests do not leak.
@@ -390,7 +390,7 @@ async def _launch_terminal(
     bridge_inject_dir: bool,
 ) -> httpx.Response:
     """
-    POST the claude terminal-launch request used by ``omnigent claude``.
+    POST the claude terminal-launch request used by ``pantheon claude``.
 
     :param client: HTTP client bound to the runner app.
     :param session_id: Session/conversation identifier.
@@ -417,10 +417,10 @@ async def test_cli_caller_settings_reach_terminal_preparation(
     rejected: bool,
     command: str,
 ) -> None:
-    from omnigent.harnesses.claude_native import main as cli
-    from omnigent.harnesses.claude_native import settings_validation as validation
-    from omnigent.host.harness_startup import env_wrapper_launch
-    from omnigent.inner.terminal import TerminalInstance
+    from pantheon.harnesses.claude_native import main as cli
+    from pantheon.harnesses.claude_native import settings_validation as validation
+    from pantheon.host.harness_startup import env_wrapper_launch
+    from pantheon.inner.terminal import TerminalInstance
 
     monkeypatch.chdir(tmp_path)
     validator = AsyncMock()
@@ -514,11 +514,11 @@ async def test_terminal_launch_with_bridge_inject_advertises_comment_tools(
     notified = threading.Event()
 
     def start(**kwargs):
-        logging.getLogger("omnigent.runner.test").info("session relay started")
+        logging.getLogger("pantheon.runner.test").info("session relay started")
         return started(**kwargs)
 
     def notify(*args, **kwargs):
-        logging.getLogger("omnigent.runner.test").info("session relay notified")
+        logging.getLogger("pantheon.runner.test").info("session relay notified")
         notified.set()
 
     monkeypatch.setattr(bridge, "start_tool_relay", start)
@@ -931,28 +931,28 @@ async def test_claude_launch_starts_the_comment_relay(
 
 
 @pytest.mark.asyncio
-async def test_relay_executor_routes_through_omnigent_in_omnigent_mode(
+async def test_relay_executor_routes_through_pantheon_in_pantheon_mode(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Route relay tool execution through Omnigent ``/mcp`` for policy enforcement.
+    """Route relay tool execution through Pantheon ``/mcp`` for policy enforcement.
 
     Verifies that when the runner is configured with a server_client (AP mode),
     the ``_relay_tool_executor`` closure routes calls through
-    :class:`~omnigent.runner.proxy_mcp_manager.ProxyMcpManager` instead of
+    :class:`~pantheon.runner.proxy_mcp_manager.ProxyMcpManager` instead of
     dispatching directly to comment/session-query handlers.  Policy enforcement
     on these relay tools was previously bypassed; this test pins the fix.
     """
-    import omnigent.harnesses.claude_native.bridge as _bridge_mod
+    import pantheon.harnesses.claude_native.bridge as _bridge_mod
 
-    # Records every POST sent to the fake Omnigent server.
+    # Records every POST sent to the fake Pantheon server.
     ap_mcp_posts: list[dict[str, Any]] = []
 
     class _FakeApClient:
-        """Fake Omnigent server client that captures /mcp calls and returns a fixed result.
+        """Fake Pantheon server client that captures /mcp calls and returns a fixed result.
 
         Appends each POST request body to the outer ``ap_mcp_posts`` list via
-        closure so the test can assert on what was sent to the Omnigent server.
+        closure so the test can assert on what was sent to the Pantheon server.
         """
 
         async def get(
@@ -1047,8 +1047,8 @@ async def test_relay_executor_routes_through_omnigent_in_omnigent_mode(
         # Call the relay executor directly (simulates Claude Code invoking list_comments).
         result = await executor("list_comments", {"status": "pending"})
 
-        # In Omnigent mode the executor must have POSTed a tools/call JSON-RPC to the
-        # Omnigent server's /mcp endpoint, not called the direct comment handler.
+        # In Pantheon mode the executor must have POSTed a tools/call JSON-RPC to the
+        # Pantheon server's /mcp endpoint, not called the direct comment handler.
         mcp_call = next(
             (
                 r
@@ -1058,7 +1058,7 @@ async def test_relay_executor_routes_through_omnigent_in_omnigent_mode(
             None,
         )
         assert mcp_call is not None, (
-            "No tools/call request reached the Omnigent /mcp endpoint. "
+            "No tools/call request reached the Pantheon /mcp endpoint. "
             "The relay executor is bypassing ProxyMcpManager and policy enforcement."
         )
         # Tool name and arguments must be forwarded verbatim.
@@ -1066,14 +1066,14 @@ async def test_relay_executor_routes_through_omnigent_in_omnigent_mode(
             "Wrong tool name forwarded; policy would be evaluated against the wrong tool."
         )
         assert mcp_call["json"]["params"]["arguments"] == {"status": "pending"}, (
-            "Arguments were not forwarded correctly to Omnigent /mcp."
+            "Arguments were not forwarded correctly to Pantheon /mcp."
         )
         # The request URL must be scoped to this session's /mcp endpoint.
         assert session_id in mcp_call["url"], (
             f"AP /mcp request URL {mcp_call['url']!r} does not contain session_id {session_id!r}."
         )
-        # The Omnigent response's text content must be parsed back to a dict.
-        assert result == {"items": []}, f"Expected parsed Omnigent response dict, got {result!r}."
+        # The Pantheon response's text content must be parsed back to a dict.
+        assert result == {"items": []}, f"Expected parsed Pantheon response dict, got {result!r}."
 
         # A native request retains its cancellation generation through policy approval.
         entered, finish_policy = asyncio.Event(), asyncio.Event()
@@ -1087,11 +1087,11 @@ async def test_relay_executor_routes_through_omnigent_in_omnigent_mode(
                 await finish_policy.wait()
                 return json.dumps({"origin_valid": self.guard()})
 
-        monkeypatch.setattr("omnigent.runner.app.ProxyMcpManager", PausedPolicyProxy)
+        monkeypatch.setattr("pantheon.runner.app.ProxyMcpManager", PausedPolicyProxy)
         from fastapi.responses import Response
 
         monkeypatch.setattr(
-            "omnigent.runner.app.NativeInterruptRunner.interrupt",
+            "pantheon.runner.app.NativeInterruptRunner.interrupt",
             AsyncMock(return_value=Response(status_code=204)),
         )
         old_call = asyncio.create_task(executor("sys_session_compact", {}))
@@ -1158,11 +1158,11 @@ async def test_relay_policy_evaluate_proxies_to_server_client(
     """Relay POST /policies/evaluate forwards body to server_client and returns verdict."""
     import asyncio
 
-    from omnigent.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
-    from omnigent.harnesses.claude_native.bridge import start_tool_relay
+    from pantheon.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
+    from pantheon.harnesses.claude_native.bridge import start_tool_relay
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
 
     bridge_dir = _prep("relay-policy-test", workspace=tmp_path)
     session_id = "conv_relay_test"
@@ -1225,11 +1225,11 @@ async def test_relay_policy_evaluate_rejects_wrong_token(
     """Relay /policies/evaluate returns 401 for wrong bearer token."""
     import asyncio
 
-    from omnigent.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
-    from omnigent.harnesses.claude_native.bridge import start_tool_relay
+    from pantheon.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
+    from pantheon.harnesses.claude_native.bridge import start_tool_relay
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
 
     bridge_dir = _prep("relay-policy-auth-test", workspace=tmp_path)
 
@@ -1276,11 +1276,11 @@ async def test_relay_policy_evaluate_surfaces_upstream_error_in_502_body(
     """
     import asyncio
 
-    from omnigent.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
-    from omnigent.harnesses.claude_native.bridge import start_tool_relay
+    from pantheon.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
+    from pantheon.harnesses.claude_native.bridge import start_tool_relay
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
 
     bridge_dir = _prep("relay-policy-error-test", workspace=tmp_path)
 
@@ -1334,11 +1334,11 @@ async def test_relay_policy_evaluate_truncates_long_upstream_error(
     """
     import asyncio
 
-    from omnigent.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
-    from omnigent.harnesses.claude_native.bridge import start_tool_relay
+    from pantheon.harnesses.claude_native.bridge import prepare_bridge_dir as _prep
+    from pantheon.harnesses.claude_native.bridge import start_tool_relay
 
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
-    monkeypatch.setattr("omnigent.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._TRUSTED_PARENT", tmp_path)
+    monkeypatch.setattr("pantheon.harnesses.claude_native.bridge._BRIDGE_ROOT", tmp_path / "root")
 
     bridge_dir = _prep("relay-policy-trunc-test", workspace=tmp_path)
 
@@ -1389,7 +1389,7 @@ async def test_relay_policy_evaluate_truncates_long_upstream_error(
         body = resp.text
         # The actionable prefix + leading cause survive; the tail is elided.
         assert body.startswith(
-            "omnigent policy-eval proxy could not reach the Omnigent server: RequestError: "
+            "pantheon policy-eval proxy could not reach the Pantheon server: RequestError: "
         )
         assert body.endswith("...")
         # Bounded well under the raw 5000-char reason.
@@ -1522,7 +1522,7 @@ def terminal_registry_singleton(monkeypatch: pytest.MonkeyPatch) -> None:
 
     ``ToolManager`` registers ``sys_terminal_*`` for a spec that declares
     ``terminals:``, and looks the registry up via
-    :func:`omnigent.runtime.get_terminal_registry`, which raises unless the
+    :func:`pantheon.runtime.get_terminal_registry`, which raises unless the
     runtime was initialized. These tests never run a real runtime, so they
     install the singleton directly — the same approach
     ``tests/runner/test_runner_dispatch.py`` uses for the relay schema
@@ -1531,8 +1531,8 @@ def terminal_registry_singleton(monkeypatch: pytest.MonkeyPatch) -> None:
     :param monkeypatch: Pytest monkeypatch fixture.
     :returns: None.
     """
-    from omnigent.runtime import _globals as rt_globals
-    from omnigent.terminals.registry import TerminalRegistry
+    from pantheon.runtime import _globals as rt_globals
+    from pantheon.terminals.registry import TerminalRegistry
 
     monkeypatch.setattr(rt_globals, "_terminal_registry", TerminalRegistry())
 
@@ -1635,8 +1635,8 @@ def _switch_app(
 async def test_native_relay_follows_launch_memory_preference(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, with_mcp: bool
 ) -> None:
-    import omnigent.runner.app as runner_app
-    from omnigent.memory_availability import (
+    import pantheon.runner.app as runner_app
+    from pantheon.memory_availability import (
         with_authored_memory_tools,
         with_memory_preference,
         without_memory_tools,
@@ -1801,7 +1801,7 @@ async def test_native_relay_discovers_session_mcp_tools_through_gateway(
     server_client = GatewayClient("with-mcp")
     spec = AgentSpec(
         spec_version=1,
-        executor=ExecutorSpec(type="omnigent", config={"harness": "claude-native"}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": "claude-native"}),
         mcp_servers=[
             MCPServerConfig(
                 name="github",
@@ -1872,9 +1872,9 @@ async def test_native_relay_discovers_session_mcp_tools_through_gateway(
                 assert response.status_code == 202, response.text
                 await asyncio.wait_for(turn_finished.wait(), timeout=5.0)
                 [headers] = tool_headers
-                assert headers.get("X-Omnigent-Turn-Id") == ("resp_1" if opening_id else None)
-                assert headers.get("X-Omnigent-Turn-Item-Id") == opening_id
-                assert headers.get("X-Omnigent-Session-Id") == (
+                assert headers.get("X-Pantheon-Turn-Id") == ("resp_1" if opening_id else None)
+                assert headers.get("X-Pantheon-Turn-Item-Id") == opening_id
+                assert headers.get("X-Pantheon-Session-Id") == (
                     session_id if transport == "registry" else None
                 )
                 assert len(harness_client.posted_bodies) == 1
@@ -1900,8 +1900,8 @@ async def test_native_relay_discovers_session_mcp_tools_through_gateway(
                             json={
                                 "hook_event_name": "PreToolUse",
                                 "permission_mode": "dontAsk",
-                                "tool_name": "mcp__omnigent__memory_get",
-                                "mcp_server": {"name": "omnigent", "source": "dynamic"},
+                                "tool_name": "mcp__pantheon__memory_get",
+                                "mcp_server": {"name": "pantheon", "source": "dynamic"},
                             },
                         )
                         permission.raise_for_status()
@@ -1943,7 +1943,7 @@ async def test_native_relay_offers_no_os_tools(tmp_path: Path, harness_name: str
     """
     spec = AgentSpec(
         spec_version=1,
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness_name}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": harness_name}),
     )
     app = _switch_app(
         tmp_path,
@@ -2007,7 +2007,7 @@ async def test_native_revision_refreshes_relay_before_turn_without_reset(
     manager = _FakeProcessManager(harness)
     base_spec = AgentSpec(
         spec_version=1,
-        executor=ExecutorSpec(type="omnigent", config={"harness": harness_name}),
+        executor=ExecutorSpec(type="pantheon", config={"harness": harness_name}),
     )
     specs: dict[str, AgentSpec | ResolvedSpec] = {
         "same-agent": ResolvedSpec(spec=base_spec, workdir=tmp_path)
@@ -2075,7 +2075,7 @@ async def test_native_revision_refreshes_relay_before_turn_without_reset(
 async def test_native_relay_updates_workflow_tools_after_server_reconnect(
     tmp_path: Path,
 ) -> None:
-    from omnigent.runner.journal_tools import JOURNAL_TOOL_NAMES
+    from pantheon.runner.journal_tools import JOURNAL_TOOL_NAMES
 
     agent_id = "ag_workflows"
     server_client = _SwitchableServerClient(agent_id)
@@ -2107,8 +2107,8 @@ async def test_native_relay_with_mcp_servers_follows_host_chrome_after_server_re
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Guard MCP relay advertisements across host-Chrome routing changes on reconnect."""
-    monkeypatch.setenv("OMNIGENT_CHROME_BROWSER_CDP_URL", "http://127.0.0.1:9")
-    monkeypatch.setenv("OMNIGENT_CHROME_BROWSER_STATE_FILE", str(tmp_path / "chrome.json"))
+    monkeypatch.setenv("PANTHEON_CHROME_BROWSER_CDP_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("PANTHEON_CHROME_BROWSER_STATE_FILE", str(tmp_path / "chrome.json"))
 
     class GatewayClient(_SwitchableServerClient):
         async def post(self, url: str, **kwargs: Any) -> _SwitchableServerClient._Response:
@@ -2155,8 +2155,8 @@ async def test_a_host_owning_chrome_asks_the_server_nothing_more_while_the_flags
 ) -> None:
     """An off answer keeps until the server says otherwise on a message it sends."""
 
-    monkeypatch.setenv("OMNIGENT_CHROME_BROWSER_CDP_URL", "http://127.0.0.1:9")
-    monkeypatch.setenv("OMNIGENT_CHROME_BROWSER_STATE_FILE", str(tmp_path / "chrome.json"))
+    monkeypatch.setenv("PANTHEON_CHROME_BROWSER_CDP_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("PANTHEON_CHROME_BROWSER_STATE_FILE", str(tmp_path / "chrome.json"))
 
     class CountingClient(_SwitchableServerClient):
         info_reads = 0
@@ -2226,7 +2226,7 @@ async def test_the_servers_chrome_browser_answer_reaches_the_mac_chrome_stamp_li
     tmp_path: Path,
 ) -> None:
     """With host Chrome's agent tools off, chrome_browser alone flips on the runner's messages."""
-    from omnigent.runner.chrome_browser_agent_routing import mac_chrome_eligible
+    from pantheon.runner.chrome_browser_agent_routing import mac_chrome_eligible
 
     class CountingClient(_SwitchableServerClient):
         info_reads = 0
@@ -2274,7 +2274,7 @@ async def test_a_reconnect_to_a_server_with_chrome_browser_off_stops_idle_tab_wa
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """No turn or tool call is needed: the reconnect itself closes the watches."""
-    from omnigent.runner import chrome_browser_agent_watch
+    from pantheon.runner import chrome_browser_agent_watch
 
     closed: list[str] = []
 
@@ -2314,8 +2314,8 @@ async def test_native_relay_follows_a_routing_flip_in_both_directions(
     routing answer it was built under. Each relaunch must advertise the advisor
     exactly while the server routes, in both directions.
     """
-    from omnigent.runtime import _globals, set_remote_routing_available
-    from omnigent.runtime.caps import RuntimeCaps
+    from pantheon.runtime import _globals, set_remote_routing_available
+    from pantheon.runtime.caps import RuntimeCaps
 
     monkeypatch.setattr(_globals, "_caps", RuntimeCaps())
     agent_id = "ag_routing_relay"
@@ -2396,8 +2396,8 @@ async def test_agent_switch_replaces_relay_in_same_bridge_dir(
                         json={
                             "hook_event_name": "PreToolUse",
                             "permission_mode": "dontAsk",
-                            "tool_name": "mcp__omnigent__memory_write",
-                            "mcp_server": {"name": "omnigent", "source": "dynamic"},
+                            "tool_name": "mcp__pantheon__memory_write",
+                            "mcp_server": {"name": "pantheon", "source": "dynamic"},
                         },
                     )
                     response.raise_for_status()

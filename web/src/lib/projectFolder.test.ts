@@ -9,13 +9,13 @@ describe("project folder", () => {
     expect(projectFolderSlug("  My Project: v2!  ")).toBe("my-project-v2");
     expect(projectFolderSlug("日本語")).toBe("project");
     expect(projectFolderSlug("a".repeat(70))).toHaveLength(60);
-    const taken = new Set(["~/omnigent-projects/my-project", "~/omnigent-projects/my-project-2"]);
+    const taken = new Set(["~/pantheon-projects/my-project", "~/pantheon-projects/my-project-2"]);
     const create = async (path: string) => {
       if (taken.has(path)) throw new Error("directory already exists");
       return path.replace("~", "/home/me");
     };
     await expect(createProjectFolder("My project", create)).resolves.toBe(
-      "/home/me/omnigent-projects/my-project-3",
+      "/home/me/pantheon-projects/my-project-3",
     );
     await expect(
       createProjectFolder("x", async () => {

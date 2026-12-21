@@ -1,9 +1,9 @@
 # CoreWeave Sandbox provider
 
 [CoreWeave Sandbox](https://docs.coreweave.com/products/sandboxes) gives you
-disposable cloud machines for running Omnigent hosts, two ways:
+disposable cloud machines for running Pantheon hosts, two ways:
 
-- **CLI-launched**: `omnigent sandbox create` / `connect` provisions a sandbox
+- **CLI-launched**: `pantheon sandbox create` / `connect` provisions a sandbox
   from your terminal, ships your local checkout into it, and registers it as a
   host with your server.
 - **Server-managed**: the server provisions a sandbox automatically when a
@@ -19,7 +19,7 @@ startup is seconds.
 Two traits shape the rest of this guide:
 
 - **No local port forward.** CoreWeave Sandbox can't forward a sandbox→laptop
-  callback port, so the interactive in-sandbox `omnigent login` / App OAuth step
+  callback port, so the interactive in-sandbox `pantheon login` / App OAuth step
   is skipped automatically (as on Modal and Daytona) — fine for token/OIDC-auth
   servers.
 - **No egress by default.** CW Sandbox blocks outbound traffic unless asked; the
@@ -27,7 +27,7 @@ Two traits shape the rest of this guide:
   the agent can reach its model endpoint.
 
 ```bash
-pip install 'omnigent[cwsandbox]'
+pip install 'pantheon[cwsandbox]'
 ```
 
 ## Prerequisites
@@ -43,9 +43,9 @@ export CWSANDBOX_BASE_URL=https://api.cwsandbox.com   # optional (this is the de
 
 ## The host image
 
-Sandboxes boot from `ghcr.io/omnigent-ai/omnigent-host:latest`, published by CI
+Sandboxes boot from `ghcr.io/marquezinii/pantheon-host:latest`, published by CI
 from the `host` target of [`deploy/docker/Dockerfile`](../docker/Dockerfile)
-with Omnigent and its dependencies preinstalled — including the coding-harness
+with Pantheon and its dependencies preinstalled — including the coding-harness
 CLIs (`claude`, `codex`, `pi`, `kiro-cli`), so agents on any harness run without an
 in-sandbox install.
 
@@ -55,11 +55,11 @@ target and push it anywhere CoreWeave can pull from:
 ```bash
 docker build -f deploy/docker/Dockerfile --target host \
   --platform linux/amd64 \
-  -t docker.io/<you>/omnigent-host:latest .
-docker push docker.io/<you>/omnigent-host:latest
+  -t docker.io/<you>/pantheon-host:latest .
+docker push docker.io/<you>/pantheon-host:latest
 ```
 
-Then point Omnigent at it — `OMNIGENT_CWSANDBOX_HOST_IMAGE` for the CLI flow, or
+Then point Pantheon at it — `PANTHEON_CWSANDBOX_HOST_IMAGE` for the CLI flow, or
 `sandbox.cwsandbox.image` in the server config for the managed flow.
 
 > [!NOTE]
@@ -71,7 +71,7 @@ Then point Omnigent at it — `OMNIGENT_CWSANDBOX_HOST_IMAGE` for the CLI flow, 
 Provision a sandbox and ship your local checkout into it:
 
 ```bash
-omnigent sandbox create --provider cwsandbox --server https://your-host
+pantheon sandbox create --provider cwsandbox --server https://your-host
 ```
 
 This pulls the host image, builds wheels from your local checkout, and overlays
@@ -79,12 +79,12 @@ them on top — so the sandbox runs *your* code, not whatever the image was buil
 from. Then register it as a host with your server:
 
 ```bash
-omnigent sandbox connect --provider cwsandbox \
+pantheon sandbox connect --provider cwsandbox \
   --sandbox-id <id-printed-by-create> \
   --server https://your-host
 ```
 
-`connect` runs `omnigent host` inside the sandbox and holds the connection open
+`connect` runs `pantheon host` inside the sandbox and holds the connection open
 in your terminal — Ctrl-C tears it down. New sessions targeting that host now run
 in the sandbox.
 
@@ -95,7 +95,7 @@ sandboxes that share a hostname collide.
 Sandboxes are disposable. When your code changes, create a new one.
 
 To inject LLM/git credentials into a CLI-launched sandbox, set
-`OMNIGENT_CWSANDBOX_SANDBOX_ENV` in your shell to a comma-separated list of
+`PANTHEON_CWSANDBOX_SANDBOX_ENV` in your shell to a comma-separated list of
 variable names (e.g. `ANTHROPIC_API_KEY,GIT_TOKEN`) before running `create` — the
 named variables are copied from your environment into the sandbox at provision
 time. A listed name that is **not** set fails the launch loudly (it would
@@ -104,15 +104,15 @@ sandbox).
 
 ### Connecting to an authenticated server
 
-`connect` runs `omnigent host` inside the sandbox, and that host must present
+`connect` runs `pantheon host` inside the sandbox, and that host must present
 credentials when it dials back to a server that requires authentication. The
-interactive `omnigent login` browser flow can't run inside a sandbox (no callback
+interactive `pantheon login` browser flow can't run inside a sandbox (no callback
 port forward), so inject the keys for the relevant server instead — name them in
-`OMNIGENT_CWSANDBOX_SANDBOX_ENV` before `create`:
+`PANTHEON_CWSANDBOX_SANDBOX_ENV` before `create`:
 
 ```bash
-export OMNIGENT_CWSANDBOX_SANDBOX_ENV=DATABRICKS_HOST,DATABRICKS_TOKEN
-omnigent sandbox create --provider cwsandbox --server https://your-host
+export PANTHEON_CWSANDBOX_SANDBOX_ENV=DATABRICKS_HOST,DATABRICKS_TOKEN
+pantheon sandbox create --provider cwsandbox --server https://your-host
 ```
 
 The in-sandbox host mints a fresh bearer token from those credentials on every
@@ -127,7 +127,7 @@ authenticate with a server-minted per-launch token automatically.
 
 ## Server-managed sandboxes
 
-Add a `sandbox:` section to the server config (`omnigent server -c config.yaml`,
+Add a `sandbox:` section to the server config (`pantheon server -c config.yaml`,
 or `<data_dir>/config.yaml`):
 
 ```yaml
@@ -137,9 +137,9 @@ sandbox:
 ```
 
 A top-level `sandbox.host_config:` (provider-agnostic) holds verbatim
-in-sandbox `~/.omnigent/config.yaml` content — e.g. a `providers:`
+in-sandbox `~/.pantheon/config.yaml` content — e.g. a `providers:`
 block routing a harness through a self-hosted gateway — installed into
-the sandbox before `omnigent host` starts. The block is server-managed:
+the sandbox before `pantheon host` starts. The block is server-managed:
 entries injected by a previous launch are replaced or removed on the
 next launch/resume, while config created inside the sandbox survives.
 Keep secrets out via
@@ -177,7 +177,7 @@ sandbox:
   provider: cwsandbox
   server_url: https://your-host
   cwsandbox:
-    image: docker.io/<you>/omnigent-host:latest        # default: official image
+    image: docker.io/<you>/pantheon-host:latest        # default: official image
     env: [OPENAI_API_KEY, ANTHROPIC_API_KEY, GIT_TOKEN]  # server env var NAMES to inject
 ```
 
@@ -194,7 +194,7 @@ The consequence:
 
 - **Header / OIDC-proxy auth, or single-user (no-auth) servers** — the runner
   tunnel needs no extra identity, so managed hosts work out of the box.
-- **The built-in `accounts` provider (`OMNIGENT_AUTH_ENABLED=1`)** — the runner
+- **The built-in `accounts` provider (`PANTHEON_AUTH_ENABLED=1`)** — the runner
   tunnel additionally requires a *user* identity, which the per-launch host token
   does not carry, so the runner dial-back is refused (`403`) even though the host
   tunnel connects. This is a framework-level managed-host interaction shared by
@@ -205,14 +205,14 @@ So for a managed cwsandbox deployment, front the server with **header or OIDC
 auth** (a reverse proxy / IdP injects the user identity on every request,
 including the runner WebSocket — see
 [`deploy/README.md#auth`](../README.md#auth)), or run it single-user. The
-`accounts` provider is fine for CLI-launched hosts (you `omnigent login`, and
+`accounts` provider is fine for CLI-launched hosts (you `pantheon login`, and
 that token is what the in-sandbox host forwards), but not yet for the managed
 runner dial-back.
 
 ## Model credentials (LLM keys)
 
 A fresh sandbox has no model credentials. Name the variables to inject in
-`OMNIGENT_CWSANDBOX_SANDBOX_ENV` (CLI) or `sandbox.cwsandbox.env` (managed); the
+`PANTHEON_CWSANDBOX_SANDBOX_ENV` (CLI) or `sandbox.cwsandbox.env` (managed); the
 launcher copies the value from the launching environment into the sandbox, and
 the in-sandbox host forwards the standard harness credential vars to its runners:
 
@@ -235,12 +235,12 @@ credentials](../modal/README.md#git-credentials-private-repositories). For a
 Claude **subscription** specifically, run `claude setup-token` on your own
 machine (one-time browser auth) and inject the resulting long-lived token as
 `CLAUDE_CODE_OAUTH_TOKEN`. For env vars beyond the standard set, inject
-`OMNIGENT_RUNNER_ENV_PASSTHROUGH=NAME1,NAME2`.
+`PANTHEON_RUNNER_ENV_PASSTHROUGH=NAME1,NAME2`.
 
 ## Git credentials (private repositories)
 
 Inject an HTTPS token as `GIT_TOKEN` (GitLab: add `GIT_USERNAME=oauth2`) via
-`OMNIGENT_CWSANDBOX_SANDBOX_ENV` / `sandbox.cwsandbox.env`. The host image's git
+`PANTHEON_CWSANDBOX_SANDBOX_ENV` / `sandbox.cwsandbox.env`. The host image's git
 credential helper answers HTTPS auth from it for both the launch-time clone and
 the agent's later `fetch` / `push`, writing nothing to disk. Use HTTPS repository
 URLs. Details by provider match the [Modal git
@@ -259,7 +259,7 @@ guide](../modal/README.md#git-credentials-private-repositories).
   can enumerate and delete any sandbox — the same single-tenant-org shape as the
   Modal and Daytona providers. Scope the org to this workload and nothing else.
 - **The default host token window derives from the sandbox lifetime.**
-  `OMNIGENT_CWSANDBOX_MAX_LIFETIME_S` defaults to 24h. Admins can override the
+  `PANTHEON_CWSANDBOX_MAX_LIFETIME_S` defaults to 24h. Admins can override the
   token window with [`sandbox.token_ttl_s`](../README.md#run-hosts-in-cloud-sandboxes).
   Connected hosts renew the same token halfway through its window, extending
   the validity of any leaked copy too. A relaunch mints a fresh token.
@@ -267,7 +267,7 @@ guide](../modal/README.md#git-credentials-private-repositories).
 ## Notes / limits
 
 - Sandboxes are reaped at `max_lifetime_seconds` (24h default; override with
-  `OMNIGENT_CWSANDBOX_MAX_LIFETIME_S`). The default managed token window is above
+  `PANTHEON_CWSANDBOX_MAX_LIFETIME_S`). The default managed token window is above
   that so reconnects keep working.
 - Egress defaults to none on CW Sandbox; the launcher requests `egress_mode:
   internet` so the host can reach the server and the agent can reach its model
@@ -278,12 +278,12 @@ guide](../modal/README.md#git-credentials-private-repositories).
 - **"managed host did not come online within 120s"** — the server waits up to two
   minutes for the in-sandbox host to register. If it times out, check that
   `server_url` is publicly reachable from CoreWeave, then inspect the in-sandbox
-  host log: `/tmp/omnigent-host.log`.
+  host log: `/tmp/pantheon-host.log`.
 - **Slow first launch** — the first launch from a given image waits on a cold
   registry pull before the sandbox is ready; subsequent launches reuse the cached
   image and start in seconds.
 - **Agent has no credentials** — verify the injected var names match the
-  forwarded set (or are named in `OMNIGENT_RUNNER_ENV_PASSTHROUGH`), and that each
+  forwarded set (or are named in `PANTHEON_RUNNER_ENV_PASSTHROUGH`), and that each
   name was actually set in the launching environment.
 
 ## Environment variable reference
@@ -292,15 +292,15 @@ guide](../modal/README.md#git-credentials-private-repositories).
 |---|---|---|
 | `CWSANDBOX_API_KEY` | CLI machine / server | CoreWeave Sandbox API credentials (required) |
 | `CWSANDBOX_BASE_URL` | CLI machine / server | Non-default CW Sandbox API endpoint (default `https://api.cwsandbox.com`) |
-| `OMNIGENT_CWSANDBOX_HOST_IMAGE` | CLI machine / server | Override the host image ref (`sandbox.cwsandbox.image` takes precedence for managed) |
-| `OMNIGENT_CWSANDBOX_SANDBOX_ENV` | CLI machine / server | Comma-separated launcher-side env var names to inject (`sandbox.cwsandbox.env` takes precedence for managed) |
-| `OMNIGENT_CWSANDBOX_MAX_LIFETIME_S` | CLI machine / server | Sandbox lifetime cap in seconds (default 24h); also derives the default managed token window |
-| `OMNIGENT_RUNNER_ENV_PASSTHROUGH` | inside the sandbox (injected) | Extra env var names the host forwards to runners |
+| `PANTHEON_CWSANDBOX_HOST_IMAGE` | CLI machine / server | Override the host image ref (`sandbox.cwsandbox.image` takes precedence for managed) |
+| `PANTHEON_CWSANDBOX_SANDBOX_ENV` | CLI machine / server | Comma-separated launcher-side env var names to inject (`sandbox.cwsandbox.env` takes precedence for managed) |
+| `PANTHEON_CWSANDBOX_MAX_LIFETIME_S` | CLI machine / server | Sandbox lifetime cap in seconds (default 24h); also derives the default managed token window |
+| `PANTHEON_RUNNER_ENV_PASSTHROUGH` | inside the sandbox (injected) | Extra env var names the host forwards to runners |
 | `GIT_TOKEN` / `GIT_USERNAME` | inside the sandbox (injected) | HTTPS credentials for private repository clone / fetch / push |
 
 ## Smoke test
 
-Validate the API primitives directly (no Omnigent or SDK install needed — stdlib
+Validate the API primitives directly (no Pantheon or SDK install needed — stdlib
 + curl only):
 
 ```bash

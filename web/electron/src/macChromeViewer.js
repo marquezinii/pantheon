@@ -1,7 +1,7 @@
 "use strict";
 
 // The Chrome browser tab's local view of the desktop's Mac Chrome. It speaks the
-// runner's viewer protocol (omnigent/runner/chrome_browser.py) over an Electron
+// runner's viewer protocol (pantheon/runner/chrome_browser.py) over an Electron
 // MessagePort instead of the server's WebSocket attach: JSON strings for text
 // messages, ArrayBuffers in the runner's binary frame layout for pictures, so
 // the pane draws them exactly as it draws the server's.

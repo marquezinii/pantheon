@@ -3,7 +3,7 @@
 A session's custom pricing must follow the provider it was actually launched
 with (``executor.auth: {type: provider}``), not the harness family's DEFAULT
 provider (``default_provider_for_harness`` in
-``omnigent/llms/context_window.py``). When a NAMED provider's custom rates
+``pantheon/llms/context_window.py``). When a NAMED provider's custom rates
 differ from the family default, the Session cost must reflect the NAMED rate.
 
 Journey (real web SPA, live server + runner, openai-agents harness against the
@@ -43,7 +43,7 @@ import httpx
 import pytest
 from playwright.sync_api import Page, expect
 
-from omnigent.runner.identity import token_bound_runner_id
+from pantheon.runner.identity import token_bound_runner_id
 from tests._helpers.compat import apply_server_env, compat_server_cwd, server_executable
 from tests.e2e_ui.conftest import (
     _BUILD_OUTPUT,
@@ -123,7 +123,7 @@ executor:
 def _agent_bundle(name: str, model: str) -> bytes:
     """Gzipped tarball of the agent spec.
 
-    A non-``config.yaml`` archive name routes the bundle through the omnigent
+    A non-``config.yaml`` archive name routes the bundle through the pantheon
     compat adapter, which accepts the ``executor.harness`` shorthand and
     preserves ``executor.auth`` (see ``_build_hello_world_bundle``).
     """
@@ -153,7 +153,7 @@ def named_provider_server(
     """Spawn a server + runner whose config declares two custom-priced providers.
 
     A dedicated server (not the session-scoped ``live_server``) is required so
-    ``OMNIGENT_CONFIG_HOME`` points at a config that carries the two providers'
+    ``PANTHEON_CONFIG_HOME`` points at a config that carries the two providers'
     custom pricing before the server and runner start; that config is what both
     the launch-time provider resolution and the pricing-time default lookup read.
     """
@@ -184,29 +184,29 @@ def named_provider_server(
     # and both point at the same mock, so neither changes which rate applies.
     shared_env = {
         **os.environ,
-        "OMNIGENT_CONFIG_HOME": str(config_home),
+        "PANTHEON_CONFIG_HOME": str(config_home),
         "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
         "OPENAI_API_KEY": "mock-key",
         "ANTHROPIC_API_KEY": "",
-        "OMNIGENT_WEB_UI_DIST": str(_BUILD_OUTPUT),
+        "PANTHEON_WEB_UI_DIST": str(_BUILD_OUTPUT),
     }
     apply_server_env(shared_env, _REPO_ROOT)
 
-    server_env = {**shared_env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": binding_token}
+    server_env = {**shared_env, "PANTHEON_RUNNER_TUNNEL_TOKEN": binding_token}
     runner_env = {
         **shared_env,
         "PYTHONPATH": f"{_REPO_ROOT}{os.pathsep}{os.environ.get('PYTHONPATH', '')}",
-        "OMNIGENT_RUNNER_ID": runner_id,
-        "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-        "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+        "PANTHEON_RUNNER_ID": runner_id,
+        "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+        "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
         "RUNNER_SERVER_URL": base_url,
     }
 
     server_command = [
         server_executable(),
         "-c",
-        "import omnigent.server.presence as _p; _p._LEAVE_GRACE_S = 1.0; "
-        + "from omnigent.cli import main; main()",
+        "import pantheon.server.presence as _p; _p._LEAVE_GRACE_S = 1.0; "
+        + "from pantheon.cli import main; main()",
         "server",
         "--host",
         "127.0.0.1",
@@ -267,7 +267,7 @@ def named_provider_server(
             stderr=subprocess.STDOUT,
         )
         runner_proc = subprocess.Popen(
-            [sys.executable, "-m", "omnigent.runner._entry"],
+            [sys.executable, "-m", "pantheon.runner._entry"],
             env=runner_env,
             stdout=runner_log_handle,
             stderr=subprocess.STDOUT,

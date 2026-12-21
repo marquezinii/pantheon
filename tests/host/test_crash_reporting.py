@@ -17,8 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.host import crash_reporting as cr
-from omnigent.process_logging import LOG_TTY_FD_ENV_VAR
+from pantheon.host import crash_reporting as cr
+from pantheon.process_logging import LOG_TTY_FD_ENV_VAR
 from tests.budgets import budget
 
 
@@ -58,7 +58,7 @@ def test_report_host_exit_logs_once(fresh_hooks: None, caplog: pytest.LogCapture
 def test_exit_events_never_carry_url_credentials(
     fresh_hooks: None, caplog: pytest.LogCaptureFixture
 ) -> None:
-    from omnigent.debug_logging import record_to_row
+    from pantheon.debug_logging import record_to_row
 
     caplog.set_level(logging.INFO, logger=cr.__name__)
     cr.install_host_crash_hooks()
@@ -139,7 +139,7 @@ def test_host_events_never_upload_url_credentials(
     emit: Callable[[], None],
 ) -> None:
     """Message, stack trace and attributes all pass the sink's redaction."""
-    from omnigent.debug_logging import record_to_row
+    from pantheon.debug_logging import record_to_row
 
     monkeypatch.setattr(threading, "excepthook", lambda _args: None)  # quiet chained hook
     caplog.set_level(logging.INFO, logger=cr.__name__)
@@ -231,8 +231,8 @@ def test_asyncio_handler_logs_unretrieved_task_error(caplog: pytest.LogCaptureFi
 
 _CHILD_PRELUDE = """
 import json, logging, sys, time
-from omnigent import debug_logging as dl
-from omnigent.host import crash_reporting as cr
+from pantheon import debug_logging as dl
+from pantheon.host import crash_reporting as cr
 
 out = sys.argv[1]
 
@@ -314,7 +314,7 @@ def test_stop_signal_exit_row_reaches_the_terminal_mirror(tmp_path: Path) -> Non
     read_fd, write_fd = os.pipe()
     script = _CHILD_PRELUDE + textwrap.dedent(
         """
-        from omnigent.process_logging import nonblocking_terminal_stdio, terminal_stream_handler
+        from pantheon.process_logging import nonblocking_terminal_stdio, terminal_stream_handler
         nonblocking_terminal_stdio()  # as the host does, so the mirror writes from a thread
         mirror = terminal_stream_handler()
         mirror.setFormatter(logging.Formatter("%(message)s"))
@@ -415,10 +415,10 @@ _STARTUP_CHILD = """
 import faulthandler
 import functools, json, signal, sys, threading, time
 from pathlib import Path
-import omnigent.git_credential_github as git_credential_github
-import omnigent.host.connect as connect
-import omnigent.host.crash_reporting as cr
-import omnigent.process_logging as process_logging
+import pantheon.git_credential_github as git_credential_github
+import pantheon.host.connect as connect
+import pantheon.host.crash_reporting as cr
+import pantheon.process_logging as process_logging
 
 rows_path = sys.argv[1]
 stacks_file = open(sys.argv[3], "w")
@@ -605,10 +605,10 @@ def test_stop_signal_during_startup_is_reported(tmp_path: Path) -> None:
 _RACING_CHILD = """
 import functools, json, os, signal, sys, time
 from pathlib import Path
-from omnigent import debug_logging
-from omnigent.host import crash_reporting
-import omnigent.host.connect as connect
-import omnigent.process_logging as process_logging
+from pantheon import debug_logging
+from pantheon.host import crash_reporting
+import pantheon.host.connect as connect
+import pantheon.process_logging as process_logging
 
 rows_path, signum, when, config_path = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
 

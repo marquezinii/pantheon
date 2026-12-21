@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.terminals.program_status import (
+from pantheon.terminals.program_status import (
     _REPLY,
     _UNSENT_INPUT_LIMIT,
     ProgramStatus,
@@ -129,7 +129,7 @@ def test_relay_process_failure_cleanup(tmp_path: Path, failure: str) -> None:
     state_file = tmp_path / "status.json"
     ready = tmp_path / "ready"
     command = [str(tmp_path / "command")]
-    wrapper = "from omnigent.terminals.program_status import main; main()"
+    wrapper = "from pantheon.terminals.program_status import main; main()"
     if failure == "not-executable":
         Path(command[0]).write_text("#!/bin/sh\nexit 0\n")
     if failure.startswith("stdin-"):
@@ -147,7 +147,7 @@ def test_relay_process_failure_cleanup(tmp_path: Path, failure: str) -> None:
         # Inject only the outer input failure; fork, inner PTY and child are real.
         wrapper = (
             "import errno,os\n"
-            "from omnigent.terminals.program_status import main\n"
+            "from pantheon.terminals.program_status import main\n"
             "read = os.read\n"
             "def disconnected_read(fd, size):\n"
             " if fd == 0:\n"
@@ -209,7 +209,7 @@ def _start_relay(
         [
             sys.executable,
             "-c",
-            "from omnigent.terminals.program_status import main; main()",
+            "from pantheon.terminals.program_status import main; main()",
             "--state-file",
             str(state_file),
             "--app",

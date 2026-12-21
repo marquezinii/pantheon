@@ -58,7 +58,7 @@ export function useDesktopFeatureFlagReading<T extends boolean | number | null>(
   return reading;
 }
 
-const REMEMBERED_FLAG_PREFIX = "omnigent:desktop-flag-last:";
+const REMEMBERED_FLAG_PREFIX = "pantheon:desktop-flag-last:";
 
 function rememberedFlag(name: string): boolean | null {
   try {

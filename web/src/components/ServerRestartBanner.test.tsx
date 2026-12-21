@@ -20,7 +20,7 @@ let getMe: typeof AccountsApi.getMe;
 let apiErrorFromResponse: typeof SessionsApi.apiErrorFromResponse;
 let queryRetryDelay: typeof QueryRetryApi.queryRetryDelay;
 let ServerRestartBanner: typeof BannerApi.ServerRestartBanner;
-let setOmnigentHostConfig: typeof HostApi.setOmnigentHostConfig;
+let setPantheonHostConfig: typeof HostApi.setPantheonHostConfig;
 
 beforeEach(async () => {
   vi.resetModules();
@@ -32,7 +32,7 @@ beforeEach(async () => {
     ({ apiErrorFromResponse } = await import("@/lib/sessionsApi"));
     ({ queryRetryDelay } = await import("@/lib/queryRetry"));
     ({ ServerRestartBanner } = await import("./ServerRestartBanner"));
-    ({ setOmnigentHostConfig } = await import("@/lib/host"));
+    ({ setPantheonHostConfig } = await import("@/lib/host"));
   });
 });
 
@@ -228,12 +228,12 @@ it("shows sustained restart failures and refreshes cached data after recovery", 
     const error = await apiErrorFromResponse(await authenticatedFetch("/v1/example"));
     expect(error.message).toBe("502 Bad Gateway");
   });
-  expect(screen.getByRole("status")).toHaveTextContent("Omnigent is restarting");
+  expect(screen.getByRole("status")).toHaveTextContent("Pantheon is restarting");
   response = "network";
   await act(async () => {
     await expect(authenticatedFetch("/v1/example")).rejects.toBe(networkError);
   });
-  expect(screen.getByRole("status")).toHaveTextContent("Omnigent is restarting");
+  expect(screen.getByRole("status")).toHaveTextContent("Pantheon is restarting");
 
   await act(async () => {
     await client.refetchQueries();
@@ -312,11 +312,11 @@ it("keeps loaded project data when a held shared read fails and retries", async 
   await act(() => vi.advanceTimersByTimeAsync(10));
   expect(screen.getByText("Project request 1")).toBeVisible();
   await act(async () => releaseShared(new Response("Shared unavailable", { status: 503 })));
-  expect(screen.queryByText(/Omnigent is restarting/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Pantheon is restarting/)).not.toBeInTheDocument();
 
   await act(() => vi.advanceTimersByTimeAsync(7_010));
   expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
-  expect(screen.getByRole("status")).toHaveTextContent("Omnigent is restarting");
+  expect(screen.getByRole("status")).toHaveTextContent("Pantheon is restarting");
   failShared = false;
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
@@ -345,7 +345,7 @@ it("times out an embedded health probe that ignores abort", async () => {
   let finishStaleBodyCancel!: () => void;
   let dataAvailable = true;
   let dataReads = 0;
-  setOmnigentHostConfig({
+  setPantheonHostConfig({
     fetcher: async (path, init) => {
       if (path === "/health") {
         probeSignals.push(init!.signal!);
@@ -393,7 +393,7 @@ it("times out an embedded health probe that ignores abort", async () => {
     dataAvailable = false;
     await client.refetchQueries();
   });
-  expect(screen.getByRole("status")).toHaveTextContent("Omnigent is restarting");
+  expect(screen.getByRole("status")).toHaveTextContent("Pantheon is restarting");
   const readsBeforeRecovery = dataReads;
   dataAvailable = true;
 

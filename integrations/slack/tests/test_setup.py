@@ -5,9 +5,9 @@ import httpx
 import pytest
 import respx
 from fakes import resolve_test_auth
-from omnigent_slack.models import ThreadKey, UserConfig
-from omnigent_slack.omnigent import OmnigentClientPool
-from omnigent_slack.setup import (
+from pantheon_slack.models import ThreadKey, UserConfig
+from pantheon_slack.pantheon import PantheonClientPool
+from pantheon_slack.setup import (
     ACTION_SETUP_START,
     AGENT_ACTION,
     AGENT_BLOCK,
@@ -25,9 +25,9 @@ from omnigent_slack.setup import (
     select_modal,
     setup_failed_modal,
 )
-from omnigent_slack.store import SQLiteStore
+from pantheon_slack.store import SQLiteStore
 
-_SERVER = "http://omnigent.test"
+_SERVER = "http://pantheon.test"
 
 
 class FakeAck:
@@ -121,7 +121,7 @@ async def _store(tmp_path: Path) -> SQLiteStore:
 
 def _flow(
     store: SQLiteStore,
-    pool: OmnigentClientPool,
+    pool: PantheonClientPool,
     auth: Any = None,
     *,
     default_agent_id: str | None = None,
@@ -138,7 +138,7 @@ def _flow(
 
 
 def test_select_modal_lists_agents_and_hosts() -> None:
-    from omnigent_slack.omnigent import ValidatedServer
+    from pantheon_slack.pantheon import ValidatedServer
 
     view = select_modal(
         _SERVER,
@@ -163,7 +163,7 @@ def test_select_modal_lists_agents_and_hosts() -> None:
 
 
 def test_select_modal_offers_the_managed_sandbox_alongside_real_hosts() -> None:
-    from omnigent_slack.omnigent import ValidatedServer
+    from pantheon_slack.pantheon import ValidatedServer
 
     view = select_modal(
         _SERVER,
@@ -185,7 +185,7 @@ def test_select_modal_offers_the_managed_sandbox_alongside_real_hosts() -> None:
 
 
 def test_select_modal_omits_managed_option_when_server_provisions_none() -> None:
-    from omnigent_slack.omnigent import ValidatedServer
+    from pantheon_slack.pantheon import ValidatedServer
 
     view = select_modal(
         _SERVER,
@@ -201,7 +201,7 @@ def test_select_modal_omits_managed_option_when_server_provisions_none() -> None
 def test_select_modal_leaves_workspace_blank_with_no_host_to_seed_it_from() -> None:
     # With only a managed sandbox on offer there is no host home to probe, and
     # the bot's own cwd names nothing the session can reach — so no default.
-    from omnigent_slack.omnigent import ValidatedServer
+    from pantheon_slack.pantheon import ValidatedServer
 
     view = select_modal(
         _SERVER,
@@ -236,7 +236,7 @@ async def test_setup_advances_to_select_modal_with_host_home_workspace(
         )
     )
     _mock_info()
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
+    pool = PantheonClientPool(auth_resolver=resolve_test_auth)
     flow = _flow(await _store(tmp_path), pool)
     client = FakeSetupClient()
 
@@ -246,7 +246,7 @@ async def test_setup_advances_to_select_modal_with_host_home_workspace(
         await pool.aclose_all()
 
     view = _last_update(client)
-    assert view["callback_id"] == "omnigent_setup_select"
+    assert view["callback_id"] == "pantheon_setup_select"
     # The workspace default is the host's home directory, not the bot's cwd.
     blocks = {b["block_id"]: b for b in view["blocks"] if "block_id" in b}
     assert blocks[WORKSPACE_BLOCK]["element"]["initial_value"] == "/home/bob"
@@ -264,7 +264,7 @@ async def test_setup_shows_no_host_guidance_when_no_online_host(tmp_path: Path) 
         return_value=httpx.Response(200, json={"hosts": [{"host_id": "h", "status": "offline"}]})
     )
     _mock_info(managed=False)
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
+    pool = PantheonClientPool(auth_resolver=resolve_test_auth)
     flow = _flow(await _store(tmp_path), pool)
     client = FakeSetupClient()
 
@@ -278,7 +278,7 @@ async def test_setup_shows_no_host_guidance_when_no_online_host(tmp_path: Path) 
     assert not any(b.get("block_id") == WORKSPACE_BLOCK for b in view["blocks"])
     body = view["blocks"][0]["text"]["text"]
     assert f"omni host --server {_SERVER}" in body
-    assert "/omnigent" in body
+    assert "/pantheon" in body
 
 
 @respx.mock
@@ -294,7 +294,7 @@ async def test_setup_offers_managed_sandbox_instead_of_dead_end(tmp_path: Path) 
         return_value=httpx.Response(200, json={"hosts": [{"host_id": "h", "status": "offline"}]})
     )
     _mock_info(managed=True, provider="modal")
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
+    pool = PantheonClientPool(auth_resolver=resolve_test_auth)
     flow = _flow(await _store(tmp_path), pool)
     client = FakeSetupClient()
 
@@ -304,7 +304,7 @@ async def test_setup_offers_managed_sandbox_instead_of_dead_end(tmp_path: Path) 
         await pool.aclose_all()
 
     view = _last_update(client)
-    assert view["callback_id"] == "omnigent_setup_select"
+    assert view["callback_id"] == "pantheon_setup_select"
     blocks = {b["block_id"]: b for b in view["blocks"] if "block_id" in b}
     # The sandbox is the only host on offer, and no `omni host` guidance is shown.
     host_opts = blocks[HOST_BLOCK]["element"]["options"]
@@ -322,7 +322,7 @@ async def test_setup_shows_no_agents_guidance_when_server_has_no_agents(tmp_path
         )
     )
     _mock_info()
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
+    pool = PantheonClientPool(auth_resolver=resolve_test_auth)
     flow = _flow(await _store(tmp_path), pool)
     client = FakeSetupClient()
 
@@ -345,7 +345,7 @@ async def test_setup_shows_no_agents_guidance_when_server_has_no_agents(tmp_path
 async def test_setup_shows_login_in_modal_and_advances_on_approval(tmp_path: Path) -> None:
     """Auth-enabled server: the modal shows the link, then advances on approval.
 
-    No DM and no re-running /omnigent — login and config are one flow.
+    No DM and no re-running /pantheon — login and config are one flow.
     """
     import asyncio
 
@@ -387,12 +387,12 @@ async def test_setup_shows_login_in_modal_and_advances_on_approval(tmp_path: Pat
         )
     )
     from cryptography.fernet import Fernet
-    from omnigent_slack.auth_manager import AuthManager
-    from omnigent_slack.tokens import EncryptedTokenStore
+    from pantheon_slack.auth_manager import AuthManager
+    from pantheon_slack.tokens import EncryptedTokenStore
 
     token_store = EncryptedTokenStore(tmp_path / "tok.sqlite3", Fernet.generate_key().decode())
     await token_store.initialize()
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     auth = AuthManager(token_store)
     pool.set_auth_resolver(auth.resolve_auth)
     flow = _flow(await _store(tmp_path), pool, auth)
@@ -412,7 +412,7 @@ async def test_setup_shows_login_in_modal_and_advances_on_approval(tmp_path: Pat
         import json as _json
 
         authorize_body = _json.loads(authorize_route.calls.last.request.content)
-        assert authorize_body["client_id"] == "Slack-Omnigent-Acme Corp"
+        assert authorize_body["client_id"] == "Slack-Pantheon-Acme Corp"
 
         # The background poll approves and advances the SAME modal (views_update).
         login_tasks = tuple(auth._login_tasks)
@@ -424,7 +424,7 @@ async def test_setup_shows_login_in_modal_and_advances_on_approval(tmp_path: Pat
 
     advanced = client.updated_views[-1]
     assert advanced["view_id"] == "V1"
-    assert advanced["view"]["callback_id"] == "omnigent_setup_select"
+    assert advanced["view"]["callback_id"] == "pantheon_setup_select"
 
 
 @respx.mock
@@ -432,7 +432,7 @@ async def test_setup_auth_required_but_login_disabled(tmp_path: Path) -> None:
     """With no auth manager, an auth-enabled server shows a plain failure screen."""
     respx.get(_SERVER + "/health").mock(return_value=httpx.Response(200, json={"status": "ok"}))
     respx.get(_SERVER + "/v1/agents").mock(return_value=httpx.Response(401))
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(await _store(tmp_path), pool)  # no auth_manager
     client = FakeSetupClient()
 
@@ -452,8 +452,8 @@ async def test_setup_auth_required_but_login_disabled(tmp_path: Path) -> None:
 async def test_setup_reports_unavailable_login(tmp_path: Path, anonymous: bool) -> None:
     """A permanent server-auth configuration problem needs administrator action."""
     from cryptography.fernet import Fernet
-    from omnigent_slack.auth_manager import AuthManager
-    from omnigent_slack.tokens import EncryptedTokenStore
+    from pantheon_slack.auth_manager import AuthManager
+    from pantheon_slack.tokens import EncryptedTokenStore
 
     respx.get(_SERVER + "/health").mock(return_value=httpx.Response(200, json={"status": "ok"}))
     # Login discovery stays available before the user has delegated credentials.
@@ -470,7 +470,7 @@ async def test_setup_reports_unavailable_login(tmp_path: Path, anonymous: bool) 
 
     token_store = EncryptedTokenStore(tmp_path / "tok.sqlite3", Fernet.generate_key().decode())
     await token_store.initialize()
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     auth = AuthManager(token_store)
     pool.set_auth_resolver(auth.resolve_auth)
     flow = _flow(await _store(tmp_path), pool, auth)
@@ -496,7 +496,7 @@ async def test_unknown_argument_opens_setup_modal(tmp_path: Path) -> None:
     # The server is unreachable here; setup still opens the connecting modal
     # first, then updates it to a failure screen.
     respx.get(_SERVER + "/health").mock(return_value=httpx.Response(500))
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
+    pool = PantheonClientPool(auth_resolver=resolve_test_auth)
     flow = _flow(await _store(tmp_path), pool)
     client = FakeSetupClient()
     command = {
@@ -515,7 +515,7 @@ async def test_unknown_argument_opens_setup_modal(tmp_path: Path) -> None:
 
 
 async def test_logout_revokes_all_and_clears_settings(tmp_path: Path) -> None:
-    """`/omnigent logout` revokes every server token and clears saved data."""
+    """`/pantheon logout` revokes every server token and clears saved data."""
 
     class FakeAuth:
         enabled = True
@@ -535,7 +535,7 @@ async def test_logout_revokes_all_and_clears_settings(tmp_path: Path) -> None:
     await store.upsert_session(ThreadKey("T1", "C1", "100.1"), "conv_1", "t", owner_user_id="U1")
 
     auth = FakeAuth()
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(store, pool, auth)
     client = FakeSetupClient()
     command = {"team_id": "T1", "user_id": "U1", "text": "logout"}
@@ -563,7 +563,7 @@ class _EnrollAuth:
 
 
 def _enroll_flow(
-    store: SQLiteStore, pool: OmnigentClientPool, auth: Any, enrollment_url: Any
+    store: SQLiteStore, pool: PantheonClientPool, auth: Any, enrollment_url: Any
 ) -> SetupFlow:
     return SetupFlow(
         store=store,
@@ -584,7 +584,7 @@ async def test_databricks_enrollment_shows_link_bound_to_slack_email(tmp_path: P
         return f"https://bot.example.com/auth/callback?state=signed-{email}"
 
     auth = _EnrollAuth()
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _enroll_flow(await _store(tmp_path), pool, auth, _url)
     client = FakeSetupClient()
     try:
@@ -609,7 +609,7 @@ async def test_post_enrollment_advance_uses_freshly_stored_token(tmp_path: Path)
     # token the cached client still has none — its re-validate re-hits the auth
     # wall and the modal stalls on "requires authentication". _on_success must
     # invalidate that cached client so the re-fetch picks up the new token.
-    from omnigent_slack.omnigent import ClientAuth
+    from pantheon_slack.pantheon import ClientAuth
 
     # A mutable token that only appears after "enrollment".
     token_box: dict[str, str | None] = {"token": None}
@@ -649,7 +649,7 @@ async def test_post_enrollment_advance_uses_freshly_stored_token(tmp_path: Path)
         return "https://bot/callback"
 
     auth = _EnrollAuth()
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     pool.set_auth_resolver(_resolver)
     flow = _enroll_flow(await _store(tmp_path), pool, auth, _url)
     client = FakeSetupClient()
@@ -667,7 +667,7 @@ async def test_post_enrollment_advance_uses_freshly_stored_token(tmp_path: Path)
 
     # The modal advanced to the agent/host select rather than stalling.
     view = _last_update(client)
-    assert view["callback_id"] == "omnigent_setup_select"
+    assert view["callback_id"] == "pantheon_setup_select"
 
 
 async def test_databricks_enrollment_fails_closed_without_email(tmp_path: Path) -> None:
@@ -681,7 +681,7 @@ async def test_databricks_enrollment_fails_closed_without_email(tmp_path: Path) 
         raise AssertionError("enrollment_url must not be called without an email")
 
     auth = _EnrollAuth()
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _enroll_flow(await _store(tmp_path), pool, auth, _url)
     client = NoEmailClient()
     try:
@@ -701,7 +701,7 @@ async def test_post_enrollment_validate_failure_shows_error_not_hang(tmp_path: P
     # Regression: the callback stored a token (browser shows "You're connected"),
     # but validating it against the server fails — e.g. the granted scope isn't
     # accepted. The modal must show a failure screen, not hang on "waiting".
-    from omnigent_slack.omnigent import ClientAuth
+    from pantheon_slack.pantheon import ClientAuth
 
     async def _resolver(server_url: str, user_id: str) -> ClientAuth | None:
         return ClientAuth("stored-but-rejected", lambda: _noop())
@@ -716,7 +716,7 @@ async def test_post_enrollment_validate_failure_shows_error_not_hang(tmp_path: P
         return "https://bot/callback"
 
     auth = _EnrollAuth()
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     pool.set_auth_resolver(_resolver)
     flow = _enroll_flow(await _store(tmp_path), pool, auth, _url)
     client = FakeSetupClient()
@@ -733,7 +733,7 @@ async def test_post_enrollment_validate_failure_shows_error_not_hang(tmp_path: P
 
     view = _last_update(client)
     # Not stuck on the waiting screen, and not advanced to select — a clear error.
-    assert view["callback_id"] != "omnigent_setup_select"
+    assert view["callback_id"] != "pantheon_setup_select"
     body = view["blocks"][0]["text"]["text"]
     assert "didn't complete" in body.lower() or "rejected" in body.lower()
 
@@ -741,7 +741,7 @@ async def test_post_enrollment_validate_failure_shows_error_not_hang(tmp_path: P
 @respx.mock
 async def test_setup_reports_unreachable(tmp_path: Path) -> None:
     respx.get(_SERVER + "/health").mock(return_value=httpx.Response(500))
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
+    pool = PantheonClientPool(auth_resolver=resolve_test_auth)
     flow = _flow(await _store(tmp_path), pool)
     client = FakeSetupClient()
 
@@ -773,7 +773,7 @@ async def test_tokenless_setup_reports_login_connection_failure(tmp_path: Path) 
 
 async def test_select_submit_persists_config(tmp_path: Path) -> None:
     store = await _store(tmp_path)
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(store, pool)
     ack = FakeAck()
     client = FakeSetupClient()
@@ -823,7 +823,7 @@ async def test_select_submit_persists_managed_choice_without_a_workspace(tmp_pat
     # no workspace — the server chooses both. The stale path left in the (now
     # optional) workspace box must not be persisted or block the submit.
     store = await _store(tmp_path)
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(store, pool)
     ack = FakeAck()
     client = FakeSetupClient()
@@ -871,7 +871,7 @@ async def test_select_submit_still_requires_a_path_for_a_real_host(tmp_path: Pat
     # Making the workspace input optional is for the managed sandbox only — an
     # external host still can't start a runner without an absolute path.
     store = await _store(tmp_path)
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(store, pool)
     ack = FakeAck()
     client = FakeSetupClient()
@@ -913,7 +913,7 @@ async def test_select_submit_still_requires_a_path_for_a_real_host(tmp_path: Pat
 
 async def test_select_submit_requires_a_host(tmp_path: Path) -> None:
     store = await _store(tmp_path)
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(store, pool)
     ack = FakeAck()
     client = FakeSetupClient()
@@ -961,7 +961,7 @@ async def test_select_submit_fails_closed_on_missing_team_or_user(
     # the modal must say so instead of closing like a save. Every field below
     # is valid: the identity, not the form, is what fails.
     store = await _store(tmp_path)
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(store, pool)
     ack = FakeAck()
     client = FakeSetupClient()
@@ -1000,7 +1000,7 @@ async def test_select_submit_fails_closed_on_missing_team_or_user(
     assert ack.calls[0]["response_action"] == "update"
     failed = ack.calls[0]["view"]["blocks"][0]["text"]["text"]
     assert "wasn't saved" in failed
-    assert "/omnigent" in failed
+    assert "/pantheon" in failed
     # Nothing stored under either key a blank half would collapse to.
     assert await store.get_user_config("", "U1") is None
     assert await store.get_user_config("T1", "") is None
@@ -1015,7 +1015,7 @@ def test_setup_failed_modal_shows_guidance() -> None:
     assert "submit" not in view
     body = view["blocks"][0]["text"]["text"]
     assert "Slack didn't say who you are." in body
-    assert "/omnigent" in body
+    assert "/pantheon" in body
 
 
 def test_no_host_modal_shows_guidance() -> None:
@@ -1042,7 +1042,7 @@ def test_connecting_modal_is_info_only() -> None:
 
 
 async def test_prompt_unconfigured_dms_and_pings_channel(tmp_path: Path) -> None:
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(await _store(tmp_path), pool)
     client = FakeSetupClient()
 
@@ -1061,7 +1061,7 @@ async def test_prompt_unconfigured_dms_and_pings_channel(tmp_path: Path) -> None
 async def test_prompt_unconfigured_handles_slack_response_object(tmp_path: Path) -> None:
     # The async web client returns a SlackResponse (not a dict); the DM channel
     # id must still be extracted so the setup button is actually delivered.
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(await _store(tmp_path), pool)
     client = SlackResponseSetupClient()
 
@@ -1076,7 +1076,7 @@ async def test_prompt_unconfigured_handles_slack_response_object(tmp_path: Path)
 
 
 async def test_config_command_opens_connecting_modal(tmp_path: Path) -> None:
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(await _store(tmp_path), pool)
     ack = FakeAck()
     client = FakeSetupClient()
@@ -1117,7 +1117,7 @@ async def test_setup_settles_modal_before_first_update(tmp_path: Path, monkeypat
 
     events: list[str] = []
 
-    import omnigent_slack.setup as setup_mod
+    import pantheon_slack.setup as setup_mod
 
     real_sleep = setup_mod.asyncio.sleep
 
@@ -1129,7 +1129,7 @@ async def test_setup_settles_modal_before_first_update(tmp_path: Path, monkeypat
 
     monkeypatch.setattr(setup_mod.asyncio, "sleep", _tracking_sleep)
 
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
+    pool = PantheonClientPool(auth_resolver=resolve_test_auth)
     flow = _flow(await _store(tmp_path), pool)
 
     class _RecordingClient(FakeSetupClient):
@@ -1156,7 +1156,7 @@ async def test_setup_settles_modal_before_first_update(tmp_path: Path, monkeypat
 async def test_config_command_fails_closed_on_missing_team(tmp_path: Path) -> None:
     # An empty team_id would collapse token/config keys across workspaces, so the
     # slash-command path must fail closed (ack, then nothing) rather than proceed.
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(await _store(tmp_path), pool)
     ack = FakeAck()
     client = FakeSetupClient()
@@ -1177,7 +1177,7 @@ async def test_config_command_fails_closed_on_missing_team(tmp_path: Path) -> No
 async def test_setup_start_button_fails_closed_on_missing_team(tmp_path: Path) -> None:
     # The button-driven setup path must apply the same empty-team/user fail-closed
     # guard as the slash-command path (keys collapse across workspaces otherwise).
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(await _store(tmp_path), pool)
     ack = FakeAck()
     client = FakeSetupClient()
@@ -1198,7 +1198,7 @@ async def test_setup_start_button_fails_closed_on_missing_team(tmp_path: Path) -
 async def test_prompt_relogin_dms_setup_button(tmp_path: Path) -> None:
     # An expired-token user gets a DM carrying the re-login setup button — reliably
     # delivered and actionable — plus an in-channel ephemeral pointer to the DM.
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(await _store(tmp_path), pool)
     client = FakeSetupClient()
 
@@ -1229,7 +1229,7 @@ async def test_prompt_relogin_reports_when_dm_cannot_open(tmp_path: Path) -> Non
         async def conversations_open(self, **kwargs: Any) -> dict[str, Any]:
             return {"channel": {}}  # no id
 
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(await _store(tmp_path), pool)
     client = NoDmClient()
 
@@ -1253,7 +1253,7 @@ def _validated(
     managed: bool = False,
     managed_support_known: bool = True,
 ) -> Any:
-    from omnigent_slack.omnigent import ValidatedServer
+    from pantheon_slack.pantheon import ValidatedServer
 
     return ValidatedServer(
         agents=agents if agents is not None else [{"id": "ag_1", "name": "Helper"}],
@@ -1300,14 +1300,14 @@ def _bearer_gated(payload: dict[str, Any]) -> Any:
 async def _authenticated_pool(tmp_path: Path, *, token: str | None = _BEARER) -> Any:
     """A pool whose resolver hands out ``token`` for (T1, U1) on ``_SERVER``."""
     from cryptography.fernet import Fernet
-    from omnigent_slack.auth_manager import AuthManager
-    from omnigent_slack.tokens import EncryptedTokenStore
+    from pantheon_slack.auth_manager import AuthManager
+    from pantheon_slack.tokens import EncryptedTokenStore
 
     token_store = EncryptedTokenStore(tmp_path / "tok.sqlite3", Fernet.generate_key().decode())
     await token_store.initialize()
     if token is not None:
         await token_store.put("T1", "U1", _SERVER, access_token=token, refresh_token="rt")
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     auth = AuthManager(token_store)
     pool.set_auth_resolver(auth.resolve_auth)
     return pool, auth
@@ -1475,7 +1475,7 @@ async def test_setup_preselects_defaults_resolved_as_the_authenticated_user(
         await pool.aclose_all()
 
     view = _last_update(client)
-    assert view["callback_id"] == "omnigent_setup_select"
+    assert view["callback_id"] == "pantheon_setup_select"
     assert _element(view, AGENT_BLOCK)["initial_option"]["value"] == "ag_2"
     assert _element(view, HOST_BLOCK)["initial_option"]["value"] == MANAGED_HOST_VALUE
 
@@ -1544,7 +1544,7 @@ async def test_setup_defaults_are_resolved_after_the_user_logs_in(tmp_path: Path
         await pool.aclose_all()
 
     view = _last_update(client)
-    assert view["callback_id"] == "omnigent_setup_select"
+    assert view["callback_id"] == "pantheon_setup_select"
     assert _element(view, AGENT_BLOCK)["initial_option"]["value"] == "ag_1"
     assert _notes(view) == []
 
@@ -1556,7 +1556,7 @@ async def test_unreachable_server_is_not_reported_as_an_unavailable_default(
     # A network failure says nothing about whether the configured agent exists,
     # so it must still be the try-again screen — never "your default is gone".
     respx.get(_SERVER + "/health").mock(return_value=httpx.Response(500))
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
+    pool = PantheonClientPool(auth_resolver=resolve_test_auth)
     flow = _flow(
         await _store(tmp_path), pool, default_agent_id="ag_1", default_host_type="managed"
     )
@@ -1586,7 +1586,7 @@ async def test_a_server_with_no_agents_still_shows_the_no_agents_screen(tmp_path
         )
     )
     _mock_info()
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
+    pool = PantheonClientPool(auth_resolver=resolve_test_auth)
     flow = _flow(await _store(tmp_path), pool, default_agent_id="ag_1")
     client = FakeSetupClient()
 
@@ -1606,7 +1606,7 @@ async def test_submitting_the_preselected_managed_default_stores_no_host_or_work
     # Accepting both defaults untouched must persist exactly what a hand-picked
     # managed sandbox does: no host id, no workspace (the server owns both).
     store = await _store(tmp_path)
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(store, pool, default_agent_id="ag_1", default_host_type="managed")
     view = select_modal(
         _SERVER,
@@ -1644,7 +1644,7 @@ async def test_an_explicit_user_choice_wins_over_the_preselected_defaults(
     could not.
     """
     store = await _store(tmp_path)
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(store, pool, default_agent_id="ag_1", default_host_type="managed")
     view = select_modal(
         _SERVER,
@@ -1692,7 +1692,7 @@ async def test_switching_off_the_managed_default_still_requires_a_workspace_path
     # Moving off the pre-selected sandbox to a real host re-imposes the absolute
     # path requirement; the defaults path must not loosen it.
     store = await _store(tmp_path)
-    pool = OmnigentClientPool()
+    pool = PantheonClientPool()
     flow = _flow(store, pool, default_agent_id="ag_1", default_host_type="managed")
     view = select_modal(
         _SERVER,
@@ -1801,7 +1801,7 @@ async def test_an_unreachable_capability_probe_does_not_claim_non_support(
         )
     )
     respx.get(_SERVER + "/v1/info").mock(return_value=httpx.Response(500))
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
+    pool = PantheonClientPool(auth_resolver=resolve_test_auth)
     flow = _flow(await _store(tmp_path), pool, default_host_type="managed")
     client = FakeSetupClient()
 
@@ -1811,7 +1811,7 @@ async def test_an_unreachable_capability_probe_does_not_claim_non_support(
         await pool.aclose_all()
 
     view = _last_update(client)
-    assert view["callback_id"] == "omnigent_setup_select"
+    assert view["callback_id"] == "pantheon_setup_select"
     notes = _notes(view)
     assert any("couldn't be checked" in note for note in notes)
     assert not any("doesn't provision one" in note for note in notes)

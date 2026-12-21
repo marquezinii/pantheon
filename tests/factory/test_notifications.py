@@ -27,35 +27,35 @@ from fastapi import Request
 from sqlalchemy import delete
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
-from omnigent.db import envelope
-from omnigent.db.account_authority import current_account_user
-from omnigent.db.db_models import (
+from pantheon.db import envelope
+from pantheon.db.account_authority import current_account_user
+from pantheon.db.db_models import (
     SqlProject,
     SqlProjectIdentity,
     current_workspace_id,
     workspace_scope,
 )
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities import Conversation, Project
-from omnigent.factory import background, notifications, ticket_store, tickets
-from omnigent.factory.access import FactoryCaller
-from omnigent.factory.asks import ASK_QUESTION_MAX_CHARS, QUESTION, Ask, normalize_question
-from omnigent.factory.assignees import ASSIGNEE_LABEL, identity_assignee
-from omnigent.factory.beta.store import SqlAlchemyBetaFactoryStore
-from omnigent.factory.board_scan import SYSTEM_ACTOR
-from omnigent.factory.identity_store import (
+from pantheon.db.utils import get_or_create_engine
+from pantheon.entities import Conversation, Project
+from pantheon.factory import background, notifications, ticket_store, tickets
+from pantheon.factory.access import FactoryCaller
+from pantheon.factory.asks import ASK_QUESTION_MAX_CHARS, QUESTION, Ask, normalize_question
+from pantheon.factory.assignees import ASSIGNEE_LABEL, identity_assignee
+from pantheon.factory.beta.store import SqlAlchemyBetaFactoryStore
+from pantheon.factory.board_scan import SYSTEM_ACTOR
+from pantheon.factory.identity_store import (
     LEAD_IDENTITY_UUID,
     REVIEWER_SETTING,
     ProjectIdentity,
     reviewer_settings,
 )
-from omnigent.factory.notifications import (
+from pantheon.factory.notifications import (
     FactoryNotifications,
     TurnActor,
     delivery_id,
     turn_level,
 )
-from omnigent.factory.responder import (
+from pantheon.factory.responder import (
     ASKER,
     ASSIGNEE,
     LATEST,
@@ -69,10 +69,10 @@ from omnigent.factory.responder import (
     review_turn,
     ticket_batch_turn,
 )
-from omnigent.factory.runtime import FactoryRuntime, TicketActivityChange, collect_ticket_writes
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.stages import REVIEW_STAGE_SETTING, project_stages, review_stage
-from omnigent.factory.ticket_store import (
+from pantheon.factory.runtime import FactoryRuntime, TicketActivityChange, collect_ticket_writes
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.factory.stages import REVIEW_STAGE_SETTING, project_stages, review_stage
+from pantheon.factory.ticket_store import (
     ACTOR_LEVEL_CAP_PAYLOAD_KEY,
     NOTIFICATION_AWAITING_WORKER,
     NOTIFICATION_DIGEST,
@@ -86,17 +86,17 @@ from omnigent.factory.ticket_store import (
     Ticket,
     TicketEvent,
 )
-from omnigent.factory.tools import FactoryTools
-from omnigent.planes.api import TurnDeliveryRequest
-from omnigent.planes.inprocess import InProcessTurnDelivery
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
-from omnigent.server.feature_flags import FEATURES_ENV_VAR, Feature, resolve_feature_flags
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.startup_inputs import ManagedStartupInputs
-from omnigent.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store import PermissionStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.factory.tools import FactoryTools
+from pantheon.planes.api import TurnDeliveryRequest
+from pantheon.planes.inprocess import InProcessTurnDelivery
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_MANAGE, LEVEL_READ
+from pantheon.server.feature_flags import FEATURES_ENV_VAR, Feature, resolve_feature_flags
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.startup_inputs import ManagedStartupInputs
+from pantheon.stores.conversation_store import PROJECT_IDENTITY_LABEL_KEY
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store import PermissionStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.polling import poll_until_async
 from tests._helpers.statements import recorded_statements
 from tests.budgets import budget
@@ -449,7 +449,7 @@ def test_ticket_digest_groups_senders_and_fences_its_text_once() -> None:
     assert sum("Claimed by lead." in line for line in lines) == 1
     # A long comment is trimmed to one line that points at the full text.
     long_line = next(line for line in lines if "Long note." in line)
-    assert len(long_line) < 400 and "omnigent_factory__ticket_events" in long_line
+    assert len(long_line) < 400 and "pantheon_factory__ticket_events" in long_line
 
 
 @pytest.mark.parametrize(
@@ -575,8 +575,8 @@ _CARD_REASONS = (
     "The roles they @mentioned aren't running, so it comes to you as the project's router.",
 )
 _CARD_REPLY = (
-    "Read the ticket with omnigent_factory__ticket_get, then reply on it with "
-    "omnigent_factory__ticket_comment in plain words for them, and act on it if it asks "
+    "Read the ticket with pantheon_factory__ticket_get, then reply on it with "
+    "pantheon_factory__ticket_comment in plain words for them, and act on it if it asks "
     "for work you can do."
 )
 
@@ -655,7 +655,7 @@ def _card_event(
                     "review",
                     "the ticket's worker",
                     "Re-review what it points to and post your findings. "
-                    "Reply with omnigent_factory__ticket_comment.",
+                    "Reply with pantheon_factory__ticket_comment.",
                 ),
                 (
                     "to-worker",
@@ -665,7 +665,7 @@ def _card_event(
                     "Address what it raises. Then reply on the ticket with what you changed or "
                     'why no change is needed, ending with "Ready for re-review"; include the new '
                     "commit SHA if you changed something. "
-                    "Reply with omnigent_factory__ticket_comment.",
+                    "Reply with pantheon_factory__ticket_comment.",
                 ),
                 (
                     "to-worker-read",
@@ -676,7 +676,7 @@ def _card_event(
                     'ticket with what you changed or why no change is needed, ending with "Ready '
                     'for re-review"; include the new commit SHA if you changed something. If it '
                     "asks for nothing, no reply is needed. "
-                    "Reply with omnigent_factory__ticket_comment.",
+                    "Reply with pantheon_factory__ticket_comment.",
                 ),
                 (
                     "lead-info",
@@ -697,9 +697,9 @@ def _card_event(
                 "The ticket as people wrote it",
                 "Ticket title: Prepare release\n\n(no description)",
             )
-            + "\n\nRead it and its activity with omnigent_factory__ticket_get and "
-            "omnigent_factory__ticket_events, review the work it hands over, and post your "
-            "findings as one comment with omnigent_factory__ticket_comment.",
+            + "\n\nRead it and its activity with pantheon_factory__ticket_get and "
+            "pantheon_factory__ticket_events, review the work it hands over, and post your "
+            "findings as one comment with pantheon_factory__ticket_comment.",
             id="review",
         ),
         pytest.param(
@@ -899,7 +899,7 @@ async def test_oversize_singleton_settles_as_skipped(
         notification_state=ticket_store.NOTIFICATION_SINGLETON_PENDING,
     )
     assert event is not None
-    monkeypatch.setattr("omnigent.factory.responder.BATCH_TEXT_MAX_BYTES", 300)
+    monkeypatch.setattr("pantheon.factory.responder.BATCH_TEXT_MAX_BYTES", 300)
     monkeypatch.setattr(board.worker, "_clock", lambda: event.created_at + 1)
     await board.worker.run_pass()
     assert (
@@ -1211,8 +1211,8 @@ async def test_indented_list_mentions_reach_the_named_role(board: _Board) -> Non
 @pytest.mark.asyncio
 async def test_wake_comment_reaches_a_custom_router_by_name(board: _Board) -> None:
     """A Wake comment reaches a custom router by name; the name grid is in test_mentions."""
-    from omnigent.factory.assignees import identity_assignee
-    from omnigent.factory.identity_store import ROUTER_SETTING
+    from pantheon.factory.assignees import identity_assignee
+    from pantheon.factory.identity_store import ROUTER_SETTING
 
     project = board.project()
     router_name = "Product Manager"
@@ -1577,7 +1577,7 @@ async def test_a_move_into_the_review_stage_hands_the_ticket_to_the_reviewer(
     assert [turn.user_id for turn in board.sent.turns] == [EDITOR, EDITOR, OWNER]
 
     if stage_ids is None:
-        from omnigent.factory import notifications
+        from pantheon.factory import notifications
 
         monkeypatch.setattr(notifications, "RELAY_LIMIT", 3)
         board.sent.deferred.add(reviewing)
@@ -1789,7 +1789,7 @@ async def test_review_relays_ask_for_action_only_when_there_is_some(
     [relay] = relays
     assert relay.session_id == sessions[recipient]
     assert f", {role_name}, commented on ticket" in relay.text
-    reply = "" if then == _INFO else " Reply with omnigent_factory__ticket_comment."
+    reply = "" if then == _INFO else " Reply with pantheon_factory__ticket_comment."
     assert relay.text.split("TICKET_COMMENT>>>\n\n", 1)[1] == then + reply
 
 
@@ -1881,12 +1881,12 @@ async def test_a_blocker_is_addressed_and_the_fix_wakes_the_reviewer(
     await board.worker.run_pass()
     _handoff, address = board.sent.turns
     assert address.session_id == worker
-    assert address.text.endswith(_ADDRESS + " Reply with omnigent_factory__ticket_comment.")
+    assert address.text.endswith(_ADDRESS + " Reply with pantheon_factory__ticket_comment.")
     board.comment(project, ticket, fix_reply, by=worker)
     await board.worker.run_pass()
     rereview = board.sent.turns[-1]
     assert rereview.session_id == reviewer.active_session_id
-    assert rereview.text.endswith(_RE_REVIEW + " Reply with omnigent_factory__ticket_comment.")
+    assert rereview.text.endswith(_RE_REVIEW + " Reply with pantheon_factory__ticket_comment.")
 
 
 @pytest.mark.asyncio
@@ -2097,14 +2097,14 @@ async def test_pending_comments_recover_on_the_replica_owning_the_responder(
     """Owning replicas recover handoffs through polling and local events without a lease."""
     from starlette.datastructures import Headers
 
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.schemas import SessionEventInput
-    from omnigent.server.startup_inputs import ManagedStartupInputs
+    from pantheon.server.host_registry import HostRegistry
+    from pantheon.server.schemas import SessionEventInput
+    from pantheon.server.startup_inputs import ManagedStartupInputs
 
     if recovery in ("local-ticket-event", "local-turn-end"):
         # A global poller must not suppress the owning replica's real saved-input delivery.
-        from omnigent.host.frames import HostHelloFrame
-        from omnigent.server.startup_inputs import StartupInputContext
+        from pantheon.host.frames import HostHelloFrame
+        from pantheon.server.startup_inputs import StartupInputContext
         from tests._helpers.polling import poll_until_async
 
         project = board.project()
@@ -2548,16 +2548,16 @@ async def test_pending_comments_recover_on_the_replica_owning_the_responder(
             # A failed HTTP hint must leave durable work for the receiver's slow poll.
             import httpx
 
-            from omnigent.planes.api import TurnEndedEvent
-            from omnigent.planes.http_client import HttpSessionEvents
-            from omnigent.planes.session_events import SessionEventSender
+            from pantheon.planes.api import TurnEndedEvent
+            from pantheon.planes.http_client import HttpSessionEvents
+            from pantheon.planes.session_events import SessionEventSender
 
             async with HttpSessionEvents(
                 token="plane-token",
                 transport=httpx.MockTransport(
                     lambda request: httpx.Response(
                         405 if request.method == "OPTIONS" else 503,
-                        headers={"X-Omnigent-Plane-Api": "1.1"},
+                        headers={"X-Pantheon-Plane-Api": "1.1"},
                     )
                 ),
             ) as client:
@@ -2610,9 +2610,9 @@ async def test_pending_comments_recover_on_the_replica_owning_the_responder(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("hook, revoke", [(False, False), (True, False), (True, True)])
 async def test_poll_binds_owner_generation(board: _Board, hook: bool, revoke: bool) -> None:
-    from omnigent.errors import ErrorCode, OmnigentError
-    from omnigent.server.accounts_store import SqlAlchemyAccountStore
-    from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+    from pantheon.errors import ErrorCode, PantheonError
+    from pantheon.server.accounts_store import SqlAlchemyAccountStore
+    from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
     project = board.project()
     lead = board.lead(project)
@@ -2629,7 +2629,7 @@ async def test_poll_binds_owner_generation(board: _Board, hook: bool, revoke: bo
             accounts.update_password(OWNER, "rotated", revoke_sessions=True)
         try:
             permissions.validate_account_authority(OWNER)
-        except OmnigentError as error:
+        except PantheonError as error:
             rejected.append(error.code)
             raise
         return await board.sent(*args, **kwargs)
@@ -3464,7 +3464,7 @@ async def test_leased_and_legacy_scanners_share_durable_delivery_ids(
                 assert board.factory.tickets.record_notification_route_outcomes(
                     event, route, {lead: True}
                 )
-            board.conversations.set_labels(lead, {"omnigent.closed": "true"})
+            board.conversations.set_labels(lead, {"pantheon.closed": "true"})
         if lost_ack:
             first_owner = asyncio.create_task(current._run_owned_pass())
             try:
@@ -3485,8 +3485,8 @@ async def test_leased_and_legacy_scanners_share_durable_delivery_ids(
                         board.factory, board.person(project), ticket, title="A revised title"
                     )
                 else:
-                    from omnigent.runtime.pending_inputs import DrainedInput
-                    from omnigent.server.routes._sessions.orchestration import (
+                    from pantheon.runtime.pending_inputs import DrainedInput
+                    from pantheon.server.routes._sessions.orchestration import (
                         _build_skipped_native_items,
                     )
 
@@ -3659,7 +3659,7 @@ async def test_a_stale_refusal_preserves_the_other_owners_accepted_route(
     first_attempt = asyncio.create_task(save_then_ack())
     try:
         await asyncio.wait_for(saved.wait(), budget(5))
-        board.conversations.set_labels(recipient, {"omnigent.closed": "true"})
+        board.conversations.set_labels(recipient, {"pantheon.closed": "true"})
         if ordering == "acceptance-first":
             release_ack.set()
             assert await first_attempt is not None
@@ -3735,7 +3735,7 @@ async def test_a_stale_refusal_preserves_the_other_owners_accepted_route(
 async def test_refused_link_progress_stays_bounded_and_resumes_at_fallback(
     board: _Board, replace_router: bool
 ) -> None:
-    from omnigent.db.db_models import (
+    from pantheon.db.db_models import (
         PROJECT_TICKET_EVENT_PAYLOAD_MAX_STORED_BYTES,
         SqlProjectTicketEvent,
     )
@@ -3897,16 +3897,16 @@ async def test_receipt_capacity_retries_admission_past_the_delivery_deadline(
     caplog: pytest.LogCaptureFixture,
     notification_outcomes: Callable[[], dict[str, int]],
 ) -> None:
-    from omnigent.db.db_models import SqlConversationLabel
-    from omnigent.planes.handlers import SharedTokenAuth, create_session_plane_app
-    from omnigent.planes.http_client import HttpTurnDelivery
-    from omnigent.stores.factory_delivery import RECEIPT_MAX_AGE, receipt_bucket
+    from pantheon.db.db_models import SqlConversationLabel
+    from pantheon.planes.handlers import SharedTokenAuth, create_session_plane_app
+    from pantheon.planes.http_client import HttpTurnDelivery
+    from pantheon.stores.factory_delivery import RECEIPT_MAX_AGE, receipt_bucket
     from tests.stores.test_pending_conversation_inputs import _input
 
     clock = [1_800_000_000]
     monkeypatch.setattr(ticket_store, "now_epoch", lambda: clock[0])
     monkeypatch.setattr(
-        "omnigent.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: clock[0]
+        "pantheon.stores.conversation_store.sqlalchemy_store.now_epoch", lambda: clock[0]
     )
     project = board.project()
     recipient = board.conversations.create_conversation(
@@ -4425,8 +4425,8 @@ async def test_receipt_capacity_retries_admission_past_the_delivery_deadline(
 async def test_old_sink_responses_preserve_delivery_and_fallback_outcomes(
     board: _Board, status: int
 ) -> None:
-    from omnigent.planes.api import PLANE_API_HEADER, PLANE_API_VERSION
-    from omnigent.planes.http_client import HttpTurnDelivery
+    from pantheon.planes.api import PLANE_API_HEADER, PLANE_API_VERSION
+    from pantheon.planes.http_client import HttpTurnDelivery
 
     project = board.project()
     lead = board.conversations.create_conversation(
@@ -4499,7 +4499,7 @@ async def test_background_provider_outage_isolated_and_aged_events_expire(
     from contextlib import contextmanager
     from contextvars import ContextVar
 
-    from omnigent.factory import background
+    from pantheon.factory import background
 
     pending_state = (
         NOTIFICATION_HANDOFF_PENDING if phase == "flag-handoff" else NOTIFICATION_PENDING
@@ -4657,8 +4657,8 @@ async def test_notification_page_batches_and_retains_outages_but_skips_damage(
     """Key outages retry; a damaged first comment cannot poison healthy notification peers."""
     from sqlalchemy import LargeBinary, type_coerce, update
 
-    from omnigent.db.db_models import SqlProjectTicketEvent
-    from omnigent.db.utils import get_or_create_engine
+    from pantheon.db.db_models import SqlProjectTicketEvent
+    from pantheon.db.utils import get_or_create_engine
     from tests.db.test_envelope import _BatchCipher
 
     cipher = _BatchCipher()
@@ -4799,7 +4799,7 @@ async def test_new_tickets_reach_the_configured_router_without_a_comment(
     configured: bool,
 ) -> None:
     """Real flags, replica races and expiry keep router deliveries recoverable and unique."""
-    from omnigent.factory.identity_store import ROUTER_SETTING
+    from pantheon.factory.identity_store import ROUTER_SETTING
 
     project = board.project()
     board.lead(project)
@@ -5113,7 +5113,7 @@ async def test_digest_does_not_send_the_router_its_own_edits(
     board: _Board, monkeypatch: pytest.MonkeyPatch, configured: bool
 ) -> None:
     """Router edits cannot loop back through a digest or replace another author's frozen retry."""
-    from omnigent.factory.identity_store import ROUTER_SETTING
+    from pantheon.factory.identity_store import ROUTER_SETTING
 
     project = board.project()
     router = board.lead(project)
@@ -5355,7 +5355,7 @@ async def test_an_expired_refused_digest_counts_once_its_receipt_outage_clears(
     board: _Board, monkeypatch: pytest.MonkeyPatch, outage: type[Exception]
 ) -> None:
     """A receipt outage holds an expired digest pending; it counts once the receipt reads."""
-    from omnigent.stores.automatic_updates import parse_automatic_expiry
+    from pantheon.stores.automatic_updates import parse_automatic_expiry
 
     clock = [1_800_000_001]
     monkeypatch.setattr(ticket_store, "now_epoch", lambda: clock[0])
@@ -5423,10 +5423,10 @@ async def test_two_expired_batches_do_not_recount_after_a_settlement_crash(
     from sqlalchemy.orm import Session
     from starlette.datastructures import Headers
 
-    from omnigent.server.host_registry import HostRegistry
-    from omnigent.server.schemas import SessionEventInput
-    from omnigent.server.startup_inputs import ManagedStartupInputs, automatic_kind
-    from omnigent.stores.automatic_updates import parse_automatic_expiry
+    from pantheon.server.host_registry import HostRegistry
+    from pantheon.server.schemas import SessionEventInput
+    from pantheon.server.startup_inputs import ManagedStartupInputs, automatic_kind
+    from pantheon.stores.automatic_updates import parse_automatic_expiry
     from tests._helpers.statements import recorded_statements
 
     clock = [1_800_000_001]
@@ -5587,7 +5587,7 @@ async def test_a_frozen_digest_survives_a_crash_and_an_arrival_before_settlement
     board: _Board, monkeypatch: pytest.MonkeyPatch, mention: str
 ) -> None:
     """Retries preserve frozen digest members and recipient despite router changes and arrivals."""
-    from omnigent.factory.identity_store import ROUTER_SETTING
+    from pantheon.factory.identity_store import ROUTER_SETTING
 
     clock = [1_800_000_001]
     monkeypatch.setattr(ticket_store, "now_epoch", lambda: clock[0])
@@ -5660,7 +5660,7 @@ async def test_a_singleton_without_manifest_headroom_reuses_its_input_id(
     import base64
     import random
 
-    from omnigent.factory.identity_store import ROUTER_SETTING
+    from pantheon.factory.identity_store import ROUTER_SETTING
 
     project = board.project()
     lead = board.lead(project)
@@ -5903,7 +5903,7 @@ async def test_singleton_metadata_failures_are_paced_without_blocking_later_page
 
     from threading import Event
 
-    from omnigent.factory.identity_store import ROUTER_SETTING
+    from pantheon.factory.identity_store import ROUTER_SETTING
 
     monkeypatch.setattr(board.factory.tickets, "pending_notifications", pending_page)
     monkeypatch.setattr(notifications, "PAGES_PER_PASS", normal_pages)
@@ -6100,7 +6100,7 @@ def notification_outcomes(
 
     reader = InMemoryMetricReader()
     provider = MeterProvider(metric_readers=[reader])
-    monkeypatch.setenv("OMNIGENT_TELEMETRY_ENABLED", "1")
+    monkeypatch.setenv("PANTHEON_TELEMETRY_ENABLED", "1")
     monkeypatch.setattr(metrics, "get_meter", provider.get_meter)
 
     def outcomes() -> dict[str, int]:
@@ -6112,7 +6112,7 @@ def notification_outcomes(
             for resource in data.resource_metrics
             for scope in resource.scope_metrics
             for metric in scope.metrics
-            if metric.name == "omnigent.factory.notification.outcomes"
+            if metric.name == "pantheon.factory.notification.outcomes"
             for point in metric.data.data_points
         }
 

@@ -180,7 +180,7 @@ function renderTranscript(
   });
   client.setQueryData(["session", SESSION], {
     projectId: PROJECT_ID,
-    labels: roleSession ? { "omnigent.project_identity_id": "orchestrator" } : {},
+    labels: roleSession ? { "pantheon.project_identity_id": "orchestrator" } : {},
   });
   // The viewer's own projects; a project shared with them is named from the shared list.
   client.setQueryData(["projects"], owned ? [{ id: PROJECT_ID, name: "Payments" }] : []);
@@ -301,7 +301,7 @@ describe("a factory-mandate-proposal block", () => {
         kind: "tool",
         itemId: "fc1",
         execution: {
-          name: "mcp__omnigent___omnigent_factory__mandate_propose",
+          name: "mcp__pantheon___pantheon_factory__mandate_propose",
           arguments: { text: PROPOSED },
           argsSummary: "",
           callId: "c1",

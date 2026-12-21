@@ -16,8 +16,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.dialects import mysql
 
-from omnigent.stores.conversation_store import sqlalchemy_store
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.conversation_store import sqlalchemy_store
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
     SqlConversationMetadata,
 )
@@ -127,7 +127,7 @@ def test_increment_session_usage_locks_only_the_usage_column(
     (lock_query,) = session.scalar_queries
     compiled = _mysql_sql(lock_query)
     tokens = compiled.split()
-    assert tokens[:2] == ["SELECT", "omnigent_conversation_metadata.session_usage"]
+    assert tokens[:2] == ["SELECT", "pantheon_conversation_metadata.session_usage"]
     assert tokens[2] == "FROM"
     assert compiled.endswith("FOR UPDATE")
 

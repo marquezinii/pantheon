@@ -11,16 +11,16 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from omnigent.errors import HarnessTransportClosedError
-from omnigent.inner import _proc
-from omnigent.inner.codex_executor import (
+from pantheon.errors import HarnessTransportClosedError
+from pantheon.inner import _proc
+from pantheon.inner.codex_executor import (
     CodexExecutor,
     _CodexAppServerSession,
     _CodexSessionState,
     _tool_signature,
 )
-from omnigent.inner.executor import TurnComplete
-from omnigent.runtime.harnesses import _executor_adapter
+from pantheon.inner.executor import TurnComplete
+from pantheon.runtime.harnesses import _executor_adapter
 from tests.inner.test_codex_executor import _FakeAppSession, _FakeProcess
 
 

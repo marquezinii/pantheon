@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 import pytest
 
-from omnigent.tools.browser_agent_tools import (
+from pantheon.tools.browser_agent_tools import (
     BROWSER_AGENT_TOOLS_HEADER,
     BROWSER_AGENT_TOOLS_LABEL,
 )
@@ -21,7 +21,7 @@ def _route_to_runner(monkeypatch: pytest.MonkeyPatch, runner: httpx.AsyncClient)
     async def resolve(session_id: str, runner_router: object, *, conversation: Any = None):
         return runner
 
-    monkeypatch.setattr("omnigent.server.routes.sessions._get_runner_client", resolve)
+    monkeypatch.setattr("pantheon.server.routes.sessions._get_runner_client", resolve)
 
 
 @pytest.mark.parametrize(
@@ -85,7 +85,7 @@ async def test_each_turn_carries_the_servers_live_host_chrome_answer(
     app: Any, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A runner hears host Chrome turned on or off from the turns, without asking."""
-    from omnigent.server.feature_flags import Feature, FeatureFlags
+    from pantheon.server.feature_flags import Feature, FeatureFlags
 
     forwarded: list[dict[str, Any]] = []
 

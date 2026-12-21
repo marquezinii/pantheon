@@ -10,7 +10,7 @@ the server waited.
 The server is real and nothing is slowed. A parent session gets 1,000 child
 sessions through the real create API, then lists them five times in a row. A
 server bootstrap reports the event-loop thread's CPU time. Every listing must
-carry every child, and in the CPU lane (``OMNIGENT_CPU_BUDGETS=1``) the
+carry every child, and in the CPU lane (``PANTHEON_CPU_BUDGETS=1``) the
 listings must cost the loop less than the budget on average.
 
 Run:
@@ -29,7 +29,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.cpu_budget import cpu_budgets_enabled
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
@@ -73,7 +73,7 @@ def _report():
 
 threading.Thread(target=_report, daemon=True).start()
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -82,7 +82,7 @@ _LISTINGS = 5
 # The loop's CPU for one 1,000-child listing, averaged over the listings.
 # Building the summaries and encoding the page on the loop took 38-54 ms.
 _MAX_LOOP_CPU_PER_LISTING_S = 0.025
-_INTERNAL = {"Origin": OMNIGENT_INTERNAL_WS_ORIGIN}
+_INTERNAL = {"Origin": PANTHEON_INTERNAL_WS_ORIGIN}
 
 
 def _cpu_stats(path: Path) -> tuple[float | None, float]:
@@ -99,7 +99,7 @@ def _bundle() -> bytes:
         "name": "orchestrator",
         "prompt": "Delegate the work to workers.",
         "executor": {
-            "type": "omnigent",
+            "type": "pantheon",
             "model": "orchestrator",
             "config": {"harness": "openai-agents"},
             "auth": {"type": "api_key", "api_key": "unused", "base_url": "http://127.0.0.1:9/v1"},

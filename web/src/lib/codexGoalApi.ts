@@ -1,7 +1,7 @@
 import { authenticatedFetch } from "./identity";
 import { ApiError } from "./sessionsApi";
 
-const CODEX_GOAL_READ_HEADER = "X-Omnigent-Codex-Goal-Read";
+const CODEX_GOAL_READ_HEADER = "X-Pantheon-Codex-Goal-Read";
 const CODEX_GOAL_READ_STRICT = "strict";
 // Allow delivery time after AP's 50s read / 180s mutation forwarding budgets.
 const CODEX_GOAL_REQUEST_TIMEOUT_MS = 60_000;

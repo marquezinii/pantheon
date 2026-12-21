@@ -105,7 +105,7 @@ export function PanelMessage({ children }: { children: React.ReactNode }) {
 // ── Sidebar file tree ────────────────────────────────────────────────────
 // The changed files group into a folder tree. A single-child directory chain
 // collapses into one row (VS Code "compact folders"): a lone change under
-// omnigent/runner/x.py shows an "omnigent/runner" row, not two nested folders.
+// pantheon/runner/x.py shows an "pantheon/runner" row, not two nested folders.
 // Files are leaves that jump the diff scroll to their section; folders toggle.
 
 interface TreeFileNode {
@@ -683,7 +683,7 @@ export function PullRequestChangesTab({
   useEffect(() => {
     if (!commitsUnsupported || view.mode === "changes") return;
     setMode("changes");
-    toast("Commits need an updated Omnigent server.", { id: "pr-commits-unsupported" });
+    toast("Commits need an updated Pantheon server.", { id: "pr-commits-unsupported" });
   }, [commitsUnsupported, view.mode, setMode]);
   const baseRepoUrl = pullRequestRepoUrl(data.provider, pr.url);
   const providerLabel = gitProviderCopy(data.provider, undefined, data.provider_display).label;

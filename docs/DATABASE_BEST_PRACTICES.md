@@ -1,6 +1,6 @@
 # OLTP database best practices
 
-The rules Polly and its reviewers apply to Omnigent's schemas, migrations,
+The rules Polly and its reviewers apply to Pantheon's schemas, migrations,
 queries, transactions, and storage code. Each rule names what to look for in a
 diff, its level, when not to report it, and the fix.
 
@@ -49,16 +49,16 @@ rules.
 ## Storage layer and workload
 
 **Required:** Use the existing storage layer: the stores under
-`omnigent/stores/`, sessions from `make_named_managed_session_maker` with a
+`pantheon/stores/`, sessions from `make_named_managed_session_maker` with a
 stable operation name ([`AGENTS.md`](../AGENTS.md#database-query-names)), and
 Alembic migrations. Large opaque payloads go to the artifact store with a small
 reference in the table. Look for a new engine or session factory, a raw DBAPI
 connection, a second persistence path, or table DDL (`CREATE`/`ALTER`/`DROP`
 `TABLE` or `INDEX`, `metadata.create_all()`) outside
-`omnigent/db/migrations/`. Exempt: the existing bootstrap paths
-(`omnigent/db/cockroachdb.py`, and `_run_migrations` and
-`get_or_create_conversation_engine` in `omnigent/db/utils.py`) and databases
-Omnigent does not own, such as a harness's local SQLite file. A new persistence
+`pantheon/db/migrations/`. Exempt: the existing bootstrap paths
+(`pantheon/db/cockroachdb.py`, and `_run_migrations` and
+`get_or_create_conversation_engine` in `pantheon/db/utils.py`) and databases
+Pantheon does not own, such as a harness's local SQLite file. A new persistence
 path needs a stated reason the existing layer cannot serve the feature and
 maintainer design review.
 
@@ -188,7 +188,7 @@ adds the index; the next PR moves the query to it").
 - **Recommended:** two `EXISTS` in an `OR` that differ only by a value become one
   `EXISTS` with an `IN` list.
 
-**Required:** Write keyset cursors with `omnigent.db.keyset.keyset_after`, which
+**Required:** Write keyset cursors with `pantheon.db.keyset.keyset_after`, which
 emits a row-value comparison on every engine except MySQL and the expanded
 `a > ? OR (a = ? AND b > ?)` on MySQL, where a row-value comparison may seek only
 the first index column. Do not hand-write a row-value cursor, and do not use
@@ -272,7 +272,7 @@ MySQL `REPEATABLE READ`, locking a missing key takes a gap lock, so two
 transactions that lock and then insert the same missing key deadlock; use one
 upsert. Do not send concurrent writes for one key. Plain managed sessions do not
 retry. Run a transaction that can deadlock through `run_write_transaction`
-(`omnigent/db/utils.py`), which replays the whole callback on MySQL deadlocks
+(`pantheon/db/utils.py`), which replays the whole callback on MySQL deadlocks
 and CockroachDB serialization failures; the callback holds database work only,
 with side effects after it returns.
 
@@ -494,7 +494,7 @@ never a finding.
 | Generated columns (`Computed`) | An ordinary column the application maintains. |
 | Foreign keys (`ForeignKey`, `ForeignKeyConstraint`, `op.create_foreign_key`) | Relationships maintained by bounded application operations; cascades make unbounded transactions. |
 | `Float`, `Double`, `REAL` | A scaled integer (153 minor units for 1.53, named so the scale is clear; basis points for percentages) or `Numeric` with deliberate precision. |
-| Native `Enum` | An append-only integer code mapped in `omnigent.db.enum_codecs`, with a named `CheckConstraint` listing the codes where useful. |
+| Native `Enum` | An append-only integer code mapped in `pantheon.db.enum_codecs`, with a named `CheckConstraint` listing the codes where useful. |
 | String enum columns: values from a fixed, code-defined set (a state, type, or kind) | The same integer code. A column whose values a user or an external provider defines stays a string. |
 | `JSON`, `JSONB` | A child table for repeated entries, or a bounded opaque binary payload. |
 | `Text`, `MEDIUMTEXT`, `LONGTEXT` | A bounded `String(n)` for text, a bounded binary payload for serialized data. |
@@ -606,7 +606,7 @@ and also:
 **Required:**
 
 - **Isolation.** No foreign keys, and no columns or indexes on core tables. Only
-  the feature's own package (for example `omnigent/factory/beta/`) reads, writes,
+  the feature's own package (for example `pantheon/factory/beta/`) reads, writes,
   or joins them; core paths reach it only through gated hooks that cannot fail
   or slow the core request.
 - **Off means no queries.** While the flag is off for a user, no beta query runs
@@ -693,7 +693,7 @@ engine that rows examined stay near rows returned on a deep page.
 
 - **Multi-row insert and upsert.** `session.execute(insert(Model), rows)` with
   rows sorted by primary key. Upsert as `upsert_preference_row` in
-  `omnigent/db/preference_rows.py` does: `on_conflict_do_update` on the
+  `pantheon/db/preference_rows.py` does: `on_conflict_do_update` on the
   PostgreSQL (also CockroachDB) or SQLite insert, `on_duplicate_key_update` on the
   MySQL insert.
 - **Lock in key order.** Lock with one

@@ -7,8 +7,8 @@ import sqlalchemy as sa
 from alembic.runtime.migration import HeadMaintainer
 from sqlalchemy.dialects import mysql, postgresql, sqlite
 
-from omnigent.db.db_models import SqlProjectIdentity, Uuid16
-from omnigent.db.utils import _get_current_db_revision, get_or_create_engine
+from pantheon.db.db_models import SqlProjectIdentity, Uuid16
+from pantheon.db.utils import _get_current_db_revision, get_or_create_engine
 from tests.db.test_migration_scheduled_tasks import _migrate_on_one_connection
 
 _PREVIOUS = "130b0e8d0e13"

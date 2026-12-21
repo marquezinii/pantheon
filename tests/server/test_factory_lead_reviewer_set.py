@@ -4,18 +4,18 @@ from typing import Any
 
 import pytest
 
-from omnigent.factory import tools as factory_tools
-from omnigent.factory.identity_store import (
+from pantheon.factory import tools as factory_tools
+from pantheon.factory.identity_store import (
     LEAD_IDENTITY_UUID,
     REVIEWER_CHOICE_OPEN_SETTING,
     REVIEWER_SETTING,
     ROUTER_SETTING,
     api_identity_id,
 )
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore, factory_settings
-from omnigent.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
-from omnigent.server.auth import LEVEL_EDIT
-from omnigent.stores.conversation_store import (
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore, factory_settings
+from pantheon.runner.identity import ORCHESTRATION_SOURCE_HEADER, RUNNER_TUNNEL_TOKEN_HEADER
+from pantheon.server.auth import LEVEL_EDIT
+from pantheon.stores.conversation_store import (
     PROJECT_IDENTITY_LABEL_KEY,
     SIDE_CHAT_SOURCE_LABEL_KEY,
 )

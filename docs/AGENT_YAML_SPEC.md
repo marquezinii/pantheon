@@ -1,9 +1,9 @@
 # Agent YAML spec
 
-Omnigent can run an agent from a single YAML file:
+Pantheon can run an agent from a single YAML file:
 
 ```bash
-omnigent run path/to/agent.yaml
+pantheon run path/to/agent.yaml
 ```
 
 Use this file to choose the harness/model, write the agent-owned system
@@ -30,7 +30,7 @@ executor:
 resolved from the YAML file's directory.
 
 These fields define the portable, agent-authored portion of the system prompt.
-Omnigent may append framework-owned lifecycle or metadata instructions at
+Pantheon may append framework-owned lifecycle or metadata instructions at
 runtime after agent and per-request instructions; those additions are not part
 of the agent YAML.
 
@@ -107,9 +107,9 @@ gateway / `auth.type: databricks` does not apply. Authenticate it with
 id (e.g. `auto`, `gpt-5`) rather than a `databricks-*` id.
 
 The `kiro-native` harness is the native Kiro CLI terminal path used by
-`omnigent kiro`. It requires `kiro-cli` on `PATH` and Kiro's own login/auth; it
+`pantheon kiro`. It requires `kiro-cli` on `PATH` and Kiro's own login/auth; it
 does not use Databricks, OpenAI, or Anthropic provider credentials. Plain
-`harness: kiro` is not a generic Omnigent harness id. Kiro's TUI remains the
+`harness: kiro` is not a generic Pantheon harness id. Kiro's TUI remains the
 authoritative approval surface; supported one-time tool approvals can also be
 mirrored into Chat cards, while persistent trust choices remain explicit Kiro
 TUI/flag actions. See `kiro-native-elicitation.md`.
@@ -118,7 +118,7 @@ TUI/flag actions. See `kiro-native-elicitation.md`.
 
 `harness: antigravity` runs the agent through Google's
 [Antigravity SDK](https://pypi.org/project/google-antigravity/)
-(`pip install "omnigent[antigravity]"`). It defaults to **Gemini 3.5 Flash**
+(`pip install "pantheon[antigravity]"`). It defaults to **Gemini 3.5 Flash**
 and can also drive Claude / GPT-OSS. Authenticate with an Antigravity /
 Gemini API key, or Vertex AI (`project` / `location`) — the SDK is
 Gemini-native and has no OpenAI-compatible gateway / Databricks path.
@@ -140,14 +140,14 @@ executor:
 
 With `harness: codex`, `web_search: false` turns off Codex's built-in web
 search and `disable_native_tools: true` turns off its native shell tools, so
-shell commands use Omnigent tools and policies. For a directory bundle using
+shell commands use Pantheon tools and policies. For a directory bundle using
 `config.yaml`, place them in `executor.config`:
 
 ```yaml
 spec_version: 1
 name: codex-worker
 executor:
-  type: omnigent
+  type: pantheon
   config:
     harness: codex
     web_search: false
@@ -187,7 +187,7 @@ For a directory bundle using `config.yaml`, place the option in `executor.config
 spec_version: 1
 name: focused-agent
 executor:
-  type: omnigent
+  type: pantheon
   config:
     harness: pi
     context_files: false
@@ -196,7 +196,7 @@ instructions: AGENTS.md
 
 The default is `true`; the value must be a YAML boolean. Explicit `prompt:` or
 `instructions:` content (including an explicitly referenced `AGENTS.md`) and
-Omnigent's runtime instructions are still sent to Pi. This option maps to Pi's
+Pantheon's runtime instructions are still sent to Pi. This option maps to Pi's
 `--no-context-files` flag. It does not disable skills, extensions, or Pi's
 separate `SYSTEM.md` discovery. It supports `pi` and `pi-native` only.
 
@@ -212,7 +212,7 @@ the bundle:
   Extensions run as code inside the Pi process, so bundle only extensions you
   trust. Hook-style extensions (for example `before_agent_start`) take full
   effect; tools an extension registers are loaded but not offered to the model,
-  because sessions expose only Omnigent's bridged tools to Pi.
+  because sessions expose only Pantheon's bridged tools to Pi.
 - `skills/<name>/SKILL.md` and `.pi/skills/<name>/SKILL.md` are passed with
   `--skill` and follow the `skills` filter; when both roots define the same
   name, `skills/` wins.
@@ -229,7 +229,7 @@ exposed.
 
 ### Pi system prompt
 
-With `harness: pi` or `pi-native`, `system_prompt_mode` controls how Omnigent
+With `harness: pi` or `pi-native`, `system_prompt_mode` controls how Pantheon
 sends agent instructions to Pi:
 
 - `append` (default) keeps Pi's base prompt and appends agent instructions
@@ -269,7 +269,7 @@ For a directory bundle, set `executor.config.system_prompt_mode`:
 spec_version: 1
 name: support-agent
 executor:
-  type: omnigent
+  type: pantheon
   config:
     harness: pi
     system_prompt_mode: replace
@@ -292,12 +292,12 @@ apply on the next terminal launch; explicit native CLI arguments remain availabl
 
 `harness: copilot` runs the agent through the
 [GitHub Copilot SDK](https://pypi.org/project/github-copilot-sdk/)
-(`pip install "omnigent[copilot]"`). The SDK bundles the Copilot CLI it drives
+(`pip install "pantheon[copilot]"`). The SDK bundles the Copilot CLI it drives
 as a backing server, so no separate CLI install is needed. By default it talks
 to GitHub's Copilot backend. Authenticate with a **GitHub token** that
 carries Copilot access: a fine-grained PAT with the "Copilot Requests"
 permission, or an OAuth token from the GitHub CLI (`gh auth token`) / Copilot
-CLI. Resolution: spec `auth.api_key` → a token registered via `omnigent setup`
+CLI. Resolution: spec `auth.api_key` → a token registered via `pantheon setup`
 (the `copilot:` config block) → ambient `COPILOT_GITHUB_TOKEN` / `GH_TOKEN` /
 `GITHUB_TOKEN`. Choose a Copilot model id (e.g. `claude-haiku-4.5`, `gpt-5-mini`,
 or omit for auto-select) rather than a `databricks-*` id. Classic `ghp_` PATs are
@@ -314,7 +314,7 @@ executor:
 
 To route through a LiteLLM proxy, OpenRouter or another Anthropic- or
 OpenAI-compatible endpoint, declare a `key`, `gateway` or `local` provider in
-`~/.omnigent/config.yaml` and reference it (`auth: {type: provider, name: …}`),
+`~/.pantheon/config.yaml` and reference it (`auth: {type: provider, name: …}`),
 or set `copilot: {backend: provider, provider: <name>}` to make it Copilot's
 default. Copilot then uses the SDK's bring-your-own-key mode: no GitHub token is
 used, the model id is the provider's own (a Claude model uses the provider's
@@ -336,24 +336,24 @@ executor:
   model: kimi-k2-turbo
 ```
 
-By default Kimi authenticates against Moonshot AI's backend — Omnigent
+By default Kimi authenticates against Moonshot AI's backend — Pantheon
 declares no `executor.auth` block. To route through a gateway, either set
 `HARNESS_KIMI_GATEWAY_BASE_URL` + `HARNESS_KIMI_GATEWAY_API_KEY` in the
-shell, declare a key/gateway provider in `~/.omnigent/config.yaml`, or use
-`executor.auth: {type: databricks, profile: …}` and let Omnigent resolve
+shell, declare a key/gateway provider in `~/.pantheon/config.yaml`, or use
+`executor.auth: {type: databricks, profile: …}` and let Pantheon resolve
 the workspace.
 
 CLI flags such as `--harness` and `--model` can override or supply missing
 executor values for a run. Databricks credentials come from the spec's
-`executor.auth` block or your `omnigent setup` provider config — there is
+`executor.auth` block or your `pantheon setup` provider config — there is
 no profile flag.
 
 ### OpenCode
 
 `harness: opencode-native` runs the real OpenCode TUI against a private
-`opencode serve` per conversation, the same path `omnigent opencode` uses. It
+`opencode serve` per conversation, the same path `pantheon opencode` uses. It
 requires OpenCode 2.0.x (`npm i -g @opencode/cli@2.0.32`). Free models need no
-sign-in; run `opencode auth login` to add your own providers. Omnigent stores no
+sign-in; run `opencode auth login` to add your own providers. Pantheon stores no
 OpenCode credential. See the [OpenCode harness guide](opencode-native.md).
 
 ```yaml
@@ -367,9 +367,9 @@ executor:
 `harness: goose` runs Block's [Goose](https://github.com/block/goose) headlessly
 over ACP (`goose acp`). Goose's mid-turn tool approvals surface as web
 elicitation cards. `harness: goose-native` is the terminal-first counterpart
-that `omnigent goose` launches; there, Goose's own TUI approval is the tool
+that `pantheon goose` launches; there, Goose's own TUI approval is the tool
 gate. Both require the `goose` CLI 1.38 or newer (`brew install block-goose-cli`)
-configured with a provider via `goose configure`; Omnigent stores no Goose
+configured with a provider via `goose configure`; Pantheon stores no Goose
 credential.
 
 ```yaml
@@ -384,9 +384,9 @@ The provider stays whatever `goose configure` selected unless
 ### Devin
 
 `harness: devin-native` wraps the Devin CLI TUI (Cognition), the same path
-`omnigent devin` uses. Install it with
+`pantheon devin` uses. Install it with
 `curl -fsSL https://cli.devin.ai/install.sh | bash` and sign in with
-`devin auth login`; Omnigent stores no Devin credential. The removed
+`devin auth login`; Pantheon stores no Devin credential. The removed
 `devin-acp` id still resolves here. See the
 [Devin harness guide](devin-native.md).
 
@@ -399,9 +399,9 @@ executor:
 
 `harness: hermes` runs the Hermes Agent CLI (Nous Research) via
 `hermes chat -q` per turn, resuming Hermes' own session store between turns. `harness: hermes-native` is the terminal-first path
-`omnigent hermes` uses. Install Hermes 0.17.0 or newer with
+`pantheon hermes` uses. Install Hermes 0.17.0 or newer with
 `curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash` and pick a
-provider with `hermes model`; Omnigent stores no Hermes credential.
+provider with `hermes model`; Pantheon stores no Hermes credential.
 
 ```yaml
 executor:
@@ -412,13 +412,13 @@ executor:
 ### Grok Build and Jcode
 
 `harness: grok` (alias `grok-build`) and `harness: jcode` are builtin ACP CLI
-harnesses: Omnigent drives `grok agent stdio` or `jcode acp` through the same
+harnesses: Pantheon drives `grok agent stdio` or `jcode acp` through the same
 generic ACP wrap as `acp:<slug>`. By default each CLI owns its auth and model
 selection (`grok login --device-auth`, or a provider in `~/.jcode/config.toml`),
-so a `model` override is refused. When Omnigent's inference config binds
-`jcode` to an OpenAI-compatible Chat Completions provider, Omnigent writes a
+so a `model` override is refused. When Pantheon's inference config binds
+`jcode` to an OpenAI-compatible Chat Completions provider, Pantheon writes a
 session-private Jcode config instead and forwards `model`. Jcode is not offered
-Omnigent's MCP tools. See the README's *Grok Build and Jcode* section for install
+Pantheon's MCP tools. See the README's *Grok Build and Jcode* section for install
 steps.
 
 ```yaml
@@ -444,17 +444,17 @@ missing executor values.
 ## Custom ACP agents
 
 `harness: acp:<slug>` runs any configured Agent Client Protocol server command.
-Register commands in `~/.omnigent/config.yaml` under `acp.agents`; the slug is
+Register commands in `~/.pantheon/config.yaml` under `acp.agents`; the slug is
 derived from the agent name.
 
 Every ACP `session/prompt`, including Goose and Qwen prompts, carries
-`params._meta["ai.omnigent/inputItemId"]`. Its value is the persisted user item
+`params._meta["ai.pantheon/inputItemId"]`. Its value is the persisted user item
 ID, already readable via `GET /v1/sessions/{id}/items` when the prompt arrives.
 A `null` value means a synthetic or tool-recovery prompt without an initiating
-persisted user item. A missing key indicates an older Omnigent version.
+persisted user item. A missing key indicates an older Pantheon version.
 
 OpenClaw's Gateway ACP bridge is one such server. It rejects per-session
-`mcpServers`, so disable Omnigent's MCP relay for that entry and let OpenClaw
+`mcpServers`, so disable Pantheon's MCP relay for that entry and let OpenClaw
 use its own tools, routing, memory, and channels:
 
 ```yaml
@@ -462,7 +462,7 @@ acp:
   agents:
     - name: OpenClaw
       command: openclaw acp --url <gateway-url> --token-file <token-file>
-      omnigent_mcp: false
+      pantheon_mcp: false
 ```
 
 Then run it with `omni run --harness acp:openclaw` or select `OpenClaw` in the
@@ -500,7 +500,7 @@ session, provided the command supports ACP model switching. If the switch fails,
 the turn reports an error without sending the prompt on the previous model.
 Retrying attempts the switch again in the same session.
 
-Set `OMNIGENT_ACP_ENV_UNSET` on the execution host to a comma-separated list of
+Set `PANTHEON_ACP_ENV_UNSET` on the execution host to a comma-separated list of
 environment variable names to remove from the ACP command's environment. The
 setting propagates through the runner and affects newly spawned commands.
 
@@ -523,9 +523,9 @@ For `harness: claude-sdk`, an active sandbox contains the entire Claude CLI
 and its descendants, including inline skill shell expansion (``!`command` ``),
 hooks, and plugin subprocesses. Both system-installed and SDK-bundled CLIs use
 the same launcher. A sandbox resolution or launch failure stops startup;
-`OMNIGENT_CLAUDE_SDK_NO_SANDBOX` cannot bypass a requested sandbox. Bash is
+`PANTHEON_CLAUDE_SDK_NO_SANDBOX` cannot bypass a requested sandbox. Bash is
 available in the contained CLI so skills can execute their shell commands.
-Native Bash calls pass an Omnigent `PreToolUse` policy gate even when Claude's
+Native Bash calls pass an Pantheon `PreToolUse` policy gate even when Claude's
 permission mode approves tools automatically; Claude's own permission rules
 remain in force.
 Claude's own Bash sandbox is separate from this outer process boundary.
@@ -537,8 +537,8 @@ boundary; skills, hooks, and local MCP commands can then run uncontained.
 On Linux, the optional default CLI wrapper still checks the installed Python
 runtime for mutable hard-link aliases. An integrity failure can stop startup
 even when `os_env` is omitted. Reinstall a `uv tool` environment with
-`uv tool upgrade --reinstall --link-mode copy omnigent` if this occurs.
-Setting `OMNIGENT_CLAUDE_SDK_NO_SANDBOX` while requesting a sandbox raises a
+`uv tool upgrade --reinstall --link-mode copy pantheon` if this occurs.
+Setting `PANTHEON_CLAUDE_SDK_NO_SANDBOX` while requesting a sandbox raises a
 startup error; use an explicit `sandbox.type: none` to opt out.
 
 Model access is automatic; no model egress rule is needed:
@@ -577,7 +577,7 @@ state and plugins are not imported into the private home. Only bundled skills
 and their supporting files are copied into a separate plugin directory. Keep
 the original agent bundle, including its credential-bearing `config.yaml` and
 MCP configuration, outside the sandbox workspace and read/write grants;
-conflicting layouts fail before execution. Omnigent's Python runtime and
+conflicting layouts fail before execution. Pantheon's Python runtime and
 framework installation must also remain outside sandbox-writable paths.
 
 Direct networking is disabled for these contained launches, including policies
@@ -664,9 +664,9 @@ The requirements are checked on the machine running the sandbox, not the UI:
   enclosing container must allow namespace creation/entry and OverlayFS mounts.
   For example, Ubuntu 24.04's AppArmor restrictions can block unprivileged user
   namespaces even on a recent kernel; use an administrator-approved policy for
-  the sandbox launcher. Omnigent does not change host security settings.
+  the sandbox launcher. Pantheon does not change host security settings.
 
-Omnigent attempts the actual mounts and tests tmpfs user extended attributes
+Pantheon attempts the actual mounts and tests tmpfs user extended attributes
 when initializing a copy-on-write environment. It does not reject a working
 distro backport based on `uname`, or accept a host solely because its kernel is
 new enough. Failure reports the running kernel,
@@ -735,7 +735,7 @@ os_env:
 Prefer the narrowest filesystem and network access that supports the task. Do
 not pass secrets through the environment unless the tool genuinely needs them.
 
-You usually don't need to choose a `sandbox.type` — omit it and Omnigent picks
+You usually don't need to choose a `sandbox.type` — omit it and Pantheon picks
 the platform default (`linux_bwrap` on Linux, `darwin_seatbelt` on macOS, or
 `windows_jobobject` on Windows). Use
 `type: auto` to explicitly request the platform-default sandbox backend:
@@ -752,7 +752,7 @@ os_env:
 both explicitly disable the sandbox. For the full set of sandbox options, how
 to share one policy across `sys_os_*` and terminals, and how to set up network
 egress rules, see the `sandbox:` examples below and the sandbox source under
-`omnigent/inner/`.
+`pantheon/inner/`.
 
 `sandbox.docker_build` is an experimental boolean request for Linux bwrap
 build support, and defaults to `false`. This release has no build engine:
@@ -780,7 +780,7 @@ default, because it cannot enforce the requested filesystem and network
 boundaries. Confined harness processes require a supported Linux or macOS
 backend. Codex checks these capabilities during session initialization, before
 starting its worker. Claude SDK containment also requires a system-installed or SDK-bundled CLI;
-`OMNIGENT_CLAUDE_SDK_NO_SANDBOX` cannot bypass a requested sandbox.
+`PANTHEON_CLAUDE_SDK_NO_SANDBOX` cannot bypass a requested sandbox.
 
 The Copilot, Cursor, Hermes, and Antigravity inner adapters cannot install
 process confinement and reject requests for it. Supplying `os_env` without a
@@ -838,7 +838,7 @@ An absolute `os_env.cwd` must contain the selected session workspace; conflictin
 absolute boundaries refuse launch. Codex skips optional provider discovery when
 the worker policy blocks its loopback transport; configured providers still apply.
 
-Sandbox launchers also grant read access to the installed `omnigent` Python
+Sandbox launchers also grant read access to the installed `pantheon` Python
 package. With an editable installation, this includes that package's source
 directory even when it is outside the executable's installation roots. Existing
 private scratch and vendor runtime-state write grants also remain.
@@ -887,7 +887,7 @@ works; the sandbox holds only `oa_cred_*` placeholders, never a live token.
 
 A sandboxed `codex` executor can use an HTTPS gateway through the same proxy.
 Bind the gateway host with `https_bearer`, set `env` to
-`OMNIGENT_CODEX_GATEWAY_TOKEN`, and allow the gateway's exact Responses route.
+`PANTHEON_CODEX_GATEWAY_TOKEN`, and allow the gateway's exact Responses route.
 The runner replaces the provider's auth command with a fixed command that
 prints only the placeholder. The trusted parent reads the protected source and
 renews its token; Codex receives a private home without host auth or provider
@@ -916,13 +916,13 @@ os_env:
     credential_proxy:
       - type: https_bearer
         target: model.example.com
-        env: OMNIGENT_CODEX_GATEWAY_TOKEN
+        env: PANTHEON_CODEX_GATEWAY_TOKEN
         source:
           unix_socket: /private/model-token.sock
           refresh_interval_seconds: 300
 ```
 
-Configure this provider in the host's `~/.omnigent/config.yaml`:
+Configure this provider in the host's `~/.pantheon/config.yaml`:
 
 ```yaml
 providers:
@@ -937,7 +937,7 @@ providers:
 ```
 
 Before a release includes gateway broker support, the minimum runner build is
-[8ee1f8558f](https://github.com/omnigent-ai/omnigent/commit/8ee1f8558fc8f5e86244e8ac9bbcb1189eb6e375)
+[8ee1f8558f](https://github.com/marquezinii/pantheon/commit/8ee1f8558fc8f5e86244e8ac9bbcb1189eb6e375)
 or a later build containing that implementation. Upgrade every runner that can
 launch the profile before enabling it. Older runners
 ignore `broker_gateway` and retain legacy authentication behavior. Keep the
@@ -951,15 +951,15 @@ before Codex starts. Other uses of this provider run `false` and fail
 authentication.
 
 The reserved gateway binding requires a placeholder-bearing HTTPS request on
-port 443 in both the Codex relay and the Omnigent OS-tool proxy. A bare request
+port 443 in both the Codex relay and the Pantheon OS-tool proxy. A bare request
 or plaintext HTTP request receives no bearer.
 
 The socket path must be absolute and outside sandbox read/write grants. A
-separate trusted issuer must serve `GET /token` and refresh the bearer; Omnigent
+separate trusted issuer must serve `GET /token` and refresh the bearer; Pantheon
 does not start that issuer. Keep its code, dependencies, configuration, and
 credential storage outside sandbox write grants. Locked Codex profiles must set
 `web_search: false` and `disable_native_tools: true` so their shell and file
-operations use Omnigent tools and policies. Missing or unsafe settings prevent
+operations use Pantheon tools and policies. Missing or unsafe settings prevent
 launch.
 
 ### Named TCP egress from a sandbox
@@ -1020,15 +1020,15 @@ A sandbox cannot configure
 could lead to the same HTTP endpoint and bypass method/path restrictions.
 Opaque routes on ports 80/443 are also rejected. Clients
 that support a stdin/stdout proxy can run
-`omnigent-egress-connect analytics_db` from `sys_os_shell` or an inherited
+`pantheon-egress-connect analytics_db` from `sys_os_shell` or an inherited
 sandboxed terminal. For example, OpenSSH can use
-`ssh -o 'ProxyCommand=omnigent-egress-connect git_host' git@github.com`
+`ssh -o 'ProxyCommand=pantheon-egress-connect git_host' git@github.com`
 with the `git_host` route above, a separately available SSH credential, and
 its own pinned host key.
 
 On `linux_bwrap`, hostname routes on unprivileged ports (`>= 1024`) also work
 for clients that connect directly to `host:port` without `HTTP(S)_PROXY` or
-`omnigent-egress-connect`:
+`pantheon-egress-connect`:
 
 - Each distinct hostname gets its own loopback IPv4 address from
   `127.254.0.0/16` in a read-only `/etc/hosts` overlay (a launch-time snapshot
@@ -1043,7 +1043,7 @@ for clients that connect directly to `host:port` without `HTTP(S)_PROXY` or
   apply.
 - Raw IP routes, privileged ports (`< 1024`), ambiguous duplicate `(host, port)`
   routes (logged as a warning), and `darwin_seatbelt` (macOS) continue using
-  `omnigent-egress-connect`.
+  `pantheon-egress-connect`.
 
 Secretless PostgreSQL credentials still require the separate PostgreSQL
 capability. Native Codex workers and sandbox backends other than
@@ -1162,14 +1162,14 @@ HTTP-uploaded agent bundles cannot declare server-side Python or TypeScript
 source-file tools, server-side callable tools, unregistered policy handlers, or
 absolute/escaping working directories. This includes terminals and nested
 agents. These restrictions apply on multi-user servers and, starting in 0.19.0,
-on local single-user servers too, including bundles uploaded by `omnigent run`.
+on local single-user servers too, including bundles uploaded by `pantheon run`.
 Loopback requests can originate from agents as well as the operator.
 
 Uploaded bundles also cannot declare absolute, `~`, or `..` entries in
 `os_env.sandbox` `read_paths`, `write_paths`, or `write_files`. A host that
 needs to expose paths outside the workspace lists absolute paths under
 `runner.sandbox_grants.read_paths` / `write_paths` in its own `config.yaml`
-(`$OMNIGENT_CONFIG_HOME/config.yaml`, default `~/.omnigent/config.yaml`). The
+(`$PANTHEON_CONFIG_HOME/config.yaml`, default `~/.pantheon/config.yaml`). The
 runner adds them to every agent, terminal, and nested agent with an
 `os_env.sandbox` block that the host runs.
 
@@ -1191,9 +1191,9 @@ To migrate an existing uploaded agent:
 4. Make subsequent MCP configuration changes on the migrated agent. Removing an
    MCP server from an old agent does not bypass bundle validation.
 
-Use operator-registered agents (`omnigent server --agent ./my-agent`) for trusted
+Use operator-registered agents (`pantheon server --agent ./my-agent`) for trusted
 in-process tools, or MCP/client tools for uploaded agents.
-`omnigent run ./my-agent --no-session` starts a dedicated local server with
+`pantheon run ./my-agent --no-session` starts a dedicated local server with
 trusted startup registration and creates its session from that registration. Direct trusted
 in-process callers retain the explicit
 `validate_agent_bundle(..., enforce_handler_allowlist=False)` opt-out; HTTP
@@ -1249,7 +1249,7 @@ For client-provided tools, use `runtime: client` and do not set `callable`.
 ### Linux desktop keyrings
 
 The host and runner inherit `DBUS_SESSION_BUS_ADDRESS` and `XDG_RUNTIME_DIR`
-to resolve credentials stored by `omnigent setup`. Restart the host from the
+to resolve credentials stored by `pantheon setup`. Restart the host from the
 desktop session after changing these values. The keyring must be available
 and unlocked.
 
@@ -1283,7 +1283,7 @@ Use `container_image` for new specs; `docker_image` remains accepted as a
 deprecated alias for backwards compatibility. Set `container_runtime: podman` to
 run the image with Podman instead of Docker.
 
-The runtime can also be set globally via the `OMNIGENT_CONTAINER_RUNTIME`
+The runtime can also be set globally via the `PANTHEON_CONTAINER_RUNTIME`
 environment variable (accepted values: `docker`, `podman`). The per-agent
 `container_runtime` YAML key takes precedence over the environment variable.
 
@@ -1291,7 +1291,7 @@ environment variable (accepted values: `docker`, `podman`). The per-agent
 tools:
   sandbox:
     container_image: python:3.12-slim
-    container_runtime: podman  # optional; defaults to docker (or OMNIGENT_CONTAINER_RUNTIME)
+    container_runtime: podman  # optional; defaults to docker (or PANTHEON_CONTAINER_RUNTIME)
 ```
 
 ### Sub-agent tool
@@ -1402,11 +1402,11 @@ must be booleans and group names must match exactly; a typo fails the load
 rather than silently leaving the group registered. The `journal` group also
 requires the server's `workflows` feature flag, which defaults on. To disable
 workflows for all agents, append `-workflows` to the server's
-`OMNIGENT_FEATURES`. The `user_inbox` group, which
+`PANTHEON_FEATURES`. The `user_inbox` group, which
 posts to and reads the session owner's Inbox, requires the server's `user_inbox`
-feature flag, which defaults on; turn it off with `OMNIGENT_FEATURES=-user_inbox`.
+feature flag, which defaults on; turn it off with `PANTHEON_FEATURES=-user_inbox`.
 The `spaces` group requires the server's `spaces` feature flag, which
-defaults off; enable it with `OMNIGENT_FEATURES=spaces` on the server.
+defaults off; enable it with `PANTHEON_FEATURES=spaces` on the server.
 Disabling `browser` also
 drops the embedded-browser guidance from the composed system prompt, and
 disabling `journal` also drops the `/workflow` and `/save-workflow` skills (see
@@ -1415,7 +1415,7 @@ agent-facing `space` skill. The block is read the same way from a
 `config.yaml` bundle and a single-file agent YAML.
 
 The `memory` group is the long-term memory tools. It applies only when the server
-has memory turned on (`OMNIGENT_FEATURES=memory`); otherwise no agent gets them,
+has memory turned on (`PANTHEON_FEATURES=memory`); otherwise no agent gets them,
 whatever the spec says. The tools persist across sessions, harnesses, models and
 forks, and belong to the signed-in user: the server decides whose memory it is,
 never the agent. They are refused in a session shared with anyone who can add
@@ -1424,7 +1424,7 @@ on them is an error:
 
 - Specs that still declare the deprecated `hindsight_*` builtins, with a warning.
   Configure Hindsight as the server's memory backend instead with
-  `omnigent server --memory-backend hindsight`.
+  `pantheon server --memory-backend hindsight`.
 - Specs with their own local tool or MCP server named like a memory tool, which
   keep that tool. See [MEMORY.md](MEMORY.md).
 
@@ -1515,5 +1515,5 @@ tools:
 - Run the YAML before publishing it:
 
   ```bash
-  omnigent run path/to/agent.yaml -p "Say hello"
+  pantheon run path/to/agent.yaml -p "Say hello"
   ```

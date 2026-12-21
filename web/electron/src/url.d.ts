@@ -1,7 +1,7 @@
 export {};
 
 declare global {
-  var omnigentUrl: {
+  var pantheonUrl: {
     normalizeUrl: (raw: string) => string;
     isPlainHttpRemote: (raw: string) => boolean;
   };

@@ -13,7 +13,7 @@ import httpx
 import psutil
 import pytest
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN
 from tests._helpers.server_runner import ServerRunner, server_runner
 from tests.e2e.conftest import (
     configure_mock_llm,
@@ -41,7 +41,7 @@ _SERVER_BOOTSTRAP = """
 import os
 import sys
 sys.argv.extend(["--config", os.environ["E2E_SERVER_CONFIG"]])
-from omnigent.cli import main
+from pantheon.cli import main
 main()
 """
 
@@ -62,8 +62,8 @@ def _config(root: Path) -> dict[str, str]:
         )
     )
     return {
-        "OMNIGENT_CONFIG_HOME": str(config),
-        "OMNIGENT_RUNNER_ZYGOTE": "0",
+        "PANTHEON_CONFIG_HOME": str(config),
+        "PANTHEON_RUNNER_ZYGOTE": "0",
         "E2E_SERVER_CONFIG": str(config / "config.yaml"),
     }
 
@@ -71,7 +71,7 @@ def _config(root: Path) -> dict[str, str]:
 def _server_log(stack: ServerRunner) -> str:
     return "\n".join(
         path.read_text(errors="replace")
-        for path in (stack.server_home / ".omnigent" / "logs" / "server").glob("*.log")
+        for path in (stack.server_home / ".pantheon" / "logs" / "server").glob("*.log")
     )
 
 
@@ -85,7 +85,7 @@ def _child_runner(stack: ServerRunner) -> psutil.Process | None:
     assert stack.host is not None
     for child in psutil.Process(stack.host.pid).children(recursive=True):
         try:
-            if "omnigent.runner._entry" in child.cmdline():
+            if "pantheon.runner._entry" in child.cmdline():
                 return child
         except psutil.NoSuchProcess:
             continue
@@ -133,8 +133,8 @@ def test_host_report_after_handoff_preserves_only_completed_turns(
         proxy.start()
         resources.callback(proxy.stop)
         headers = {
-            "Origin": OMNIGENT_INTERNAL_WS_ORIGIN,
-            "x-omnigent-background-session-titles": "off",
+            "Origin": PANTHEON_INTERNAL_WS_ORIGIN,
+            "x-pantheon-background-session-titles": "off",
         }
         ca = resources.enter_context(
             httpx.Client(base_url=a.base_url, headers=headers, trust_env=False, timeout=100)
@@ -144,7 +144,7 @@ def test_host_report_after_handoff_preserves_only_completed_turns(
         )
         a.host = a._spawn(
             "host",
-            ["-m", "omnigent.host._daemon_entry", "--server", proxy.url],
+            ["-m", "pantheon.host._daemon_entry", "--server", proxy.url],
             a.runner_home,
             {**env, "OPENAI_API_KEY": "mock-key", "OPENAI_BASE_URL": f"{mock_url}/v1"},
             cwd=_REPO,
@@ -188,7 +188,7 @@ def test_host_report_after_handoff_preserves_only_completed_turns(
             def host_launch_recorded() -> bool:
                 host_log = "\n".join(
                     path.read_text(errors="replace")
-                    for path in (a.runner_home / ".omnigent" / "logs" / "host").glob("*.log")
+                    for path in (a.runner_home / ".pantheon" / "logs" / "host").glob("*.log")
                 )
                 assert f"Runner launch failed for session '{session_id}'" not in host_log, (
                     f"Host failed to launch runner {runner_id}:\n{host_log}"

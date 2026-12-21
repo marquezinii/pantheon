@@ -19,14 +19,14 @@ describe("formatToolTitle", () => {
     });
   });
 
-  it("gives a prefixed omnigent tool the same title as the bare tool", () => {
-    // WHY: Claude-native sessions call Omnigent's tools through its MCP server.
-    expect(formatToolTitle("mcp__omnigent__sys_os_shell", { command: "ls -la" })).toEqual({
+  it("gives a prefixed pantheon tool the same title as the bare tool", () => {
+    // WHY: Claude-native sessions call Pantheon's tools through its MCP server.
+    expect(formatToolTitle("mcp__pantheon__sys_os_shell", { command: "ls -la" })).toEqual({
       verb: null,
       body: "ls -la",
       isShellCommand: true,
     });
-    expect(formatToolTitle("mcp__omnigent__sys_os_read", { path: "a.py" })).toEqual({
+    expect(formatToolTitle("mcp__pantheon__sys_os_read", { path: "a.py" })).toEqual({
       verb: "Read",
       body: "a.py",
       filePath: "a.py",
@@ -206,9 +206,9 @@ describe("formatToolTitle", () => {
       server: "linear",
       toolName: "mcp__linear__get_issue",
     });
-    expect(formatToolTitle("github__create_pull_request", { owner: "omnigent-ai" })).toEqual({
+    expect(formatToolTitle("github__create_pull_request", { owner: "marquezinii" })).toEqual({
       verb: "Create pull request",
-      body: "omnigent-ai",
+      body: "marquezinii",
       server: "github",
       toolName: "github__create_pull_request",
     });
@@ -397,8 +397,8 @@ describe("formatToolRunLabel", () => {
     ).toBe("Ran 1 shell command, listed 1 directory");
   });
 
-  it("strips the mcp__omnigent__ prefix before categorizing", () => {
-    expect(formatToolRunLabel([call("mcp__omnigent__sys_os_read")])).toBe("Read 1 file");
+  it("strips the mcp__pantheon__ prefix before categorizing", () => {
+    expect(formatToolRunLabel([call("mcp__pantheon__sys_os_read")])).toBe("Read 1 file");
   });
 
   it("falls back to a generic 'Called N tools' when no tool is recognized", () => {
@@ -414,7 +414,7 @@ describe("shellToolCall", () => {
 
   it("returns the command for shell tools only", () => {
     expect(commandOf("shell", { command: "/bin/zsh -lc 'pnpm install'" })).toBe("pnpm install");
-    expect(commandOf("mcp__omnigent__sys_os_shell", { command: "ls -la" })).toBe("ls -la");
+    expect(commandOf("mcp__pantheon__sys_os_shell", { command: "ls -la" })).toBe("ls -la");
     expect(commandOf("Bash", { command: "git status", description: "Check" })).toBe("git status");
     expect(commandOf("Read", { command: "ls" })).toBeNull();
     expect(commandOf("Bash", { command: 42 })).toBeNull();
@@ -439,7 +439,7 @@ describe("shellToolCall", () => {
 
   it.each([
     ["sys_os_shell", "sys-os-json"],
-    ["mcp__omnigent__sys_os_shell", "sys-os-json"],
+    ["mcp__pantheon__sys_os_shell", "sys-os-json"],
     ["shell", "codex-suffix"],
     ["Bash", "plain"],
     ["bash", "plain"],
@@ -508,11 +508,11 @@ describe("splitToolName", () => {
   it.each([
     ["mcp__linear__get_issue", { server: "linear", tool: "get_issue" }],
     ["mcp__databricks-v2__list_files", { server: "databricks-v2", tool: "list_files" }],
-    ["mcp__omnigent__sys_os_read", { tool: "sys_os_read" }],
+    ["mcp__pantheon__sys_os_read", { tool: "sys_os_read" }],
     // SDK harnesses name a spec-declared MCP server's tools `server__tool`; the
-    // model sees them proxied through Omnigent's MCP server.
+    // model sees them proxied through Pantheon's MCP server.
     ["linear__get_issue", { server: "linear", tool: "get_issue" }],
-    ["mcp__omnigent__linear__get_issue", { server: "linear", tool: "get_issue" }],
+    ["mcp__pantheon__linear__get_issue", { server: "linear", tool: "get_issue" }],
     // Goose names its tools by MCP extension, so its shell gets the extension's tag.
     ["developer__shell", { server: "developer", tool: "shell" }],
     // Underscores around the separator are not a server name.
@@ -548,12 +548,12 @@ describe("summarizeArgs", () => {
   it("lists short strings, id-like numbers and list sizes in argument order", () => {
     expect(
       summarizeArgs({
-        owner: "omnigent-ai",
+        owner: "marquezinii",
         pull_number: 11532,
         labels: ["bug", "web"],
         reviewers: ["a", "b", "c", "d"],
       }),
-    ).toBe("omnigent-ai · 11532 · bug, web");
+    ).toBe("marquezinii · 11532 · bug, web");
     expect(summarizeArgs({ files: [{ path: "a" }] })).toBe("1 item");
   });
 
@@ -640,9 +640,9 @@ describe("Antigravity native tool formatting", () => {
       verb: "Find files:",
       body: "*.tsx",
     });
-    expect(formatToolTitle("search_web", { query: "omnigent" })).toEqual({
+    expect(formatToolTitle("search_web", { query: "pantheon" })).toEqual({
       verb: "Web search:",
-      body: '"omnigent"',
+      body: '"pantheon"',
     });
     expect(formatToolTitle("read_url_content", { Url: "https://example.com" })).toEqual({
       verb: "Web read:",

@@ -62,11 +62,11 @@ def _configure(
     root = str(Path(__file__).resolve().parents[1])
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join([root, os.environ.get("PYTHONPATH", "")]))
     monkeypatch.setenv("PYTEST_DISABLE_PLUGIN_AUTOLOAD", "1")
-    monkeypatch.delenv("OMNIGENT_E2E_RECORD_DIR", raising=False)
-    monkeypatch.delenv("OMNIGENT_COMPAT_SERVER_VERSION", raising=False)
-    monkeypatch.delenv("OMNIGENT_COMPAT_SERVER_PYTHON", raising=False)
+    monkeypatch.delenv("PANTHEON_E2E_RECORD_DIR", raising=False)
+    monkeypatch.delenv("PANTHEON_COMPAT_SERVER_VERSION", raising=False)
+    monkeypatch.delenv("PANTHEON_COMPAT_SERVER_PYTHON", raising=False)
     if record_dir is not None:
-        monkeypatch.setenv("OMNIGENT_E2E_RECORD_DIR", str(record_dir))
+        monkeypatch.setenv("PANTHEON_E2E_RECORD_DIR", str(record_dir))
     pytester.makeconftest("""
 import pytest
 
@@ -90,8 +90,8 @@ def test_record_dir_stops_the_context_before_a_later_fixture_tears_down(
     inherited_compat: bool,
 ) -> None:
     if inherited_compat:
-        monkeypatch.setenv("OMNIGENT_COMPAT_SERVER_VERSION", "0.16.0")
-        monkeypatch.setenv("OMNIGENT_COMPAT_SERVER_PYTHON", "/unused/compat/python")
+        monkeypatch.setenv("PANTHEON_COMPAT_SERVER_VERSION", "0.16.0")
+        monkeypatch.setenv("PANTHEON_COMPAT_SERVER_PYTHON", "/unused/compat/python")
     _configure(pytester, monkeypatch, record_dir=tmp_path / "raw")
     pytester.makepyfile(_journey(closed_at_teardown=True))
 

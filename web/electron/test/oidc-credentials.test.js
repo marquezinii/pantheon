@@ -40,7 +40,7 @@ afterEach(() => {
   fs.rmSync(tmpHome, { recursive: true, force: true });
 });
 
-const storeFile = () => path.join(tmpHome, ".omnigent", "oidc_tokens.json");
+const storeFile = () => path.join(tmpHome, ".pantheon", "oidc_tokens.json");
 const readStore = () => JSON.parse(fs.readFileSync(storeFile(), "utf8"));
 const writeStore = (value) => {
   fs.mkdirSync(path.dirname(storeFile()), { recursive: true });
@@ -93,8 +93,8 @@ describe("serverEndpoint", () => {
       "https://h.test/auth/login",
     );
     assert.equal(
-      oidc.serverEndpoint("https://h.test/omnigent/?x=1#y", "/v1/me"),
-      "https://h.test/omnigent/v1/me",
+      oidc.serverEndpoint("https://h.test/pantheon/?x=1#y", "/v1/me"),
+      "https://h.test/pantheon/v1/me",
     );
   });
 });

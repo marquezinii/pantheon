@@ -4,10 +4,10 @@ import json
 
 import httpx
 import pytest
-from omnigent_client import OmnigentClient, OmnigentError
+from pantheon_client import PantheonClient, PantheonError
 
-from omnigent.chat import _query_sessions_once
-from omnigent.cli_diagnostics import suppresses_recovery_hint
+from pantheon.chat import _query_sessions_once
+from pantheon.cli_diagnostics import suppresses_recovery_hint
 
 
 @pytest.mark.parametrize("completion_stream", [2, 3], ids=["probe", "later-turn"])
@@ -78,7 +78,7 @@ async def test_headless_recovers_final_text_when_completion_event_is_missed(
             return httpx.Response(200, text=wire, headers={"Content-Type": "text/event-stream"})
         raise AssertionError(f"Unexpected request: {request.method} {request.url}")
 
-    async with OmnigentClient(
+    async with PantheonClient(
         base_url="http://127.0.0.1", transport=httpx.MockTransport(handle)
     ) as client:
         result = await _query_sessions_once(
@@ -100,7 +100,7 @@ async def test_headless_raises_when_turn_fails_after_streaming_text() -> None:
     """A ``response.failed`` turn exits non-zero even if it streamed text first.
 
     The Claude CLI reports a failing ``apiKeyHelper`` as assistant text and then
-    fails the turn. If this regresses, ``omnigent run -p`` prints that error text
+    fails the turn. If this regresses, ``pantheon run -p`` prints that error text
     as the reply and exits 0, so scripts and CI read an auth failure as success.
     """
     session_id = "conv_headless_failed"
@@ -150,10 +150,10 @@ async def test_headless_raises_when_turn_fails_after_streaming_text() -> None:
             return httpx.Response(200, text=wire, headers={"Content-Type": "text/event-stream"})
         raise AssertionError(f"Unexpected request: {request.method} {request.url}")
 
-    async with OmnigentClient(
+    async with PantheonClient(
         base_url="http://127.0.0.1", transport=httpx.MockTransport(handle)
     ) as client:
-        with pytest.raises(OmnigentError) as excinfo:
+        with pytest.raises(PantheonError) as excinfo:
             await _query_sessions_once(
                 client=client,
                 agent_name="claude-sdk",
@@ -166,7 +166,7 @@ async def test_headless_raises_when_turn_fails_after_streaming_text() -> None:
 
     assert str(excinfo.value) == failure
     assert excinfo.value.code == "RuntimeError"
-    # The runner ran the turn, so the stale-host `omnigent stop` hint would mislead.
+    # The runner ran the turn, so the stale-host `pantheon stop` hint would mislead.
     assert suppresses_recovery_hint(excinfo.value)
 
 
@@ -245,7 +245,7 @@ async def test_headless_resume_posts_to_its_hosts_runner_when_that_host_is_onlin
             return httpx.Response(200, text=wire, headers={"Content-Type": "text/event-stream"})
         raise AssertionError(f"Unexpected request: {request.method} {request.url}")
 
-    async with OmnigentClient(
+    async with PantheonClient(
         base_url="http://127.0.0.1", transport=httpx.MockTransport(handle)
     ) as client:
         query = _query_sessions_once(

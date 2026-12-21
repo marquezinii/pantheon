@@ -1,4 +1,4 @@
-"""Tests for ``fetch_all_items`` in ``omnigent/runtime/workflow.py``.
+"""Tests for ``fetch_all_items`` in ``pantheon/runtime/workflow.py``.
 
 ``fetch_all_items`` drains a conversation by paginating ``list_items`` until
 ``has_more`` is False, advancing the cursor to each page's ``last_id``. That
@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.entities.conversation import CompactionData, ConversationItem, MessageData
-from omnigent.entities.pagination import PagedList
-from omnigent.errors import _STALE_CURSOR_ATTEMPTS, StaleCursorError
-from omnigent.runtime.workflow import _load_initial_history, fetch_all_items
+from pantheon.entities.conversation import CompactionData, ConversationItem, MessageData
+from pantheon.entities.pagination import PagedList
+from pantheon.errors import _STALE_CURSOR_ATTEMPTS, StaleCursorError
+from pantheon.runtime.workflow import _load_initial_history, fetch_all_items
 
 
 def _item(item_id: str) -> ConversationItem:

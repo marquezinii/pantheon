@@ -8,7 +8,7 @@ transcript forwarder still tailing the session, native pane resident),
 so a relaunch storm accumulates one live runner per attempt.
 
 This drives the real stack (server subprocess, host daemon, real
-``omnigent.runner._entry`` subprocesses) through one relaunch and
+``pantheon.runner._entry`` subprocesses) through one relaunch and
 counts the runner processes the host is left holding::
 
     .venv/bin/python -m pytest tests/e2e/test_host_runner_leak_5182.py -v

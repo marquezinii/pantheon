@@ -227,7 +227,7 @@
    *      home-indicator devices (and only when `viewport-fit=cover`). The
    *      Android shell can't rely on `env()` alone (unreliable across WebView
    *      versions / nav modes), so it also injects measured insets as
-   *      `--omnigent-android-safe-area-*`; we fold those in with `max()` so the
+   *      `--pantheon-android-safe-area-*`; we fold those in with `max()` so the
    *      var stays universal and contributes nothing off the Android shell.
    *   2. Native bar footprint — the pixel height of the iOS shell's floating
    *      server switcher (top) and chat/terminal bar (bottom). The native
@@ -239,40 +239,40 @@
    *
    * The bottom chat/terminal bar overlays page content, so it feeds the
    * content inset. The top server switcher floats within the web header band
-   * (ChatHeader, --omnigent-header-height) and is narrower than it, so content
+   * (ChatHeader, --pantheon-header-height) and is narrower than it, so content
    * that already clears the header also clears the switcher — its size is
    * tracked here for symmetry/introspection but is intentionally NOT added to
    * the content top inset to avoid double-counting the header band. */
-  --omnigent-header-height: 3.5rem; /* Default content clearance. */
-  --omnigent-safe-top: max(
+  --pantheon-header-height: 3.5rem; /* Default content clearance. */
+  --pantheon-safe-top: max(
     env(safe-area-inset-top, 0px),
-    var(--omnigent-android-safe-area-top, 0px)
+    var(--pantheon-android-safe-area-top, 0px)
   );
-  --omnigent-safe-bottom: max(
+  --pantheon-safe-bottom: max(
     env(safe-area-inset-bottom, 0px),
-    var(--omnigent-android-safe-area-bottom, 0px)
+    var(--pantheon-android-safe-area-bottom, 0px)
   );
-  --omnigent-safe-left: max(
+  --pantheon-safe-left: max(
     env(safe-area-inset-left, 0px),
-    var(--omnigent-android-safe-area-left, 0px)
+    var(--pantheon-android-safe-area-left, 0px)
   );
-  --omnigent-safe-right: max(
+  --pantheon-safe-right: max(
     env(safe-area-inset-right, 0px),
-    var(--omnigent-android-safe-area-right, 0px)
+    var(--pantheon-android-safe-area-right, 0px)
   );
-  --omnigent-native-top-bar: 0px; /* set by native bridge (px) */
-  --omnigent-native-bottom-bar: 0px; /* set by native bridge (px) */
-  --omnigent-top-bar-visible: 0; /* web-owned 0|1 */
-  --omnigent-bottom-bar-visible: 0; /* web-owned 0|1 */
+  --pantheon-native-top-bar: 0px; /* set by native bridge (px) */
+  --pantheon-native-bottom-bar: 0px; /* set by native bridge (px) */
+  --pantheon-top-bar-visible: 0; /* web-owned 0|1 */
+  --pantheon-bottom-bar-visible: 0; /* web-owned 0|1 */
   /* Android floating server-switcher pill footprint (margin + height).
      Used by the Android scroll-fade gradient so it starts at the pill
      bottom. Set once; if the pill size changes, update both values. */
-  --omnigent-android-switcher-margin: 8px;
-  --omnigent-android-switcher-height: 25px;
-  --omnigent-inset-top: var(--omnigent-safe-top);
-  --omnigent-inset-bottom: calc(
-    var(--omnigent-safe-bottom) + var(--omnigent-native-bottom-bar) *
-      var(--omnigent-bottom-bar-visible)
+  --pantheon-android-switcher-margin: 8px;
+  --pantheon-android-switcher-height: 25px;
+  --pantheon-inset-top: var(--pantheon-safe-top);
+  --pantheon-inset-bottom: calc(
+    var(--pantheon-safe-bottom) + var(--pantheon-native-bottom-bar) *
+      var(--pantheon-bottom-bar-visible)
   );
 
   /* Tertiary gray for lighter/disabled/placeholder text. */
@@ -1130,14 +1130,14 @@
   --sidebar-edge-border: color-mix(in srgb, var(--foreground) 4%, transparent);
 
   background-color: var(--app-shell-bg) !important;
-  background-image: url("./assets/omnigent-center-glow.svg") !important;
+  background-image: url("./assets/pantheon-center-glow.svg") !important;
   background-position: right center;
   background-repeat: no-repeat;
   background-size: calc(100% - var(--app-sidebar-width, 0px)) 100%;
 }
 
-.dark .omnigent-native-sidebar-surface,
-.dark .omnigent-sidebar-panel {
+.dark .pantheon-native-sidebar-surface,
+.dark .pantheon-sidebar-panel {
   background-color: var(--sidebar);
   background-image: var(--sidebar-surface-image);
   background-position: 0 0;
@@ -1230,8 +1230,8 @@ html:not(.dark) .conversations-sidebar:not(.is-peek) {
     --chat-edge-fade: linear-gradient(
       to bottom,
       transparent 0,
-      black max(64px, var(--omnigent-safe-top)),
-      black calc(100% - max(64px, var(--omnigent-safe-bottom))),
+      black max(64px, var(--pantheon-safe-top)),
+      black calc(100% - max(64px, var(--pantheon-safe-bottom))),
       transparent 100%
     );
     -webkit-mask-image: var(--chat-edge-fade);
@@ -1407,10 +1407,10 @@ aside[aria-label="Workspace"][data-maximized] {
 
 /* Native clearance uses window pixels, independent of rem and page zoom.
  * The preload supplies zoom; older shells fall back to 100%.
- * The embed build maps html selectors onto the .omnigent-app scope root. */
+ * The embed build maps html selectors onto the .pantheon-app scope root. */
 html[data-electron-mac] {
-  --mac-titlebar-height: calc(48px / var(--omnigent-electron-zoom, 1));
-  --mac-traffic-light-width: calc(88px / var(--omnigent-electron-zoom, 1));
+  --mac-titlebar-height: calc(48px / var(--pantheon-electron-zoom, 1));
+  --mac-traffic-light-width: calc(88px / var(--pantheon-electron-zoom, 1));
   /* The lights plus the collapsed cluster: four 1.5rem icons with 0.25rem gaps. */
   --mac-header-actions-clearance: calc(var(--mac-traffic-light-width) + 6.75rem);
   --project-board-header-offset: 4px;
@@ -1490,7 +1490,7 @@ html[data-electron-mac] .canvas-workspace {
  * inset themselves: the macOS title bar, or a phone's status bar. Absolutely
  * positioned controls offset by the variable, since padding doesn't move them. */
 [data-fullscreen-overlay] {
-  --fullscreen-overlay-inset-top: var(--mac-titlebar-height, var(--omnigent-safe-top, 0px));
+  --fullscreen-overlay-inset-top: var(--mac-titlebar-height, var(--pantheon-safe-top, 0px));
   padding-top: var(--fullscreen-overlay-inset-top);
 }
 /* The title-bar cluster below sits above the z-50 layer to clear the sidebar,
@@ -1649,11 +1649,11 @@ html[data-electron-mac] .breadcrumb-folder {
  * flow content stays visible without shrinking for floating iPad controls. */
 [data-ios-native].app-shell {
   height: 100lvh;
-  height: var(--omnigent-viewport-height, 100lvh);
+  height: var(--pantheon-viewport-height, 100lvh);
   min-height: 100lvh;
-  min-height: var(--omnigent-viewport-height, 100lvh);
+  min-height: var(--pantheon-viewport-height, 100lvh);
   max-height: 100lvh;
-  max-height: var(--omnigent-viewport-height, 100lvh);
+  max-height: var(--pantheon-viewport-height, 100lvh);
   overflow: hidden;
 }
 
@@ -1663,11 +1663,11 @@ html[data-electron-mac] .breadcrumb-folder {
  * Devices with a corner status cluster (iPhone Duo) report it as a right inset,
  * so the header's trailing controls clear it too. */
 :is([data-ios-native], [data-android-native]) .chat-header {
-  top: max(0px, calc(var(--omnigent-safe-top) - var(--omnigent-header-top-overlap, 0px)));
-  padding-right: max(1rem, var(--omnigent-safe-right));
+  top: max(0px, calc(var(--pantheon-safe-top) - var(--pantheon-header-top-overlap, 0px)));
+  padding-right: max(1rem, var(--pantheon-safe-right));
 }
 :is([data-ios-native], [data-android-native]) .chat-tasks-preview {
-  margin-top: calc(var(--omnigent-header-height) + max(0px, var(--omnigent-safe-top) - 0.5rem));
+  margin-top: calc(var(--pantheon-header-height) + max(0px, var(--pantheon-safe-top) - 0.5rem));
 }
 
 /* Settings pages scroll under the mobile header's fade, like the session header. */
@@ -1689,7 +1689,7 @@ html[data-electron-mac] .breadcrumb-folder {
 /* Remaining native-shell adjustments are specific to the mobile layout. */
 @media (width < 1181px) {
   :is([data-ios-native], [data-android-native]) .chat-header {
-    --omnigent-header-top-overlap: 0.5rem;
+    --pantheon-header-top-overlap: 0.5rem;
   }
 
   /* Slide animation for the mobile drawer. Covers BOTH paths that move the
@@ -1740,33 +1740,33 @@ html[data-electron-mac] .breadcrumb-folder {
   [data-android-native] .chat-conversation-content {
     /* header band + 1.5rem breathing room + OS safe area, sourced from the
        shared inset vars (was a hardcoded 5rem). */
-    padding-top: calc(var(--omnigent-header-height) + 1.5rem + var(--omnigent-inset-top));
+    padding-top: calc(var(--pantheon-header-height) + 1.5rem + var(--pantheon-inset-top));
   }
 
   [data-ios-native] .main-terminal-view,
   [data-android-native] .main-terminal-view {
-    padding-top: calc(3.25rem + var(--omnigent-inset-top));
+    padding-top: calc(3.25rem + var(--pantheon-inset-top));
   }
 
   [data-ios-native] .chat-scroll-fade {
     mask-image: linear-gradient(
       to bottom,
-      transparent calc(48px + var(--omnigent-inset-top)),
-      black calc(80px + var(--omnigent-inset-top)),
+      transparent calc(48px + var(--pantheon-inset-top)),
+      black calc(80px + var(--pantheon-inset-top)),
       black calc(100% - 32px),
       transparent 100%
     );
     -webkit-mask-image: linear-gradient(
       to bottom,
-      transparent calc(48px + var(--omnigent-inset-top)),
-      black calc(80px + var(--omnigent-inset-top)),
+      transparent calc(48px + var(--pantheon-inset-top)),
+      black calc(80px + var(--pantheon-inset-top)),
       black calc(100% - 32px),
       transparent 100%
     );
   }
 
   [data-ios-native] .turn-fold-row {
-    scroll-margin-top: calc(88px + var(--omnigent-inset-top));
+    scroll-margin-top: calc(88px + var(--pantheon-inset-top));
   }
 
   /* Android: the floating server-switcher pill sits at the top. Start the
@@ -1774,8 +1774,8 @@ html[data-electron-mac] .breadcrumb-folder {
      smoothly into view below it. */
   [data-android-native] .chat-scroll-fade {
     --fade-start: calc(
-      var(--omnigent-safe-top) + var(--omnigent-android-switcher-margin) +
-        var(--omnigent-android-switcher-height)
+      var(--pantheon-safe-top) + var(--pantheon-android-switcher-margin) +
+        var(--pantheon-android-switcher-height)
     );
     mask-image: linear-gradient(
       to bottom,
@@ -1795,7 +1795,7 @@ html[data-electron-mac] .breadcrumb-folder {
 
   [data-ios-native] .chat-composer-form,
   [data-android-native] .chat-composer-form {
-    padding-bottom: max(16px, var(--omnigent-safe-bottom));
+    padding-bottom: max(16px, var(--pantheon-safe-bottom));
   }
 }
 
@@ -1814,12 +1814,12 @@ html[data-electron-mac] .breadcrumb-folder {
   ):not(aside[aria-label="Workspace"] *):not([data-collapsed]):not(.is-peek) {
   /* Border-box floors the box at the padding sum, so each lateral inset is
    * capped at half the surface's published reservation (the rail's inline
-   * --omnigent-reserved-width) — without the var the full inset holds. */
-  --omnigent-lateral-inset-cap: calc(var(--omnigent-reserved-width, 100000px) / 2);
-  padding-top: var(--omnigent-safe-top);
-  padding-bottom: var(--omnigent-safe-bottom);
-  padding-left: min(var(--omnigent-safe-left), var(--omnigent-lateral-inset-cap));
-  padding-right: min(var(--omnigent-safe-right), var(--omnigent-lateral-inset-cap));
+   * --pantheon-reserved-width) — without the var the full inset holds. */
+  --pantheon-lateral-inset-cap: calc(var(--pantheon-reserved-width, 100000px) / 2);
+  padding-top: var(--pantheon-safe-top);
+  padding-bottom: var(--pantheon-safe-bottom);
+  padding-left: min(var(--pantheon-safe-left), var(--pantheon-lateral-inset-cap));
+  padding-right: min(var(--pantheon-safe-right), var(--pantheon-lateral-inset-cap));
 }
 
 /* The left sidebar ends at an internal divider. Match the shared safe-area
@@ -1841,7 +1841,7 @@ html[data-electron-mac] .breadcrumb-folder {
     aside.conversations-sidebar:not(aside[aria-label="Workspace"] *):not([data-collapsed]):not(
       .is-peek
     ) {
-    padding-top: max(0px, calc(var(--omnigent-safe-top) - 0.5rem));
+    padding-top: max(0px, calc(var(--pantheon-safe-top) - 0.5rem));
   }
 }
 
@@ -1969,7 +1969,7 @@ body {
   @variant max-md {
     --desktop-ui-font-size: 15px;
     --mobile-ui-font-size: var(--desktop-ui-font-size);
-    --omnigent-header-height: 76px;
+    --pantheon-header-height: 76px;
     --ui-ramp-anchor: var(--mobile-ui-font-size);
     --text-sm: calc(var(--mobile-ui-font-size) - 1px);
     --text-ui: var(--mobile-ui-font-size);

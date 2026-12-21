@@ -12,8 +12,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.host import HOST_FATAL_EXIT_CODE
-from omnigent.host import connect as host_connect
+from pantheon.host import HOST_FATAL_EXIT_CODE
+from pantheon.host import connect as host_connect
 
 _CHILD = """
 import json
@@ -22,9 +22,9 @@ import sys
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
-from omnigent.host import HOST_FATAL_EXIT_CODE
-from omnigent.host import connect as hc
-from omnigent.host.identity import HostIdentity
+from pantheon.host import HOST_FATAL_EXIT_CODE
+from pantheon.host import connect as hc
+from pantheon.host.identity import HostIdentity
 
 stream_name, mode, code, directory = sys.argv[1:]
 directory = Path(directory)
@@ -55,11 +55,11 @@ with (
     patch.object(hc, "load_or_create_host_identity",
                  return_value=HostIdentity(host_id="test", name="test")),
     patch.object(hc, "_generate_ucode_configs"),
-    patch("omnigent.host.identity.export_configured_slice_key"),
-    patch("omnigent.runtime.telemetry.init"),
-    patch("omnigent.git_credential_github.begin_host_github_setup"),
-    patch("omnigent.git_credential_github.start_host_gh_refresh"),
-    patch("omnigent.host.databricks_credential.configure_host_databricks"),
+    patch("pantheon.host.identity.export_configured_slice_key"),
+    patch("pantheon.runtime.telemetry.init"),
+    patch("pantheon.git_credential_github.begin_host_github_setup"),
+    patch("pantheon.git_credential_github.start_host_gh_refresh"),
+    patch("pantheon.host.databricks_credential.configure_host_databricks"),
     patch.object(hc.HostProcess, "run",
                  new=AsyncMock(side_effect=hc.HostConnectError("HTTP 403: refused"))),
 ):
@@ -81,8 +81,8 @@ def test_closed_console_preserves_process_exit(
     os.close(read_fd)
     env = dict(os.environ)
     env.pop("PYTHONUNBUFFERED", None)
-    env["OMNIGENT_CONFIG_HOME"] = str(tmp_path / "config")
-    env["OMNIGENT_DATA_DIR"] = str(tmp_path / "data")
+    env["PANTHEON_CONFIG_HOME"] = str(tmp_path / "config")
+    env["PANTHEON_DATA_DIR"] = str(tmp_path / "data")
     try:
         result = subprocess.run(
             [sys.executable, "-c", _CHILD, stream_name, mode, str(code), str(tmp_path)],

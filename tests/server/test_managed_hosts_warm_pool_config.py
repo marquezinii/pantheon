@@ -8,9 +8,9 @@ import click
 import pytest
 from fastapi import HTTPException
 
-from omnigent.db.utils import now_epoch
-from omnigent.onboarding.sandboxes.agent_sandbox import AgentSandboxLauncher
-from omnigent.server.managed_hosts import (
+from pantheon.db.utils import now_epoch
+from pantheon.onboarding.sandboxes.agent_sandbox import AgentSandboxLauncher
+from pantheon.server.managed_hosts import (
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
     _register_and_start_host,
@@ -19,7 +19,7 @@ from omnigent.server.managed_hosts import (
     relaunch_managed_host,
     resume_managed_host,
 )
-from omnigent.stores.host_store import HostStore
+from pantheon.stores.host_store import HostStore
 from tests.server.helpers import FakeSandboxLauncher, HostStartInvocation
 
 
@@ -34,7 +34,7 @@ def _config(**fields: object) -> dict[str, object]:
 def test_warm_pool_factory_preserves_kubernetes_configuration(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from omnigent.onboarding.sandboxes import agent_sandbox_warm_pool
+    from pantheon.onboarding.sandboxes import agent_sandbox_warm_pool
 
     constructor = Mock(return_value=FakeSandboxLauncher())
     monkeypatch.setattr(agent_sandbox_warm_pool, "AgentSandboxWarmPoolLauncher", constructor)
@@ -68,7 +68,7 @@ def test_warm_pool_factory_preserves_kubernetes_configuration(
 def test_disabled_pool_keeps_warm_capable_launcher_with_direct_provisioning(
     section: object, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.onboarding.sandboxes.agent_sandbox_warm_pool import (
+    from pantheon.onboarding.sandboxes.agent_sandbox_warm_pool import (
         AgentSandboxWarmPoolLauncher,
     )
 
@@ -84,7 +84,7 @@ def test_disabled_pool_keeps_warm_capable_launcher_with_direct_provisioning(
 
 
 def test_omitted_pool_keeps_warm_capable_launcher() -> None:
-    from omnigent.onboarding.sandboxes.agent_sandbox_warm_pool import (
+    from pantheon.onboarding.sandboxes.agent_sandbox_warm_pool import (
         AgentSandboxWarmPoolLauncher,
     )
 

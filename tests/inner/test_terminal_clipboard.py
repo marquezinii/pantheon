@@ -18,7 +18,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.inner import terminal_clipboard as clipboard
+from pantheon.inner import terminal_clipboard as clipboard
 
 
 @pytest.fixture
@@ -63,7 +63,7 @@ def test_native_helper_submits_exact_text_without_host_clipboard_access(
             "load-buffer",
             "-w",
             "-b",
-            "omnigent-clipboard",
+            "pantheon-clipboard",
             "-",
         ],
         input=text,

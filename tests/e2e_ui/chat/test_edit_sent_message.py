@@ -25,7 +25,7 @@ _USER = '[data-testid="message-bubble"][data-role="user"]'
 _ASSISTANT = '[data-testid="message-bubble"][data-role="assistant"]'
 _IMAGE = Path(__file__).resolve().parents[2] / "resources" / "test_image.png"
 # Background titles would send the turn's text to the mock model and take its reply.
-_TITLES_OFF = "localStorage.setItem('omnigent:background-session-titles', 'off')"
+_TITLES_OFF = "localStorage.setItem('pantheon:background-session-titles', 'off')"
 
 
 def _user_bubble(page: Page | Locator, text: str) -> Locator:
@@ -52,7 +52,7 @@ def _wait_idle(page: Page) -> None:
 
 def _pause(page: Page) -> None:
     """When recording, hold the frame briefly so the recorded state is readable."""
-    if os.environ.get("OMNIGENT_E2E_RECORD_DIR"):
+    if os.environ.get("PANTHEON_E2E_RECORD_DIR"):
         page.wait_for_timeout(2500)
 
 

@@ -3,10 +3,10 @@
 // path consults can scope by server without importing the read path.
 
 import { getApiBasePath } from "@/lib/basePath";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonServerIdentity } from "@/lib/host";
 
 /** The server's stable identity and base path, or null where it has no stable identity. */
 export function durableServerScope(): string | null {
-  const identity = getOmnigentServerIdentity();
+  const identity = getPantheonServerIdentity();
   return identity === null ? null : JSON.stringify([identity, getApiBasePath()]);
 }

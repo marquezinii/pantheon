@@ -8,7 +8,7 @@ its live descendants, net of what it burns while idle over the same wall time.
 CPU time depends on the machine. Core speed, cache sharing with SMT siblings, and a
 memory-bound share such as cyclic GC traversing the heap all move it, so a budget
 calibrated on one host does not transfer to shared CI runners. Budget assertions
-therefore run only when ``OMNIGENT_CPU_BUDGETS=1`` (mark them with
+therefore run only when ``PANTHEON_CPU_BUDGETS=1`` (mark them with
 :data:`requires_cpu_budgets`); the same tests' correctness assertions always run.
 Budgets are constants, identical on every branch.
 """
@@ -24,14 +24,14 @@ from typing import TypeVar
 
 import pytest
 
-CPU_BUDGETS_ENV = "OMNIGENT_CPU_BUDGETS"
+CPU_BUDGETS_ENV = "PANTHEON_CPU_BUDGETS"
 
 _CLOCK_TICKS = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
 _T = TypeVar("_T")
 
 
 def cpu_budgets_enabled() -> bool:
-    """Whether CPU-budget assertions run: ``OMNIGENT_CPU_BUDGETS`` is exactly ``"1"``."""
+    """Whether CPU-budget assertions run: ``PANTHEON_CPU_BUDGETS`` is exactly ``"1"``."""
     return os.environ.get(CPU_BUDGETS_ENV) == "1"
 
 
@@ -49,7 +49,7 @@ def _stat_fields(stat_path: Path) -> list[str]:
 
 def server_pid(db_path: Path) -> int:
     """
-    The pid of the ``omnigent server`` process serving the SQLite database at *db_path*.
+    The pid of the ``pantheon server`` process serving the SQLite database at *db_path*.
 
     For servers started by a helper that only yields their URL, such as
     :func:`tests._helpers.live_server.isolated_local_server`.

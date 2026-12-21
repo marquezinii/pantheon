@@ -8,10 +8,10 @@ from typing import Any
 import pytest
 from sqlalchemy import event
 
-from omnigent.db.db_models import workspace_scope
-from omnigent.db.utils import run_write_transaction
-from omnigent.entities import StoredFile
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore, merge_file_metadata
+from pantheon.db.db_models import workspace_scope
+from pantheon.db.utils import run_write_transaction
+from pantheon.entities import StoredFile
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore, merge_file_metadata
 
 # Files are always listed per session, so pagination/ordering tests
 # scope their fixtures to a single session id.
@@ -99,7 +99,7 @@ def test_delete(file_store: SqlAlchemyFileStore) -> None:
 def test_list_pagination(
     file_store: SqlAlchemyFileStore, monkeypatch: pytest.MonkeyPatch, order: str
 ) -> None:
-    monkeypatch.setattr("omnigent.stores.file_store.sqlalchemy_store.now_epoch", lambda: 1_000)
+    monkeypatch.setattr("pantheon.stores.file_store.sqlalchemy_store.now_epoch", lambda: 1_000)
     metadata = {"width": 6000, "details": "x" * 8192}
     files = [
         file_store.create(filename=f"f{i}.txt", bytes=i, session_id=_SID, source_metadata=metadata)
@@ -161,7 +161,7 @@ def test_list_cursors_remain_workspace_scoped(
     order: str,
     include_unscoped: bool,
 ) -> None:
-    monkeypatch.setattr("omnigent.stores.file_store.sqlalchemy_store.now_epoch", lambda: 1_000)
+    monkeypatch.setattr("pantheon.stores.file_store.sqlalchemy_store.now_epoch", lambda: 1_000)
     other_session = "bfcc6c068875253adf2f20bf30a19015"
     files = [
         file_store.create(f"f{i}.txt", i, session_id=session_id, file_id=f"{i:031x}a")
@@ -358,7 +358,7 @@ def test_list_include_unscoped_pages_follow_one_merged_order(
     # Shared timestamps across the legs force the id tie-break in the merge.
     timestamps = iter([100, 100, 100, 200, 200, 300, 300, 300, 400, 500, 500, 600])
     monkeypatch.setattr(
-        "omnigent.stores.file_store.sqlalchemy_store.now_epoch", lambda: next(timestamps)
+        "pantheon.stores.file_store.sqlalchemy_store.now_epoch", lambda: next(timestamps)
     )
     owners = [_SID, None, other_session, None, _SID, None, _SID, _SID, None, other_session]
     owners += [None, _SID]

@@ -56,9 +56,9 @@ class OtlpTraceCollector:
         return f"http://127.0.0.1:{self._port}"
 
     def exporter_env(self) -> dict[str, str]:
-        """Environment for an Omnigent process that exports its traces here, per request."""
+        """Environment for an Pantheon process that exports its traces here, per request."""
         return {
-            "OMNIGENT_TELEMETRY_ENABLED": "true",
+            "PANTHEON_TELEMETRY_ENABLED": "true",
             "OTEL_EXPORTER_OTLP_ENDPOINT": self.endpoint,
             "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
             "OTEL_METRICS_EXPORTER": "none",

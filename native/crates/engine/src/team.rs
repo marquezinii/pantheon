@@ -82,7 +82,7 @@ impl Team {
         }
         let snapshot = self.lock().clone();
         if let Err(err) = crate::store::save_session(&snapshot) {
-            eprintln!("omnigent: não foi possível salvar a sessão: {err:#}");
+            eprintln!("pantheon: não foi possível salvar a sessão: {err:#}");
         }
     }
 

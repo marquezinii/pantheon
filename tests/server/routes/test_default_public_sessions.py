@@ -26,29 +26,29 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import sharing_settings
-from omnigent.server.app import create_app
-from omnigent.server.auth import (
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import sharing_settings
+from pantheon.server.app import create_app
+from pantheon.server.auth import (
     LEVEL_READ,
     RESERVED_USER_PUBLIC,
     SharingMode,
     UnifiedAuthProvider,
 )
-from omnigent.server.managed_hosts import parse_sandbox_config
-from omnigent.server.routes._sessions.helpers import _grant_default_public
-from omnigent.server.sharing_settings import (
+from pantheon.server.managed_hosts import parse_sandbox_config
+from pantheon.server.routes._sessions.helpers import _grant_default_public
+from pantheon.server.sharing_settings import (
     DefaultPublicSessions,
     new_session_starts_public,
     read_default_public_sessions_override,
     write_default_public_sessions_override,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.server.helpers import (
     FakeSandboxLauncher,
     build_agent_bundle,
@@ -63,10 +63,10 @@ _USER = "alice@public-default.test"
 @pytest.fixture(autouse=True)
 def _isolate_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Isolate the file-backed overrides per test and clear the env default."""
-    monkeypatch.setenv("OMNIGENT_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
-    monkeypatch.delenv("OMNIGENT_DEFAULT_PUBLIC_SESSIONS", raising=False)
-    monkeypatch.delenv("OMNIGENT_SHARING_MODE", raising=False)
-    monkeypatch.delenv("OMNIGENT_PUBLIC_SHARING", raising=False)
+    monkeypatch.setenv("PANTHEON_ADMIN_CREDENTIALS_PATH", str(tmp_path / "admin-credentials"))
+    monkeypatch.delenv("PANTHEON_DEFAULT_PUBLIC_SESSIONS", raising=False)
+    monkeypatch.delenv("PANTHEON_SHARING_MODE", raising=False)
+    monkeypatch.delenv("PANTHEON_PUBLIC_SHARING", raising=False)
     sharing_settings._cache = {}
 
 
@@ -91,7 +91,7 @@ def _build_app(
             {
                 "provider": "modal",
                 "server_url": "https://managed-test.example.com",
-                "modal": {"image": "docker.io/test/omnigent-host:latest"},
+                "modal": {"image": "docker.io/test/pantheon-host:latest"},
             }
         )
     app = create_app(
@@ -163,7 +163,7 @@ def test_wiring_defaults_off_and_editable(db_uri: str, tmp_path: Path) -> None:
 def test_wiring_env_then_file_override(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("OMNIGENT_DEFAULT_PUBLIC_SESSIONS", "sandbox")
+    monkeypatch.setenv("PANTHEON_DEFAULT_PUBLIC_SESSIONS", "sandbox")
     app, _ = _build_app(db_uri, tmp_path)
     assert app.state.default_public_sessions() is DefaultPublicSessions.SANDBOX
     write_default_public_sessions_override(DefaultPublicSessions.ALL)
@@ -430,7 +430,7 @@ def test_invalid_override_file_fails_closed(
 ) -> None:
     """Garbage in the override file resolves to ``off`` even when the env default is
     permissive; only a missing file falls back to the env default."""
-    monkeypatch.setenv("OMNIGENT_DEFAULT_PUBLIC_SESSIONS", "all")
+    monkeypatch.setenv("PANTHEON_DEFAULT_PUBLIC_SESSIONS", "all")
     app, _ = _build_app(db_uri, tmp_path)
     assert app.state.default_public_sessions() is DefaultPublicSessions.ALL
     sharing_settings.resolve_default_public_sessions_path().parent.mkdir(
@@ -468,7 +468,7 @@ async def test_managed_create_follows_policy(
     while a local session on the same server stays private."""
     install_fake_modal_launcher(monkeypatch, FakeSandboxLauncher())
     # Keep the background launch from outliving the test.
-    monkeypatch.setattr("omnigent.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 0.1)
+    monkeypatch.setattr("pantheon.server.managed_hosts.MANAGED_HOST_ONLINE_TIMEOUT_S", 0.1)
     write_default_public_sessions_override(DefaultPublicSessions(policy))
     app, perms = _build_app(db_uri, tmp_path, managed=True)
     alice = client_factory(app, _USER)

@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from omnigent.native.failure_telemetry import (
+from pantheon.native.failure_telemetry import (
     exception_code_origin,
     failure_log_attributes,
     normalize_failure_context,

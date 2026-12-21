@@ -8,7 +8,7 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from omnigent.harnesses.opencode_native.client import (
+from pantheon.harnesses.opencode_native.client import (
     OpenCodeClient,
     OpenCodeClientError,
     OpenCodeEvent,
@@ -30,7 +30,7 @@ def _client(handler: Handler, **kwargs: object) -> OpenCodeClient:
 _SESSION = {
     "id": "ses_1",
     "projectID": "prj_1",
-    "title": "omnigent:conv_1",
+    "title": "pantheon:conv_1",
     "model": {"id": "big-pickle", "providerID": "opencode"},
     "location": {"directory": "/repo"},
     "cost": 0,
@@ -68,21 +68,21 @@ async def test_create_session_posts_v2_body() -> None:
 
     client = _client(handler)
     session = await client.create_session(
-        title="omnigent:conv_1",
+        title="pantheon:conv_1",
         directory="/repo",
         permissions=[{"action": "*", "resource": "*", "effect": "ask"}],
-        metadata={"omnigent_conversation": "conv_1"},
+        metadata={"pantheon_conversation": "conv_1"},
     )
     assert (seen["method"], seen["path"]) == ("POST", "/api/session")
     assert seen["body"] == {
-        "title": "omnigent:conv_1",
+        "title": "pantheon:conv_1",
         "location": {"directory": "/repo"},
         "permissions": [{"action": "*", "resource": "*", "effect": "ask"}],
-        "metadata": {"omnigent_conversation": "conv_1"},
+        "metadata": {"pantheon_conversation": "conv_1"},
     }
     assert session == OpenCodeSession(
         id="ses_1",
-        title="omnigent:conv_1",
+        title="pantheon:conv_1",
         parent_id=None,
         directory="/repo",
         model={"id": "big-pickle", "providerID": "opencode"},

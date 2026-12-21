@@ -18,42 +18,42 @@ import pytest_asyncio
 import sqlalchemy as sa
 from fastapi import FastAPI
 
-from omnigent.db.db_models import (
+from pantheon.db.db_models import (
     SqlPreference,
     SqlProject,
     SqlProjectShare,
     SqlUser,
     current_workspace_id,
 )
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities import Project
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.factory import runtime as runtime_module
-from omnigent.factory.beta import kinds
-from omnigent.factory.beta.kinds import DocKind
-from omnigent.factory.beta.store import SqlAlchemyBetaFactoryStore
-from omnigent.factory.identity_store import SqlAlchemyProjectIdentityStore
-from omnigent.factory.project_settings import SqlAlchemyFactorySettingsStore
-from omnigent.factory.runtime import FactoryRuntime
-from omnigent.factory.seen import seen_key
-from omnigent.factory.share_provider import SqlProjectShareProvider
-from omnigent.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_OWNER, RESERVED_USER_LOCAL, UnifiedAuthProvider
-from omnigent.server.feature_flags import (
+from pantheon.db.utils import get_or_create_engine
+from pantheon.entities import Project
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.factory import runtime as runtime_module
+from pantheon.factory.beta import kinds
+from pantheon.factory.beta.kinds import DocKind
+from pantheon.factory.beta.store import SqlAlchemyBetaFactoryStore
+from pantheon.factory.identity_store import SqlAlchemyProjectIdentityStore
+from pantheon.factory.project_settings import SqlAlchemyFactorySettingsStore
+from pantheon.factory.runtime import FactoryRuntime
+from pantheon.factory.seen import seen_key
+from pantheon.factory.share_provider import SqlProjectShareProvider
+from pantheon.factory.ticket_store import EventActor, SqlAlchemyProjectTicketStore
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_OWNER, RESERVED_USER_LOCAL, UnifiedAuthProvider
+from pantheon.server.feature_flags import (
     Feature,
     FeatureFlags,
     resolve_feature_flags,
 )
-from omnigent.server.permissions import session_owner_id
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.project_store.access import LEVEL_MANAGE, DefaultProjectAccessProvider
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.server.permissions import session_owner_id
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.project_store.access import LEVEL_MANAGE, DefaultProjectAccessProvider
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
 from tests._helpers.statements import recorded_statements
 from tests.factory.conftest import TEST_KEY
 
@@ -72,7 +72,7 @@ def _app(db_uri: str, tmp_path: Path, features: str, **overrides: Any) -> FastAP
         artifact_store=artifacts,
         agent_cache=AgentCache(artifact_store=artifacts, cache_dir=tmp_path / "cache"),
         project_store=overrides.pop("project_store", None) or SqlAlchemyProjectStore(db_uri),
-        feature_flags=resolve_feature_flags({"OMNIGENT_FEATURES": features}),
+        feature_flags=resolve_feature_flags({"PANTHEON_FEATURES": features}),
         project_access_provider=overrides.pop("project_access_provider", None)
         or SqlProjectShareProvider(db_uri),
         **overrides,
@@ -391,7 +391,7 @@ async def test_factory_project_deletion_requires_explicit_ticket_cleanup(
     assert before.pop("project_shares") == 0
     assert all(before.values())
     if namespace == "release-off":
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": ""})
 
     before = _factory_rows(db_uri, project_id)
     response = await client.delete(f"/v1/projects/{project_id}")
@@ -412,7 +412,7 @@ async def test_factory_project_deletion_requires_explicit_ticket_cleanup(
     with recorded_statements(engines=[get_or_create_engine(db_uri)]) as deletion_statements:
         response = await client.delete(f"/v1/projects/{project_id}")
     assert not any("beta_factory" in statement for statement in deletion_statements)
-    with pytest.raises(OmnigentError) as missing:
+    with pytest.raises(PantheonError) as missing:
         app.state.factory.identities.create_identity(
             project_id, actor_user_id=None, name="After deletion"
         )
@@ -559,7 +559,7 @@ class _PilotOnlyFlags(FeatureFlags):
 async def test_the_server_starts_and_stops_beta_retention_with_the_flag(
     runtime_init: None, db_uri: str, tmp_path: Path, features: str
 ) -> None:
-    from omnigent.server import session_hooks
+    from pantheon.server import session_hooks
 
     app = _app(
         db_uri,
@@ -589,9 +589,9 @@ async def test_retention_asks_the_gate_before_each_run(
     db_uri: str, beta_doc_kind: str, opens_later: bool, owned: bool | None
 ) -> None:
     # Real retention must gate every pass and retire managers before their bindings vanish.
-    from omnigent.db.beta_factory_models import SqlBetaFactoryDoc, SqlBetaFactoryEvent
-    from omnigent.factory.beta.slack_manager import manager_configuration
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+    from pantheon.db.beta_factory_models import SqlBetaFactoryDoc, SqlBetaFactoryEvent
+    from pantheon.factory.beta.slack_manager import manager_configuration
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 
     expired, orphan = uuid.uuid4().hex, uuid.uuid4().hex
     # Only purge can remove the live project's expired document; sweep owns the orphan.
@@ -713,9 +713,9 @@ async def test_retention_asks_the_gate_before_each_run(
 async def test_owned_sweep_resumes_after_foreign_pages(
     db_uri: str, beta_doc_kind: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.factory.background import ProjectOwnership
-    from omnigent.factory.beta import store as beta_store
-    from omnigent.factory.beta.workers import PROJECT_PAGES_PER_PASS, run_sweep
+    from pantheon.factory.background import ProjectOwnership
+    from pantheon.factory.beta import store as beta_store
+    from pantheon.factory.beta.workers import PROJECT_PAGES_PER_PASS, run_sweep
     from tests.factory._beta_helpers import FakeClock
 
     clock = FakeClock()
@@ -792,7 +792,7 @@ async def test_a_manager_cant_delete_a_factory_project_its_owner_can(
             assert refused.status_code == 404
             assert all(_factory_rows(db_uri, project_id).values())
             cleanup_path = f"/v1/projects/{project_id}/tickets:delete-all"
-            from omnigent.runner.identity import (
+            from pantheon.runner.identity import (
                 ORCHESTRATION_SOURCE_HEADER,
                 RUNNER_TUNNEL_TOKEN_HEADER,
             )
@@ -810,8 +810,8 @@ async def test_a_manager_cant_delete_a_factory_project_its_owner_can(
                 app.state.factory.settings.update(
                     project_id, actor_user_id=OWNER, changes={"enabled": False}
                 )
-                app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
-            from omnigent.server.auth import SharingMode
+                app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": ""})
+            from pantheon.server.auth import SharingMode
 
             for mode in (SharingMode.OFF, SharingMode.READ_ONLY):
                 app.state.factory_sharing_mode = lambda mode=mode: mode
@@ -825,13 +825,13 @@ async def test_a_manager_cant_delete_a_factory_project_its_owner_can(
             assert app.state.factory.project(project_id).config["factory"]["enabled"] is (
                 not disabled
             )
-            from omnigent.factory import share_provider
+            from pantheon.factory import share_provider
 
             monkeypatch.setattr(share_provider, "DELETE_BATCH", 2)
             partial = await client.delete(f"/v1/projects/{project_id}", headers=owner)
             assert partial.status_code == 409
             assert _factory_rows(db_uri, project_id)["project_identities"] == 0
-            with pytest.raises(OmnigentError) as ordinary_settings:
+            with pytest.raises(PantheonError) as ordinary_settings:
                 app.state.factory.settings.update(
                     project_id, actor_user_id=OWNER, changes={"enabled": False}
                 )
@@ -864,13 +864,13 @@ async def test_role_continuations_detach_only_deleted_identities(
     command: str,
     identity_state: str,
 ) -> None:
-    from omnigent.factory.role_launch import (
+    from pantheon.factory.role_launch import (
         ROLE_CONTINUATION_SOURCE_LABEL_KEY,
         role_requires_approval,
     )
-    from omnigent.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
-    from omnigent.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
-    from omnigent.stores.conversation_store import (
+    from pantheon.runner.identity import RUNNER_TUNNEL_TOKEN_HEADER, token_bound_runner_id
+    from pantheon.server.routes._sessions.common import _TURN_LEVEL_CAP_LABEL
+    from pantheon.stores.conversation_store import (
         PROJECT_IDENTITY_LABEL_KEY,
         PROJECT_IDENTITY_PENDING_LABEL_KEY,
         ROLE_APPROVAL_REQUIRED_LABEL_KEY,
@@ -911,7 +911,7 @@ async def test_role_continuations_detach_only_deleted_identities(
         if command == "native":
             store.set_conversation_project(source_id, None)
     elif identity_state == "globally_disabled":
-        app.state.feature_flags = resolve_feature_flags({"OMNIGENT_FEATURES": ""})
+        app.state.feature_flags = resolve_feature_flags({"PANTHEON_FEATURES": ""})
     elif identity_state == "stale":
         assert identities.set_active_session(project_id, identity.id, winner, expected=source_id)
     elif identity_state == "pending":
@@ -987,7 +987,7 @@ async def test_role_continuations_detach_only_deleted_identities(
 async def test_ticket_cleanup_and_delete_work_without_decrypting(
     client_for: Any, db_uri: str, beta_doc_kind: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.db import envelope
+    from pantheon.db import envelope
     from tests.db.test_envelope import _XorCipher
 
     _app, client = client_for("factory")
@@ -1078,8 +1078,8 @@ async def test_post_delete_failure_keeps_success_and_removes_sql_read_markers(
     caplog: pytest.LogCaptureFixture,
     failure: str,
 ) -> None:
-    from omnigent.server.auth import RESERVED_USER_LOCAL
-    from omnigent.server.routes import projects as routes
+    from pantheon.server.auth import RESERVED_USER_LOCAL
+    from pantheon.server.routes import projects as routes
 
     app, client = client_for("factory")
     project_id = await _create_project(client)
@@ -1166,7 +1166,7 @@ def test_bounded_session_reads_restore_the_default_policy(db_uri: str, owner_sta
                 assert "ORDER BY session_permissions.user_id" in owner_reads[0]
                 assert "LIMIT" in owner_reads[0]
                 if owner_state == "queued-callback":
-                    from omnigent.factory.beta.usage import UsageDelivery
+                    from pantheon.factory.beta.usage import UsageDelivery
 
                     delivery = UsageDelivery()
                     try:

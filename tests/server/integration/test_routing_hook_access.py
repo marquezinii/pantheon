@@ -15,14 +15,14 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import LEVEL_EDIT, LEVEL_READ
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import LEVEL_EDIT, LEVEL_READ
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
 pytestmark = pytest.mark.asyncio
 
@@ -53,7 +53,7 @@ def auth_app(runtime_init: None, db_uri: str, tmp_path: Path) -> FastAPI:
     :param tmp_path: Pytest temp dir for artifacts.
     :returns: The auth-enabled app.
     """
-    from omnigent.server.auth import UnifiedAuthProvider
+    from pantheon.server.auth import UnifiedAuthProvider
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
@@ -139,7 +139,7 @@ async def test_the_route_turn_relay_keeps_the_rationale_off_info(
     """
     The rationale paraphrases the user's prompt, so it stays off INFO.
 
-    ``omnigent.server.smart_routing`` states that invariant at each of its own
+    ``pantheon.server.smart_routing`` states that invariant at each of its own
     three log sites and demotes the rationale to DEBUG; this relay logged it at
     INFO, putting a paraphrase of the prompt into any deployment running at the
     default level. The non-prompt fields stay at INFO.
@@ -147,7 +147,7 @@ async def test_the_route_turn_relay_keeps_the_rationale_off_info(
     import logging
 
     session_id = _session_with_grants(db_uri)
-    logger_name = "omnigent.server.routes.sessions"
+    logger_name = "pantheon.server.routes.sessions"
 
     with caplog.at_level(logging.INFO, logger=logger_name):
         resp = await auth_client.post(

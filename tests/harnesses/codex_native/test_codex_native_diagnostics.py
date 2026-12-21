@@ -11,12 +11,12 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from omnigent.debug_logging import record_to_row
-from omnigent.harnesses.codex_native.diagnostics import collect_codex_startup_diagnostics
-from omnigent.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR, RedactingLogFormatter
+from pantheon.debug_logging import record_to_row
+from pantheon.harnesses.codex_native.diagnostics import collect_codex_startup_diagnostics
+from pantheon.process_logging import HARNESS_STDERR_ENABLED_ENV_VAR, RedactingLogFormatter
 
 if TYPE_CHECKING:
-    from omnigent.harnesses.codex_native.app_server import CodexNativeAppServer
+    from pantheon.harnesses.codex_native.app_server import CodexNativeAppServer
 
 _RECORD = "2026-09-21T12:00:00.000Z ERROR "
 
@@ -268,7 +268,7 @@ def test_whitespace_credentials_are_redacted_in_text_and_serialized_rows(
 
     tail = snapshot["stderr_tail"]
     record = logging.LogRecord(
-        "omnigent.runner", logging.ERROR, __file__, 1, "startup failed: %s", (tail,), None
+        "pantheon.runner", logging.ERROR, __file__, 1, "startup failed: %s", (tail,), None
     )
     record.exc_text = f"ValueError: {tail}"
     record.attributes = snapshot
@@ -314,7 +314,7 @@ def test_carriage_returns_become_newlines_in_local_and_structured_logs(
     expected = "prefix\ncontinuation"
     assert snapshot["stderr_tail"] == expected
     record = logging.LogRecord(
-        "omnigent.runner", logging.ERROR, __file__, 1, "%s", (snapshot["stderr_tail"],), None
+        "pantheon.runner", logging.ERROR, __file__, 1, "%s", (snapshot["stderr_tail"],), None
     )
     record.attributes = snapshot
     assert RedactingLogFormatter(fmt="%(message)s", use_colors=False).format(record) == expected

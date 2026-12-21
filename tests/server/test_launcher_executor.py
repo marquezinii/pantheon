@@ -10,8 +10,8 @@ import time
 
 import pytest
 
-from omnigent.server import launcher_executor
-from omnigent.server.launcher_executor import MAX_LAUNCHER_WORKERS, run_launcher_call
+from pantheon.server import launcher_executor
+from pantheon.server.launcher_executor import MAX_LAUNCHER_WORKERS, run_launcher_call
 
 _WORK: contextvars.ContextVar[str | None] = contextvars.ContextVar("test_workspace", default=None)
 

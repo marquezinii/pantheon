@@ -1,4 +1,4 @@
-"""Verify real CLIs consume Omnigent's gateway attribution configuration.
+"""Verify real CLIs consume Pantheon's gateway attribution configuration.
 
 Generate configuration for a genuine gateway URL, then change only the network
 destination to a local recorder backed by the existing mock model server.
@@ -21,24 +21,24 @@ import httpx
 import pytest
 import tomlkit
 
-from omnigent.harnesses.claude_native.main import (
+from pantheon.harnesses.claude_native.main import (
     _provider_config_for_native_claude,
     build_native_claude_terminal_env,
 )
-from omnigent.harnesses.codex_native.app_server import prepare_codex_provider_config
-from omnigent.harnesses.opencode_native.provider import (
+from pantheon.harnesses.codex_native.app_server import prepare_codex_provider_config
+from pantheon.harnesses.opencode_native.provider import (
     OpenCodeGatewayResolution,
     build_opencode_config,
     write_opencode_provider_config,
 )
-from omnigent.harnesses.pi_native.credentials import PiProviderConfig
-from omnigent.inner.claude_sdk_executor import _resolve_gateway_env
-from omnigent.inner.codex_executor import (
+from pantheon.harnesses.pi_native.credentials import PiProviderConfig
+from pantheon.inner.claude_sdk_executor import _resolve_gateway_env
+from pantheon.inner.codex_executor import (
     _databricks_codex_config_overrides,
 )
-from omnigent.inner.pi_executor import _build_models_json
-from omnigent.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
-from omnigent.onboarding.provider_config import load_providers
+from pantheon.inner.pi_executor import _build_models_json
+from pantheon.onboarding.ambient import CLAUDE_CODE_MANAGED_SETTINGS_PATHS
+from pantheon.onboarding.provider_config import load_providers
 from tests.e2e.conftest import set_fallback_mock_llm
 
 _ORIGIN = "https://workspace.ai-gateway.cloud.databricks.com"
@@ -154,12 +154,12 @@ def test_gateway_headers_reach_real_cli_requests(
     destination, requests = recording_gateway
     state_path = tmp_path / "ug-state.json"
     state_path.write_text(json.dumps({"workspaces": {_ORIGIN: {"workspace": _ORIGIN}}}))
-    monkeypatch.setattr("omnigent.onboarding.ucode_state._STATE_PATH", state_path)
+    monkeypatch.setattr("pantheon.onboarding.ucode_state._STATE_PATH", state_path)
     monkeypatch.delenv("ANTHROPIC_CUSTOM_HEADERS", raising=False)
     # CI workflows opt into request tags, which would add a third generated header.
-    monkeypatch.delenv("OMNIGENT_CI_PIPELINE", raising=False)
-    monkeypatch.delenv("OMNIGENT_CI_CONTEXT", raising=False)
-    monkeypatch.setenv("OMNIGENT_CLIENT_SURFACE", client_surface)
+    monkeypatch.delenv("PANTHEON_CI_PIPELINE", raising=False)
+    monkeypatch.delenv("PANTHEON_CI_CONTEXT", raising=False)
+    monkeypatch.setenv("PANTHEON_CLIENT_SURFACE", client_surface)
     env = {
         "PATH": os.environ["PATH"],
         "HOME": str(tmp_path),
@@ -172,7 +172,7 @@ def test_gateway_headers_reach_real_cli_requests(
         "PI_TELEMETRY": "0",
         "OPENCODE_DISABLE_MODELS_FETCH": "true",
         "OPENCODE_DISABLE_AUTOUPDATE": "true",
-        "OMNIGENT_CLIENT_SURFACE": client_surface,
+        "PANTHEON_CLIENT_SURFACE": client_surface,
     }
     if coding_cli == "codex":
         codex_home = Path(env["CODEX_HOME"])
@@ -228,7 +228,7 @@ def test_gateway_headers_reach_real_cli_requests(
             policy_path.write_text(policy.as_string())
             executable = command[0]
         else:
-            config["model_providers"]["omnigent_databricks"]["base_url"] = destination
+            config["model_providers"]["pantheon_databricks"]["base_url"] = destination
             path.write_text(tomlkit.dumps(config))
         args = []
         for override in overrides:
@@ -261,7 +261,7 @@ def test_gateway_headers_reach_real_cli_requests(
                 base_url_override=_ORIGIN,
                 auth_command_override="printf synthetic-key",
             )
-            api_key_helper = gateway_env.pop("OMNIGENT_CLAUDE_API_KEY_HELPER")
+            api_key_helper = gateway_env.pop("PANTHEON_CLAUDE_API_KEY_HELPER")
             env.update(gateway_env)
         env["ANTHROPIC_BASE_URL"] = destination.removesuffix("/v1")
         args = [
@@ -280,7 +280,7 @@ def test_gateway_headers_reach_real_cli_requests(
             json.dumps({"apiKeyHelper": api_key_helper}),
         ]
     elif coding_cli == "pi":
-        provider_id = "omnigent" if config_source == "pi-native" else "databricks-openai"
+        provider_id = "pantheon" if config_source == "pi-native" else "databricks-openai"
         models = (
             PiProviderConfig(
                 provider_id=provider_id,
@@ -342,4 +342,4 @@ def test_gateway_headers_reach_real_cli_requests(
     for headers in prompt_requests:
         assert headers[_AGENT_HEADER] == ["claude-code" if coding_cli == "claude" else coding_cli]
         surface = "mobile" if client_surface in ("ios", "android") else client_surface
-        assert headers[_SURFACES_HEADER] == [f"omnigent-{surface}, ug"]
+        assert headers[_SURFACES_HEADER] == [f"pantheon-{surface}, ug"]

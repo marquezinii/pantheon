@@ -45,8 +45,8 @@ produces a new summary.
 The workflow reuses the `LLM_API_KEY` and `GATEWAY_BASE_URL` repository secrets.
 The gateway URL uses the same Anthropic surface as Polly: append `/anthropic`
 unless it already ends in `/anthropic`. Authentication uses a bearer token.
-The model comes from `OMNIGENT_CI_REVIEW_ANTHROPIC_MODEL`, falling back to
-`OMNIGENT_CI_ANTHROPIC_MODEL`. No model identifier or credential is committed.
+The model comes from `PANTHEON_CI_REVIEW_ANTHROPIC_MODEL`, falling back to
+`PANTHEON_CI_ANTHROPIC_MODEL`. No model identifier or credential is committed.
 Requests explicitly enable adaptive thinking with medium reasoning effort;
 the upstream action's default of disabled thinking is rejected by our model.
 
@@ -100,7 +100,7 @@ review; local workflow tests do not establish its detection accuracy.
    marked ready for review. Reopen an already-reviewed PR and confirm OCR skips
    the completed commit. Push a new commit and confirm OCR does not start.
    For a manual run, use
-   `gh workflow run open-code-review.yml --repo omnigent-ai/omnigent -f pr=7878`
+   `gh workflow run open-code-review.yml --repo marquezinii/pantheon -f pr=7878`
    for an open, non-draft PR, or comment `/ocr` on one.
    For comment triggers, confirm the bot adds 👀 after authorization.
 2. Use a PR with changed Python or frontend tests. Open the Actions run and

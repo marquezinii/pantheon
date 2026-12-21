@@ -60,8 +60,8 @@ vi.mock("@/lib/host", async (importOriginal) => {
   const actual = await importOriginal<typeof host>();
   return {
     ...actual,
-    getOmnigentUserSearch: vi.fn(() => undefined),
-    getOmnigentTransformShareLink: vi.fn(() => undefined),
+    getPantheonUserSearch: vi.fn(() => undefined),
+    getPantheonTransformShareLink: vi.fn(() => undefined),
   };
 });
 
@@ -110,8 +110,8 @@ function sessionWith(overrides: Partial<Session>): Session {
     ...overrides,
   } as Session;
 }
-const userSearchMock = vi.mocked(host.getOmnigentUserSearch);
-const transformLinkMock = vi.mocked(host.getOmnigentTransformShareLink);
+const userSearchMock = vi.mocked(host.getPantheonUserSearch);
+const transformLinkMock = vi.mocked(host.getPantheonTransformShareLink);
 
 function createWrapper(
   qc = new QueryClient({
@@ -826,7 +826,7 @@ describe("PermissionsModal", () => {
       });
 
       expect(
-        await screen.findByText("Sharing has been disabled for this Omnigent server."),
+        await screen.findByText("Sharing has been disabled for this Pantheon server."),
       ).toBeInTheDocument();
       // Off short-circuits before the grant-list query and hides all controls.
       expect(listMock).not.toHaveBeenCalled();
@@ -848,7 +848,7 @@ describe("PermissionsModal", () => {
       ).toBeInTheDocument();
       expect(screen.queryByText(/Please be careful when sharing/)).not.toBeInTheDocument();
       expect(
-        screen.queryByText("Sharing has been disabled for this Omnigent server."),
+        screen.queryByText("Sharing has been disabled for this Pantheon server."),
       ).not.toBeInTheDocument();
     });
 
@@ -1815,7 +1815,7 @@ describe("PermissionsModal", () => {
       fireEvent.click(screen.getByRole("button", { name: /open in mobile app/i }));
       expect(await screen.findByTestId("share-qr-code")).toHaveAttribute(
         "data-value",
-        `omnigent://host.example.com:8443/c/conv_abc?${query}`,
+        `pantheon://host.example.com:8443/c/conv_abc?${query}`,
       );
     });
   });
@@ -1975,7 +1975,7 @@ describe("PermissionsModal", () => {
   });
 
   describe("share QR code", () => {
-    // The QR encodes an `omnigent://<host>/c/<id>` deep link (the same scheme
+    // The QR encodes an `pantheon://<host>/c/<id>` deep link (the same scheme
     // the desktop shell's deep-link handler parses — see electron/src/deepLink.js).
     // Pin the host resolution against the standalone origin and the embedded
     // host transform so the encoded value stays correct in both contexts.
@@ -1997,7 +1997,7 @@ describe("PermissionsModal", () => {
       }
     }
 
-    it("encodes the omnigent:// deep link for the session from the server origin", async () => {
+    it("encodes the pantheon:// deep link for the session from the server origin", async () => {
       listMock.mockResolvedValue(grantList([]));
 
       await withLocation("https://app.example.com", async () => {
@@ -2010,12 +2010,12 @@ describe("PermissionsModal", () => {
         expect(screen.queryByTestId("share-qr-code")).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: /open in mobile app/i }));
         const qr = await screen.findByTestId("share-qr-code");
-        expect(qr).toHaveAttribute("data-value", "omnigent://app.example.com/c/conv_abc");
+        expect(qr).toHaveAttribute("data-value", "pantheon://app.example.com/c/conv_abc");
       });
     });
 
     it("includes the port in the host when non-default", async () => {
-      // Mirrors the deep-link convention: `omnigent://localhost:8000/c/<id>`.
+      // Mirrors the deep-link convention: `pantheon://localhost:8000/c/<id>`.
       listMock.mockResolvedValue(grantList([]));
 
       await withLocation("http://localhost:8000", async () => {
@@ -2026,7 +2026,7 @@ describe("PermissionsModal", () => {
         await waitFor(() => expect(listMock).toHaveBeenCalled());
         fireEvent.click(screen.getByRole("button", { name: /open in mobile app/i }));
         const qr = await screen.findByTestId("share-qr-code");
-        expect(qr).toHaveAttribute("data-value", "omnigent://localhost:8000/c/conv_abc");
+        expect(qr).toHaveAttribute("data-value", "pantheon://localhost:8000/c/conv_abc");
       });
     });
 
@@ -2043,7 +2043,7 @@ describe("PermissionsModal", () => {
       await waitFor(() => expect(listMock).toHaveBeenCalled());
       fireEvent.click(screen.getByRole("button", { name: /open in mobile app/i }));
       const qr = await screen.findByTestId("share-qr-code");
-      expect(qr).toHaveAttribute("data-value", "omnigent://host.example.com/c/conv_xyz");
+      expect(qr).toHaveAttribute("data-value", "pantheon://host.example.com/c/conv_xyz");
     });
   });
 
@@ -2282,7 +2282,7 @@ describe("PermissionsModal", () => {
 
     it.each([
       "An automation's owner cannot be granted access to it",
-      "Sharing has been disabled for this Omnigent server",
+      "Sharing has been disabled for this Pantheon server",
     ])("shows the server's refusal: %s", async (message) => {
       listAutomationMock.mockResolvedValue(grantList([]));
       grantShareMock.mockRejectedValue(new Error(message));

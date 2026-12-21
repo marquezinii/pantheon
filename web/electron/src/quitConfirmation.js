@@ -25,10 +25,10 @@ function confirmBeforeQuitEnabled(settings) {
  */
 function quitPromptDetail({ hosts, localServer }) {
   if (hosts > 0 && localServer) {
-    return "Sessions running on this computer will go offline, and the local Omnigent server will stop.";
+    return "Sessions running on this computer will go offline, and the local Pantheon server will stop.";
   }
   if (hosts > 0) return "Sessions running on this computer will go offline.";
-  if (localServer) return "The local Omnigent server will stop.";
+  if (localServer) return "The local Pantheon server will stop.";
   return null;
 }
 
@@ -63,7 +63,7 @@ function createQuitConfirmation({
       saveSettings(settings);
       return true;
     } catch (err) {
-      console.warn("[omnigent] could not save the warn-before-quitting setting:", err);
+      console.warn("[pantheon] could not save the warn-before-quitting setting:", err);
       return false;
     }
   }

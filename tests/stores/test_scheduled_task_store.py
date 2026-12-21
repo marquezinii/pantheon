@@ -22,12 +22,12 @@ import sqlalchemy as sa
 from sqlalchemy import create_engine, make_url
 from sqlalchemy.orm import Session
 
-from omnigent.db.db_models import current_workspace_id, workspace_scope
-from omnigent.entities.scheduled_task import ScheduledTaskPolicy
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.scheduled.schedule import next_scheduled_time, timer_rule
-from omnigent.stores.scheduled_task_store import ScheduledTaskStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import (
+from pantheon.db.db_models import current_workspace_id, workspace_scope
+from pantheon.entities.scheduled_task import ScheduledTaskPolicy
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.scheduled.schedule import next_scheduled_time, timer_rule
+from pantheon.stores.scheduled_task_store import ScheduledTaskStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import (
     SqlAlchemyScheduledTaskStore,
     SqlScheduledTask,
 )
@@ -111,7 +111,7 @@ def test_create_returns_scheduled_task_with_all_fields(
         base_branch="HEAD",
         host_id=_uid("host_abc123"),
         project_id=_uid("proj_abc"),
-        delegation_ref="workspaces/1/omnigent-scheduled-tasks/st_1/delegations/owner",
+        delegation_ref="workspaces/1/pantheon-scheduled-tasks/st_1/delegations/owner",
     )
     assert task.id == _uid("st_1")
     assert task.workspace_id == 0
@@ -133,7 +133,7 @@ def test_create_returns_scheduled_task_with_all_fields(
     assert task.execution_target == "connected_host"
     assert task.host_id == _uid("host_abc123")
     assert task.project_id == _uid("proj_abc")
-    assert task.delegation_ref == "workspaces/1/omnigent-scheduled-tasks/st_1/delegations/owner"
+    assert task.delegation_ref == "workspaces/1/pantheon-scheduled-tasks/st_1/delegations/owner"
     stored = store.get(_uid("st_1"))
     assert stored is not None and stored.delegation_ref == task.delegation_ref
     assert task.state == "active"
@@ -248,11 +248,11 @@ def test_first_run_at_is_checked_against_the_saved_schedule(
 ) -> None:
     from datetime import UTC, datetime
 
-    from omnigent.stores.scheduled_task_store import (
+    from pantheon.stores.scheduled_task_store import (
         ScheduledTaskFirstRunMismatchError,
         sqlalchemy_store,
     )
-    from omnigent.tools.builtins.scheduled_tasks import reminder_rrule
+    from pantheon.tools.builtins.scheduled_tasks import reminder_rrule
 
     store.configure_dispatch(True)
     fire_at = 1_800_000_000 + 7200 - (1_800_000_000 + 7200) % 60
@@ -894,9 +894,9 @@ def test_default_timezone_is_per_user_and_ignores_unusable_stored_values(
     from sqlalchemy import LargeBinary, literal, update
     from sqlalchemy.orm import Session
 
-    from omnigent.db.compression import encode
-    from omnigent.db.db_models import SqlPreference
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.db.compression import encode
+    from pantheon.db.db_models import SqlPreference
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     assert store.get_default_timezone(None) is None
     store.set_default_timezone(None, "America/Chicago")
@@ -1363,9 +1363,9 @@ def test_update_mcp_services_replaces_clears_and_keeps(
     assert fetched.mcp_services == ()
 
 
-_ASK_POLICY = ScheduledTaskPolicy("ask", "omnigent.policies.builtins.safety.ask_on_os_tools")
+_ASK_POLICY = ScheduledTaskPolicy("ask", "pantheon.policies.builtins.safety.ask_on_os_tools")
 _BLOCK_POLICY = ScheduledTaskPolicy(
-    "no_deploy", "omnigent.policies.builtins.safety.block_skills", {"blocked": ["deploy"]}
+    "no_deploy", "pantheon.policies.builtins.safety.block_skills", {"blocked": ["deploy"]}
 )
 
 
@@ -1404,7 +1404,7 @@ def test_policies_too_large_for_the_column_are_rejected_on_every_write(
     noise = "".join(random.Random(0).choices("0123456789abcdef", k=24_000))
     too_large = (
         ScheduledTaskPolicy(
-            "big", "omnigent.policies.builtins.cel.cel_policy", {"expression": noise}
+            "big", "pantheon.policies.builtins.cel.cel_policy", {"expression": noise}
         ),
     )
     common = {
@@ -1418,15 +1418,15 @@ def test_policies_too_large_for_the_column_are_rejected_on_every_write(
     # Repeated text fits the column once compressed, and would expand on every read.
     compressible = (
         ScheduledTaskPolicy(
-            "big", "omnigent.policies.builtins.cel.cel_policy", {"expression": "a" * 100_000}
+            "big", "pantheon.policies.builtins.cel.cel_policy", {"expression": "a" * 100_000}
         ),
     )
     store.create(scheduled_task_id=_uid("st_policies_fit"), policies=(_ASK_POLICY,), **common)
     for oversized in (too_large, compressible):
-        with pytest.raises(OmnigentError, match="policies are too large"):
+        with pytest.raises(PantheonError, match="policies are too large"):
             store.create(scheduled_task_id=_uid("st_policies_big"), policies=oversized, **common)
         assert store.get(_uid("st_policies_big")) is None
-        with pytest.raises(OmnigentError, match="policies are too large"):
+        with pytest.raises(PantheonError, match="policies are too large"):
             store.update(_uid("st_policies_fit"), policies=oversized)
     kept = store.get(_uid("st_policies_fit"))
     assert kept is not None
@@ -1449,10 +1449,10 @@ def test_mcp_services_longer_than_the_column_are_rejected_on_every_write(
     }
     created = store.create(scheduled_task_id=_uid("st_mcp_fit"), mcp_services=fits, **common)
     assert created.mcp_services == fits
-    with pytest.raises(OmnigentError, match="Too many MCP services"):
+    with pytest.raises(PantheonError, match="Too many MCP services"):
         store.create(scheduled_task_id=_uid("st_mcp_long"), mcp_services=too_long, **common)
     assert store.get(_uid("st_mcp_long")) is None
-    with pytest.raises(OmnigentError, match="Too many MCP services"):
+    with pytest.raises(PantheonError, match="Too many MCP services"):
         store.update(_uid("st_mcp_fit"), mcp_services=too_long)
     kept = store.get(_uid("st_mcp_fit"))
     assert kept is not None
@@ -1475,7 +1475,7 @@ def test_update_from_a_stale_snapshot_conflicts_on_agent_or_mcp_changes(
     applied = store.update(snapshot.id, expected_schedule=snapshot, **first)
     assert applied is not None
 
-    with pytest.raises(OmnigentError, match="Reload and try again") as raised:
+    with pytest.raises(PantheonError, match="Reload and try again") as raised:
         store.update(snapshot.id, expected_schedule=snapshot, **second)
 
     assert raised.value.code == ErrorCode.CONFLICT
@@ -1500,7 +1500,7 @@ def test_update_from_a_stale_snapshot_conflicts_on_schedule_changes(
     snapshot = _session_task(store, "st_stale_schedule")
     assert store.update(snapshot.id, expected_schedule=snapshot, **change) is not None
 
-    with pytest.raises(OmnigentError, match="Reload and try again") as raised:
+    with pytest.raises(PantheonError, match="Reload and try again") as raised:
         store.update(snapshot.id, expected_schedule=snapshot, name="Renamed")
 
     assert raised.value.code == ErrorCode.CONFLICT
@@ -1518,7 +1518,7 @@ def test_a_stale_snapshot_conflicts_when_the_permission_mode_changed(
     assert store.update(snapshot.id, expected_schedule=snapshot, name="Renamed") is not None
     store.update(snapshot.id, permission_mode=None)
 
-    with pytest.raises(OmnigentError, match="Reload and try again") as raised:
+    with pytest.raises(PantheonError, match="Reload and try again") as raised:
         store.update(
             snapshot.id,
             expected_schedule=snapshot,
@@ -1538,9 +1538,9 @@ def test_update_guard_sees_the_locked_task_and_a_refusal_saves_nothing(
 
     def refuse(locked: Any) -> None:
         seen.append(locked)
-        raise OmnigentError("refused", code=ErrorCode.FORBIDDEN)
+        raise PantheonError("refused", code=ErrorCode.FORBIDDEN)
 
-    with pytest.raises(OmnigentError, match="refused"):
+    with pytest.raises(PantheonError, match="refused"):
         store.update(task.id, name="renamed", workspace="/elsewhere", guard=refuse)
 
     assert [(locked.id, locked.workspace) for locked in seen] == [(task.id, "/repo")]
@@ -1991,8 +1991,8 @@ def test_list_latest_run_status_work_stays_flat_as_run_history_grows(
     """Each task's lookup seeks its newest run on the history index, however many it has."""
     from sqlalchemy import event, insert
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
-    from omnigent.db.enum_codecs import encode_scheduled_task_run_status
+    from pantheon.db.db_models import SqlScheduledTaskRun
+    from pantheon.db.enum_codecs import encode_scheduled_task_run_status
 
     task = _session_task(store, "lst_history")
     # A second task keeps the lookup correlated; MySQL folds a single-id lookup to a constant.
@@ -2280,7 +2280,7 @@ def test_dispatch_insert_failure_rolls_back_schedule(
     from sqlalchemy import event
     from sqlalchemy.exc import IntegrityError, StatementError
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
+    from pantheon.db.db_models import SqlScheduledTaskRun
 
     def insert_duplicate(mapper, connection, run):
         connection.execute(
@@ -2316,7 +2316,7 @@ def test_dispatch_insert_failure_rolls_back_schedule(
 def test_dispatch_pagination_with_equal_times(store: SqlAlchemyScheduledTaskStore) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.db_models import SqlScheduledTask
 
     tasks = []
     for workspace in (31, 32, 33):
@@ -2395,10 +2395,10 @@ def test_an_edit_that_changes_trigger_status_moves_the_next_poll(
     now: int,
     poll_in: int,
 ) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     monkeypatch.setattr(sqlalchemy_store, "now_epoch", lambda: now)
-    trigger_prompt = "This automation watches Slack and starts one Omnigent session per message."
+    trigger_prompt = "This automation watches Slack and starts one Pantheon session per message."
     store.configure_dispatch(True)
     store.configure_trigger_polling(120)
     task = store.create(
@@ -2522,7 +2522,7 @@ def test_pausing_skips_run_now_requests_still_waiting(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
+    from pantheon.db.db_models import SqlScheduledTaskRun
 
     # Each write skips at most two requests per kind, so this backlog takes several.
     monkeypatch.setattr(store, "_cleanup_batch_size", 2)
@@ -2596,7 +2596,7 @@ def test_a_pause_cancels_run_now_requests_that_keep_arriving(
     page_writes: int,
     left_waiting: int,
 ) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     # Each write skips at most two requests per kind, and a pause makes at most three
     # page writes that leave some waiting.
@@ -2640,7 +2640,7 @@ def test_a_pause_cancels_run_now_requests_that_keep_arriving(
     if paused:
         assert store.update(task.id, state="paused").state == "paused"
     else:
-        with pytest.raises(OmnigentError) as refused:
+        with pytest.raises(PantheonError) as refused:
             store.update(task.id, state="paused")
         assert refused.value.code == ErrorCode.CONFLICT
         assert sqlalchemy_store._PAUSE_UNFINISHED in str(refused.value)
@@ -2662,7 +2662,7 @@ def test_a_pause_cancels_run_now_requests_that_keep_arriving(
 def test_a_rejected_pause_leaves_run_now_requests_waiting(
     store: SqlAlchemyScheduledTaskStore, monkeypatch, rejected_by: str, changed: str
 ) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     # Over a page waiting, so a pause past its first try skips them in page writes.
     monkeypatch.setattr(store, "_cleanup_batch_size", 2)
@@ -2684,7 +2684,7 @@ def test_a_rejected_pause_leaves_run_now_requests_waiting(
 
     def guard(_current: Any) -> None:
         if refusing:
-            raise OmnigentError("The automation changed; retry", code=ErrorCode.CONFLICT)
+            raise PantheonError("The automation changed; retry", code=ErrorCode.CONFLICT)
 
     real_transaction = sqlalchemy_store.run_write_transaction
     page_writes = 0
@@ -2703,7 +2703,7 @@ def test_a_rejected_pause_leaves_run_now_requests_waiting(
     pause = (
         {"expected_schedule": snapshot} if rejected_by == "stale_schedule" else {"guard": guard}
     )
-    with pytest.raises(OmnigentError) as refused:
+    with pytest.raises(PantheonError) as refused:
         store.update(task.id, state="paused", **pause)
     assert refused.value.code == ErrorCode.CONFLICT
     assert store.get(task.id).state == "active"
@@ -2734,7 +2734,7 @@ def test_run_now_requests_for_a_deleted_task_never_start(
 def test_run_now_request_follows_a_target_change_before_its_claim(
     store: SqlAlchemyScheduledTaskStore,
 ) -> None:
-    from omnigent.server.scheduled.schedule import sandbox_host_id
+    from pantheon.server.scheduled.schedule import sandbox_host_id
 
     task = _due_task(store)
     now = task.created_at + 10
@@ -2751,8 +2751,8 @@ def test_run_now_request_follows_a_target_change_before_its_claim(
 
 @pytest.mark.parametrize("phase", ["request", "claim", "retry"])
 def test_manual_requests_stay_bound_to_the_authorized_session(store, phase) -> None:
-    from omnigent.errors import OmnigentError
-    from omnigent.server.scheduled.schedule import manual_trigger_key, retry_trigger_key
+    from pantheon.errors import PantheonError
+    from pantheon.server.scheduled.schedule import manual_trigger_key, retry_trigger_key
 
     task = store.update(
         _due_task(store).id, session_mode="continue", session_id=_uid("authorized")
@@ -2763,7 +2763,7 @@ def test_manual_requests_stay_bound_to_the_authorized_session(store, phase) -> N
         key = retry_trigger_key(key)
     if phase == "request":
         store.update(task.id, session_id=_uid("changed"))
-        with pytest.raises(OmnigentError, match="target changed"):
+        with pytest.raises(PantheonError, match="target changed"):
             store.request_manual_run(task, now=now, trigger_key=key, host_id=task.host_id)
         assert store.list_pending_runs() == []
         return
@@ -2864,7 +2864,7 @@ def _assert_seeks(plan: str, index: str, *terms: str) -> None:
 def test_a_failed_startup_is_retried_until_its_retries_run_out(
     store: SqlAlchemyScheduledTaskStore, sandbox_session_mode: str | None
 ) -> None:
-    from omnigent.server.scheduled.schedule import continued_sandbox_host_id, sandbox_host_id
+    from pantheon.server.scheduled.schedule import continued_sandbox_host_id, sandbox_host_id
 
     task = store.update(_due_task(store).id, max_retries=2)
     if sandbox_session_mode is not None:
@@ -2948,8 +2948,8 @@ def test_a_failed_startup_is_retried_unless_something_rules_it_out(
 def test_a_rate_limited_startup_is_deferred_with_backoff_until_its_deadline(
     store: SqlAlchemyScheduledTaskStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from omnigent.server.scheduled.schedule import deferred_start_delay_s
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.server.scheduled.schedule import deferred_start_delay_s
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     # At the top of its jitter each deferred start waits its full step.
     monkeypatch.setattr(
@@ -3197,7 +3197,7 @@ def test_a_late_retry_failure_is_judged_by_its_occurrence_not_its_own_date(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.db_models import SqlScheduledTask
 
     task = store.update(_due_task(store).id, max_retries=2)
     first_at = task.next_run_at
@@ -3291,7 +3291,7 @@ def test_a_retry_that_never_started_leaves_its_failure_as_the_latest_run(
 def test_retry_bookkeeping_seeks_the_runs_it_needs_and_no_others(
     store: SqlAlchemyScheduledTaskStore,
 ) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import _LATEST_RUN_CLASSES
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import _LATEST_RUN_CLASSES
 
     task = store.update(_due_task(store).id, max_retries=1)
 
@@ -3660,7 +3660,7 @@ def test_a_queued_occurrence_waits_for_a_run_that_started_after_the_scheduler_lo
 def test_a_queued_occurrence_waits_while_only_stale_runs_are_in_the_way(
     store: SqlAlchemyScheduledTaskStore,
 ) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
 
     task = store.update(_due_task(store).id, overlap_mode="queue")
     queued = store.queue_overlapping_occurrence(
@@ -3704,7 +3704,7 @@ def test_unfinished_runs_are_those_starting_running_or_requested(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
+    from pantheon.db.db_models import SqlScheduledTaskRun
 
     task = store.update(_due_task(store).id, max_retries=1)
     assert not store.has_unfinished_run(task.id, running_since=0)
@@ -3754,7 +3754,7 @@ def test_unfinished_runs_are_those_starting_running_or_requested(
 def test_the_unfinished_run_lookup_fails_stale_runs_it_cannot_read_past(
     store: SqlAlchemyScheduledTaskStore, recent: bool
 ) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
 
     task = _due_task(store)
     for index in range(_RUNNING_RUN_READ_LIMIT - 1):
@@ -3784,7 +3784,7 @@ def test_the_unfinished_run_lookup_fails_stale_runs_it_cannot_read_past(
 def test_an_occurrence_is_not_skipped_while_only_stale_runs_are_in_the_way(
     store: SqlAlchemyScheduledTaskStore,
 ) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import _RUNNING_RUN_READ_LIMIT
 
     task = store.update(_due_task(store).id, overlap_mode="skip")
     for index in range(_RUNNING_RUN_READ_LIMIT):
@@ -3840,7 +3840,7 @@ def test_schedule_edits_and_run_now_metadata(store: SqlAlchemyScheduledTaskStore
 
 @pytest.mark.parametrize("dispatch_enabled", [False, True])
 def test_metadata_update_does_not_calculate_null_cursor(store, monkeypatch, dispatch_enabled):
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     task = _due_task(store)
     # A paused task has no next occurrence; neither metadata nor prompt edits
@@ -3861,7 +3861,7 @@ def test_metadata_update_does_not_calculate_null_cursor(store, monkeypatch, disp
 def test_duplicate_occurrence_advances_cursor_without_another_run(store):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.db_models import SqlScheduledTask
 
     task = _due_task(store)
     now = task.next_run_at
@@ -3903,7 +3903,7 @@ def test_legacy_schedule_initialization_does_not_overwrite_edit(
 ) -> None:
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.db_models import SqlScheduledTask
 
     task = _due_task(store)
     with store._session_immediate("test_legacy_task") as session:
@@ -4003,9 +4003,9 @@ def test_delete_racing_claim_preserves_any_claim_that_won(
 def test_cursor_reset_commits_bounded_pages_and_can_resume(store, monkeypatch):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
-    from omnigent.db.enum_codecs import encode_scheduled_task_state
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.db.db_models import SqlScheduledTask
+    from pantheon.db.enum_codecs import encode_scheduled_task_state
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     monkeypatch.setattr(store, "_cleanup_batch_size", 2)
     tasks = []
@@ -4111,7 +4111,7 @@ def test_deleted_task_purge_pages_are_bounded_and_leave_other_claims_free(store,
 
 def test_deleted_task_purge_skips_a_task_another_replica_is_purging(store, db_uri):
     if make_url(db_uri).get_backend_name() not in ("postgresql", "mysql"):
-        pytest.skip("row locks need PostgreSQL or MySQL (OMNIGENT_TEST_DB_URI)")
+        pytest.skip("row locks need PostgreSQL or MySQL (PANTHEON_TEST_DB_URI)")
     page = store._deleted_task_purge_batch_size
     deleted = _due_task(store, "held")
     for index in range(page + 5):
@@ -4201,9 +4201,9 @@ def test_dispatch_support_rejects_d1(store, monkeypatch):
 def test_deleted_running_claim_expires_without_a_read(store, monkeypatch, fired_at_present):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
-    from omnigent.server.scheduled.run_reconciler import STALE_RUN_MAX_AGE_SECONDS
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.db.db_models import SqlScheduledTaskRun
+    from pantheon.server.scheduled.run_reconciler import STALE_RUN_MAX_AGE_SECONDS
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     task = _due_task(store)
     scheduled = task.next_run_at
@@ -4400,7 +4400,7 @@ def test_final_claim_completes_schedule_and_schedule_edits_reopen_it(store):
 def test_final_claim_of_recorded_occurrence_still_completes_schedule(store):
     from sqlalchemy import update
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.db_models import SqlScheduledTask
 
     task = _due_task(store, "recorded_final")
     now = task.next_run_at
@@ -4424,7 +4424,7 @@ def test_final_claim_of_recorded_occurrence_still_completes_schedule(store):
 
 
 def test_schedule_completion_does_not_overwrite_edits_or_other_workspace(store, monkeypatch):
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     store.configure_dispatch(False)
     created = store.create(
@@ -4548,7 +4548,7 @@ def test_adopt_session_records_only_an_unchanged_continue_task_without_one(
     # An edit in the same second as the snapshot is still caught, for every
     # setting the session was created with and keeps. The clock is frozen so
     # updated_at cannot tell the edit apart.
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     monkeypatch.setattr(sqlalchemy_store, "now_epoch", lambda: 1_800_000_000)
     for name, value in (
@@ -4629,8 +4629,8 @@ def test_inbox_failures_latest_run_and_session_dedup(store, state, latest_status
 
 
 def test_inbox_failures_pages_examined_tasks_and_scopes_owner_workspace_generation(store):
-    from omnigent.db.account_authority import account_authority_scope
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.account_authority import account_authority_scope
+    from pantheon.db.db_models import SqlScheduledTask
 
     tasks = [_session_task(store, f"inbox-page-{i}") for i in range(4)]
     for task in tasks:
@@ -4734,7 +4734,7 @@ def test_inbox_query_plans_use_bounded_task_and_run_indexes(store, task_count):
 def test_inbox_failures_reuse_batched_newest_runs_for_skipped_retries(
     store: SqlAlchemyScheduledTaskStore,
 ) -> None:
-    from omnigent.stores.scheduled_task_store.sqlalchemy_store import _LATEST_RUN_CLASSES
+    from pantheon.stores.scheduled_task_store.sqlalchemy_store import _LATEST_RUN_CLASSES
 
     tasks = [
         store.update(_due_task(store, f"inbox-retry-{index}").id, max_retries=1)
@@ -4789,7 +4789,7 @@ def test_inbox_mysql_deep_page_seeks_to_cursor(store):
 
     from sqlalchemy import event, insert
 
-    from omnigent.db.db_models import SqlScheduledTask
+    from pantheon.db.db_models import SqlScheduledTask
 
     if store._engine.dialect.name != "mysql":
         pytest.skip("MySQL execution-plan regression")
@@ -4848,7 +4848,7 @@ def test_a_schedule_anchor_keeps_count_from_the_anchor(
     days_later: int,
     expected: tuple[int | None, str],
 ) -> None:
-    from omnigent.stores.scheduled_task_store import sqlalchemy_store
+    from pantheon.stores.scheduled_task_store import sqlalchemy_store
 
     store.configure_dispatch(True)
     anchor = int(datetime(2026, 11, 18, 12, tzinfo=UTC).timestamp())
@@ -5121,9 +5121,9 @@ def test_list_failed_runs_seeks_the_task_status_index(
 ) -> None:
     from sqlalchemy import event, update
 
-    from omnigent.db.db_models import SqlScheduledTaskRun
-    from omnigent.db.enum_codecs import SCHEDULED_TASK_RUN_TRIGGER_KIND
-    from omnigent.db.utils import get_or_create_engine
+    from pantheon.db.db_models import SqlScheduledTaskRun
+    from pantheon.db.enum_codecs import SCHEDULED_TASK_RUN_TRIGGER_KIND
+    from pantheon.db.utils import get_or_create_engine
 
     task_id = _uid("st_failed")
     store.create(

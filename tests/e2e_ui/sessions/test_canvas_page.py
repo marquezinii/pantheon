@@ -218,7 +218,7 @@ def test_canvas_page_remembers_a_dragged_card_across_reloads(
     # Both grid slots are saved as soon as the list is complete.
     read_layout = (
         "() => { const key = Object.keys(localStorage)"
-        ".find(k => k.startsWith('omnigent:canvas-layout:')); "
+        ".find(k => k.startsWith('pantheon:canvas-layout:')); "
         "return key ? JSON.parse(localStorage.getItem(key)) : null; }"
     )
     page.wait_for_function(

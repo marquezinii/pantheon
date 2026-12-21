@@ -29,8 +29,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.claude_native.bridge import prepare_bridge_dir, record_hook_event
-from omnigent.harnesses.claude_native.forwarder import forward_claude_transcript_to_session
+from pantheon.harnesses.claude_native.bridge import prepare_bridge_dir, record_hook_event
+from pantheon.harnesses.claude_native.forwarder import forward_claude_transcript_to_session
 from tests._helpers.native_session import create_native_session
 
 _ITEMS = 40

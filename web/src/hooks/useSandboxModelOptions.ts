@@ -2,7 +2,7 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { useSavedSandboxSessionCatalog } from "@/hooks/useSandboxSessionCatalog";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonServerIdentity } from "@/lib/host";
 import { authenticatedFetch, getCurrentUserId } from "@/lib/identity";
 import type { NativeModelOption, SandboxStatus } from "@/lib/types";
 
@@ -34,7 +34,7 @@ export function sandboxModelOptionsKey(
     provider,
     harness,
     agentId,
-    getOmnigentServerIdentity(),
+    getPantheonServerIdentity(),
   ] as const;
 }
 

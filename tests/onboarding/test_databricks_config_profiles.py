@@ -1,4 +1,4 @@
-"""Tests for profile listing and fallback resolution in ``omnigent.onboarding.databricks_config``.
+"""Tests for profile listing and fallback resolution in ``pantheon.onboarding.databricks_config``.
 
 Complements ``test_databricks_config.py`` (host lookup, URL normalization) with
 ``list_databricks_profiles``, unreadable-config fallbacks, the bundled-profile
@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.onboarding import databricks_config
-from omnigent.onboarding.databricks_config import (
+from pantheon.onboarding import databricks_config
+from pantheon.onboarding.databricks_config import (
     databricks_sdk_installed,
     get_workspace_url_for_profile,
     list_databricks_profiles,
@@ -29,9 +29,9 @@ def cfg_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def _stub_bundled_profiles(monkeypatch: pytest.MonkeyPatch, *specs: object) -> None:
-    stub = types.ModuleType("omnigent.onboarding.internal_beta")
+    stub = types.ModuleType("pantheon.onboarding.internal_beta")
     stub.DEFAULT_PROFILES = specs  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "omnigent.onboarding.internal_beta", stub)
+    monkeypatch.setitem(sys.modules, "pantheon.onboarding.internal_beta", stub)
 
 
 def _spec(name: str, host: object) -> types.SimpleNamespace:
@@ -109,7 +109,7 @@ def test_workspace_url_is_none_when_bundled_catalog_is_absent(
     cfg_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # ``None`` in sys.modules makes the import raise, like the OSS build.
-    monkeypatch.setitem(sys.modules, "omnigent.onboarding.internal_beta", None)
+    monkeypatch.setitem(sys.modules, "pantheon.onboarding.internal_beta", None)
 
     assert get_workspace_url_for_profile("oss") is None
 

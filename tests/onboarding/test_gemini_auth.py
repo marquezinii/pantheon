@@ -1,4 +1,4 @@
-"""Tests for :mod:`omnigent.onboarding.gemini_auth`.
+"""Tests for :mod:`pantheon.onboarding.gemini_auth`.
 
 Covers both real ``agy`` token formats — macOS ``oauth_creds.json``
 (``access_token`` / ``refresh_token``) and Linux
@@ -18,9 +18,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.onboarding import gemini_auth as ga
-from omnigent.onboarding import harness_install
-from omnigent.onboarding.harness_install import harness_cli_logged_in
+from pantheon.onboarding import gemini_auth as ga
+from pantheon.onboarding import harness_install
+from pantheon.onboarding.harness_install import harness_cli_logged_in
 
 
 def _write(path: Path, payload: object) -> Path:
@@ -192,14 +192,14 @@ def test_keyring_login_detected_via_cli(monkeypatch: pytest.MonkeyPatch) -> None
     assert seen_keys == ["gemini"]
 
 
-def test_omnigent_written_settings_json_is_not_a_login(
+def test_pantheon_written_settings_json_is_not_a_login(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """A settings.json omnigent wrote itself must not read as a login.
+    """A settings.json pantheon wrote itself must not read as a login.
 
     ``ensure_agy_feedback_survey_disabled`` creates
     ``~/.gemini/antigravity-cli/settings.json`` under the real home before agy
-    starts, so its existence proves only that omnigent ran. Treating it as a
+    starts, so its existence proves only that pantheon ran. Treating it as a
     credential would leave the launch gate permanently satisfied for a user who
     never signed in. Only the CLI verdict may decide.
     """

@@ -48,13 +48,13 @@ policy_modules:
 policies:
   session_budget:
     type: function
-    handler: omnigent.policies.builtins.cost.cost_budget
+    handler: pantheon.policies.builtins.cost.cost_budget
     factory_params:
       max_cost_usd: 10.00
       ask_thresholds_usd: [5.00]
   global_rate_limit:
     type: function
-    handler: omnigent.policies.builtins.safety.max_tool_calls_per_session
+    handler: pantheon.policies.builtins.safety.max_tool_calls_per_session
     factory_params:
       limit: 200
 ```
@@ -62,7 +62,7 @@ policies:
 **4. Start the server.**
 
 ```bash
-omnigent server --config server_config.yaml
+pantheon server --config server_config.yaml
 ```
 
 After starting, you can also add or remove policies at runtime through the REST API (see [Admin policy REST API](#admin-policy-rest-api)).
@@ -157,12 +157,12 @@ tools:
 policies:
   limit_tool_calls:
     type: function
-    handler: omnigent.policies.builtins.safety.max_tool_calls_per_session
+    handler: pantheon.policies.builtins.safety.max_tool_calls_per_session
     factory_params:
       limit: 100
   github_access:
     type: function
-    handler: omnigent.policies.builtins.github.github_policy
+    handler: pantheon.policies.builtins.github.github_policy
     factory_params:
       write_repos:
         - myorg/my-repo
@@ -170,7 +170,7 @@ policies:
         - "feature/*"
   google_policy:
     type: function
-    handler: omnigent.policies.builtins.google.gdrive_policy
+    handler: pantheon.policies.builtins.google.gdrive_policy
     factory_params:
       read_all: true
       allow_create: true
@@ -191,7 +191,7 @@ Each policy entry has:
 ```yaml
 approve_file_ops:
   type: function
-  handler: omnigent.policies.builtins.safety.ask_on_os_tools
+  handler: pantheon.policies.builtins.safety.ask_on_os_tools
 ```
 
 **Factory** (with parameters -- called once at build time to produce the evaluator):
@@ -199,7 +199,7 @@ approve_file_ops:
 ```yaml
 rate_limit:
   type: function
-  handler: omnigent.policies.builtins.safety.max_tool_calls_per_session
+  handler: pantheon.policies.builtins.safety.max_tool_calls_per_session
   factory_params:
     limit: 50
 ```
@@ -211,7 +211,7 @@ form, so the block above is the same as:
 rate_limit:
   type: function
   function:
-    path: omnigent.policies.builtins.safety.max_tool_calls_per_session
+    path: pantheon.policies.builtins.safety.max_tool_calls_per_session
     arguments:
       limit: 50
 ```
@@ -249,7 +249,7 @@ Limits the total number of tool calls in a session. DENYs after the limit is rea
 ```yaml
 rate_limit:
   type: function
-  handler: omnigent.policies.builtins.safety.max_tool_calls_per_session
+  handler: pantheon.policies.builtins.safety.max_tool_calls_per_session
   factory_params:
     limit: 50
 ```
@@ -261,7 +261,7 @@ Requires user approval before any `sys_os_read`, `sys_os_write`, `sys_os_edit`, 
 ```yaml
 approve_file_ops:
   type: function
-  handler: omnigent.policies.builtins.safety.ask_on_os_tools
+  handler: pantheon.policies.builtins.safety.ask_on_os_tools
 ```
 
 #### `block_skills`
@@ -275,7 +275,7 @@ Prevents the agent from loading specific skills.
 ```yaml
 no_deploy_skill:
   type: function
-  handler: omnigent.policies.builtins.safety.block_skills
+  handler: pantheon.policies.builtins.safety.block_skills
   factory_params:
     blocked: [deploy, rollback]
 ```
@@ -295,16 +295,16 @@ Forces a specific sandbox configuration on agent start.
 `env_passthrough` is the escape hatch for an agent that authenticates from an
 environment variable. Agent CLIs are spawned with a **deny-by-default**
 environment: the shared base (`HOME`, `PATH`, proxy/TLS, locale, `TMPDIR`, the
-Omnigent session marker) plus the harness's own variable family, and nothing
+Pantheon session marker) plus the harness's own variable family, and nothing
 else. A host secret belonging to some other provider is not inherited.
 
 That means an ambient key which used to reach the CLI implicitly now has to be
 declared. Two cases worth knowing:
 
 - **A generic ACP agent** (`type: acp`) gets no vendor family at all, because
-  Omnigent cannot know which vendor an arbitrary agent belongs to. Gemini via
+  Pantheon cannot know which vendor an arbitrary agent belongs to. Gemini via
   ACP needs `env_passthrough: ["GEMINI_API_KEY"]`.
-- **Goose** owns `GOOSE_*` only. Goose configured through Omnigent's
+- **Goose** owns `GOOSE_*` only. Goose configured through Pantheon's
   provider/gateway routing is unaffected, but a goose set up against an ambient
   provider key (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...) needs that name
   declared here.
@@ -351,7 +351,7 @@ Gates a session on cumulative LLM spend, at the **request** phase (before the LL
 ```yaml
 budget:
   type: function
-  handler: omnigent.policies.builtins.cost.cost_budget
+  handler: pantheon.policies.builtins.cost.cost_budget
   factory_params:
     max_cost_usd: 5.00
     ask_thresholds_usd: [1.00, 3.00]
@@ -372,7 +372,7 @@ Same ASK / downgrade-gate behavior as `cost_budget`, but the budget is the **ses
 # server_config.yaml -- a per-user daily cap applied to every session
 daily_budget:
   type: function
-  handler: omnigent.policies.builtins.cost.user_daily_cost_budget
+  handler: pantheon.policies.builtins.cost.user_daily_cost_budget
   factory_params:
     max_cost_usd: 25.00
     ask_thresholds_usd: [10.00, 20.00]
@@ -405,7 +405,7 @@ quoting. Ordinary single-quoted or escaped literal delimiters remain arguments.
 ```yaml
 github_access:
   type: function
-  handler: omnigent.policies.builtins.github.github_policy
+  handler: pantheon.policies.builtins.github.github_policy
   factory_params:
     write_repos:
       - myorg/frontend
@@ -499,7 +499,7 @@ Shell wrappers and chained commands use the shared POSIX shell parser with conse
 ```yaml
 gitlab_access:
   type: function
-  handler: omnigent.policies.builtins.gitlab.gitlab_policy
+  handler: pantheon.policies.builtins.gitlab.gitlab_policy
   factory_params:
     hosts:
       - gitlab.example.com
@@ -571,7 +571,7 @@ Denies every tool that is not listed, so an MCP server or a tool added later sta
 | `sessions` | `sys_session_create`, `sys_session_message`, `sys_session_get_info`, `sys_session_get_history` and `sys_session_list` |
 | `workflow` | The session's journal (`sys_journal_read` and the three `sys_journal_write_*` tools), `sys_workflow_load` and `sys_workflow_request_input`: what a session running a saved workflow calls to record its steps. Not saving or listing workflows |
 
-A name in `tools` is matched against the whole tool name as the harness reports it, with `*` and `?` as wildcards: `mcp__github__*` allows every tool of an MCP server named `github`, and `*__gmail_search` allows that tool on any server. Omnigent's own tools match with or without their `mcp__omnigent__` prefix. An unknown group is refused when the policy is saved.
+A name in `tools` is matched against the whole tool name as the harness reports it, with `*` and `?` as wildcards: `mcp__github__*` allows every tool of an MCP server named `github`, and `*__gmail_search` allows that tool on any server. Pantheon's own tools match with or without their `mcp__pantheon__` prefix. An unknown group is refused when the policy is saved.
 
 Listing a tool only lets it be called. Policies that look at a call's arguments still apply, so pair the `slack` group with `slack_policy` and the `sessions` group with `contain_session`. The policy limits tool calls: a session that may run a shell can still do there whatever its owner's credentials on that machine allow.
 
@@ -583,7 +583,7 @@ Listing a tool only lets it be called. Policies that look at a call's arguments 
 ```yaml
 only_these_tools:
   type: function
-  handler: omnigent.policies.builtins.tool_allowlist.allow_only_tools
+  handler: pantheon.policies.builtins.tool_allowlist.allow_only_tools
   factory_params:
     groups: [agent, files_and_shell]
     tools: ["mcp__github__*"]
@@ -674,7 +674,7 @@ llm:
 policies:
   deny_trivial_opus:
     type: function
-    handler: omnigent.policies.builtins.routing.deny_trivial_to_expensive_model
+    handler: pantheon.policies.builtins.routing.deny_trivial_to_expensive_model
     factory_params:
       expensive_models:
         - databricks-claude-opus-4-6
@@ -689,7 +689,7 @@ policies:
 A policy function receives an event dict and returns a response dict (or `None` to abstain).
 
 ```python
-from omnigent.policies.schema import PolicyEvent, PolicyResponse
+from pantheon.policies.schema import PolicyEvent, PolicyResponse
 
 def my_policy(event: PolicyEvent) -> PolicyResponse | None:
     if event["type"] != "tool_call":
@@ -718,7 +718,7 @@ behavior on callers that supply `None`. `None` does not assert successful
 completion. For example:
 
 ```python
-from omnigent.policies.schema import PolicyEvent, PolicyResponse
+from pantheon.policies.schema import PolicyEvent, PolicyResponse
 
 def count_responses(event: PolicyEvent) -> PolicyResponse | None:
     if event["type"] != "response":
@@ -854,7 +854,7 @@ curl -X POST http://localhost:6767/v1/policies \
   -d '{
     "name": "global_rate_limit",
     "type": "python",
-    "handler": "omnigent.policies.builtins.safety.max_tool_calls_per_session",
+    "handler": "pantheon.policies.builtins.safety.max_tool_calls_per_session",
     "factory_params": {"limit": 200}
   }'
 ```

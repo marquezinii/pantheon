@@ -11,7 +11,7 @@ from unittest.mock import patch
 import pytest
 from filelock import FileLock
 
-from omnigent.runner.session_prs import PullRequestRef, SessionPrRegistry, SessionPullRequest
+from pantheon.runner.session_prs import PullRequestRef, SessionPrRegistry, SessionPullRequest
 from tests.budgets import budget
 
 GITHUB = "https://github.com/example/repo/pull/1"
@@ -142,7 +142,7 @@ def test_migration_retries_after_interrupted_legacy_replace(tmp_path: Path, refe
             raise OSError("interrupted")
         replace(src, dst)
 
-    with patch("omnigent.runner.session_prs.os.replace", side_effect=interrupted):
+    with patch("pantheon.runner.session_prs.os.replace", side_effect=interrupted):
         with pytest.raises(OSError, match="interrupted"):
             store.list()
     assert store.path.with_suffix(".providers.json").exists()
@@ -176,7 +176,7 @@ def test_concurrent_writers_preserve_both_providers(
 ) -> None:
     # Allow serialized durable writes to finish even on a busy CI filesystem.
     monkeypatch.setattr(
-        "omnigent.runner.session_prs.FileLock",
+        "pantheon.runner.session_prs.FileLock",
         lambda path, **_kwargs: FileLock(path, timeout=budget(10)),
     )
 
@@ -211,7 +211,7 @@ def test_foreign_removal_stays_removed_and_can_be_reattached(
                 raise OSError("interrupted")
             replace(src, dst)
 
-        with patch("omnigent.runner.session_prs.os.replace", side_effect=interrupted):
+        with patch("pantheon.runner.session_prs.os.replace", side_effect=interrupted):
             with pytest.raises(OSError, match="interrupted"):
                 store.remove(FOREIGN)
     else:

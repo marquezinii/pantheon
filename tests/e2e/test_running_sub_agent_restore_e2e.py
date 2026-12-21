@@ -66,7 +66,7 @@ _SLOW_SETUP_SITECUSTOMIZE = textwrap.dedent(
                 scope.get("type") == "http"
                 and scope.get("method") == "POST"
                 and path == "/v1/sessions"
-                and "omnigent.runner.app" in sys.modules
+                and "pantheon.runner.app" in sys.modules
             ):
                 import asyncio
                 import json
@@ -135,13 +135,13 @@ def test_sub_agent_turn_running_when_parent_setup_finishes_runs_once(
     mock = isolated_mock_llm_server_url
     config = tmp_path / "config"
     write_model_config(config, mock, "claude-sonnet-4-20250514", "gpt-4o")
-    allowed = {"PATH", "LANG", "TMPDIR", "OMNIGENT_HARNESS_TMP_PARENT"}
+    allowed = {"PATH", "LANG", "TMPDIR", "PANTHEON_HARNESS_TMP_PARENT"}
     base_env = {k: v for k, v in os.environ.items() if k in allowed}
     env = {
-        "OMNIGENT_DISABLE_CATALOG_LOOKUP": "1",
-        "OMNIGENT_NO_UPDATE_CHECK": "1",
-        "OMNIGENT_AUTH_PROVIDER": "header",
-        "OMNIGENT_LOCAL_SINGLE_USER": "1",
+        "PANTHEON_DISABLE_CATALOG_LOOKUP": "1",
+        "PANTHEON_NO_UPDATE_CHECK": "1",
+        "PANTHEON_AUTH_PROVIDER": "header",
+        "PANTHEON_LOCAL_SINGLE_USER": "1",
     }
     stub = tmp_path / "slow-runner-setup"
     stub.mkdir()
@@ -157,14 +157,14 @@ def test_sub_agent_turn_running_when_parent_setup_finishes_runs_once(
     with server_runner(
         tmp_path / "stack",
         server_cwd=_REPO,
-        server_env={**env, "OMNIGENT_CONFIG_HOME": str(config)},
+        server_env={**env, "PANTHEON_CONFIG_HOME": str(config)},
         base_env=base_env,
     ) as stack:
         stack.start_host(
             env={
                 **env,
                 "PYTHONPATH": str(stub),
-                "OMNIGENT_RUNNER_ENV_PASSTHROUGH": "E2E_RUNNER_SETUP_S,E2E_RUNNER_SETUP_LOG",
+                "PANTHEON_RUNNER_ENV_PASSTHROUGH": "E2E_RUNNER_SETUP_S,E2E_RUNNER_SETUP_LOG",
                 "E2E_RUNNER_SETUP_S": f"{_LEAD_SETUP_S},{_CHILD_SETUP_S}",
                 "E2E_RUNNER_SETUP_LOG": str(setup_log),
             },

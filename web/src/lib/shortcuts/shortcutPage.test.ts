@@ -181,8 +181,8 @@ describe("shortcutPageGroups", () => {
 
   it("adds desktop menu rows only when the shell hands commands to the page", () => {
     const desktop = { ...BROWSER_TAB, native: true, electron: true, desktopCommands: true };
-    expect(labelsIn(BROWSER_TAB, "General")).not.toContain("Quit Omnigent");
-    expect(labelsIn(desktop, "General")).toContain("Quit Omnigent");
+    expect(labelsIn(BROWSER_TAB, "General")).not.toContain("Quit Pantheon");
+    expect(labelsIn(desktop, "General")).toContain("Quit Pantheon");
     expect(labelsIn(desktop, "View")).toContain("Reopen the last closed tab");
     expect(labelsIn(desktop, "View")).not.toContain("Reload the browser tab");
     expect(labelsIn({ ...desktop, browser: true }, "View")).toEqual(

@@ -31,7 +31,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import bundle_files, post_session_bundle
 from tests.e2e.conftest import (
@@ -94,11 +94,11 @@ async def _recorded_to_thread(func, /, *args, **kwargs):
 
 asyncio.to_thread = _recorded_to_thread
 
-import omnigent
+import pantheon
 
-print(f"omnigent imports from: {omnigent.__file__}", flush=True)
+print(f"pantheon imports from: {pantheon.__file__}", flush=True)
 
-from omnigent.cli import main
+from pantheon.cli import main
 
 main()
 """
@@ -118,7 +118,7 @@ def _hops(path: Path, since: float) -> list[dict[str, Any]]:
 
 
 def _session_reads(hop: dict[str, Any]) -> int:
-    return sum("FROM omnigent_conversation_metadata" in sql for sql in hop["statements"])
+    return sum("FROM pantheon_conversation_metadata" in sql for sql in hop["statements"])
 
 
 def test_relayed_turn_recovery_bookkeeping_reads_the_session_once_per_hop(

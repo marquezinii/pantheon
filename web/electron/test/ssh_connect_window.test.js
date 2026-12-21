@@ -8,7 +8,7 @@ const path = require("node:path");
 const { JSDOM } = require("jsdom");
 const { createSshConnectFlow } = require("../src/ssh_connect_window");
 
-const SERVER = "https://example.cloud.databricks.com/omnigent";
+const SERVER = "https://example.cloud.databricks.com/pantheon";
 
 function harness() {
   const world = { windows: [], connects: [], ipc: new EventEmitter() };
@@ -46,7 +46,7 @@ function harness() {
     ipcMain: { on: (channel, fn) => world.ipc.on(channel, fn) },
     pagePath: "/bundle/ssh-connect/index.html",
     preloadPath: "/bundle/src/ssh_connect_preload.js",
-    commandLines: (url, destination) => [`ssh ${destination} omnigent login '${url}'`],
+    commandLines: (url, destination) => [`ssh ${destination} pantheon login '${url}'`],
     startConnect: (serverUrl, destination, hooks) => {
       const connect = { serverUrl, destination, hooks, canceled: false };
       connect.cancel = () => {
@@ -76,7 +76,7 @@ describe("createSshConnectFlow", () => {
       {
         serverUrl: SERVER,
         destination: "my-ec2",
-        commands: [`ssh my-ec2 omnigent login '${SERVER}'`],
+        commands: [`ssh my-ec2 pantheon login '${SERVER}'`],
       },
     ]);
     assert.equal(world.connects.length, 0);
@@ -270,7 +270,7 @@ describe("SSH connect console page", () => {
     events.Init({
       serverUrl: SERVER,
       destination: "<b>my-ec2</b>",
-      commands: ["ssh my-ec2 omnigent login 'x'", "ssh my-ec2 omnigent host"],
+      commands: ["ssh my-ec2 pantheon login 'x'", "ssh my-ec2 pantheon host"],
     });
     assert.equal(document.getElementById("destination").textContent, "<b>my-ec2</b>");
     assert.equal(document.querySelectorAll("#commands div").length, 2);

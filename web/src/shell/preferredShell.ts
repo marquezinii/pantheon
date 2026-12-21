@@ -5,7 +5,7 @@
 // localStorage key for the last shell type launched. App-global (not
 // per-session): the user's preferred shell rarely varies by conversation, and
 // the "+" menu renders in two strip spots that must agree on the current pick.
-export const PREFERRED_SHELL_KEY = "omnigent:preferred-shell";
+export const PREFERRED_SHELL_KEY = "pantheon:preferred-shell";
 
 /** The remembered shell type, or null if unset / storage unavailable. */
 export function readPreferredShell(): string | null {

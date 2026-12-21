@@ -661,13 +661,13 @@ async function inElectronShell(
   bridge: Record<string, unknown> = {},
 ) {
   const w = window as unknown as Record<string, unknown>;
-  const previous = w.omnigentDesktop;
-  w.omnigentDesktop = { kind: "electron", ...bridge };
+  const previous = w.pantheonDesktop;
+  w.pantheonDesktop = { kind: "electron", ...bridge };
   try {
     await body();
   } finally {
-    if (previous === undefined) delete w.omnigentDesktop;
-    else w.omnigentDesktop = previous;
+    if (previous === undefined) delete w.pantheonDesktop;
+    else w.pantheonDesktop = previous;
   }
 }
 

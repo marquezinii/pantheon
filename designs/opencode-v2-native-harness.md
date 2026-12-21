@@ -7,7 +7,7 @@
 
 Make the `opencode-native` harness work against OpenCode 2.0.x and drop
 support for 1.17/1.18. The harness keeps its current capability row (policies,
-elicitation, Omnigent MCP relay, cost, resume/fork, compaction, reasoning,
+elicitation, Pantheon MCP relay, cost, resume/fork, compaction, reasoning,
 images, model override) and gains live streaming of text, reasoning, and tool
 output, which v2 emits and v1 did not.
 
@@ -26,9 +26,9 @@ approval, a question form, a model switch, `/compact`, resume, and fork.
 
 ## Background
 
-Omnigent's `opencode-native` is a native-server harness: the runner spawns a
+Pantheon's `opencode-native` is a native-server harness: the runner spawns a
 per-conversation `opencode serve`, an SSE forwarder mirrors OpenCode events into
-the Omnigent session, a typed HTTP client injects web turns, and a tmux pane
+the Pantheon session, a typed HTTP client injects web turns, and a tmux pane
 runs the OpenCode TUI attached to the same server. It is gated to
 `>=1.17.7,<1.19.0` and installs `opencode-ai@~1.18.0`.
 
@@ -63,7 +63,7 @@ the docs at `https://opencode.ai/v2/docs/build/{sdk,client,plugins}`, and npm.
 - `client.py`: `OPENCODE_MIN_VERSION = "2.0.18"`,
   `OPENCODE_MAX_VERSION_EXCLUSIVE = "2.1.0"` (the validated release through its
   patch line; widen after validating a newer minor). `parse_opencode_version` accepts
-  `opencode v2.0.18`. `OMNIGENT_OPENCODE_SKIP_VERSION_CHECK` stays.
+  `opencode v2.0.18`. `PANTHEON_OPENCODE_SKIP_VERSION_CHECK` stays.
 - Install spec (`onboarding/harness_install.py`, `deploy/docker/
   install-harness-cli.sh`): `@opencode/cli@~2.0.18`, binary `opencode`, login
   step `opencode auth login`. Both packages link the same global `opencode`
@@ -82,9 +82,9 @@ the docs at `https://opencode.ai/v2/docs/build/{sdk,client,plugins}`, and npm.
 - TUI leg: tmux runs `opencode --server <url> --session <ses_id> <workspace>`
   with the password in the environment. `build_tui_attach_command` and the
   `attach` argv are removed.
-- One `opencode serve` per Omnigent conversation, as today. OpenCode 2.x scopes
+- One `opencode serve` per Pantheon conversation, as today. OpenCode 2.x scopes
   plugins, MCP servers, instructions (`AGENTS.md`) and the process environment
-  to the server, and Omnigent binds the policy plugin (`OMNIGENT_SESSION_ID`),
+  to the server, and Pantheon binds the policy plugin (`PANTHEON_SESSION_ID`),
   the tool relay and the agent's instructions per conversation; the per-session
   data dir also keeps the fork snapshot and cleanup simple. A shared server
   (session-to-conversation lookup in the plugin, a union of every agent's MCP
@@ -98,7 +98,7 @@ surface the forwarder tests fake. Every response is unwrapped from `data`.
 
 | Method | v2 call |
 |---|---|
-| `create_session(title, directory, permissions, model?)` | `POST /api/session {title, location:{directory}, permissions, metadata:{omnigent_conversation}}` |
+| `create_session(title, directory, permissions, model?)` | `POST /api/session {title, location:{directory}, permissions, metadata:{pantheon_conversation}}` |
 | `get_session`, `list_messages(cursor)`, `get_context` | `GET /api/session/{id}`, `/message` (paginated), `/context` |
 | `prompt(text, files, delivery="steer", message_id?)` | `POST /api/session/{id}/prompt {id, text, files:[{uri, name}], delivery}` |
 | `seed_context(text, description)` | `POST …/synthetic {text, description, resume:false}` |
@@ -134,7 +134,7 @@ The part-snapshot handler table is replaced. Per-session state: current
 assistant message id, per-ordinal text and reasoning buffers, tool-call id map,
 running cost/tokens, last seen model.
 
-| v2 event | Omnigent output |
+| v2 event | Pantheon output |
 |---|---|
 | `session.status {busy}`, `session.execution.started` | `external_session_status running` (response id = assistant message id from `session.step.started`) |
 | `session.step.started {agent, model}` | begin turn; record model; `external_model_change` if changed |
@@ -169,7 +169,7 @@ running cost/tokens, last seen model.
 ### 4. Config, plugin, policies, credentials
 
 - `provider.py` emits v2 `opencode.json`:
-  - `providers.<id>` for the Omnigent or Databricks gateway using v2's native
+  - `providers.<id>` for the Pantheon or Databricks gateway using v2's native
     `@opencode/ai/providers/openai-compatible` package with
     `settings.{baseURL, apiKey, provider}`; `model` as `provider/model`.
   - `permissions: [{action:"*", resource:"*", effect:"ask"}]` always, so every
@@ -178,14 +178,14 @@ running cost/tokens, last seen model.
     passed as `Session.permissions` on `POST /api/session`, which merge last.
     `--auto`, `--standalone`, `--continue`, `--server` and `--session` are
     stripped from TUI pass-through args.
-  - `mcp.servers.omnigent` for the relay (`type:"local"`, same `serve-mcp`
+  - `mcp.servers.pantheon` for the relay (`type:"local"`, same `serve-mcp`
     argv, `codemode:false` so relay tools keep their names and are individually
     gated), plus `spec.mcp_servers` entries (`local`/`remote`, Databricks bearer
     header where applicable). Merged user MCP servers get `codemode:false`
     too. OpenCode's `opencode_list_mcp_resources` / `opencode_read_mcp_resource`
     builtins still reach any server and cannot be disabled by config, so
     `ask_on_os_tools` gates them as OS tools.
-  - `plugins: ["<bridge>/omnigent-policy"]`: v2 silently drops a plugin
+  - `plugins: ["<bridge>/pantheon-policy"]`: v2 silently drops a plugin
     given as a file path, so each plugin is a directory with `package.json`
     (`"type": "module"`) and `server.js`. A bare-path plugin cannot import
     `@opencode/plugin`; it exports a plain `{id, setup}` default, which is
@@ -195,10 +195,10 @@ running cost/tokens, last seen model.
   - Merge of the user's global config keeps `providers`/`plugins`/`model`,
     reading both v1 and v2 key names.
 - Policy plugin (`bridge.py` generator) rewritten to
-  `Plugin.define({id:"omnigent-policy", setup(ctx)})`:
+  `Plugin.define({id:"pantheon-policy", setup(ctx)})`:
   `ctx.session.hook("prompt")` → `PHASE_REQUEST` (throw on DENY);
   `ctx.tool.hook("execute.after")` → `PHASE_TOOL_RESULT` (rewrite output on
-  DENY). Same `OMNIGENT_POLICY_URL/SESSION_ID/HEADERS/RELAY_FILE` env contract;
+  DENY). Same `PANTHEON_POLICY_URL/SESSION_ID/HEADERS/RELAY_FILE` env contract;
   fail-open on transport error; launch-snapshot token expiry remains a known
   limit.
 - `permissions.py` parses only v2 `Permission.Request {id, sessionID, action,
@@ -217,7 +217,7 @@ running cost/tokens, last seen model.
 ### 5. Session commands, import, docs, testing, rollout
 
 - Resume: same-host via `GET /api/session/{id}` against the per-session DB.
-  Lost session: create fresh and seed the Omnigent transcript with
+  Lost session: create fresh and seed the Pantheon transcript with
   `prompt {resume:false}`.
 - Fork: same-harness, same-workspace fork copies the source `opencode.db`
   into the new bridge dir with SQLite's online backup, clears
@@ -241,7 +241,7 @@ running cost/tokens, last seen model.
   `GET /api/session/{id}/message`, parsing the v2 `content[]` model. The live
   store is never opened read-write: OpenCode 2.x resumes suspended sessions at
   startup, so serving it directly could re-run a user's in-flight turn.
-- Docs: user guide at `docs/opencode-native.md`, mirrored on the omnigent.ai
+- Docs: user guide at `docs/opencode-native.md`, mirrored on the pantheon.invalid
   configuration page (supported 2.0.x, `@opencode/cli`, optional
   `opencode auth login`, YAML example); fix the stale e2e docstring citing a
   vendored 1.17.7 OpenAPI. The PR's `## Changelog` section notes the v1 drop,

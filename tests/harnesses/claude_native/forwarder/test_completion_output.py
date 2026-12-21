@@ -9,12 +9,12 @@ from unittest.mock import Mock
 import httpx
 import pytest
 
-from omnigent.entities import ConversationItem, MessageData, PagedList
-from omnigent.harnesses.claude_native import bridge, forwarder
-from omnigent.server.routes._sessions.orchestration import (
+from pantheon.entities import ConversationItem, MessageData, PagedList
+from pantheon.harnesses.claude_native import bridge, forwarder
+from pantheon.server.routes._sessions.orchestration import (
     _enrich_terminal_status_with_subagent_output,
 )
-from omnigent.stores.conversation_store import ConversationStore
+from pantheon.stores.conversation_store import ConversationStore
 
 
 @pytest.mark.asyncio

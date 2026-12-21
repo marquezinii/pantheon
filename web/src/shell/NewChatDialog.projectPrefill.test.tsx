@@ -71,7 +71,7 @@ vi.mock("@/lib/sandboxProfilesApi", async (importOriginal) => ({
   fetchSandboxProfiles: vi.fn(),
 }));
 
-const RECENT_KEY = "omnigent:recent-workspaces";
+const RECENT_KEY = "pantheon:recent-workspaces";
 const RECENT_WORKSPACE = "/Users/corey/universe/src/foo";
 const REPO = "/Users/corey/projects/alpha";
 
@@ -470,7 +470,7 @@ describe("NewChatLandingScreen project prefill", () => {
     // The configured agent is only resolvable through discovery's pinning
     // (a session-derived row, absent from the plain catalog); a stored
     // last-agent-id must not displace it.
-    localStorage.setItem("omnigent:last-agent-id", "ag_hello");
+    localStorage.setItem("pantheon:last-agent-id", "ag_hello");
     vi.mocked(useAvailableAgents).mockReturnValue({
       data: [
         agent(),
@@ -507,7 +507,7 @@ describe("NewChatLandingScreen project prefill", () => {
     // The configured agent resolves nowhere (catalog, scan, and pinned lookup
     // all missed it). The composer must say so and block submit — not fall
     // back to last-agent-id or the picker's first row.
-    localStorage.setItem("omnigent:last-agent-id", "ag_hello");
+    localStorage.setItem("pantheon:last-agent-id", "ag_hello");
     setProjectConfig({ host_id: "host_1", workspace: REPO, agent_id: "ag_gone" });
     renderLanding();
 
@@ -906,7 +906,7 @@ describe("NewChatLandingScreen project prefill", () => {
   // around it: an invalid stored id must behave as "no default", and an
   // async-arriving config must not clobber a pick the user already committed.
   const CLAUDE_AGENT_ID = "ag_claude";
-  const HARNESS_OPTIONS_KEY = "omnigent:last-mode-by-harness";
+  const HARNESS_OPTIONS_KEY = "pantheon:last-mode-by-harness";
 
   function setClaudeAgentAndModels(): void {
     vi.mocked(useAvailableAgents).mockReturnValue({
@@ -1488,7 +1488,7 @@ describe("NewChatLandingScreen project prefill", () => {
   ])(
     "falls back to $name when the last start's agent no longer exists",
     async ({ config, name, sentAgentId }) => {
-      localStorage.setItem("omnigent:last-agent-id", "ag_other");
+      localStorage.setItem("pantheon:last-agent-id", "ag_other");
       writeProjectLaunchDefaults("proj_alpha", { agentId: "ag_gone", pickedHarness: null }, config);
       setProjectConfig(config);
       renderLanding();
@@ -1590,7 +1590,7 @@ describe("NewChatLandingScreen project prefill", () => {
 // worktree. Precedence: a project's explicit `use_worktree` (true OR false)
 // wins; an unset project falls through to this global default. These cases pin
 // the full global × project matrix.
-const ALWAYS_WORKTREE_KEY = "omnigent:always-use-worktree";
+const ALWAYS_WORKTREE_KEY = "pantheon:always-use-worktree";
 
 describe("NewChatLandingScreen global always-use-worktree default", () => {
   // The compact header exposes the visible branch/request label separately

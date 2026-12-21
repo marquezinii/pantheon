@@ -63,22 +63,22 @@ def sandbox_rig(
         **{
             key: value
             for key, value in os.environ.items()
-            if not key.startswith(("OMNIGENT_RUNNER_", "OMNIGENT_HOST_"))
+            if not key.startswith(("PANTHEON_RUNNER_", "PANTHEON_HOST_"))
         },
         "PYTHONPATH": str(_REPO_ROOT),
-        "OMNIGENT_CONFIG_HOME": str(root / "config"),
-        "OMNIGENT_CONFIG": "",
-        "OMNIGENT_BUILTIN_AGENT_DIRS": str(agent_yaml),
-        "OMNIGENT_DATA_DIR": str(root / "data"),
-        "OMNIGENT_SKIP_ONBOARD": "1",
-        "OMNIGENT_LOCAL_SINGLE_USER": "1",
-        "OMNIGENT_INTERNAL_WS_ORIGIN": "",
+        "PANTHEON_CONFIG_HOME": str(root / "config"),
+        "PANTHEON_CONFIG": "",
+        "PANTHEON_BUILTIN_AGENT_DIRS": str(agent_yaml),
+        "PANTHEON_DATA_DIR": str(root / "data"),
+        "PANTHEON_SKIP_ONBOARD": "1",
+        "PANTHEON_LOCAL_SINGLE_USER": "1",
+        "PANTHEON_INTERNAL_WS_ORIGIN": "",
         "OPENAI_BASE_URL": f"{mock_llm_server_url}/v1",
         "OPENAI_API_KEY": "mock-key",
         "ANTHROPIC_API_KEY": "",
     }
-    features = env.get("OMNIGENT_FEATURES", "")
-    env["OMNIGENT_FEATURES"] = ",".join(filter(None, (features, "-automations_v2")))
+    features = env.get("PANTHEON_FEATURES", "")
+    env["PANTHEON_FEATURES"] = ",".join(filter(None, (features, "-automations_v2")))
     set_fallback_mock_llm(mock_llm_server_url, "_policy_llm_", '{"action": "allow", "reason": ""}')
     log_path = root / "server.log"
     with log_path.open("w") as log:

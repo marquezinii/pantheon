@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from "react";
 
-const STORAGE_KEY = "omnigent:pull-request-list-display";
+const STORAGE_KEY = "pantheon:pull-request-list-display";
 
 export type PullRequestListGrouping = "status" | "repository" | "none";
 export type PullRequestListOrder =
@@ -82,7 +82,7 @@ export function writePullRequestListDisplay(display: PullRequestListDisplay): vo
   }
 }
 
-const INCLUDE_SUB_AGENTS_KEY = "omnigent:pull-request-list-include-sub-agents";
+const INCLUDE_SUB_AGENTS_KEY = "pantheon:pull-request-list-include-sub-agents";
 
 /** Whether a session's list shows its sub-agents' pull requests; on until the user turns it off. */
 export function readIncludeSubAgentPullRequests(): boolean {

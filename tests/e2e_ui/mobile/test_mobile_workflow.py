@@ -163,7 +163,7 @@ def test_mobile_kebab_lists_file_surfaces_and_omits_absent_ones(
     and Agents (unconditional — the panel lists at least the main
     agent, badge "1") and Tasks when the server supports journals. It must
     not list Shells. The session's
-    only terminal is the auto-created embedded Omnigent REPL, which is
+    only terminal is the auto-created embedded Pantheon REPL, which is
     plumbing for the Chat/Terminal pill, not inventory — listing it
     read as a phantom "main" terminal on agents that don't run a TUI,
     so ``inventoryTerminals`` excludes it from the kebab/rail.

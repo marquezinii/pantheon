@@ -766,7 +766,7 @@ export function ApprovalCard({
             lead="Always allow commands starting with"
             prefix={agyPermission.alwaysAllowPattern}
             onClick={() => submitPersist("always")}
-            title={`Ask Antigravity to save a rule allowing commands starting with “${agyPermission.alwaysAllowPattern}” for this Omnigent session`}
+            title={`Ask Antigravity to save a rule allowing commands starting with “${agyPermission.alwaysAllowPattern}” for this Pantheon session`}
             data-testid="approval-card-agy-always-allow"
             componentId="approval.approve_always_agy"
           />
@@ -1270,7 +1270,7 @@ export function ApprovalCard({
             )}
             {agyPermission?.alwaysAllowPattern && (
               <span className="text-sm text-muted-foreground">
-                Always allow saves a rule for this Omnigent session. New sessions have separate
+                Always allow saves a rule for this Pantheon session. New sessions have separate
                 rules.
               </span>
             )}

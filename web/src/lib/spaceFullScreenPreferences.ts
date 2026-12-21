@@ -1,7 +1,7 @@
 // Remembers the full-screen mode per space (in every session) and per session's panel. Each list
 // keeps its most recently written entries and drops the least recently written past its limit.
 
-export const SPACE_FULL_SCREEN_STORAGE_KEY = "omnigent:space-full-screen";
+export const SPACE_FULL_SCREEN_STORAGE_KEY = "pantheon:space-full-screen";
 export const MAX_REMEMBERED_SPACES = 200;
 export const MAX_REMEMBERED_SESSION_SPACES = 500;
 

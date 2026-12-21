@@ -6,7 +6,7 @@ from collections.abc import Awaitable, Callable
 
 import httpx
 import pytest
-from omnigent_client._files import FilesNamespace
+from pantheon_client._files import FilesNamespace
 
 
 def _make_files(

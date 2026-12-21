@@ -18,8 +18,8 @@ between the two delta groups, the tool-call items, and the id-less ``idle``
 that ends an in-process turn.
 
 Vertical drive, like the rest of this suite: the REAL service and the REAL
-``OmnigentClient`` (real httpx) run a full @-mention turn against
-:class:`FakeOmnigentServer`, and the assertions read exactly what a Slack user
+``PantheonClient`` (real httpx) run a full @-mention turn against
+:class:`FakePantheonServer`, and the assertions read exactly what a Slack user
 would see via :class:`RecordingSlackClient`.
 """
 
@@ -32,18 +32,18 @@ from typing import Any
 
 import respx
 from fakes import (
-    FakeOmnigentServer,
+    FakePantheonServer,
     RecordingSlackClient,
     resolve_test_auth,
     sse_delta,
     sse_status,
 )
-from omnigent_slack.models import UserConfig
-from omnigent_slack.omnigent import OmnigentClientPool
-from omnigent_slack.service import SlackOmnigentService
-from omnigent_slack.store import SQLiteStore
+from pantheon_slack.models import UserConfig
+from pantheon_slack.pantheon import PantheonClientPool
+from pantheon_slack.service import SlackPantheonService
+from pantheon_slack.store import SQLiteStore
 
-_SERVER = "http://omnigent.test"
+_SERVER = "http://pantheon.test"
 
 # Two narration segments from consecutive assistant messages of ONE turn. The
 # first ends and the second starts with sentence text, so a missing separator
@@ -101,7 +101,7 @@ class _NoopSetup:
         return True
 
 
-async def _wait_for_turns(service: SlackOmnigentService, timeout: float = 10.0) -> None:
+async def _wait_for_turns(service: SlackPantheonService, timeout: float = 10.0) -> None:
     """Await the spawned turn tasks (event-driven; timeout only bounds a hang)."""
     tasks = list(service._turn_tasks)
     if not tasks:
@@ -113,7 +113,7 @@ async def _wait_for_turns(service: SlackOmnigentService, timeout: float = 10.0) 
 async def test_sdk_harness_turn_separates_back_to_back_messages(tmp_path: Path) -> None:
     """Back-to-back assistant messages of an id-less (SDK-harness) turn must be
     separated in the Slack reply, not concatenated into one run-on paragraph."""
-    server = FakeOmnigentServer(_SERVER)
+    server = FakePantheonServer(_SERVER)
     server.harness = "claude-sdk"
     server.sse_body = _SDK_TURN_SSE_BODY
     server.install(respx.mock)
@@ -130,8 +130,8 @@ async def test_sdk_harness_turn_separates_back_to_back_messages(tmp_path: Path) 
             host_id="h1",
         ),
     )
-    pool = OmnigentClientPool(auth_resolver=resolve_test_auth)
-    service = SlackOmnigentService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
+    pool = PantheonClientPool(auth_resolver=resolve_test_auth)
+    service = SlackPantheonService(store=store, pool=pool, setup=_NoopSetup(), server_url=_SERVER)
     client = RecordingSlackClient()
 
     try:

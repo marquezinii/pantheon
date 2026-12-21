@@ -182,7 +182,7 @@ describe("Sidebar windowed session rows", () => {
     });
 
     // A row dragged down lands below its target.
-    const { ids } = JSON.parse(localStorage.getItem("omnigent:sidebar-view")!).custom;
+    const { ids } = JSON.parse(localStorage.getItem("pantheon:sidebar-view")!).custom;
     expect(ids.indexOf("conv_2")).toBe(ids.indexOf(targetId) + 1);
   });
 

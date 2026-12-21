@@ -1,4 +1,4 @@
-"""Single-file ``omnigent.yaml`` bundles honor ``expand_env`` for executor auth."""
+"""Single-file ``pantheon.yaml`` bundles honor ``expand_env`` for executor auth."""
 
 from __future__ import annotations
 
@@ -9,17 +9,17 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner.datamodel import ExecutorSpec
-from omnigent.inner.loader import load_agent_def
-from omnigent.inner.policies import PromptPolicy
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.bundles import validate_agent_bundle
-from omnigent.spec import load as load_spec
-from omnigent.spec.types import AgentSpec, ApiKeyAuth
-from omnigent.stores.artifact_store.local import LocalArtifactStore
+from pantheon.inner.datamodel import ExecutorSpec
+from pantheon.inner.loader import load_agent_def
+from pantheon.inner.policies import PromptPolicy
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.bundles import validate_agent_bundle
+from pantheon.spec import load as load_spec
+from pantheon.spec.types import AgentSpec, ApiKeyAuth
+from pantheon.stores.artifact_store.local import LocalArtifactStore
 
-_KEY_REF = "${OMNIGENT_TEST_EXECUTOR_KEY}"
-_URL_REF = "${OMNIGENT_TEST_EXECUTOR_URL}"
+_KEY_REF = "${PANTHEON_TEST_EXECUTOR_KEY}"
+_URL_REF = "${PANTHEON_TEST_EXECUTOR_URL}"
 _KEY_VALUE = "synthetic-key"
 _URL_VALUE = "https://example.invalid/v1"
 
@@ -27,8 +27,8 @@ _URL_VALUE = "https://example.invalid/v1"
 @pytest.fixture(autouse=True)
 def _executor_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """Set the variables the executor auth references point at."""
-    monkeypatch.setenv("OMNIGENT_TEST_EXECUTOR_KEY", _KEY_VALUE)
-    monkeypatch.setenv("OMNIGENT_TEST_EXECUTOR_URL", _URL_VALUE)
+    monkeypatch.setenv("PANTHEON_TEST_EXECUTOR_KEY", _KEY_VALUE)
+    monkeypatch.setenv("PANTHEON_TEST_EXECUTOR_URL", _URL_VALUE)
 
 
 def _executor() -> dict[str, object]:
@@ -64,11 +64,11 @@ def _agent_config() -> dict[str, object]:
 
 
 def _bundle(config: dict[str, object]) -> bytes:
-    """Pack *config* as the ``omnigent.yaml`` of a tar.gz bundle."""
+    """Pack *config* as the ``pantheon.yaml`` of a tar.gz bundle."""
     content = json.dumps(config).encode()
     output = io.BytesIO()
     with tarfile.open(fileobj=output, mode="w:gz") as archive:
-        info = tarfile.TarInfo("omnigent.yaml")
+        info = tarfile.TarInfo("pantheon.yaml")
         info.size = len(content)
         archive.addfile(info, io.BytesIO(content))
     return output.getvalue()
@@ -93,13 +93,13 @@ def test_single_file_bundle_honors_expand_env(
 ) -> None:
     """``load(expand_env=False)`` keeps executor auth references literal.
 
-    Covers the bare ``omnigent.yaml`` path and the extracted-archive path, at
+    Covers the bare ``pantheon.yaml`` path and the extracted-archive path, at
     the root agent and in nested agent tools. The default (``None`` here)
     still expands, as before.
     """
     config = _agent_config()
     if source_form == "yaml":
-        source: Path | bytes = tmp_path / "omnigent.yaml"
+        source: Path | bytes = tmp_path / "pantheon.yaml"
         source.write_text(json.dumps(config))
     else:
         source = _bundle(config)

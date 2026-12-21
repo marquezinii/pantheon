@@ -34,29 +34,29 @@ import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
-from omnigent.entities.conversation import (
+from pantheon.entities.conversation import (
     Conversation,
     MessageData,
     NewConversationItem,
 )
-from omnigent.host.frames import HostHelloFrame
-from omnigent.runtime import set_runner_router
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server.app import create_app
-from omnigent.server.auth import RESERVED_USER_LOCAL
-from omnigent.server.routes._sessions.common import (
+from pantheon.host.frames import HostHelloFrame
+from pantheon.runtime import set_runner_router
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server.app import create_app
+from pantheon.server.auth import RESERVED_USER_LOCAL
+from pantheon.server.routes._sessions.common import (
     _CLAUDE_NATIVE_WRAPPER_LABEL_KEY,
     _CODEX_NATIVE_WRAPPER_LABEL_VALUE,
 )
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import (
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import (
     SqlAlchemyConversationStore,
 )
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 from tests.budgets import budget
 from tests.server.conftest import ControllableMockClient
 from tests.server.helpers import build_agent_bundle, create_test_agent
@@ -395,7 +395,7 @@ def replica_lag_app(
     Auth must be on for the owning-session check in
     ``validate_session_agent`` to run at all.
     """
-    from omnigent.server.auth import UnifiedAuthProvider
+    from pantheon.server.auth import UnifiedAuthProvider
 
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
     return create_app(
@@ -420,8 +420,8 @@ async def replica_lag_client(
     tmp_path: Path,
 ) -> AsyncIterator[httpx.AsyncClient]:
     """:returns: HTTP client wired to the auth-enabled, lagging-read app."""
-    from omnigent.runtime import set_harness_process_manager
-    from omnigent.runtime.harnesses.process_manager import HarnessProcessManager
+    from pantheon.runtime import set_harness_process_manager
+    from pantheon.runtime.harnesses.process_manager import HarnessProcessManager
 
     pm = HarnessProcessManager(tmp_parent=tmp_path / "harness_pm")
     await pm.start()
@@ -669,9 +669,9 @@ async def two_replica_stack(
     artifact_store = LocalArtifactStore(str(tmp_path / "artifacts"))
 
     def _replica(name: str) -> FastAPI:
-        from omnigent.server.auth import UnifiedAuthProvider
-        from omnigent.server.managed_hosts import parse_sandbox_config
-        from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+        from pantheon.server.auth import UnifiedAuthProvider
+        from pantheon.server.managed_hosts import parse_sandbox_config
+        from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
 
         mode = getattr(request, "param", None)
         authenticated = mode in ("authenticated", "managed")
@@ -755,7 +755,7 @@ async def test_codex_subagent_child_routes_like_its_parent_across_replicas(
     conv_store = stack.conv_store
 
     # A codex-native parent bound to a host and its runner — the row a
-    # ``omnigent codex`` session on a devbox produces.
+    # ``pantheon codex`` session on a devbox produces.
     agent = await create_test_agent(stack.tunnel_client, name="codex-native-parent")
     parent_id = agent["_session_id"]
     conv_store.set_host_id(parent_id, _ROUTING_HOST_ID, workspace=str(tmp_path / "ws"))
@@ -835,7 +835,7 @@ async def test_codex_subagent_child_routes_like_its_parent_across_replicas(
 
         # Bound the body so a wrongly accepted, heartbeat-only stream fails
         # immediately instead of keeping the test connected forever.
-        from omnigent.server.routes.sessions import routes_events
+        from pantheon.server.routes.sessions import routes_events
 
         async def finite_stream(*args: Any, **kwargs: Any) -> AsyncIterator[str]:
             yield "data: [DONE]\n\n"

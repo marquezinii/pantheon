@@ -9,15 +9,15 @@ from typing import Any
 
 import pytest
 
-from omnigent.db.envelope import FACTORY_ENVELOPE_DOMAIN, set_envelope_cipher
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.stores.project_store.factory_seal import (
+from pantheon.db.envelope import FACTORY_ENVELOPE_DOMAIN, set_envelope_cipher
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.stores.project_store.factory_seal import (
     _OpenedSettingsCache,
     open_factory_settings,
     plain_config_length,
     stored_factory_settings,
 )
-from omnigent.stores.project_store.sqlalchemy_store import (
+from pantheon.stores.project_store.sqlalchemy_store import (
     _CONFIG_MAX_SERIALIZED_LEN,
     encode_config,
 )
@@ -76,7 +76,7 @@ def test_the_size_limit_applies_to_the_sealed_form_too(
         if stored_within_limit:
             assert '"sealed_settings"' in encode_config(config)
         else:
-            with pytest.raises(OmnigentError) as caught:
+            with pytest.raises(PantheonError) as caught:
                 encode_config(config)
             assert caught.value.code == ErrorCode.INVALID_INPUT
             assert str(caught.value) == (

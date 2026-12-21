@@ -8,15 +8,15 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from omnigent.entities import Conversation, ErrorData
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.server.routes._sessions.helpers import (
+from pantheon.entities import Conversation, ErrorData
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.server.routes._sessions.helpers import (
     _NativeTerminalEnsureOutcome,
     _RunnerForwardResult,
 )
-from omnigent.server.routes.sessions import routes_core
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
+from pantheon.server.routes.sessions import routes_core
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
 from tests.server.helpers import create_test_agent
 
 pytestmark = pytest.mark.asyncio
@@ -29,7 +29,7 @@ async def model_session(
     agent = await create_test_agent(client)
     response = await client.post(
         "/v1/sessions",
-        json={"agent_id": agent["id"], "labels": {"omnigent.wrapper": "codex-native-ui"}},
+        json={"agent_id": agent["id"], "labels": {"pantheon.wrapper": "codex-native-ui"}},
     )
     assert response.status_code == 201, response.text
     session_id = response.json()["id"]
@@ -132,7 +132,7 @@ async def test_failed_model_switch_keeps_previous_selection(
     session_id, store = model_session
     conv = store.get_conversation(session_id)
     controls["ensure_runner_connected"].return_value = (object(), conv)
-    error = OmnigentError("Runner is unavailable", code=ErrorCode.RUNNER_UNAVAILABLE)
+    error = PantheonError("Runner is unavailable", code=ErrorCode.RUNNER_UNAVAILABLE)
     if failure == "offline":
         controls["ensure_runner_connected"].return_value = (None, conv)
     elif failure == "launch":

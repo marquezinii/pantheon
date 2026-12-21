@@ -15,26 +15,26 @@ from unittest.mock import AsyncMock
 import pytest
 from sqlalchemy import update
 
-from omnigent.db.db_models import SqlHost
-from omnigent.db.enum_codecs import encode_host_status
-from omnigent.db.utils import get_or_create_engine
-from omnigent.entities import ScheduledTaskRun
-from omnigent.entities.conversation import MessageData, NewConversationItem
-from omnigent.server.feature_flags import resolve_feature_flags
-from omnigent.server.managed_hosts import (
+from pantheon.db.db_models import SqlHost
+from pantheon.db.enum_codecs import encode_host_status
+from pantheon.db.utils import get_or_create_engine
+from pantheon.entities import ScheduledTaskRun
+from pantheon.entities.conversation import MessageData, NewConversationItem
+from pantheon.server.feature_flags import resolve_feature_flags
+from pantheon.server.managed_hosts import (
     ManagedLaunchTracker,
     ManagedSandboxConfig,
     ManagedSandboxDeployment,
 )
-from omnigent.server.routes import sessions
-from omnigent.server.scheduled import fire as fire_mod
-from omnigent.server.scheduled.dispatch_scheduler import StartupLease
-from omnigent.server.scheduled.fire import ClaimedRunExecutor, FireDeps
-from omnigent.server.scheduled.schedule import continued_sandbox_host_id
-from omnigent.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.server.routes import sessions
+from pantheon.server.scheduled import fire as fire_mod
+from pantheon.server.scheduled.dispatch_scheduler import StartupLease
+from pantheon.server.scheduled.fire import ClaimedRunExecutor, FireDeps
+from pantheon.server.scheduled.schedule import continued_sandbox_host_id
+from pantheon.stores.conversation_store import PENDING_INPUT_RESPONSE_ID
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
 from tests._helpers.statements import recorded_statements
 from tests.server.helpers import FakeSandboxLauncher
 from tests.server.scheduled.test_fire import (
@@ -47,7 +47,7 @@ from tests.server.scheduled.test_scheduler import FakeClock
 
 _AGENT_ID = uuid.uuid5(uuid.NAMESPACE_DNS, "sandbox-cleanup-agent").hex
 _LEASE_SECONDS = 120
-_FLAG_ON = {"OMNIGENT_FEATURES": "scheduled_run_sandbox_cleanup"}
+_FLAG_ON = {"PANTHEON_FEATURES": "scheduled_run_sandbox_cleanup"}
 # Newer than every seeded earlier run, so it is the task's newest run.
 _CURRENT_SCHEDULED_AT = 2_000_000_000
 

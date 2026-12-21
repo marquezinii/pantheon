@@ -1,6 +1,6 @@
 import { randomUUID } from "./randomUUID";
 
-export const CLIENT_CREATE_TOKEN_LABEL = "omnigent.client_create_token";
+export const CLIENT_CREATE_TOKEN_LABEL = "pantheon.client_create_token";
 export const TEMP_CONV_ID_PREFIX = "temp:";
 
 export function isTempConvId(id: string | null | undefined): boolean {

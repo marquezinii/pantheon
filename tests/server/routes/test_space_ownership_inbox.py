@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from omnigent.server.spaces import _OwnershipInbox
+from pantheon.server.spaces import _OwnershipInbox
 
 
 def test_queued_ownership_changes_are_handed_out_in_bounded_batches_oldest_first() -> None:
@@ -44,8 +44,8 @@ async def test_waiting_sockets_are_woken_a_bounded_chunk_per_loop_turn() -> None
     import contextlib
     import itertools
 
-    from omnigent.runtime.space_data_stream import MAX_LOGGED_SPACES, WAKE_CHUNK
-    from omnigent.server.spaces import _SpaceSignals
+    from pantheon.runtime.space_data_stream import MAX_LOGGED_SPACES, WAKE_CHUNK
+    from pantheon.server.spaces import _SpaceSignals
 
     signals = _SpaceSignals()
     with contextlib.ExitStack() as waits:

@@ -10,7 +10,7 @@ from playwright.sync_api import Page, Route, expect
 from tests.e2e_ui.conftest import fetch_with_retry
 
 # Conversation-label key the server stamps after a confirmed switch.
-_APPROVAL_MODE_LABEL_KEY = "omnigent.codex_native.approval_mode"
+_APPROVAL_MODE_LABEL_KEY = "pantheon.codex_native.approval_mode"
 
 
 def _patch_session_as_codex_native(
@@ -30,7 +30,7 @@ def _patch_session_as_codex_native(
 
     :param page: Playwright page before navigation.
     :param session_id: Session id to patch, e.g. ``"conv_abc123"``.
-    :param approval_mode: Initial ``omnigent.codex_native.approval_mode``
+    :param approval_mode: Initial ``pantheon.codex_native.approval_mode``
         label value; ``None`` simulates a session that has not switched yet
         (the picker shows its unset placeholder).
     :returns: Captured PATCH request bodies.
@@ -66,7 +66,7 @@ def _patch_session_as_codex_native(
             return
 
         labels = dict(payload.get("labels", {}))
-        labels["omnigent.wrapper"] = "codex-native-ui"
+        labels["pantheon.wrapper"] = "codex-native-ui"
         if cur_approval_mode[0] is not None:
             labels[_APPROVAL_MODE_LABEL_KEY] = cur_approval_mode[0]
         payload["labels"] = labels
@@ -133,7 +133,7 @@ def test_codex_native_approval_mode_starts_from_label(
 
     Covers the TUI→web direction as the browser sees it: after a
     ``/permissions`` change inside Codex the server stamps
-    ``omnigent.codex_native.approval_mode``, and the picker reflects it on
+    ``pantheon.codex_native.approval_mode``, and the picker reflects it on
     load instead of the unset placeholder.
 
     :param page: Playwright page fixture.

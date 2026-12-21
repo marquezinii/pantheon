@@ -25,7 +25,7 @@ import {
   type GoalStatusUpdate,
 } from "@/lib/goalApi";
 import { getBasePath } from "@/lib/basePath";
-import { getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonServerIdentity } from "@/lib/host";
 import { cn } from "@/lib/utils";
 import {
   canPauseGoal,
@@ -470,7 +470,7 @@ function useGoalDialogState({
   "open" | "conversationId" | "goal" | "goalRevision" | "onGoalChange" | "refreshGoal"
 >): GoalDialogState {
   // Anonymous embeds keep their owner when a transport callback is recreated.
-  const apiScope = getOmnigentServerIdentity() ?? anonymousGoalApiScope;
+  const apiScope = getPantheonServerIdentity() ?? anonymousGoalApiScope;
   const mutationKey = JSON.stringify(["codex_goal", getBasePath(), conversationId]);
   const subscribe = useCallback(
     (notify: () => void) =>

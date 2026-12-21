@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-from omnigent.inner import codex_executor
-from omnigent.inner.codex_executor import (
+from pantheon.inner import codex_executor
+from pantheon.inner.codex_executor import (
     CODEX_EXTENDED_CATALOG_ENV_VAR,
     CODEX_ROUTER_DIR_ENV_VAR,
     CODEX_ROUTER_SESSION_ID_ENV_VAR,
@@ -25,7 +25,7 @@ from omnigent.inner.codex_executor import (
     merge_codex_user_hooks,
     write_codex_router_hooks_file,
 )
-from omnigent.inner.hook_scripts.subagent_router import REQUEST_TIMEOUT_S
+from pantheon.inner.hook_scripts.subagent_router import REQUEST_TIMEOUT_S
 
 _USER_HOOKS = {
     "hooks": {
@@ -82,7 +82,7 @@ def test_router_hooks_settings_omits_session_flag_when_unknown(tmp_path: Path) -
     assert "--session-id" not in payload["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
 
 
-def test_merge_user_hooks_preserves_user_entries_after_omnigent(tmp_path: Path) -> None:
+def test_merge_user_hooks_preserves_user_entries_after_pantheon(tmp_path: Path) -> None:
     user_hooks = tmp_path / "hooks.json"
     user_hooks.write_text(json.dumps(_USER_HOOKS))
     payload = codex_router_hooks_settings(tmp_path, python_executable="/usr/bin/python3")
@@ -508,11 +508,11 @@ def test_router_hook_commands_run_python_isolated(tmp_path: Path) -> None:
 
     Codex runs hooks with the session's *workspace* as cwd, and ``-m``
     prepends cwd to ``sys.path``. A workspace holding a directory named
-    ``omnigent`` — any checkout of this project, the most likely workspace
+    ``pantheon`` — any checkout of this project, the most likely workspace
     of all — then shadows the installed package and the hook dies on
     ``ModuleNotFoundError``. Codex discards the failure, so the routing gate
     fails open in total silence. Observed live: a session whose cwd was a
-    second omnigent checkout ran with the hook *trusted* but not working.
+    second pantheon checkout ran with the hook *trusted* but not working.
     """
     hooks = codex_router_hooks_settings(
         tmp_path, session_id="conv_abc", python_executable="/venv/bin/python"
@@ -525,7 +525,7 @@ def test_router_hook_commands_run_python_isolated(tmp_path: Path) -> None:
 
 
 def test_router_hook_survives_a_shadowing_workspace(tmp_path: Path) -> None:
-    """The routing hook runs when cwd holds a decoy ``omnigent`` package.
+    """The routing hook runs when cwd holds a decoy ``pantheon`` package.
 
     The end-to-end guard for the isolation flag: runs the real generated
     ``route-subagent`` command from a workspace that shadows the installed
@@ -534,7 +534,7 @@ def test_router_hook_survives_a_shadowing_workspace(tmp_path: Path) -> None:
     process starts cleanly, finds no router advertisement, and exits 0.
     """
     workspace = tmp_path / "workspace"
-    decoy = workspace / "omnigent"
+    decoy = workspace / "pantheon"
     decoy.mkdir(parents=True)
     (decoy / "__init__.py").write_text("raise AssertionError('decoy package imported')\n")
     bridge_dir = tmp_path / "bridge"

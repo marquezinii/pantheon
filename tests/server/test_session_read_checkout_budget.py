@@ -17,13 +17,13 @@ import httpx
 import pytest
 from sqlalchemy import Engine, event
 
-from omnigent._wrapper_labels import CODEX_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
-from omnigent.db.utils import get_or_create_engine
-from omnigent.server.auth import LEVEL_READ
-from omnigent.server.session_pull_requests import PullRequestRefresher
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.session_journal_store import SessionJournalStore
+from pantheon._wrapper_labels import CODEX_NATIVE_WRAPPER_VALUE, WRAPPER_LABEL_KEY
+from pantheon.db.utils import get_or_create_engine
+from pantheon.server.auth import LEVEL_READ
+from pantheon.server.session_pull_requests import PullRequestRefresher
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.session_journal_store import SessionJournalStore
 from tests._helpers.session import post_session_bundle
 from tests._helpers.statements import recorded_statements
 from tests.server.helpers import build_agent_bundle
@@ -199,7 +199,7 @@ async def test_codex_goal_session_read_costs_one_checkout(
     caller: dict[str, str],
 ) -> None:
     """A goal read's live access check and its session row share one checkout."""
-    from omnigent.server.routes.codex.sessions import _read_codex_native_goal_session
+    from pantheon.server.routes.codex.sessions import _read_codex_native_goal_session
 
     session_id = await _create_session(auth_client)
     conversations = SqlAlchemyConversationStore(db_uri)
@@ -286,7 +286,7 @@ async def test_session_sidebar_list_costs_one_checkout_across_batches(
     auth_client: httpx.AsyncClient, db_uri: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Every per-batch read shares the request's one checkout and one worker hop."""
-    from omnigent.server.routes.sessions import routes_core
+    from pantheon.server.routes.sessions import routes_core
 
     first_id = await _create_session(auth_client)
     second_id = await _create_session(auth_client)

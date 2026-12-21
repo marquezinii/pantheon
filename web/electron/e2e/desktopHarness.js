@@ -1,4 +1,4 @@
-// Recording harness for the Omnigent desktop shell (Electron).
+// Recording harness for the Pantheon desktop shell (Electron).
 //
 // Every OTHER e2e recording lane is a pytest-playwright test under
 // tests/e2e_ui/, because the bug lives in the SPA and pytest-playwright's
@@ -9,7 +9,7 @@
 // (`_electron` is JS-only), so this lane can't ride the Python suite at all.
 //
 // So this is the desktop analog of tests/e2e_ui/auth/_oidc_server.py: a small
-// JS harness that (1) spawns the same mock-LLM + `omnigent server` pair the
+// JS harness that (1) spawns the same mock-LLM + `pantheon server` pair the
 // Python suite spawns, and (2) launches the REAL packaged main process via
 // Playwright's `_electron.launch({ recordVideo })`, so the recorded video is
 // the actual desktop window — the setup page, the connect, and the shell (or
@@ -35,7 +35,7 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..", "..");
 /** The Electron app package root (its package.json `main` is src/main.js). */
 const APP_ROOT = path.resolve(__dirname, "..");
 /** The SPA the server serves; the Python suite builds it into here too. */
-const WEB_UI_DIST = path.join(REPO_ROOT, "omnigent", "server", "static", "web-ui");
+const WEB_UI_DIST = path.join(REPO_ROOT, "pantheon", "server", "static", "web-ui");
 /** The mock LLM server the Python suite drives, reused verbatim. */
 const MOCK_LLM_SERVER = path.join(
   REPO_ROOT,
@@ -46,10 +46,10 @@ const MOCK_LLM_SERVER = path.join(
 );
 
 /** The Python interpreter used to run the server + mock (override for venvs). */
-const PYTHON = process.env.OMNIGENT_PYTHON || "python3";
+const PYTHON = process.env.PANTHEON_PYTHON || "python3";
 
 /** Worktree-first PYTHONPATH for spawned python processes: the repo root plus
- * its local SDK packages (`omnigent_client` lives in sdks/python-client, and
+ * its local SDK packages (`pantheon_client` lives in sdks/python-client, and
  * the server imports it at startup), ahead of whatever the ambient env has —
  * ambient entries may be relative and break when cwd is web/electron. */
 const PYTHON_PATH = [
@@ -76,7 +76,7 @@ os_env:
     type: none
 `;
 
-// Generous: a cold `omnigent server` boot on a loaded CI box can exceed 30s.
+// Generous: a cold `pantheon server` boot on a loaded CI box can exceed 30s.
 const HEALTH_TIMEOUT_MS = 120_000;
 const HEALTH_POLL_MS = 500;
 
@@ -154,7 +154,7 @@ async function waitForHealthy(url, label, logPath) {
 }
 
 /**
- * Spawn the mock-LLM server and an `omnigent server` wired to it, mirroring
+ * Spawn the mock-LLM server and an `pantheon server` wired to it, mirroring
  * the env + argv of tests/e2e_ui/conftest.py's `mock_llm_server` +
  * `live_server` fixtures (so the desktop shell talks to the same fake backend
  * the Python lanes do — no real provider creds, deterministic replies).
@@ -221,14 +221,14 @@ async function spawnServer(tmpDir, { env: extraEnv } = {}) {
   // (rather than deleting keys) to keep the object shape static.
   const cleanEnv = Object.fromEntries(
     Object.entries(process.env).filter(
-      ([key]) => !key.startsWith("OMNIGENT_RUNNER_") && !key.startsWith("OMNIGENT_HOST_"),
+      ([key]) => !key.startsWith("PANTHEON_RUNNER_") && !key.startsWith("PANTHEON_HOST_"),
     ),
   );
   const serverProc = spawn(
     PYTHON,
     [
       "-c",
-      "from omnigent.cli import main; main()",
+      "from pantheon.cli import main; main()",
       "server",
       "--host",
       "127.0.0.1",
@@ -248,7 +248,7 @@ async function spawnServer(tmpDir, { env: extraEnv } = {}) {
         OPENAI_BASE_URL: `${mockUrl}/v1`,
         OPENAI_API_KEY: "mock-key",
         ANTHROPIC_API_KEY: "",
-        OMNIGENT_WEB_UI_DIST: WEB_UI_DIST,
+        PANTHEON_WEB_UI_DIST: WEB_UI_DIST,
         ...extraEnv?.(serverUrl),
       },
       stdio: ["ignore", serverOut, serverOut],
@@ -280,7 +280,7 @@ async function spawnServer(tmpDir, { env: extraEnv } = {}) {
   };
 
   try {
-    await waitForHealthy(`${serverUrl}/health`, "omnigent server", serverLog);
+    await waitForHealthy(`${serverUrl}/health`, "pantheon server", serverLog);
   } catch (err) {
     await close();
     throw serverSpawnError ?? err;
@@ -396,7 +396,7 @@ async function launchDesktop(opts) {
   fs.mkdirSync(userDataDir, { recursive: true });
   if (opts.serverUrl) {
     // Seed both profile locations, matching main.js's development userData path.
-    for (const profile of [userDataDir, path.join(userDataDir, "Omnigent Dev")]) {
+    for (const profile of [userDataDir, path.join(userDataDir, "Pantheon Dev")]) {
       fs.mkdirSync(profile, { recursive: true });
       fs.writeFileSync(
         path.join(profile, "settings.json"),
@@ -414,8 +414,8 @@ async function launchDesktop(opts) {
     `require("electron").app.setPath("appData", ${JSON.stringify(userDataDir)});\n` +
       `const mod = require(${JSON.stringify(path.join(APP_ROOT, "src/browserViewRegistry.js"))});\n` +
       `const create = mod.createBrowserViewRegistry;\n` +
-      `global.omnigentTestBrowserRegistries = [];\n` +
-      `mod.createBrowserViewRegistry = (...args) => { const registry = create(...args); global.omnigentTestBrowserRegistries.push(registry); return registry; };\n`,
+      `global.pantheonTestBrowserRegistries = [];\n` +
+      `mod.createBrowserViewRegistry = (...args) => { const registry = create(...args); global.pantheonTestBrowserRegistries.push(registry); return registry; };\n`,
   );
   const preloads = (opts.preload ?? []).flatMap((file) => ["-r", file]);
   const args = ["-r", profileBootstrap, ...preloads, APP_ROOT, `--user-data-dir=${userDataDir}`];
@@ -426,7 +426,7 @@ async function launchDesktop(opts) {
   // container gives it. Off by default so local (macOS/dev) runs are unchanged.
   // xvfb has no GPU, and a launch whose GL init stalls paints no frame at all, so
   // actionability checks never see the element as stable; composite in software.
-  if (process.env.OMNIGENT_PW_NO_SANDBOX) {
+  if (process.env.PANTHEON_PW_NO_SANDBOX) {
     args.push("--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu");
   }
 
@@ -450,7 +450,7 @@ async function launchDesktop(opts) {
       recordVideo: { dir: opts.recordDir },
       // Dev builds read dev-app-update.yml and would try to reach the update
       // endpoint; a version override keeps the app off the update path.
-      env: { ...process.env, OMNIGENT_DESKTOP_VERSION_OVERRIDE: "999.0.0", ...opts.env },
+      env: { ...process.env, PANTHEON_DESKTOP_VERSION_OVERRIDE: "999.0.0", ...opts.env },
     });
   } catch (err) {
     await stopDisplayCapture();
@@ -556,7 +556,7 @@ async function execInBrowserView(window, conversationId, js) {
   if (!electronApp) throw new Error("Unknown desktop test window");
   return electronApp.evaluate(
     async (_electron, { conversationId: viewId, js: script }) => {
-      const entry = global.omnigentTestBrowserRegistries
+      const entry = global.pantheonTestBrowserRegistries
         .map((registry) => registry.get(viewId))
         .find(Boolean);
       if (!entry) return { ok: false, error: "No browser view" };
@@ -577,7 +577,7 @@ async function openBrowserFixture(window, conversationId, url) {
   if (!application) throw new Error("Unknown desktop test window");
   return application.evaluate(
     (_electron, { conversationId: viewId, url: target }) => {
-      const registry = global.omnigentTestBrowserRegistries[0];
+      const registry = global.pantheonTestBrowserRegistries[0];
       const { ok, error } = registry.openOrNavigate(viewId, target, {
         x: 40,
         y: 80,

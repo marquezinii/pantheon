@@ -31,7 +31,7 @@ export interface FileViewPreferences {
   stickyScroll: boolean;
 }
 
-const STORAGE_KEY = "omnigent:file-view-preferences";
+const STORAGE_KEY = "pantheon:file-view-preferences";
 const CHANGE_EVENT = `${STORAGE_KEY}-change`;
 
 export const DEFAULT_FILE_VIEW_PREFERENCES: FileViewPreferences = {

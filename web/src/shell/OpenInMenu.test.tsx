@@ -64,7 +64,7 @@ beforeEach(() => {
   revealFile.mockReset().mockResolvedValue(true);
   vi.stubGlobal("fetch", fetchHost);
   vi.stubGlobal("open", open);
-  vi.stubGlobal("omnigentDesktop", {
+  vi.stubGlobal("pantheonDesktop", {
     kind: "electron",
     getHostIdentity: async () => ({ cliInstalled: true, hostId: "local" }),
     revealFile,
@@ -159,7 +159,7 @@ it.each([
   async (platform, provider, name, sshTarget) => {
     serverHosts = [host("remote", name, provider)];
     if (provider === null) metadata.set(labelsUrl, textFile("arca_type arca\n"));
-    if (platform === "browser") vi.stubGlobal("omnigentDesktop", undefined);
+    if (platform === "browser") vi.stubGlobal("pantheonDesktop", undefined);
     const latestLink = () =>
       platform === "desktop" ? open.mock.calls.at(-1)?.[0] : browserOpen.mock.calls.at(-1)?.[0];
     const { changeTarget } = await renderMenu("/workspace", "remote", true);
@@ -309,7 +309,7 @@ it("shares and remembers the editor preference across both controls", async () =
   expect(screen.getAllByRole("button", { name: "Open in Cursor" })).toHaveLength(2);
   fireEvent.click(screen.getAllByRole("button", { name: "Open in Cursor" })[1]);
   expect(open.mock.calls.at(-1)?.[0]).toBe("cursor://file/workspace/src/main.ts");
-  expect(localStorage.getItem("omnigent:default-code-editor")).toBe("cursor");
+  expect(localStorage.getItem("pantheon:default-code-editor")).toBe("cursor");
   cleanup();
   await renderMenu();
   expect(await screen.findByRole("button", { name: "Open in Cursor" })).toBeVisible();
@@ -397,8 +397,8 @@ it("uses the selected host row when switching between remote, unknown, and local
 });
 
 it.each(["ios", "android"])("hides desktop editor choices in the %s shell", async (kind) => {
-  vi.stubGlobal("omnigentDesktop", undefined);
-  vi.stubGlobal("omnigentNative", { kind });
+  vi.stubGlobal("pantheonDesktop", undefined);
+  vi.stubGlobal("pantheonNative", { kind });
   await renderMenu("/workspace", "remote", true);
   expect(screen.queryByRole("button", { name: "Choose app to open in" })).toBeNull();
   expect(fetchHost).not.toHaveBeenCalled();

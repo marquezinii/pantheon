@@ -133,10 +133,10 @@ function makeAbout({
     getCliStatus: async () =>
       cliStatus ?? {
         installed: true,
-        path: "/Users/alice/.local/bin/omnigent",
-        version: "omnigent 0.13.0.dev0",
+        path: "/Users/alice/.local/bin/pantheon",
+        version: "pantheon 0.13.0.dev0",
         source: "candidate",
-        installCommand: "install omnigent",
+        installCommand: "install pantheon",
       },
     onDesktopDownloadStarted: (parent) => calls.desktopDownloadParents.push(parent),
     onClosed: (parent) => calls.closedParents.push(parent),
@@ -187,7 +187,7 @@ describe("resolveAppIconDataUrl", () => {
         createFromPath: () => fakeImage("fallback"),
       },
       platform: "darwin",
-      executablePath: "/Applications/Omnigent.app/Contents/MacOS/Omnigent",
+      executablePath: "/Applications/Pantheon.app/Contents/MacOS/Pantheon",
       fallbackIconPath: "/app/icons/icon.png",
     });
 
@@ -203,7 +203,7 @@ describe("resolveAppIconDataUrl", () => {
         createFromPath: () => fakeImage("fallback"),
       },
       platform: "darwin",
-      executablePath: "/Applications/Omnigent.app/Contents/MacOS/Omnigent",
+      executablePath: "/Applications/Pantheon.app/Contents/MacOS/Pantheon",
       fallbackIconPath: "/app/icons/icon.png",
     });
 
@@ -247,13 +247,13 @@ describe("About window", () => {
     assert.match(html, /Run <code>omni update<\/code> to update\./);
     assert.match(html, /id="close"[^>]*>Close<\/button>/);
     assert.match(script, /info\.appIconDataUrl\.startsWith\("data:image\/"\)/);
-    assert.match(script, /desktopHeading\.textContent = `Omnigent \$\{platformName\} app`/);
+    assert.match(script, /desktopHeading\.textContent = `Pantheon \$\{platformName\} app`/);
     assert.match(script, /event\.key !== "Escape"/);
     assert.match(script, /api\?\.close\(\)/);
     assert.match(preload, /downloadDesktopUpdate:[\s\S]*about-download-desktop-update/);
     assert.match(preload, /installDesktopUpdate:[\s\S]*about-install-desktop-update/);
-    assert.match(preload, /onDesktopUpdateStatus:[\s\S]*omnigent:update-status/);
-    assert.match(preload, /close:\s*\(\)\s*=>\s*ipcRenderer\.send\("omnigent:about-close"\)/);
+    assert.match(preload, /onDesktopUpdateStatus:[\s\S]*pantheon:update-status/);
+    assert.match(preload, /close:\s*\(\)\s*=>\s*ipcRenderer\.send\("pantheon:about-close"\)/);
   });
 
   it("opens a shell-owned modal and reuses it", () => {
@@ -323,7 +323,7 @@ describe("About window", () => {
   it("accepts IPC only from the tracked bundled page", async () => {
     const h = makeAbout();
     const about = h.controller.open(new FakeWindow());
-    const getInfo = h.handleHandlers.get("omnigent:about-get-info");
+    const getInfo = h.handleHandlers.get("pantheon:about-get-info");
 
     assert.deepEqual(await getInfo(eventFor(about)), {
       desktopVersion: "0.13.0-dev.0",
@@ -331,20 +331,20 @@ describe("About window", () => {
       appIconDataUrl: "data:image/png;base64,native-icon",
       cli: {
         installed: true,
-        path: "/Users/alice/.local/bin/omnigent",
-        version: "omnigent 0.13.0.dev0",
+        path: "/Users/alice/.local/bin/pantheon",
+        version: "pantheon 0.13.0.dev0",
         source: "candidate",
-        installCommand: "install omnigent",
+        installCommand: "install pantheon",
       },
     });
     const wrongPage = eventFor(about, "https://evil.example/");
     await Promise.all(
       [
-        "omnigent:about-get-info",
-        "omnigent:about-get-desktop-update-status",
-        "omnigent:about-check-desktop",
-        "omnigent:about-download-desktop-update",
-        "omnigent:about-install-desktop-update",
+        "pantheon:about-get-info",
+        "pantheon:about-get-desktop-update-status",
+        "pantheon:about-check-desktop",
+        "pantheon:about-download-desktop-update",
+        "pantheon:about-install-desktop-update",
       ].map((channel) =>
         assert.rejects(
           Promise.resolve().then(() => h.handleHandlers.get(channel)(wrongPage)),
@@ -365,7 +365,7 @@ describe("About window", () => {
     const h = makeAbout();
     const parent = new FakeWindow();
     const about = h.controller.open(parent);
-    const close = h.onHandlers.get("omnigent:about-close");
+    const close = h.onHandlers.get("pantheon:about-close");
 
     close(eventFor(about, "https://evil.example/"));
     assert.equal(about.destroyed, false);
@@ -383,17 +383,17 @@ describe("About window", () => {
     const event = eventFor(about);
 
     assert.deepEqual(
-      await h.handleHandlers.get("omnigent:about-get-desktop-update-status")(event),
+      await h.handleHandlers.get("pantheon:about-get-desktop-update-status")(event),
       status,
     );
-    assert.deepEqual(await h.handleHandlers.get("omnigent:about-check-desktop")(event), status);
+    assert.deepEqual(await h.handleHandlers.get("pantheon:about-check-desktop")(event), status);
     assert.deepEqual(h.calls.desktopChecks, [{ manual: true }]);
 
-    await h.handleHandlers.get("omnigent:about-download-desktop-update")(event);
+    await h.handleHandlers.get("pantheon:about-download-desktop-update")(event);
     assert.deepEqual(h.calls.desktopDownloadParents, [parent]);
     assert.equal(h.calls.desktopDownloads, 1);
 
-    await h.handleHandlers.get("omnigent:about-install-desktop-update")(event);
+    await h.handleHandlers.get("pantheon:about-install-desktop-update")(event);
     assert.equal(h.calls.desktopInstalls, 1);
   });
 
@@ -402,7 +402,7 @@ describe("About window", () => {
     const about = h.controller.open(new FakeWindow());
 
     assert.throws(
-      () => h.handleHandlers.get("omnigent:about-install-desktop-update")(eventFor(about)),
+      () => h.handleHandlers.get("pantheon:about-install-desktop-update")(eventFor(about)),
       /No downloaded update is ready/,
     );
   });

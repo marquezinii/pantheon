@@ -8,14 +8,14 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.harnesses.codex_native.app_server import (
     DatabricksCodexModelListing,
     NativeCodexLaunch,
     build_codex_native_server,
 )
 
 # Bound at import, before the package conftest stubs it for every test.
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.harnesses.codex_native.app_server import (
     _codex_catalog_models as _installed_codex_catalog_models,
 )
 
@@ -23,13 +23,13 @@ from omnigent.harnesses.codex_native.app_server import (
 @pytest.fixture
 def _databricks_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
     """Seed a fresh Codex catalog for the ``prof`` shape that a profile launch must ignore."""
-    from omnigent.harnesses.codex_native import app_server
-    from omnigent.models import model_catalog_store
+    from pantheon.harnesses.codex_native import app_server
+    from pantheon.models import model_catalog_store
 
     cfg_path = tmp_path / "databrickscfg"
     cfg_path.write_text("[prof]\nhost = https://h.example.com/\n")
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(cfg_path))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     fingerprint = app_server.codex_catalog_fingerprint(
         NativeCodexLaunch([], None, "prof"), codex_path=sys.executable
     )
@@ -66,10 +66,10 @@ def test_build_codex_native_server_resolves_the_model_from_the_workspace(
     credentials = Mock(return_value=SimpleNamespace(token="tok"))
     discovery = Mock(return_value=("system.ai.gpt-1-2-test",))
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace", credentials
+        "pantheon.runtime.credentials.databricks.resolve_databricks_workspace", credentials
     )
     monkeypatch.setattr(
-        "omnigent.models.databricks_model_discovery.discover_databricks_codex_models", discovery
+        "pantheon.models.databricks_model_discovery.discover_databricks_codex_models", discovery
     )
     monkeypatch.setenv("DATABRICKS_HOST", "https://ambient.example.com")
 
@@ -116,7 +116,7 @@ async def test_codex_launch_models_lists_a_profile_launch_from_its_workspace(
     cached: bool,
 ) -> None:
     """A profile shape lists the workspace's models, default first, marking ucode's copy."""
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     listing = Mock(return_value=DatabricksCodexModelListing(servable, cached=cached))
     monkeypatch.setattr(app_server, "databricks_profile_codex_models", listing)
@@ -174,7 +174,7 @@ def test_databricks_profile_codex_models_reads_live_then_cached_listing(
     """The live listing decides, even when empty; a failed read uses ucode's copy, if readable."""
     from types import SimpleNamespace
 
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     monkeypatch.setattr(
         app_server, "_databricks_gateway_host", Mock(return_value="https://h.example.com/")
@@ -189,21 +189,21 @@ def test_databricks_profile_codex_models_reads_live_then_cached_listing(
         ],
     )
     monkeypatch.setattr(
-        "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+        "pantheon.runtime.credentials.databricks.resolve_databricks_workspace",
         Mock(return_value=SimpleNamespace(token="tok")),
     )
     discover = Mock(return_value=live_listing)
     if isinstance(live_listing, Exception):
         discover.side_effect = live_listing
     monkeypatch.setattr(
-        "omnigent.models.databricks_model_discovery.discover_databricks_codex_models", discover
+        "pantheon.models.databricks_model_discovery.discover_databricks_codex_models", discover
     )
     read_cached_state = Mock(return_value=None)
     if isinstance(cached_listing, Exception):
         read_cached_state.side_effect = cached_listing
     elif cached_listing is not None:
         read_cached_state.return_value = SimpleNamespace(codex_models=cached_listing)
-    monkeypatch.setattr("omnigent.onboarding.ucode_state.read_ucode_state", read_cached_state)
+    monkeypatch.setattr("pantheon.onboarding.ucode_state.read_ucode_state", read_cached_state)
 
     assert app_server.databricks_profile_codex_models("prof") == expected
     discover.assert_called_once_with("https://h.example.com", "tok")
@@ -233,7 +233,7 @@ def test_codex_catalog_models_reads_the_installed_codex(
     expected: list[object],
 ) -> None:
     """The ordering source is the installed Codex's own catalog, empty when unreadable."""
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     read_catalog = Mock(return_value=catalog)
     monkeypatch.setattr(app_server, "_find_codex_cli", lambda: codex_path)
@@ -254,12 +254,12 @@ def test_databricks_profile_codex_models_is_empty_without_a_host(
     monkeypatch: pytest.MonkeyPatch, gateway_host: Mock
 ) -> None:
     """A profile whose workspace host cannot resolve has no listing to read."""
-    from omnigent.harnesses.codex_native import app_server
+    from pantheon.harnesses.codex_native import app_server
 
     monkeypatch.setattr(app_server, "_databricks_gateway_host", gateway_host)
     discover = Mock(side_effect=AssertionError("no host means no listing"))
     monkeypatch.setattr(
-        "omnigent.models.databricks_model_discovery.discover_databricks_codex_models", discover
+        "pantheon.models.databricks_model_discovery.discover_databricks_codex_models", discover
     )
 
     assert app_server.databricks_profile_codex_models("prof") == DatabricksCodexModelListing()
@@ -279,18 +279,18 @@ def test_resolve_databricks_codex_model_matches_servable_ids(
     from types import SimpleNamespace
     from unittest.mock import patch
 
-    from omnigent.harnesses.codex_native.app_server import _resolve_databricks_codex_model
+    from pantheon.harnesses.codex_native.app_server import _resolve_databricks_codex_model
 
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(tmp_path / "databrickscfg"))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
     servable = ("system.ai.gpt-5-6-sol", "system.ai.gpt-5-6-luna")
     with (
         patch(
-            "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+            "pantheon.runtime.credentials.databricks.resolve_databricks_workspace",
             return_value=SimpleNamespace(token="tok"),
         ),
         patch(
-            "omnigent.models.databricks_model_discovery.discover_databricks_codex_models",
+            "pantheon.models.databricks_model_discovery.discover_databricks_codex_models",
             return_value=servable,
         ),
     ):
@@ -319,10 +319,10 @@ def test_resolve_databricks_codex_model_discovery_failure_warns_without_tracebac
     import logging
     from unittest.mock import patch
 
-    from omnigent.harnesses.codex_native.app_server import _resolve_databricks_codex_model
+    from pantheon.harnesses.codex_native.app_server import _resolve_databricks_codex_model
 
     monkeypatch.setenv("DATABRICKS_CONFIG_FILE", str(tmp_path / "databrickscfg"))
-    monkeypatch.setenv("OMNIGENT_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PANTHEON_DATA_DIR", str(tmp_path))
 
     def _raise(profile: str | None) -> None:
         raise OSError(
@@ -332,11 +332,11 @@ def test_resolve_databricks_codex_model_discovery_failure_warns_without_tracebac
 
     with (
         patch(
-            "omnigent.runtime.credentials.databricks.resolve_databricks_workspace",
+            "pantheon.runtime.credentials.databricks.resolve_databricks_workspace",
             side_effect=_raise,
         ),
-        patch("omnigent.onboarding.ucode_state.read_ucode_state", return_value=None),
-        caplog.at_level(logging.WARNING, logger="omnigent.harnesses.codex_native.app_server"),
+        patch("pantheon.onboarding.ucode_state.read_ucode_state", return_value=None),
+        caplog.at_level(logging.WARNING, logger="pantheon.harnesses.codex_native.app_server"),
     ):
         resolved = _resolve_databricks_codex_model(
             "https://h.example.com", "prof", "databricks-gpt-9-9"

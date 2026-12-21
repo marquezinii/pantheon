@@ -16,10 +16,10 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from omnigent.databricks_ai_gateway import ci_gateway_base_url, ci_request_tags
-from omnigent.inner.credential_proxy import CredentialRewriteRule
-from omnigent.inner.egress.controller import apply_egress_env, start_egress_proxy
-from omnigent.inner.sandbox import SandboxPolicy, create_exec_launcher
+from pantheon.databricks_ai_gateway import ci_gateway_base_url, ci_request_tags
+from pantheon.inner.credential_proxy import CredentialRewriteRule
+from pantheon.inner.egress.controller import apply_egress_env, start_egress_proxy
+from pantheon.inner.sandbox import SandboxPolicy, create_exec_launcher
 
 
 def gateway_routes(base_url: str) -> tuple[str, list[str]]:
@@ -82,21 +82,21 @@ def sandbox_environment(home: Path, base_url: str, synthetic: str) -> dict[str, 
         "no_proxy": "localhost,127.0.0.1,::1",
     }
     for name in (
-        "OMNIGENT_HEADLESS_TIMEOUT_S",
-        "OMNIGENT_ANTHROPIC_MODEL",
-        "OMNIGENT_ANTHROPIC_OPUS_MODEL",
-        "OMNIGENT_OPENAI_MODEL",
+        "PANTHEON_HEADLESS_TIMEOUT_S",
+        "PANTHEON_ANTHROPIC_MODEL",
+        "PANTHEON_ANTHROPIC_OPUS_MODEL",
+        "PANTHEON_OPENAI_MODEL",
     ):
         if name in os.environ:
             env[name] = os.environ[name]
     tags = ci_request_tags(strict=True)
     if not tags.get("pipeline"):
         raise ValueError("CI pipeline is required")
-    env["OMNIGENT_CI_CONTEXT"] = json.dumps(tags)
+    env["PANTHEON_CI_CONTEXT"] = json.dumps(tags)
     for name in (
-        "OMNIGENT_ANTHROPIC_MODEL",
-        "OMNIGENT_ANTHROPIC_OPUS_MODEL",
-        "OMNIGENT_OPENAI_MODEL",
+        "PANTHEON_ANTHROPIC_MODEL",
+        "PANTHEON_ANTHROPIC_OPUS_MODEL",
+        "PANTHEON_OPENAI_MODEL",
     ):
         if not env.get(name, "").strip():
             raise ValueError(f"Required model is missing: {name}")
@@ -107,19 +107,19 @@ def sandbox_environment(home: Path, base_url: str, synthetic: str) -> dict[str, 
             "base_url": ci_gateway_base_url(base_url, "anthropic"),
             "api_key_ref": "env:LLM_API_KEY",
             "models": {
-                "default": env["OMNIGENT_ANTHROPIC_MODEL"],
-                "opus": env["OMNIGENT_ANTHROPIC_OPUS_MODEL"],
+                "default": env["PANTHEON_ANTHROPIC_MODEL"],
+                "opus": env["PANTHEON_ANTHROPIC_OPUS_MODEL"],
             },
         },
         "openai": {
             "base_url": ci_gateway_base_url(base_url, "codex/v1"),
             "api_key_ref": "env:LLM_API_KEY",
             "wire_api": "responses",
-            "models": {"default": env["OMNIGENT_OPENAI_MODEL"]},
+            "models": {"default": env["PANTHEON_OPENAI_MODEL"]},
         },
     }
-    (home / ".omnigent").mkdir(parents=True)
-    (home / ".omnigent/config.yaml").write_text(
+    (home / ".pantheon").mkdir(parents=True)
+    (home / ".pantheon/config.yaml").write_text(
         json.dumps({"providers": {"databricks-gateway": provider}})
     )
     (home / ".databrickscfg").write_text(
@@ -226,7 +226,7 @@ def main() -> None:
             timeout=120,
         )
         env = sandbox_environment(home, base_url, synthetic)
-        (home / ".omnigent/logs").symlink_to(logs, target_is_directory=True)
+        (home / ".pantheon/logs").symlink_to(logs, target_is_directory=True)
         env["PATH"] = os.pathsep.join([*bins, os.defpath])
         prompt = args.prompt.read_text()
         frozen = [args.diff.resolve(), args.prompt.resolve()]
@@ -282,13 +282,13 @@ def main() -> None:
                     [
                         launcher,
                         "-m",
-                        "omnigent",
+                        "pantheon",
                         "run",
                         "examples/polly/",
                         "--harness",
-                        os.environ["OMNIGENT_POLLY_HARNESS"],
+                        os.environ["PANTHEON_POLLY_HARNESS"],
                         "--model",
-                        os.environ["OMNIGENT_POLLY_MODEL"],
+                        os.environ["PANTHEON_POLLY_MODEL"],
                         "-p",
                         prompt,
                         "--no-session",

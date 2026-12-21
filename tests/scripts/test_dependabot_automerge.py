@@ -2005,7 +2005,7 @@ def test_worker_refreshes_only_green_stale_candidates(tmp_path, api, condition):
         "jobs": {"gate": {"uses": "./.github/workflows/security-gate.yml"}},
     }
     gate = (ROOT / ".github/workflows/security-gate.yml").read_text()
-    optional = yaml.safe_load((ROOT / ".github/workflows/release-omnigent.yml").read_text())
+    optional = yaml.safe_load((ROOT / ".github/workflows/release-pantheon.yml").read_text())
     optional["on"] = optional.pop(True)
     optional["on"]["pull_request"]["paths"] = (
         ["uv.lock"] if condition == "optional_oidc" else ["release-only.txt"]
@@ -2016,7 +2016,7 @@ def test_worker_refreshes_only_green_stale_candidates(tmp_path, api, condition):
         "uv.lock": (LOCK, LOCK.replace("0.15.1", "0.15.2")),
         ".github/workflows/ci.yml": (yaml.safe_dump(workflow), yaml.safe_dump(workflow)),
         ".github/workflows/security-gate.yml": (gate, gate),
-        ".github/workflows/release-omnigent.yml": (
+        ".github/workflows/release-pantheon.yml": (
             yaml.safe_dump(optional),
             yaml.safe_dump(optional),
         ),
@@ -2162,7 +2162,7 @@ def test_worker_refreshes_only_green_stale_candidates(tmp_path, api, condition):
         "report": "CI did not test the current PR head and base",
         "approval_pending": "Waiting for Maintainer Approval",
         "approval_unrecoverable": "Approval refresh retry limit reached",
-        "optional_oidc": "release-omnigent.yml: privileged or unknown permissions",
+        "optional_oidc": "release-pantheon.yml: privileged or unknown permissions",
         "reusable_oidc": "security-gate.yml: privileged or unknown permissions",
         "main_oidc": "ci.yml: privileged or unknown permissions",
         "workflow_inventory": "Workflow inventory is incomplete",
@@ -2183,8 +2183,8 @@ def test_shared_checkout_refresh_cannot_enable_release_oidc(tmp_path, expanded_u
         )
         for path, pair in api["files"].items()
     }
-    release = (ROOT / ".github/workflows/release-omnigent.yml").read_text()
-    files[".github/workflows/release-omnigent.yml"] = tuple(
+    release = (ROOT / ".github/workflows/release-pantheon.yml").read_text()
+    files[".github/workflows/release-pantheon.yml"] = tuple(
         re.sub(r"actions/checkout@[a-f0-9]{40}", f"actions/checkout@{pin * 40}", release)
         for pin in ("1", "2")
     )
@@ -2200,7 +2200,7 @@ def test_shared_checkout_refresh_cannot_enable_release_oidc(tmp_path, expanded_u
     process, calls = run_cli(tmp_path, api, mode="merge", sweep=True)
     assert process.returncode == 0, process.stderr
     assert "eligible (actions/checkout==4.2.0)" in process.stdout
-    assert "release-omnigent.yml: privileged or unknown permissions" in process.stdout
+    assert "release-pantheon.yml: privileged or unknown permissions" in process.stdout
     assert not any(call[:3] == ["api", "--method", "PUT"] for call in calls)
     assert not any(call[:2] == ["pr", "merge"] for call in calls)
 

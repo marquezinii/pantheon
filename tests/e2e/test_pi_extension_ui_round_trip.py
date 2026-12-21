@@ -11,13 +11,13 @@ import httpx
 import pytest
 import yaml
 
-from omnigent._wrapper_labels import (
+from pantheon._wrapper_labels import (
     PI_NATIVE_WRAPPER_VALUE,
     UI_MODE_LABEL_KEY,
     UI_MODE_TERMINAL_VALUE,
     WRAPPER_LABEL_KEY,
 )
-from omnigent.harnesses.pi_native.main import _materialize_pi_agent_spec
+from pantheon.harnesses.pi_native.main import _materialize_pi_agent_spec
 from tests._helpers.polling import poll_until
 from tests._helpers.server_runner import server_runner
 from tests._helpers.session import (
@@ -63,7 +63,7 @@ def test_real_pi_dialog_answers_and_continues(
             }
         )
     )
-    env = {"OMNIGENT_CONFIG_HOME": str(config_root), "PI_OFFLINE": "1", "TERM": "xterm-256color"}
+    env = {"PANTHEON_CONFIG_HOME": str(config_root), "PI_OFFLINE": "1", "TERM": "xterm-256color"}
     base_env = {k: v for k, v in os.environ.items() if k in {"PATH", "LANG", "LC_ALL", "TMPDIR"}}
     with (
         server_runner(
@@ -77,7 +77,7 @@ def test_real_pi_dialog_answers_and_continues(
             base_url=stack.base_url,
             timeout=30,
             trust_env=False,
-            headers={"x-omnigent-background-session-titles": "off"},
+            headers={"x-pantheon-background-session-titles": "off"},
         ) as client,
     ):
         result = tmp_path / "answers.json"

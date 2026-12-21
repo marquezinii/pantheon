@@ -1,8 +1,8 @@
 {
   "action": "closed",
   "repository": {
-    "name": "omnigent",
-    "owner": { "login": "omnigent-ai" },
+    "name": "pantheon",
+    "owner": { "login": "marquezinii" },
     "default_branch": "main"
   },
   "number": 7,

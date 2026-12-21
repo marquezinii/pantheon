@@ -1,7 +1,7 @@
 import type { SandboxProfile } from "./sandboxProfilesApi";
 // Typed client for the four `/v1/sessions` endpoints introduced in
 // commit `e64a490` ("Migrate session ↔ client interactions to
-// /v1/sessions"). Mirrors `omnigent/server/routes/sessions.py`.
+// /v1/sessions"). Mirrors `pantheon/server/routes/sessions.py`.
 //
 // All requests go through the existing Vite `/v1` proxy
 // (`web/vite.config.ts`) so no proxy changes are needed when this
@@ -38,7 +38,7 @@ import type {
   SessionStatus,
 } from "./types";
 
-/** Returns the client surface label for the X-Omnigent-Client telemetry header. */
+/** Returns the client surface label for the X-Pantheon-Client telemetry header. */
 function getClientSurface(): string {
   if (isElectronShell()) return "desktop";
   if (isIOSShell()) return "ios";
@@ -100,7 +100,7 @@ export interface PostEventResponse {
 }
 
 /**
- * Wire shape of `ModelUsage` from `omnigent/server/schemas.py` — one
+ * Wire shape of `ModelUsage` from `pantheon/server/schemas.py` — one
  * per-model entry in `usage_by_model`. Snake-case; converted to the
  * camelCase `ModelUsage` type at the parse boundary. Every field is
  * optional (absent when that bucket was not recorded for the model).
@@ -116,7 +116,7 @@ interface ModelUsageWire {
 
 /**
  * Wire shape of `SessionResponse` from
- * `omnigent/server/schemas.py`. Snake-case; converted to the
+ * `pantheon/server/schemas.py`. Snake-case; converted to the
  * camelCase `Session` type at the parse boundary.
  */
 interface SessionResponseWire {
@@ -196,7 +196,7 @@ interface SessionResponseWire {
   /** Worktree branch; ``null`` when the session uses no worktree. */
   git_branch?: string | null;
   items?: SessionItem[];
-  // `queued_items` is documented in `omnigent/server/API.md` but
+  // `queued_items` is documented in `pantheon/server/API.md` but
   // is not on `SessionResponse` today (migration plan R5). Typed
   // optional so we read it forward-compatibly when added.
   queued_items?: SessionEventInput[];
@@ -294,7 +294,7 @@ interface SessionResponseWire {
   /**
    * Managed-sandbox launch progress while the background launch is in
    * flight or has failed; absent/null otherwise. Mirrors
-   * `omnigent.server.schemas.SandboxStatus`.
+   * `pantheon.server.schemas.SandboxStatus`.
    */
   sandbox_status?: SandboxStatus | null;
   mcp_startup?: Record<string, McpServerStartup> | null;
@@ -619,7 +619,7 @@ export async function createSession(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "X-Omnigent-Client": getClientSurface(),
+      "X-Pantheon-Client": getClientSurface(),
       ...backgroundSessionTitlesRequestHeaders(),
       ...timezoneRequestHeaders(),
     },
@@ -711,7 +711,7 @@ export interface LocalImportResult {
 /** Client-side code for a response body that broke before its `done` event. */
 export const STREAM_INTERRUPTED_IMPORT_CODE = "stream_interrupted";
 
-// Retry semantics per import code (mirrors omnigent/session_import/errors.py).
+// Retry semantics per import code (mirrors pantheon/session_import/errors.py).
 // A code missing here is a newer peer's: treat it as retryable, since offering
 // a retry that fails again costs less than hiding one that would have worked.
 const IMPORT_CODE_RETRYABLE: Readonly<Record<string, boolean>> = {
@@ -841,8 +841,8 @@ function streamInterruptedError(processed: number): ImportErrorInfo {
     code: STREAM_INTERRUPTED_IMPORT_CODE,
     message:
       processed > 0
-        ? `The connection to Omnigent dropped after ${processed} ${unit}. Import again to continue — sessions already imported are skipped.`
-        : "The connection to Omnigent dropped before any sessions were imported. Import again — sessions already imported are skipped.",
+        ? `The connection to Pantheon dropped after ${processed} ${unit}. Import again to continue — sessions already imported are skipped.`
+        : "The connection to Pantheon dropped before any sessions were imported. Import again — sessions already imported are skipped.",
     retryable: true,
     errorId: null,
     fixCommands: [],
@@ -949,7 +949,7 @@ export async function importLocalSessions(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Omnigent-Client": getClientSurface(),
+        "X-Pantheon-Client": getClientSurface(),
         ...browserAgentToolsRequestHeaders(),
       },
       body: JSON.stringify(body),
@@ -1124,7 +1124,7 @@ async function importLocalSessionsBuffered(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "X-Omnigent-Client": getClientSurface(),
+      "X-Pantheon-Client": getClientSurface(),
       ...browserAgentToolsRequestHeaders(),
     },
     body: JSON.stringify({ host_id: hostId, source, limit }),
@@ -1203,7 +1203,7 @@ export async function createBundledSession(
   const res = await authenticatedFetch("/v1/sessions", {
     method: "POST",
     headers: {
-      "X-Omnigent-Client": getClientSurface(),
+      "X-Pantheon-Client": getClientSurface(),
       ...backgroundSessionTitlesRequestHeaders(),
       ...timezoneRequestHeaders(),
     },
@@ -1362,7 +1362,7 @@ export async function forkSession(
     retryRateLimited: true,
     headers: {
       "Content-Type": "application/json",
-      "X-Omnigent-Client": getClientSurface(),
+      "X-Pantheon-Client": getClientSurface(),
       ...browserAgentToolsRequestHeaders(), // this app's advanced browser tools switch
     },
     body: JSON.stringify(body),
@@ -1815,7 +1815,7 @@ export async function bindOnlyOnlineRunner(sessionId: string): Promise<Session |
 
 /**
  * Snapshot a session. Per the reconnect contract
- * (`omnigent/server/API.md` §Reconnect Contract), callers should
+ * (`pantheon/server/API.md` §Reconnect Contract), callers should
  * open the live stream FIRST, then call this, then dedupe items by
  * `id`. Calling this alone returns committed state at that moment
  * with no transient (delta) coverage.
@@ -2105,11 +2105,11 @@ export async function fetchSessionItemsPage(
 /**
  * Build a portable JSONL export of a session's transcript.
  *
- * Same format as `omnigent session export` (see `session_export` in
- * `omnigent/cli.py`): the first line is the session metadata
+ * Same format as `pantheon session export` (see `session_export` in
+ * `pantheon/cli.py`): the first line is the session metadata
  * (`record_type: "session_meta"`), every following line is one committed
  * item (`record_type: "item"`) in chronological order, so the file
- * round-trips through `omnigent session import`. Records keep the raw
+ * round-trips through `pantheon session import`. Records keep the raw
  * wire shape rather than the SPA's parsed types for that parity.
  */
 export async function exportSessionTranscript(sessionId: string): Promise<string> {
@@ -2208,7 +2208,7 @@ export const SIGN_IN_EXPIRED_CODE = "sign_in_expired";
  * Tells the server this client keeps a refused send (host offline, sandbox starting) and
  * resends it.
  */
-const HOST_OFFLINE_HOLD_HEADER = "x-omnigent-hold-when-host-offline";
+const HOST_OFFLINE_HOLD_HEADER = "x-pantheon-hold-when-host-offline";
 
 /**
  * Submit a single event to a session. Validated server-side per the

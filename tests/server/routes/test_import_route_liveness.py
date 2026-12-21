@@ -10,11 +10,11 @@ import unittest
 from typing import Any
 from unittest import mock
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.host.frames import HostHelloFrame
-from omnigent.server.host_registry import HostRegistry, WebSocketLike
-from omnigent.server.routes import imports as imports_module
-from omnigent.session_import.errors import ImportErrorCode, LocalImportError
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.host.frames import HostHelloFrame
+from pantheon.server.host_registry import HostRegistry, WebSocketLike
+from pantheon.server.routes import imports as imports_module
+from pantheon.session_import.errors import ImportErrorCode, LocalImportError
 from tests._helpers.import_host_harness import (
     HOST_ID,
     ImportPatchTestCase,
@@ -271,7 +271,7 @@ class HostLivenessTest(ImportPatchTestCase):
             code=ErrorCode.INTERNAL_ERROR,
             http_status=503,
         )
-        assert isinstance(error, OmnigentError)
+        assert isinstance(error, PantheonError)
         assert error.http_status == 503
         assert error.fields == {"import_code": "host_disconnected", "retryable": True}
         with mock.patch.object(imports_module, "_logger"):

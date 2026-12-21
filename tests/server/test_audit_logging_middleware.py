@@ -17,8 +17,8 @@ from starlette.requests import Request
 from starlette.routing import Match, Route
 from starlette.types import Scope
 
-from omnigent import debug_logging as dl
-from omnigent.server.app import _resolve_audit_route
+from pantheon import debug_logging as dl
+from pantheon.server.app import _resolve_audit_route
 
 
 def _app() -> FastAPI:
@@ -166,7 +166,7 @@ async def test_route_templates_keep_path_converters_on_included_routes() -> None
     """
     from fastapi import APIRouter
 
-    from omnigent.server.app import request_route_template_for_metrics
+    from pantheon.server.app import request_route_template_for_metrics
 
     template_inside_request: str | None = None
     files = APIRouter()
@@ -200,7 +200,7 @@ async def test_route_templates_keep_path_converters_on_included_routes() -> None
 def test_emit_audit_event_is_noop_when_sink_disabled() -> None:
     # Gated on the debug sink: with no sink, building/emitting is skipped
     # entirely, so nothing reaches the audit logger.
-    from omnigent.server.app import _emit_audit_event
+    from pantheon.server.app import _emit_audit_event
 
     captured: list[logging.LogRecord] = []
 
@@ -222,7 +222,7 @@ def test_emit_audit_event_is_noop_when_sink_disabled() -> None:
 
 
 def test_emit_audit_event_ships_operation_and_phase(monkeypatch: pytest.MonkeyPatch) -> None:
-    from omnigent.server.app import _emit_audit_event
+    from pantheon.server.app import _emit_audit_event
 
     monkeypatch.setattr(dl.DebugLogHandler, "_FLUSH_WAIT", 0.01)
     monkeypatch.setattr(dl, "_active_sink", None)
@@ -267,7 +267,7 @@ def test_handler_audit_attrs_ride_the_envelope_end_event(
     # finally. This is the propagation the whole enrich mechanism relies on.
     from fastapi.testclient import TestClient
 
-    from omnigent.server.app import _emit_audit_event, _resolve_audit_route
+    from pantheon.server.app import _emit_audit_event, _resolve_audit_route
 
     monkeypatch.setattr(dl.DebugLogHandler, "_FLUSH_WAIT", 0.01)
     monkeypatch.setattr(dl, "_active_sink", None)
@@ -328,7 +328,7 @@ def test_suppressed_request_emits_no_row(monkeypatch: pytest.MonkeyPatch) -> Non
     # produces exactly one end row (no start row for post_event).
     from fastapi.testclient import TestClient
 
-    from omnigent.server.app import _emit_audit_event, _resolve_audit_route
+    from pantheon.server.app import _emit_audit_event, _resolve_audit_route
 
     monkeypatch.setattr(dl.DebugLogHandler, "_FLUSH_WAIT", 0.01)
     monkeypatch.setattr(dl, "_active_sink", None)
@@ -404,7 +404,7 @@ def test_reserved_attr_keys_never_crash_and_session_id_binds(
     # row carries it in the session_id column even on a route with no path id.
     from fastapi.testclient import TestClient
 
-    from omnigent.server.app import _emit_audit_event, _resolve_audit_route
+    from pantheon.server.app import _emit_audit_event, _resolve_audit_route
 
     monkeypatch.setattr(dl.DebugLogHandler, "_FLUSH_WAIT", 0.01)
     monkeypatch.setattr(dl, "_active_sink", None)
@@ -478,13 +478,13 @@ async def test_attachment_requests_correlate_with_binding_change(
     """Correlate status with clear/rebind requests and isolate subsequent requests."""
     from unittest.mock import AsyncMock
 
-    from omnigent.cli_auth import OMNIGENT_SLICE_KEY_HEADER
-    from omnigent.host.launch_audit import launch_audit_headers
-    from omnigent.server import app as app_module
-    from omnigent.server.auth import RESERVED_USER_LOCAL
-    from omnigent.server.routes import sessions as sessions_module
-    from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-    from omnigent.stores.host_store import HostStore
+    from pantheon.cli_auth import PANTHEON_SLICE_KEY_HEADER
+    from pantheon.host.launch_audit import launch_audit_headers
+    from pantheon.server import app as app_module
+    from pantheon.server.auth import RESERVED_USER_LOCAL
+    from pantheon.server.routes import sessions as sessions_module
+    from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+    from pantheon.stores.host_store import HostStore
     from tests.server.helpers import create_test_agent, register_test_runner
 
     agent = await create_test_agent(client, "attachment-audit")
@@ -506,7 +506,7 @@ async def test_attachment_requests_correlate_with_binding_change(
 
     monkeypatch.setattr(app_module, "_emit_audit_event", capture)
     headers = launch_audit_headers(host_id="caller_b", fresh=False)
-    headers.update({"User-Agent": "test-launcher", OMNIGENT_SLICE_KEY_HEADER: "host:caller_b"})
+    headers.update({"User-Agent": "test-launcher", PANTHEON_SLICE_KEY_HEADER: "host:caller_b"})
     status = await client.get("/v1/runners/old_runner/status", headers=headers)
     assert status.status_code == 200, status.text
     with caplog.at_level(logging.INFO):
@@ -514,7 +514,7 @@ async def test_attachment_requests_correlate_with_binding_change(
             f"/v1/sessions/{session_id}", json={"runner_id": requested_runner}, headers=headers
         )
     assert changed.status_code == 200, changed.text
-    assert all(r["client_launch_id"] == headers["X-Omnigent-Launch-Id"] for r in rows)
+    assert all(r["client_launch_id"] == headers["X-Pantheon-Launch-Id"] for r in rows)
     assert all(r["client_host_id"] == "caller_b" for r in rows)
     assert all(r["client_user_agent"] == "test-launcher" for r in rows)
     assert all(r["request_slice_key"] == "host:caller_b" for r in rows)
@@ -561,7 +561,7 @@ async def test_rejected_runner_id_audit_is_bounded(
     included: bool,
 ) -> None:
     """Rejected bindings retain action context without copying unbounded IDs."""
-    from omnigent.server import app as app_module
+    from pantheon.server import app as app_module
     from tests.server.helpers import create_test_agent
 
     agent = await create_test_agent(client, "rejected-binding-audit")
@@ -590,18 +590,18 @@ async def test_rejected_runner_id_audit_is_bounded(
 async def test_offline_host_send_refusal_logs_warning_and_keeps_response(
     app: FastAPI, client: httpx.AsyncClient, caplog: pytest.LogCaptureFixture
 ) -> None:
-    from omnigent.errors import ErrorCode, OmnigentError
+    from pantheon.errors import ErrorCode, PantheonError
 
     async def refuse_send() -> None:
-        raise OmnigentError("The host for this session is offline.", code=ErrorCode.HOST_OFFLINE)
+        raise PantheonError("The host for this session is offline.", code=ErrorCode.HOST_OFFLINE)
 
     app.add_api_route("/v1/_probe/offline-host-send", refuse_send, methods=["POST"])
-    with caplog.at_level(logging.WARNING, logger="omnigent.server.app"):
+    with caplog.at_level(logging.WARNING, logger="pantheon.server.app"):
         response = await client.post("/v1/_probe/offline-host-send")
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "host_offline"
     assert response.json()["error"]["message"] == "The host for this session is offline."
-    records = [record for record in caplog.records if record.name == "omnigent.server.app"]
+    records = [record for record in caplog.records if record.name == "pantheon.server.app"]
     assert [record.levelno for record in records] == [logging.WARNING]
     assert records[0].getMessage().startswith("Host offline:")
     assert records[0].exc_info is None

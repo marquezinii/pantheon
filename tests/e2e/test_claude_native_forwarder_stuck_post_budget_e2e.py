@@ -2,7 +2,7 @@
 
 Drives a real server, a real claude-native parent session and the forwarder loop runners run
 (``forward_claude_transcript_to_session``) as its own process, through in-test doors, with the
-forwarder's retry budget shortened by ``OMNIGENT_NATIVE_POST_RETRY_BUDGET_S``.
+forwarder's retry budget shortened by ``PANTHEON_NATIVE_POST_RETRY_BUDGET_S``.
 
 - A sub-agent start the server fails forever, while the parent keeps working, is given up after
   the budget: kept in the dead-letter file and logged once. A restarted forwarder tries it again.
@@ -57,7 +57,7 @@ import asyncio
 import sys
 from pathlib import Path
 
-from omnigent.harnesses.claude_native.forwarder import forward_claude_transcript_to_session
+from pantheon.harnesses.claude_native.forwarder import forward_claude_transcript_to_session
 
 asyncio.run(
     forward_claude_transcript_to_session(
@@ -216,7 +216,7 @@ def _forwarder(
     home.mkdir(exist_ok=True)
     env = isolated_process_env(
         home,
-        {"TMPDIR": str(tmp_root), "OMNIGENT_NATIVE_POST_RETRY_BUDGET_S": str(budget_s)},
+        {"TMPDIR": str(tmp_root), "PANTHEON_NATIVE_POST_RETRY_BUDGET_S": str(budget_s)},
         None,
     )
     log_path = bridge_dir.parent / f"{bridge_dir.name}-forwarder.log"

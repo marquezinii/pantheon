@@ -98,7 +98,7 @@ class OpenCodeReviewWorkflowTest(unittest.TestCase):
                 "INPUT_FORCE": "false",
                 "FORCE_REVIEW": "",
                 "REVIEW_HEAD": HEAD,
-                "SUMMARY_URL": "https://github.com/omnigent-ai/omnigent/pull/7878#issuecomment-123",
+                "SUMMARY_URL": "https://github.com/marquezinii/pantheon/pull/7878#issuecomment-123",
                 **(extra_env or {}),
             },
             text=True,
@@ -110,7 +110,7 @@ class OpenCodeReviewWorkflowTest(unittest.TestCase):
 
     def comment(self, body="/ocr", *, user_type="User", is_pr=True):
         return {
-            "repo": {"owner": "omnigent-ai", "repo": "omnigent"},
+            "repo": {"owner": "marquezinii", "repo": "pantheon"},
             "eventName": "issue_comment",
             "payload": {
                 "repository": {"default_branch": "main"},
@@ -201,7 +201,7 @@ class OpenCodeReviewWorkflowTest(unittest.TestCase):
                 "head": {
                     "repo": {
                         "fork": fork,
-                        "full_name": "contributor/omnigent" if fork else "omnigent-ai/omnigent",
+                        "full_name": "contributor/pantheon" if fork else "marquezinii/pantheon",
                     }
                 },
             },
@@ -334,7 +334,7 @@ class OpenCodeReviewWorkflowTest(unittest.TestCase):
         return {
             "body": marker or f"<!-- ocr-reviewed-sha: {HEAD} -->",
             "user": {"login": login, "type": user_type},
-            "html_url": "https://github.com/omnigent-ai/omnigent/pull/7878#issuecomment-123",
+            "html_url": "https://github.com/marquezinii/pantheon/pull/7878#issuecomment-123",
         }
 
     def resolve(self, comments=(), force=False, artifacts=(), runs=None):
@@ -367,7 +367,7 @@ class OpenCodeReviewWorkflowTest(unittest.TestCase):
             "conclusion": "success",
             "head_branch": "main",
             "event": "issue_comment",
-            "html_url": "https://github.com/omnigent-ai/omnigent/actions/runs/123",
+            "html_url": "https://github.com/marquezinii/pantheon/actions/runs/123",
         }
         return artifact, run
 
@@ -454,7 +454,7 @@ class OpenCodeReviewWorkflowTest(unittest.TestCase):
     def test_receipt_records_requested_commit_and_published_summary(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            summary = "https://github.com/omnigent-ai/omnigent/pull/7878#issuecomment-123"
+            summary = "https://github.com/marquezinii/pantheon/pull/7878#issuecomment-123"
             result = self.run_python(
                 RECEIPT,
                 root,

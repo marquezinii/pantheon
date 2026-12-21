@@ -33,7 +33,7 @@ _CARD_TIMEOUT_MS = 20_000
 _SPAWN_BUDGET_PAYLOAD = {
     "name": "__subagent_cost_budget",
     "type": "python",
-    "handler": "omnigent.policies.builtins.cost.subagent_cost_budget",
+    "handler": "pantheon.policies.builtins.cost.subagent_cost_budget",
     "factory_params": {"max_cost_usd": 3.0},
     "enabled": True,
 }
@@ -47,7 +47,7 @@ def _seed_session_usage(session_id: str, usage: dict) -> None:
     :raises RuntimeError: When running against ``--ui-base-url`` (no
         local database to seed).
     """
-    from omnigent.stores.conversation_store.sqlalchemy_store import (
+    from pantheon.stores.conversation_store.sqlalchemy_store import (
         SqlAlchemyConversationStore,
     )
     from tests.e2e_ui.conftest import _server_state

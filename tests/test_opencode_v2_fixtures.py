@@ -13,7 +13,7 @@ import inspect
 import json
 import re
 
-from omnigent.harnesses.opencode_native import client as opencode_client
+from pantheon.harnesses.opencode_native import client as opencode_client
 from tests.opencode_v2_fixtures import (
     EVENTS_PATH,
     MESSAGES_PATH,

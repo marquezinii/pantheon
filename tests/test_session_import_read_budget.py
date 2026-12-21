@@ -14,10 +14,10 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from omnigent.entities import ErrorData
-from omnigent.session_import import local as local_module
-from omnigent.session_import.local import load_local_session
-from omnigent.session_import.models import LocalSessionImport, SessionReadBudgetError
+from pantheon.entities import ErrorData
+from pantheon.session_import import local as local_module
+from pantheon.session_import.local import load_local_session
+from pantheon.session_import.models import LocalSessionImport, SessionReadBudgetError
 from tests.test_session_import_read_faults import (
     _codex_lines,
     _rec,

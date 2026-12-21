@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from omnigent.entities import Conversation
-from omnigent.server.routes._sessions import helpers as sessions_helpers
-from omnigent.server.routes._sessions.helpers import _owns_host_runner
+from pantheon.entities import Conversation
+from pantheon.server.routes._sessions import helpers as sessions_helpers
+from pantheon.server.routes._sessions.helpers import _owns_host_runner
 
 _HOST_ID = "host-a"
 

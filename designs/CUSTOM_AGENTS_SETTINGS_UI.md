@@ -1,7 +1,7 @@
 # Custom agents settings
 
 Settings gains a Custom agents section, styled like Harnesses. The prototype is
-<https://agentic-ux-2026-omnigent.vercel.app/customize/agents>.
+<https://agentic-ux-2026-pantheon.vercel.app/customize/agents>.
 
 ## First PR: list, create, review, delete
 
@@ -79,7 +79,7 @@ Omitted fields preserve their original contents, including advanced YAML options
 credentials, skills, and bundled files. `description: null` clears the description;
 `instructions: null` or `""` clears instructions without reviving a bundled
 `AGENTS.md`. Nonempty model/harness strings replace those fields on compatible
-Omnigent executors. Agent name and executor type are immutable.
+Pantheon executors. Agent name and executor type are immutable.
 
 `mcp_servers` merges by name: null deletes one declaration, an object patches it,
 and `{}` changes nothing. New servers require a complete HTTP or stdio declaration.

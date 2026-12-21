@@ -1,7 +1,7 @@
 """Real Cursor E2E for native sub-agent tool-result delivery.
 
 This is the reported ``sys_session_send`` journey, not a forwarder mock and
-not a top-level ``omnigent cursor`` smoke test:
+not a top-level ``pantheon cursor`` smoke test:
 
 1. A deterministic mock parent calls ``sys_session_send`` for a
    ``cursor-native`` child.
@@ -26,7 +26,7 @@ before the final reply. The fixed forwarder delivers the reply first.
 
 Opt in from a shell with an authenticated Cursor CLI::
 
-    OMNIGENT_E2E_CURSOR_NATIVE=1 \
+    PANTHEON_E2E_CURSOR_NATIVE=1 \
       .venv/bin/python -m pytest \
       tests/e2e/test_cursor_native_subagent_tool_result_e2e.py -v
 """
@@ -44,7 +44,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from omnigent.harnesses.cursor_native.bridge import bridge_dir_for_session_id, kill_session
+from pantheon.harnesses.cursor_native.bridge import bridge_dir_for_session_id, kill_session
 from tests.e2e.conftest import (
     configure_mock_llm,
     create_runner_bound_session,
@@ -57,11 +57,11 @@ from tests.e2e.helpers import POLL_INTERVAL_S
 
 pytestmark = [
     pytest.mark.skipif(
-        os.environ.get("OMNIGENT_E2E_CURSOR_NATIVE") != "1"
+        os.environ.get("PANTHEON_E2E_CURSOR_NATIVE") != "1"
         or shutil.which("cursor-agent") is None
         or shutil.which("tmux") is None,
         reason=(
-            "real cursor-native sub-agent e2e needs OMNIGENT_E2E_CURSOR_NATIVE=1, "
+            "real cursor-native sub-agent e2e needs PANTHEON_E2E_CURSOR_NATIVE=1, "
             "an authenticated cursor-agent, and tmux"
         ),
     ),
@@ -83,16 +83,16 @@ import time
 from pathlib import Path
 
 
-if os.environ.get("OMNIGENT_E2E_CURSOR_RACE_SHIM") == "1" and os.environ.get(
+if os.environ.get("PANTHEON_E2E_CURSOR_RACE_SHIM") == "1" and os.environ.get(
     "RUNNER_SERVER_URL"
 ):
-    from omnigent.harnesses.cursor_native import forwarder
-    from omnigent.harnesses.cursor_native import status
+    from pantheon.harnesses.cursor_native import forwarder
+    from pantheon.harnesses.cursor_native import status
 
     _real_read_new_items = forwarder._read_new_items
     _real_count_turn_ends = status.count_turn_ends
-    _final_reply_marker = os.environ["OMNIGENT_E2E_CURSOR_FINAL_REPLY_MARKER"]
-    _signal_path = Path(os.environ["OMNIGENT_E2E_CURSOR_RACE_SIGNAL"])
+    _final_reply_marker = os.environ["PANTHEON_E2E_CURSOR_FINAL_REPLY_MARKER"]
+    _signal_path = Path(os.environ["PANTHEON_E2E_CURSOR_RACE_SIGNAL"])
     _bridge_dir = None
     _final_reply_hidden_once = False
     _completion_visible = False
@@ -154,10 +154,10 @@ def cursor_runner_workspace(tmp_path_factory: pytest.TempPathFactory) -> Path:
     (shim_dir / "sitecustomize.py").write_text(_RACE_SITECUSTOMIZE, encoding="utf-8")
     signal_path = workspace / _RACE_SHIM_SIGNAL
     env_updates = {
-        "OMNIGENT_RUNNER_WORKSPACE": str(workspace),
-        "OMNIGENT_E2E_CURSOR_RACE_SHIM": "1",
-        "OMNIGENT_E2E_CURSOR_FINAL_REPLY_MARKER": _FINAL_REPLY_MARKER,
-        "OMNIGENT_E2E_CURSOR_RACE_SIGNAL": str(signal_path),
+        "PANTHEON_RUNNER_WORKSPACE": str(workspace),
+        "PANTHEON_E2E_CURSOR_RACE_SHIM": "1",
+        "PANTHEON_E2E_CURSOR_FINAL_REPLY_MARKER": _FINAL_REPLY_MARKER,
+        "PANTHEON_E2E_CURSOR_RACE_SIGNAL": str(signal_path),
         "PYTHONPATH": os.pathsep.join(
             entry for entry in (str(shim_dir), os.environ.get("PYTHONPATH", "")) if entry
         ),

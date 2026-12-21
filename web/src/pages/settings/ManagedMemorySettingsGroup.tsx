@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { useViewerId } from "@/hooks/useViewerId";
 import { useServerInfo } from "@/lib/CapabilitiesContext";
-import { getOmnigentHostGeneration, getOmnigentServerIdentity } from "@/lib/host";
+import { getPantheonHostGeneration, getPantheonServerIdentity } from "@/lib/host";
 import { authenticatedFetch } from "@/lib/identity";
 import { MANAGED_MEMORY_ENTRY } from "@/pages/settings/search/catalog/general";
 import { SettingsItem } from "@/pages/settings/search/SettingsItem";
@@ -57,7 +57,7 @@ async function deleteMemory(path: string): Promise<void> {
 export function ManagedMemorySettingsGroup() {
   const info = useServerInfo();
   const viewer = useViewerId();
-  const server = getOmnigentServerIdentity() ?? `mount:${getOmnigentHostGeneration()}`;
+  const server = getPantheonServerIdentity() ?? `mount:${getPantheonHostGeneration()}`;
   if (info === "loading" || info.memory !== true || !viewer) return null;
   return (
     <MemorySettings
@@ -348,7 +348,7 @@ function MemorySettings({ server, viewer, searchAvailable }: MemorySettingsProps
           description={MANAGED_MEMORY_ENTRY.description}
         />
         <p className="mt-2 text-sm text-muted-foreground">
-          To import existing memories, use the /import-memory skill or ask Omnigent to import them
+          To import existing memories, use the /import-memory skill or ask Pantheon to import them
           in a session on a connected, running host with your files.
         </p>
         <form

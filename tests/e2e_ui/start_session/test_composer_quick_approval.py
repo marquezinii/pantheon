@@ -34,7 +34,7 @@ async def _drive(base_url: str, session_id: str, output: Path) -> None:
                 lambda route: route.fulfill(json={"data": []}),
             )
             await page.add_init_script(
-                "localStorage.setItem('omnigent:recent-workspaces', "
+                "localStorage.setItem('pantheon:recent-workspaces', "
                 f"JSON.stringify({{{_HOST_ID}: ['/work/repo']}}))"
             )
             await page.goto(base_url)
@@ -57,6 +57,6 @@ async def _drive(base_url: str, session_id: str, output: Path) -> None:
             ) as created:
                 await page.get_by_test_id("new-chat-landing-submit").click()
             body = (await created.value).post_data_json
-            assert body["labels"]["omnigent.codex_native.bypass_sandbox"] == "1"
+            assert body["labels"]["pantheon.codex_native.bypass_sandbox"] == "1"
         finally:
             await browser.close()

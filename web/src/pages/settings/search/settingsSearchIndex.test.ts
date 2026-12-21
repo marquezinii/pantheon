@@ -154,7 +154,7 @@ describe("runtime choices", () => {
     ]);
     expect(text).toContain("Default app");
     expect(text).not.toContain("None");
-    for (const query of ["None", "Omnigent Canary"]) {
+    for (const query of ["None", "Pantheon Canary"]) {
       expect(searchSettings(query, appTargets)).toEqual([]);
     }
   });

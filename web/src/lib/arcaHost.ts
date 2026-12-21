@@ -2,7 +2,7 @@
 
 import type { Host } from "@/hooks/useHosts";
 
-export const ARCA_HOST_ID_STORAGE_KEY = "omnigent:arca-host-id";
+export const ARCA_HOST_ID_STORAGE_KEY = "pantheon:arca-host-id";
 
 export function isArcaHost(
   host: Pick<Host, "host_id" | "name">,

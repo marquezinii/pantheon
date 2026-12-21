@@ -59,7 +59,7 @@ def test_prompt_preserves_reported_failures_with_workarounds(review_bugs) -> Non
         IssueContent(
             7735,
             "[Bug] Models not shown in selector",
-            "OpenRouter models appear in Pi but only the default appears in Omnigent.",
+            "OpenRouter models appear in Pi but only the default appears in Pantheon.",
             ("Bug",),
             "community",
         ),

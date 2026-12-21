@@ -2,9 +2,9 @@
  * Typed client for the `/v1/sessions/{id}/permissions`,
  * `/v1/scheduled-tasks/{id}/permissions`, `/v1/workflows/{id}/permissions` and
  * `/v1/spaces/{id}/permissions` endpoints. Mirrors the handlers in
- * `omnigent/server/routes/sessions/routes_permissions.py`,
- * `omnigent/server/routes/scheduled_task_permissions.py`,
- * `omnigent/server/routes/workflow_permissions.py` and the space sharing routes.
+ * `pantheon/server/routes/sessions/routes_permissions.py`,
+ * `pantheon/server/routes/scheduled_task_permissions.py`,
+ * `pantheon/server/routes/workflow_permissions.py` and the space sharing routes.
  */
 
 import { isTempConvId } from "@/lib/tempConversationId";
@@ -36,7 +36,7 @@ export const LEVEL_READ = 1;
 
 /**
  * Numeric permission level of the session owner. Mirrors
- * ``LEVEL_OWNER`` in ``omnigent/server/auth.py`` (READ=1, EDIT=2,
+ * ``LEVEL_OWNER`` in ``pantheon/server/auth.py`` (READ=1, EDIT=2,
  * MANAGE=3, OWNER=4).
  */
 export const LEVEL_OWNER = 4;
@@ -73,7 +73,7 @@ export function isOwnerLevel(level: number | null): boolean {
 
 /**
  * Numeric permission level required to mutate the session's shared
- * workspace. Mirrors ``LEVEL_EDIT`` in ``omnigent/server/auth.py``.
+ * workspace. Mirrors ``LEVEL_EDIT`` in ``pantheon/server/auth.py``.
  */
 export const LEVEL_EDIT = 2;
 

@@ -1,10 +1,10 @@
 """
-Regression test: ``omnigent setup`` warns when the installed tmux is too old.
+Regression test: ``pantheon setup`` warns when the installed tmux is too old.
 
 The harness-dependency preflight (``_warn_missing_harness_dependencies`` in
-``omnigent/cli_config.py``) only checks that a ``tmux`` binary exists on
+``pantheon/cli_config.py``) only checks that a ``tmux`` binary exists on
 ``PATH`` — it never checks its version. The native tmux-backed harnesses
-(Claude, Codex, and every managed terminal in ``omnigent/inner/terminal.py``)
+(Claude, Codex, and every managed terminal in ``pantheon/inner/terminal.py``)
 rely on tmux 3.x features, including the ``allow-passthrough`` option added
 in tmux 3.3. An ancient tmux (e.g. the 1.8 that CentOS 7 ships) therefore
 fails late instead of being flagged up front.
@@ -75,7 +75,7 @@ def _setup_pre_menu_output(tmp_path: Path, version_line: str) -> str:
     """
     Run ``omni setup`` with a stubbed tmux and capture pre-menu output.
 
-    Spawns ``python -m omnigent setup`` under a PTY with a fresh ``HOME``
+    Spawns ``python -m pantheon setup`` under a PTY with a fresh ``HOME``
     (deterministic first-run flow, no touching the real user config) and a
     stub ``tmux`` first on ``PATH`` reporting *version_line*. Captures
     everything printed up to the "Configure harnesses" menu title — the
@@ -93,8 +93,8 @@ def _setup_pre_menu_output(tmp_path: Path, version_line: str) -> str:
     env = {
         **os.environ,
         "HOME": str(home),
-        "OMNIGENT_CONFIG_HOME": str(home / ".omnigent"),
-        "OMNIGENT_DATA_DIR": str(home / ".omnigent-data"),
+        "PANTHEON_CONFIG_HOME": str(home / ".pantheon"),
+        "PANTHEON_DATA_DIR": str(home / ".pantheon-data"),
         "PYTHONPATH": str(_REPO_ROOT),
         "NO_COLOR": "1",
         "TERM": "xterm",
@@ -110,17 +110,17 @@ def _setup_pre_menu_output(tmp_path: Path, version_line: str) -> str:
                 "OPENAI_",
                 "GEMINI",
                 "OPENROUTER",
-                "OMNIGENT_ANTHROPIC",
-                "OMNIGENT_OPENAI_",
-                "OMNIGENT_GEMINI",
-                "OMNIGENT_OPENROUTER",
-                "OMNIGENT_RUNNER",
+                "PANTHEON_ANTHROPIC",
+                "PANTHEON_OPENAI_",
+                "PANTHEON_GEMINI",
+                "PANTHEON_OPENROUTER",
+                "PANTHEON_RUNNER",
             )
         ):
             env.pop(key)
     child = pexpect.spawn(
         sys.executable,
-        ["-m", "omnigent", "setup"],
+        ["-m", "pantheon", "setup"],
         env=env,
         encoding=None,
         dimensions=(40, 120),
@@ -148,7 +148,7 @@ def test_setup_warns_on_outdated_tmux(tmp_path: Path) -> None:
     """
     text = _setup_pre_menu_output(tmp_path, _OUTDATED_TMUX_VERSION)
     assert "tmux is too old (detected tmux 1.8)" in text.lower(), (
-        "`omnigent setup` printed no outdated-version warning although the tmux on PATH "
+        "`pantheon setup` printed no outdated-version warning although the tmux on PATH "
         f"reports '{_OUTDATED_TMUX_VERSION}' — far below what the native "
         "tmux-backed harnesses need. The dependency preflight must check the "
         "minimum supported tmux version, not just that a tmux binary exists.\n"
@@ -164,7 +164,7 @@ def test_setup_quiet_on_modern_tmux(tmp_path: Path) -> None:
     """
     text = _setup_pre_menu_output(tmp_path, _MODERN_TMUX_VERSION)
     assert "tmux is too old" not in text.lower(), (
-        "`omnigent setup` warned about an outdated tmux although the tmux on PATH "
+        "`pantheon setup` warned about an outdated tmux although the tmux on PATH "
         f"reports '{_MODERN_TMUX_VERSION}', which is a current release.\n"
         f"Pre-menu output was:\n{text}"
     )

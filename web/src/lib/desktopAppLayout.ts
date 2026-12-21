@@ -6,12 +6,12 @@ import { isSessionWindow, startingSessionWindowId } from "./sessionWindow";
 /**
  * True in the desktop app and in a popped-out session window, where a window
  * narrower than `md` still gets the desktop layout. Reads the preload's
- * `window.omnigentDesktop` directly, so layout checks work wherever nativeBridge
+ * `window.pantheonDesktop` directly, so layout checks work wherever nativeBridge
  * is mocked.
  */
 export function keepsDesktopLayout(): boolean {
   if (typeof window === "undefined") return false;
-  const desktop = (window as { omnigentDesktop?: { kind?: string } }).omnigentDesktop;
+  const desktop = (window as { pantheonDesktop?: { kind?: string } }).pantheonDesktop;
   return desktop?.kind === "electron" || isSessionWindow();
 }
 

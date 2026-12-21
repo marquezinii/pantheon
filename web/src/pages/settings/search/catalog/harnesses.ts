@@ -438,7 +438,7 @@ const MCP_SERVER_REGIONS = {
 
 /**
  * Each inventory harness's MCP list on its page. Claude Code's and Codex's turn each server on
- * or off for Omnigent sessions; the other harnesses' only list them.
+ * or off for Pantheon sessions; the other harnesses' only list them.
  */
 export const MCP_SERVER_LIST_ENTRIES = settingsEntryFamily({
   key: "mcp-server-lists",
@@ -463,7 +463,7 @@ export const MCP_SERVER_LIST_ENTRIES = settingsEntryFamily({
     if (harness === "claude-native" || harness === "codex-native") {
       return {
         ...list,
-        description: `Turn each MCP server on or off for Omnigent sessions in ${name}.`,
+        description: `Turn each MCP server on or off for Pantheon sessions in ${name}.`,
         keywords: [
           "mcp",
           "model context protocol",

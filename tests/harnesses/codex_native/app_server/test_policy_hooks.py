@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.harnesses.codex_native.app_server import (
+from pantheon.harnesses.codex_native.app_server import (
     _POLICY_HOOK_TIMEOUT_SECONDS,
     CodexAppServerClient,
     CodexNativeAppServer,
@@ -17,7 +17,7 @@ from omnigent.harnesses.codex_native.app_server import (
     _our_policy_hooks_from_list,
     trust_native_policy_hooks,
 )
-from omnigent.harnesses.codex_native.hook import _EVALUATE_POLICY_TIMEOUT_S
+from pantheon.harnesses.codex_native.hook import _EVALUATE_POLICY_TIMEOUT_S
 from tests.harnesses.codex_native.app_server._support import (
     _CWD,
     _OUR_COMMAND,
@@ -45,7 +45,7 @@ def test_hooks_list_empty_result_does_not_fall_back_to_envelope() -> None:
 
 async def test_untrusted_hook_is_trusted_via_batchwrite() -> None:
     """
-    An untrusted Omnigent hook is trusted with its currentHash.
+    An untrusted Pantheon hook is trusted with its currentHash.
 
     This is the core flow: list → write trusted_hash → verify trusted.
     It fails if the batchWrite omits our key, writes the wrong hash, or
@@ -82,10 +82,10 @@ def test_write_codex_policy_hooks_file_merges_user_hooks(tmp_path: Path) -> None
     """User hooks symlinked into the private home are merged into hooks.json.
 
     _write_codex_policy_hooks_file replaces the symlink with a merged
-    regular file containing both the Omnigent policy hooks and the user's
+    regular file containing both the Pantheon policy hooks and the user's
     hooks, so user hooks fire alongside policy enforcement.
     """
-    from omnigent.harnesses.codex_native.app_server import _write_codex_policy_hooks_file
+    from pantheon.harnesses.codex_native.app_server import _write_codex_policy_hooks_file
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
@@ -116,7 +116,7 @@ def test_write_codex_policy_hooks_file_merges_user_hooks(tmp_path: Path) -> None
 
 def test_write_codex_policy_hooks_file_no_symlink_unchanged(tmp_path: Path) -> None:
     """Without a symlink, hooks.json is written with only policy hooks."""
-    from omnigent.harnesses.codex_native.app_server import _write_codex_policy_hooks_file
+    from pantheon.harnesses.codex_native.app_server import _write_codex_policy_hooks_file
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
@@ -131,7 +131,7 @@ def test_write_codex_policy_hooks_file_no_symlink_unchanged(tmp_path: Path) -> N
 
 def test_write_codex_policy_hooks_file_merges_router_hooks(tmp_path: Path) -> None:
     """Routing hooks share the one hooks.json codex loads, user hooks kept."""
-    from omnigent.harnesses.codex_native.app_server import _write_codex_policy_hooks_file
+    from pantheon.harnesses.codex_native.app_server import _write_codex_policy_hooks_file
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
@@ -171,12 +171,12 @@ def test_user_prompt_submit_carries_the_route_turn_hook(tmp_path: Path) -> None:
     but never trusts is a silent fail-open, and one pointed at a different
     directory finds no advertisement and falls open too.
     """
-    from omnigent.harnesses.codex_native.app_server import (
+    from pantheon.harnesses.codex_native.app_server import (
         _POLICY_HOOK_MODULE,
         _our_policy_hooks_from_list,
         _write_codex_policy_hooks_file,
     )
-    from omnigent.runner.turn_routing import HARNESS_HOOK_TIMEOUT_S
+    from pantheon.runner.turn_routing import HARNESS_HOOK_TIMEOUT_S
 
     bridge_dir = tmp_path / "bridge"
     bridge_dir.mkdir()
@@ -213,7 +213,7 @@ def test_user_prompt_submit_carries_the_route_turn_hook(tmp_path: Path) -> None:
 
 async def test_missing_hook_raises() -> None:
     """
-    No discovered Omnigent hook fails loud (anti fail-open).
+    No discovered Pantheon hook fails loud (anti fail-open).
 
     If our hook was never registered/loaded, enforcement would silently
     not run. The flow must raise rather than return quietly. Fails if a
@@ -244,7 +244,7 @@ async def test_still_untrusted_after_write_raises() -> None:
 
 async def test_user_hooks_are_never_trusted() -> None:
     """
-    Only Omnigent hooks are trusted; user-declared hooks are left alone.
+    Only Pantheon hooks are trusted; user-declared hooks are left alone.
 
     The private CODEX_HOME symlinks the user's config.toml, which may
     declare its own hooks. Auto-trusting those would be a security hole.
@@ -441,7 +441,7 @@ async def test_old_codex_with_routing_armed_keeps_user_hooks(
     ``hooks.json`` has to stay symlinked into the private home. Fails if
     the routing arm drops the symlink and nothing takes its place.
     """
-    from omnigent.inner.codex_executor import CODEX_ROUTER_DIR_ENV_VAR
+    from pantheon.inner.codex_executor import CODEX_ROUTER_DIR_ENV_VAR
 
     real_codex_home = tmp_path / "real-codex-home"
     real_codex_home.mkdir()
@@ -497,7 +497,7 @@ async def test_trust_failure_is_fail_open_with_reason(
         _self: CodexNativeAppServer, *, client: CodexAppServerClient | None = None
     ) -> None:
         del client
-        raise RuntimeError("Omnigent policy hook was not discovered for cwd ...")
+        raise RuntimeError("Pantheon policy hook was not discovered for cwd ...")
 
     monkeypatch.setattr(CodexNativeAppServer, "_trust_policy_hooks", _raise_trust)
 

@@ -72,7 +72,7 @@ export function SideChatAnchorsProvider({
   const isSideChat =
     session === null ||
     session.sideChatParentId != null ||
-    session.labels?.["omnigent.side_chat"] === "1";
+    session.labels?.["pantheon.side_chat"] === "1";
   const enabled =
     anchorsEnabled &&
     conversationId !== null &&

@@ -8,13 +8,13 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-from omnigent_client import OmnigentClient
+from pantheon_client import PantheonClient
 
-from omnigent.repl import _repl as repl_mod
+from pantheon.repl import _repl as repl_mod
 
 
 def _adapter(get: AsyncMock) -> repl_mod._SessionsChatReplAdapter:
-    client = Mock(spec=OmnigentClient)
+    client = Mock(spec=PantheonClient)
     client.sessions = SimpleNamespace(get=get)
     adapter = repl_mod._SessionsChatReplAdapter(client=client, agent_name="test-agent")
     adapter._turn_done = asyncio.Event()  # send() creates it per turn

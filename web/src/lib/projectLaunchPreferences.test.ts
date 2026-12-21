@@ -11,7 +11,7 @@ import {
 } from "./projectLaunchPreferences";
 import type { ProjectConfig } from "./projectsApi";
 
-const STORAGE_KEY = "omnigent:project-launch-defaults";
+const STORAGE_KEY = "pantheon:project-launch-defaults";
 const START = {
   agentId: "ag_codex",
   pickedHarness: null,

@@ -7,7 +7,7 @@ import { useCallback, useSyncExternalStore } from "react";
 import { withSavedSessionEntry } from "@/lib/savedSessionEntries";
 import { parseTerminalSplitState, type TerminalSplitState } from "@/lib/paneSplitLayout";
 
-export const PANE_SPLITS_KEY = "omnigent:pane-splits";
+export const PANE_SPLITS_KEY = "pantheon:pane-splits";
 
 const cache = new Map<string, TerminalSplitState | undefined>();
 const listeners = new Set<() => void>();

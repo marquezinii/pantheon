@@ -1,4 +1,4 @@
-//! Omnigent's look: dark surfaces with the brand pink.
+//! Pantheon's look: dark surfaces with the brand pink.
 
 use eframe::egui::{self, Color32, CornerRadius, FontFamily, FontId, Stroke, TextStyle};
 

@@ -4,16 +4,16 @@ from unittest.mock import Mock
 
 import pytest
 
-from omnigent.errors import ErrorCode, OmnigentError
-from omnigent.host.frames import HostHelloFrame, decode_host_frame, encode_host_frame
-from omnigent.inner.native_attachments import (
+from pantheon.errors import ErrorCode, PantheonError
+from pantheon.host.frames import HostHelloFrame, decode_host_frame, encode_host_frame
+from pantheon.inner.native_attachments import (
     CAP_FILESYSTEM_ATTACHMENT_DELIVERY,
     CAP_FILESYSTEM_ATTACHMENTS,
 )
-from omnigent.runner.transports.ws_tunnel.frames import HelloFrame, decode_frame, encode_frame
-from omnigent.runner.transports.ws_tunnel.registry import TunnelRegistry
-from omnigent.server.host_registry import HostRegistry
-from omnigent.server.routes._sessions.helpers import require_filesystem_attachment_runtime
+from pantheon.runner.transports.ws_tunnel.frames import HelloFrame, decode_frame, encode_frame
+from pantheon.runner.transports.ws_tunnel.registry import TunnelRegistry
+from pantheon.server.host_registry import HostRegistry
+from pantheon.server.routes._sessions.helpers import require_filesystem_attachment_runtime
 
 
 @pytest.mark.asyncio
@@ -80,7 +80,7 @@ async def test_connected_builds_must_advertise_attachment_support(
     if expected is None:
         require_filesystem_attachment_runtime(**kwargs)
     else:
-        with pytest.raises(OmnigentError) as error:
+        with pytest.raises(PantheonError) as error:
             require_filesystem_attachment_runtime(**kwargs)
         assert error.value.code == expected
 
@@ -89,7 +89,7 @@ def test_attachment_check_on_wrong_replica_keeps_retry_signal() -> None:
     """Replica-local absence must not turn a reachable host into an upgrade error."""
     router = Mock()
     router.host_is_on_another_replica.return_value = True
-    with pytest.raises(OmnigentError) as error:
+    with pytest.raises(PantheonError) as error:
         require_filesystem_attachment_runtime(
             host_id="host_remote",
             runner_id="runner_remote",

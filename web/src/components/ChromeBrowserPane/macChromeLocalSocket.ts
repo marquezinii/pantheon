@@ -19,7 +19,7 @@ export interface ChromeBrowserSocket {
     ((type: "close", listener: (event: CloseEvent) => void) => void);
 }
 
-const PORT_MESSAGE = "omnigent:mac-chrome-viewer-port";
+const PORT_MESSAGE = "pantheon:mac-chrome-viewer-port";
 const SOCKET_CONNECTING = 0;
 const SOCKET_OPEN = 1;
 const SOCKET_CLOSED = 3;

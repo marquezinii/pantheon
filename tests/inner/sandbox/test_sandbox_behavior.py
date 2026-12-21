@@ -3,7 +3,7 @@ Cross-backend behavioral parity tests for the spawn-time sandboxes.
 
 These tests assert the observable contract every active sandbox
 backend must uphold, run through the live
-:func:`omnigent.inner.os_env.create_os_environment` path so they
+:func:`pantheon.inner.os_env.create_os_environment` path so they
 exercise the helper subprocess end-to-end. They are parametrized
 over the active backend on the current host
 (:func:`tests.inner.sandbox.conftest.active_sandbox_type`):
@@ -37,9 +37,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
-from omnigent.inner.os_env import create_os_environment
-from omnigent.inner.sandbox import create_exec_launcher, resolve_sandbox
+from pantheon.inner.datamodel import OSEnvSandboxSpec, OSEnvSpec
+from pantheon.inner.os_env import create_os_environment
+from pantheon.inner.sandbox import create_exec_launcher, resolve_sandbox
 from tests.inner.sandbox.conftest import run_async
 
 # ---------------------------------------------------------------------------
@@ -607,12 +607,12 @@ async def test_runner_shell_retires_helper_and_owned_background_processes(
 
     import psutil
 
-    import omnigent.inner._bwrap_shell_request as shell_request_module
-    import omnigent.inner.os_env as os_env_module
-    from omnigent.inner.os_env import CallerProcessOSEnvironment
-    from omnigent.runner.resource_registry import SessionResourceRegistry
-    from omnigent.runner.tool_dispatch import _execute_os_env_tool
-    from omnigent.spec.types import AgentSpec
+    import pantheon.inner._bwrap_shell_request as shell_request_module
+    import pantheon.inner.os_env as os_env_module
+    from pantheon.inner.os_env import CallerProcessOSEnvironment
+    from pantheon.runner.resource_registry import SessionResourceRegistry
+    from pantheon.runner.tool_dispatch import _execute_os_env_tool
+    from pantheon.spec.types import AgentSpec
     from tests._helpers.polling import poll_until_async
 
     passthrough_name = "TEST_HARMLESS_PASSTHROUGH"

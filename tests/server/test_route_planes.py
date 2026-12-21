@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from omnigent.connections.databricks import DatabricksConnectionStore
-from omnigent.connections.github import GithubConnectionStore
-from omnigent.planes.routes import (
+from pantheon.connections.databricks import DatabricksConnectionStore
+from pantheon.connections.github import GithubConnectionStore
+from pantheon.planes.routes import (
     PROJECT_ROUTE_HANDLERS,
     PROJECT_SERVED_NOW,
     SHARED_ROUTES,
@@ -15,33 +15,33 @@ from omnigent.planes.routes import (
     record_route_planes,
     route_identity,
 )
-from omnigent.runtime.agent_cache import AgentCache
-from omnigent.server import app as app_module
-from omnigent.server.accounts_config import AccountsConfig
-from omnigent.server.accounts_store import SqlAlchemyAccountStore
-from omnigent.server.app import create_app
-from omnigent.server.auth import UnifiedAuthProvider
-from omnigent.server.databricks_app import DatabricksConfig
-from omnigent.server.feature_flags import Feature, FeatureFlags
-from omnigent.server.github_app import GitHubAppConfig
-from omnigent.server.mcp_registry import McpRegistry, McpRegistryConfig
-from omnigent.server.oidc import OIDCConfig
-from omnigent.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
-from omnigent.stores.artifact_store.local import LocalArtifactStore
-from omnigent.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
-from omnigent.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
-from omnigent.stores.credential_store.secret_cipher import KmsSecretCipher
-from omnigent.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
-from omnigent.stores.host_store import HostStore
-from omnigent.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
-from omnigent.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
-from omnigent.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
-from omnigent.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
-from omnigent.stores.preference_store.sqlalchemy_store import SqlAlchemyPreferenceStore
-from omnigent.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
-from omnigent.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
-from omnigent.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
-from omnigent.stores.space_store.local import LocalSpaceStore
+from pantheon.runtime.agent_cache import AgentCache
+from pantheon.server import app as app_module
+from pantheon.server.accounts_config import AccountsConfig
+from pantheon.server.accounts_store import SqlAlchemyAccountStore
+from pantheon.server.app import create_app
+from pantheon.server.auth import UnifiedAuthProvider
+from pantheon.server.databricks_app import DatabricksConfig
+from pantheon.server.feature_flags import Feature, FeatureFlags
+from pantheon.server.github_app import GitHubAppConfig
+from pantheon.server.mcp_registry import McpRegistry, McpRegistryConfig
+from pantheon.server.oidc import OIDCConfig
+from pantheon.stores.agent_store.sqlalchemy_store import SqlAlchemyAgentStore
+from pantheon.stores.artifact_store.local import LocalArtifactStore
+from pantheon.stores.comment_store.sqlalchemy_store import SqlAlchemyCommentStore
+from pantheon.stores.conversation_store.sqlalchemy_store import SqlAlchemyConversationStore
+from pantheon.stores.credential_store.secret_cipher import KmsSecretCipher
+from pantheon.stores.file_store.sqlalchemy_store import SqlAlchemyFileStore
+from pantheon.stores.host_store import HostStore
+from pantheon.stores.inbox_item_store.sqlalchemy_store import SqlAlchemyInboxItemStore
+from pantheon.stores.memory_store.sqlalchemy_store import SqlAlchemyMemoryStore
+from pantheon.stores.permission_store.sqlalchemy_store import SqlAlchemyPermissionStore
+from pantheon.stores.policy_store.sqlalchemy_store import SqlAlchemyPolicyStore
+from pantheon.stores.preference_store.sqlalchemy_store import SqlAlchemyPreferenceStore
+from pantheon.stores.proactive_agent_settings_store import ProactiveAgentSettingsStore
+from pantheon.stores.project_store.sqlalchemy_store import SqlAlchemyProjectStore
+from pantheon.stores.scheduled_task_store.sqlalchemy_store import SqlAlchemyScheduledTaskStore
+from pantheon.stores.space_store.local import LocalSpaceStore
 
 # Representative subsets catch ownership mistakes without rejecting new project URLs.
 PROJECT_PATHS = frozenset(
@@ -133,8 +133,8 @@ def test_project_routes_across_optional_routers(
     db_uri: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: str, web_ui: bool
 ) -> None:
     # Optional stores, auth alternatives and SPA mounts hide gaps from a default-app review.
-    monkeypatch.setenv("OMNIGENT_DEVICE_GRANT_ENABLED", "1")
-    monkeypatch.setenv("OMNIGENT_DEVICE_CLIENT_SECRET", "route-inventory")
+    monkeypatch.setenv("PANTHEON_DEVICE_GRANT_ENABLED", "1")
+    monkeypatch.setenv("PANTHEON_DEVICE_CLIENT_SECRET", "route-inventory")
     ui = tmp_path / "web-ui"
     if web_ui:
         ui.mkdir()
@@ -226,7 +226,7 @@ def test_retain_routes_survives_the_marker_candidate_cache() -> None:
     from fastapi import APIRouter, FastAPI
     from fastapi.testclient import TestClient
 
-    from omnigent.planes.routes import retain_routes
+    from pantheon.planes.routes import retain_routes
 
     nested = APIRouter()
 

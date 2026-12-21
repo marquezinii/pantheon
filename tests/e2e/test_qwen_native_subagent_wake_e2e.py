@@ -17,7 +17,7 @@ failure edge is unaffected (a child that dies at launch DOES wake the parent),
 which this test exploits: it drives the SUCCESS path and asserts the wake.
 
 Requires a runnable ``qwen`` CLI (skipped otherwise). Point
-``OMNIGENT_QWEN_PATH`` at a raw qwen binary if the PATH one wraps/overrides
+``PANTHEON_QWEN_PATH`` at a raw qwen binary if the PATH one wraps/overrides
 ``OPENAI_BASE_URL`` (the child must reach this test's mock LLM).
 
 Excluded from default ``pytest`` runs via ``--ignore=tests/e2e``. Invoke
@@ -43,7 +43,7 @@ import httpx
 import pytest
 import yaml
 
-from omnigent.runner.identity import OMNIGENT_INTERNAL_WS_ORIGIN, token_bound_runner_id
+from pantheon.runner.identity import PANTHEON_INTERNAL_WS_ORIGIN, token_bound_runner_id
 from tests._helpers.compat import apply_runner_env, apply_server_env
 from tests._helpers.live_server import find_free_port
 from tests._helpers.session import bind_session_runner, bundle_files, post_session_bundle
@@ -79,7 +79,7 @@ pytestmark = [pytest.mark.timeout(900, method="signal")]
 
 def _qwen_cli() -> str | None:
     """Resolve the qwen binary the runner will launch, or ``None`` if absent."""
-    override = os.environ.get("OMNIGENT_QWEN_PATH", "").strip()
+    override = os.environ.get("PANTHEON_QWEN_PATH", "").strip()
     if override:
         return override if Path(override).exists() else None
     return shutil.which("qwen")
@@ -90,14 +90,14 @@ def _ambient_free_environ() -> dict[str, str]:
     return {
         k: v
         for k, v in os.environ.items()
-        if not k.startswith(("OMNIGENT_RUNNER_", "OMNIGENT_HOST_"))
+        if not k.startswith(("PANTHEON_RUNNER_", "PANTHEON_HOST_"))
         and k
         not in (
             "RUNNER_SERVER_URL",
-            "OMNIGENT_REMOTE_AUTH_TOKEN",
+            "PANTHEON_REMOTE_AUTH_TOKEN",
             # An inherited process-log path may point at another process's
             # (possibly unwritable) log dir and crash the spawned runner.
-            "OMNIGENT_PROCESS_LOG_FILE",
+            "PANTHEON_PROCESS_LOG_FILE",
         )
     }
 
@@ -126,7 +126,7 @@ def qwen_wake_rig(
     The runner env carries ``OPENAI_BASE_URL`` → mock LLM and
     ``OPENAI_MODEL``/``QWEN_MODEL`` → the child queue key, so the qwen TUI the
     runner launches for the sub-agent completes its turn against the mock.
-    ``OMNIGENT_RUNNER_WORKSPACE`` is set because the runner-owned qwen terminal
+    ``PANTHEON_RUNNER_WORKSPACE`` is set because the runner-owned qwen terminal
     requires a workspace to launch headlessly.
 
     :returns: ``(base_url, runner_id, runner_log_path)``.
@@ -156,17 +156,17 @@ def qwen_wake_rig(
     shared_env["NO_PROXY"] = _merged_no_proxy(shared_env)
     shared_env["no_proxy"] = shared_env["NO_PROXY"]
 
-    server_env = {**shared_env, "OMNIGENT_RUNNER_TUNNEL_TOKEN": binding_token}
+    server_env = {**shared_env, "PANTHEON_RUNNER_TUNNEL_TOKEN": binding_token}
     apply_server_env(server_env, _REPO_ROOT)
 
     runner_env = apply_runner_env(
         {
             **shared_env,
-            "OMNIGENT_RUNNER_ID": runner_id,
-            "OMNIGENT_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
-            "OMNIGENT_RUNNER_PARENT_PID": str(os.getpid()),
+            "PANTHEON_RUNNER_ID": runner_id,
+            "PANTHEON_RUNNER_TUNNEL_BINDING_TOKEN": binding_token,
+            "PANTHEON_RUNNER_PARENT_PID": str(os.getpid()),
             "RUNNER_SERVER_URL": base_url,
-            "OMNIGENT_RUNNER_WORKSPACE": str(workspace),
+            "PANTHEON_RUNNER_WORKSPACE": str(workspace),
             # HOME is redirected so an ambient ~/.qwen/settings.json can't
             # override the env-configured mock auth/model (qwen prefers its
             # user settings over env when both exist).
@@ -180,8 +180,8 @@ def qwen_wake_rig(
     )
     qwen_path = _qwen_cli()
     assert qwen_path is not None  # guarded by the skip above
-    runner_env["OMNIGENT_QWEN_PATH"] = qwen_path
-    # PYTHONPATH must also resolve the workspace SDKs (omnigent_client) for the
+    runner_env["PANTHEON_QWEN_PATH"] = qwen_path
+    # PYTHONPATH must also resolve the workspace SDKs (pantheon_client) for the
     # runner's tunnel bootstrap; extend rather than replace what apply_server_env
     # composed for the server.
     sdk_path = str(_REPO_ROOT / "sdks" / "python-client")
@@ -201,7 +201,7 @@ def qwen_wake_rig(
             [
                 sys.executable,
                 "-m",
-                "omnigent.cli",
+                "pantheon.cli",
                 "server",
                 "--host",
                 "127.0.0.1",
@@ -218,7 +218,7 @@ def qwen_wake_rig(
             cwd=str(_REPO_ROOT),
         )
         runner_proc = subprocess.Popen(
-            [sys.executable, "-m", "omnigent.runner._entry"],
+            [sys.executable, "-m", "pantheon.runner._entry"],
             env=runner_env,
             stdout=runner_handle,
             stderr=subprocess.STDOUT,
@@ -300,7 +300,7 @@ def _register_parent(base_url: str, mock_llm_server_url: str) -> str:
         _client.post,
         f"{base_url}/v1/sessions",
         bundle_bytes,
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     if resp.status_code not in (200, 201, 409):
         raise RuntimeError(f"agent register failed: {resp.status_code} {resp.text[:500]}")
@@ -393,7 +393,7 @@ def test_qwen_native_subagent_completion_wakes_parent(
     create = _client.post(
         f"{base_url}/v1/sessions",
         json={"agent_id": agent_id},
-        headers={"Origin": OMNIGENT_INTERNAL_WS_ORIGIN},
+        headers={"Origin": PANTHEON_INTERNAL_WS_ORIGIN},
     )
     create.raise_for_status()
     session_id = str(create.json()["id"])

@@ -66,7 +66,7 @@ def created_file_session(
     mock_llm_server_url: str,
 ) -> Iterator[tuple[str, str, str, str]]:
     """Create an isolated runner-bound session for a file-writing turn."""
-    ws = Path(tempfile.mkdtemp(prefix="omnigent-e2e-created-file-links-"))
+    ws = Path(tempfile.mkdtemp(prefix="pantheon-e2e-created-file-links-"))
     name = f"created_file_probe_{uuid.uuid4().hex[:8]}"
     model = f"created-file-probe-{uuid.uuid4().hex[:8]}"
 
@@ -211,7 +211,7 @@ def test_workspace_images_render_in_assistant_reply(
         timeout=10.0,
     )
     file_response.raise_for_status()
-    assert file_response.headers["X-Omnigent-File-Scope"] == "workspace"
+    assert file_response.headers["X-Pantheon-File-Scope"] == "workspace"
     assert file_response.json()["bytes"] == len(image_bytes)
 
     page.goto(f"{base_url}/c/{session_id}")

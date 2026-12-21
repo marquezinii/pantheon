@@ -1,7 +1,7 @@
 // Recently accepted QuickPick items, per picker namespace, most recent first.
 // Stored in localStorage so recents survive reloads and app restarts.
 
-export const QUICK_PICK_HISTORY_STORAGE_KEY = "omnigent.quickPick.history";
+export const QUICK_PICK_HISTORY_STORAGE_KEY = "pantheon.quickPick.history";
 export const QUICK_PICK_HISTORY_LIMIT = 50;
 
 type HistoryRecord = Record<string, string[]>;

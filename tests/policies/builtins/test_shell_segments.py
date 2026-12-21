@@ -2,7 +2,7 @@
 
 import pytest
 
-from omnigent.policies.builtins._shell import UnsupportedShellSyntax, split_command_segments
+from pantheon.policies.builtins._shell import UnsupportedShellSyntax, split_command_segments
 
 
 @pytest.mark.parametrize(

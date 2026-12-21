@@ -13,7 +13,7 @@ from unittest.mock import Mock
 import psutil
 import pytest
 
-from omnigent.inner import _liveness_exec
+from pantheon.inner import _liveness_exec
 
 
 def test_refresh_census_does_not_adopt_reused_worker_pid(
@@ -44,12 +44,12 @@ def test_detached_reaper_fork_failure_falls_back_to_inline_teardown(
         _liveness_exec, "os", SimpleNamespace(**(vars(os) | {"getpgrp": os.getpid}))
     )
     monkeypatch.setattr(
-        "omnigent.inner._liveness_exec.os.fork",
+        "pantheon.inner._liveness_exec.os.fork",
         Mock(side_effect=OSError("ENOMEM")),
     )
-    monkeypatch.setattr("omnigent.inner._liveness_exec._group_members", Mock(return_value=[]))
+    monkeypatch.setattr("pantheon.inner._liveness_exec._group_members", Mock(return_value=[]))
     monkeypatch.setattr(
-        "omnigent.inner._liveness_exec._signal_members",
+        "pantheon.inner._liveness_exec._signal_members",
         lambda group, sig: signals.append((group, sig)),
     )
 
@@ -203,7 +203,7 @@ def _run_exec(argv: list[str], *, close_liveness_after: float | None) -> subproc
         [
             sys.executable,
             "-m",
-            "omnigent.inner._liveness_exec",
+            "pantheon.inner._liveness_exec",
             "--liveness-fd",
             str(read_fd),
             *argv,

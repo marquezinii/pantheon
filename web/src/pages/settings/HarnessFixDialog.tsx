@@ -1292,8 +1292,8 @@ function TmuxSetup({
         On macOS, use Homebrew (run{" "}
         <code className="font-mono text-foreground">brew upgrade tmux</code> if it&apos;s already
         installed but outdated); on Linux, use your package manager. Check that{" "}
-        <code className="font-mono text-foreground">tmux -V</code> works in a terminal. If Omnigent
-        still can&apos;t find it, quit and reopen the Omnigent app.
+        <code className="font-mono text-foreground">tmux -V</code> works in a terminal. If Pantheon
+        still can&apos;t find it, quit and reopen the Pantheon app.
       </p>
       {stillNotReady && (
         <p role="status" className="text-sm text-destructive">

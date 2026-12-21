@@ -13,14 +13,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from omnigent.runner.transports.ws_tunnel.diagnostics import TunnelDiagnostics
-from omnigent.runner.transports.ws_tunnel.frames import (
+from pantheon.runner.transports.ws_tunnel.diagnostics import TunnelDiagnostics
+from pantheon.runner.transports.ws_tunnel.frames import (
     HelloFrame,
     ResponseHeadFrame,
     WSCloseFrame,
     WSFrame,
 )
-from omnigent.runner.transports.ws_tunnel.registry import (
+from pantheon.runner.transports.ws_tunnel.registry import (
     TunnelRegistry,
     WSChannelState,
 )
@@ -110,7 +110,7 @@ async def test_seconds_since_last_frame_returns_positive_float(
     monkeypatch: pytest.MonkeyPatch, wall_clock_step: float, frame_kind: str
 ) -> None:
     """Clock corrections cannot expire a live tunnel or extend a dead one's grace."""
-    from omnigent.runner.transports.ws_tunnel import registry as registry_module
+    from pantheon.runner.transports.ws_tunnel import registry as registry_module
 
     clock = SimpleNamespace(wall=1000.0, monotonic=100.0)
     monkeypatch.setattr(
@@ -450,7 +450,7 @@ async def test_send_text_accepts_queued_frame_when_diagnostics_fail(
     assert first is not None
     session.diagnostics.dequeued(first)
     error = RuntimeError("queue diagnostics failed")
-    caplog.set_level(logging.DEBUG, logger="omnigent.runner.transports.ws_tunnel.registry")
+    caplog.set_level(logging.DEBUG, logger="pantheon.runner.transports.ws_tunnel.registry")
 
     def fail_recording(*_args: object) -> None:
         raise error

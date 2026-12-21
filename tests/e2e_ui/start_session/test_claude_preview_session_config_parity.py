@@ -1,13 +1,13 @@
 """E2E: Claude's pre-session picker and the created session resolve one config.
 
 With a global ``auth: {type: databricks, profile: ...}`` block (written by
-``omnigent setup``), the New Chat preview resolves the profile's ucode/gateway
+``pantheon setup``), the New Chat preview resolves the profile's ucode/gateway
 launch config, so the picker offers the Databricks workspace's Claude catalog.
 The generated claude-native session wrapper carries no profile of its own, so
 the created session must resolve the same global auth: its catalog, model rows,
 and default must match what the preview showed.
 
-The rig boots a real ``omnigent server`` + ``omnigent host`` with an isolated
+The rig boots a real ``pantheon server`` + ``pantheon host`` with an isolated
 ``$HOME`` carrying a ``.databrickscfg`` profile pinned to a local fake
 Databricks workspace, ucode state for that workspace's Claude gateway, the
 global databricks ``auth:`` block, and a scripted ``claude`` CLI double whose
@@ -37,7 +37,7 @@ import pytest
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page, expect
 
-from omnigent.onboarding.ambient import claude_managed_gateway_routes
+from pantheon.onboarding.ambient import claude_managed_gateway_routes
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -238,8 +238,8 @@ def _sanitized_env() -> dict[str, str]:
     for key in list(env):
         if key.startswith(
             (
-                "OMNIGENT_RUNNER",
-                "OMNIGENT_PROCESS",
+                "PANTHEON_RUNNER",
+                "PANTHEON_PROCESS",
                 "ANTHROPIC_",
                 "OPENAI_",
                 "DATABRICKS_",
@@ -247,7 +247,7 @@ def _sanitized_env() -> dict[str, str]:
             )
         ):
             env.pop(key)
-    for key in ("CLAUDECODE", "RUNNER_SERVER_URL", "OMNIGENT", "CODEX_HOME"):
+    for key in ("CLAUDECODE", "RUNNER_SERVER_URL", "PANTHEON", "CODEX_HOME"):
         env.pop(key, None)
     env["PYTHONPATH"] = _subprocess_pythonpath()
     return env
@@ -365,8 +365,8 @@ def _booted_rig(root: Path) -> Iterator[ClaudeParityRig]:
     logs = []
 
     server_env = _sanitized_env()
-    server_env["OMNIGENT_CONFIG_HOME"] = str(root / "server-config-home")
-    server_env["OMNIGENT_DATA_DIR"] = str(root / "server-data")
+    server_env["PANTHEON_CONFIG_HOME"] = str(root / "server-config-home")
+    server_env["PANTHEON_DATA_DIR"] = str(root / "server-data")
     server: subprocess.Popen[bytes] | None = None
     host: subprocess.Popen[bytes] | None = None
 
@@ -387,7 +387,7 @@ def _booted_rig(root: Path) -> Iterator[ClaudeParityRig]:
             [
                 sys.executable,
                 "-m",
-                "omnigent.cli",
+                "pantheon.cli",
                 "server",
                 "--host",
                 "127.0.0.1",
@@ -407,8 +407,8 @@ def _booted_rig(root: Path) -> Iterator[ClaudeParityRig]:
         host_env = _sanitized_env()
         host_env["HOME"] = str(home)
         host_env["PATH"] = f"{stub_bin}{os.pathsep}{os.environ['PATH']}"
-        host_env["OMNIGENT_CONFIG_HOME"] = str(host_config_home)
-        host_env["OMNIGENT_DATA_DIR"] = str(root / "host-data")
+        host_env["PANTHEON_CONFIG_HOME"] = str(host_config_home)
+        host_env["PANTHEON_DATA_DIR"] = str(root / "host-data")
         host_handle = open(host_log, "w")  # noqa: SIM115 — subprocess lifetime
         logs.append(host_handle)
 
@@ -425,7 +425,7 @@ def _booted_rig(root: Path) -> Iterator[ClaudeParityRig]:
         _wait_for(_healthy, _SERVER_HEALTH_TIMEOUT_S, "the rig server /health")
 
         host = subprocess.Popen(
-            [sys.executable, "-m", "omnigent.host._daemon_entry", "--server", base_url],
+            [sys.executable, "-m", "pantheon.host._daemon_entry", "--server", base_url],
             env=host_env,
             cwd=str(_REPO_ROOT),
             stdout=subprocess.DEVNULL,
