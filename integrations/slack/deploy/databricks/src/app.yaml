@@ -1,4 +1,0 @@
-command: ["uv", "run", "python", "app.py"]
-env:
-  - name: PANTHEON_SLACK_SERVER_AUTH
-    value: databricks

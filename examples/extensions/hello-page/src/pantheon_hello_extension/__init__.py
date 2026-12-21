@@ -1,1 +1,0 @@
-"""Reference Pantheon browser extension."""

@@ -1,3 +1,0 @@
-provider: generic
-url: https://pantheon.invalid/_desktop/updates/
-updaterCacheDirName: pantheon-desktop-electron-updater-dev

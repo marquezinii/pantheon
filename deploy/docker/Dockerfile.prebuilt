@@ -1,7 +1,0 @@
-# Pulls the CI-built server image instead of building from source — the web UI
-# bundle is gitignored, so a plain `docker build` would fail. For platforms that
-# only run `docker build` (Railway, HF Spaces). Override the tag via
-# --build-arg PANTHEON_IMAGE=ghcr.io/marquezinii/pantheon-server:vX.Y.Z.
-
-ARG PANTHEON_IMAGE=ghcr.io/marquezinii/pantheon-server:latest
-FROM ${PANTHEON_IMAGE}
