@@ -183,7 +183,7 @@ kms = ["boto3>=1.30,<2", "botocore>=1.30,<2"]
 # with ``PANTHEON_ARTIFACT_URI=s3://bucket/prefix``; the store imports boto3
 # lazily, so only users of this backend need the extra.
 s3 = ["boto3>=1.30,<2", "botocore>=1.30,<2"]
-vertex = ["google-auth>=2.0,<3"]
+vertex = ["google-auth>=2.63.6,<3"]
 # The local linux_bwrap and darwin_seatbelt sandboxes. h2 lets their egress proxy
 # inspect HTTP/2, including gRPC rules (pantheon/inner/egress/http2.py); without it the
 # proxy offers HTTP/1.1 and refuses HTTP/2.
