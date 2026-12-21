@@ -8,7 +8,7 @@
 // bucket, so the two sites stay in lockstep with zero drift.
 //
 // Deliberately NOT gated on `prefers-reduced-motion`: a text swap isn't CSS
-// motion, so the label keeps rotating while the shimmer sweep and Otto's bob
+// motion, so the label keeps rotating while the shimmer sweep and the Guardian's wave
 // freeze (that gate lives in index.css).
 
 import { useSyncExternalStore } from "react";

@@ -990,7 +990,7 @@ export function WorkingIndicator() {
       <Message from="assistant" data-testid="working-indicator" aria-hidden="true">
         <MessageContent>
           <div className="flex items-center gap-1.5 py-0.5">
-            <BrandLogo variant="icon" className="otto-working h-4 w-auto shrink-0" />
+            <BrandLogo variant="icon" className="h-4 w-auto shrink-0" />
             <Shimmer className="text-sm" duration={1.5}>
               {label}
             </Shimmer>

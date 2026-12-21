@@ -8093,9 +8093,9 @@ function NewChatLandingContent({
                 </span>
               </div>
             ) : selectedProject ? (
-              // Landing inside a project: swap Otto's eyes for the project's
+              // Landing inside a project: swap the Guardian for the project's
               // icon — the default pink folder, or a chosen emoji — and name the
-              // project. Sized to Otto's h-16 box so the centered composer doesn't
+              // project. Sized to the Guardian's h-16 box so the centered composer doesn't
               // shift when toggling between the two landings.
               <ProjectLandingIcon
                 projectId={configProjectId}

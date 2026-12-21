@@ -1,8 +1,8 @@
-import { OttoEyes } from "@/components/OttoEyes";
+import { GuardianMascot } from "@/components/GuardianMascot";
 
 /**
  * Understated "Powered by Pantheon" mark for the landing footer. Always uses
- * the real Otto mascot (not the operator's logo), since it credits the product.
+ * the Guardian mascot (not the operator's logo), since it credits the product.
  */
 export function PoweredByPantheon() {
   return (
@@ -11,7 +11,7 @@ export function PoweredByPantheon() {
       data-testid="powered-by-pantheon"
     >
       <span>Powered by</span>
-      <OttoEyes className="h-3.5 w-auto opacity-60 transition-opacity duration-300 ease-out group-hover:opacity-100" />
+      <GuardianMascot decorative className="h-3.5 w-auto opacity-60 transition-opacity duration-300 ease-out group-hover:opacity-100" />
       <span>Pantheon</span>
     </div>
   );

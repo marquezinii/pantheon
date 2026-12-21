@@ -26,6 +26,7 @@ pub struct PantheonApp {
     composer: String,
     markdown: CommonMarkCache,
     logo: Option<egui::TextureHandle>,
+    guardian: Option<crate::mascot::Guardian>,
     settings: SettingsWindow,
     new_session: Option<NewSessionDraft>,
     show_tool_steps: bool,
@@ -57,6 +58,7 @@ impl PantheonApp {
             store::load_sessions().into_iter().map(|s| Arc::new(Mutex::new(s))).collect();
         let selected = sessions.first().map(|s| lock(s).id.clone());
         let logo = load_logo(&cc.egui_ctx);
+        let guardian = crate::mascot::Guardian::load(&cc.egui_ctx);
         let mut app = PantheonApp {
             runtime,
             settings: SettingsWindow::default(),
@@ -67,6 +69,7 @@ impl PantheonApp {
             composer: String::new(),
             markdown: CommonMarkCache::default(),
             logo,
+            guardian,
             new_session: None,
             show_tool_steps: true,
             load_error,
@@ -433,7 +436,14 @@ impl PantheonApp {
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     if busy_run {
-                        ui.spinner();
+                        match &self.guardian {
+                            Some(guardian) => {
+                                guardian.show(ui, 22.0, true);
+                            }
+                            None => {
+                                ui.spinner();
+                            }
+                        }
                         ui.label(RichText::new(format!("Equipe: {}", state.label())).color(theme::BRAND));
                         if ui.button("⏹ Parar").clicked() {
                             self.stop(&session_id);
@@ -677,7 +687,10 @@ impl eframe::App for PantheonApp {
             egui::CentralPanel::default().frame(egui::Frame::new().fill(theme::BG)).show(ui, |ui| {
                 ui.add_space(80.0);
                 ui.vertical_centered(|ui| {
-                    if let Some(logo) = &self.logo {
+                    if let Some(guardian) = &self.guardian {
+                        guardian.show(ui, 132.0, true);
+                        ui.add_space(8.0);
+                    } else if let Some(logo) = &self.logo {
                         ui.add(egui::Image::new((logo.id(), logo_size(logo, 72.0))));
                         ui.add_space(12.0);
                     }
