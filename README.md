@@ -122,7 +122,9 @@ cargo test --workspace
 
 O teste `full_request_plans_debates_executes_and_reviews` cobre o fluxo inteiro com um backend
 simulado. O CI (`.github/workflows/ci.yml`) roda os três comandos acima no Windows a cada push e
-pull request.
+pull request. Uma tag `v*` (por exemplo `git tag v0.1.0 && git push origin v0.1.0`) dispara
+`.github/workflows/release.yml`, que compila e publica `pantheon.exe` e `pantheon-cli.exe` numa
+release do GitHub.
 
 ## Licença
 
